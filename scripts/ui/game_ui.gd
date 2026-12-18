@@ -593,9 +593,11 @@ func _build_options() -> void:
 	opt_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opt_box.add_child(opt_info)
 	for si in range(Formulas.SYSTEM_COUNT):
+		var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
+		opt_box.add_child(row0)
+		opt_excl.append(_btn(row0, "", func(): Options.excl_buy(game, si)))
 		var row := HBoxContainer.new()
 		opt_box.add_child(row)
-		opt_excl.append(_btn(row, "", func(): Options.excl_buy(game, si)))
 		var sl: Array = []
 		for i in range(3):
 			var b := _btn(row, "", func(): Options.reroll(game, si, i))
@@ -603,7 +605,8 @@ func _build_options() -> void:
 			c.text = "잠금"
 			c.toggled.connect(func(on): game.opt_locks[si][i] = on)
 			row.add_child(c)
-			sl.append([b, c])
+			var pb := _btn(row, "", func(): Options.polish(game, si, i))   # Added: 연마 버튼
+			sl.append([b, c, pb])
 		opt_slots.append(sl)
 	_refresh_options()
 
@@ -622,7 +625,6 @@ func _refresh_options() -> void:
 			var c := Options.excl_cost(gm, si)
 			eb.text = "%s %s (조각 %s%s, 룬 %s)" % [Options.EXCL_NAMES[si], "제작" if lv == 0 else "+%d → +%d" % [lv, lv + 1], NumFmt.korean(c[0]), (", %s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(c[1])]) if c[1] > 0.0 else "", NumFmt.korean(c[2])]
 		eb.disabled = not Options.excl_can(gm, si)
-		eb.custom_minimum_size = Vector2(330, 0)
 		for i in range(3):
 			var b: Button = opt_slots[si][i][0]
 			var o: Array = gm.opts[si][i]
@@ -633,6 +635,9 @@ func _refresh_options() -> void:
 				b.text = ("[%s] %s +%s" % [Options.TIER_NAMES[int(o[1])], Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % int(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]) if o.size() == 2 else "비어 있음"
 				b.text += " (룬 %d)" % int(Options.reroll_cost(gm, si))
 				b.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			var pb: Button = opt_slots[si][i][2]
+			pb.text = "연마" if not Options.polish_can(gm, si, i) else "연마 %d%% (룬 %d)" % [int(Options.POLISH_RATE[int(gm.opts[si][i][1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+			pb.disabled = not Options.polish_can(gm, si, i)
 
 
 # ── 강화 탭 (enhance.gd) ──

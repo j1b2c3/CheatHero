@@ -452,6 +452,13 @@ func _test_player() -> void:
 	var opy := PlayerGame.new(7)
 	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
 	_check("opt save roundtrip", opy.excl[0] == 1 and opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
+	opx.opts[0][0] = [0, 0]
+	opx.runes = 1000.0
+	var opx_up := 0
+	for _k in range(20):
+		if Options.polish(opx, 0, 0):
+			opx_up += 1
+	_check("opt polish raises tier, caps at 3", int(opx.opts[0][0][1]) == opx_up and opx.opts[0][0][1] == 3 and opx.runes < 1000.0 and not Options.polish_can(opx, 0, 0), str(opx.opts[0][0]))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

@@ -70,6 +70,32 @@ static func add_mat(p, s: int, n: float) -> void:
 	p.mats[s] = float(p.mats[s]) + n * mat_gain(p)
 
 
+# ── 옵션 연마: 등급을 한 단계 올림 (룬, 확률 성공 — 실패해도 룬은 소모) ──
+const POLISH_RATE := [0.8, 0.5, 0.25]
+
+
+static func polish_cost(p, s: int, i: int) -> float:
+	var o: Array = p.opts[s][i]
+	return 30.0 * pow(int(o[1]) + 1, 2) if o.size() == 2 else 0.0
+
+
+static func polish_can(p, s: int, i: int) -> bool:
+	var o: Array = p.opts[s][i]
+	return slot_open(p, s, i) and o.size() == 2 and int(o[1]) < 3 and p.runes >= polish_cost(p, s, i)
+
+
+static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하면 false)
+	if not polish_can(p, s, i):
+		return false
+	var t: int = int(p.opts[s][i][1])
+	p.runes -= polish_cost(p, s, i)
+	if p._rng.randf() < POLISH_RATE[t]:
+		p.opts[s][i][1] = t + 1
+		p._cp = -1.0
+		return true
+	return false
+
+
 # ── 전용 장비 ──
 static func excl_lv(p, s: int) -> int:
 	return int(p.excl[s])
@@ -137,3 +163,9 @@ static func auto(p) -> void:
 				if not reroll(p, s, i):
 					break
 				n += 1
+	for s in range(Formulas.SYSTEM_COUNT):   # 잠근 칸은 룬이 남는 만큼 연마
+		for i in range(3):
+			var m := 0
+			while polish_can(p, s, i) and m < 200:
+				polish(p, s, i)
+				m += 1
