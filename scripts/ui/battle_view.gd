@@ -12,6 +12,8 @@ const SKY := [   # 월드 1~10: [위, 아래]
 ]
 var info := {}            # update_state 로 받은 값
 var _t := 0.0
+var _banner_t := 0.0   # Added: 신규 등급 개방 배너 남은 시간
+var _banner_txt := ""
 var _flash_t := 0.0   # Added: 강화 성공 번쩍임 남은 시간
 var _flash_txt := ""
 var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
@@ -36,6 +38,15 @@ func flash(txt: String) -> void:
 		_sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
 
 
+# Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
+func banner(txt: String) -> void:
+	_banner_t = 4.0
+	_banner_txt = txt
+	_flash_t = 1.2
+	for k in range(40):
+		_sparks.append([Vector2(randf_range(0, size.x), size.y * 0.3), Vector2(randf_range(-80, 80), randf_range(-260, -40)), 1.2])
+
+
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
@@ -51,6 +62,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
+	_banner_t = maxf(_banner_t - dt, 0.0)
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		var crit := randf() < 0.25
@@ -142,6 +154,15 @@ func _draw() -> void:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
 		draw_string(font, Vector2(14, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))
+	if _banner_t > 0.0:
+		var ba := clampf(_banner_t, 0.0, 1.0)
+		var bh := 90.0
+		var by := size.y * 0.5 - bh / 2.0
+		draw_rect(Rect2(0, by, w, bh), Color(0.1, 0.05, 0.25, 0.85 * ba))
+		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
+		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
+		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
+		draw_string(font, Vector2(0, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 1, 1, ba))
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))

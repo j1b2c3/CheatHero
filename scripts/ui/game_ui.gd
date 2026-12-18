@@ -915,8 +915,16 @@ func _apply_tab_open(gm) -> void:
 		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0)
 
 
+var _seen_world := -1   # Added: 마지막으로 확인한 소환 풀 월드 (개방 알림용)
+
+
 func _refresh() -> void:
 	var gm := game
+	if _seen_world < 0:
+		_seen_world = gm.pool_world()
+	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림
+		_seen_world = gm.pool_world()
+		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 	_apply_tab_open(gm)
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
