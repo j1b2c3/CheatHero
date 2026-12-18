@@ -1935,6 +1935,9 @@ func _layout_page(open: bool) -> void:
 		menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조
 
 
+var _tab_hidden := {}   # Added: 메뉴 이름 → 지난번 숨김 여부 (개방 알림용)
+
+
 func _apply_tab_open(gm) -> void:
 	for t in TAB_OPEN:
 		var c := _find_page(t[0])
@@ -1943,6 +1946,16 @@ func _apply_tab_open(gm) -> void:
 		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
 		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
+		if _tab_hidden.get(t[0], false) and not hide and _ready_done:   # Added: 숨겨졌던 메뉴가 열리는 순간 배너 + 다음 개방 목표 (상용 공통)
+			var nxt := ""
+			var nb := 1 << 30
+			for t2 in TAB_OPEN:   # 아직 안 열린 스테이지 조건 중 가장 가까운 것
+				if gm.best < t2[1] and t2[1] < nb:
+					nb = t2[1]
+					nxt = "   (다음: [%s] %s 달성 시)" % [t2[0], Formulas.label(t2[1])]
+			battle_view.banner("새 메뉴 개방!  [%s]%s" % [t[0], nxt])
+			_sfx("enhance")
+		_tab_hidden[t[0]] = hide
 		if t[0] == "강화":
 			for si in range(enh_cards.size()):
 				enh_cards[si].visible = not hide
