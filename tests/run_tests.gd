@@ -393,7 +393,7 @@ func _test_player() -> void:
 	nkb.from_dict({"nick": "   "})
 	var nkx := PlayerGame.new()
 	nkx.from_dict({"nick": " 아주아주긴이름입니다 "})
-	_check("nick save load", nkl.nick == "번개기사" and nkb.nick == "용사" and nkx.nick == "아주아주긴이름입" and PlayerGame.new().nick == "용사", "%s %s %s" % [nkl.nick, nkb.nick, nkx.nick])
+	_check("nick save load", nkl.nick == "번개기사" and nkb.nick == "용사" and nkx.nick == "아주아주긴이름입" and PlayerGame.new().nick == "용사" and nkl.cutscene_lines()[1] == "용사 번개기사의 이름이 대륙 곳곳에 새겨집니다.", "%s %s %s" % [nkl.nick, nkb.nick, nkx.nick])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억", NumFmt.korean(5e9))   # Added

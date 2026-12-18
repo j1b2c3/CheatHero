@@ -256,7 +256,7 @@ func _offline_popup() -> ConfirmationDialog:
 		var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
 			gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
-		dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n용사는 쉬지 않고 사냥했습니다."   # Modified: 한도 막대 추가
+		dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick   # Modified: 한도 막대 추가, 닉네임 ('님은'은 받침 무관)
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
 		dlg.confirmed.connect(func():
