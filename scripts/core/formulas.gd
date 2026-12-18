@@ -10,7 +10,7 @@ const R := 1.0026
 const R_INF := 1.01
 const T_BOSS := 30.0
 const STEP_EVERY := 1000   # Added: 구간 배수 간격
-const STEP_MULT := 1.3     # Added: 구간 배수 (시뮬레이션 STEP_MULT 와 동일)
+const STEP_MULT := 1.2     # Added: 구간 배수 (시뮬레이션 STEP_MULT 와 동일)
 
 const GRADE_COUNT := 15
 const GRADE_MULT := 2.0
@@ -33,7 +33,7 @@ const SYSTEM_COUNT := 5
 static func boss_hp(g: int) -> float:
 	if g > TOTAL:
 		return H0 * pow(R, TOTAL) * pow(STEP_MULT, TOTAL / STEP_EVERY) * pow(R_INF, g - TOTAL)   # Modified: 구간 배수 포함
-	return H0 * pow(R, g) * pow(STEP_MULT, g / STEP_EVERY)   # Modified: 1000 스테이지마다 체력 x1.3 (시뮬레이션과 동일)
+	return H0 * pow(R, g) * pow(STEP_MULT, g / STEP_EVERY)   # Modified: 1000 스테이지마다 체력 x1.2 (시뮬레이션과 동일)
 
 
 static func req_cp(g: int) -> float:

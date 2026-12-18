@@ -11,7 +11,7 @@ const TRACKS := ["레벨", "각성", "초월", "돌파"]   # Modified: 4번째 �
 const CAP := [30, 20, 20, 10]
 const BR_MULT := 1.04   # Added: 돌파 단계당 배수
 const COIN_NAMES := ["레이드 코인", "레이드 코인", "원정 코인", "원정 코인", "원정 코인"]   # Added: 시스템별 돌파 재화
-const LV_PCT := 0.006
+const LV_PCT := 0.02
 const AW_MULT := 1.025
 const TR_MULT := 1.03
 const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (나머지는 골드 능력치 몫)
@@ -20,7 +20,7 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 # Added: 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
 const LV_CAP_MAX := 60
 const MILE_EVERY := 10
-const MILE_MULT := 1.01
+const MILE_MULT := 1.10
 
 
 static func cap(p, t: int) -> int:
