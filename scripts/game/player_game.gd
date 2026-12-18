@@ -337,6 +337,25 @@ func cp() -> float:
 	return _cp
 
 
+# Added: 전투력 상세 — 항목별 배율. 모두 곱하면 cp() 와 같다 (캐릭터 정보 창용)
+func cp_breakdown() -> Array:   # [[이름, 값]]
+	var out: Array = [["기본", BASE_CP]]
+	for s in range(Formulas.SYSTEM_COUNT):
+		var m := system_mult(s) * complete_mult(s)
+		if trial == "solo" and (s == 2 or s == 3):
+			m = 1.0
+		out.append([SYSTEM_NAMES[s], m])
+	out.append(["승급 %d단" % tier, pow(Formulas.TIER_MULT, tier)])
+	out.append(["골드 능력치", gold_part([0, 0, 0, 0] if trial == "bare" else stats)])
+	out.append(["외형", cosmetic_mult()])
+	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
+	out.append(["이벤트 영웅", Passes.hero_mult(self)])
+	out.append(["강화", Enhance.total_mult(self)])
+	out.append(["옵션", Options.cp_mult(self)])
+	out.append(["스탯 던전", Dungeons.cp_mult(self)])
+	return out
+
+
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
 	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self)   # Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
 

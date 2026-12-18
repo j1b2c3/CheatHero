@@ -91,6 +91,11 @@ func _test_player() -> void:
 	p.batch_cheat = true   # Modified: 수집 세트(sets.gd)는 치트 경로에서 꺼져 있어 시뮬레이션 공식과 직접 비교 가능
 	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
 	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
+	# Added: 전투력 상세 — 항목 배율의 곱 = 전투력
+	var cbp := 1.0
+	for it in p.cp_breakdown():
+		cbp *= it[1]
+	_check("cp breakdown product", absf(cbp / p.cp() - 1.0) < 1e-9, "%s vs %s" % [cbp, p.cp()])
 	# 2) 치트 충전 → 다이아 상점 → 소환
 	var q := PlayerGame.new(7)
 	q.cheat_charge(1e8 + 2e4)   # 다이아 상자 1,000개(1억) + 골드 상자·입장권 2장 몫

@@ -279,6 +279,11 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(84, 30)
 	speed_btn.add_theme_font_size_override("font_size", 13)
+	var cpb := _btn(battle_view, "전투력 상세 ▸", func(): _show_cp_detail())   # Added: 전투력 상세 창 (보편적인 캐릭터 정보)
+	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cpb.position += Vector2(-12, 46)
+	cpb.add_theme_font_size_override("font_size", 13)
 	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
 	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1315,6 +1320,24 @@ func _close_page() -> void:
 
 # Added: 아래 패널이 열리면 전투 화면은 고정 높이로 줄이고 안내 글은 숨김, 닫히면 전투 화면이 남는 공간을 차지
 const BATTLE_H_PAGE := 230.0
+
+
+func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 기본 전투력)
+	var lines: Array = []
+	for it in game.cp_breakdown():
+		lines.append("%s   %s" % [it[0], ("x" + NumFmt.korean(it[1])) if it[0] != "기본" else NumFmt.korean(it[1])])
+	lines.append("")
+	lines.append("기본 전투력   %s" % NumFmt.korean(game.cp()))
+	lines.append("버프 (광고 x%s · 이벤트 x%s · 스킬 x%s)" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())])
+	lines.append("권장 전투력   %s   (현재 x%s)" % [NumFmt.korean(game.req()), NumFmt.korean(game.ratio())])
+	var dlg := AcceptDialog.new()
+	dlg.title = "전투력 상세"
+	dlg.dialog_text = "\n".join(lines)
+	dlg.ok_button_text = "닫기"
+	add_child(dlg)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
 
 
 func _layout_page(open: bool) -> void:
