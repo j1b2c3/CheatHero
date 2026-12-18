@@ -60,7 +60,7 @@ func banner(txt: String) -> void:
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
-		_floats.append(["보스 처치!" if info.get("boss", false) else "처치", 1.2, Vector2(size.x * 0.7, size.y * 0.45), Color(1, 0.95, 0.4), 26])
+		_floats.append(["보스 처치!" if info.get("boss", false) else "처치", 1.2, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 26])   # Modified: 위치 흩뿌림 (같은 자리에 쌓여 뭉개지던 문제)
 		_boss_hp = 1.0
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
@@ -89,7 +89,8 @@ func _process(dt: float) -> void:
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
 		var crit := randf() < 0.25
-		_floats.append([info.get("dmg", "1") + ("!" if crit else ""), 0.9, Vector2(size.x * (0.62 + randf() * 0.16), size.y * (0.5 + randf() * 0.12)), Color(1, 0.8, 0.2) if crit else Color(1, 1, 1), 26 if crit else 18])
+		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
+		_floats.append([("치명! " if crit else "") + info.get("dmg", "1"), 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * (0.36 + randf() * 0.24)), Color(1, 0.4, 0.2) if crit else Color(1, 1, 1), 30 if crit else 18])
 		if info.get("boss", false):
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
@@ -183,6 +184,12 @@ func _draw() -> void:
 	if cos_.get("costume", false):   # 코스튬: 왕관
 		var ct := _tex("cos_crown")
 		draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
+	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
+	var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
+	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
+	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
+	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), "치트용사", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
+	draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), "치트용사", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
 	var boss: bool = info.get("boss", false)
 	if boss:
 		var bt := _tex("boss_%d" % wd)
@@ -192,8 +199,7 @@ func _draw() -> void:
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
 		draw_texture_rect(bt, Rect2(bx + bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
-		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), Color(0.2, 0.2, 0.2))
-		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k * _boss_hp, 8), Color(0.9, 0.2, 0.2))
+		_hp_bar(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), _boss_hp, Color(0.9, 0.2, 0.2))   # Modified: 테두리 있는 HP 막대
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
 		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
 	else:
@@ -208,8 +214,8 @@ func _draw() -> void:
 			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
 			draw_texture_rect(mt, Rect2(mx + mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
-			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k, 5), Color(0.2, 0.2, 0.2))
-			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
+			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
+			_hp_bar(Rect2(mx - 18 * k, ground - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
@@ -222,7 +228,9 @@ func _draw() -> void:
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
 		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
-		draw_string(font, Vector2(p.x, p.y - (1.2 - f[1]) * 34.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+		var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
+		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
@@ -258,6 +266,13 @@ func _draw() -> void:
 	draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + str(info.get("cp", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.6))
+
+
+func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
+	draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
+	draw_rect(r, Color(0.22, 0.18, 0.22))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), 2)), col.lightened(0.35))
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
