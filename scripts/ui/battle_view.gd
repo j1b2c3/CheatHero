@@ -45,6 +45,7 @@ func flash(txt: String) -> void:
 
 # Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
 var _skill_t := 0.0
+var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
 var _skill_i := 0
 var _skill_name := ""
@@ -78,6 +79,8 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
 			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Modified: 위치 흩뿌림 (같은 자리에 쌓여 뭉개지던 문제)
 		_boss_hp = 1.0
+		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
+			_chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
@@ -95,6 +98,22 @@ func _process(dt: float) -> void:
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	if not _chest.is_empty():   # Added: 보물상자 낙하·튕김·열림
+		_chest[2] += dt
+		_chest[1] += 1400.0 * dt
+		var ny: float = _chest[0].y + _chest[1] * dt
+		var floor_y := size.y * 0.78
+		if ny > floor_y:
+			ny = floor_y
+			_chest[1] = -absf(_chest[1]) * 0.35 if absf(_chest[1]) > 120.0 else 0.0
+		_chest[0].y = ny
+		if _chest[2] >= 0.7 and _chest[2] - dt < 0.7:
+			for k in range(18):
+				_sparks.append([_chest[0] + Vector2(24, -10), Vector2(randf_range(-200, 200), randf_range(-340, -120)), 0.9])
+			for k in range(4 if _coins.size() < 40 else 0):
+				_coins.append([_chest[0] + Vector2(24, -10), Vector2(randf_range(-160, 160), randf_range(-300, -160)), 0.0])
+		if _chest[2] > 1.8:
+			_chest = []
 	var cpt: float = float(info.get("cp_val", 0.0))   # Added: 전투력 롤링 — 로그 눈금으로 약 0.6초에 목표값 도달
 	if _cp_shown <= 0.0 or cpt <= 0.0:
 		_cp_shown = cpt
@@ -269,6 +288,13 @@ func _draw() -> void:
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
 			_hp_bar(Rect2(mx - 18 * k, ground - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
+	if not _chest.is_empty():   # Added: 보물상자
+		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
+		var ca := clampf((1.8 - _chest[2]) * 3.0, 0.0, 1.0)
+		var cs := 5.0
+		if _chest[2] >= 0.7 and _chest[2] < 1.0:
+			draw_circle(_chest[0] + Vector2(24, -20), 50.0 * (_chest[2] - 0.7) / 0.3 + 10.0, Color(1, 0.9, 0.4, 0.5 * ca))
+		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
 	for sp in _sparks:
