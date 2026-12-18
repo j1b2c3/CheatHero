@@ -79,6 +79,7 @@ const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2�
 var event_time_mult := 1.0
 var event := {}                   # 지금 떠 있는 이벤트 {id, left}
 var buff_cp_left := 0.0
+var ad_atk_left := 0.0           # Added: 광고 공격력 버프 남은 시간 (초, 저장 안 함)
 var buff_dash_left := 0.0
 var ev_shown := 0
 var ev_done := 0
@@ -308,7 +309,7 @@ func cp() -> float:
 
 
 func ad_buff() -> float:
-	return CheatModel.ad_buff() if owned["ad_remove"] else 1.0
+	return CheatModel.ad_buff() if (owned["ad_remove"] or ad_atk_left > 0.0) else 1.0   # Modified: 광고 공격력 버프 중에도 적용
 
 
 func speed() -> float:
@@ -368,6 +369,7 @@ func event_dash_mult() -> float:
 func _tick_events(dt: float) -> void:
 	play_sec += dt
 	buff_cp_left = maxf(0.0, buff_cp_left - dt)
+	ad_atk_left = maxf(0.0, ad_atk_left - dt)
 	buff_dash_left = maxf(0.0, buff_dash_left - dt)
 	_win_t += dt
 	if _win_t >= 60.0:

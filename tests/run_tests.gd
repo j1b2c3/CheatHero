@@ -391,6 +391,14 @@ func _test_player() -> void:
 	bt.attend_day = -1
 	Daily.claim_attend(bt)
 	_check("attend 28 ticket", bt.grade_tickets() == 2, str(bt.bonus_tickets))
+	# Added: 광고 공격력 버프 — 적용·누적 상한·시간 경과 후 해제
+	var abm := PlayerGame.new()
+	_check("ad atk off", abm.ad_buff() == 1.0, "")
+	for _i in range(8):
+		Ads.watch(abm, "atk")
+	_check("ad atk on capped", abm.ad_buff() > 1.0 and abm.ad_atk_left == 7200.0, str(abm.ad_atk_left))
+	abm._tick_events(7300.0)
+	_check("ad atk expires", abm.ad_buff() == 1.0, "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
