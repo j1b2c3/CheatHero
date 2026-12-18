@@ -92,6 +92,8 @@ func _ready() -> void:
 	root.add_child(top)
 	_build_battle(root)
 	tabs = TabContainer.new()
+	tabs.tabs_position = TabContainer.POSITION_BOTTOM   # Modified: 방치형 RPG처럼 메뉴 탭을 화면 아래에
+	tabs.add_theme_font_size_override("font_size", 16)
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(tabs)
 	_build_summon()
@@ -126,13 +128,16 @@ func _btn(parent: Node, text: String, fn: Callable) -> Button:
 func _build_battle(root: Node) -> void:
 	battle = Label.new()
 	battle.add_theme_font_size_override("font_size", 26)
+	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
 	root.add_child(battle_view)
 	bar = ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 22)
+	bar.visible = false   # Modified: 전투 화면 위 겹침 막대로 대체
 	root.add_child(bar)
 	world_label = Label.new()
+	world_label.visible = false   # Modified: 전투 화면 위 겹침 글로 대체
 	root.add_child(world_label)
 	hint = Label.new()
 	root.add_child(hint)
@@ -717,7 +722,9 @@ func _refresh() -> void:
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
 		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
-	battle_view.update_state(gm.g, gm.is_boss(), gm.blocked, r >= CheatModel.DASH_RATIO)   # Added
+	battle_view.update_state({"g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
+			"stage": Formulas.label(gm.g), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY,
+			"cp": NumFmt.korean(gm.cp() * gm.ad_buff()), "dmg": NumFmt.korean(gm.cp() * gm.ad_buff() * 0.1 + 1.0)})   # Modified: 방치형 구도 전투 화면에 정보 전달
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
 	var sp := Passes.season_points(gm)
