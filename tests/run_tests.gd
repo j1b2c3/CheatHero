@@ -466,6 +466,10 @@ func _test_player() -> void:
 	_check("set tier counts kinds", Sets.kinds(stx, 2) == 6 and Sets.tier(stx, 2) == 2 and absf(Sets.mult(stx) - pow(Sets.TIER_MULT, 2)) < 1e-9, str(Sets.mult(stx)))
 	stx.batch_cheat = true
 	_check("set ignored on cheat path", Sets.mult(stx) == 1.0, "")
+	var syn := PlayerGame.new(4)
+	for k in range(5):
+		syn.holdings[2][k] = 4
+	_check("synergy tier counts 3-star kinds", Sets.synergy_tier(syn) == 2, str(Sets.synergy_tier(syn)))
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17
 	syx.holdings[4][1] = 15

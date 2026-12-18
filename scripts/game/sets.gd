@@ -19,10 +19,24 @@ static func tier(p, s: int) -> int:
 	return kinds(p, s) / STEP
 
 
+# Added: 동료 시너지 — 3성(4장) 이상으로 키운 동료 등급 수 2종마다 1단계(최대 7단계), 단계당 x1.03 (동료 비중 W 적용). 폭(세트)이 아닌 깊이를 보상
+const SYN_COPIES := 4
+const SYN_STEP := 2
+const SYN_MULT := 1.03
+
+
+static func synergy_tier(p) -> int:
+	var n := 0
+	for k in range(Formulas.GRADE_COUNT):
+		if p.holdings[2][k] >= SYN_COPIES:
+			n += 1
+	return n / SYN_STEP
+
+
 static func mult(p) -> float:
 	if p.batch_cheat:
 		return 1.0
-	var m := 1.0
+	var m := pow(pow(SYN_MULT, synergy_tier(p)), Enhance.W[2])
 	for s in range(Formulas.SYSTEM_COUNT):
 		m *= pow(pow(TIER_MULT, tier(p, s)), Enhance.W[s])
 	return m
@@ -34,4 +48,5 @@ static func text(p) -> String:
 		var k := kinds(p, s)
 		var nxt := (k / STEP + 1) * STEP
 		out.append("%s 세트 %d단계 (%d종, %s)" % [PlayerGame.SYSTEM_NAMES[s], tier(p, s), k, "최대" if tier(p, s) >= Formulas.GRADE_COUNT / STEP else "%d종 → 다음 단계" % nxt])
+	out.append("동료 시너지 %d단계 (3성 이상 동료 등급 %d종마다 +1)" % [synergy_tier(p), SYN_STEP])
 	return "   ".join(out)
