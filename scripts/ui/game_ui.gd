@@ -10,6 +10,7 @@ var _seen_level := -1
 var gold_rate: Label   # Added
 var sleep_layer: ColorRect   # Added: 절전 모드 검은 화면 (누르면 해제)
 var sleep_label: Label
+var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var _skill_on := {}
@@ -1696,6 +1697,12 @@ func _process(delta: float) -> void:
 	_tick += delta
 	if _tick > 0.1:
 		_tick = 0.0
+		var utc_day := int(Time.get_unix_time_from_system() / 86400.0)   # Added: 켜 둔 채 날이 바뀌면 일일 초기화 (이전엔 다음 실행 때만)
+		if _utc_day < 0:
+			_utc_day = utc_day
+		elif utc_day > _utc_day and _ready_done:
+			game.real_days_passed(utc_day - _utc_day)
+			_utc_day = utc_day
 		if sleep_layer != null and sleep_layer.visible:   # Added: 절전 중엔 무거운 화면 갱신 대신 요약 글만
 			_sleep_text()
 		else:
@@ -2088,6 +2095,8 @@ func _refresh() -> void:
 	for i in range(Daily.SLOTS.size()):
 		var si := Daily.slot_info(gm, i)
 		dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])
+	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
+	dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	daily_label.text = "\n".join(dl)
 	var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
 	for i in range(Daily.WSLOTS.size()):
