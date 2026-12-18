@@ -779,7 +779,7 @@ func gold_per_min() -> float:
 	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
 
 
-func _farm_gold(dt: float) -> void:
+func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
 	var prev := maxi(g - 1, 1)
 	_farm += dt
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / Formulas.req_cp(prev), prev, speed())
@@ -788,6 +788,7 @@ func _farm_gold(dt: float) -> void:
 		_farm -= n * per
 		# gold += n * Formulas.boss_hp(prev) / 1000.0 * gold_mult()   # Removed: Training.income 으로 교체
 		gold += n * Training.income(prev) * gold_mult()
+	return n   # Added
 
 
 # ── 소환 ────────────────────────────────────────────────────────
@@ -1051,11 +1052,11 @@ func offline_reward(sec: float) -> float:
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
 	var used := minf(sec, cap)
 	var before := gold
-	_farm_gold(used)
+	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
 	var got := gold - before
 	offline_gold = got   # Added
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
-	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got)]
+	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
 	return got
 
 

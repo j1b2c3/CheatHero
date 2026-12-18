@@ -264,7 +264,8 @@ func _test_player() -> void:
 	var rl := PlayerGame.new(1)
 	rl.load_from(rsv)
 	_check("load after 5 real days", rl.day == 9, str(rl.day))
-	_check("load grants offline reward", rl.offline_msg.begins_with("자리 비운"), rl.offline_msg)   # Added: 불러올 때 오프라인 보상이 실제로 지급되는지
+	_check("load grants offline reward", rl.offline_msg.begins_with("자리 비운"), rl.offline_msg)
+	_check("offline msg hunts", rl.offline_msg.contains("사냥") and rl.offline_msg.contains("회)"), rl.offline_msg)   # Added: 사냥 횟수 표시   # Added: 불러올 때 오프라인 보상이 실제로 지급되는지
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv + ".bak"))
 	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
