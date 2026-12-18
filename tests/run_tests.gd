@@ -405,6 +405,12 @@ func _test_player() -> void:
 	for rt in Formulas.grade_rates(1):
 		rsum += rt
 	_check("info text", absf(rsum - 1.0) < 1e-9 and inf.contains("가상 화폐") and inf.contains("일반:"), inf.substr(0, 80))
+	# Added: 광고 골드 버프 — x2, 누적 상한 2시간, 하루 총 60회 안
+	var gbm := PlayerGame.new()
+	_check("gold mult off", gbm.gold_mult() == 1.0, "")
+	for _i in range(20):
+		Ads.watch(gbm, "gold")
+	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 16 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

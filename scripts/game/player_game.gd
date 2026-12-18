@@ -79,6 +79,7 @@ const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2�
 var event_time_mult := 1.0
 var event := {}                   # 지금 떠 있는 이벤트 {id, left}
 var buff_cp_left := 0.0
+var ad_gold_left := 0.0          # Added: 광고 골드 버프 남은 시간 (초, 저장 안 함)
 var ad_atk_left := 0.0           # Added: 광고 공격력 버프 남은 시간 (초, 저장 안 함)
 var buff_dash_left := 0.0
 var ev_shown := 0
@@ -308,6 +309,10 @@ func cp() -> float:
 	return _cp
 
 
+func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
+	return 2.0 if ad_gold_left > 0.0 else 1.0
+
+
 func ad_buff() -> float:
 	return CheatModel.ad_buff() if (owned["ad_remove"] or ad_atk_left > 0.0) else 1.0   # Modified: 광고 공격력 버프 중에도 적용
 
@@ -370,6 +375,7 @@ func _tick_events(dt: float) -> void:
 	play_sec += dt
 	buff_cp_left = maxf(0.0, buff_cp_left - dt)
 	ad_atk_left = maxf(0.0, ad_atk_left - dt)
+	ad_gold_left = maxf(0.0, ad_gold_left - dt)
 	buff_dash_left = maxf(0.0, buff_dash_left - dt)
 	_win_t += dt
 	if _win_t >= 60.0:
@@ -652,7 +658,7 @@ func _clear() -> void:
 		Daily.add(self, "record")
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
 		gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
-	gold += Formulas.boss_hp(g) / 1000.0
+	gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Modified: 광고 골드 버프 반영
 	best = maxi(best, g)
 	g += 1
 	_win_stages += 1
@@ -675,7 +681,7 @@ func _farm_gold(dt: float) -> void:
 	var n := int(_farm / per)
 	if n > 0:
 		_farm -= n * per
-		gold += n * Formulas.boss_hp(prev) / 1000.0
+		gold += n * Formulas.boss_hp(prev) / 1000.0 * gold_mult()   # Modified: 광고 골드 버프 반영
 
 
 # ── 소환 ────────────────────────────────────────────────────────
