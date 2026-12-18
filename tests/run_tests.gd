@@ -328,6 +328,10 @@ func _test_player() -> void:
 	tm.blocked = true
 	tm.stones = 0
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
+	# Added: 치트 5인방 격파 시점
+	var rvm := PlayerGame.new()
+	rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
+	_check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
