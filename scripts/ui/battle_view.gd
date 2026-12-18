@@ -263,8 +263,10 @@ func _draw() -> void:
 		draw_circle(Vector2(ax, ground + 6), 20.0 * k, Color(acol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		draw_ellipse_shadow(Vector2(ax, ground + 8), 16.0 * k)
 		draw_texture_rect(at, Rect2(ax - asz * at.get_width() / 2.0, ground - asz * at.get_height() + 10 - ab, asz * at.get_width(), asz * at.get_height()), false)
-		draw_string_outline(get_theme_default_font(), Vector2(ax - 20 * k, ground - asz * at.get_height() - 2 - ab), al[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.03, 0.03, 0.08))
-		draw_string(get_theme_default_font(), Vector2(ax - 20 * k, ground - asz * at.get_height() - 2 - ab), al[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, acol.lightened(0.3))
+		# 등급 글자 (머리 위 → 발밑: 왼쪽 버프 칩과 겹치던 문제)   # Modified
+		var lp := Vector2(ax - 30.0, ground + 28)
+		draw_string_outline(get_theme_default_font(), lp, al[2], HORIZONTAL_ALIGNMENT_CENTER, 60, 12, 4, Color(0.03, 0.03, 0.08))
+		draw_string(get_theme_default_font(), lp, al[2], HORIZONTAL_ALIGNMENT_CENTER, 60, 12, acol.lightened(0.3))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
