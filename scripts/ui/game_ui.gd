@@ -81,15 +81,37 @@ var world_label: Label
 var line_label: Label
 var codex_label: Label
 var _codex_best := -1
+var chip_gold: Label   # Added: 상단 재화 칩
+var chip_gem: Label
+var chip_stone: Label
+var chip_won: Label
 
 
 func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
+	theme = UiTheme.make()   # Added: 전체 테마 (남색 + 금색)
+	var bgp := ColorRect.new()   # Added: 전체 배경색
+	bgp.color = UiTheme.BG
+	bgp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bgp)
+	move_child(bgp, 0)
+	# top = Label.new() ... # Removed: 한 줄 글자 → 재화 칩 줄 (아래). top 은 일차·VIP 글자로만 사용
+	var topbar := HBoxContainer.new()   # Added: 상단 재화 칩
+	topbar.add_theme_constant_override("separation", 8)
+	root.add_child(topbar)
 	top = Label.new()
-	top.add_theme_font_size_override("font_size", 20)
-	root.add_child(top)
+	top.add_theme_font_size_override("font_size", 18)
+	top.add_theme_color_override("font_color", UiTheme.GOLD)
+	topbar.add_child(top)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topbar.add_child(sp)
+	chip_gold = UiTheme.chip(topbar, "res://assets/icons/cur_gold.png")
+	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
+	chip_stone = UiTheme.chip(topbar, "res://assets/icons/cur_stone.png")
+	chip_won = UiTheme.chip(topbar, "res://assets/icons/cur_won.png")
 	_build_battle(root)
 	tabs = TabContainer.new()
 	tabs.tabs_position = TabContainer.POSITION_BOTTOM   # Modified: 방치형 RPG처럼 메뉴 탭을 화면 아래에
@@ -956,12 +978,21 @@ func _refresh() -> void:
 		_icons_done = true
 		_apply_tab_icons()
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
-	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
+	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
+	top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]
+	chip_gold.text = NumFmt.korean(gm.gold)
+	chip_gem.text = NumFmt.korean(gm.gems)
+	chip_stone.text = NumFmt.korean(gm.stones)
+	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
 	line_label.text = gm.last_boss_line
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
+	ticker_label.visible = ticker_label.text != ""   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)
+	line_label.visible = line_label.text != ""
+	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
 	if tabs.get_current_tab_control() == dg_box.get_parent():

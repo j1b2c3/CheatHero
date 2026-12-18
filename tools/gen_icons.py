@@ -57,4 +57,15 @@ SYS = [
 ]
 for i, f in enumerate(SYS):
     sysicon(i, f)
+# Added: 재화 아이콘 (cur_gold 골드 · cur_gem 다이아 · cur_stone 승급석 · cur_won V₩)
+CUR = {
+    "gold": lambda d: (d.ellipse([1, 1, 10, 10], fill=G, outline=O), d.rectangle([5, 3, 6, 8], fill=O)),
+    "gem": lambda d: (d.polygon([(3, 1), (8, 1), (11, 5), (6, 11), (1, 5)], fill=(90, 200, 255)), d.polygon([(3, 1), (5, 5), (1, 5)], fill=W)),
+    "stone": lambda d: (d.polygon([(2, 4), (6, 0), (10, 4), (9, 10), (3, 10)], fill=(170, 120, 230)), d.rectangle([5, 3, 6, 5], fill=W)),
+    "won": lambda d: (d.ellipse([1, 1, 10, 10], fill=(90, 210, 120)), d.line([3, 4, 8, 4], fill=W), d.line([3, 7, 8, 7], fill=W), d.line([4, 3, 4, 8], fill=W)),
+}
+for n, f in CUR.items():
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "cur_%s.png" % n))
 print(len(ICONS), "tab icons,", len(SYS), "system icons")
