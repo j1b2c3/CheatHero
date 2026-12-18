@@ -430,6 +430,7 @@ func _sfx(nm: String) -> void:
 		p.stream = load("res://assets/sfx/%s.wav" % nm)
 		add_child(p)
 		_sfx_players[nm] = p
+	_sfx_players[nm].volume_db = linear_to_db(maxf(float(vol["sfx"]), 0.0001))   # Added: 효과음 음량
 	_sfx_players[nm].play()
 
 
@@ -437,14 +438,41 @@ func _sfx(nm: String) -> void:
 var bgm: AudioStreamPlayer
 
 
+# Added: 음량 설정 (0~1, 0이면 끔) — 세이브와 별도 파일(user://settings.cfg)에 저장해 다음 실행에도 유지
+const SETTINGS_PATH := "user://settings.cfg"
+var vol := {"bgm": 1.0, "sfx": 1.0}
+
+
+func _load_vol() -> void:
+	var c := ConfigFile.new()
+	if c.load(SETTINGS_PATH) == OK:
+		for k in vol:
+			vol[k] = clampf(float(c.get_value("sound", k, 1.0)), 0.0, 1.0)
+	sfx_mute = float(vol["sfx"]) <= 0.0
+
+
+func _set_vol(k: String, v: float) -> void:
+	vol[k] = v
+	sfx_mute = float(vol["sfx"]) <= 0.0
+	if bgm != null:
+		bgm.stream_paused = float(vol["bgm"]) <= 0.0
+		bgm.volume_db = -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001))
+	var c := ConfigFile.new()
+	for kk in vol:
+		c.set_value("sound", kk, vol[kk])
+	c.save(SETTINGS_PATH)
+
+
 func _start_bgm() -> void:
+	_load_vol()   # Added
 	bgm = AudioStreamPlayer.new()
 	bgm.stream = load("res://assets/sfx/bgm.wav")
 	bgm.volume_db = -40.0   # Modified: 시작 때 갑자기 크게 나지 않게 2초 동안 서서히 키움
 	bgm.finished.connect(bgm.play)   # 끝나면 다시 (루프)
 	add_child(bgm)
 	bgm.play()
-	create_tween().tween_property(bgm, "volume_db", -10.0, 2.0)
+	bgm.stream_paused = float(vol["bgm"]) <= 0.0   # Added: 저장된 음량 0이면 꺼진 채 시작
+	create_tween().tween_property(bgm, "volume_db", -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)   # Modified: 저장된 음량까지
 
 
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
@@ -1661,6 +1689,7 @@ func save_card() -> void:
 
 # ── 설정 탭 ──
 func _build_settings() -> void:
+	_load_vol()   # Added: 음량 막대가 저장된 값으로 시작하도록 (설정 화면이 BGM 시작보다 먼저 만들어짐)
 	var v := VBoxContainer.new()
 	v.name = "설정"
 	tabs.add_child(v)
@@ -1685,14 +1714,36 @@ func _build_settings() -> void:
 	v.add_child(srow)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if game.save_to(SAVE_PATH) else "저장에 실패했습니다.")
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
-	var mute_cb := CheckBox.new()   # Added: 효과음 음소거
-	mute_cb.text = "효과음 끄기"
-	mute_cb.toggled.connect(func(on: bool): sfx_mute = on)
-	v.add_child(mute_cb)
-	var bgm_cb := CheckBox.new()   # Added: 배경 음악 끄기
-	bgm_cb.text = "배경 음악 끄기"
-	bgm_cb.toggled.connect(func(on: bool): bgm.stream_paused = on)
-	v.add_child(bgm_cb)
+	# Removed: 끄기 체크박스 2개 → 음량 막대로 교체 (0이면 끔, 저장됨)
+	# var mute_cb := CheckBox.new()   # Added: 효과음 음소거
+	# mute_cb.text = "효과음 끄기"
+	# mute_cb.toggled.connect(func(on: bool): sfx_mute = on)
+	# v.add_child(mute_cb)
+	# var bgm_cb := CheckBox.new()   # Added: 배경 음악 끄기
+	# bgm_cb.text = "배경 음악 끄기"
+	# bgm_cb.toggled.connect(func(on: bool): bgm.stream_paused = on)
+	# v.add_child(bgm_cb)
+	for vk in [["bgm", "배경 음악"], ["sfx", "효과음"]]:   # Added: 음량 막대 (상용 공통)
+		var key: String = vk[0]
+		var vrow := HBoxContainer.new()
+		v.add_child(vrow)
+		var vl := Label.new()
+		vl.text = vk[1]
+		vl.custom_minimum_size = Vector2(110, 0)
+		vrow.add_child(vl)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.value = float(vol[key])
+		sl.custom_minimum_size = Vector2(260, 24)
+		vrow.add_child(sl)
+		var pl := Label.new()
+		pl.text = "%d%%" % int(round(sl.value * 100.0)) if sl.value > 0.0 else "끔"
+		vrow.add_child(pl)
+		sl.value_changed.connect(func(x: float):
+			pl.text = "%d%%" % int(round(x * 100.0)) if x > 0.0 else "끔"
+			_set_vol(key, x))
 	save_label = Label.new()
 	srow.add_child(save_label)
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
