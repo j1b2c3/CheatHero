@@ -1543,7 +1543,12 @@ func _build_dungeons() -> void:
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		dc.add_child(dd)
-		dg_btns.append(_btn(dc, "", func(): Dungeons.run(game, i)))
+		dg_btns.append(_btn(dc, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더
+			if Dungeons.left(game, i) > 0:
+				Dungeons.run(game, i)
+			else:
+				Ads.watch(game, "dungeon", i)
+			_refresh()))
 	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
 	_refresh_dungeons()
 
@@ -1553,8 +1558,9 @@ func _refresh_dungeons() -> void:
 	dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
 		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
-		dg_btns[i].text = "소탕 Lv.%d  (남은 %d회)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]
-		dg_btns[i].disabled = not Dungeons.can_run(gm, i)
+		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
+		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified
+		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
 
 
 # ── 옵션 탭 (options.gd) ──

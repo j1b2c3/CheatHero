@@ -415,6 +415,15 @@ func _test_player() -> void:
 	var at_gain := atg.gems - at0
 	var at_bonus: float = at_r[1] * (100.0 if at_r[0] == "소환권" else 1.0)
 	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
+	var dag := PlayerGame.new()   # Added: 광고 던전 추가 소탕 — 횟수 남아 있으면 0, 다 쓴 뒤 1회 더, 하루 5번
+	dag.best = 500
+	dag.max_g = 500
+	var da_before := Ads.left(dag, "dungeon")
+	for _i in range(Dungeons.DAILY):
+		Dungeons.run(dag, 0)
+	var da_g0 := dag.gold
+	var da_ok := Ads.watch(dag, "dungeon", 0)
+	_check("ad dungeon extra", da_before == 0 and da_ok and dag.gold > da_g0 and Dungeons.left(dag, 0) == 0 and Ads.left(dag, "dungeon") == 4, "%s %s %s" % [da_before, da_ok, Ads.left(dag, "dungeon")])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added

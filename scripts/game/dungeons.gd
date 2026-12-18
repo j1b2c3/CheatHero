@@ -22,6 +22,15 @@ static func can_run(p, i: int) -> bool:
 	return max_level(p) >= 1 and p.max_g >= OPEN[i] and left(p, i) > 0 and (i != 2 or int(p.dg_stat) < STAT_CAP)
 
 
+# Added: 광고 추가 소탕 대상 — 오늘 횟수를 다 쓴, 열려 있는 던전 (s 우선, 없으면 앞에서부터). 없으면 -1
+static func ad_target(p, s: int) -> int:
+	var order: Array = [s] + range(NAMES.size())
+	for i in order:
+		if i >= 0 and i < NAMES.size() and left(p, i) <= 0 and max_level(p) >= 1 and p.max_g >= OPEN[i] and (i != 2 or int(p.dg_stat) < STAT_CAP):
+			return i
+	return -1
+
+
 static func run(p, i: int) -> bool:
 	if not can_run(p, i):
 		return false
