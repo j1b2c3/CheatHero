@@ -23,6 +23,7 @@ var _boss_hp := 1.0
 var _cache := {}
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
+var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
 var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
 const BOSS_TIME := 30.0   # Added: 보스 제한 시간 게이지 (연출용, 수치 모델과 무관 — 시간이 다 되면 다시 30초)
 var _boss_time := BOSS_TIME
@@ -79,12 +80,14 @@ func _process(dt: float) -> void:
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_banner_t = maxf(_banner_t - dt, 0.0)
 	_warn_t = maxf(_warn_t - dt, 0.0)   # Added
+	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
 	if info.get("boss", false):
 		_boss_time -= dt
 		if _boss_time <= 0.0:
 			_boss_time = BOSS_TIME
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
+		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
 		var crit := randf() < 0.25
 		_floats.append([info.get("dmg", "1") + ("!" if crit else ""), 0.9, Vector2(size.x * (0.62 + randf() * 0.16), size.y * (0.5 + randf() * 0.12)), Color(1, 0.8, 0.2) if crit else Color(1, 1, 1), 26 if crit else 18])
 		if info.get("boss", false):
@@ -146,11 +149,23 @@ func _draw() -> void:
 	while gx < w:
 		draw_texture_rect(gt, Rect2(gx, ground, 64, h - ground), false)
 		gx += 64.0
+	# Added: 배경 소품 층 (나무·바위·덤불, 월드별 색) — 산과 땅 사이 속도로 흘러감
+	var period := 560.0 * k
+	var poff := fmod(_t * (150.0 if dash else 50.0), period)
+	var px0 := -poff - period
+	while px0 < w:
+		for pr in [["tree", 0.0], ["bush", 150.0], ["rock", 280.0], ["tree", 380.0], ["bush", 470.0]]:
+			var pt := _tex("prop_%s_%d" % [pr[0], wd])
+			var ps := (8.0 if pr[0] == "tree" else 4.0) * k   # 나무는 크게
+			var pw := ps * pt.get_width()
+			var ph := ps * pt.get_height()
+			draw_texture_rect(pt, Rect2(px0 + pr[1] * k, ground - ph + 6, pw, ph), false, Color(0.85, 0.85, 0.9))   # 살짝 어둡게 (뒤쪽 느낌)
+		px0 += period
 	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var hx := w * 0.27 + lunge
-	var ht := _tex("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero")   # Modified: 걷기 2프레임
+	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
@@ -175,7 +190,8 @@ func _draw() -> void:
 		var bw := 7.0 * k * bt.get_width()
 		var bh := 7.0 * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
-		draw_texture_rect(bt, Rect2(bx + bw / 2.0, ground - bh + 10 - bob, -bw, bh), false)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
+		draw_texture_rect(bt, Rect2(bx + bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), Color(0.2, 0.2, 0.2))
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k * _boss_hp, 8), Color(0.9, 0.2, 0.2))
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
@@ -190,7 +206,8 @@ func _draw() -> void:
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
 			var fly := 30.0 * k if shapes[(wd + i) % 4] == "bat" else 0.0
 			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
-			draw_texture_rect(mt, Rect2(mx + mw / 2.0, ground - mh + 10 - j - fly, -mw, mh), false)
+			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
+			draw_texture_rect(mt, Rect2(mx + mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
 			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k, 5), Color(0.2, 0.2, 0.2))
 			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
 	var ct := _gold_icon()

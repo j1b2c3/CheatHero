@@ -127,6 +127,55 @@ sprite(HERO, BASE, "hero.png")
 rows = HERO.strip("\n").split("\n")
 rows[13:16] = [".KDDK..KDDK.W.", ".KDDK..KDDK.K.", ".KKKK..KKKK..."]
 sprite("\n".join(rows), BASE, "hero_2.png")
+# Added: 공격 프레임 — 세워 든 검을 앞으로 내지름 (폭 14 → 19)
+ATK = """
+....KKKKK..........
+...KHHHHHK.........
+..KHHHHHHHK........
+..KHSSSSSHK........
+..KSSKSSKSK........
+..KSSSSSSSK........
+...KSSSSSK.........
+..KKBBBBBKK........
+.KRKBBYBBKK........
+.KRKBBBBBKSKKKKKKK.
+.KRKBBBBBKSKWWWWWWK
+.KRRKBBBKKKKKKKKKK.
+..KRKDDDKK.........
+...KDDKDDK.........
+...KDDKDDK.........
+...KKKKKKK.........
+"""
+sprite(ATK, BASE, "hero_atk.png")
+TREE = """
+....KKKK....
+..KKLLMMKK..
+.KLLMMMMMMK.
+KLMMMMMMLMMK
+KMMMLMMMMMMK
+KMMMMMMMMMMK
+.KMMMMMMLMK.
+..KKMMMMKK..
+....KTTK....
+....KTTK....
+....KTTK....
+...KKKKKK...
+"""
+ROCK = """
+...KKKK...
+..KLLMMK..
+.KLMMMMMK.
+KLMMMMMMMK
+KMMMMMMMMK
+.KKKKKKKK.
+"""
+BUSH = """
+..KKK.KKK..
+.KLMMKLMMK.
+KLMMMMMMMMK
+KMMMMMMMMMK
+.KKKKKKKKK.
+"""
 for i, (top, bot, mon) in enumerate(WORLDS, 1):
     pal = dict(BASE, M=mon, L=mul(mon, 0.7))
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
@@ -161,6 +210,11 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         for x in range(16):
             gr.putpixel((x, y), lighten(g0, 0.25) if y < 3 else (mul(g0, 0.7) if (x * 7 + y * 13) % 11 == 0 else mul(g0, 0.85)))
     gr.save(os.path.join(OUT, f"ground_{i}.png"))
+    # Added: 배경 소품 3종 (나무·바위·덤불) — 땅 위 중간 시차 층에 배치. 색은 월드 땅·몬스터 색에서
+    leaf, trunk, stone = mul(mon, 0.75), (90, 60, 40), lighten(mul(bot, 0.6), 0.1)
+    sprite(TREE, dict(BASE, M=leaf, L=lighten(leaf, 0.25), T=trunk), f"prop_tree_{i}.png")
+    sprite(ROCK, dict(BASE, M=stone, L=lighten(stone, 0.3)), f"prop_rock_{i}.png")
+    sprite(BUSH, dict(BASE, M=mul(leaf, 0.9), L=lighten(leaf, 0.2)), f"prop_bush_{i}.png")
 # Added: 상점 외형 스프라이트 (코스튬 왕관·날개·탈것 늑대) — 전투 화면 용사에 겹쳐 그림
 CROWN = """
 .Y..Y..Y.
