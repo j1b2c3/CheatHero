@@ -1,0 +1,139 @@
+# Added: 방치형 RPG 장르 요소 — ① 시스템 옵션 3칸(초월 단계로 해금, 룬으로 재설정, 잠금) ② 전용 장비(시스템당 1개, 제작·강화)
+# 옵션 종류: 전투력 / 골드 획득 / 재료 획득 / 오프라인 시간. 치트 봇 경로는 쓰지 않으므로 기존 기준선은 그대로.
+class_name Options
+extends RefCounted
+
+const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
+const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
+const TIER_RATE := [0.60, 0.28, 0.10, 0.02]
+const VALUE := [[0.02, 0.04, 0.07, 0.12], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
+const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
+const REROLL_RUNES := 10.0
+const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]
+const EXCL_GRADE := 5               # 이 등급(신화) 이상을 보유해야 제작 가능
+const EXCL_MAX := 10
+
+
+static func slot_open(p, s: int, i: int) -> bool:
+	return Enhance.lvl(p, s, 2) >= SLOT_NEED[i]
+
+
+static func roll_tier(p) -> int:
+	var r: float = p._rng.randf()
+	for t in range(4):
+		r -= TIER_RATE[t]
+		if r < 0.0:
+			return t
+	return 0
+
+
+static func reroll_cost(p, s: int) -> float:
+	var locked := 0
+	for i in range(3):
+		if p.opt_locks[s][i]:
+			locked += 1
+	return REROLL_RUNES * (1 + locked)
+
+
+static func reroll(p, s: int, i: int) -> bool:
+	if not slot_open(p, s, i) or p.opt_locks[s][i] or p.runes < reroll_cost(p, s):
+		return false
+	p.runes -= reroll_cost(p, s)
+	p.opts[s][i] = [p._rng.randi() % 4, roll_tier(p)]
+	p._cp = -1.0
+	return true
+
+
+static func _sum(p, kind: int) -> float:
+	var v := 0.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		for i in range(3):
+			var o: Array = p.opts[s][i]
+			if o.size() == 2 and int(o[0]) == kind and slot_open(p, s, i):
+				v += VALUE[kind][int(o[1])]
+	return v
+
+
+static func gold_mult(p) -> float:
+	return 1.0 + _sum(p, 1)
+
+
+static func mat_gain(p) -> float:
+	return 1.0 + _sum(p, 2)
+
+
+static func offline_hours(p) -> float:
+	return _sum(p, 3)
+
+
+static func add_mat(p, s: int, n: float) -> void:
+	p.mats[s] = float(p.mats[s]) + n * mat_gain(p)
+
+
+# ── 전용 장비 ──
+static func excl_lv(p, s: int) -> int:
+	return int(p.excl[s])
+
+
+static func excl_open(p, s: int) -> bool:
+	for k in range(EXCL_GRADE, Formulas.GRADE_COUNT):
+		if p.holdings[s][k] > 0:
+			return true
+	return false
+
+
+static func excl_mult(p, s: int) -> float:
+	var lv := excl_lv(p, s)
+	return pow(1.06 + 0.02 * (lv - 1), Enhance.W[s]) if lv > 0 else 1.0
+
+
+# 비용: [조각, 시스템 재화, 룬] (제작은 lv0 → 1)
+static func excl_cost(p, s: int) -> Array:
+	var lv := excl_lv(p, s)
+	if lv == 0:
+		return [500.0, 100.0, 50.0]
+	return [300.0 * pow(1.4, lv), 0.0, 20.0 * pow(1.3, lv)]
+
+
+static func excl_can(p, s: int) -> bool:
+	if not excl_open(p, s) or excl_lv(p, s) >= EXCL_MAX:
+		return false
+	var c := excl_cost(p, s)
+	return p.frag[s] >= c[0] and p.mats[s] >= c[1] and p.runes >= c[2]
+
+
+static func excl_buy(p, s: int) -> bool:
+	if not excl_can(p, s):
+		return false
+	var c := excl_cost(p, s)
+	p.frag[s] = float(p.frag[s]) - c[0]
+	p.mats[s] = float(p.mats[s]) - c[1]
+	p.runes -= c[2]
+	p.excl[s] = excl_lv(p, s) + 1
+	p._cp = -1.0
+	return true
+
+
+static func cp_mult(p) -> float:
+	var m := 1.0 + _sum(p, 0)
+	for s in range(Formulas.SYSTEM_COUNT):
+		m *= excl_mult(p, s)
+	return m
+
+
+# 일괄 처리용: 전용 장비를 만들고 올리고, 빈 칸을 채운 뒤 영웅 미만 칸은 룬이 있는 만큼 재설정, 영웅 이상은 잠금
+static func auto(p) -> void:
+	for s in range(Formulas.SYSTEM_COUNT):
+		while excl_buy(p, s):
+			pass
+	for s in range(Formulas.SYSTEM_COUNT):
+		for i in range(3):
+			var n := 0
+			while slot_open(p, s, i) and not p.opt_locks[s][i] and n < 50:
+				var o: Array = p.opts[s][i]
+				if o.size() == 2 and int(o[1]) >= 2:
+					p.opt_locks[s][i] = true
+					break
+				if not reroll(p, s, i):
+					break
+				n += 1

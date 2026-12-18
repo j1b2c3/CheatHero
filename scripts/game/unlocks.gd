@@ -83,7 +83,8 @@ static func run_raid(p) -> Dictionary:
 	Daily.add(p, "raid")
 	p.say("raid")
 	p.raid_coins += Exchange.raid_coins(level, boss)
-	p.mats[0] += level + 1   # Added: 단조석 (장비 초월)
+	p.runes += 1.0   # Added: 룬
+	Options.add_mat(p, 0, level + 1)   # Added: 단조석 (장비 초월)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
 
@@ -134,7 +135,7 @@ static func run_tower(p) -> Dictionary:
 		if f % 10 == 0:
 			p.gems += 10.0 * TICKET_GEMS
 	p.tower_floor = f
-	p.mats[1] += gained * 1.5   # Added: 비전서 (스킬 초월)
+	Options.add_mat(p, 1, gained * 1.5)   # Added: 비전서 (스킬 초월)
 	p.tower_total += gained
 	Daily.add(p, "tower", gained)
 	p.say("tower")
@@ -176,7 +177,7 @@ static func _collect(p, id: String) -> float:
 	p.gems += tk * TICKET_GEMS
 	p.exp_total += 1
 	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
-	p.mats[2] += 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]]   # Added: 영혼석 (동료 초월)
+	Options.add_mat(p, 2, 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]])   # Added: 영혼석 (동료 초월)
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)
@@ -191,7 +192,7 @@ static func advance(p, hours: float) -> void:
 		if cycles > 0:
 			p.mine_cycles += cycles
 			p.gems += 100.0 * cycles
-			p.mats[4] += 10.0 * cycles   # Added: 보석 (유물 초월)
+			Options.add_mat(p, 4, 10.0 * cycles)   # Added: 보석 (유물 초월)
 	for id in p.exp_teams.keys():
 		p.exp_teams[id]["left"] -= hours
 		if p.exp_teams[id]["left"] <= 0.0:
@@ -214,10 +215,10 @@ static func end_day(p) -> void:
 				p.gems += exp_reward(p, id, 8) * TICKET_GEMS
 				p.exp_total += 1
 				p.exp_coins += Exchange.EXP_COIN
-				p.mats[2] += 3.0   # Added: 영혼석
+				Options.add_mat(p, 2, 3.0)   # Added: 영혼석
 	if p.best >= MINE_UNLOCK:
 		p.gems += 100.0 * 3.0
-		p.mats[4] += 30.0   # Added: 보석
+		Options.add_mat(p, 4, 30.0)   # Added: 보석
 	p.exp_clock = 0.0
 	p.mine_cycles = 0
 	Exchange.buy_all(p)   # 치트 하루 종료: 코인을 주간 한도까지 자동 교환

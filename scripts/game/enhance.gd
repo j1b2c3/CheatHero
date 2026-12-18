@@ -83,6 +83,7 @@ static func melt(p, s: int) -> int:
 			p.holdings[s][k] = Formulas.STAR_COPIES[-1]
 			got += extra * (k + 1)
 	p.frag[s] = float(p.frag[s]) + got
+	p.runes += got * 0.05   # Added: 분해하면 룬도 조금
 	return got
 
 

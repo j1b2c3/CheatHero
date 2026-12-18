@@ -99,6 +99,7 @@ func _ready() -> void:
 	_build_summon()
 	_build_growth()
 	_build_enhance()   # Added: 강화 탭 (시스템 5종 × 레벨·각성·초월)
+	_build_options()   # Added: 옵션 탭 (전용 장비·옵션 3칸)
 	_build_shop()
 	_build_traits()
 	_build_cheat()
@@ -577,6 +578,63 @@ func _build_info() -> void:
 	sc.add_child(info_label)
 
 
+# ── 옵션 탭 (options.gd) ──
+var opt_box: VBoxContainer
+var opt_info: Label
+var opt_excl: Array = []
+var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
+
+
+func _build_options() -> void:
+	opt_box = VBoxContainer.new()
+	opt_box.name = "옵션"
+	tabs.add_child(opt_box)
+	opt_info = Label.new()
+	opt_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	opt_box.add_child(opt_info)
+	for si in range(Formulas.SYSTEM_COUNT):
+		var row := HBoxContainer.new()
+		opt_box.add_child(row)
+		opt_excl.append(_btn(row, "", func(): Options.excl_buy(game, si)))
+		var sl: Array = []
+		for i in range(3):
+			var b := _btn(row, "", func(): Options.reroll(game, si, i))
+			var c := CheckBox.new()
+			c.text = "잠금"
+			c.toggled.connect(func(on): game.opt_locks[si][i] = on)
+			row.add_child(c)
+			sl.append([b, c])
+		opt_slots.append(sl)
+	_refresh_options()
+
+
+func _refresh_options() -> void:
+	var gm := game
+	opt_info.text = "룬 %s (일일 상자·레이드·분해)   |   옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가   |   전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]
+	for si in range(Formulas.SYSTEM_COUNT):
+		var lv := Options.excl_lv(gm, si)
+		var eb: Button = opt_excl[si]
+		if lv >= Options.EXCL_MAX:
+			eb.text = "%s +%d (최대)" % [Options.EXCL_NAMES[si], lv]
+		elif not Options.excl_open(gm, si):
+			eb.text = "%s (%s 등급 보유 시 제작)" % [Options.EXCL_NAMES[si], PlayerGame.GRADE_NAMES[Options.EXCL_GRADE]]
+		else:
+			var c := Options.excl_cost(gm, si)
+			eb.text = "%s %s (조각 %s%s, 룬 %s)" % [Options.EXCL_NAMES[si], "제작" if lv == 0 else "+%d → +%d" % [lv, lv + 1], NumFmt.korean(c[0]), (", %s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(c[1])]) if c[1] > 0.0 else "", NumFmt.korean(c[2])]
+		eb.disabled = not Options.excl_can(gm, si)
+		eb.custom_minimum_size = Vector2(330, 0)
+		for i in range(3):
+			var b: Button = opt_slots[si][i][0]
+			var o: Array = gm.opts[si][i]
+			if not Options.slot_open(gm, si, i):
+				b.text = "초월 %d 필요" % Options.SLOT_NEED[i]
+				b.disabled = true
+			else:
+				b.text = ("[%s] %s +%s" % [Options.TIER_NAMES[int(o[1])], Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % int(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]) if o.size() == 2 else "비어 있음"
+				b.text += " (룬 %d)" % int(Options.reroll_cost(gm, si))
+				b.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+
+
 # ── 강화 탭 (enhance.gd) ──
 var enh_box: VBoxContainer
 var enh_labels: Array = []
@@ -756,6 +814,8 @@ func _refresh() -> void:
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
+	if tabs.get_current_tab_control() == opt_box.get_parent():
+		_refresh_options()   # Added: 옵션 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == enh_box.get_parent():
 		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신

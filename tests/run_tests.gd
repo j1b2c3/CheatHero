@@ -433,6 +433,25 @@ func _test_player() -> void:
 	var esx := PlayerGame.new(5)
 	esx.from_dict(JSON.parse_string(JSON.stringify(enx.to_dict())))
 	_check("enhance save roundtrip", Enhance.lvl(esx, 2, 1) == 1 and Enhance.lvl(esx, 0, 2) == 1 and absf(esx.cp() - enx.cp()) / enx.cp() < 1e-9, str(esx.enh))
+	# Added: 옵션·전용 장비 (options.gd)
+	var opx := PlayerGame.new(7)
+	opx.holdings[0][6] = 1
+	opx.frag[0] = 500.0
+	opx.mats[0] = 100.0
+	opx.runes = 200.0
+	var opx_cp0 := opx.cp()
+	_check("excl craft", Options.excl_buy(opx, 0) and Options.excl_lv(opx, 0) == 1 and absf(opx.cp() / opx_cp0 - 1.06) < 1e-9, str(opx.excl))
+	_check("excl needs grade", not Options.excl_buy(opx, 1), "")
+	_check("opt slot locked by transcend", not Options.reroll(opx, 0, 0) and opx.runes == 200.0 - 50.0, str(opx.runes))
+	opx.enh[0][2] = 1
+	_check("opt reroll costs runes", Options.reroll(opx, 0, 0) and opx.runes == 140.0 and opx.opts[0][0].size() == 2, str(opx.opts[0]))
+	opx.opt_locks[0][0] = true
+	_check("opt lock blocks reroll", not Options.reroll(opx, 0, 0), "")
+	opx.opts[0][0] = [1, 3]
+	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
+	var opy := PlayerGame.new(7)
+	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
+	_check("opt save roundtrip", opy.excl[0] == 1 and opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
