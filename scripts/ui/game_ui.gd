@@ -6,6 +6,7 @@ var time_scale := 1.0
 var top: Label
 var battle: Label
 var bar: ProgressBar
+var battle_view: BattleView
 var hint: Label
 var btn_prestige: Button
 var btn_promote: Button
@@ -126,6 +127,8 @@ func _build_battle(root: Node) -> void:
 	battle = Label.new()
 	battle.add_theme_font_size_override("font_size", 26)
 	root.add_child(battle)
+	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	root.add_child(battle_view)
 	bar = ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 22)
 	root.add_child(bar)
@@ -714,6 +717,7 @@ func _refresh() -> void:
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
 		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
+	battle_view.update_state(gm.g, gm.is_boss(), gm.blocked, r >= CheatModel.DASH_RATIO)   # Added
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
 	var sp := Passes.season_points(gm)
