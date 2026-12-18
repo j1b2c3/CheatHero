@@ -60,7 +60,8 @@ func banner(txt: String) -> void:
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
-		_floats.append(["보스 처치!" if info.get("boss", false) else "처치", 1.2, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 26])   # Modified: 위치 흩뿌림 (같은 자리에 쌓여 뭉개지던 문제)
+		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
+			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Modified: 위치 흩뿌림 (같은 자리에 쌓여 뭉개지던 문제)
 		_boss_hp = 1.0
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
