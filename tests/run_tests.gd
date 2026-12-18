@@ -424,6 +424,15 @@ func _test_player() -> void:
 	var da_g0 := dag.gold
 	var da_ok := Ads.watch(dag, "dungeon", 0)
 	_check("ad dungeon extra", da_before == 0 and da_ok and dag.gold > da_g0 and Dungeons.left(dag, 0) == 0 and Ads.left(dag, "dungeon") == 4, "%s %s %s" % [da_before, da_ok, Ads.left(dag, "dungeon")])
+	var twg := PlayerGame.new()   # Added: 광고 탑 추가 도전 — 횟수 남으면 0, 다 쓴 뒤 1회 돌려줌, 하루 3번
+	twg.best = 5000
+	twg.max_g = 5000
+	var tw_before := Ads.left(twg, "tower")
+	for _i in range(Unlocks.TOWER_RUNS):
+		Unlocks.run_tower(twg)
+	var tw_full := twg.tower_runs
+	var tw_ok := Ads.watch(twg, "tower")
+	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 2, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added

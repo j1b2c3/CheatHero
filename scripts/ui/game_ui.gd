@@ -1404,7 +1404,10 @@ func _build_contents() -> void:
 	var r1 := HBoxContainer.new()
 	_card(v).add_child(r1)   # Modified: 카드
 	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
-	btn_tower = _btn(r1, "무한의 탑 도전", func(): _cont_msg(Unlocks.run_tower(game), "탑"))
+	btn_tower = _btn(r1, "무한의 탑 도전", func():   # Modified: 오늘 횟수를 다 썼으면 광고 보고 1회 더
+		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
+			return
+		_cont_msg(Unlocks.run_tower(game), "탑"))
 	for id in Unlocks.TEAMS:
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 카드
@@ -2374,7 +2377,9 @@ func _refresh() -> void:
 		NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
 		Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS, gm.exp_clock, "열림" if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]
 	btn_raid.disabled = open_raids.is_empty()
-	btn_tower.disabled = Unlocks.tower_sections(gm) == 0
+	var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
+	btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else "무한의 탑 도전 (남은 %d회)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0)   # Added
+	btn_tower.disabled = Unlocks.tower_sections(gm) == 0 or (gm.tower_runs >= Unlocks.TOWER_RUNS and not tw_ad)   # Modified: 횟수·광고 모두 없으면 끔
 	for id in Unlocks.TEAMS:
 		var t: Array = Unlocks.TEAMS[id]
 		var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])

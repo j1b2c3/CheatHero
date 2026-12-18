@@ -1,5 +1,6 @@
 # Added: 가짜 광고·무료 보상 (27 문서 1~3장). 하루 광고 60회 상한(광고 제거 상품이면 즉시 받기, 상한 동일). 5초 연출은 UI 쪽(차기), 로직은 즉시.
 # 구현 지면: 골드 버프(16)·공격력 버프(8)·다이아 상자(3)·광고 소환(5, 시스템별 10연)·광고 상점(5)·광고 상자(12, 타이머 없이 횟수만)·무료 1연(시스템별 하루 1회, 광고 아님).
+# 한계(차기): 레이드 추가 입장(다이아 유료 입장이 이미 있음),   # Modified: 탑 추가 도전(tower) 구현
 # 한계(차기): 콘텐츠(레이드·탑) 추가 입장, 원정 즉시 완료, 우편·쿠폰.   # Modified: 출석 2배(attend)·접속 선물(daily.gd)·오프라인 2배·던전 추가 소탕(dungeon) 구현됨. 승급석·증표는 광고로 주지 않음(지키는 선)
 # 한계(차기): 던전·콘텐츠 추가 입장, 원정 즉시 완료, 우편·쿠폰. 승급석·증표는 광고로 주지 않음(지키는 선).   # Removed (위 줄로 교체 — 출석 2배·접속 선물·오프라인 2배 구현 시점의 목록)
 # 한계(차기): 오프라인·출석 2배, 던전·콘텐츠 추가 입장, 원정 즉시 완료, 접속 선물, 우편·쿠폰. 승급석·증표는 광고로 주지 않음(지키는 선).   # Removed
@@ -16,6 +17,7 @@ const SURFACES := {
 	"box": ["광고 상자 (다이아 50)", 12],
 	"attend": ["출석 보상 2배 (오늘 출석 전)", 1],   # Added: 광고 보고 출석 2배 (상용 공통)
 	"dungeon": ["던전 추가 소탕 (오늘 횟수를 다 쓴 던전 1회)", 5],   # Added: 광고 보고 던전 1회 더 (상용 공통)
+	"tower": ["무한의 탑 추가 도전 (오늘 횟수를 다 쓴 뒤)", 3],   # Added: 광고 보고 탑 1회 더
 }
 
 
@@ -34,6 +36,8 @@ static func left(p, key: String) -> int:
 	if key == "attend" and not Daily.attend_ready(p):   # Added: 오늘 출석을 이미 받았으면 0 (반복 호출이 멈추도록)
 		return 0
 	if key == "dungeon" and Dungeons.ad_target(p, 0) < 0:   # Added: 횟수를 다 쓴 던전이 없으면 0
+		return 0
+	if key == "tower" and (Unlocks.tower_sections(p) == 0 or p.tower_runs < Unlocks.TOWER_RUNS):   # Added: 탑 횟수가 남았거나 미개방이면 0
 		return 0
 	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
 
@@ -57,6 +61,8 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			var t := Dungeons.ad_target(p, s)
 			p.dg_runs[t] = int(p.dg_runs[t]) - 1
 			Dungeons.run(p, t)
+		"tower":   # Added: 오늘 탑 횟수 1회 돌려줌 (도전은 UI 가 바로 이어서)
+			p.tower_runs -= 1
 		"attend":   # Added: 오늘 출석 보상을 두 번 (소환권 1장 = 다이아 100, claim_attend 와 같은 환산)
 			var r: Array = Daily.attend_reward(p)
 			Daily.claim_attend(p)
