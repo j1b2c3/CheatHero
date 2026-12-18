@@ -421,7 +421,7 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(84, 30)
 	speed_btn.add_theme_font_size_override("font_size", 13)
-	var cpb := _btn(battle_view, "전투력 상세 ▸", func(): _show_cp_detail())   # Added: 전투력 상세 창 (보편적인 캐릭터 정보)
+	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
@@ -1763,9 +1763,44 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	lines.append("버프 (광고 x%s · 이벤트 x%s · 스킬 x%s)" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())])
 	lines.append("권장 전투력   %s   (현재 x%s)" % [NumFmt.korean(game.req()), NumFmt.korean(game.ratio())])
 	var dlg := AcceptDialog.new()
-	dlg.title = "전투력 상세"
-	dlg.dialog_text = "\n".join(lines)
+	dlg.title = "캐릭터 정보"   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 + 배율)
+	# dlg.dialog_text = "\n".join(lines)   # Removed: 아래 라벨로 옮김
 	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()   # Added: 장착 슬롯 5칸 — 시스템별 최고 등급을 등급 색 카드로 (상용 캐릭터 창)
+	dlg.add_child(vb)
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 6)
+	vb.add_child(slots)
+	for si in range(PlayerGame.SYSTEM_NAMES.size()):
+		var bk := -1
+		for kk in range(Formulas.GRADE_COUNT):
+			if game.holdings[si][kk] > 0:
+				bk = kk
+		var pc := PanelContainer.new()
+		var st := UiTheme.tex("card_white", 8, 6)
+		st.modulate_color = GRADE_COLORS[bk].darkened(0.25) if bk >= 0 else Color("2a3350")
+		pc.add_theme_stylebox_override("panel", st)
+		pc.custom_minimum_size = Vector2(92, 96)
+		var cv := VBoxContainer.new()
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		pc.add_child(cv)
+		var ipath := "res://assets/icons/sys_%d.png" % si
+		if ResourceLoader.exists(ipath):
+			var ic := TextureRect.new()
+			ic.texture = load(ipath)
+			ic.custom_minimum_size = Vector2(32, 32)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			cv.add_child(ic)
+		var sl := Label.new()
+		sl.text = "%s\n%s" % [PlayerGame.SYSTEM_NAMES[si], PlayerGame.GRADE_NAMES[bk] if bk >= 0 else "비어 있음"]
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.add_theme_color_override("font_color", Color.WHITE)
+		cv.add_child(sl)
+		slots.add_child(pc)
+	var dl := Label.new()
+	dl.text = "\n".join(lines)
+	vb.add_child(dl)
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
