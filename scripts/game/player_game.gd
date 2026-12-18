@@ -124,6 +124,16 @@ var frag: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 조각
 var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 희귀 재화 (단조석·비전서·영혼석·펫 먹이·보석)
 var train: Array = [0, 0, 0, 0, 0, 0, 0, 0]       # Added: 훈련소 단계 (training.gd)
 var _tap_ms := 0
+
+
+# Added: 탭 공격 — 전투 화면을 누르면 0.15초 앞당김 (0.1초에 한 번까지). 막혀 있으면 반복 사냥 골드로 감
+func tap() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _tap_ms < 100 or ended:
+		return false
+	_tap_ms = now
+	_carry += 0.15
+	return true
 var dg_runs: Array = [0, 0, 0, 0, 0]                  # Added: 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]                # Added: 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
 var wish_gauge: Array = [0, 0, 0, 0, 0]          # Added: 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)

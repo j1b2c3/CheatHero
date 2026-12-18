@@ -47,6 +47,15 @@ func flash(txt: String) -> void:
 var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
+var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 연결)
+
+
+func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and on_tap.call():
+		_floats.append(["탭!", 0.5, ev.position + Vector2(-12, -10), Color(1, 0.9, 0.4), 16])
+		sfx.call("hit")
+
+
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간

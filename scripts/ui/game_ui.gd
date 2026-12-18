@@ -511,6 +511,7 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	battle_view.on_tap = func() -> bool: return game.tap()   # Added: 탭 공격
 	battle_view.sfx = _battle_sfx   # Added: 타격음·보스 처치음 연결
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
