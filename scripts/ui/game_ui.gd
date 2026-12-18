@@ -98,6 +98,7 @@ func _ready() -> void:
 	root.add_child(tabs)
 	_build_summon()
 	_build_growth()
+	_build_training()   # Added: 훈련소 탭 (골드 메인 콘텐츠)
 	_build_enhance()   # Added: 강화 탭 (시스템 5종 × 레벨·각성·초월)
 	_build_options()   # Added: 옵션 탭 (전용 장비·옵션 3칸)
 	_build_shop()
@@ -578,6 +579,44 @@ func _build_info() -> void:
 	sc.add_child(info_label)
 
 
+# ── 훈련소 탭 (training.gd) ──
+var tr_box: VBoxContainer
+var tr_info: Label
+var tr_rows: Array = []   # [라벨, 버튼+1, 버튼+10]
+
+
+func _build_training() -> void:
+	tr_box = VBoxContainer.new()
+	tr_box.name = "훈련소"
+	tabs.add_child(tr_box)
+	tr_info = Label.new()
+	tr_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tr_box.add_child(tr_info)
+	_btn(tr_box, "골드 모으기 (탭, 쿨다운 1.5초)", func(): Training.tap(game))
+	for i in range(Training.NODES.size()):
+		var row := HBoxContainer.new()
+		tr_box.add_child(row)
+		var l := Label.new()
+		l.custom_minimum_size = Vector2(430, 0)
+		row.add_child(l)
+		var b1 := _btn(row, "", func(): Training.buy(game, i))
+		var b10 := _btn(row, "+10", func(): for _k in range(10): Training.buy(game, i))
+		tr_rows.append([l, b1, b10])
+	_refresh_training()
+
+
+func _refresh_training() -> void:
+	var gm := game
+	tr_info.text = "골드 %s (스테이지 클리어당 %s)   |   훈련 비용은 현재 진행도의 골드 수입에 비례해 오르므로 골드는 늘 모자랍니다. 위로 갈수록 한 번에 받는 골드가 훨씬 커집니다." % [NumFmt.korean(gm.gold), NumFmt.korean(Training.income(gm.g) * gm.gold_mult())]
+	for i in range(Training.NODES.size()):
+		var n: Array = Training.NODES[i]
+		var shown: String = ("%.1f시간" % (n[2] * Training.lv(gm, i))) if n[1] == 3 else "+%.1f%%" % (n[2] * Training.lv(gm, i) * 100.0)
+		tr_rows[i][0].text = "%s %d/%d  (%s %s)" % [n[0], Training.lv(gm, i), n[3], Training.KIND_NAMES[n[1]], shown]
+		tr_rows[i][1].text = "훈련 (골드 %s)" % NumFmt.korean(Training.cost(gm, i))
+		tr_rows[i][1].disabled = not Training.can_buy(gm, i)
+		tr_rows[i][2].disabled = not Training.can_buy(gm, i)
+
+
 # ── 옵션 탭 (options.gd) ──
 var opt_box: VBoxContainer
 var opt_info: Label
@@ -825,6 +864,8 @@ func _refresh() -> void:
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
+	if tabs.get_current_tab_control() == tr_box.get_parent():
+		_refresh_training()   # Added: 훈련소 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == opt_box.get_parent():
 		_refresh_options()   # Added: 옵션 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == enh_box.get_parent():

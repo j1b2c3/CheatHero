@@ -357,6 +357,7 @@ func _test_player() -> void:
 	olm.gems = 1e7
 	olm.gold = 1e12
 	olm.run_batch()
+	olm.train = [0, 0, 0, 0, 0, 0, 0, 0]   # Modified: 휴식 훈련(오프라인 시간 +)이 12시간 상한 검사를 흐리지 않게 초기화
 	olm.g = 10
 	var og0: float = olm.gold
 	_check("offline short none", olm.offline_reward(30.0) == 0.0, "")
@@ -470,6 +471,17 @@ func _test_player() -> void:
 	for k in range(5):
 		syn.holdings[2][k] = 4
 	_check("synergy tier counts 3-star kinds", Sets.synergy_tier(syn) == 2, str(Sets.synergy_tier(syn)))
+	var trx := PlayerGame.new(5)
+	trx.best = 1000
+	_check("training income grows with stage", Training.income(2000) / Training.income(1000) > 15.0 and Training.income(1) == Training.INCOME_BASE * Training.INCOME_R, "")
+	trx.gold = Training.cost(trx, 0) * 0.99
+	_check("training needs gold", not Training.buy(trx, 0), "")
+	trx.gold = Training.cost(trx, 0) + 1.0
+	var trx_cp0 := trx.cp()
+	_check("training buys, cost grows, cp up", Training.buy(trx, 0) and Training.lv(trx, 0) == 1 and absf(trx.cp() / trx_cp0 - 1.003) < 1e-9 and Training.cost(trx, 0) > Training.income(1000) * 40.0, str(Training.cost(trx, 0)))
+	var trh := PlayerGame.new(5)
+	trh.from_dict(JSON.parse_string(JSON.stringify(trx.to_dict())))
+	_check("training save roundtrip", Training.lv(trh, 0) == 1, str(trh.train))
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17
 	syx.holdings[4][1] = 15

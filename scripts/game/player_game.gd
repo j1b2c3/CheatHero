@@ -116,6 +116,8 @@ var season_msg := ""             # Added: 최근 시즌 전환 글 (저장 안 �
 var enh: Array = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]   # Added: 강화 단계 [시스템][레벨·각성·초월] (enhance.gd)
 var frag: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 조각
 var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 희귀 재화 (단조석·비전서·영혼석·펫 먹이·보석)
+var train: Array = [0, 0, 0, 0, 0, 0, 0, 0]       # Added: 훈련소 단계 (training.gd)
+var _tap_ms := 0
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
 var runes := 0.0                                 # Added: 룬 (옵션 재설정·전용 장비 재료, options.gd)
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
@@ -315,12 +317,12 @@ func cp() -> float:
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Training.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Training.gold_mult(self)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -668,7 +670,8 @@ func _clear() -> void:
 		Daily.add(self, "record")
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
 		gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
-	gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Modified: 광고 골드 버프 반영
+	# gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Removed: 골드 수입을 훈련소 기준(Training.income)으로 교체
+	gold += Training.income(g) * gold_mult()   # Modified: 광고 골드 버프·옵션·훈련 반영
 	best = maxi(best, g)
 	g += 1
 	_win_stages += 1
@@ -691,7 +694,8 @@ func _farm_gold(dt: float) -> void:
 	var n := int(_farm / per)
 	if n > 0:
 		_farm -= n * per
-		gold += n * Formulas.boss_hp(prev) / 1000.0 * gold_mult()   # Modified: 광고 골드 버프 반영
+		# gold += n * Formulas.boss_hp(prev) / 1000.0 * gold_mult()   # Removed: Training.income 으로 교체
+		gold += n * Training.income(prev) * gold_mult()
 
 
 # ── 소환 ────────────────────────────────────────────────────────
@@ -894,7 +898,7 @@ func cheat_end_day(n: int = 1) -> void:
 func offline_reward(sec: float) -> float:
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
-	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
+	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + (Options.offline_hours(self) + Training.offline_hours(self)) * 3600.0   # Modified: 옵션 오프라인 시간
 	var used := minf(sec, cap)
 	var before := gold
 	_farm_gold(used)
@@ -1092,6 +1096,8 @@ func run_batch() -> void:
 		Enhance.auto(self)   # Added: 분해·강화 (치트 경로는 쓰지 않음)
 		Options.auto(self)   # Added: 전용 장비·옵션 자동
 	upgrade_all()
+	if not batch_cheat:
+		Training.auto(self)   # Added: 남은 골드는 훈련소에 (치트 경로는 쓰지 않음)
 
 
 func _cheat_used() -> bool:
@@ -1197,7 +1203,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

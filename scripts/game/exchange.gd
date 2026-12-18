@@ -67,7 +67,7 @@ static func buy(p, id: String, qty: int = 1) -> int:
 			p.gems += 5.0 * n * Unlocks.TICKET_GEMS
 		"raid_gold":
 			var per: float = CheatModel.stage_seconds(maxf(p.ratio(), 0.01), maxi(p.g - 1, 1), p.speed())
-			p.gold += n * 3600.0 / per * Formulas.boss_hp(maxi(p.g - 1, 1)) / 1000.0
+			p.gold += n * 3600.0 / per * Training.income(maxi(p.g - 1, 1))   # Modified: 골드 수입 기준 통일 (이전: boss_hp/1000)
 	return n
 
 

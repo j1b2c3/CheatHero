@@ -73,7 +73,7 @@ static func total_mult(p) -> float:
 static func cost(p, s: int, t: int) -> float:
 	var n := lvl(p, s, t)
 	match t:
-		0: return Formulas.boss_hp(maxi(p.best, 1)) / 1000.0 * 20.0 * pow(1.25, n)
+		0: return Training.income(maxi(p.best, 1)) * 20.0   # Modified: 골드 수입 기준 통일 * pow(1.25, n)
 		1: return 100.0 * pow(1.35, n)
 		2: return 20.0 * pow(1.35, n)
 		_: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인
