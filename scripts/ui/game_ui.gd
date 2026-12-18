@@ -160,6 +160,7 @@ func _ready() -> void:
 	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
 	_build_report()
 	_build_settings()
+	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자 (일일·소환 탭이 화면 밖으로 잘리던 문제)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
@@ -228,6 +229,58 @@ func _build_battle(root: Node) -> void:
 	row.add_child(event_box)
 	buff_label = Label.new()
 	row.add_child(buff_label)
+
+
+# ── 시스템 페이지 (장비·스킬·동료·펫·유물): 소환 · 강화 · 전용 장비·옵션을 한곳에 ──
+var sys_info: Array = []
+var sys_hold: Array = []
+var enh_titles: Array = []
+var opt_titles: Array = []
+
+
+func _build_system_pages() -> void:
+	for si in range(Formulas.SYSTEM_COUNT):
+		var v := VBoxContainer.new()
+		v.name = PlayerGame.SYSTEM_NAMES[si]
+		tabs.add_child(v)
+		var head := HBoxContainer.new()
+		v.add_child(head)
+		var ic := TextureRect.new()
+		ic.texture = load("res://assets/icons/sys_%d.png" % si)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		head.add_child(ic)
+		var il := Label.new()
+		il.add_theme_font_size_override("font_size", 18)
+		head.add_child(il)
+		sys_info.append(il)
+		var hl := Label.new()   # Added: 등급별 보유 장수 (비어 있는 초반에도 페이지에 내용이 있게)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		v.add_child(hl)
+		sys_hold.append(hl)
+		var qs := HBoxContainer.new()   # 빠른 소환 줄
+		v.add_child(qs)
+		for n in [1, 10, 100]:
+			_btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
+		_btn(qs, "소환 최대", func(): _show_summon_all_one(si))
+		var enh_t := Label.new()
+		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
+		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
+		v.add_child(enh_t)
+		enh_titles.append(enh_t)
+		var card: Control = enh_cards[si]
+		card.get_parent().remove_child(card)
+		card.size_flags_horizontal = Control.SIZE_FILL
+		v.add_child(card)
+		var opt_t := Label.new()
+		opt_t.text = "전용 장비 · 옵션"
+		opt_t.add_theme_color_override("font_color", UiTheme.GOLD)
+		v.add_child(opt_t)
+		opt_titles.append(opt_t)
+		for r in opt_rows[si]:
+			r.get_parent().remove_child(r)
+			v.add_child(r)
 
 
 # ── 소환 탭 ──
@@ -769,6 +822,7 @@ func _build_options() -> void:
 			var pb := _btn(row, "", func(): Options.polish(game, si, i))   # Added: 연마 버튼
 			sl.append([b, c, pb])
 		opt_slots.append(sl)
+		opt_rows.append([row0, row])   # Added: 시스템 페이지로 이동할 노드
 	_refresh_options()
 
 
@@ -804,6 +858,8 @@ func _refresh_options() -> void:
 # ── 강화 탭 (enhance.gd) ──
 var enh_box: VBoxContainer
 var enh_labels: Array = []
+var enh_cards: Array = []   # Added: 시스템별 강화 카드 (시스템 페이지로 이동)
+var opt_rows: Array = []   # Added: 시스템별 옵션 줄 [전용장비 줄, 옵션 줄]
 var enh_btns: Array = []
 var enh_info: Label
 var evo_btn: Button
@@ -831,6 +887,7 @@ func _build_enhance() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 10, 1))
 		ecards.add_child(card)
+		enh_cards.append(card)
 		var cv := VBoxContainer.new()
 		card.add_child(cv)
 		var head := HBoxContainer.new()
@@ -1014,12 +1071,12 @@ func _apply_tab_icons() -> void:
 
 
 # Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
-const MENU_ORDER := ["소환", "성장", "강화", "옵션", "던전", "상점", "특성", "일일", "업적", "리그", "패스", "콘텐츠", "도감", "보유", "정보", "리포트", "치트", "설정"]
+const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "던전", "상점", "특성", "일일", "업적", "리그", "패스", "콘텐츠", "도감", "보유", "정보", "리포트", "강화", "옵션", "치트", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에
 
 
 func _build_menu() -> void:
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = 8   # Modified: 6 → 8열 (버튼이 늘어서)
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	main_area.add_child(grid)
@@ -1028,13 +1085,16 @@ func _build_menu() -> void:
 			continue
 		var b := Button.new()
 		b.text = nm
-		b.custom_minimum_size = Vector2(0, 84)
+		b.custom_minimum_size = Vector2(0, 76)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = false
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 16)
 		var path := "res://assets/icons/tab_%s.png" % nm
+		var sidx := PlayerGame.SYSTEM_NAMES.find(nm)
+		if sidx >= 0:
+			path = "res://assets/icons/sys_%d.png" % sidx   # Added: 시스템 페이지는 시스템 아이콘
 		if ResourceLoader.exists(path):
 			var img: Image = (load(path) as Texture2D).get_image()
 			img.resize(48, 48, Image.INTERPOLATE_NEAREST)
@@ -1068,6 +1128,15 @@ func _apply_tab_open(gm) -> void:
 			continue
 		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
 		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), hide)
+		if t[0] == "강화":
+			for si in range(enh_cards.size()):
+				enh_cards[si].visible = not hide
+				enh_titles[si].visible = not hide
+		if t[0] == "옵션":
+			for si in range(opt_rows.size()):
+				opt_titles[si].visible = not hide
+				for r in opt_rows[si]:
+					r.visible = not hide
 		if menu_btns.has(t[0]):
 			menu_btns[t[0]].visible = not hide   # Added: 메뉴 버튼도 같은 조건으로 점진 공개
 
@@ -1113,6 +1182,16 @@ func _refresh() -> void:
 	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
+	for si in range(Formulas.SYSTEM_COUNT):   # Added: 시스템 페이지 갱신
+		if tabs.get_current_tab_control() == tabs.get_node(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
+			_refresh_enhance()
+			_refresh_options()
+			sys_info[si].text = summon_rows[si].text.replace("\n", "   ")
+			var parts: Array = []
+			for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
+				if game.holdings[si][k] > 0:
+					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(game.holdings[si][k])])
+			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
 	if tabs.get_current_tab_control() == dg_box.get_parent():
 		_refresh_dungeons()
 	if tabs.get_current_tab_control() == opt_box.get_parent():
