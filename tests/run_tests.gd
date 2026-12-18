@@ -399,6 +399,12 @@ func _test_player() -> void:
 	_check("ad atk on capped", abm.ad_buff() > 1.0 and abm.ad_atk_left == 7200.0, str(abm.ad_atk_left))
 	abm._tick_events(7300.0)
 	_check("ad atk expires", abm.ad_buff() == 1.0, "")
+	# Added: 정보 탭 — 확률 합계 100%, 가상 화폐 고지 포함
+	var inf := Info.text(PlayerGame.new())
+	var rsum := 0.0
+	for rt in Formulas.grade_rates(1):
+		rsum += rt
+	_check("info text", absf(rsum - 1.0) < 1e-9 and inf.contains("가상 화폐") and inf.contains("일반:"), inf.substr(0, 80))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
