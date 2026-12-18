@@ -189,6 +189,39 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 이벤트 조작: 종류별 성공/실패
+	var em := PlayerGame.new(40)
+	em.event = em._new_event("goblin")
+	var wk0: Array = em.event["weak"]
+	em.event_act(([0, 1, 2, 3, 4].filter(func(i): return not wk0.has(i)))[0])   # 약점이 아닌 곳: 무효
+	_check("goblin miss ignored", em.event["hit"].size() == 0 and em.ev_done == 0, "")
+	for spot in wk0:
+		em.event_act(spot)
+	_check("goblin 3 weak spots", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
+	em.event = em._new_event("rift")
+	var seq: Array = em.event["seq"]
+	for s in seq:
+		em.event_act(s)
+	_check("rift dodge sequence", em.event.is_empty() and em.ev_done == 2 and em.buff_dash_left > 0.0, "")
+	em.event = em._new_event("rift")
+	em.event_act(1 - em.event["seq"][0])
+	_check("rift wrong fails", em.event.is_empty() and em.ev_done == 2, "")
+	em.event = em._new_event("merchant")
+	var gb := em.gold_box_stock
+	em.event_act(1)
+	_check("merchant picks gold box", em.gold_box_stock == gb + 1 and em.ev_done == 3, "")
+	em.event = em._new_event("fairy")
+	em.event_act((em.event["correct"] + 1) % 3)
+	_check("fairy wrong fails", em.event.is_empty() and em.ev_done == 3, "")
+	em.event = em._new_event("fairy")
+	em.event_act(em.event["correct"])
+	_check("fairy right", em.ev_done == 4, "")
+	em.event = em._new_event("intruder")
+	em._cp = 1e30
+	em.event_act(0)
+	_check("intruder fight starts", em.event.get("fight", false) and em.ev_done == 4, "")
+	em.step(31.0)
+	_check("intruder won after 30s", em.event.is_empty() and em.ev_done == 5, "")
 	# 가상 결제액: 고정 상품만으로 시작, 소환이 늘면 단조 증가
 	var vs := PlayerGame.new(14)
 	var v0 := vs.virtual_spend()

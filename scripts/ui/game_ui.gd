@@ -34,6 +34,8 @@ var save_label: Label
 var btn_event: Button
 var buff_label: Label
 var report_label: Label
+var event_box: HBoxContainer
+var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var card_msg: Label
 var cont_info: Label
@@ -126,8 +128,9 @@ func _build_battle(root: Node) -> void:
 	btn_promote = _btn(row, "승급", func(): game.promote(); _refresh())
 	btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
 	# Added: 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
-	btn_event = _btn(row, "", func(): game.claim_event(); _refresh())
-	btn_event.visible = false
+	# Modified: 1클릭 처리 → 종류별 조작 (event_act). 옵션 버튼은 _refresh 에서 구성
+	event_box = HBoxContainer.new()
+	row.add_child(event_box)
 	buff_label = Label.new()
 	row.add_child(buff_label)
 
@@ -508,9 +511,20 @@ func _refresh() -> void:
 	btn_block.visible = gm.mails_seen >= 3
 	cut_box.visible = gm.ended and not gm.cutscene_seen
 	cut_label.text = "\n".join(gm.cutscene_lines())
-	btn_event.visible = not gm.event.is_empty()
-	if btn_event.visible:
-		btn_event.text = "[%s] 처리 (%d초)" % [PlayerGame.EVENTS[gm.event["id"]]["name"], int(gm.event["left"])]
+	var sig := "%s|%s|%s" % [gm.event.get("id", ""), gm.event_prompt(), str(gm.event_options())]
+	if sig != _event_sig:   # 내용이 바뀔 때만 버튼을 다시 만든다 (클릭이 씹히지 않게)
+		_event_sig = sig
+		for c in event_box.get_children():
+			c.queue_free()
+		if not gm.event.is_empty():
+			var pl := Label.new()
+			pl.text = gm.event_prompt() + "  "
+			event_box.add_child(pl)
+			var opts := gm.event_options()
+			for i in range(opts.size()):
+				_btn(event_box, opts[i], func(): game.event_act(i); _refresh())
+	if not gm.event.is_empty() and event_box.get_child_count() > 0:
+		event_box.get_child(0).text = "%s (%d초)  " % [gm.event_prompt(), int(gm.event["left"])]
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if gm.ended:

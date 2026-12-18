@@ -277,7 +277,10 @@ func _tick_events(dt: float) -> void:
 	if not event.is_empty():
 		event["left"] -= dt
 		if event["left"] <= 0.0:
-			event = {}
+			if event.get("fight", false) and ratio() >= 1.0:   # Added: 보스 난입 30초 자동 전투 — 이길 수 있으면 보상
+				claim_event()
+			else:
+				event = {}
 		return
 	if path == "idle" or not _active:
 		return
@@ -288,7 +291,7 @@ func _tick_events(dt: float) -> void:
 		var id: String = ids[_rng.randi() % ids.size()]
 		if id == "rift" and ratio() < CheatModel.DASH_RATIO:
 			id = "goblin"   # 결계 균열은 질주 중에만
-		event = {"id": id, "left": EVENT_LIFE * event_time_mult}
+		event = _new_event(id)
 		ev_shown += 1
 		ev_shown_by_type[id] = ev_shown_by_type.get(id, 0) + 1
 
@@ -373,12 +376,100 @@ func cutscene_lines() -> Array:
 	return L
 
 
-func claim_event() -> bool:
+# Added: 이벤트 조작 (24 문서 3장). 제한 시간 안에 1~5번 클릭. 옵션은 event_options() 순서의 번호로 event_act(i)
+const EVENT_TIME := {"goblin": 10.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}
+const MERCHANT_OPTIONS := ["다이아 100", "골드 상자 1개", "스킨 염색"]
+const FAIRY_PRICES := ["V₩ 1,100", "V₩ 3,300", "V₩ 5,500"]
+
+
+func _new_event(id: String) -> Dictionary:
+	var e := {"id": id, "left": EVENT_TIME[id] * event_time_mult}
+	match id:
+		"goblin":   # 약점 5곳 중 무작위 3곳을 모두 클릭
+			var spots := [0, 1, 2, 3, 4]
+			spots.shuffle()
+			e["weak"] = spots.slice(0, 3)
+			e["hit"] = []
+		"rift":   # 좌/우 회피 3번
+			e["seq"] = [_rng.randi() % 2, _rng.randi() % 2, _rng.randi() % 2]
+			e["idx"] = 0
+		"fairy":   # 가격표 맞추기
+			e["correct"] = _rng.randi() % 3
+	return e
+
+
+func event_options() -> Array:
+	if event.is_empty():
+		return []
+	match event["id"]:
+		"goblin":
+			return ["약점 1", "약점 2", "약점 3", "약점 4", "약점 5"]
+		"intruder":
+			return [] if event.get("fight", false) else ["도전"]
+		"rift":
+			return ["좌", "우"]
+		"merchant":
+			return MERCHANT_OPTIONS
+		"fairy":
+			return FAIRY_PRICES
+	return []
+
+
+func event_prompt() -> String:
+	if event.is_empty():
+		return ""
+	match event["id"]:
+		"goblin":
+			return "보물 고블린! 약점 3곳을 모두 누르세요 (%d/3)" % event["hit"].size()
+		"intruder":
+			return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입! 도전하시겠습니까?"
+		"rift":
+			return "결계 균열! 피하세요: %s (%d/3)" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]
+		"merchant":
+			return "떠돌이 상인의 특가! 무료 상품 하나를 고르세요"
+		"fairy":
+			return "상점 요정: 결제창이 고장 났어요. 가격표 %s 를 눌러 주세요" % FAIRY_PRICES[event["correct"]]
+	return ""
+
+
+func event_act(i: int) -> bool:
+	if event.is_empty() or i < 0 or i >= event_options().size():
+		return false
+	match event["id"]:
+		"goblin":
+			if event["weak"].has(i) and not event["hit"].has(i):
+				event["hit"].append(i)
+			if event["hit"].size() >= 3:
+				return claim_event()
+		"intruder":
+			event["fight"] = true
+			event["left"] = 30.0 * event_time_mult
+		"rift":
+			if i == event["seq"][event["idx"]]:
+				event["idx"] += 1
+				if event["idx"] >= 3:
+					return claim_event()
+			else:
+				event = {}   # 부딪힘: 실패
+		"merchant":
+			return claim_event(i)
+		"fairy":
+			if i == event["correct"]:
+				return claim_event()
+			event = {}
+	return true
+
+
+func claim_event(choice: int = -1) -> bool:   # Modified: 상인 선택(choice) 지원
 	if event.is_empty():
 		return false
 	var e: Dictionary = EVENTS[event["id"]]
-	gems += e["gems"]
-	gold_box_stock += e["box"]
+	if event["id"] == "merchant":
+		gems += 100.0 if choice == 0 else 0.0
+		gold_box_stock += 1 if choice == 1 else 0
+	else:
+		gems += e["gems"]
+		gold_box_stock += e["box"]
 	if e["buff"] == "cp":
 		buff_cp_left = CheatModel.EVENT_BUFF_SEC
 	else:
