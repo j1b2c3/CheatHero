@@ -4,7 +4,15 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var p := PlayerGame.new(21)
+	var tot := 0
+	for seed_v in [21, 22, 23]:   # 난수 편차가 커서 시드 3개 평균
+		tot += _run(seed_v)
+	print("alpha no-cheat 평균 도달 스테이지 번호: %d (%s)" % [tot / 3, Formulas.label(tot / 3)])
+	quit()
+
+
+func _run(seed_v: int) -> int:
+	var p := PlayerGame.new(seed_v)
 	p.trait_points_earned = 17
 	for id in PlayerGame.TRAIT_ORDER:
 		p.buy_trait(id)
@@ -43,5 +51,5 @@ func _initialize() -> void:
 				Passes.claim_growth(p, lv)
 			p._day_pass(false)
 			p.run_batch()
-	print("alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
-	quit()
+	print("seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
+	return p.g
