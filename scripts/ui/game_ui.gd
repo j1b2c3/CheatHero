@@ -89,8 +89,8 @@ var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}   # Modified: 주간 미션(레이드·탑) 추가
-var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]   # Added: 미션 카운터 → 바로 갈 화면
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)
+var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
