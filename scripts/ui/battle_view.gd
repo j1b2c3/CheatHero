@@ -12,6 +12,8 @@ const SKY := [   # 월드 1~10: [위, 아래]
 ]
 var info := {}            # update_state 로 받은 값
 var _t := 0.0
+var _flash_t := 0.0   # Added: 강화 성공 번쩍임 남은 시간
+var _flash_txt := ""
 var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
 var _last_g := -1
 var _dmg_t := 0.0
@@ -24,6 +26,14 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # Added: 픽셀 아트가 뭉개지지 않게
+
+
+# Added: 강화 성공 연출 (화면 번쩍임 + 큰 글자 + 파편)
+func flash(txt: String) -> void:
+	_flash_t = 1.2
+	_flash_txt = txt
+	for k in range(24):
+		_sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
 
 
 func update_state(d: Dictionary) -> void:
@@ -40,6 +50,7 @@ func update_state(d: Dictionary) -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	_dmg_t += dt
+	_flash_t = maxf(_flash_t - dt, 0.0)
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		var crit := randf() < 0.25
@@ -127,6 +138,10 @@ func _draw() -> void:
 		var c: Color = f[3]
 		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
 		draw_string(font, Vector2(p.x, p.y - (1.2 - f[1]) * 34.0), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+	if _flash_t > 0.0:
+		var fa := clampf(_flash_t, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
+		draw_string(font, Vector2(14, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))

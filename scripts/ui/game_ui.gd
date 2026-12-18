@@ -260,20 +260,11 @@ func _summon_text(r: Dictionary) -> String:
 
 
 # ── 성장 탭 ──
-var job_row: HBoxContainer
-
-
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
 	tabs.add_child(v)
-	job_row = HBoxContainer.new()   # Added: 직업 선택 줄 (고르면 사라짐)
-	v.add_child(job_row)
-	var jl := Label.new()
-	jl.text = "직업을 고르세요 (한 번만): "
-	job_row.add_child(jl)
-	for ji in range(Jobs.NAMES.size()):
-		_btn(job_row, "%s (%s)" % [Jobs.NAMES[ji], Jobs.DESC[ji]], func(): Jobs.choose(game, ji))
+	# Removed: 직업 선택 줄 삭제 (스토리상 용사는 하나)
 	for i in range(4):
 		var row := HBoxContainer.new()
 		v.add_child(row)
@@ -628,6 +619,14 @@ func _refresh_training() -> void:
 		tr_rows[i][2].disabled = not Training.can_buy(gm, i)
 
 
+# Added: 강화 한 단계마다 확실한 체감 — 전투 화면 번쩍임 + 전투력 변화 표시
+func _enhance_buy(si: int, t: int) -> void:
+	var before := game.cp()
+	if Enhance.buy(game, si, t):
+		var after := game.cp()
+		battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
+
+
 # ── 던전 탭 (dungeons.gd) ──
 var dg_box: VBoxContainer
 var dg_info: Label
@@ -745,7 +744,7 @@ func _build_enhance() -> void:
 		enh_labels.append(l)
 		var bl: Array = []
 		for t in range(4):
-			bl.append(_btn(row, "", func(): Enhance.buy(game, si, t)))
+			bl.append(_btn(row, "", func(): _enhance_buy(si, t)))   # Modified: 강화 성공 연출
 		enh_btns.append(bl)
 	_refresh_enhance()   # Added: 첫 화면부터 글자가 보이게
 
@@ -907,7 +906,6 @@ func _apply_tab_open(gm) -> void:
 func _refresh() -> void:
 	var gm := game
 	_apply_tab_open(gm)
-	job_row.visible = gm.job < 0
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
 	var r := gm.ratio()
