@@ -47,6 +47,60 @@ static func points(p) -> int:
 
 static func add(p, key: String, n: int = 1) -> void:
 	p.daily[key] = count(p, key) + n
+	p.weekly[key] = int(p.weekly.get(key, 0)) + n
+
+
+# 주간 미션 8칸 (칸마다 15포인트, 상자 30·60·90·120 → 다이아 500·700·800·1,000). 미구현 칸은 대체 칸으로 고정
+const WSLOTS := [
+	["일일 미션 상자(100점) 5일 완료", "boxdays", 5],
+	["소환 500회", "pulls", 500],
+	["승급 1회", "promo", 1],
+	["레이드 3회 도전", "raid", 3],
+	["무한의 탑 5층 오르기", "tower", 5],
+	["보스 50마리 처치 (이벤트 완주 대체)", "boss", 50],
+	["골드 강화 100회 (리그 정산 대체)", "upg", 100],
+	["돌발 이벤트 20회 처리", "events", 20],
+]
+const WCHEST_POINTS := [30, 60, 90, 120]
+const WCHEST_GEMS := [500.0, 700.0, 800.0, 1000.0]
+
+
+static func wslot_info(p, i: int) -> Array:
+	var s: Array = WSLOTS[i]
+	if i == 3 and p.best < 1000:
+		return ["던전 소탕 7회 (레이드 대체)", "dungeon", 7]
+	if i == 4 and p.best < 3000:
+		return ["보스 100마리 처치 (탑 대체)", "boss", 100]
+	return s
+
+
+static func wcount(p, key: String) -> int:
+	return int(p.weekly.get(key, 0))
+
+
+static func wslot_done(p, i: int) -> bool:
+	var s := wslot_info(p, i)
+	return wcount(p, s[1]) >= s[2]
+
+
+static func wpoints(p) -> int:
+	var n := 0
+	for i in range(WSLOTS.size()):
+		if wslot_done(p, i):
+			n += 15
+	return n
+
+
+static func claim_wchest(p, i: int) -> bool:
+	if i < 0 or i >= WCHEST_POINTS.size() or p.weekly_chests.has(i) or wpoints(p) < WCHEST_POINTS[i]:
+		return false
+	p.weekly_chests.append(i)
+	p.gems += WCHEST_GEMS[i]
+	return true
+
+
+static func week_of(p, d: int) -> int:
+	return (d - 1) / 7
 
 
 static func claim_chest(p, i: int) -> bool:
@@ -54,6 +108,8 @@ static func claim_chest(p, i: int) -> bool:
 		return false
 	p.daily_chests.append(i)
 	p.gems += CHEST_GEMS[i]
+	if i == CHEST_POINTS.size() - 1:
+		p.weekly["boxdays"] = int(p.weekly.get("boxdays", 0)) + 1   # 100점 상자를 연 날
 	return true
 
 
@@ -81,6 +137,12 @@ static func new_day(p, auto: bool) -> void:
 	if auto:
 		for i in range(CHEST_POINTS.size()):
 			claim_chest(p, i)
+	if week_of(p, p.day + 1) != week_of(p, p.day):   # 주가 바뀜: 남은 주간 상자 자동 수령 후 초기화 (day 는 호출 직후 +1)
+		if auto:
+			for i in range(WCHEST_POINTS.size()):
+				claim_wchest(p, i)
+		p.weekly = {}
+		p.weekly_chests = []
 	p.daily = {"login": 1}
 	p.daily_chests = []
 	if auto:

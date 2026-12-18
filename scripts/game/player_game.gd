@@ -103,6 +103,8 @@ var last_ach: Array = []   # 최근 달성 업적 이름 (저장 안 함)
 var _ach_t := 0.0
 
 # Added: 출석·일일 미션 상태 (13 문서, 규칙은 daily.gd)
+var weekly := {}
+var weekly_chests: Array = []
 var daily := {"login": 1}
 var daily_chests: Array = []
 var attend_count := 0
@@ -672,6 +674,7 @@ func promote() -> bool:
 		return false
 	stones -= stone_need()
 	tier += 1
+	Daily.add(self, "promo")   # Added: 미션 집계
 	_cp = -1.0
 	return true
 
@@ -1021,7 +1024,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

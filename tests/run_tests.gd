@@ -189,6 +189,23 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 주간 미션: 집계, 대체 칸, 상자, 주 초기화
+	var wm := PlayerGame.new(80)
+	wm.gold = 1e12
+	wm.gems = 1e6
+	wm.summon(0, 500)
+	wm.upgrade_stat(0, 100)
+	Daily.add(wm, "boss", 100)
+	Daily.add(wm, "dungeon", 7)
+	Daily.add(wm, "events", 20)
+	Daily.add(wm, "promo")
+	_check("weekly slots", Daily.wslot_done(wm, 1) and Daily.wslot_done(wm, 2) and Daily.wslot_done(wm, 3) and Daily.wslot_done(wm, 4) and Daily.wslot_done(wm, 5) and Daily.wslot_done(wm, 6) and Daily.wslot_done(wm, 7) and not Daily.wslot_done(wm, 0), str(Daily.wpoints(wm)))
+	_check("weekly chests", Daily.wpoints(wm) == 105 and Daily.claim_wchest(wm, 2) and not Daily.claim_wchest(wm, 3) and not Daily.claim_wchest(wm, 2), str(Daily.wpoints(wm)))
+	for _d in range(6):
+		wm.cheat_end_day(1)
+	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
+	wm.cheat_end_day(1)
+	_check("weekly resets on new week", wm.weekly.is_empty() or Daily.wcount(wm, "pulls") == 0, str(wm.weekly))
 	# 교환 상점: 코인 표, 주 한도, 주 초기화
 	_check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")
 	var xs := PlayerGame.new(70)

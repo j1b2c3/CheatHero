@@ -39,6 +39,8 @@ var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
 var ach_label: Label
+var weekly_label: Label
+var wchest_buttons: Array = []
 var daily_label: Label
 var btn_attend: Button
 var chest_buttons: Array = []
@@ -365,6 +367,13 @@ func _build_daily() -> void:
 	v.add_child(row)
 	for i in range(Daily.CHEST_POINTS.size()):
 		chest_buttons.append(_btn(row, "", func(): Daily.claim_chest(game, i); _refresh()))
+	weekly_label = Label.new()   # Added: 주간 미션
+	weekly_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(weekly_label)
+	var wrow := HBoxContainer.new()
+	v.add_child(wrow)
+	for i in range(Daily.WCHEST_POINTS.size()):
+		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
 
 
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
@@ -542,6 +551,14 @@ func _refresh() -> void:
 		var si := Daily.slot_info(gm, i)
 		dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])
 	daily_label.text = "\n".join(dl)
+	var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
+	for i in range(Daily.WSLOTS.size()):
+		var wi := Daily.wslot_info(gm, i)
+		wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])
+	weekly_label.text = "\n".join(wl)
+	for i in range(Daily.WCHEST_POINTS.size()):
+		wchest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.WCHEST_POINTS[i], Daily.WCHEST_GEMS[i], " ✔" if gm.weekly_chests.has(i) else ""]
+		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
 	for i in range(Daily.CHEST_POINTS.size()):
 		chest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.CHEST_POINTS[i], Daily.CHEST_GEMS[i], " ✔" if gm.daily_chests.has(i) else ""]
 		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]

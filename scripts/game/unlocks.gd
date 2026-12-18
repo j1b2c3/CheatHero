@@ -80,6 +80,7 @@ static func run_raid(p) -> Dictionary:
 		first += 1
 	p.gems += tickets * TICKET_GEMS + first * 100.0
 	p.raid_total += 1
+	Daily.add(p, "raid")
 	p.raid_coins += Exchange.raid_coins(level, boss)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
@@ -132,6 +133,7 @@ static func run_tower(p) -> Dictionary:
 			p.gems += 10.0 * TICKET_GEMS
 	p.tower_floor = f
 	p.tower_total += gained
+	Daily.add(p, "tower", gained)
 	return {"floors": gained, "floor": f}
 
 
