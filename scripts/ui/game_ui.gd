@@ -37,6 +37,9 @@ var report_label: Label
 var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
+var daily_label: Label
+var btn_attend: Button
+var chest_buttons: Array = []
 var card_msg: Label
 var cont_info: Label
 var cont_msg: Label
@@ -72,6 +75,7 @@ func _ready() -> void:
 	_build_shop()
 	_build_traits()
 	_build_cheat()
+	_build_daily()
 	_build_contents()
 	_build_codex()
 	_build_report()
@@ -334,6 +338,21 @@ func _build_cheat() -> void:
 	v.add_child(cheat_info)
 
 
+# ── 일일 탭 (출석부·미션, 13 문서) ──
+func _build_daily() -> void:
+	var v := VBoxContainer.new()
+	v.name = "일일"
+	tabs.add_child(v)
+	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
+	daily_label = Label.new()
+	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(daily_label)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	for i in range(Daily.CHEST_POINTS.size()):
+		chest_buttons.append(_btn(row, "", func(): Daily.claim_chest(game, i); _refresh()))
+
+
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
 func _build_contents() -> void:
 	var v := VBoxContainer.new()
@@ -487,6 +506,17 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	var ar := Daily.attend_reward(gm)
+	btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
+	btn_attend.disabled = not Daily.attend_ready(gm)
+	var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
+	for i in range(Daily.SLOTS.size()):
+		var si := Daily.slot_info(gm, i)
+		dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])
+	daily_label.text = "\n".join(dl)
+	for i in range(Daily.CHEST_POINTS.size()):
+		chest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.CHEST_POINTS[i], Daily.CHEST_GEMS[i], " ✔" if gm.daily_chests.has(i) else ""]
+		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
 		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]

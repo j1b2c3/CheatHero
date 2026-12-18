@@ -90,6 +90,12 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 출석·일일 미션 상태 (13 문서, 규칙은 daily.gd)
+var daily := {"login": 1}
+var daily_chests: Array = []
+var attend_count := 0
+var attend_day := 0
+
 # Added: 해금 콘텐츠 상태 (26 문서, 규칙은 unlocks.gd)
 var raid_runs := 0
 var raid_best: Array = [0, 0, 0]  # 보스별 최고 단계
@@ -475,6 +481,7 @@ func claim_event(choice: int = -1) -> bool:   # Modified: 상인 선택(choice) 
 	else:
 		buff_dash_left = CheatModel.EVENT_BUFF_SEC
 	ev_done += 1
+	Daily.add(self, "events")   # Added: 일일 미션 집계
 	ev_by_type[event["id"]] = ev_by_type.get(event["id"], 0) + 1
 	event = {}
 	return true
@@ -522,6 +529,10 @@ func step(dt: float) -> void:
 func _clear() -> void:
 	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
 		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
+	if is_boss():
+		Daily.add(self, "boss")   # Added: 일일 미션 집계
+	if g > best:
+		Daily.add(self, "record")
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
 		gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
 	gold += Formulas.boss_hp(g) / 1000.0
@@ -554,6 +565,7 @@ func summon(s: int, n: int) -> Dictionary:
 		return {}
 	gems -= n * PULL_GEMS
 	total_pulls += n
+	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
@@ -586,6 +598,7 @@ func upgrade_stat(i: int, count: int = 1) -> int:
 		gold -= stat_cost(i)
 		stats[i] += 1
 		done += 1
+		Daily.add(self, "upg")   # Added: 일일 미션 집계
 	if done > 0:
 		_cp = -1.0
 	return done
@@ -654,6 +667,7 @@ func run_dungeon() -> bool:
 		return false
 	stones += CheatModel.stone_per_day(tier)
 	dungeon_runs += 1
+	Daily.add(self, "dungeon")   # Added: 일일 미션 집계
 	return true
 
 
@@ -717,6 +731,7 @@ func cheat_end_day(n: int = 1) -> void:
 	for _i in range(n):
 		if first_cheat_sec < 0.0:
 			first_cheat_sec = play_sec
+		Daily.new_day(self, true)   # Added: 새 날 — 출석·상자 자동 수령 후 미션 초기화
 		day += 1
 		days_skipped += 1
 		dungeon_runs = 0
@@ -753,6 +768,7 @@ func prestige() -> bool:
 		return false
 	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
 	trait_points_earned += 1
+	Daily.add(self, "record")   # Added: 일일 미션 집계
 	if trial != "":   # Added: 시련 완료 (첫 완료만 보상)
 		if not trials_done.has(trial):
 			trials_done[trial] = true
@@ -986,7 +1002,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1021,7 +1037,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day":
 				set(f, int(v))
 			_:
 				set(f, v)

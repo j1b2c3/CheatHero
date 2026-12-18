@@ -189,6 +189,21 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 일일 미션·출석
+	var dm := PlayerGame.new(50)
+	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))
+	var g0 := dm.gems
+	_check("attend once per day", Daily.claim_attend(dm) and dm.gems == g0 + 200.0 and not Daily.claim_attend(dm), "")
+	dm.gold = 1e12
+	dm.upgrade_stat(0, 30)
+	dm.summon(0, 60)
+	_check("missions count", Daily.count(dm, "upg") == 30 and Daily.count(dm, "pulls") == 60 and Daily.slot_done(dm, 1) and Daily.slot_done(dm, 2) and Daily.slot_done(dm, 7), str(dm.daily))
+	_check("points and chest", Daily.points(dm) == 40 and Daily.claim_chest(dm, 0) and Daily.claim_chest(dm, 1) and not Daily.claim_chest(dm, 2) and not Daily.claim_chest(dm, 0), str(Daily.points(dm)))
+	dm.cheat_end_day(1)
+	_check("new day resets missions, attend cycles", dm.daily.get("login", 0) == 1 and Daily.count(dm, "upg") == 0 and dm.attend_count == 1 and Daily.attend_ready(dm) and dm.daily_chests.is_empty(), "%d" % dm.attend_count)
+	var dm2 := PlayerGame.new(1)
+	dm2.from_dict(dm.to_dict())
+	_check("daily save roundtrip", dm2.attend_count == dm.attend_count and dm2.attend_day == dm.attend_day, "")
 	# 이벤트 조작: 종류별 성공/실패
 	var em := PlayerGame.new(40)
 	em.event = em._new_event("goblin")

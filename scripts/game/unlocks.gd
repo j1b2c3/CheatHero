@@ -168,6 +168,7 @@ static func _collect(p, id: String) -> float:
 	var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
 	p.gems += tk * TICKET_GEMS
 	p.exp_total += 1
+	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)
 	return tk
 
