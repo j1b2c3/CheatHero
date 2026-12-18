@@ -86,6 +86,7 @@ var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
 var page_toast: Label
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
+var menu_dots: Dictionary = {}   # Added: 메뉴 이름 → 빨간 점 (받을 보상 알림)
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
 var chip_stone: Label
@@ -1185,6 +1186,18 @@ func _build_menu() -> void:
 		b.pressed.connect(func(): _open_page(nm))
 		grid.add_child(b)
 		menu_btns[nm] = b
+		var dot := Panel.new()   # Added: 빨간 점 (오른쪽 위)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.95, 0.2, 0.2)
+		sb.set_corner_radius_all(7)
+		dot.add_theme_stylebox_override("panel", sb)
+		dot.size = Vector2(14, 14)
+		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		dot.position = Vector2(-20, 6)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.visible = false
+		b.add_child(dot)
+		menu_dots[nm] = dot
 
 
 func _open_page(nm: String) -> void:
@@ -1266,6 +1279,9 @@ func _refresh() -> void:
 		_sfx("world")   # Added
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 	_apply_tab_open(gm)
+	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
+	for nm in menu_dots:
+		menu_dots[nm].visible = badge.has(nm)
 	if not _icons_done:
 		_icons_done = true
 		_apply_tab_icons()

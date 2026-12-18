@@ -59,6 +59,12 @@ func _initialize() -> void:
 # 플레이어 게임 규칙 검사 (PlayerGame)
 func _test_player() -> void:
 	var p := PlayerGame.new(7)
+	# Added: 메뉴 빨간 점 — 새 게임은 출석·무료 1연이 있고, 받으면 꺼짐
+	var bd := PlayerGame.new(3)
+	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
+	Daily.claim_attend(bd)
+	Ads.free_pull(bd, 0)
+	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# 1) 보유량이 기대 장수일 때 전투력이 시뮬레이션 공식과 같다 (치명 배율 6.9 x 1.45 = 10.005 vs 10 → 0.05% 허용)
 	var ptm := Formulas.pulls_to_max(1) * 3.0
 	var rates := Formulas.grade_rates(1)
