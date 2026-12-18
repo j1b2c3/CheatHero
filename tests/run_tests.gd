@@ -63,6 +63,7 @@ func _test_player() -> void:
 	var bd := PlayerGame.new(3)
 	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	Daily.claim_attend(bd)
+	Daily.spin(bd)   # Added: 행운 룰렛도 빨간 점 대상
 	Ads.free_pull(bd, 0)
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
@@ -456,6 +457,11 @@ func _test_player() -> void:
 	var wh_sum := 0
 	for whw in Daily.WHEEL:
 		wh_sum += int(whw[1])
+	var whb := PlayerGame.new()   # Added: 룰렛이 남았으면 미션 빨간 점, 돌리고 나면 꺼짐 (출석은 먼저 받아 둠)
+	Daily.claim_attend(whb)
+	var whb1: bool = Badges.menus(whb).has("미션")
+	Daily.spin(whb)
+	_check("lucky wheel badge", whb1 and not Badges.menus(whb).has("미션"), "%s %s" % [whb1, Badges.menus(whb)])
 	_check("lucky wheel daily", wh_i >= 0 and whg.gems - wh_g0 == Daily.WHEEL[wh_i][0] and wh_2 == -1 and wh_sum == 100, "%s %s %s" % [wh_i, wh_2, wh_sum])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
