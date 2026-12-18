@@ -2417,6 +2417,11 @@ func _refresh() -> void:
 		for z in WorldData.codex(gm.best):
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
 		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
+		var wm: Array = ["■ 월드 지도"]   # Added: 월드 지도 (성공 방치형 공통 — 지나온 월드·지금 위치·잠긴 월드와 열리는 등급)
+		for w in range(1, Formulas.WORLDS + 1):
+			var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
+			wm.append("  %s 월드 %d  %s  — [%s] 등급%s" % [mark, w, WorldData.world_name(w), PlayerGame.GRADE_NAMES[Formulas.max_grade(w)], "  (지금 여기)" if w == gm.pool_world() else ""])
+		codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	var allies := []   # Added: 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
 	for si in [2, 3, 0]:   # Modified: 0(장비) 추가 — 용사 장비 오라 색 (allies[2])
