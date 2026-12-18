@@ -332,6 +332,11 @@ func _test_player() -> void:
 	var rvm := PlayerGame.new()
 	rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
 	_check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
+	# Added: 시즌 테마 순환·전환 글
+	var sm := PlayerGame.new()
+	sm.day = 28
+	sm.cheat_end_day(1)
+	_check("season theme msg", Passes.theme(0) == "벚꽃" and Passes.theme(12) == "벚꽃" and sm.season_msg == "벚꽃 시즌 종료 → 우주 소풍 시즌 시작", sm.season_msg)
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

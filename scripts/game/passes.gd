@@ -7,6 +7,8 @@ const SEASON_NORMAL_WON := 33000.0
 const SEASON_SUPER_WON := 66000.0     # 일반 위에 더하는 가격
 const GROWTH_WON := 16500.0           # 구간마다
 const SEASON_DAYS := 28
+# Added: 시즌 테마 12종 순환 (22 문서 2.1). 이름 표시와 시즌 전환 토스트만. 한계(차기): 이벤트 화폐·상점, 한정 픽업, 이벤트 영웅, 시즌 도감
+const THEMES := ["벚꽃", "우주 소풍", "해변", "장마 개구리", "여름 축제", "한가위", "할로윈", "단풍 등산", "크리스마스", "설날", "유령 저택", "졸업식"]
 static var _rows := {"시즌": [], "성장": []}
 
 
@@ -39,6 +41,10 @@ static func rows(kind: String) -> Array:
 	return _rows[kind]
 
 
+static func theme(idx: int) -> String:
+	return THEMES[idx % THEMES.size()]
+
+
 static func season_of(p) -> int:
 	return (p.day - 1) / SEASON_DAYS
 
@@ -57,6 +63,7 @@ static func bank(p, week_ends: bool) -> void:
 # 시즌이 바뀌면 (치트면) 못 받은 무료·구매 보상을 자동 수령하고 새 시즌으로
 static func new_season_check(p, auto: bool) -> void:
 	if season_of(p) != p.season_idx:
+		p.season_msg = "%s 시즌 종료 → %s 시즌 시작" % [theme(p.season_idx), theme(season_of(p))]   # Added: 시즌 전환 토스트
 		if auto:
 			for lv in range(1, 31):
 				claim_season(p, lv)

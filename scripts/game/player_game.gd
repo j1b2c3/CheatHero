@@ -97,6 +97,7 @@ var season_owned := 0            # 0 없음 / 1 일반 / 2 슈퍼
 var season_claimed := {}
 var growth_claimed := {}
 var growth_bought := {}
+var season_msg := ""             # Added: 최근 시즌 전환 글 (저장 안 함)
 var race_claimed: Array = []     # Added: 이번 주 받은 처치 레이스 구간
 
 # Added: 리그 상태 (league.gd)
