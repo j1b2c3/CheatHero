@@ -81,6 +81,11 @@ var world_label: Label
 var line_label: Label
 var codex_label: Label
 var _codex_best := -1
+var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
+var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
+var page_title: Label
+var page_toast: Label
+var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
 var chip_stone: Label
@@ -112,12 +117,30 @@ func _ready() -> void:
 	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
 	chip_stone = UiTheme.chip(topbar, "res://assets/icons/cur_stone.png")
 	chip_won = UiTheme.chip(topbar, "res://assets/icons/cur_won.png")
-	_build_battle(root)
+	# Modified: 하단 탭 바 → 메인 화면(전투+메뉴 버튼) / 페이지 화면(뒤로 버튼 + 내용) 전환 방식 (다른 방치형 RPG처럼 메뉴를 누르면 새 페이지가 열림)
+	main_area = VBoxContainer.new()
+	main_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(main_area)
+	_build_battle(main_area)
+	page_area = VBoxContainer.new()
+	page_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page_area.visible = false
+	root.add_child(page_area)
+	var head := HBoxContainer.new()
+	page_area.add_child(head)
+	_btn(head, "◀ 뒤로", func(): _close_page())
+	page_title = Label.new()
+	page_title.add_theme_font_size_override("font_size", 22)
+	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
+	head.add_child(page_title)
+	page_toast = Label.new()   # 강화 성공 같은 알림 (전투 화면이 가려져 있을 때)
+	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
+	page_toast.add_theme_font_size_override("font_size", 18)
+	head.add_child(page_toast)
 	tabs = TabContainer.new()
-	tabs.tabs_position = TabContainer.POSITION_BOTTOM   # Modified: 방치형 RPG처럼 메뉴 탭을 화면 아래에
-	tabs.add_theme_font_size_override("font_size", 16)
+	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(tabs)
+	page_area.add_child(tabs)
 	_build_summon()
 	_build_growth()
 	# Removed: 훈련소 탭 삭제 (골드는 강화 레벨·마일스톤으로 사용)
@@ -137,7 +160,8 @@ func _ready() -> void:
 	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
 	_build_report()
 	_build_settings()
-	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤 (일일·소환 탭이 화면 밖으로 잘리던 문제)
+	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
+	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자 (일일·소환 탭이 화면 밖으로 잘리던 문제)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		pass
 	_refresh()
@@ -158,6 +182,7 @@ func _build_battle(root: Node) -> void:
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
 	root.add_child(battle_view)
+	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
 	bar = ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 22)
 	bar.visible = false   # Modified: 전투 화면 위 겹침 막대로 대체
@@ -191,7 +216,7 @@ func _build_battle(root: Node) -> void:
 	cut_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cut_label.custom_minimum_size = Vector2(900, 0)
 	cut_box.add_child(cut_label)
-	_btn(cut_box, "건너뛰기 (원정 기록 보기)", func(): game.cutscene_seen = true; tabs.current_tab = tabs.get_tab_idx_from_control(tabs.get_node("리포트")); _refresh())
+	_btn(cut_box, "건너뛰기 (원정 기록 보기)", func(): game.cutscene_seen = true; _open_page("리포트"))
 	root.add_child(cut_box)
 	var row := HBoxContainer.new()
 	root.add_child(row)
@@ -682,6 +707,7 @@ func _enhance_buy(si: int, t: int) -> void:
 	var before := game.cp()
 	if Enhance.buy(game, si, t):
 		var after := game.cp()
+		page_toast.text = "강화 성공! %s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0]   # Added: 페이지가 열려 있을 때의 알림
 		battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
 
 
@@ -987,12 +1013,63 @@ func _apply_tab_icons() -> void:
 			tabs.set_tab_icon(i, load(path))
 
 
+# Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
+const MENU_ORDER := ["소환", "성장", "강화", "옵션", "던전", "상점", "특성", "일일", "업적", "리그", "패스", "콘텐츠", "도감", "보유", "정보", "리포트", "치트", "설정"]
+
+
+func _build_menu() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	main_area.add_child(grid)
+	for nm in MENU_ORDER:
+		if tabs.get_node_or_null(nm) == null:
+			continue
+		var b := Button.new()
+		b.text = nm
+		b.custom_minimum_size = Vector2(0, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.expand_icon = false
+		b.add_theme_font_size_override("font_size", 18)
+		var path := "res://assets/icons/tab_%s.png" % nm
+		if ResourceLoader.exists(path):
+			var img: Image = (load(path) as Texture2D).get_image()
+			img.resize(48, 48, Image.INTERPOLATE_NEAREST)
+			b.icon = ImageTexture.create_from_image(img)
+		b.pressed.connect(func(): _open_page(nm))
+		grid.add_child(b)
+		menu_btns[nm] = b
+
+
+func _open_page(nm: String) -> void:
+	var c := tabs.get_node_or_null(nm)
+	if c == null:
+		return
+	tabs.current_tab = tabs.get_tab_idx_from_control(c)
+	page_title.text = nm
+	page_toast.text = ""
+	main_area.visible = false
+	page_area.visible = true
+	_refresh()
+
+
+func _close_page() -> void:
+	page_area.visible = false
+	main_area.visible = true
+
+
 func _apply_tab_open(gm) -> void:
 	for t in TAB_OPEN:
 		var c := tabs.get_node_or_null(t[0])
 		if c == null:
 			continue
-		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0)
+		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
+		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), hide)
+		if menu_btns.has(t[0]):
+			menu_btns[t[0]].visible = not hide   # Added: 메뉴 버튼도 같은 조건으로 점진 공개
 
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)

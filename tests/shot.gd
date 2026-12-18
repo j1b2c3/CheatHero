@@ -27,8 +27,21 @@ func _process(_dt: float) -> bool:
 		if _tab >= _tabs.get_tab_count():
 			quit()
 		else:
+			var ui := _find_ui(_scene)   # Modified: 탭 바가 없어져 페이지 열기 함수로 전환
+			if ui != null:
+				ui._open_page(_tabs.get_tab_title(_tab))
 			_tabs.current_tab = _tab
 	return false
+
+
+func _find_ui(n: Node) -> Node:   # Added
+	if n.has_method("_open_page"):
+		return n
+	for c in n.get_children():
+		var r := _find_ui(c)
+		if r != null:
+			return r
+	return null
 
 
 func _find(n: Node) -> TabContainer:
