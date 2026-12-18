@@ -1,0 +1,28 @@
+# Added: 알파 점검 — 치트 없이(충전·일괄 치트·치트 하루 종료 없음) 자동 환생·승급만으로 엔딩까지 가는지 확인.
+# 실행: godot --headless --path . --script tests/alpha_playthrough.gd
+extends SceneTree
+
+
+func _initialize() -> void:
+	var p := PlayerGame.new(21)
+	p.trait_points_earned = 17
+	for id in PlayerGame.TRAIT_ORDER:
+		p.buy_trait(id)
+	p.batch_cheat = false
+	p.auto_cheat_days = false
+	p.run_batch()   # 시작 소환·강화
+	var steps := 0
+	var day_t := 0.0
+	while steps < 14 * 3600 * 4 and not p.ended:   # 게임 시간 최대 14시간
+		p.step(0.25)
+		steps += 1
+		day_t += 0.25
+		if day_t >= 60.0:   # 실제 1분 = 게임 하루 종료 한 번 (치트 아님: 자연 경과 근사)
+			day_t = 0.0
+			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
+			for i in range(Daily.CHEST_POINTS.size()):
+				Daily.claim_chest(p, i)
+			p._day_pass(false)
+			p.run_batch()
+	print("alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
+	quit()
