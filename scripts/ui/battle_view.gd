@@ -170,7 +170,7 @@ func _draw() -> void:
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
-	for ai in range(allies.size()):
+	for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
 		var al: Array = allies[ai]
 		if int(al[0]) < 0:
 			continue
@@ -197,6 +197,18 @@ func _draw() -> void:
 		var mt := _tex("cos_mount")
 		var mh := 5.0 * k * mt.get_height()
 		draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
+	# Added: 장비 오라 — 장비 최고 등급 색으로 용사 뒤가 빛남 (희귀 이상), 전설 이상은 빛 알갱이가 피어오름
+	if allies.size() > 2 and int(allies[2][0]) >= 2:
+		var gk := int(allies[2][0])
+		var gc: Color = allies[2][1]
+		var ctr := hr.get_center()
+		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+		for ring in range(3):
+			draw_circle(ctr, (34.0 + ring * 12.0 + pulse * 6.0) * k, Color(gc, 0.16 - ring * 0.04))
+		if gk >= 4:
+			for sp in range(6):
+				var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
+				draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
 	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
 	if cos_.get("costume", false):   # 코스튬: 왕관
 		var ct := _tex("cos_crown")
