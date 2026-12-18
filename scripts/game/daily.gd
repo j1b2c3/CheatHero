@@ -276,6 +276,22 @@ static func claim_gift(p) -> float:
 	return GIFT_GEMS[n]
 
 
+# Added: 쿠폰 (상용 공통 — 코드 입력 보상, 코드당 1회). 보상은 다이아.
+const COUPONS := {"WELCOME": 1000.0, "HERO2026": 2000.0, "IDLEKING": 500.0}
+
+
+# 결과 문구를 돌려줌 (대소문자·공백 무시)
+static func redeem(p, code: String) -> String:
+	var c := code.strip_edges().to_upper()
+	if not COUPONS.has(c):
+		return "없는 쿠폰 코드입니다."
+	if p.coupons.has(c):
+		return "이미 사용한 쿠폰입니다."
+	p.coupons.append(c)
+	p.gems += COUPONS[c]
+	return "쿠폰 보상: 다이아 %d" % int(COUPONS[c])
+
+
 # 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령   # Modified: 접속 선물 블록이 끼어들어 떨어진 설명을 함수 바로 위로
 static func new_day(p, auto: bool) -> void:
 	if auto:

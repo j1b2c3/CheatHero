@@ -441,6 +441,14 @@ func _test_player() -> void:
 	var ex_g0 := exg.gems
 	var ex_ok := Ads.watch(exg, "exp", 0)
 	_check("ad expedition finish", ex_before == 0 and ex_ok and not exg.exp_teams.has(ex_id) and exg.gems > ex_g0 and Ads.left(exg, "exp") == 0, "%s %s %s" % [ex_before, ex_ok, exg.gems - ex_g0])
+	var cpg := PlayerGame.new()   # Added: 쿠폰 — 1회만, 대소문자 무시, 없는 코드 거절, 저장 유지
+	var cp_g0 := cpg.gems
+	Daily.redeem(cpg, " welcome ")
+	var cp_r2 := Daily.redeem(cpg, "WELCOME")
+	var cp_r3 := Daily.redeem(cpg, "NOPE")
+	var cpl := PlayerGame.new()
+	cpl.from_dict(cpg.to_dict())
+	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added

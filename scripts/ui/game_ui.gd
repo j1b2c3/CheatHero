@@ -324,6 +324,25 @@ func _sleep_text() -> void:
 
 
 # Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
+func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "쿠폰 입력"
+	dlg.ok_button_text = "받기"
+	dlg.cancel_button_text = "취소"
+	var le := LineEdit.new()
+	le.placeholder_text = "쿠폰 코드"
+	le.custom_minimum_size = Vector2(260, 0)
+	dlg.add_child(le)
+	dlg.register_text_enter(le)
+	dlg.confirmed.connect(func():
+		battle_view.flash(Daily.redeem(game, le.text))
+		_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+	le.grab_focus()
+
+
 func _rename() -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "이름 바꾸기"
@@ -1788,6 +1807,7 @@ func _build_settings() -> void:
 	var v := VBoxContainer.new()
 	v.name = "설정"
 	tabs.add_child(v)
+	_btn(v, "쿠폰 입력", _coupon)   # Added
 	var cb := CheckBox.new()
 	cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
 	cb.button_pressed = game.auto_tickets

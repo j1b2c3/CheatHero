@@ -92,6 +92,7 @@ var ev_shown_by_type := {}
 # Added: 엔딩 리포트용 집계 (16 문서 3장)
 var play_sec := 0.0
 var nick := "용사"   # Added: 닉네임 (프로필·전투 이름표, 최대 8자)
+var coupons := []   # Added: 사용한 쿠폰 코드 (daily.gd COUPONS)
 var hero_exp := 0.0   # Added: 용사 경험치 (스테이지 처치마다 쌓임, 표시용 — 전투력엔 영향 없음)
 var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
@@ -1356,7 +1357,7 @@ func report_lines() -> Array:
 
 # ── 저장 / 불러오기 ─────────────────────────────────────────────
 const SAVE_VERSION := 1
-const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
+const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
