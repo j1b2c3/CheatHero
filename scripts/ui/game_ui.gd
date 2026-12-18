@@ -2678,11 +2678,11 @@ func _refresh() -> void:
 	var rt := Formulas.grade_rates(gm.pool_world())
 	var ps: Array = []
 	for k in range(rt.size()):
-		ps.append("%s %.4f%%" % [PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])
+		ps.append("%s%s %.4f%%" % ["🆕" if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])   # Modified: 이번 월드에서 새로 열린 등급 표시
 	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
 	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var nk := Formulas.max_grade(nw)
-		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]
+		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]   # Modified: 다음 월드까지 진행률
 	else:
 		next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
