@@ -8,6 +8,8 @@ var battle: Label
 var bar: ProgressBar
 var battle_view: BattleView
 var hint: Label
+var quest_label: Label   # Added: 가이드 퀘스트 줄
+var quest_btn: Button
 var btn_prestige: Button
 var btn_promote: Button
 var tabs: TabContainer
@@ -241,6 +243,18 @@ func _build_battle(root: Node) -> void:
 	world_label = Label.new()
 	world_label.visible = false   # Modified: 전투 화면 위 겹침 글로 대체
 	root.add_child(world_label)
+	var qbox := _card(root)   # Added: 가이드 퀘스트 카드 (전투 화면 바로 아래)
+	var qrow := HBoxContainer.new()
+	qbox.add_child(qrow)
+	quest_label = Label.new()
+	quest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_label.add_theme_font_size_override("font_size", 16)
+	qrow.add_child(quest_label)
+	quest_btn = _btn(qrow, "보상 받기", func():
+		if Tutorial.claim_quest(game):
+			_sfx("click")
+			battle_view.flash("퀘스트 완료!  다이아 +%d" % int(Tutorial.QUEST_GEMS))
+		_refresh())
 	hint = Label.new()
 	root.add_child(hint)
 	ticker_label = Label.new()   # Added: 가짜 서버 공지
@@ -1452,6 +1466,10 @@ func _refresh() -> void:
 		hint.text = "자동 전투 중"
 	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
 		hint.text += "\n" + gm.offline_msg
+	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
+	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	quest_btn.disabled = not Tutorial.quest_ready(gm)
+	quest_label.add_theme_color_override("font_color", UiTheme.TEXT if quest_btn.disabled else UiTheme.GOLD)
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
 		hint.text += "\n" + tut

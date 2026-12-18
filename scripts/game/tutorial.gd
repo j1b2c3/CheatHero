@@ -24,6 +24,32 @@ const UNLOCKS := [[300, "리그 입장"], [1000, "레이드 1"], [2000, "원정�
 	[10001, "원정대 2팀"], [12001, "펫 둥지(던전)"], [16001, "유물 지하묘지(던전)"], [20001, "레이드 2"], [25001, "원정대 펫 팀"], [30001, "무한의 탑 3구간"], [35001, "원정대 3팀"], [45001, "레이드 3"]]
 
 
+# Added: 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 짝수 번째 = 최고 스테이지, 홀수 번째 = 누적 소환. 끝없이 이어짐
+const QUEST_GEMS := 100.0   # 보상: 다이아 100 (소환 1회분, 경제 영향 미미)
+
+
+static func quest(p) -> Array:   # [설명, 현재, 목표]
+	var k: int = p.quest_idx
+	if k % 2 == 0:
+		var t := mini(Formulas.TOTAL, int(round(100.0 * pow(1.35, k / 2))))
+		return ["%s 돌파" % Formulas.label(t), mini(p.best, t), t]
+	var n := int(round(10.0 * pow(1.8, k / 2)))
+	return ["소환 누적 %s회" % NumFmt.korean(n), int(minf(p.total_pulls, n)), n]
+
+
+static func quest_ready(p) -> bool:
+	var q := quest(p)
+	return q[1] >= q[2]
+
+
+static func claim_quest(p) -> bool:
+	if not quest_ready(p):
+		return false
+	p.quest_idx += 1
+	p.gems += QUEST_GEMS
+	return true
+
+
 static func next_unlock(p) -> String:
 	for u in UNLOCKS:
 		if p.max_g < u[0]:
