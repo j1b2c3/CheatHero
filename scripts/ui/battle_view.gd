@@ -51,6 +51,7 @@ var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 �
 var tap_hint := false   # Added: 처음 탭하기 전까지 "화면을 눌러 공격!" 안내
 
 
+var on_stage := func(): pass   # Added: 스테이지 글을 누르면 (game_ui 가 월드 지도를 엶)
 var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (game_ui 가 해당 화면을 엶)
 
 
@@ -62,6 +63,9 @@ func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 �
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
 			return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(0, 0, 220, 66).has_point(ev.position):   # Added: 왼쪽 위 스테이지·월드 이름을 누르면 월드 지도
+		on_stage.call()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and on_tap.call():
 		_floats.append(["탭!", 0.5, ev.position + Vector2(-12, -10), Color(1, 0.9, 0.4), 16])
 		sfx.call("hit")
@@ -448,7 +452,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
-	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
+	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
+	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
 	draw_rect(Rect2(bx0, 12, bw, 16), Color(0, 0, 0, 0.5))

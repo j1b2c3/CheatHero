@@ -113,6 +113,7 @@ var world_label: Label
 var line_label: Label
 var codex_label: Label
 var _codex_best := -1
+var _codex_world := 0   # Added: 월드 지도 갱신용
 var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
 var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
@@ -611,6 +612,7 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")   # Added: 알림 띠 누르면 해당 화면
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
@@ -2411,8 +2413,9 @@ func _refresh() -> void:
 		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
 	if _cur() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
 		owned_label.text = Roster.owned_text(gm)
-	if gm.best != _codex_best:
+	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
+		_codex_world = gm.pool_world()   # Added
 		var cl: Array = []
 		for z in WorldData.codex(gm.best):
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
