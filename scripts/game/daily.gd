@@ -99,6 +99,19 @@ static func claim_wchest(p, i: int) -> bool:
 	return true
 
 
+# Added: 주간 처치 레이스 (25 문서 3장). 처치 = 스테이지 클리어 수, 구간 7개(문서 1만~30만의 1/10 근사), 봇 순위표·고등급 상자는 차기
+const RACE_KILLS := [1000, 3000, 6000, 10000, 15000, 22000, 30000]
+const RACE_GEMS := [200.0, 250.0, 250.0, 300.0, 350.0, 400.0, 250.0]
+
+
+static func claim_race(p, i: int) -> bool:
+	if i < 0 or i >= RACE_KILLS.size() or p.race_claimed.has(i) or wcount(p, "kill") < RACE_KILLS[i]:
+		return false
+	p.race_claimed.append(i)
+	p.gems += RACE_GEMS[i]
+	return true
+
+
 static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 
@@ -143,6 +156,7 @@ static func new_day(p, auto: bool) -> void:
 				claim_wchest(p, i)
 		p.weekly = {}
 		p.weekly_chests = []
+		p.race_claimed = []   # Added: 처치 레이스 초기화
 	p.daily = {"login": 1}
 	p.daily_chests = []
 	if auto:

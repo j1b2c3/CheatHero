@@ -45,6 +45,8 @@ var ticker_label: Label
 var ach_label: Label
 var weekly_label: Label
 var wchest_buttons: Array = []
+var race_label: Label            # Added: 주간 처치 레이스
+var race_buttons: Array = []
 var daily_label: Label
 var btn_attend: Button
 var chest_buttons: Array = []
@@ -433,6 +435,12 @@ func _build_daily() -> void:
 	v.add_child(wrow)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
+	race_label = Label.new()   # Added: 주간 처치 레이스
+	v.add_child(race_label)
+	var rrow := HBoxContainer.new()
+	v.add_child(rrow)
+	for i in range(Daily.RACE_KILLS.size()):
+		race_buttons.append(_btn(rrow, "", func(): Daily.claim_race(game, i); _refresh()))
 
 
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
@@ -636,6 +644,10 @@ func _refresh() -> void:
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.WCHEST_POINTS[i], Daily.WCHEST_GEMS[i], " ✔" if gm.weekly_chests.has(i) else ""]
 		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
+	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
+	for i in range(Daily.RACE_KILLS.size()):
+		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
+		race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
 	for i in range(Daily.CHEST_POINTS.size()):
 		chest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.CHEST_POINTS[i], Daily.CHEST_GEMS[i], " ✔" if gm.daily_chests.has(i) else ""]
 		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]

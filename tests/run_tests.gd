@@ -292,11 +292,16 @@ func _test_player() -> void:
 	Daily.add(wm, "promo")
 	_check("weekly slots", Daily.wslot_done(wm, 1) and Daily.wslot_done(wm, 2) and Daily.wslot_done(wm, 3) and Daily.wslot_done(wm, 4) and Daily.wslot_done(wm, 5) and Daily.wslot_done(wm, 6) and Daily.wslot_done(wm, 7) and not Daily.wslot_done(wm, 0), str(Daily.wpoints(wm)))
 	_check("weekly chests", Daily.wpoints(wm) == 105 and Daily.claim_wchest(wm, 2) and not Daily.claim_wchest(wm, 3) and not Daily.claim_wchest(wm, 2), str(Daily.wpoints(wm)))
+	# Added: 처치 레이스 — 구간 달성 전 불가, 달성 후 1회, 새 주에 초기화
+	Daily.add(wm, "kill", 3000)
+	var rg0: float = wm.gems
+	_check("race claim", not Daily.claim_race(wm, 2) and Daily.claim_race(wm, 1) and not Daily.claim_race(wm, 1) and wm.gems == rg0 + 250.0, str(wm.gems))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
 	wm.cheat_end_day(1)
 	_check("weekly resets on new week", wm.weekly.is_empty() or Daily.wcount(wm, "pulls") == 0, str(wm.weekly))
+	_check("race resets on new week", wm.race_claimed.size() == 0 and Daily.wcount(wm, "kill") == 0, str(wm.race_claimed))
 	# 교환 상점: 코인 표, 주 한도, 주 초기화
 	_check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")
 	var xs := PlayerGame.new(70)
