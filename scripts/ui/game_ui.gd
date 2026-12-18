@@ -448,6 +448,8 @@ func _load_vol() -> void:
 	if c.load(SETTINGS_PATH) == OK:
 		for k in vol:
 			vol[k] = clampf(float(c.get_value("sound", k, 1.0)), 0.0, 1.0)
+		if bool(c.get_value("video", "fullscreen", false)) and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:   # Added: 저장된 전체 화면 적용
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	sfx_mute = float(vol["sfx"]) <= 0.0
 
 
@@ -457,10 +459,29 @@ func _set_vol(k: String, v: float) -> void:
 	if bgm != null:
 		bgm.stream_paused = float(vol["bgm"]) <= 0.0
 		bgm.volume_db = -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001))
+	_cfg_save("sound", k, v)   # Modified: 다른 설정(전체 화면)을 지우지 않게 읽고 고쳐 저장
+	# var c := ConfigFile.new()   # Removed
+	# for kk in vol:
+	# 	c.set_value("sound", kk, vol[kk])
+	# c.save(SETTINGS_PATH)
+
+
+func _cfg_save(sec: String, k: String, v: Variant) -> void:   # Added: 설정 파일 한 값만 바꿔 저장
 	var c := ConfigFile.new()
-	for kk in vol:
-		c.set_value("sound", kk, vol[kk])
+	c.load(SETTINGS_PATH)
+	c.set_value(sec, k, v)
 	c.save(SETTINGS_PATH)
+
+
+# Added: 전체 화면 (F11 · Alt+Enter · 설정 체크박스), 설정 파일에 저장
+var full_cb: CheckBox
+
+
+func _set_full(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	if full_cb != null:
+		full_cb.set_pressed_no_signal(on)
+	_cfg_save("video", "fullscreen", on)
 
 
 func _start_bgm() -> void:
@@ -1723,6 +1744,11 @@ func _build_settings() -> void:
 	# bgm_cb.text = "배경 음악 끄기"
 	# bgm_cb.toggled.connect(func(on: bool): bgm.stream_paused = on)
 	# v.add_child(bgm_cb)
+	full_cb = CheckBox.new()   # Added: 전체 화면 (F11)
+	full_cb.text = "전체 화면 (F11)"
+	full_cb.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	full_cb.toggled.connect(func(on: bool): _set_full(on))
+	v.add_child(full_cb)
 	for vk in [["bgm", "배경 음악"], ["sfx", "효과음"]]:   # Added: 음량 막대 (상용 공통)
 		var key: String = vk[0]
 		var vrow := HBoxContainer.new()
@@ -1925,7 +1951,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo):
 		return
 	var kc: int = ev.keycode
-	if kc == KEY_ESCAPE and page_area.visible:
+	if kc == KEY_F11 or (kc == KEY_ENTER and ev.alt_pressed):   # Added: 전체 화면 전환
+		_set_full(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif kc == KEY_ESCAPE and page_area.visible:
 		_close_page()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
