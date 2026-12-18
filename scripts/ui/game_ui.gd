@@ -563,7 +563,7 @@ func _build_battle(root: Node) -> void:
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
 	var side := VBoxContainer.new()   # Added: 전투 화면 왼쪽 빠른 아이콘 열 (보편적인 방치형의 이벤트 사이드바)
 	side.position = Vector2(10, 72)
-	side.add_theme_constant_override("separation", 6)
+	side.add_theme_constant_override("separation", 3)   # Modified: 6→3 (칩이 늘어 아래 동료 머리와 닿지 않게)
 	battle_view.add_child(side)
 	for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
