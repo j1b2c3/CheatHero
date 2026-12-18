@@ -496,6 +496,13 @@ func _test_player() -> void:
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
+	var dpx := PlayerGame.new(5)
+	dpx.best = 25000
+	dpx.max_g = 11000
+	_check("pet nest locked before 12001", not Dungeons.can_run(dpx, 3), "")
+	dpx.max_g = 17000
+	var dp_f: float = dpx.frag[3]
+	_check("pet nest and relic catacomb run after open", Dungeons.run(dpx, 3) and Dungeons.run(dpx, 4) and dpx.frag[3] > dp_f and dpx.frag[4] > 0.0, "")
 	var slx := PlayerGame.new(5)
 	slx.frag[0] = 1e6
 	_check("summon level up uses system frag", slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.frag[0] < 1e6 and slx.frag[1] == 0.0, str(slx.sumlv))

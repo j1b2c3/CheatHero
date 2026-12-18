@@ -652,7 +652,7 @@ func _build_dungeons() -> void:
 	dg_info = Label.new()
 	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dg_box.add_child(dg_info)
-	for i in range(3):
+	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
 		dg_btns.append(_btn(dg_box, "", func(): Dungeons.run(game, i)))
 	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
 	_refresh_dungeons()
@@ -661,7 +661,8 @@ func _build_dungeons() -> void:
 func _refresh_dungeons() -> void:
 	var gm := game
 	dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
-	for i in range(3):
+	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
+		dg_btns[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김
 		dg_btns[i].text = "%s 소탕 Lv.%d — %s (남은 %d회)" % [Dungeons.NAMES[i], Dungeons.max_level(gm), Dungeons.DESC[i], Dungeons.left(gm, i)]
 		dg_btns[i].disabled = not Dungeons.can_run(gm, i)
 
@@ -915,11 +916,19 @@ func _apply_tab_open(gm) -> void:
 		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0)
 
 
+var _seen_dg := -1   # Added: 새 던전 개방 알림용 (개방된 던전 수)
 var _seen_world := -1   # Added: 마지막으로 확인한 소환 풀 월드 (개방 알림용)
 
 
 func _refresh() -> void:
 	var gm := game
+	var dg_open := 0
+	for o in Dungeons.OPEN:
+		if gm.max_g >= o:
+			dg_open += 1
+	if _seen_dg >= 0 and dg_open > _seen_dg:   # Added: 새 던전 개방 배너
+		battle_view.banner("새 던전 개방!  [%s]  — 던전 탭에서 소탕하세요" % Dungeons.NAMES[dg_open - 1])
+	_seen_dg = dg_open
 	if _seen_world < 0:
 		_seen_world = gm.pool_world()
 	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림

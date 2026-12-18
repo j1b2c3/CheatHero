@@ -119,7 +119,7 @@ var frag: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 조각
 var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 희귀 재화 (단조석·비전서·영혼석·펫 먹이·보석)
 var train: Array = [0, 0, 0, 0, 0, 0, 0, 0]       # Added: 훈련소 단계 (training.gd)
 var _tap_ms := 0
-var dg_runs: Array = [0, 0, 0]                  # Added: 재화 던전 오늘 소탕 수 (dungeons.gd)
+var dg_runs: Array = [0, 0, 0, 0, 0]                  # Added: 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]                # Added: 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
 var wish_gauge: Array = [0, 0, 0, 0, 0]          # Added: 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)
 var wish_day: Array = [-1, -1, -1, -1, -1]       # Added: 소원 확정을 마지막으로 받은 일차
@@ -995,7 +995,7 @@ func _day_pass(auto: bool) -> void:
 			pass
 	while run_dungeon():
 		pass
-	dg_runs = [0, 0, 0]   # Added: 재화 던전 일일 초기화 후 자동 소탕 (치트 경로 제외)
+	dg_runs = [0, 0, 0, 0, 0]   # Added: 재화 던전 일일 초기화 후 자동 소탕 (치트 경로 제외)
 	if not batch_cheat:
 		Dungeons.sweep_all(self)
 	Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)

@@ -3,8 +3,9 @@
 class_name Dungeons
 extends RefCounted
 
-const NAMES := ["골드 던전", "강화 던전", "스탯 던전"]
-const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +0.05%씩 (최대 +2%)"]
+const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지"]   # Modified: 공백 구간(80~200일)용 던전 2종 추가
+const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +0.05%씩 (최대 +2%)", "펫 조각·펫 먹이 대량 획득", "유물 조각·유물 재료·룬 대량 획득"]
+const OPEN := [0, 0, 0, 12001, 16001]   # Added: 개방 전역 스테이지 (4-2001 / 5-1001 부근, 약 100~180일차의 공백 구간)
 const DAILY := 3
 const STAT_CAP := 40
 
@@ -14,17 +15,19 @@ static func max_level(p) -> int:
 
 
 static func left(p, i: int) -> int:
-	return DAILY - int(p.dg_runs[i])
+	return DAILY - (int(p.dg_runs[i]) if p.dg_runs.size() > i else 0)   # Modified: 옛 저장(3종) 대응
 
 
 static func can_run(p, i: int) -> bool:
-	return max_level(p) >= 1 and left(p, i) > 0 and (i != 2 or int(p.dg_stat) < STAT_CAP)
+	return max_level(p) >= 1 and p.max_g >= OPEN[i] and left(p, i) > 0 and (i != 2 or int(p.dg_stat) < STAT_CAP)
 
 
 static func run(p, i: int) -> bool:
 	if not can_run(p, i):
 		return false
 	var lv := max_level(p)
+	while p.dg_runs.size() <= i:
+		p.dg_runs.append(0)
 	p.dg_runs[i] = int(p.dg_runs[i]) + 1
 	match i:
 		0:
@@ -33,6 +36,13 @@ static func run(p, i: int) -> bool:
 			for s in range(Formulas.SYSTEM_COUNT):
 				p.frag[s] = float(p.frag[s]) + lv * 1.0
 				Options.add_mat(p, s, lv * 0.2)
+			p.runes += lv * 0.1
+		3:   # Added: 펫 둥지 — 펫 조각 + 펫 먹이
+			p.frag[3] = float(p.frag[3]) + lv * 4.0
+			Options.add_mat(p, 3, lv * 0.6)
+		4:   # Added: 유물 지하묘지 — 유물 조각 + 유물 재료 + 룬
+			p.frag[4] = float(p.frag[4]) + lv * 4.0
+			Options.add_mat(p, 4, lv * 0.4)
 			p.runes += lv * 0.1
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
@@ -47,7 +57,7 @@ static func cp_mult(p) -> float:
 # 하루 종료/일괄 처리: 남은 횟수를 모두 소탕
 static func sweep_all(p) -> int:
 	var n := 0
-	for i in range(3):
+	for i in range(NAMES.size()):   # Modified: 3 → 전체 던전
 		while run(p, i):
 			n += 1
 	return n
