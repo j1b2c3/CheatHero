@@ -48,6 +48,7 @@ var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
+var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
@@ -100,6 +101,8 @@ func update_state(d: Dictionary) -> void:
 			sfx.call("boss_kill")   # Added: 보스 처치음
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
+		if _poofs.size() < 6:   # Added: 처치 연기 (질주 중 과다 방지로 최대 6개)
+			_poofs.append([Vector2(size.x * 0.7, size.y * 0.62), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
@@ -174,6 +177,9 @@ func _process(dt: float) -> void:
 		sp[0] += sp[1] * dt
 		sp[2] -= dt
 	_sparks = _sparks.filter(func(sp): return sp[2] > 0.0)
+	for pf in _poofs:   # Added
+		pf[1] += dt
+	_poofs = _poofs.filter(func(pf): return pf[1] < 0.45)
 	var target := Vector2(size.x * 0.70, -12.0)   # Added: 상단 바의 골드 칩 방향 (전투 화면 위쪽 밖)
 	for c in _coins:
 		c[2] += dt
@@ -396,6 +402,13 @@ func _draw() -> void:
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 1, 1, ba))
+	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
+		var pt: float = pf[1] / 0.45
+		if pf[1] < 0.08:
+			draw_circle(pf[0], 46.0, Color(1, 1, 1, 0.85))
+		for j in range(5):
+			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (14.0 + 40.0 * pt)
+			draw_circle(pf[0] + off + Vector2(0, -30.0 * pt), 16.0 + 14.0 * pt, Color(0.85, 0.85, 0.9, 0.7 * (1.0 - pt)))
 	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
