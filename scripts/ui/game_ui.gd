@@ -1924,6 +1924,8 @@ func _process(delta: float) -> void:
 	_autosave += delta
 	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
+	if quest_btn != null:   # Added: 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
+		quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if not quest_btn.disabled else Color.WHITE
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
 		_save()   # Modified: _save 경유
