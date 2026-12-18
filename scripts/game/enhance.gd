@@ -18,13 +18,16 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 
 
 # Added: 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
-const LV_CAP_MAX := 60
+const LV_CAP_MAX := 80   # Modified: 60 → 150 (후반 재화 과잉 해소: 월드 개방으로 상한이 계속 늘어남)
 const MILE_EVERY := 10
 const MILE_MULT := 1.10
 
 
 static func cap(p, t: int) -> int:
-	return mini(LV_CAP_MAX, 10 + int(p.tier)) if t == 0 else CAP[t]
+	var w: int = maxi(Formulas.world_of(p.max_g) - 1, 0)   # Added: 월드가 열릴 때마다 상한 확장 (레벨·각성·초월 +5, 돌파 +1)
+	if t == 0:
+		return mini(LV_CAP_MAX, 10 + int(p.tier) + 2 * w)
+	return CAP[t] + (w if t == 3 else 3 * w)
 
 
 static func lvl(p, s: int, t: int) -> int:
