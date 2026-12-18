@@ -665,16 +665,18 @@ func _build_daily() -> void:
 	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
 	daily_label = Label.new()
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(daily_label)
+	var dcard := _card(v)   # Modified: 일일 미션 카드
+	dcard.add_child(daily_label)
 	var row := HBoxContainer.new()
-	v.add_child(row)
+	dcard.add_child(row)
 	for i in range(Daily.CHEST_POINTS.size()):
 		chest_buttons.append(_btn(row, "", func(): Daily.claim_chest(game, i); _refresh()))
 	weekly_label = Label.new()   # Added: 주간 미션
 	weekly_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(weekly_label)
+	var wcard := _card(v)   # Modified: 주간 미션 카드
+	wcard.add_child(weekly_label)
 	var wrow := HBoxContainer.new()
-	v.add_child(wrow)
+	wcard.add_child(wrow)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
 	roulette_btn = _btn(v, "", func():
@@ -694,9 +696,10 @@ func _build_daily() -> void:
 	for i in range(WorldOpen.MISSIONS.size()):
 		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
 	race_label = Label.new()   # Added: 주간 처치 레이스
-	v.add_child(race_label)
+	var rcard := _card(v)   # Modified: 카드
+	rcard.add_child(race_label)
 	var rrow := HBoxContainer.new()
-	v.add_child(rrow)
+	rcard.add_child(rrow)
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons.append(_btn(rrow, "", func(): Daily.claim_race(game, i); _refresh()))
 
@@ -710,12 +713,12 @@ func _build_contents() -> void:
 	cont_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(cont_info)
 	var r1 := HBoxContainer.new()
-	v.add_child(r1)
+	_card(v).add_child(r1)   # Modified: 카드
 	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
 	btn_tower = _btn(r1, "무한의 탑 도전", func(): _cont_msg(Unlocks.run_tower(game), "탑"))
 	for id in Unlocks.TEAMS:
 		var row := HBoxContainer.new()
-		v.add_child(row)
+		_card(v).add_child(row)   # Modified: 카드
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(420, 0)
 		row.add_child(l)
@@ -725,7 +728,7 @@ func _build_contents() -> void:
 	for id in Exchange.ITEMS:   # Added: 교환 상점 (주 한도)
 		var it: Array = Exchange.ITEMS[id]
 		var erow := HBoxContainer.new()
-		v.add_child(erow)
+		_card(v).add_child(erow)   # Modified: 카드
 		var el := Label.new()
 		el.custom_minimum_size = Vector2(520, 0)
 		erow.add_child(el)
