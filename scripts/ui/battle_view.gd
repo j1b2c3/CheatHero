@@ -45,6 +45,7 @@ func flash(txt: String) -> void:
 
 # Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
 var _skill_t := 0.0
+var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
 var _skill_i := 0
@@ -107,6 +108,7 @@ func _process(dt: float) -> void:
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
 	if not _toasts.is_empty():   # Added: 알림 띠는 하나씩 차례로
 		_toasts[0][1] -= dt
 		if _toasts[0][1] <= 0.0:
@@ -141,6 +143,8 @@ func _process(dt: float) -> void:
 		_boss_time -= dt
 		if _boss_time <= 0.0:
 			_boss_time = BOSS_TIME
+			if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
+				_fail_t = 2.0
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
@@ -353,6 +357,14 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
 		draw_string_outline(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
 		draw_string(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
+	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
+		var fa2 := clampf(_fail_t, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
+		var fy := size.y * 0.36
+		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
+		draw_string_outline(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 6, Color(0, 0, 0, fa2))
+		draw_string(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 0.35, 0.35, fa2))
+		draw_string(font, Vector2(0, fy + 60), "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(1, 1, 1, fa2))
 	if _warn_t > 0.0:   # Added: 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3
