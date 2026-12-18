@@ -90,6 +90,14 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 패스 상태 (passes.gd)
+var season_idx := 0
+var season_banked := 0
+var season_owned := 0            # 0 없음 / 1 일반 / 2 슈퍼
+var season_claimed := {}
+var growth_claimed := {}
+var growth_bought := {}
+
 # Added: 리그 상태 (league.gd)
 var league_tier := -1
 var league_bots: Array = []
@@ -844,8 +852,10 @@ func _day_pass(auto: bool) -> void:
 	League.start(self)
 	if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
 		last_settle = League.settle(self)
+	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
 	Daily.new_day(self, auto)   # Added: 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
 	day += 1
+	Passes.new_season_check(self, auto)
 	dungeon_runs = 0
 	ticket_runs = 0
 	gold_box_stock = maxi(gold_box_stock, 1)
@@ -1118,7 +1128,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1153,7 +1163,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

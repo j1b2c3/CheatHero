@@ -38,6 +38,7 @@ var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
+var pass_label: Label
 var league_label: Label
 var btn_demon: Button
 var ticker_label: Label
@@ -85,6 +86,7 @@ func _ready() -> void:
 	_build_daily()
 	_build_ach()
 	_build_league()
+	_build_pass()
 	_build_contents()
 	_build_codex()
 	_build_report()
@@ -351,6 +353,44 @@ func _build_cheat() -> void:
 	v.add_child(cheat_info)
 
 
+# ── 패스 탭 (시즌·성장, 25 문서) ──
+func _build_pass() -> void:
+	var v := VBoxContainer.new()
+	v.name = "패스"
+	tabs.add_child(v)
+	pass_label = Label.new()
+	pass_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(pass_label)
+	var r := HBoxContainer.new()
+	v.add_child(r)
+	_btn(r, "시즌 패스 일반 (V₩33,000)", func(): Passes.buy_season(game, false); _refresh())
+	_btn(r, "슈퍼로 올리기 (+V₩66,000)", func(): Passes.buy_season(game, true); _refresh())
+	_btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
+	var r2 := HBoxContainer.new()
+	v.add_child(r2)
+	_btn(r2, "열린 성장 구간 모두 구매 (구간당 V₩16,500)", func(): _buy_all_growth())
+	_btn(r2, "열린 성장 보상 모두 받기", func(): _claim_all_growth())
+
+
+func _claim_all_season() -> void:
+	for lv in range(1, 31):
+		Passes.claim_season(game, lv)
+	_refresh()
+
+
+func _buy_all_growth() -> void:
+	for lv in range(1, 21):
+		if Passes.growth_level_open(game, lv):
+			Passes.buy_growth(game, lv)
+	_refresh()
+
+
+func _claim_all_growth() -> void:
+	for lv in range(1, 21):
+		Passes.claim_growth(game, lv)
+	_refresh()
+
+
 # ── 리그 탭 (22 문서 3.3) ──
 func _build_league() -> void:
 	var v := VBoxContainer.new()
@@ -560,6 +600,16 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	var sp := Passes.season_points(gm)
+	var done_lv := 0
+	for rw in Passes.rows("시즌"):
+		if sp >= rw["req"]:
+			done_lv += 1
+	var gl := 0
+	for lv in range(1, 21):
+		if Passes.growth_level_open(gm, lv):
+			gl += 1
+	pass_label.text = "시즌 %d (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 모든 가격은 가상 화폐 V₩)" % [gm.season_idx + 1, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()]
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 	else:

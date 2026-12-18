@@ -1,0 +1,122 @@
+# Added: 시즌 패스(28일, 30단계)와 성장 패스(승급 5단마다 20구간) (25 문서 2장, data/pass_rewards.csv).
+# 시즌 포인트 = 일일·주간 미션 포인트를 하루/주가 끝날 때 쌓은 값 + 오늘/이번 주 진행분. 한계(차기): 시즌 외형 아이템, 결제 포인트 환급.
+class_name Passes
+extends RefCounted
+
+const SEASON_NORMAL_WON := 33000.0
+const SEASON_SUPER_WON := 66000.0     # 일반 위에 더하는 가격
+const GROWTH_WON := 16500.0           # 구간마다
+const SEASON_DAYS := 28
+static var _rows := {"시즌": [], "성장": []}
+
+
+static func _ensure() -> void:
+	if not _rows["시즌"].is_empty():
+		return
+	var f := FileAccess.open("res://data/pass_rewards.csv", FileAccess.READ)
+	if f == null:
+		return
+	f.get_csv_line()
+	while not f.eof_reached():
+		var r := f.get_csv_line()
+		if r.size() >= 6 and r[0] != "":
+			var req := int("".join(r[2].split("승급 ")).replace("단", ""))   # 시즌: 숫자, 성장: "승급 5단"
+			_rows[r[0]].append({"level": int(r[1]), "req": req, "free": _gems(r[3]), "normal": float(r[4]), "super": float(r[5]) if r[5] != "" else 0.0})
+
+
+# "다이아 100" → 100, "소환권 5 + 시즌 외형" → 500 (소환권 1장 = 다이아 100)
+static func _gems(t: String) -> float:
+	var n := 0.0
+	for part in t.split("+"):
+		var w := part.strip_edges().split(" ")
+		if w.size() >= 2 and w[1].is_valid_int():
+			n += float(w[1]) * (100.0 if w[0] == "소환권" else 1.0)
+	return n
+
+
+static func rows(kind: String) -> Array:
+	_ensure()
+	return _rows[kind]
+
+
+static func season_of(p) -> int:
+	return (p.day - 1) / SEASON_DAYS
+
+
+static func season_points(p) -> int:
+	return p.season_banked + Daily.points(p) + Daily.wpoints(p)
+
+
+# 하루가 끝날 때(미션 초기화 직전) 포인트 적립, 주가 끝날 때 주간 포인트 적립
+static func bank(p, week_ends: bool) -> void:
+	p.season_banked += Daily.points(p)
+	if week_ends:
+		p.season_banked += Daily.wpoints(p)
+
+
+# 시즌이 바뀌면 (치트면) 못 받은 무료·구매 보상을 자동 수령하고 새 시즌으로
+static func new_season_check(p, auto: bool) -> void:
+	if season_of(p) != p.season_idx:
+		if auto:
+			for lv in range(1, 31):
+				claim_season(p, lv)
+		p.season_idx = season_of(p)
+		p.season_banked = 0
+		p.season_claimed = {}
+		p.season_owned = 0
+
+
+static func claim_season(p, level: int) -> float:
+	var row: Dictionary = rows("시즌")[level - 1]
+	if season_points(p) < row["req"]:
+		return 0.0
+	var got := 0.0
+	if not p.season_claimed.has("f%d" % level):
+		p.season_claimed["f%d" % level] = true
+		got += row["free"]
+	if p.season_owned >= 1 and not p.season_claimed.has("n%d" % level):
+		p.season_claimed["n%d" % level] = true
+		got += row["normal"]
+	if p.season_owned >= 2 and not p.season_claimed.has("s%d" % level):
+		p.season_claimed["s%d" % level] = true
+		got += row["super"]
+	p.gems += got
+	return got
+
+
+static func buy_season(p, super_: bool) -> bool:
+	var price := SEASON_SUPER_WON if super_ else SEASON_NORMAL_WON
+	if (super_ and p.season_owned != 1) or (not super_ and p.season_owned != 0) or p.won < price:
+		return false
+	p.won -= price
+	p.spent_total += price
+	p.season_owned = 2 if super_ else 1
+	return true
+
+
+static func growth_level_open(p, level: int) -> bool:
+	return p.tier >= rows("성장")[level - 1]["req"]
+
+
+static func claim_growth(p, level: int) -> float:
+	var row: Dictionary = rows("성장")[level - 1]
+	if not growth_level_open(p, level):
+		return 0.0
+	var got := 0.0
+	if not p.growth_claimed.has("f%d" % level):
+		p.growth_claimed["f%d" % level] = true
+		got += row["free"]
+	if p.growth_bought.has("%d" % level) and not p.growth_claimed.has("n%d" % level):
+		p.growth_claimed["n%d" % level] = true
+		got += row["normal"]
+	p.gems += got
+	return got
+
+
+static func buy_growth(p, level: int) -> bool:
+	if level < 1 or level > 20 or p.growth_bought.has("%d" % level) or p.won < GROWTH_WON:
+		return false
+	p.won -= GROWTH_WON
+	p.spent_total += GROWTH_WON
+	p.growth_bought["%d" % level] = true
+	return true

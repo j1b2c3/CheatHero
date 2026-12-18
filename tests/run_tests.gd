@@ -189,6 +189,26 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 패스: CSV 파싱, 포인트 적립, 무료·일반·슈퍼 줄, 성장 패스, 시즌 교체
+	_check("pass tables", Passes.rows("시즌").size() == 30 and Passes.rows("성장").size() == 20 and Passes.rows("시즌")[29]["free"] == 500.0 and Passes.rows("시즌")[0]["req"] == 90 and Passes.rows("성장")[0]["req"] == 5, str(Passes.rows("시즌")[29]))
+	var ps := PlayerGame.new(120)
+	ps.season_banked = 180
+	var pg := ps.gems
+	_check("season free line", Passes.claim_season(ps, 1) == 100.0 and Passes.claim_season(ps, 2) == 100.0 and Passes.claim_season(ps, 3) == 0.0 and ps.gems == pg + 200.0, "")
+	_check("normal needs purchase", not Passes.buy_season(ps, false), "")
+	ps.cheat_charge(1e6)
+	_check("buy normal then super", Passes.buy_season(ps, false) and not Passes.buy_season(ps, false) and Passes.buy_season(ps, true) and ps.season_owned == 2, "")
+	pg = ps.gems
+	_check("paid lines retroactive", Passes.claim_season(ps, 1) == 330.0 + 600.0 and ps.gems == pg + 930.0, "")
+	ps.tier = 5
+	_check("growth pass", Passes.growth_level_open(ps, 1) and not Passes.growth_level_open(ps, 2) and Passes.claim_growth(ps, 1) == 900.0 and Passes.buy_growth(ps, 1) and Passes.claim_growth(ps, 1) == 5000.0 and Passes.claim_growth(ps, 1) == 0.0, "")
+	ps.cheat_end_day(28)
+	_check("new season resets", ps.season_idx == 1 and ps.season_owned == 0 and ps.season_claimed.is_empty(), str(ps.season_idx))
+	var pm := PlayerGame.new(121)
+	Daily.add(pm, "boss", 10)
+	_check("season points from missions", Passes.season_points(pm) == 20, str(Passes.season_points(pm)))
+	pm.cheat_end_day(1)
+	_check("points banked at day end", pm.season_banked >= 20, str(pm.season_banked))
 	# 실제 날짜: 불러올 때 며칠 지났으면 하루가 지나가고, 치트 기록은 남지 않는다
 	var rd := PlayerGame.new(110)
 	rd.real_days_passed(3)
