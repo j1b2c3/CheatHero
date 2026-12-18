@@ -108,6 +108,7 @@ var wopen_day := 0
 var wopen_claimed: Array = []
 var wprog := {}
 var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
+var offline_gold := 0.0          # Added: 자리 비운 동안 받은 골드 (2배 받기용, 저장 안 함)
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
@@ -1031,8 +1032,17 @@ func offline_reward(sec: float) -> float:
 	var before := gold
 	_farm_gold(used)
 	var got := gold - before
+	offline_gold = got   # Added
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got)]
 	return got
+
+
+# Added: 접속 보상 2배 (광고 시청 연출 — 광고 제거를 샀으면 바로). 한 번만
+func double_offline() -> float:
+	var add := offline_gold
+	gold += add
+	offline_gold = 0.0
+	return add
 
 
 func real_days_passed(n: int) -> void:

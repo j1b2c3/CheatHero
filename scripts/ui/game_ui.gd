@@ -216,17 +216,27 @@ func _ready() -> void:
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
-			var dlg := AcceptDialog.new()
-			dlg.title = "돌아오신 것을 환영합니다"
-			dlg.dialog_text = game.offline_msg + "\n\n용사는 쉬지 않고 사냥했습니다."
-			dlg.ok_button_text = "받기"
-			add_child(dlg)
-			dlg.popup_centered()
+			_offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
 	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
 	game.auto_cheat_days = false
 	_start_bgm()   # Added: 배경 음악
 	_ready_done = true   # Added: 불러오기까지 끝나야 자동 저장 허용
 	_refresh()
+
+
+func _offline_popup() -> void:
+		var dlg := ConfirmationDialog.new()   # Modified: [받기] / [2배 받기] (상용 접속 보상 창)
+		dlg.title = "돌아오신 것을 환영합니다"
+		dlg.dialog_text = game.offline_msg + "\n\n용사는 쉬지 않고 사냥했습니다."
+		dlg.cancel_button_text = "받기"
+		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
+		dlg.confirmed.connect(func():
+			var add := game.double_offline()
+			battle_view.flash("골드 +%s (2배!)" % NumFmt.korean(add))
+			_sfx("enhance")
+			_refresh())
+		add_child(dlg)
+		dlg.popup_centered()
 
 
 # Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)

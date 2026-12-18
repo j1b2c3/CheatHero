@@ -375,6 +375,15 @@ func _test_player() -> void:
 	hx.hero_exp = 59.0
 	var hl2: Array = hx.hero_level()
 	_check("hero level curve", hl0[0] == 1 and hl1[0] == 2 and hl2[0] == 2 and hl2[1] > 0.9, "%s %s %s" % [hl0, hl1, hl2])
+	var ofp := PlayerGame.new()   # Added: 접속 보상 2배는 한 번만
+	ofp.gems = 1e7
+	ofp.summon(0, 10000)
+	ofp.g = 5
+	var og := ofp.offline_reward(36000.0)
+	var g1 := ofp.gold
+	ofp.double_offline()
+	ofp.double_offline()
+	_check("offline double once", og > 0.0 and is_equal_approx(ofp.gold, g1 + og), "%s %s %s" % [og, g1, ofp.gold])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점
 	var rvm := PlayerGame.new()
