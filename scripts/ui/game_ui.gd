@@ -217,7 +217,11 @@ func _ready() -> void:
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
-			_offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
+			var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
+			if Daily.attend_ready(game):   # Added: 접속 보상 창을 닫으면 출석판이 이어서 뜸
+				od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
+		elif Daily.attend_ready(game):
+			_attend_popup()   # Added: 하루 첫 접속 출석판
 	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
 	game.auto_cheat_days = false
 	_start_bgm()   # Added: 배경 음악
@@ -225,7 +229,7 @@ func _ready() -> void:
 	_refresh()
 
 
-func _offline_popup() -> void:
+func _offline_popup() -> ConfirmationDialog:
 		var dlg := ConfirmationDialog.new()   # Modified: [받기] / [2배 받기] (상용 접속 보상 창)
 		dlg.title = "돌아오신 것을 환영합니다"
 		dlg.dialog_text = game.offline_msg + "\n\n용사는 쉬지 않고 사냥했습니다."
@@ -238,6 +242,43 @@ func _offline_popup() -> void:
 			_refresh())
 		add_child(dlg)
 		dlg.popup_centered()
+		return dlg
+
+
+# Added: 출석판 창 (상용 공통) — 7일 주기 칸, 받은 날은 ✔, 오늘 칸은 금색 테두리. [출석 받기]
+func _attend_popup() -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "출석 보상 (누적 %d일)" % game.attend_count
+	dlg.ok_button_text = "출석 받기"
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	dlg.add_child(hb)
+	var n := Daily.ATTEND_CYCLE.size()
+	var today := game.attend_count % n
+	for i in range(n):
+		var r: Array = Daily.ATTEND_CYCLE[i]
+		var pc := PanelContainer.new()
+		var st := UiTheme.tex("card_white", 8, 6)
+		st.modulate_color = Color("ffb02e") if i == today else (Color("3a4a6a") if i < today else Color("2a3350"))
+		pc.add_theme_stylebox_override("panel", st)
+		pc.custom_minimum_size = Vector2(84, 96)
+		var l := Label.new()
+		l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_color", Color.WHITE)
+		pc.add_child(l)
+		hb.add_child(pc)
+	dlg.confirmed.connect(func():
+		var r2: Array = Daily.attend_reward(game)
+		if Daily.claim_attend(game):
+			battle_view.flash("출석 %d일째!  %s +%d" % [game.attend_count, r2[0], int(r2[1])])
+			_sfx("enhance")
+		_refresh())
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 # Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)
