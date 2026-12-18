@@ -101,6 +101,9 @@ var wopen_world := 0             # Added: 월드 오픈 이벤트 (world_open.gd
 var wopen_day := 0
 var wopen_claimed: Array = []
 var wprog := {}
+var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
+const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
+const OFFLINE_MIN_SEC := 60.0
 var season_msg := ""             # Added: 최근 시즌 전환 글 (저장 안 함)
 var race_claimed: Array = []     # Added: 이번 주 받은 처치 레이스 구간
 
@@ -850,6 +853,19 @@ func cheat_end_day(n: int = 1) -> void:
 
 
 # Added: 실제 날짜가 지났을 때 (저장 파일을 며칠 뒤에 불러옴). 치트 아님: 출석·상자 자동 수령 없음, 소탕은 자동
+# Added: 오프라인 보상 (13 문서 9장). 현재 스테이지 기준 골드만, 진행 없음. VIP 1 +1시간, VIP 10 +6시간
+func offline_reward(sec: float) -> float:
+	if sec < OFFLINE_MIN_SEC or ended:
+		return 0.0
+	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0)
+	var used := minf(sec, cap)
+	var before := gold
+	_farm_gold(used)
+	var got := gold - before
+	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got)]
+	return got
+
+
 func real_days_passed(n: int) -> void:
 	for _i in range(clampi(n, 0, 60)):
 		_day_pass(false)

@@ -756,6 +756,8 @@ func _refresh() -> void:
 		hint.text = "질주 중!"
 	else:
 		hint.text = "자동 전투 중"
+	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
+		hint.text += "\n" + gm.offline_msg
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
 		hint.text += "\n" + tut

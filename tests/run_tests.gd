@@ -351,6 +351,18 @@ func _test_player() -> void:
 	_check("roster names", Roster.names(0, 0).size() == 5 and Roster.names(4, 14).size() == 5 and Roster.names(0, 0)[0] == "견습 대검", str(Roster.names(0, 0)))
 	rom.holdings[4][3] = 2
 	_check("roster owned text", Roster.owned_text(rom).contains("영웅 유물 ★2"), Roster.owned_text(rom))
+	# Added: 오프라인 보상 — 1분 미만 없음, 12시간 상한
+	var olm := PlayerGame.new()
+	olm.gems = 1e7
+	olm.gold = 1e12
+	olm.run_batch()
+	olm.g = 10
+	var og0: float = olm.gold
+	_check("offline short none", olm.offline_reward(30.0) == 0.0, "")
+	var o1 := olm.offline_reward(3600.0)
+	var o2 := olm.offline_reward(100.0 * 3600.0)
+	var o3 := olm.offline_reward(12.0 * 3600.0)
+	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
