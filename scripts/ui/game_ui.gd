@@ -105,6 +105,7 @@ var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
 var page_toast: Label
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
+var menu_free: Dictionary = {}   # Added: 메뉴 이름 → FREE 딱지 (무료 소환 가능)
 var menu_dots: Dictionary = {}   # Added: 메뉴 이름 → 빨간 점 (받을 보상 알림)
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
@@ -1704,6 +1705,22 @@ func _build_menu() -> void:
 		dot.visible = false
 		b.add_child(dot)
 		menu_dots[nm] = dot
+		if nm in PlayerGame.SYSTEM_NAMES or nm == "소환":   # Added: 무료 소환 FREE 딱지 (왼쪽 위, 노란 바탕)
+			var ft := Label.new()
+			ft.text = "FREE"
+			ft.add_theme_font_size_override("font_size", 11)
+			ft.add_theme_color_override("font_color", Color(0.15, 0.08, 0.0))
+			var fsb := StyleBoxFlat.new()
+			fsb.bg_color = Color(1.0, 0.85, 0.2)
+			fsb.set_corner_radius_all(3)
+			fsb.content_margin_left = 3
+			fsb.content_margin_right = 3
+			ft.add_theme_stylebox_override("normal", fsb)
+			ft.position = Vector2(4, 4)
+			ft.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ft.visible = false
+			b.add_child(ft)
+			menu_free[nm] = ft
 	more_btn = Button.new()   # Added: [더보기] — 누르면 위쪽에 나머지 메뉴 격자가 열림
 	more_btn.text = "더보기"
 	more_btn.custom_minimum_size = Vector2(0, 64)
@@ -1888,6 +1905,14 @@ func _refresh() -> void:
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
+	var any_free := false   # Added: FREE 딱지 — 시스템별 무료 소환, [소환]은 하나라도 있으면
+	for si in range(PlayerGame.SYSTEM_NAMES.size()):
+		var fr: bool = Ads.free_pull_ready(gm, si)
+		any_free = any_free or fr
+		if menu_free.has(PlayerGame.SYSTEM_NAMES[si]):
+			menu_free[PlayerGame.SYSTEM_NAMES[si]].visible = fr
+	if menu_free.has("소환"):
+		menu_free["소환"].visible = any_free
 	var md := false   # Added: 더보기 안 메뉴에 점이 있으면 [더보기]에도 점
 	for m in MENU_MORE:
 		md = md or badge.has(m)
