@@ -7,6 +7,7 @@ var top: Label
 var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
+var grow_btn: Button   # Added: 성장 가이드 버튼
 var _skill_on := {}   # Added: 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
@@ -245,6 +246,36 @@ func _offline_popup() -> ConfirmationDialog:
 		return dlg
 
 
+# Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
+func _grow_guide() -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "강해지는 방법"
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(460, 0)
+	dlg.add_child(vb)
+	var rows := [
+		[game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
+		[game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
+		[game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
+		[game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
+		[false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
+		[false, "동료·펫 키우기", "동료"],
+		[false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
+	]
+	rows.sort_custom(func(a, b): return a[0] and not b[0])
+	for r in rows:
+		var page: String = r[2]
+		var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func(): dlg.hide(); _open_page(page))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if r[0]:
+			b.add_theme_color_override("font_color", UiTheme.GOLD)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered()
+
+
 # Added: 출석판 창 (상용 공통) — 7일 주기 칸, 받은 날은 ✔, 오늘 칸은 금색 테두리. [출석 받기]
 func _attend_popup() -> void:
 	var dlg := AcceptDialog.new()
@@ -392,6 +423,13 @@ func _build_battle(root: Node) -> void:
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
 	cpb.add_theme_font_size_override("font_size", 13)
+	grow_btn = _btn(battle_view, "⚡ 강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)
+	grow_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	grow_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_btn.position += Vector2(-12, 86)
+	grow_btn.add_theme_font_size_override("font_size", 16)
+	grow_btn.add_theme_color_override("font_color", UiTheme.GOLD)
+	grow_btn.visible = false
 	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
 	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -2001,6 +2039,9 @@ func _refresh() -> void:
 		hint.text = "자동 전투 중"
 	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
 		hint.text += "\n" + gm.offline_msg
+	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
+	if gm.blocked:
+		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
 	for i in range(skill_btns.size()):
 		var sn: String = PlayerGame.SKILLS[i][0]
