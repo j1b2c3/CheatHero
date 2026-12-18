@@ -105,6 +105,8 @@ var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 �
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
+var mileage := 0                 # Added: 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,000마다 등급 선택권 1장
+var tickets_used := 0
 var season_msg := ""             # Added: 최근 시즌 전환 글 (저장 안 함)
 var race_claimed: Array = []     # Added: 이번 주 받은 처치 레이스 구간
 
@@ -680,12 +682,27 @@ func summon(s: int, n: int) -> Dictionary:
 		return {}
 	gems -= n * PULL_GEMS
 	total_pulls += n
+	mileage += n   # Added: 마일리지 적립
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	_cp = -1.0
 	return {"system": s, "n": n, "got": got}
+
+
+# Added: 등급 선택권 (10 문서 4장). 사용 시점의 풀 최고 등급 바로 아래 등급 1장을 시스템 s 에 받음
+func grade_tickets() -> int:
+	return mileage / 1000 - tickets_used
+
+
+func use_grade_ticket(s: int) -> bool:
+	if grade_tickets() <= 0 or s < 0 or s >= Formulas.SYSTEM_COUNT:
+		return false
+	tickets_used += 1
+	holdings[s][maxi(pool_top() - 1, 0)] += 1
+	_cp = -1.0
+	return true
 
 
 func summon_max(s: int) -> Dictionary:
@@ -1049,6 +1066,10 @@ func run_batch() -> void:
 			buy_gold_box()
 	else:
 		summon_all_max()
+		var rr := 0
+		while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 5종에 돌려가며 사용
+			use_grade_ticket(rr % Formulas.SYSTEM_COUNT)
+			rr += 1
 	upgrade_all()
 
 
@@ -1153,7 +1174,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "mileage", "tickets_used", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1188,7 +1209,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "ads_watched", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "ads_watched", "mileage", "tickets_used", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

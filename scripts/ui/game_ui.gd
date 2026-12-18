@@ -15,6 +15,7 @@ var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
 var ad_buttons := {}
 var ad_sys_pick: OptionButton
 var ad_system := 0
+var ticket_btn: Button
 var summon_result: Label
 var stat_rows: Array = []
 var growth_info: Label
@@ -195,6 +196,7 @@ func _build_summon() -> void:
 		ad_sys_pick.add_item(nm)
 	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
 	adrow2.add_child(ad_sys_pick)
+	ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
 	_btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
 	_btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	summon_result = Label.new()
@@ -715,6 +717,8 @@ func _refresh() -> void:
 		wopen_buttons[i].visible = WorldOpen.active(gm)
 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
+	ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000, 선택한 시스템에 풀 최고 등급 바로 아래 1장)" % [gm.grade_tickets(), gm.mileage % 1000]
+	ticket_btn.disabled = gm.grade_tickets() <= 0
 	for k in Ads.SURFACES:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0

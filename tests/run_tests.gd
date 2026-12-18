@@ -373,6 +373,15 @@ func _test_player() -> void:
 	_check("ad box capped 12", Ads.used(adm, "box") == 12 and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
+	# Added: 마일리지·등급 선택권
+	var mm := PlayerGame.new()
+	mm.gems = 1e6
+	mm.summon(0, 999)
+	_check("no ticket before 1000", mm.grade_tickets() == 0 and not mm.use_grade_ticket(0), str(mm.mileage))
+	mm.summon(0, 1)
+	var mtop := mm.pool_top() - 1
+	var mbefore: int = mm.holdings[2][maxi(mtop, 0)]
+	_check("ticket grants grade below top", mm.grade_tickets() == 1 and mm.use_grade_ticket(2) and mm.holdings[2][maxi(mtop, 0)] == mbefore + 1 and mm.grade_tickets() == 0, str(mm.mileage))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
