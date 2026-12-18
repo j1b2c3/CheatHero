@@ -108,6 +108,7 @@ func _ready() -> void:
 	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
 	_build_report()
 	_build_settings()
+	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤 (일일·소환 탭이 화면 밖으로 잘리던 문제)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		pass
 	_refresh()
@@ -185,11 +186,11 @@ func _build_summon() -> void:
 		for n in [1, 10, 100]:
 			_btn(row, "%d회" % n, func(): _show_summon(game.summon(s, n)))
 		_btn(row, "최대", func(): _show_summon(game.summon_max(s)))
-	var adrow := HBoxContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
+	var adrow := HFlowContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
 	v.add_child(adrow)
 	for s in range(Formulas.SYSTEM_COUNT):
 		ad_free_buttons.append(_btn(adrow, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
-	var adrow2 := HBoxContainer.new()
+	var adrow2 := HFlowContainer.new()
 	v.add_child(adrow2)
 	for k in Ads.SURFACES:
 		ad_buttons[k] = _btn(adrow2, "", func(): Ads.watch(game, k, ad_system); _refresh())
@@ -535,6 +536,24 @@ func _cont_msg(r: Dictionary, what: String) -> void:
 	_refresh()
 
 
+# Added: VBox 탭을 같은 이름·같은 위치의 스크롤 컨테이너로 감쌈 (탭 이름·순서 유지)
+func _wrap_tabs_scroll() -> void:
+	for c in tabs.get_children():
+		if c is ScrollContainer:
+			continue
+		var idx := c.get_index()
+		var nm := c.name
+		tabs.remove_child(c)
+		var sc := ScrollContainer.new()
+		sc.name = nm
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.visible = true   # 탭 컨테이너가 직계 자식일 때 숨겨 둔 값을 되돌림
+		sc.add_child(c)
+		tabs.add_child(sc)
+		tabs.move_child(sc, idx)
+
+
 # ── 정보 탭 (확률 공개·가상 화폐 고지) ──
 var info_label: Label
 
@@ -738,7 +757,7 @@ func _refresh() -> void:
 		wopen_buttons[i].visible = WorldOpen.active(gm)
 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
-	ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000, 선택한 시스템에 풀 최고 등급 바로 아래 1장)" % [gm.grade_tickets(), gm.mileage % 1000]
+	ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
 	ticket_btn.disabled = gm.grade_tickets() <= 0
 	for k in Ads.SURFACES:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
@@ -840,7 +859,7 @@ func _refresh() -> void:
 	btn_respec.disabled = not gm.respec_free
 	path_pick.disabled = not gm.traits.has("path")
 	path_pick.select(["", "idle", "hand"].find(gm.path))
-	var rates := tabs.get_node("소환/rates") as Label
+	var rates := tabs.get_node("소환/소환/rates") as Label
 	var rt := Formulas.grade_rates(gm.pool_world())
 	var ps: Array = []
 	for k in range(rt.size()):
