@@ -133,7 +133,7 @@ func _ready() -> void:
 	root.add_child(page_area)
 	var head := HBoxContainer.new()
 	page_area.add_child(head)
-	_btn(head, "◀ 뒤로", func(): _close_page())
+	# _btn(head, "◀ 뒤로", func(): _close_page())   # Removed: 아래 패널 방식이라 오른쪽 닫기 버튼으로
 	page_title = Label.new()
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -142,6 +142,10 @@ func _ready() -> void:
 	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
 	page_toast.add_theme_font_size_override("font_size", 18)
 	head.add_child(page_toast)
+	var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hsp)
+	_btn(head, "✕ 닫기", func(): _close_page())
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1202,30 +1206,30 @@ const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "�
 
 func _build_menu() -> void:
 	var grid := GridContainer.new()
-	grid.columns = 8   # Modified: 6 → 8열 (버튼이 늘어서)
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	main_area.add_child(grid)
+	grid.columns = MENU_ORDER.size()   # Modified: 8열 2줄 → 화면 맨 아래 한 줄 고정 내비 바 (보편적인 방치형 RPG 하단 탭)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	main_area.get_parent().add_child(grid)   # Modified: 메인 화면 안 → 루트 맨 아래 (페이지가 열려도 항상 보임)
 	for nm in MENU_ORDER:
 		if _find_page(nm) == null:
 			continue
 		var b := Button.new()
 		b.text = nm
-		b.custom_minimum_size = Vector2(0, 76)
+		b.custom_minimum_size = Vector2(0, 64)   # Modified: 76 → 64 (한 줄 내비 바)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = false
-		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_font_size_override("font_size", 14)   # Modified: 16 → 14
 		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)   # Modified: 묶음 아이콘
 		var sidx := PlayerGame.SYSTEM_NAMES.find(nm)
 		if sidx >= 0:
 			path = "res://assets/icons/sys_%d.png" % sidx   # Added: 시스템 페이지는 시스템 아이콘
 		if ResourceLoader.exists(path):
 			var img: Image = (load(path) as Texture2D).get_image()
-			img.resize(48, 48, Image.INTERPOLATE_NEAREST)
+			img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
 			b.icon = ImageTexture.create_from_image(img)
-		b.pressed.connect(func(): _open_page(nm))
+		b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		grid.add_child(b)
 		menu_btns[nm] = b
 		var dot := Panel.new()   # Added: 빨간 점 (오른쪽 위)
@@ -1261,14 +1265,29 @@ func _open_page(nm: String) -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	page_title.text = nm
 	page_toast.text = ""
-	main_area.visible = false
+	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
 	page_area.visible = true
+	_layout_page(true)
 	_refresh()
 
 
 func _close_page() -> void:
 	page_area.visible = false
 	main_area.visible = true
+	_layout_page(false)
+
+
+# Added: 아래 패널이 열리면 전투 화면은 고정 높이로 줄이고 안내 글은 숨김, 닫히면 전투 화면이 남는 공간을 차지
+const BATTLE_H_PAGE := 230.0
+
+
+func _layout_page(open: bool) -> void:
+	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	battle_view.custom_minimum_size.y = BATTLE_H_PAGE if open else 300.0
+	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	hint.visible = not open
+	for nm in menu_btns:   # 열린 메뉴 버튼 강조
+		menu_btns[nm].modulate = UiTheme.GOLD if open and page_title.text == nm else Color.WHITE
 
 
 func _apply_tab_open(gm) -> void:
@@ -1339,8 +1358,8 @@ func _refresh() -> void:
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
 	line_label.text = gm.last_boss_line
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
-	ticker_label.visible = ticker_label.text != ""   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)
-	line_label.visible = line_label.text != ""
+	ticker_label.visible = ticker_label.text != "" and not page_area.visible   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)   # Modified: 아래 패널이 열려 있으면 숨김
+	line_label.visible = line_label.text != "" and not page_area.visible
 	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	if _cur() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
