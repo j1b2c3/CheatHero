@@ -189,6 +189,23 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 실제 날짜: 불러올 때 며칠 지났으면 하루가 지나가고, 치트 기록은 남지 않는다
+	var rd := PlayerGame.new(110)
+	rd.real_days_passed(3)
+	_check("real days pass without cheat flags", rd.day == 4 and rd.days_skipped == 0 and rd.first_cheat_sec < 0.0, "")
+	var rsv := "user://rd_test.json"
+	rd.save_to(rsv)
+	var rtext := FileAccess.get_file_as_string(rsv)
+	var rj = JSON.parse_string(rtext)
+	rj["saved_unix"] = Time.get_unix_time_from_system() - 5.0 * 86400.0
+	var wf := FileAccess.open(rsv, FileAccess.WRITE)
+	wf.store_string(JSON.stringify(rj))
+	wf.close()
+	var rl := PlayerGame.new(1)
+	rl.load_from(rsv)
+	_check("load after 5 real days", rl.day == 9, str(rl.day))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv + ".bak"))
 	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
 	var lg := PlayerGame.new(100)
 	League.start(lg)

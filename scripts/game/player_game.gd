@@ -829,22 +829,32 @@ func cheat_end_day(n: int = 1) -> void:
 		if first_cheat_sec < 0.0:
 			first_cheat_sec = play_sec
 		say("day_skip")
-		cp_best = maxf(cp_best, cp())
-		League.start(self)
-		if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
-			last_settle = League.settle(self)
-		Daily.new_day(self, true)   # Added: 새 날 — 출석·상자 자동 수령 후 미션 초기화
-		day += 1
+		_day_pass(true)
 		days_skipped += 1
-		dungeon_runs = 0
-		ticket_runs = 0
-		gold_box_stock = maxi(gold_box_stock, 1)
-		if auto_tickets:
-			while buy_ticket():
-				pass
-		while run_dungeon():
+
+
+# Added: 실제 날짜가 지났을 때 (저장 파일을 며칠 뒤에 불러옴). 치트 아님: 출석·상자 자동 수령 없음, 소탕은 자동
+func real_days_passed(n: int) -> void:
+	for _i in range(clampi(n, 0, 60)):
+		_day_pass(false)
+
+
+func _day_pass(auto: bool) -> void:
+	cp_best = maxf(cp_best, cp())
+	League.start(self)
+	if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
+		last_settle = League.settle(self)
+	Daily.new_day(self, auto)   # Added: 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
+	day += 1
+	dungeon_runs = 0
+	ticket_runs = 0
+	gold_box_stock = maxi(gold_box_stock, 1)
+	if auto_tickets:
+		while buy_ticket():
 			pass
-		Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)
+	while run_dungeon():
+		pass
+	Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)
 
 
 # ── 환생 ────────────────────────────────────────────────────────
@@ -1114,7 +1124,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 
 
 func to_dict() -> Dictionary:
-	var d := {"version": SAVE_VERSION}
+	var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system()}
 	for f in SAVE_FIELDS:
 		d[f] = get(f)
 	return d
@@ -1172,5 +1182,7 @@ func load_from(path_str: String) -> bool:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if parsed is Dictionary and parsed.has("version"):
 			from_dict(parsed)
+			if parsed.has("saved_unix"):   # 저장 뒤 지난 실제 날짜만큼 하루가 지난다
+				real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
 			return true
 	return false
