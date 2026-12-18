@@ -1770,7 +1770,14 @@ func _refresh() -> void:
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
 		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
-	battle_view.update_state({"g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
+	var allies := []   # Added: 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
+	for si in [2, 3]:
+		var bk := -1
+		for kk in range(Formulas.GRADE_COUNT):
+			if gm.holdings[si][kk] > 0:
+				bk = kk
+		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
+	battle_view.update_state({"allies": allies, "g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "boss_name": WorldData.boss_name(next_boss), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 + 1.0)})   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
 	bar.max_value = CheatModel.BOSS_EVERY

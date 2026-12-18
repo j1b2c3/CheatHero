@@ -168,6 +168,22 @@ func _draw() -> void:
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var hx := w * 0.27 + lunge
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
+	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
+	var allies: Array = info.get("allies", [])
+	for ai in range(allies.size()):
+		var al: Array = allies[ai]
+		if int(al[0]) < 0:
+			continue
+		var at := _tex("ally_comp" if ai == 0 else "ally_pet")
+		var asz := 4.0 * k
+		var ax := hx - (150.0 if ai == 0 else 95.0) * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ai)) * 14.0)
+		var ab := absf(sin(_t * (12.0 if dash else 5.0) + ai * 2.0)) * 4.0
+		var acol: Color = al[1]
+		draw_circle(Vector2(ax, ground + 6), 20.0 * k, Color(acol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
+		draw_ellipse_shadow(Vector2(ax, ground + 8), 16.0 * k)
+		draw_texture_rect(at, Rect2(ax - asz * at.get_width() / 2.0, ground - asz * at.get_height() + 10 - ab, asz * at.get_width(), asz * at.get_height()), false)
+		draw_string_outline(get_theme_default_font(), Vector2(ax - 20 * k, ground - asz * at.get_height() - 2 - ab), al[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.03, 0.03, 0.08))
+		draw_string(get_theme_default_font(), Vector2(ax - 20 * k, ground - asz * at.get_height() - 2 - ab), al[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, acol.lightened(0.3))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
