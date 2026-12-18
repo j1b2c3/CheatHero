@@ -189,6 +189,18 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# VIP·마왕의 상점
+	var vp := PlayerGame.new(95)
+	_check("vip thresholds", vp.vip_level() == 0 and absf(PlayerGame.vip_threshold(5) - 1e6) < 1 and absf(PlayerGame.vip_threshold(10) - 1e8) < 100 and absf(PlayerGame.vip_threshold(15) - 1e10) < 1e4, "")
+	vp.spent_total = 1e4
+	_check("vip 1", vp.vip_level() == 1, "")
+	vp.spent_total = 1e10
+	_check("vip 15 and achievement", vp.vip_level() == 15 and Achievements.list(vp).filter(func(a): return a[0] == "vip15")[0][2], "")
+	vp.cheat_charge(1e6)
+	_check("demon shop needs world 10", not vp.buy_demon(), "")
+	vp.max_g = 9 * Formulas.STAGES + 1
+	var vw := vp.won
+	_check("demon shop once", vp.buy_demon() and vp.won == vw - 99000.0 and not vp.buy_demon(), "")
 	# 공지: 조건별 대사가 나오고, once 는 한 번만
 	var tk := PlayerGame.new(90)
 	tk.say("start", true)

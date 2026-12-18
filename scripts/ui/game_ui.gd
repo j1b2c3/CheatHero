@@ -38,6 +38,7 @@ var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
+var btn_demon: Button
 var ticker_label: Label
 var ach_label: Label
 var weekly_label: Label
@@ -253,6 +254,7 @@ func _build_shop() -> void:
 		var p2: Dictionary = game.products.get(id, {"name": id, "price": 0.0})
 		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
 		shop_buttons[id] = b
+	btn_demon = _btn(v, "마왕의 상점 패키지 V₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): game.buy_demon(); _refresh())
 	_btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (V₩1,100)", func(): game.buy_gold_box(); _refresh())
 	shop_info = Label.new()
 	v.add_child(shop_info)
@@ -529,7 +531,8 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var gm := game
-	top.text = "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
+	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
+	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]

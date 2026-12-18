@@ -90,6 +90,37 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: VIP 등급 (11 문서 2.6) — 누적 결제(쓴 V₩) 기준. 문서는 VIP 1(1만)·5(100만)·10(1억)·15(100억)만 정의, 사이 등급은 로그 보간 (근사)
+var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없음, 10월드 한정 1회)
+const DEMON_WON := 99000.0
+const VIP_TITLES := {1: "칭호 · 오프라인 +1시간", 5: "소탕 연출 생략", 10: "프로필 테두리 · 오프라인 +6시간", 15: "전설의 후원자"}
+
+
+static func vip_threshold(n: int) -> float:
+	if n <= 1:
+		return 1e4
+	if n <= 5:
+		return 1e4 * pow(10.0, 0.5 * (n - 1))
+	return 1e6 * pow(10.0, 0.4 * (n - 5))
+
+
+func vip_level() -> int:
+	var lv := 0
+	while lv < 15 and spent_total >= vip_threshold(lv + 1):
+		lv += 1
+	return lv
+
+
+func buy_demon() -> bool:
+	if demon_bought or max_g <= 9 * Formulas.STAGES or won < DEMON_WON:
+		return false
+	won -= DEMON_WON
+	spent_total += DEMON_WON
+	demon_bought = true
+	say("demon_shop")
+	return true
+
+
 # Added: 가짜 서버 공지 (ticker.gd). 최근 5줄만 보관, 저장 안 함
 var ticker_log: Array = []
 var _said := {}              # 한 번만 말하는 조건
@@ -1032,6 +1063,7 @@ func report_lines() -> Array:
 	L.append("흐른 게임 시간: %d일 (그중 하루 종료로 넘긴 날 %d일)" % [day, days_skipped])
 	L.append("총 소환: %s회" % NumFmt.korean(total_pulls))
 	L.append("가상 결제액(최소 환산, 근사): 약 V₩ %s" % NumFmt.korean(virtual_spend()))
+	L.append("VIP %d   마왕의 상점 패키지: %s" % [vip_level(), "V₩99,000를 냈습니다" if demon_bought else "구매하지 않았습니다"])
 	L.append("충전한 V₩:%s / 쓴 V₩: %s   (V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)" % [NumFmt.korean(charged_total), NumFmt.korean(spent_total)])
 	L.append("월정액 환산: %d개월   건너뛴 광고: %s회" % [ceili(day / 30.0), NumFmt.korean(day * 60.0)])
 	L.append("환생: %d회 (%d회차)   승급 %d단" % [loops, loops + 1, tier])
@@ -1061,7 +1093,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

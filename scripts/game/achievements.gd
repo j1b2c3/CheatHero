@@ -29,6 +29,7 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])
 	L.append(["tower_200", "무한의 탑 200층", p.tower_floor >= 200])
 	L.append(["trial_all", "시련 4종 모두 완료", p.trials_done.size() >= 4])
+	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
 	L.append(["attend_7", "출석 7일", p.attend_count >= 7])
 	return L
 
