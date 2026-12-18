@@ -6,7 +6,7 @@ extends RefCounted
 const DAYS := 7
 # [글, 보상 다이아]
 const MISSIONS := [
-	["새 월드 50스테이지 돌파", 100.0],
+	["새 월드 50스테이지 돌파 (등급 선택권 1장)", 0.0],
 	["해금 콘텐츠 1회 이용 (레이드·탑·원정)", 2000.0],
 	["보스 10마리 처치", 500.0],
 	["소환 100회", 2000.0],
@@ -54,4 +54,6 @@ static func claim(p, i: int) -> bool:
 		return false
 	p.wopen_claimed.append(i)
 	p.gems += MISSIONS[i][1]
+	if i == 0:
+		p.bonus_tickets += 1   # Modified: 1일차 보상은 다이아 환산이 아니라 실제 등급 선택권 (10 문서 4장)
 	return true

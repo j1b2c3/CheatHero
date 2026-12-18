@@ -241,6 +241,8 @@ static func claim_attend(p) -> bool:
 	var r := attend_reward(p)
 	p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
 	p.attend_count += 1
+	if p.attend_count % 28 == 0:
+		p.bonus_tickets += 1   # Added: 출석 28일차는 등급 선택권 1장 (10 문서 4장)
 	p.attend_day = p.day
 	return true
 

@@ -382,6 +382,15 @@ func _test_player() -> void:
 	var mtop := mm.pool_top() - 1
 	var mbefore: int = mm.holdings[2][maxi(mtop, 0)]
 	_check("ticket grants grade below top", mm.grade_tickets() == 1 and mm.use_grade_ticket(2) and mm.holdings[2][maxi(mtop, 0)] == mbefore + 1 and mm.grade_tickets() == 0, str(mm.mileage))
+	# Added: 선택권 추가 발행 — 월드 오픈 1일차·출석 28일차
+	var bt := PlayerGame.new()
+	WorldOpen.start(bt, 2)
+	Daily.add(bt, "kill", 50)
+	_check("wopen ticket", WorldOpen.claim(bt, 0) and bt.grade_tickets() == 1, str(bt.bonus_tickets))
+	bt.attend_count = 27
+	bt.attend_day = -1
+	Daily.claim_attend(bt)
+	_check("attend 28 ticket", bt.grade_tickets() == 2, str(bt.bonus_tickets))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
