@@ -353,7 +353,8 @@ func _draw() -> void:
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
-		draw_string(font, Vector2(120, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
+		# Modified: y 0.42 → 0.30 (용사 머리 위 "용사" 이름표와 겹치지 않게)
+		draw_string(font, Vector2(120, size.y * 0.30), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if not _toasts.is_empty():   # Added: 상단 알림 띠
 		var tl: float = _toasts[0][1]
 		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
