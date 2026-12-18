@@ -22,5 +22,15 @@ static func _ensure() -> void:
 
 static func pick(cond: String, rng: RandomNumberGenerator) -> String:
 	_ensure()
-	var L: Array = _by_cond.get(cond, [])
+	var L: Array = _by_cond.get(cond, []).filter(func(t): return not _banned(t))   # Modified: 치트 관련 공지는 내보내지 않음
 	return "" if L.is_empty() else L[rng.randi() % L.size()]
+
+
+const BANNED := ["치트", "충전", "반칙", "V₩", "하루 종료", "운영팀"]   # Added: 치트는 게임 밖 요소 — 이 말이 든 공지·대사는 쓰지 않음
+
+
+static func _banned(t: String) -> bool:
+	for w in BANNED:
+		if t.contains(w):
+			return true
+	return false

@@ -110,6 +110,7 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
 	theme = UiTheme.make()   # Added: 전체 테마 (남색 + 금색)
+	get_window().title = "용사 키우기"   # Added: 창 제목에서 치트(CheatHero) 삭제 — 프로젝트 이름은 세이브 폴더 경로라 그대로 둠
 	var bgp := ColorRect.new()   # Added: 전체 배경색
 	bgp.color = UiTheme.BG
 	bgp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -211,6 +212,8 @@ func _ready() -> void:
 			dlg.ok_button_text = "받기"
 			add_child(dlg)
 			dlg.popup_centered()
+	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
+	game.auto_cheat_days = false
 	_ready_done = true   # Added: 불러오기까지 끝나야 자동 저장 허용
 	_refresh()
 
@@ -373,7 +376,7 @@ func _build_battle(root: Node) -> void:
 	finale_box = HBoxContainer.new()
 	finale_label = Label.new()
 	finale_box.add_child(finale_label)
-	_btn(finale_box, "결제 취소", func(): game.cancel_payment(); _refresh())
+	_btn(finale_box, "막기", func(): game.cancel_payment(); _refresh())   # Modified: 결제 취소(치트 전제) → 막기
 	root.add_child(finale_box)
 	mail_box = HBoxContainer.new()
 	mail_label = Label.new()
@@ -549,7 +552,7 @@ func _star5_all() -> void:
 		elif r.has("n"):
 			lines.append(_summon_text(r))
 	if short > 0.0:
-		lines.append("다이아가 %s개 부족합니다 (V₩ %s 상당). 상점에서 구매하세요." % [NumFmt.korean(short), NumFmt.korean(short / PlayerGame.GEMS_PER_WON)])
+		lines.append("다이아가 %s개 부족합니다. 상점의 다이아 패키지를 확인하세요." % NumFmt.korean(short))   # Modified: V₩ 표기 삭제
 	summon_result.text = "\n".join(lines) if lines.size() > 0 else "이미 모두 ★5입니다."
 	_refresh()
 
@@ -1432,7 +1435,7 @@ func _build_settings() -> void:
 	v.name = "설정"
 	tabs.add_child(v)
 	var cb := CheckBox.new()
-	cb.text = "하루 종료 때 승급 던전 입장권 자동 구매"
+	cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
 	cb.button_pressed = game.auto_tickets
 	cb.toggled.connect(func(on): game.auto_tickets = on)
 	v.add_child(cb)
@@ -1458,7 +1461,7 @@ func _build_settings() -> void:
 	v.add_child(mute_cb)
 	save_label = Label.new()
 	srow.add_child(save_label)
-	var bot_btn := _btn(v, "치트 봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
 	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
 	var new_btn: Button
@@ -1725,7 +1728,7 @@ func _refresh() -> void:
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
-	profile_name.text = "치트용사   VIP %d" % gm.vip_level()   # Added
+	profile_name.text = "용사   VIP %d" % gm.vip_level()   # Modified: 치트 이름 삭제
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
 	chip_gem.text = NumFmt.korean(gm.gems)
@@ -1783,7 +1786,7 @@ func _refresh() -> void:
 			gl += 1
 	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	hero_btn.disabled = not Passes.hero_ready(gm)
-	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 모든 가격은 가상 화폐 V₩)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + gm.season_msg   # Modified: 시즌 테마·전환 글
+	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + gm.season_msg   # Modified: 시즌 테마·전환 글
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 	else:
@@ -1860,7 +1863,7 @@ func _refresh() -> void:
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
 	finale_box.get_child(1).visible = gm.finale_phase <= 3
-	mail_box.visible = gm.mail_pending()
+	mail_box.visible = false   # Modified: 운영팀 메일(치트 충전 해명)은 게임 밖 요소 — 표시 안 함 (옛 조건: gm.mail_pending())
 	mail_label.text = gm.mail_text() + "  "
 	btn_block.visible = gm.mails_seen >= 3
 	cut_box.visible = gm.ended and not gm.cutscene_seen
@@ -1937,7 +1940,7 @@ func _refresh() -> void:
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
-	shop_info.text = "골드 상자 재고 %d   누적 사용 V₩ %s" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]
+	shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	for id in PlayerGame.TRAIT_ORDER:

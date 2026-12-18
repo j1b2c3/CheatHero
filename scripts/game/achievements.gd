@@ -21,9 +21,9 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	for pl in [[1e4, "1만"], [1e6, "100만"], [1e8, "1억"], [1e9, "10억"]]:
 		L.append(["pull_" + pl[1], "누적 소환 %s회" % pl[1], p.total_pulls >= pl[0]])
 	var cheated: bool = p.first_cheat_sec >= 0.0
-	L.append(["normal_hero", "평범한 용사: 치트 없이 첫 벽", not cheated and p.blocked and p.best >= 300])
+	L.append(["normal_hero", "평범한 용사: 첫 벽 도달", not cheated and p.blocked and p.best >= 300])   # Modified: 치트 문구 삭제
 	L.append(["ending", "마왕 처치", p.ended])
-	L.append(["no_cheat_end", "치트 없이 엔딩", p.ended and not cheated])
+	# L.append(["no_cheat_end", "치트 없이 엔딩", ...])   # Removed: 치트는 게임 밖 요소
 	L.append(["fast_ending", "최단 엔딩 (4시간 미만)", p.ended and p.play_sec < 4.0 * 3600.0])
 	L.append(["event_1000", "돌발 이벤트 1,000회 처리", p.ev_done >= 1000])
 	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])

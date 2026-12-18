@@ -51,7 +51,7 @@ var products := {}           # id → {name, price, diamonds}
 
 # Added: 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트 = 기록을 넘긴 환생 1회당 1점
 const TRAITS := {
-	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로 (치트 자동을 켜면 충전·구매·골드 상자까지)"},
+	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로"},   # Modified: 치트 문구 삭제
 	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
 	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
 	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
@@ -213,7 +213,8 @@ var daily_chests: Array = []
 var attend_count := 0
 # Added: 액티브 스킬 3칸 (방치형 공통: 전투 화면 버튼 + 쿨다운 + AUTO). [이름, 전투력 배율, 지속 초, 쿨다운 초]
 # 기본은 AUTO 꺼짐 → 봇·측정 경로는 기준선 그대로. AUTO 상시 가동 시 평균 약 x1.28
-const SKILLS := [["치트 베기", 1.3, 5.0, 20.0], ["버그 폭풍", 2.0, 3.0, 30.0], ["무적 코드", 1.5, 10.0, 60.0]]
+# const SKILLS := [["치트 베기", ...], ["버그 폭풍", ...], ["무적 코드", ...]]   # Removed: 치트는 게임 밖 요소 — 이름만 교체
+const SKILLS := [["강타", 1.3, 5.0, 20.0], ["폭풍 베기", 2.0, 3.0, 30.0], ["수호 결계", 1.5, 10.0, 60.0]]
 var skill_cd: Array = [0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
 var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 var skill_auto := false
@@ -501,9 +502,11 @@ func cancel_payment() -> bool:   # [결제 취소]
 func finale_text() -> String:
 	match finale_phase:
 		1, 2, 3:
-			return "마왕: 결제를 받아라! (%d/3) — V₩ 결제 확인창이 날아옵니다." % finale_phase
+			# return "마왕: 결제를 받아라! ..."   # Removed: 치트(V₩ 충전) 전제 연출
+			return "마왕: 받아라, 어둠의 일격! (%d/3) — [막기]로 막아 내세요." % finale_phase
 		4:
-			return "마왕: 크하하, 잔액이 부족하다! ...충전했느냐? 그 버튼은 반칙이다!" if finale_cheated else "[V₩ 잔액 부족] 마왕: 크하하, 잔액이 부족하다!"
+			# return "...충전했느냐? 그 버튼은 반칙이다!" ...   # Removed: 치트 전제 연출
+			return "마왕: 크윽... 이것이 용사의 힘인가!"
 	return ""
 
 
@@ -548,18 +551,18 @@ func block_mail() -> bool:
 
 func cutscene_lines() -> Array:
 	var L: Array = ["루멘 대륙이 복구됩니다. 마왕성에 햇빛이 듭니다.",
-		"[운영팀 공지] 정상적인 결제 패턴이 아닌 계정이 확인되어 ...",
-		"...확인해 보니 V₩였습니다. 수고하셨습니다."]
+		"용사의 이름이 대륙 곳곳에 새겨집니다.",   # Modified: 치트(V₩ 충전)·운영팀 결제 경고 줄 → 평범한 엔딩 줄
+		"그리고 모험은 계속됩니다. 수고하셨습니다."]
 	if mail_blocked:
 		L.append("[운영팀] 메일은 차단되지 않았습니다.")
-	L.append("운영팀의 정체는 상점 요정이었습니다. (고른 해명: %s)" % (", ".join(mail_choices) if mail_choices.size() > 0 else "없음"))
+	L.append("함께한 동료와 상점 요정이 배웅합니다.")   # Modified: 운영팀 해명(치트 메일) 줄 삭제
 	return L
 
 
 # Added: 이벤트 조작 (24 문서 3장). 제한 시간 안에 1~5번 클릭. 옵션은 event_options() 순서의 번호로 event_act(i)
 const EVENT_TIME := {"goblin": 10.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}
 const MERCHANT_OPTIONS := ["다이아 100", "골드 상자 1개", "스킨 염색"]
-const FAIRY_PRICES := ["V₩ 1,100", "V₩ 3,300", "V₩ 5,500"]
+const FAIRY_PRICES := ["₩1,100", "₩3,300", "₩5,500"]   # Modified: V₩(치트 충전 화폐) 표기 삭제
 
 
 func _new_event(id: String) -> Dictionary:
@@ -1041,6 +1044,7 @@ func _day_pass(auto: bool) -> void:
 	ticket_runs = 0
 	gold_box_stock = maxi(gold_box_stock, 1)
 	if auto_tickets:
+		Packages.cover(self, STONE_TICKET_WON * TICKETS_PER_DAY)   # Added: 재설계 — 자동 구매도 결제창(0원) 경유 (V₩가 넉넉하면 변화 없음)
 		while buy_ticket():
 			pass
 	while run_dungeon():
@@ -1269,11 +1273,9 @@ func virtual_spend() -> float:
 # 공유 카드 한 장: 가상 결제액, 게임 날짜, 실제 시간, 회차, 고른 해명, 체급 비교 한 줄
 func card_lines() -> Array:
 	return ["원정 기록", "",
-		"약 V₩ %s어치를 %s에 경험했습니다" % [NumFmt.korean(virtual_spend()), fmt_time(play_sec)],
-		"(V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)", "",
-		"게임 날짜 %d일 · 환생 %d회 · 승급 %d단" % [day, loops, tier],
-		"운영팀 해명: %s" % (", ".join(mail_choices) if mail_choices.size() > 0 else "없음"),
-		"", "3조를 써도 날짜는 돈으로 못 산다: 치트 117일, 월 V₩300만 110일"]
+		"패키지 정가 ₩%s어치를 %s에 경험했습니다 (실제 결제 0원)" % [NumFmt.korean(spent_total), fmt_time(play_sec)],   # Modified: 치트·V₩·운영팀 해명 줄 삭제
+		"", "게임 날짜 %d일 · 환생 %d회 · 승급 %d단 · VIP %d" % [day, loops, tier, vip_level()],
+		"총 소환 %s회 · 최고 기록 %s" % [NumFmt.korean(total_pulls), Formulas.label(best)]]   # Added
 
 
 static func fmt_time(sec: float) -> String:
@@ -1287,11 +1289,11 @@ func report_lines() -> Array:
 	L.append("=== 원정 기록 ===")
 	L.append("결과: %s" % ("마왕 처치 (10-5000)" if ended else "진행 중 (%s)" % Formulas.label(g)))
 	L.append("실제 플레이 시간: %s" % fmt_time(play_sec))
-	L.append("흐른 게임 시간: %d일 (그중 하루 종료로 넘긴 날 %d일)" % [day, days_skipped])
+	L.append("흐른 게임 시간: %d일" % day)   # Modified: 하루 종료(치트) 언급 삭제
 	L.append("총 소환: %s회" % NumFmt.korean(total_pulls))
-	L.append("가상 결제액(최소 환산, 근사): 약 V₩ %s" % NumFmt.korean(virtual_spend()))
-	L.append("VIP %d   마왕의 상점 패키지: %s" % [vip_level(), "V₩99,000를 냈습니다" if demon_bought else "구매하지 않았습니다"])
-	L.append("충전한 V₩:%s / 쓴 V₩: %s   (V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)" % [NumFmt.korean(charged_total), NumFmt.korean(spent_total)])
+	# Removed: 가상 결제액·충전한 V₩ 줄 (치트 전제)
+	L.append("구매한 패키지 정가 합계: ₩%s (실제 결제 0원)   VIP %d" % [NumFmt.korean(spent_total), vip_level()])   # Modified
+	L.append("마왕의 상점 패키지: %s" % ("구매했습니다 (아무 효과 없음)" if demon_bought else "구매하지 않았습니다"))
 	L.append("월정액 환산: %d개월   건너뛴 광고: %s회" % [ceili(day / 30.0), NumFmt.korean(day * 60.0)])
 	L.append("환생: %d회 (%d회차)   승급 %d단" % [loops, loops + 1, tier])
 	var parts: Array = []
@@ -1303,17 +1305,12 @@ func report_lines() -> Array:
 	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
 	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
 	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
-		L.append("마왕에게 결제: %d회 (놓친 [결제 취소])   운영팀 해명: %s" % [demon_paid, ", ".join(mail_choices) if mail_choices.size() > 0 else "없음"])
-	if finale_cheated:
-		L.append("마왕전 중 V₩를 충전했습니다 (\"그 버튼은 반칙이다\")")
-	if cheated:
-		L.append("치트 첫 사용: 실제 시간 %s 시점" % fmt_time(first_cheat_sec))
-	else:
-		L.append("치트를 쓰지 않았습니다 (업적: 치트 없이 진행)")
+		L.append("마왕의 일격: %d회 맞음 (놓친 [막기])" % demon_paid)   # Modified: 결제·운영팀 해명(치트 전제) 문구 삭제
+	# Removed: 마왕전 충전·치트 첫 사용·치트 미사용 줄 (치트는 게임 밖 요소)
 	# Removed: 331일 문구는 알파 점검(치트 없이 841일에 전체의 약 70%)과 맞지 않아 교체
 	# L.append("무과금으로 매일 50분 플레이했다면: 331일(약 11개월) 뒤 엔딩 (시뮬레이션)")
-	L.append("무과금으로 매일 플레이했다면: 엔딩까지 약 3년 이상 (알파 점검 기준, 확정치 아님)")   # Modified: 측정치 반영
-	L.append("3조를 써도 날짜는 돈으로 못 산다: 치트 117일, 월 V₩300만 110일 (시뮬레이션)")
+	L.append("무과금으로 매일 30분 플레이했다면: 엔딩까지 약 1년 반 (알파 점검 기준, 확정치 아님)")   # Modified: 재설계 측정치(546~678일)
+	# Removed: "치트 117일" 비교 줄
 	return L
 
 

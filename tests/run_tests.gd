@@ -367,6 +367,7 @@ func _test_player() -> void:
 	tm.stats[0] = 1
 	tm.blocked = true
 	tm.stones = 0
+	_check("no cheat words in tutorial/report/skills", not Tutorial.next_step(tm).contains("치트") and not "\n".join(tm.report_lines()).contains("치트") and not "\n".join(tm.report_lines()).contains("V₩") and not str(PlayerGame.SKILLS).contains("치트"), "")   # Added: 치트는 게임 밖 요소
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점
 	var rvm := PlayerGame.new()
@@ -618,7 +619,8 @@ func _test_player() -> void:
 	ac.tier = 11
 	Achievements.check(ac)
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
-	_check("no-cheat ending needs no cheat", not Achievements.list(ac).filter(func(a): return a[0] == "no_cheat_end")[0][2], "")
+	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
+	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)
 	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))

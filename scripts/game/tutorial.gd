@@ -15,7 +15,7 @@ static func next_step(p) -> String:
 	if p.blocked and p.can_prestige():
 		return "다음: 기록을 넘겼어요. 환생하면 증표로 더 강해집니다."
 	if p.blocked and p.stones < p.stone_need():
-		return "다음: 승급석이 모자라면 [치트] 메뉴의 [하루 종료]로 채울 수 있어요."
+		return "다음: 승급석이 모자라면 [모험]의 승급 던전이나 [성장]의 승급석 패키지로 채울 수 있어요."   # Modified: 치트 메뉴 안내 삭제
 	return next_unlock(p)   # Modified: 할 일이 없을 땐 다음 해금 콘텐츠를 알려 줌
 
 
