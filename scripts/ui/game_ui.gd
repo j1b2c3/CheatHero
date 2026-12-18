@@ -32,6 +32,7 @@ var shop_info: Label
 var shop_buttons: Dictionary = {}
 var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
 var pkg_heads: Dictionary = {}   # Added: 분류 제목
+var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
 var cheat_info: Label
 var custom_won: LineEdit
 var custom_days: LineEdit
@@ -171,6 +172,8 @@ func _ready() -> void:
 	var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
 	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hsp)
+	pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
+	pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
 	_btn(head, "✕ 닫기", func(): _close_page())
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
@@ -715,6 +718,44 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 		out = "," + t.right(3) + out
 		t = t.left(t.length() - 3)
 	return t + out
+
+
+func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
+	if Packages.MENU_PKG.has(title):
+		return title
+	for gnm in GROUPS:
+		if GROUPS[gnm].has(title):
+			return gnm
+	return ""
+
+
+func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마다 구매 버튼 → 결제창
+	var key := _menu_key(page_title.text)
+	var dlg := AcceptDialog.new()
+	dlg.title = "%s 패키지" % (key if key != "" else "추천")
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(620, 0)
+	dlg.add_child(vb)
+	for id in Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]):
+		if not Packages.shown(game, id):
+			continue
+		var row := HBoxContainer.new()
+		vb.add_child(row)
+		var l := Label.new()
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.text = "%s\n%s · %s %d/%d" % [game.products[id]["name"], Packages.contents(game, id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1]]
+		row.add_child(l)
+		var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
+			dlg.hide()
+			_buy_package(id))
+		b.disabled = not Packages.can_buy(game, id)
+		if b.disabled:
+			b.text = "구매 완료"
+	add_child(dlg)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
 
 
 func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → 구매
@@ -1483,6 +1524,7 @@ func _open_page(nm: String) -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	page_title.text = nm
 	page_toast.text = ""
+	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
 	page_area.visible = true
 	_layout_page(true)

@@ -3,7 +3,15 @@
 extends SceneTree
 
 
+var sec_per_day := 60.0   # Added
+var pkg := false   # Added: 재설계 — "-- pkg" 로 실행하면 매일 패키지를 한도만큼 0원 결제로 사는 플레이어
+
+
 func _initialize() -> void:
+	pkg = OS.get_cmdline_user_args().has("pkg")
+	for a in OS.get_cmdline_user_args():   # Added: "mpd=60" → 게임 하루에 플레이 60분 (기본 1분 = 압축 측정)
+		if a.begins_with("mpd="):
+			sec_per_day = float(a.trim_prefix("mpd=")) * 60.0
 	var tot := 0
 	for seed_v in [21, 22, 23]:   # 난수 편차가 커서 시드 3개 평균
 		tot += _run(seed_v)
@@ -21,11 +29,11 @@ func _run(seed_v: int) -> int:
 	p.run_batch()   # 시작 소환·강화
 	var steps := 0
 	var day_t := 0.0
-	while steps < 14 * 3600 * 4 and not p.ended:   # 최대 14시간(게임 840일)
+	while steps < 14 * 3600 * 4 * int(sec_per_day / 60.0) and not p.ended:   # 최대 840일 (Modified: 하루 길이 반영)
 		p.step(0.25)
 		steps += 1
 		day_t += 0.25
-		if day_t >= 60.0:   # 실제 1분 = 게임 하루 종료 한 번 (치트 아님: 자연 경과 근사)
+		if day_t >= sec_per_day:   # Modified: 하루 길이 매개변수   # 실제 1분 = 게임 하루 종료 한 번 (치트 아님: 자연 경과 근사)
 			day_t = 0.0
 			for i in range(Daily.SLOTS.size()):   # 성실한 플레이어: 일일·주간 미션을 모두 채움 (소탕·소환·강화는 실제 수행 대신 카운터만)
 				var si := Daily.slot_info(p, i)
@@ -50,7 +58,19 @@ func _run(seed_v: int) -> int:
 				Passes.claim_season(p, lv)
 			for lv in range(1, 21):
 				Passes.claim_growth(p, lv)
+			if pkg:   # Added: 패키지 전부 한도만큼 구매 + 패스·입장권도 결제창 경유
+				for id in Packages.CATALOG:
+					while Packages.purchase(p, id) >= 0.0:
+						pass
+				Packages.cover(p, 99000.0 + Passes.GROWTH_WON * 20)
+				Passes.buy_season(p, false)
+				Passes.buy_season(p, true)
+				for lv in range(1, 21):
+					if Passes.growth_level_open(p, lv):
+						Passes.buy_growth(p, lv)
+				Packages.cover(p, PlayerGame.STONE_TICKET_WON * PlayerGame.TICKETS_PER_DAY + PlayerGame.GOLD_BOX_WON)
+				p.buy_gold_box()
 			p._day_pass(false)
 			p.run_batch()
-	print("seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
+	print(("[pkg] " if pkg else "") + "seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
 	return p.g

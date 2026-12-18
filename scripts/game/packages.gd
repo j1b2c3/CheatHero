@@ -6,7 +6,8 @@ class_name Packages
 extends RefCounted
 
 const CHECKOUT_MULT := 0.0   # 1.0 으로 바꾸면 정가 결제
-const CATS := ["추천", "다이아", "정기", "성장", "영구"]
+const GEM_MULT := 1.0   # Added: 밸런스 손잡이 — 패키지 다이아 구성 배율 (2단계 측정으로 정함)
+const CATS := ["추천", "메뉴", "다이아", "정기", "성장", "영구"]   # Modified: 메뉴별 패키지 분류 추가
 # id → [분류, 한도, 기간]   기간: day·week·month(30일)·once·tier(승급 단마다)·world(월드마다)
 const CATALOG := {
 	"pkg_newbie": ["추천", 1, "once"],
@@ -33,11 +34,32 @@ const CATALOG := {
 	"event_hero": ["성장", 1, "month"],
 	"season_limited": ["성장", 1, "month"],
 	"lucky_box": ["성장", 10, "day"],
+	"sys_equip": ["메뉴", 1, "week"],   # Added: 메뉴별 패키지 (3단계)
+	"sys_skill": ["메뉴", 1, "week"],
+	"sys_comp": ["메뉴", 1, "week"],
+	"sys_pet": ["메뉴", 1, "week"],
+	"sys_relic": ["메뉴", 1, "week"],
+	"summon_up": ["메뉴", 1, "week"],
+	"gold_boost": ["메뉴", 3, "day"],
+	"gold_vault": ["메뉴", 1, "week"],
+	"stone_pkg": ["메뉴", 1, "day"],
+	"adventure_pkg": ["메뉴", 1, "day"],
 	"speed2x": ["영구", 1, "once"],
 	"ad_remove": ["영구", 1, "once"],
 	"costume": ["영구", 1, "once"],
 	"wings": ["영구", 1, "once"],
 	"mount": ["영구", 1, "once"],
+}
+# Added: 다이아 말고 주는 것 — gold_h: 지금 사냥 속도로 N시간분 골드, stone_days: 승급석 N일치
+const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1}}
+# Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
+const MENU_PKG := {
+	"장비": ["sys_equip", "summon_up", "daily_growth"], "스킬": ["sys_skill", "summon_up", "daily_growth"],
+	"동료": ["sys_comp", "summon_up", "daily_growth"], "펫": ["sys_pet", "summon_up", "daily_growth"],
+	"유물": ["sys_relic", "summon_up", "daily_growth"], "소환": ["summon_up", "daily_ticket", "weekly_ticket", "monthly_ticket", "lucky_box"],
+	"성장": ["gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
+	"모험": ["adventure_pkg", "stone_pkg", "weekly_box"], "미션": ["daily", "weekly", "monthly"],
+	"기록": ["event_hero", "season_limited"], "일괄": ["speed2x", "ad_remove"], "설정": ["ad_remove", "speed2x"],
 }
 const PERIOD_NAME := {"day": "하루", "week": "주", "month": "30일", "once": "계정", "tier": "승급 단마다", "world": "월드마다"}
 
@@ -100,8 +122,16 @@ static func contents(p, id: String) -> String:
 	if id in PlayerGame.ONE_TIME:
 		return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.5)", "wings": "날개 (전투력 x1.5)", "mount": "탈것 (전투력 x1.5)"}[id]
 	if id == "lucky_box":
-		return "다이아 %s ~ %s (10%% 확률 3배 대박)" % [NumFmt.korean(p.products[id]["diamonds"] * 0.5), NumFmt.korean(p.products[id]["diamonds"] * 3.0)]
-	return "다이아 %s" % NumFmt.korean(p.products[id]["diamonds"])
+		return "다이아 %s ~ %s (10%% 확률 3배 대박)" % [NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 0.5), NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 3.0)]
+	var parts := []
+	if p.products[id]["diamonds"] > 0.0:
+		parts.append("다이아 %s" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT))
+	var ex: Dictionary = EXTRA.get(id, {})
+	if ex.has("gold_h"):
+		parts.append("골드 %d시간분" % int(ex["gold_h"]))
+	if ex.has("stone_days"):
+		parts.append("승급석 %d일치" % int(ex["stone_days"]))
+	return " + ".join(parts)
 
 
 # 결제창 공통: 모자란 V₩를 채움 (치트 충전 아님 — 치트 기록·엔딩 연출에 안 잡힘)
@@ -123,12 +153,19 @@ static func purchase(p, id: String) -> float:
 		if not p.buy(id, 1):
 			return -1.0
 		got = p.gems - g0
+		p.gems += got * (GEM_MULT - 1.0)   # Added: 구성 배율
+		got *= GEM_MULT
 	else:
 		p.won -= pr
 		p.spent_total += pr
-		got = float(p.products[id]["diamonds"])
+		got = float(p.products[id]["diamonds"]) * GEM_MULT   # Modified: 구성 배율
 		if id == "lucky_box":   # 10% 확률 3배 대박, 나머지 0.5~1.05배 → 평균 약 1배
 			got *= 3.0 if p._rng.randf() < 0.1 else p._rng.randf_range(0.5, 1.05)
 		p.gems += got
+		var ex: Dictionary = EXTRA.get(id, {})   # Added: 골드·승급석 지급
+		if ex.has("gold_h"):
+			p._farm_gold(ex["gold_h"] * 3600.0)
+		if ex.has("stone_days"):
+			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 	p.pkg_buys[id] = [period_key(p, CATALOG[id][2]), bought(p, id) + 1]
 	return got
