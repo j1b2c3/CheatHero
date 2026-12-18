@@ -908,6 +908,15 @@ func _process(delta: float) -> void:
 const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
 
 
+# Added: 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
+func _apply_tab_icons() -> void:
+	for i in range(tabs.get_tab_count()):
+		var nm: String = tabs.get_tab_title(i)
+		var path := "res://assets/icons/tab_%s.png" % nm
+		if ResourceLoader.exists(path):
+			tabs.set_tab_icon(i, load(path))
+
+
 func _apply_tab_open(gm) -> void:
 	for t in TAB_OPEN:
 		var c := tabs.get_node_or_null(t[0])
@@ -916,6 +925,7 @@ func _apply_tab_open(gm) -> void:
 		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0)
 
 
+var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
 var _seen_dg := -1   # Added: 새 던전 개방 알림용 (개방된 던전 수)
 var _seen_world := -1   # Added: 마지막으로 확인한 소환 풀 월드 (개방 알림용)
 
@@ -935,6 +945,9 @@ func _refresh() -> void:
 		_seen_world = gm.pool_world()
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 	_apply_tab_open(gm)
+	if not _icons_done:
+		_icons_done = true
+		_apply_tab_icons()
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
 	var r := gm.ratio()

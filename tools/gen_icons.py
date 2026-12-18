@@ -1,0 +1,43 @@
+# Added: 탭 아이콘 생성기 — python tools/gen_icons.py → assets/icons/tab_<탭이름>.png (12x12 도트를 2배 확대한 24x24). 그림이 생기면 PNG 만 교체.
+import os
+from PIL import Image, ImageDraw
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "icons")
+os.makedirs(OUT, exist_ok=True)
+G, Y, W, R, B, P, K, O = (255, 215, 64), (255, 240, 130), (240, 240, 240), (230, 80, 80), (90, 170, 255), (190, 110, 240), (60, 60, 70), (240, 150, 60)
+
+
+def icon(name, f):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "tab_%s.png" % name))
+
+
+def star(d, c=Y):   # 소환: 별
+    d.polygon([(6, 0), (7, 4), (11, 4), (8, 7), (9, 11), (6, 9), (3, 11), (4, 7), (1, 4), (5, 4)], fill=c)
+
+
+ICONS = {
+    "소환": star,
+    "성장": lambda d: (d.polygon([(6, 0), (11, 6), (8, 6), (8, 11), (4, 11), (4, 6), (1, 6)], fill=(90, 220, 110))),
+    "상점": lambda d: (d.rectangle([2, 4, 9, 10], fill=O), d.arc([3, 0, 8, 6], 180, 360, fill=W), d.rectangle([5, 6, 6, 7], fill=Y)),
+    "특성": lambda d: (d.rectangle([2, 1, 9, 10], fill=B), d.rectangle([3, 2, 4, 9], fill=W), d.line([5, 4, 8, 4], fill=W), d.line([5, 6, 8, 6], fill=W)),
+    "치트": lambda d: d.polygon([(7, 0), (2, 6), (5, 6), (4, 11), (10, 4), (6, 4)], fill=Y),
+    "일일": lambda d: (d.rectangle([1, 2, 10, 10], fill=W), d.rectangle([1, 2, 10, 4], fill=R), d.rectangle([3, 6, 4, 7], fill=K), d.rectangle([7, 6, 8, 7], fill=K)),
+    "업적": lambda d: (d.rectangle([3, 0, 8, 5], fill=G), d.rectangle([5, 5, 6, 8], fill=G), d.rectangle([3, 9, 8, 10], fill=O)),
+    "리그": lambda d: (d.rectangle([1, 6, 3, 10], fill=B), d.rectangle([4, 3, 7, 10], fill=G), d.rectangle([8, 7, 10, 10], fill=O)),
+    "패스": lambda d: (d.rectangle([1, 3, 10, 9], fill=P), d.ellipse([4, 4, 7, 8], fill=Y)),
+    "콘텐츠": lambda d: (d.rectangle([2, 1, 9, 10], fill=K, outline=W), d.rectangle([5, 5, 6, 10], fill=W)),
+    "도감": lambda d: (d.rectangle([1, 1, 5, 10], fill=R), d.rectangle([6, 1, 10, 10], fill=B)),
+    "정보": lambda d: (d.ellipse([0, 0, 11, 11], fill=B), d.rectangle([5, 5, 6, 9], fill=W), d.rectangle([5, 2, 6, 3], fill=W)),
+    "보유": lambda d: (d.rectangle([1, 4, 10, 10], fill=O), d.rectangle([1, 2, 10, 4], fill=G), d.rectangle([5, 5, 6, 7], fill=K)),
+    "리포트": lambda d: (d.rectangle([2, 0, 9, 11], fill=W), d.line([4, 3, 7, 3], fill=K), d.line([4, 5, 7, 5], fill=K), d.line([4, 7, 7, 7], fill=K)),
+    "설정": lambda d: (d.ellipse([1, 1, 10, 10], fill=(150, 150, 160)), d.ellipse([4, 4, 7, 7], fill=K)),
+    "던전": lambda d: (d.rectangle([2, 1, 9, 11], fill=K, outline=(150, 100, 60)), d.rectangle([4, 4, 7, 11], fill=(20, 20, 30)), d.rectangle([6, 7, 6, 7], fill=Y)),
+    "강화": lambda d: (d.rectangle([1, 1, 7, 4], fill=(170, 170, 180)), d.rectangle([4, 4, 5, 10], fill=(150, 100, 60))),
+    "옵션": lambda d: (d.line([1, 3, 10, 3], fill=W), d.line([1, 8, 10, 8], fill=W), d.rectangle([3, 2, 4, 4], fill=Y), d.rectangle([7, 7, 8, 9], fill=Y)),
+    "훈련소": lambda d: d.rectangle([2, 4, 9, 7], fill=(170, 170, 180)),
+}
+for n, f in ICONS.items():
+    icon(n, f)
+print(len(ICONS), "icons")
