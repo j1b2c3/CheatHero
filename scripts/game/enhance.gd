@@ -87,10 +87,29 @@ static func melt(p, s: int) -> int:
 	return got
 
 
+# Added: 합성 — 16장 초과 잉여 8장 → 바로 위 등급 1장 (낮은 등급부터 연쇄). 최고 등급은 합성으로 못 만듦(풀 최고 등급 미만까지). 반환: 만든 장수
+const SYNTH_N := 8
+
+
+static func synth(p, s: int) -> int:
+	var made := 0
+	for k in range(p.pool_top()):
+		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
+		var n: int = extra / SYNTH_N if extra > 0 else 0
+		if n > 0:
+			p.holdings[s][k] -= n * SYNTH_N
+			p.holdings[s][k + 1] += n
+			made += n
+	if made > 0:
+		p._cp = -1.0
+	return made
+
+
 # 일괄 처리용: 분해 후 살 수 있는 강화를 비용이 싼 순서로 모두 산다 (골드는 GOLD_SHARE 만큼만)
 static func auto(p) -> int:
 	var n := 0
 	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
+	synth(p, 4)   # Added: 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해
 	for s in range(Formulas.SYSTEM_COUNT):
 		melt(p, s)
 	var again := true

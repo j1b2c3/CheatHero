@@ -655,6 +655,7 @@ func _build_enhance() -> void:
 	enh_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	enh_box.add_child(enh_info)
 	_btn(enh_box, "잉여 장수 분해 (16장 초과분 → 조각, 5종 전체)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
+	_btn(enh_box, "합성 (16장 초과분 %d장 → 상위 등급 1장, 5종 전체, 분해보다 먼저 사용)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
 	for si in range(Formulas.SYSTEM_COUNT):
 		var row := HBoxContainer.new()
 		enh_box.add_child(row)

@@ -466,6 +466,11 @@ func _test_player() -> void:
 	_check("set tier counts kinds", Sets.kinds(stx, 2) == 6 and Sets.tier(stx, 2) == 2 and absf(Sets.mult(stx) - pow(Sets.TIER_MULT, 2)) < 1e-9, str(Sets.mult(stx)))
 	stx.batch_cheat = true
 	_check("set ignored on cheat path", Sets.mult(stx) == 1.0, "")
+	var syx := PlayerGame.new(3)
+	syx.holdings[4][0] = 16 + 17
+	syx.holdings[4][1] = 15
+	_check("synth 8 surplus -> next grade", Enhance.synth(syx, 4) == 2 and syx.holdings[4][0] == 17 and syx.holdings[4][1] == 17, str(syx.holdings[4]))
+	_check("synth leaves remainder", Enhance.synth(syx, 4) == 0 and syx.holdings[4][0] == 17, str(syx.holdings[4]))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
