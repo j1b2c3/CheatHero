@@ -110,6 +110,8 @@ var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 
 var mileage := 0                 # Added: 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,000마다 등급 선택권 1장
 var tickets_used := 0
 var bonus_tickets := 0           # Added: 마일리지 외 등급 선택권 (월드 오픈 1일차, 출석 28일차)
+var hero_count := 0              # Added: 받은 시즌 이벤트 영웅 수 (수확형, passes.gd)
+var hero_season := -1
 var season_msg := ""             # Added: 최근 시즌 전환 글 (저장 안 함)
 var race_claimed: Array = []     # Added: 이번 주 받은 처치 레이스 구간
 
@@ -305,7 +307,7 @@ func cp() -> float:
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks)   # Modified: 맨몸 시련 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영
 	return _cp
 
 
@@ -1185,7 +1187,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1220,7 +1222,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

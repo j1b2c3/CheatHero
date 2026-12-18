@@ -45,6 +45,7 @@ func _run(seed_v: int) -> int:
 				Daily.claim_wchest(p, i)
 			for i in range(Daily.RACE_KILLS.size()):
 				Daily.claim_race(p, i)
+			Passes.claim_hero(p)   # 이벤트 영웅 (시즌 포인트 500 이상)
 			for lv in range(1, 31):
 				Passes.claim_season(p, lv)
 			for lv in range(1, 21):

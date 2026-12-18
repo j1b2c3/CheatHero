@@ -411,6 +411,13 @@ func _test_player() -> void:
 	for _i in range(20):
 		Ads.watch(gbm, "gold")
 	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 16 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
+	# Added: 시즌 이벤트 영웅 — 포인트 조건, 시즌당 1명, 전투력 배율 상한 x1.10
+	var hm := PlayerGame.new()
+	_check("hero not ready", not Passes.claim_hero(hm) and Passes.hero_mult(hm) == 1.0, "")
+	hm.season_banked = 500
+	_check("hero claim once per season", Passes.claim_hero(hm) and not Passes.claim_hero(hm) and absf(Passes.hero_mult(hm) - 1.02) < 1e-9, str(hm.hero_count))
+	hm.hero_count = 9
+	_check("hero mult capped", absf(Passes.hero_mult(hm) - 1.10) < 1e-9, "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

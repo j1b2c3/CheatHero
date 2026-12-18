@@ -44,6 +44,7 @@ var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
 var pass_label: Label
+var hero_btn: Button
 var league_label: Label
 var btn_demon: Button
 var ticker_label: Label
@@ -393,6 +394,7 @@ func _build_pass() -> void:
 	v.add_child(pass_label)
 	var r := HBoxContainer.new()
 	v.add_child(r)
+	hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
 	_btn(r, "시즌 패스 일반 (V₩33,000)", func(): Passes.buy_season(game, false); _refresh())
 	_btn(r, "슈퍼로 올리기 (+V₩66,000)", func(): Passes.buy_season(game, true); _refresh())
 	_btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
@@ -694,6 +696,8 @@ func _refresh() -> void:
 	for lv in range(1, 21):
 		if Passes.growth_level_open(gm, lv):
 			gl += 1
+	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
+	hero_btn.disabled = not Passes.hero_ready(gm)
 	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 모든 가격은 가상 화폐 V₩)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + "\n" + gm.season_msg   # Modified: 시즌 테마·전환 글
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
