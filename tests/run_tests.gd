@@ -319,6 +319,15 @@ func _test_player() -> void:
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
 	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 600.0 and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
 	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
+	# Added: 튜토리얼 안내 순서
+	var tm := PlayerGame.new()
+	_check("tutorial pulls first", Tutorial.next_step(tm).contains("소환"), Tutorial.next_step(tm))
+	tm.total_pulls = 10.0
+	_check("tutorial stats next", Tutorial.next_step(tm).contains("능력치"), Tutorial.next_step(tm))
+	tm.stats[0] = 1
+	tm.blocked = true
+	tm.stones = 0
+	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

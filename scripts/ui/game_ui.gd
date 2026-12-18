@@ -727,6 +727,9 @@ func _refresh() -> void:
 		hint.text = "질주 중!"
 	else:
 		hint.text = "자동 전투 중"
+	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
+	if tut != "":
+		hint.text += "\n" + tut
 	btn_prestige.disabled = not gm.can_prestige()
 	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
 	btn_promote.disabled = not gm.can_promote()
