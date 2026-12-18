@@ -108,6 +108,7 @@ var wopen_day := 0
 var wopen_claimed: Array = []
 var wprog := {}
 var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
+var offline_span := [0.0, 0.0]   # Added: [방치 인정 시간, 방치 한도] 초 (저장 안 함)
 var offline_gold := 0.0          # Added: 자리 비운 동안 받은 골드 (2배 받기용, 저장 안 함)
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
@@ -1040,6 +1041,7 @@ func offline_reward(sec: float) -> float:
 	_farm_gold(used)
 	var got := gold - before
 	offline_gold = got   # Added
+	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got)]
 	return got
 
