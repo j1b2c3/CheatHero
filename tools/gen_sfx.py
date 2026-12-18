@@ -32,10 +32,11 @@ def bgm():
         root = chords[bar % 4]
         for i in range(8):
             t = np.arange(int(R * n8)) / R
-            env = np.exp(-4 * t)
-            lead = np.sign(np.sin(2*np.pi*hz(mel[bar][i])*t)) * 0.10 * env
+            env = np.exp(-4 * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 음 앞뒤 10ms 페이드 (딸깍·삑 소리 제거)
+            ph = 2*np.pi*hz(mel[bar][i])*t
+            lead = (np.sin(ph) + 0.3*np.sin(3*ph)) * 0.07 * env   # Modified: 날카로운 사각파 → 부드러운 음색, 음량 낮춤
             bf = hz(root - 12 + (7 if i % 4 == 2 else 0))
-            bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.18
+            bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.16 * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 페이드
             hat = rng.uniform(-1, 1, len(t)) * np.exp(-60 * t) * (0.06 if i % 2 else 0.03)
             out.append(lead + bass + hat)
     return np.concatenate(out)

@@ -368,10 +368,11 @@ var bgm: AudioStreamPlayer
 func _start_bgm() -> void:
 	bgm = AudioStreamPlayer.new()
 	bgm.stream = load("res://assets/sfx/bgm.wav")
-	bgm.volume_db = -8.0
+	bgm.volume_db = -40.0   # Modified: 시작 때 갑자기 크게 나지 않게 2초 동안 서서히 키움
 	bgm.finished.connect(bgm.play)   # 끝나면 다시 (루프)
 	add_child(bgm)
 	bgm.play()
+	create_tween().tween_property(bgm, "volume_db", -10.0, 2.0)
 
 
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
@@ -1866,7 +1867,7 @@ func _refresh() -> void:
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level:
 		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
-		_sfx("enhance")
+		# _sfx("enhance")   # Removed: 켜자마자·자주 울려서 시끄러움 (사용자 지적)
 	_seen_level = hl[0]
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
