@@ -24,3 +24,28 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if p.can_buy_trait(id):
 			out["특성"] = true
 	return out
+
+
+# Added: 모두 받기 — 출석·일일/주간 상자·처치 레이스·시즌/성장 패스·이벤트 영웅을 한 번에. 받은 항목 수를 돌려줌
+static func claim_all(p) -> int:
+	var n := 0
+	if Daily.claim_attend(p):
+		n += 1
+	for i in range(Daily.CHEST_POINTS.size()):
+		if Daily.claim_chest(p, i):
+			n += 1
+	for i in range(Daily.WCHEST_POINTS.size()):
+		if Daily.claim_wchest(p, i):
+			n += 1
+	for i in range(Daily.RACE_KILLS.size()):
+		if Daily.claim_race(p, i):
+			n += 1
+	for lv in range(1, Passes.rows("시즌").size() + 1):
+		if Passes.claim_season(p, lv) > 0.0:
+			n += 1
+	for lv in range(1, Passes.rows("성장").size() + 1):
+		if Passes.claim_growth(p, lv) > 0.0:
+			n += 1
+	if Passes.claim_hero(p):
+		n += 1
+	return n

@@ -740,6 +740,11 @@ func _build_daily() -> void:
 	var v := VBoxContainer.new()
 	v.name = "일일"
 	tabs.add_child(v)
+	var ca := _btn(v, "모두 받기", func():   # Added: 출석·미션 상자·레이스·패스·이벤트 영웅 일괄 수령
+		var got := Badges.claim_all(game)
+		battle_view.flash("보상 %d개 받음" % got if got > 0 else "받을 보상이 없습니다")
+		_refresh())
+	ca.custom_minimum_size = Vector2(0, 40)
 	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
 	daily_label = Label.new()
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1318,7 +1323,7 @@ func _layout_page(open: bool) -> void:
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	hint.visible = not open
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
-		menu_btns[nm].modulate = UiTheme.GOLD if open and page_title.text == nm else Color.WHITE
+		menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조
 
 
 func _apply_tab_open(gm) -> void:
