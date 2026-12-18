@@ -310,8 +310,8 @@ func _draw() -> void:
 	var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
 	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
-	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), "용사", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
-	draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), "용사", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
+	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
+	draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
 	var boss: bool = info.get("boss", false)
 	if boss:
 		var bt := _tex("boss_%d" % wd)

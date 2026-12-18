@@ -151,6 +151,11 @@ func _ready() -> void:
 	profile_name = Label.new()
 	profile_name.add_theme_font_size_override("font_size", 18)
 	profile_name.add_theme_color_override("font_color", UiTheme.GOLD)
+	profile_name.mouse_filter = Control.MOUSE_FILTER_STOP   # Added: 이름 눌러 닉네임 바꾸기
+	profile_name.tooltip_text = "눌러서 이름 바꾸기"
+	profile_name.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_rename())
 	pv.add_child(profile_name)
 	exp_bar = ProgressBar.new()   # Added: 경험치 막대 (이름 아래 얇게)
 	exp_bar.custom_minimum_size = Vector2(170, 6)
@@ -313,6 +318,30 @@ func _sleep_text() -> void:
 	var sec := Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0])
 	sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
 		int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
+
+
+# Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
+func _rename() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "이름 바꾸기"
+	dlg.ok_button_text = "바꾸기"
+	dlg.cancel_button_text = "취소"
+	var le := LineEdit.new()
+	le.max_length = 8
+	le.text = game.nick
+	le.placeholder_text = "최대 8자"
+	le.custom_minimum_size = Vector2(260, 0)
+	dlg.add_child(le)
+	dlg.register_text_enter(le)
+	dlg.confirmed.connect(func():
+		var nn := le.text.strip_edges()
+		game.nick = nn if nn != "" else "용사"
+		_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+	le.grab_focus()
+	le.select_all()
 
 
 # Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
@@ -2145,7 +2174,8 @@ func _refresh() -> void:
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
 	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
-	profile_name.text = "용사 Lv.%d   VIP %d" % [hl[0], gm.vip_level()]   # Modified: 치트 이름 삭제, 레벨 표시
+	profile_name.text = "%s Lv.%d   VIP %d" % [gm.nick, hl[0], gm.vip_level()]   # Modified: 닉네임
+	# profile_name.text = "용사 Lv.%d   VIP %d" % [hl[0], gm.vip_level()]   # Removed   # Modified: 치트 이름 삭제, 레벨 표시
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level:
 		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
@@ -2200,7 +2230,7 @@ func _refresh() -> void:
 			if gm.holdings[si][kk] > 0:
 				bk = kk
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
-	battle_view.update_state({"allies": allies, "g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "boss_name": WorldData.boss_name(next_boss), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 + 1.0)})   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영

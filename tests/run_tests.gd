@@ -384,6 +384,16 @@ func _test_player() -> void:
 	ofp.double_offline()
 	ofp.double_offline()
 	_check("gold per min positive", ofp.gold_per_min() > 0.0, str(ofp.gold_per_min()))   # Added
+	var nkg := PlayerGame.new()   # Added: 닉네임 저장·불러오기 — 공백 제거, 8자 제한, 비면 "용사"
+	nkg.nick = "번개기사"
+	var nkd := nkg.to_dict()
+	var nkl := PlayerGame.new()
+	nkl.from_dict(nkd)
+	var nkb := PlayerGame.new()
+	nkb.from_dict({"nick": "   "})
+	var nkx := PlayerGame.new()
+	nkx.from_dict({"nick": " 아주아주긴이름입니다 "})
+	_check("nick save load", nkl.nick == "번개기사" and nkb.nick == "용사" and nkx.nick == "아주아주긴이름입" and PlayerGame.new().nick == "용사", "%s %s %s" % [nkl.nick, nkb.nick, nkx.nick])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억", NumFmt.korean(5e9))   # Added
