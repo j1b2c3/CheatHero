@@ -16,11 +16,13 @@ var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
 var _last_g := -1
 var _dmg_t := 0.0
 var _boss_hp := 1.0
+var _cache := {}
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # Added: 픽셀 아트가 뭉개지지 않게
 
 
 func update_state(d: Dictionary) -> void:
@@ -49,61 +51,64 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
+func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
+	if not _cache.has(name):
+		_cache[name] = load("res://assets/pixel/%s.png" % name)
+	return _cache[name]
+
+
 func _draw() -> void:
+	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
 	var w := size.x
 	var h := size.y
-	var world: int = clampi(int(info.get("world", 1)) - 1, 0, 9)
-	var top_c: Color = SKY[world][0]
-	var bot_c: Color = SKY[world][1]
-	var ground := h - 46.0
-	var strips := 24
-	for i in range(strips):   # 하늘 그라데이션
-		draw_rect(Rect2(0, ground * i / strips, w, ground / strips + 1), top_c.lerp(bot_c, float(i) / strips))
-	draw_circle(Vector2(w * 0.85, 60), 26.0, Color(1, 1, 0.85, 0.85))   # 해/달
-	for layer in range(2):   # 시차 언덕 (왼쪽으로 흘러감)
-		var speed := (30.0 if info.get("dash", false) else 12.0) * (layer + 1)
-		var off := fmod(_t * speed, 400.0)
-		var col := bot_c.darkened(0.25 + 0.2 * layer)
-		for k in range(-1, int(w / 400.0) + 2):
-			var cx := k * 400.0 - off + 200.0
-			var pts := PackedVector2Array([Vector2(cx - 220, ground), Vector2(cx - 80, ground - 50 - 25 * layer), Vector2(cx + 80, ground - 70 + 10 * layer), Vector2(cx + 220, ground)])
-			draw_colored_polygon(pts, col)
-	draw_rect(Rect2(0, ground, w, h - ground), Color(0.3, 0.55, 0.25).darkened(0.1 * world / 3.0))   # 땅
-	draw_rect(Rect2(0, ground, w, 5), Color(0.45, 0.75, 0.3))
-	var bob := sin(_t * (14.0 if info.get("dash", false) else 6.0)) * 4.0
-	# 용사: 그림자·망토·몸·머리·칼(휘두름)
-	var hx := w * 0.27
+	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
+	var dash: bool = info.get("dash", false)
+	var ground := h - 64.0
+	draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
+	for layer in [["far", 4.0, 10.0], ["near", 4.0, 26.0]]:   # 시차 산: [이름, 배율, 속도]
+		var tx := _tex("%s_%d" % [layer[0], wd])
+		var tw: float = tx.get_width() * layer[1]
+		var th: float = tx.get_height() * layer[1]
+		var off := fmod(_t * layer[2] * (3.0 if dash else 1.0), tw)
+		var x0 := -off
+		while x0 < w:
+			draw_texture_rect(tx, Rect2(x0, ground - th + 6, tw, th), false)
+			x0 += tw
+	var gt := _tex("ground_%d" % wd)
+	var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
+	while gx < w:
+		draw_texture_rect(gt, Rect2(gx, ground, 64, h - ground), false)
+		gx += 64.0
+	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
-	draw_ellipse_shadow(Vector2(hx, ground + 6), 26.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(hx - 12, ground - 70 + bob), Vector2(hx - 38 - sin(_t * 5.0) * 6.0, ground - 20), Vector2(hx - 6, ground - 24)]), Color(0.8, 0.15, 0.2))
-	draw_rect(Rect2(hx - 14 + lunge * 0.3, ground - 52 + bob, 28, 46), Color(0.3, 0.55, 0.95))
-	draw_circle(Vector2(hx + lunge * 0.3, ground - 64 + bob), 12.0, Color(0.95, 0.8, 0.65))
-	draw_rect(Rect2(hx - 13 + lunge * 0.3, ground - 78 + bob, 26, 8), Color(0.45, 0.25, 0.1))   # 머리카락
-	var swing := sin(_t * 8.0) * 0.9 if not blocked else 0.3
-	var sword_from := Vector2(hx + 12 + lunge * 0.3, ground - 40 + bob)
-	draw_line(sword_from, sword_from + Vector2(cos(-0.6 + swing), sin(-0.6 + swing)) * 42.0, Color(0.9, 0.92, 1.0), 5.0)
-	# 몬스터
+	var hx := w * 0.27 + lunge
+	var ht := _tex("hero")
+	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0)
+	draw_texture_rect(ht, Rect2(hx - 40, ground - 5.0 * ht.get_height() + 10 + bob, 5.0 * ht.get_width(), 5.0 * ht.get_height()), false)
 	var boss: bool = info.get("boss", false)
 	if boss:
+		var bt := _tex("boss_%d" % wd)
 		var bx := w * 0.74
-		draw_ellipse_shadow(Vector2(bx, ground + 6), 50.0)
-		draw_rect(Rect2(bx - 44, ground - 110 - bob * 0.4, 88, 110), Color(0.9, 0.7, 0.15))
-		draw_colored_polygon(PackedVector2Array([Vector2(bx - 36, ground - 110 - bob * 0.4), Vector2(bx - 26, ground - 134 - bob * 0.4), Vector2(bx - 8, ground - 114 - bob * 0.4), Vector2(bx, ground - 138 - bob * 0.4), Vector2(bx + 8, ground - 114 - bob * 0.4), Vector2(bx + 26, ground - 134 - bob * 0.4), Vector2(bx + 36, ground - 110 - bob * 0.4)]), Color(1, 0.9, 0.3))   # 왕관
-		draw_circle(Vector2(bx - 14, ground - 75 - bob * 0.4), 6.0, Color.BLACK)
-		draw_circle(Vector2(bx + 14, ground - 75 - bob * 0.4), 6.0, Color.BLACK)
-		draw_rect(Rect2(bx - 44, ground - 150, 88, 8), Color(0.2, 0.2, 0.2))
-		draw_rect(Rect2(bx - 44, ground - 150, 88 * _boss_hp, 8), Color(0.9, 0.2, 0.2))
+		var bw := 7.0 * bt.get_width()
+		var bh := 7.0 * bt.get_height()
+		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0)
+		draw_texture_rect(bt, Rect2(bx + bw / 2.0, ground - bh + 10 - bob, -bw, bh), false)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		draw_rect(Rect2(bx - 60, ground - bh - 10, 120, 8), Color(0.2, 0.2, 0.2))
+		draw_rect(Rect2(bx - 60, ground - bh - 10, 120 * _boss_hp, 8), Color(0.9, 0.2, 0.2))
 	else:
+		var shapes := ["slime", "bat", "goblin", "mush"]
 		for i in range(3):
+			var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % 4], wd])
 			var mx := w * (0.58 + 0.11 * i)
-			var j := sin(_t * 4.0 + i * 1.7) * 3.0
-			draw_ellipse_shadow(Vector2(mx, ground + 6), 20.0)
-			draw_circle(Vector2(mx, ground - 16 - absf(j)), 20.0, Color(0.35, 0.8, 0.4).lerp(Color(0.8, 0.3, 0.3), 0.3 * i))   # 슬라임형
-			draw_circle(Vector2(mx - 7, ground - 20 - absf(j)), 3.0, Color.BLACK)
-			draw_circle(Vector2(mx + 7, ground - 20 - absf(j)), 3.0, Color.BLACK)
-			draw_rect(Rect2(mx - 18, ground - 50, 36, 5), Color(0.2, 0.2, 0.2))
-			draw_rect(Rect2(mx - 18, ground - 50, 36 * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
+			var mw := 4.0 * mt.get_width()
+			var mh := 4.0 * mt.get_height()
+			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
+			var fly := 30.0 if shapes[(wd + i) % 4] == "bat" else 0.0
+			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0)
+			draw_texture_rect(mt, Rect2(mx + mw / 2.0, ground - mh + 10 - j - fly, -mw, mh), false)
+			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36, 5), Color(0.2, 0.2, 0.2))
+			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36 * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
 	var font := ThemeDB.fallback_font
 	if blocked:
 		draw_string(font, Vector2(w * 0.5 - 30, ground - 150), "막힘!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.4, 0.4))

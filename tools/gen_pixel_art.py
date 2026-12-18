@@ -1,0 +1,160 @@
+# Added: 임시 픽셀 아트 생성기 — python tools/gen_pixel_art.py  → assets/pixel/*.png (용사·몬스터 4종·보스·월드 10종 배경). 그림이 생기면 이 폴더 PNG 만 교체.
+import math, os
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "pixel")
+os.makedirs(OUT, exist_ok=True)
+
+HERO = """
+....KKKKK.....
+...KHHHHHK....
+..KHHHHHHHK...
+..KHSSSSSHK...
+..KSSKSSKSK...
+..KSSSSSSSK...
+...KSSSSSK....
+..KKBBBBBKK...
+.KRKBBYBBKWK..
+.KRKBBBBBKWK..
+.KRKBBBBBKWK..
+.KRRKBBBKSKWK.
+..KRKDDDKK.W..
+...KDDKDDK.W..
+...KDDKDDK.K..
+...KKKKKKK....
+"""
+SLIME = """
+....KKKKKK....
+..KKMMMMMMKK..
+.KMMMMMMMMMMK.
+.KMMWMMMMWMMK.
+KMMMKMMMMKMMMK
+KMMMMMMMMMMMMK
+KMMMMMMMMMMMMK
+.KMMMMMMMMMMK.
+..KKKKKKKKKK..
+"""
+BAT = """
+K..............K
+KK....KKKK....KK
+KKK..KMMMMK..KKK
+KMMKKMMMMMMKKMMK
+KMMMMMKMMKMMMMMK
+.KMMMMMMMMMMMMK.
+..KKMMMKKMMMKK..
+....KKK..KKK....
+"""
+GOBLIN = """
+.K........K.
+KMK.KKKK.KMK
+.KMKMMMMKMK.
+..KMMMMMMK..
+..KMKMMKMK..
+..KMMMMMMK..
+...KMKKMK...
+..KKLLLLKK..
+.KMKLLLLKMK.
+.KMKLLLLKMK.
+..KKLLLLKK..
+...KLKKLK...
+...KLKKLK...
+..KKKKKKKK..
+"""
+MUSH = """
+....KKKKKK....
+..KKMMMMMMKK..
+.KMMWWMMMWWMK.
+KMMWWWMMMWWWMK
+KMMMWWMMMMWMMK
+KKKKKKKKKKKKKK
+..KSSSSSSSSK..
+..KSKSSSSKSK..
+..KSSSSSSSSK..
+...KSSSSSSK...
+....KKKKKK....
+"""
+BOSS = """
+.Y..Y..Y..Y..Y..Y.
+.YYYYYYYYYYYYYYYY.
+..KKKKKKKKKKKKKK..
+.KMMMMMMMMMMMMMMK.
+KMMMMMMMMMMMMMMMMK
+KMMKMMMMMMMMMMKMMK
+KMMKKMMMMMMMMKKMMK
+KMMMMMMMMMMMMMMMMK
+KMMMMKWMWMWMKMMMMK
+.KMMMMKWWWWKMMMMK.
+.KMMMMMKKKKMMMMMK.
+KKMMMMMMMMMMMMMMKK
+KMKMMMMMMMMMMMMKMK
+KMKMMMMLLLLMMMMKMK
+.KKMMMMLLLLMMMMKK.
+..KMMMMMKKMMMMMK..
+..KMMMMK..KMMMMK..
+..KKKKKK..KKKKKK..
+"""
+BASE = dict(K=(24, 18, 32), S=(240, 200, 165), H=(110, 70, 35), B=(70, 130, 235), D=(40, 70, 150), R=(210, 40, 55),
+            W=(240, 240, 250), Y=(250, 210, 60))
+# 월드 1~10 : [하늘 위, 하늘 아래, 몬스터 주색]
+WORLDS = [((90, 165, 240), (190, 230, 255), (80, 200, 90)), ((40, 25, 90), (130, 90, 180), (150, 80, 200)),
+          ((50, 180, 215), (240, 230, 180), (60, 170, 220)), ((75, 100, 115), (150, 180, 180), (130, 150, 160)),
+          ((240, 130, 75), (255, 215, 130), (230, 100, 50)), ((230, 150, 50), (240, 215, 150), (210, 170, 60)),
+          ((30, 20, 50), (100, 50, 100), (120, 60, 160)), ((215, 100, 40), (240, 190, 90), (220, 70, 30)),
+          ((130, 180, 230), (240, 245, 255), (180, 220, 245)), ((50, 12, 25), (140, 25, 40), (200, 30, 50))]
+
+
+def sprite(art, pal, name, scale=1):
+    rows = art.strip("\n").split("\n")
+    w = max(len(r) for r in rows)
+    im = Image.new("RGBA", (w, len(rows)), (0, 0, 0, 0))
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c in pal:
+                im.putpixel((x, y), pal[c] + (255,))
+    im.save(os.path.join(OUT, name))
+
+
+def lighten(c, t):
+    return tuple(int(v + (255 - v) * t) for v in c)
+
+
+def mul(c, t):
+    return tuple(int(v * t) for v in c)
+
+
+sprite(HERO, BASE, "hero.png")
+for i, (top, bot, mon) in enumerate(WORLDS, 1):
+    pal = dict(BASE, M=mon, L=mul(mon, 0.7))
+    for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
+        sprite(art, pal, f"mon_{nm}_{i}.png")
+    sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
+    # 하늘: 8단 띠 + 해/달 + 별(밤 월드)
+    sky = Image.new("RGB", (64, 64))
+    for y in range(64):
+        t = (y // 8) / 7.0
+        for x in range(64):
+            sky.putpixel((x, y), tuple(int(top[k] + (bot[k] - top[k]) * t) for k in range(3)))
+    for dx in range(-4, 5):
+        for dy in range(-4, 5):
+            if dx * dx + dy * dy <= 16:
+                sky.putpixel((50 + dx, 14 + dy), (255, 250, 215))
+    if i in (2, 7, 10):
+        for sx, sy in ((6, 6), (20, 12), (34, 4), (12, 26), (40, 22), (58, 40), (28, 34)):
+            sky.putpixel((sx, sy), (255, 255, 220))
+    sky.save(os.path.join(OUT, f"sky_{i}.png"))
+    # 먼 산·가까운 산: 가로 반복(주기 정수) 실루엣
+    for nm, h, amp, shade in (("far", 36, 14, 0.55), ("near", 24, 9, 0.4)):
+        im = Image.new("RGBA", (128, h), (0, 0, 0, 0))
+        col = mul(bot, shade) + (255,)
+        for x in range(128):
+            top_y = int(h - 8 - amp * (0.6 + 0.4 * math.sin(2 * math.pi * x / 128 * 2 + i)) - amp * 0.3 * math.sin(2 * math.pi * x / 128 * 5))
+            for y in range(max(top_y, 0), h):
+                im.putpixel((x, y), col)
+        im.save(os.path.join(OUT, f"{nm}_{i}.png"))
+    gr = Image.new("RGB", (16, 16))
+    g0 = mul(mon, 0.8) if i not in (3, 5, 6) else mul(bot, 0.7)
+    for y in range(16):
+        for x in range(16):
+            gr.putpixel((x, y), lighten(g0, 0.25) if y < 3 else (mul(g0, 0.7) if (x * 7 + y * 13) % 11 == 0 else mul(g0, 0.85)))
+    gr.save(os.path.join(OUT, f"ground_{i}.png"))
+print("ok", len(os.listdir(OUT)), "files")
