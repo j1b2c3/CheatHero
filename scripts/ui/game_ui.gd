@@ -711,6 +711,9 @@ func _build_battle(root: Node) -> void:
 	quest_label.add_theme_font_size_override("font_size", 16)
 	qrow.add_child(quest_label)
 	quest_btn = _btn(qrow, "보상 받기", func():
+		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
+			_open_page("소환" if game.quest_idx % 2 == 1 else "성장")
+			return
 		if Tutorial.claim_quest(game):
 			_sfx("click")
 			battle_view.flash("퀘스트 완료!  다이아 +%d" % int(Tutorial.QUEST_GEMS))
@@ -1925,7 +1928,7 @@ func _process(delta: float) -> void:
 	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
 	if quest_btn != null:   # Added: 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
-		quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if not quest_btn.disabled else Color.WHITE
+		quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE   # Modified: 비활성 대신 받을 수 있을 때만
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
 		_save()   # Modified: _save 경유
@@ -2510,8 +2513,9 @@ func _refresh() -> void:
 		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
-	quest_btn.disabled = not Tutorial.quest_ready(gm)
-	quest_label.add_theme_color_override("font_color", UiTheme.TEXT if quest_btn.disabled else UiTheme.GOLD)
+	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
+	quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
+	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
 		hint.text += "\n" + tut
