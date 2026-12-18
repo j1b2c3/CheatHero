@@ -10,6 +10,8 @@ var battle_view: BattleView
 var hint: Label
 var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
+var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
+var skill_auto_btn: CheckButton
 var btn_prestige: Button
 var btn_promote: Button
 var tabs: TabContainer
@@ -236,6 +238,26 @@ func _build_battle(root: Node) -> void:
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
+	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
+	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	sk.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	sk.position += Vector2(-10, -10)
+	battle_view.add_child(sk)
+	skill_auto_btn = CheckButton.new()
+	skill_auto_btn.text = "AUTO"
+	skill_auto_btn.toggled.connect(func(on): game.skill_auto = on)
+	sk.add_child(skill_auto_btn)
+	for i in range(PlayerGame.SKILLS.size()):
+		var sb := _btn(sk, "", func():
+			if game.cast_skill(i):
+				battle_view.flash("%s!  전투력 x%.1f  (%d초)" % [PlayerGame.SKILLS[i][0], PlayerGame.SKILLS[i][1], int(PlayerGame.SKILLS[i][2])])
+			_refresh())
+		sb.custom_minimum_size = Vector2(96, 56)
+		var ip := "res://assets/icons/sys_1.png"
+		if ResourceLoader.exists(ip):
+			sb.icon = load(ip)
+		skill_btns.append(sb)
 	bar = ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 22)
 	bar.visible = false   # Modified: 전투 화면 위 겹침 막대로 대체
@@ -1466,6 +1488,11 @@ func _refresh() -> void:
 		hint.text = "자동 전투 중"
 	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
 		hint.text += "\n" + gm.offline_msg
+	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
+	for i in range(skill_btns.size()):
+		var sn: String = PlayerGame.SKILLS[i][0]
+		skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
+		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_btn.disabled = not Tutorial.quest_ready(gm)

@@ -209,6 +209,12 @@ var weekly_chests: Array = []
 var daily := {"login": 1}
 var daily_chests: Array = []
 var attend_count := 0
+# Added: 액티브 스킬 3칸 (방치형 공통: 전투 화면 버튼 + 쿨다운 + AUTO). [이름, 전투력 배율, 지속 초, 쿨다운 초]
+# 기본은 AUTO 꺼짐 → 봇·측정 경로는 기준선 그대로. AUTO 상시 가동 시 평균 약 x1.28
+const SKILLS := [["치트 베기", 1.3, 5.0, 20.0], ["버그 폭풍", 2.0, 3.0, 30.0], ["무적 코드", 1.5, 10.0, 60.0]]
+var skill_cd: Array = [0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
+var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
+var skill_auto := false
 var quest_idx := 0               # Added: 가이드 퀘스트 번호 (tutorial.gd)
 var attend_day := 0
 
@@ -347,7 +353,7 @@ func req() -> float:
 
 
 func ratio() -> float:
-	return cp() * ad_buff() * event_cp_mult() / req()
+	return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
@@ -383,6 +389,22 @@ func _buff_gain(base: float) -> float:
 	return 1.0 + (base - 1.0) * (CheatModel.HAND_EVENT if path == "hand" else 1.0)
 
 
+func cast_skill(i: int) -> bool:   # Added
+	if i < 0 or i >= SKILLS.size() or skill_cd[i] > 0.0 or ended:
+		return false
+	skill_cd[i] = SKILLS[i][3]
+	skill_left[i] = SKILLS[i][2]
+	return true
+
+
+func skill_mult() -> float:   # Added: 지금 켜진 스킬 배율의 곱
+	var m := 1.0
+	for i in range(SKILLS.size()):
+		if skill_left[i] > 0.0:
+			m *= SKILLS[i][1]
+	return m
+
+
 func event_cp_mult() -> float:
 	return _buff_gain(CheatModel.EVENT_CP) if buff_cp_left > 0.0 else 1.0
 
@@ -395,6 +417,11 @@ func event_dash_mult() -> float:
 func _tick_events(dt: float) -> void:
 	play_sec += dt
 	buff_cp_left = maxf(0.0, buff_cp_left - dt)
+	for i in range(SKILLS.size()):   # Added: 스킬 쿨다운·지속, AUTO 면 준비되는 대로 발동
+		skill_cd[i] = maxf(0.0, skill_cd[i] - dt)
+		skill_left[i] = maxf(0.0, skill_left[i] - dt)
+		if skill_auto:
+			cast_skill(i)
 	ad_atk_left = maxf(0.0, ad_atk_left - dt)
 	ad_gold_left = maxf(0.0, ad_gold_left - dt)
 	buff_dash_left = maxf(0.0, buff_dash_left - dt)
@@ -1274,7 +1301,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

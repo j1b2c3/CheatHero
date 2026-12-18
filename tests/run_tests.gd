@@ -65,6 +65,11 @@ func _test_player() -> void:
 	Daily.claim_attend(bd)
 	Ads.free_pull(bd, 0)
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
+	# Added: 액티브 스킬 — 발동하면 비율이 배율만큼, 쿨다운 중엔 재발동 불가, 지속이 끝나면 원래대로
+	var r0 := bd.ratio()
+	_check("skill cast", bd.cast_skill(1) and not bd.cast_skill(1) and absf(bd.ratio() / r0 - 2.0) < 1e-6, "%s" % (bd.ratio() / r0))
+	bd.skill_left[1] = 0.0
+	_check("skill ends", absf(bd.ratio() / r0 - 1.0) < 1e-6, "")
 	# Added: 가이드 퀘스트 — 목표 전엔 못 받고, 달성하면 다이아 100 + 다음 퀘스트
 	_check("quest not ready", not Tutorial.claim_quest(bd), str(Tutorial.quest(bd)))
 	bd.best = 100
