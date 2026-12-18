@@ -63,7 +63,7 @@ func _test_player() -> void:
 	var bd := PlayerGame.new(3)
 	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	Daily.claim_attend(bd)
-	Daily.spin(bd)   # Added: 행운 룰렛도 빨간 점 대상
+	# Daily.spin(bd)   # Removed: F51 룰렛 걷어 냄
 	Ads.free_pull(bd, 0)
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
@@ -451,19 +451,20 @@ func _test_player() -> void:
 	var cpl := PlayerGame.new()
 	cpl.from_dict(cpg.to_dict())
 	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
-	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
-	var wh_g0 := whg.gems
-	var wh_i := Daily.spin(whg)
-	var wh_2 := Daily.spin(whg)
-	var wh_sum := 0
-	for whw in Daily.WHEEL:
-		wh_sum += int(whw[1])
-	var whb := PlayerGame.new()   # Added: 룰렛이 남았으면 미션 빨간 점, 돌리고 나면 꺼짐 (출석은 먼저 받아 둠)
-	Daily.claim_attend(whb)
-	var whb1: bool = Badges.menus(whb).has("미션")
-	Daily.spin(whb)
-	_check("lucky wheel badge", whb1 and not Badges.menus(whb).has("미션"), "%s %s" % [whb1, Badges.menus(whb)])
-	_check("lucky wheel daily", wh_i >= 0 and whg.gems - wh_g0 == Daily.WHEEL[wh_i][0] and wh_2 == -1 and wh_sum == 100, "%s %s %s" % [wh_i, wh_2, wh_sum])
+	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
+#	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
+#	var wh_g0 := whg.gems
+#	var wh_i := Daily.spin(whg)
+#	var wh_2 := Daily.spin(whg)
+#	var wh_sum := 0
+#	for whw in Daily.WHEEL:
+#		wh_sum += int(whw[1])
+#	var whb := PlayerGame.new()   # Added: 룰렛이 남았으면 미션 빨간 점, 돌리고 나면 꺼짐 (출석은 먼저 받아 둠)
+#	Daily.claim_attend(whb)
+#	var whb1: bool = Badges.menus(whb).has("미션")
+#	Daily.spin(whb)
+#	_check("lucky wheel badge", whb1 and not Badges.menus(whb).has("미션"), "%s %s" % [whb1, Badges.menus(whb)])
+#	_check("lucky wheel daily", wh_i >= 0 and whg.gems - wh_g0 == Daily.WHEEL[wh_i][0] and wh_2 == -1 and wh_sum == 100, "%s %s %s" % [wh_i, wh_2, wh_sum])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added

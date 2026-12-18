@@ -5,7 +5,7 @@ extends RefCounted
 
 static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	var out := {}
-	var mission: bool = Daily.attend_ready(p) or Passes.hero_ready(p) or Daily.wheel_ready(p)   # Modified: 행운 룰렛을 돌릴 수 있으면 빨간 점
+	var mission: bool = Daily.attend_ready(p) or Passes.hero_ready(p)   # Modified: F51 룰렛 걷어 냄 (옛: ... or Daily.wheel_ready(p))
 	for i in range(Daily.CHEST_POINTS.size()):
 		mission = mission or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
 	for i in range(Daily.WCHEST_POINTS.size()):
@@ -34,8 +34,8 @@ static func claim_all(p) -> int:
 	var n := 0
 	if Daily.claim_attend(p):
 		n += 1
-	if Daily.spin(p) >= 0:   # Added: 오늘 무료 행운 룰렛도 함께 (UI 전용, 시뮬레이션은 안 부름)
-		n += 1
+	# if Daily.spin(p) >= 0:   # Removed: F51 룰렛 걷어 냄
+	# 	n += 1
 	for i in range(Daily.CHEST_POINTS.size()):
 		if Daily.claim_chest(p, i):
 			n += 1
