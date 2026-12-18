@@ -596,11 +596,11 @@ func _build_enhance() -> void:
 		var row := HBoxContainer.new()
 		enh_box.add_child(row)
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(260, 0)
+		l.custom_minimum_size = Vector2(250, 0)
 		row.add_child(l)
 		enh_labels.append(l)
 		var bl: Array = []
-		for t in range(3):
+		for t in range(4):
 			bl.append(_btn(row, "", func(): Enhance.buy(game, si, t)))
 		enh_btns.append(bl)
 	_refresh_enhance()   # Added: 첫 화면부터 글자가 보이게
@@ -608,14 +608,14 @@ func _build_enhance() -> void:
 
 func _refresh_enhance() -> void:
 	var gm := game
-	var cur := ["골드", "조각", ""]
-	enh_info.text = "5종 합계 전투력 x%s   |   레벨=골드 · 각성=조각 · 초월=시스템 재화 (%s)" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]
+	var cur := ["골드", "조각", "", ""]
+	enh_info.text = "5종 합계 전투력 x%s   |   레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]
 	for si in range(Formulas.SYSTEM_COUNT):
-		enh_labels[si].text = "%s (x%.2f, 조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
-		for t in range(3):
+		enh_labels[si].text = "%s x%.2f (조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
+		for t in range(4):
 			var b: Button = enh_btns[si][t]
 			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.CAP[t]
-			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.CAP[t]] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else Enhance.MAT_NAMES[si], NumFmt.korean(Enhance.cost(gm, si, t))])
+			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.CAP[t]] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else (Enhance.MAT_NAMES[si] if t == 2 else Enhance.COIN_NAMES[si]), NumFmt.korean(Enhance.cost(gm, si, t))])
 			b.disabled = not Enhance.can_buy(gm, si, t)
 
 

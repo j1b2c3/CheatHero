@@ -7,8 +7,10 @@ extends RefCounted
 const W := [1.0, 0.6, 1.0, 0.6, 1.0]
 const MAT_NAMES := ["단조석", "비전서", "영혼석", "펫 먹이", "보석"]
 const MAT_SRC := ["레이드", "무한의 탑", "원정대", "일일 상자", "채굴"]
-const TRACKS := ["레벨", "각성", "초월"]
-const CAP := [30, 20, 20]
+const TRACKS := ["레벨", "각성", "초월", "돌파"]   # Modified: 4번째 트랙 돌파(콘텐츠 코인) 추가
+const CAP := [30, 20, 20, 10]
+const BR_MULT := 1.04   # Added: 돌파 단계당 배수
+const COIN_NAMES := ["레이드 코인", "레이드 코인", "원정 코인", "원정 코인", "원정 코인"]   # Added: 시스템별 돌파 재화
 const LV_PCT := 0.006
 const AW_MULT := 1.025
 const TR_MULT := 1.03
@@ -16,11 +18,11 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 
 
 static func lvl(p, s: int, t: int) -> int:
-	return int(p.enh[s][t])
+	return int(p.enh[s][t]) if p.enh[s].size() > t else 0   # Modified: 옛 저장(3트랙) 대응
 
 
 static func mult(p, s: int) -> float:
-	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)), W[s])
+	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)) * pow(BR_MULT, lvl(p, s, 3)), W[s])
 
 
 static func total_mult(p) -> float:
@@ -36,14 +38,16 @@ static func cost(p, s: int, t: int) -> float:
 	match t:
 		0: return Formulas.boss_hp(maxi(p.best, 1)) / 1000.0 * 20.0 * pow(1.25, n)
 		1: return 100.0 * pow(1.35, n)
-		_: return 20.0 * pow(1.35, n)
+		2: return 20.0 * pow(1.35, n)
+		_: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인
 
 
 static func have(p, s: int, t: int) -> float:
 	match t:
 		0: return p.gold
 		1: return float(p.frag[s])
-		_: return float(p.mats[s])
+		2: return float(p.mats[s])
+		_: return p.raid_coins if s < 2 else p.exp_coins
 
 
 static func can_buy(p, s: int, t: int) -> bool:
@@ -57,7 +61,14 @@ static func buy(p, s: int, t: int) -> bool:
 	match t:
 		0: p.gold -= c
 		1: p.frag[s] = float(p.frag[s]) - c
-		_: p.mats[s] = float(p.mats[s]) - c
+		2: p.mats[s] = float(p.mats[s]) - c
+		_:
+			if s < 2:
+				p.raid_coins -= c
+			else:
+				p.exp_coins -= c
+	while p.enh[s].size() <= t:
+		p.enh[s].append(0)
 	p.enh[s][t] = lvl(p, s, t) + 1
 	p._cp = -1.0
 	return true
@@ -85,7 +96,7 @@ static func auto(p) -> int:
 	while again:
 		again = false
 		for s in range(Formulas.SYSTEM_COUNT):
-			for t in range(3):
+			for t in range(4):
 				if t == 0 and p.gold - cost(p, s, 0) < gold_floor:
 					continue
 				if buy(p, s, t):
