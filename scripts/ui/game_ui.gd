@@ -264,6 +264,14 @@ func _offline_popup() -> ConfirmationDialog:
 		return dlg
 
 
+# Added: 강화 반응 — 실제로 오른 만큼(n>0)만 그 줄을 초록으로 번쩍 후 원래 색 (상용 공통)
+func _flash_if(c: CanvasItem, n: int) -> void:
+	if n <= 0:
+		return
+	c.modulate = Color(0.5, 1.6, 0.5)
+	create_tween().tween_property(c, "modulate", Color.WHITE, 0.35)
+
+
 # Added: 꾹 누르기 연속 실행 — 0.4초 누르고 있으면 0.08초마다 다시 누름 (상용 공통 "꾹 눌러 연속 강화")
 func _hold_repeat(b: Button) -> void:
 	var t := Timer.new()
@@ -841,9 +849,9 @@ func _build_growth() -> void:
 		l.custom_minimum_size = Vector2(520, 0)
 		row.add_child(l)
 		stat_rows.append(l)
-		_hold_repeat(_btn(row, "+1", func(): game.upgrade_stat(i, 1); _refresh()))   # Modified: 꾹 누르면 연속 강화
-		_hold_repeat(_btn(row, "+10", func(): game.upgrade_stat(i, 10); _refresh()))
-		_btn(row, "최대", func(): game.upgrade_stat(i, 1000000); _refresh())
+		_hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍
+		_hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))
+		_btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())
 	_btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
