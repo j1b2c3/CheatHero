@@ -32,6 +32,7 @@ var tabs: TabContainer
 var summon_rows: Array = []
 var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
 var ad_buttons := {}
+var buff_btns := {}   # Added: 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
 var ad_sys_pick: OptionButton
 var ad_system := 0
 var ticket_btn: Button
@@ -470,6 +471,12 @@ func _build_battle(root: Node) -> void:
 	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
 	sleep_btn.custom_minimum_size = Vector2(84, 30)
 	sleep_btn.add_theme_font_size_override("font_size", 13)
+	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
+		var key: String = bk
+		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
+		bb.custom_minimum_size = Vector2(84, 30)
+		bb.add_theme_font_size_override("font_size", 11)
+		buff_btns[key] = bb
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -2091,6 +2098,12 @@ func _refresh() -> void:
 	for k in Ads.SURFACES:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
+	for bk in buff_btns:   # Added: 버프 칩 갱신
+		var left_s: float = gm.ad_gold_left if bk == "gold" else gm.ad_atk_left
+		var nm: String = "골드x2" if bk == "gold" else "공격x1.5"
+		buff_btns[bk].text = ("%s %d:%02d" % [nm, int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm + " ▶"
+		buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
+		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
 	for s in range(ad_free_buttons.size()):
 		ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
