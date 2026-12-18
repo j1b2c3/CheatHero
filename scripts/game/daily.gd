@@ -164,6 +164,53 @@ static func roll_dice(p) -> int:
 	return n
 
 
+# Added: 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 소환권 6(다이아 600), 줄 5개 완성 시 완주 상자(다이아 1,000 대체). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
+const BINGO_DAILY := 3
+const BINGO_LINE_GEMS := 600.0
+const BINGO_BOX := 1000.0
+
+
+static func bingo_lines(cells: Array) -> int:
+	var n := 0
+	var lines: Array = []
+	for r in range(5):
+		lines.append(range(r * 5, r * 5 + 5))
+		lines.append([r, r + 5, r + 10, r + 15, r + 20])
+	lines.append([0, 6, 12, 18, 24])
+	lines.append([4, 8, 12, 16, 20])
+	for l in lines:
+		var ok := true
+		for c in l:
+			if not cells.has(c):
+				ok = false
+		if ok:
+			n += 1
+	return n
+
+
+static func bingo_cells(p) -> Array:
+	return p.weekly.get("bingocells", [])
+
+
+static func bingo_left(p) -> int:
+	return BINGO_DAILY - count(p, "bingo")
+
+
+static func open_bingo(p, i: int) -> bool:
+	var cells := bingo_cells(p).duplicate()
+	if i < 0 or i >= 25 or cells.has(i) or bingo_left(p) <= 0:
+		return false
+	var before := bingo_lines(cells)
+	cells.append(i)
+	p.weekly["bingocells"] = cells
+	add(p, "bingo")
+	var after := bingo_lines(cells)
+	p.gems += (after - before) * BINGO_LINE_GEMS
+	if before < 5 and after >= 5:
+		p.gems += BINGO_BOX
+	return true
+
+
 static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 

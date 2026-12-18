@@ -313,6 +313,12 @@ func _test_player() -> void:
 	var dg: float = dcm.gems
 	Daily.roll_dice(dcm)
 	_check("dice lap box once", dcm.gems == dg + 1050.0, str(dcm.gems - dg))
+	# Added: 빙고 — 하루 3칸, 줄 완성 보상, 같은 칸 재개방 불가
+	var bm := PlayerGame.new()
+	bm.gems = 0.0
+	bm.weekly["bingocells"] = [0, 1, 2, 3]
+	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 600.0 and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
+	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
