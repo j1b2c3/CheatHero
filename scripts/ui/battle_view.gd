@@ -43,6 +43,20 @@ func flash(txt: String) -> void:
 		_sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
 
 
+# Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
+var _skill_t := 0.0
+var _skill_i := 0
+var _skill_name := ""
+const SKILL_COLS := [Color(1.0, 0.55, 0.2), Color(0.4, 0.9, 1.0), Color(1.0, 0.9, 0.4)]
+
+
+func skill_fx(i: int, nm: String) -> void:
+	_skill_t = 0.8
+	_skill_i = i
+	_skill_name = nm
+	_atk_t = 0.3
+
+
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
 func cp_up(pct: float) -> void:
 	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70), Color(0.4, 1.0, 0.5), 20])   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽
@@ -79,6 +93,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
+	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_banner_t = maxf(_banner_t - dt, 0.0)
 	_warn_t = maxf(_warn_t - dt, 0.0)   # Added
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
@@ -264,6 +279,25 @@ func _draw() -> void:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
 		draw_string(font, Vector2(120, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
+	if _skill_t > 0.0:   # Added: 스킬 발동 연출
+		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
+		var scol: Color = SKILL_COLS[_skill_i % 3]
+		var prog := 1.0 - sa
+		if _skill_i == 2:   # 결계: 용사 둘레로 퍼지는 고리
+			var hc := Vector2(w * 0.27, size.y * 0.62)
+			for rr in range(3):
+				draw_arc(hc, (60.0 + rr * 18.0) + prog * 80.0, 0, TAU, 48, Color(scol, sa * (0.9 - rr * 0.25)), 6.0)
+		else:   # 베기: 화면을 가로지르는 빛 띠 (폭풍 베기는 3줄)
+			var n := 1 if _skill_i == 0 else 3
+			for li in range(n):
+				var oy := (li - (n - 1) / 2.0) * 70.0
+				var a0 := Vector2(w * 0.35 + prog * 200.0, size.y * 0.25 + oy)
+				var a1 := Vector2(w * 0.95, size.y * 0.75 + oy)
+				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
+				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
+		draw_string_outline(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
+		draw_string(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
 	if _warn_t > 0.0:   # Added: 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3

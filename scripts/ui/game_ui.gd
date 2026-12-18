@@ -7,6 +7,7 @@ var top: Label
 var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
+var _skill_on := {}   # Added: 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
 var bar: ProgressBar
@@ -362,8 +363,8 @@ func _build_battle(root: Node) -> void:
 	sk.add_child(skill_auto_btn)
 	for i in range(PlayerGame.SKILLS.size()):
 		var sb := _btn(sk, "", func():
-			if game.cast_skill(i):
-				battle_view.flash("%s!  전투력 x%.1f  (%d초)" % [PlayerGame.SKILLS[i][0], PlayerGame.SKILLS[i][1], int(PlayerGame.SKILLS[i][2])])
+			game.cast_skill(i)   # Modified: 연출은 _refresh 에서 발동 감지로 (자동 스킬도 연출)
+			# battle_view.flash(...)   # Removed: 스킬 연출(skill_fx)로 교체
 			_refresh())
 		sb.custom_minimum_size = Vector2(96, 56)
 		var ip := "res://assets/icons/sys_1.png"
@@ -1961,6 +1962,11 @@ func _refresh() -> void:
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
 	for i in range(skill_btns.size()):
 		var sn: String = PlayerGame.SKILLS[i][0]
+		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
+		if on and not _skill_on.get(i, false):
+			battle_view.skill_fx(i, sn)
+			_sfx("summon")
+		_skill_on[i] = on
 		skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
 		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
