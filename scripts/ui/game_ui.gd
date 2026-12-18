@@ -1984,6 +1984,13 @@ func _open_page(nm: String) -> void:
 
 
 # Added: PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
+# Added: 창을 닫거나 다른 창으로 넘어갈 때 저장 (자동 저장 60초 사이의 진행·구매를 잃지 않게)
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and _ready_done and game != null:
+		_autosave = 0.0
+		game.save_to(SAVE_PATH)
+
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo):
 		return
