@@ -1,0 +1,59 @@
+# Added: 업적과 반복 마일스톤 (13 문서 5장, data/achievements.csv · achievement_milestones.csv 중 지금 구현된 기능으로 판정 가능한 것만).
+# 업적은 칭호 + 다이아 100, 전투력 효과 없음. 리그·VIP·이벤트 영웅·시즌 같은 미구현 기능의 업적은 해당 기능과 함께 추가.
+class_name Achievements
+extends RefCounted
+
+const REWARD := 100.0
+
+
+static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
+	var L: Array = []
+	var stages := [[1000, "스테이지 1-1000 돌파", "stage_0"], [5000, "스테이지 1-5000 돌파", "stage_1"], [10000, "스테이지 2-5000 돌파", "stage_2"],
+		[25000, "스테이지 5-5000 돌파", "stage_3"], [50000, "스테이지 10-5000 돌파", "stage_4"]]
+	for s in stages:
+		L.append([s[2], s[1], p.best >= s[0]])
+	for w in range(2, 11):
+		L.append(["world_%d" % w, "%d월드 진입" % w, p.max_g > (w - 1) * Formulas.STAGES])
+	for t in [10, 30, 50, 70, 99, 100]:
+		L.append(["tier_%d" % t, "승급 %d단" % t, p.tier >= t])
+	for n in [1, 10, 30]:
+		L.append(["prestige_%d" % n, "환생 %d회" % n, p.loops >= n])
+	for pl in [[1e4, "1만"], [1e6, "100만"], [1e8, "1억"], [1e9, "10억"]]:
+		L.append(["pull_" + pl[1], "누적 소환 %s회" % pl[1], p.total_pulls >= pl[0]])
+	var cheated: bool = p.first_cheat_sec >= 0.0
+	L.append(["normal_hero", "평범한 용사: 치트 없이 첫 벽", not cheated and p.blocked and p.best >= 300])
+	L.append(["ending", "마왕 처치", p.ended])
+	L.append(["no_cheat_end", "치트 없이 엔딩", p.ended and not cheated])
+	L.append(["fast_ending", "최단 엔딩 (4시간 미만)", p.ended and p.play_sec < 4.0 * 3600.0])
+	L.append(["event_1000", "돌발 이벤트 1,000회 처리", p.ev_done >= 1000])
+	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])
+	L.append(["tower_200", "무한의 탑 200층", p.tower_floor >= 200])
+	L.append(["trial_all", "시련 4종 모두 완료", p.trials_done.size() >= 4])
+	L.append(["attend_7", "출석 7일", p.attend_count >= 7])
+	return L
+
+
+# 반복 마일스톤: [이름, 단위당 다이아, 현재 단위 수]
+static func milestones(p) -> Array:
+	return [
+		["출석 1일마다", 30.0, float(p.attend_count)],
+		["최고 기록 100스테이지마다", 20.0, floor(p.best / 100.0)],
+		["승급 1단마다", 250.0, float(p.tier)],
+		["누적 소환 1,000회마다", 100.0, floor(p.total_pulls / 1000.0)],
+	]
+
+
+# 새로 달성한 업적·마일스톤의 다이아를 지급하고 새 업적 이름 목록을 돌려준다
+static func check(p) -> Array:
+	var fresh: Array = []
+	for a in list(p):
+		if a[2] and not p.ach_done.has(a[0]):
+			p.ach_done[a[0]] = true
+			p.gems += REWARD
+			fresh.append(a[1])
+	for m in milestones(p):
+		var paid := float(p.ms_paid.get(m[0], 0.0))
+		if m[2] > paid:
+			p.gems += (m[2] - paid) * m[1]
+			p.ms_paid[m[0]] = m[2]
+	return fresh

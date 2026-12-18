@@ -90,6 +90,12 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 업적 상태 (achievements.gd)
+var ach_done := {}
+var ms_paid := {}
+var last_ach: Array = []   # 최근 달성 업적 이름 (저장 안 함)
+var _ach_t := 0.0
+
 # Added: 출석·일일 미션 상태 (13 문서, 규칙은 daily.gd)
 var daily := {"login": 1}
 var daily_chests: Array = []
@@ -499,6 +505,12 @@ func step(dt: float) -> void:
 	blocked = false
 	_tick_events(dt)   # Added
 	Unlocks.advance(self, dt / 60.0)   # Added: 원정 게임 시계
+	_ach_t += dt
+	if _ach_t >= 1.0:   # Added: 업적 판정은 1초마다
+		_ach_t = 0.0
+		var fresh := Achievements.check(self)
+		if fresh.size() > 0:
+			last_ach = fresh
 	_check_mails()
 	if g == Formulas.TOTAL and finale_phase < 5 and ratio() >= 1.0:   # Added: 마왕 앞에서 피날레 (전투 정지)
 		_carry = 0.0
@@ -981,6 +993,7 @@ func report_lines() -> Array:
 	for id in EVENTS:
 		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
 	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	L.append("업적: %d개 달성" % ach_done.size())
 	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
 	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
 	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
@@ -1002,7 +1015,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"ach_done", "ms_paid", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

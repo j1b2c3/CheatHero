@@ -189,6 +189,24 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 업적·마일스톤
+	var ac := PlayerGame.new(60)
+	ac.best = 1000
+	ac.tier = 10
+	ac.total_pulls = 12000.0
+	ac.loops = 1
+	var ag0 := ac.gems
+	var fresh := Achievements.check(ac)
+	_check("achievements unlock", ac.ach_done.has("stage_0") and ac.ach_done.has("tier_10") and ac.ach_done.has("pull_1만") and ac.ach_done.has("prestige_1") and fresh.size() == 4, str(fresh))
+	var expect := ag0 + 4 * 100.0 + 10 * 20.0 + 10 * 250.0 + 12 * 100.0
+	_check("milestone diamonds", absf(ac.gems - expect) < 1e-6, "%s vs %s" % [ac.gems, expect])
+	var ag1 := ac.gems
+	Achievements.check(ac)
+	_check("no double pay", ac.gems == ag1, "")
+	ac.tier = 11
+	Achievements.check(ac)
+	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
+	_check("no-cheat ending needs no cheat", not Achievements.list(ac).filter(func(a): return a[0] == "no_cheat_end")[0][2], "")
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)
 	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))

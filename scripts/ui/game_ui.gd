@@ -37,6 +37,7 @@ var report_label: Label
 var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
+var ach_label: Label
 var daily_label: Label
 var btn_attend: Button
 var chest_buttons: Array = []
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_build_traits()
 	_build_cheat()
 	_build_daily()
+	_build_ach()
 	_build_contents()
 	_build_codex()
 	_build_report()
@@ -338,6 +340,17 @@ func _build_cheat() -> void:
 	v.add_child(cheat_info)
 
 
+# ── 업적 탭 ──
+func _build_ach() -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "업적"
+	tabs.add_child(sc)
+	ach_label = Label.new()
+	ach_label.custom_minimum_size = Vector2(1100, 0)
+	ach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sc.add_child(ach_label)
+
+
 # ── 일일 탭 (출석부·미션, 13 문서) ──
 func _build_daily() -> void:
 	var v := VBoxContainer.new()
@@ -506,6 +519,10 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	var al: Array = []
+	for a in Achievements.list(gm):
+		al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
+	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), al.size(), ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]
 	var ar := Daily.attend_reward(gm)
 	btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
 	btn_attend.disabled = not Daily.attend_ready(gm)
