@@ -758,6 +758,13 @@ func _clear() -> void:
 		say("ending")
 
 
+# Added: 분당 골드 (현재 스테이지 사냥 속도 기준, _farm_gold 와 같은 식). 막혀 있어도 이전 스테이지를 반복 사냥
+func gold_per_min() -> float:
+	var prev := maxi(g - 1, 1)
+	var per := CheatModel.stage_seconds(cp() * ad_buff() / Formulas.req_cp(prev), prev, speed())
+	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
+
+
 func _farm_gold(dt: float) -> void:
 	var prev := maxi(g - 1, 1)
 	_farm += dt

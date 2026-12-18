@@ -7,6 +7,7 @@ var top: Label
 var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
+var gold_rate: Label   # Added
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var _skill_on := {}
 var _last_ach_seen: Array = []   # Added: 알림 띠용 이전 상태
@@ -161,6 +162,10 @@ func _ready() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topbar.add_child(sp)
 	chip_gold = UiTheme.chip(topbar, "res://assets/icons/cur_gold.png")
+	gold_rate = Label.new()   # Added: 분당 골드 (방치 효율)
+	gold_rate.add_theme_font_size_override("font_size", 12)
+	gold_rate.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
+	chip_gold.get_parent().add_child(gold_rate)
 	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
 	chip_stone = UiTheme.chip(topbar, "res://assets/icons/cur_stone.png")
 	chip_won = UiTheme.chip(topbar, "res://assets/icons/cur_won.png")
@@ -1906,6 +1911,7 @@ func _refresh() -> void:
 	_seen_level = hl[0]
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
+	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	chip_gem.text = NumFmt.korean(gm.gems)
 	chip_stone.text = NumFmt.korean(gm.stones)
 	chip_won.text = NumFmt.korean(gm.won)
