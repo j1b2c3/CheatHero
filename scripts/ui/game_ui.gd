@@ -4,6 +4,8 @@ extends Control
 var game := PlayerGame.new()
 var time_scale := 1.0
 var top: Label
+var profile_name: Label   # Added: 프로필 이름·VIP 줄
+var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
 var bar: ProgressBar
 var battle_view: BattleView
@@ -113,10 +115,29 @@ func _ready() -> void:
 	var topbar := HBoxContainer.new()   # Added: 상단 재화 칩
 	topbar.add_theme_constant_override("separation", 8)
 	root.add_child(topbar)
+	# Added: 프로필 (장르 공통 왼쪽 위 — 초상화 틀 + 이름·VIP + 일차·환생)
+	var face := PanelContainer.new()
+	face.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 4, 4))
+	topbar.add_child(face)
+	var ft := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = load("res://assets/pixel/hero.png")
+	at.region = Rect2(1, 0, 12, 9)   # 얼굴 부분
+	ft.texture = at
+	ft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ft.custom_minimum_size = Vector2(48, 36)
+	face.add_child(ft)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 0)
+	topbar.add_child(pv)
+	profile_name = Label.new()
+	profile_name.add_theme_font_size_override("font_size", 18)
+	profile_name.add_theme_color_override("font_color", UiTheme.GOLD)
+	pv.add_child(profile_name)
 	top = Label.new()
-	top.add_theme_font_size_override("font_size", 18)
-	top.add_theme_color_override("font_color", UiTheme.GOLD)
-	topbar.add_child(top)
+	top.add_theme_font_size_override("font_size", 13)   # Modified: 18 → 13, 프로필 아랫줄
+	top.add_theme_color_override("font_color", UiTheme.TEXT_DIM)   # Modified: 금색 → 흐린 글자
+	pv.add_child(top)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topbar.add_child(sp)
@@ -324,14 +345,23 @@ func _build_battle(root: Node) -> void:
 			_sfx("click")
 			battle_view.flash("퀘스트 완료!  다이아 +%d" % int(Tutorial.QUEST_GEMS))
 		_refresh())
+	msg_box = PanelContainer.new()   # Added: 맨 글자로 떠 있던 안내·공지를 어두운 시스템 메시지 상자에 담음
+	msg_box.add_theme_stylebox_override("panel", UiTheme.tex("chip", 12, 6))
+	root.add_child(msg_box)
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 2)
+	msg_box.add_child(mv)
 	hint = Label.new()
-	root.add_child(hint)
+	hint.add_theme_font_size_override("font_size", 14)
+	mv.add_child(hint)   # Modified: root → 메시지 상자
 	ticker_label = Label.new()   # Added: 가짜 서버 공지
 	ticker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(ticker_label)
+	ticker_label.add_theme_font_size_override("font_size", 14)
+	mv.add_child(ticker_label)   # Modified: root → 메시지 상자
 	line_label = Label.new()
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(line_label)
+	line_label.add_theme_font_size_override("font_size", 14)
+	mv.add_child(line_label)   # Modified: root → 메시지 상자
 	# Added: 엔딩 연출 패널 (피날레 / 운영팀 메일 / 컷신). 필요할 때만 보임
 	finale_box = HBoxContainer.new()
 	finale_label = Label.new()
@@ -1420,6 +1450,7 @@ func _layout_page(open: bool) -> void:
 	battle_view.custom_minimum_size.y = BATTLE_H_PAGE if open else 300.0
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	hint.visible = not open
+	msg_box.visible = not open   # Added
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
 		more_grid.visible = false
 		var in_more := false
@@ -1503,7 +1534,9 @@ func _refresh() -> void:
 		_apply_tab_icons()
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
-	top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]
+	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
+	profile_name.text = "치트용사   VIP %d" % gm.vip_level()   # Added
+	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
 	chip_gem.text = NumFmt.korean(gm.gems)
 	chip_stone.text = NumFmt.korean(gm.stones)
