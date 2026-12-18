@@ -47,6 +47,7 @@ func flash(txt: String) -> void:
 var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
+var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
@@ -59,6 +60,7 @@ func skill_fx(i: int, nm: String) -> void:
 	_skill_t = 0.8
 	_skill_i = i
 	_skill_name = nm
+	_shake_t = 0.25   # Added: 스킬 발동 흔들림
 	_atk_t = 0.3
 
 
@@ -93,6 +95,7 @@ func update_state(d: Dictionary) -> void:
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
 			_chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
+			_shake_t = 0.25   # Added: 보스 처치 흔들림 (질주 중엔 생략)
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
@@ -114,6 +117,7 @@ func _process(dt: float) -> void:
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
+	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
 	if not _toasts.is_empty():   # Added: 알림 띠는 하나씩 차례로
 		_toasts[0][1] -= dt
@@ -195,6 +199,8 @@ func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 
 func _draw() -> void:
 	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
+	if _shake_t > 0.0:   # Added: 화면 흔들림 (상단 정보 글은 흔들지 않음)
+		draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
 	var w := size.x
 	var h := size.y
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
@@ -386,6 +392,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 1, 1, ba))
+	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
