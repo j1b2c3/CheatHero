@@ -189,6 +189,18 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 공지: 조건별 대사가 나오고, once 는 한 번만
+	var tk := PlayerGame.new(90)
+	tk.say("start", true)
+	tk.say("start", true)
+	_check("ticker once", tk.ticker_log.size() == 1 and tk.ticker_log[0].begins_with("["), str(tk.ticker_log))
+	tk.cheat_charge(10.0)
+	tk.cheat_end_day(1)
+	tk.g = 500
+	tk.best = 499
+	tk._clear()
+	_check("ticker hooks", tk.ticker_log.size() >= 4, str(tk.ticker_log.size()))
+	_check("ticker unknown cond is silent", Ticker.pick("nope", tk._rng) == "", "")
 	# 주간 미션: 집계, 대체 칸, 상자, 주 초기화
 	var wm := PlayerGame.new(80)
 	wm.gold = 1e12

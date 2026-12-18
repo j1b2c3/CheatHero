@@ -90,6 +90,23 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 가짜 서버 공지 (ticker.gd). 최근 5줄만 보관, 저장 안 함
+var ticker_log: Array = []
+var _said := {}              # 한 번만 말하는 조건
+
+
+func say(cond: String, once := false) -> void:
+	if once and _said.has(cond):
+		return
+	var t := Ticker.pick(cond, _rng)
+	if t == "":
+		return
+	_said[cond] = true
+	ticker_log.append(t)
+	if ticker_log.size() > 5:
+		ticker_log.pop_front()
+
+
 # Added: 콘텐츠 코인·교환 상점 상태 (exchange.gd)
 var raid_coins := 0.0
 var exp_coins := 0.0
@@ -134,6 +151,7 @@ var mail_choices: Array = []      # 고른 해명 (메일 순서대로)
 var mail_blocked := false         # 3차 메일의 [차단] 시도 (효과 없음)
 var cutscene_seen := false
 var last_boss_line := ""          # 마지막으로 처음 처치한 구역·월드 보스의 대사 (저장 안 함)
+var _idle_t := 0.0
 var _ev_timer := 0.0
 var _win_t := 0.0
 var _win_stages := 0
@@ -320,6 +338,7 @@ func _tick_finale(dt: float) -> void:
 	if finale_phase == 0:
 		finale_phase = 1
 		finale_left = FINALE_LEFT
+		say("finale")
 	finale_left -= dt
 	if finale_left <= 0.0:
 		if finale_phase <= 3:
@@ -359,6 +378,7 @@ func _check_mails() -> void:
 	var due := (charged_total >= 1e9) if mails_seen == 0 else (pool_world() >= (6 if mails_seen == 1 else 9))
 	if due:
 		mails_seen += 1
+		say("mail")
 
 
 func mail_text() -> String:
@@ -495,6 +515,7 @@ func claim_event(choice: int = -1) -> bool:   # Modified: 상인 선택(choice) 
 	else:
 		buff_dash_left = CheatModel.EVENT_BUFF_SEC
 	ev_done += 1
+	say("event_click")
 	Daily.add(self, "events")   # Added: 일일 미션 집계
 	ev_by_type[event["id"]] = ev_by_type.get(event["id"], 0) + 1
 	event = {}
@@ -510,8 +531,17 @@ func step(dt: float) -> void:
 	if ended:
 		return
 	_carry += dt
+	var was_blocked := blocked
 	blocked = false
 	_tick_events(dt)   # Added
+	if play_sec < 1.0:
+		say("start", true)
+	if was_blocked:
+		say("first_wall", true)
+	_idle_t += dt   # 이벤트·조작이 없을 때 가끔 한마디
+	if _idle_t >= 120.0:
+		_idle_t = 0.0
+		say("idle")
 	Unlocks.advance(self, dt / 60.0)   # Added: 원정 게임 시계
 	_ach_t += dt
 	if _ach_t >= 1.0:   # Added: 업적 판정은 1초마다
@@ -551,6 +581,8 @@ func _clear() -> void:
 		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
 	if is_boss():
 		Daily.add(self, "boss")   # Added: 일일 미션 집계
+		if g % CheatModel.ZONE == 0 and g > best:
+			say("zone_clear")
 	if g > best:
 		Daily.add(self, "record")
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
@@ -563,9 +595,11 @@ func _clear() -> void:
 	max_g = maxi(max_g, g)
 	if pool_world() > w0:
 		respec_free = true   # Added: 새 월드 진입 시 특성 무료 재배치
+		say("world_%d" % pool_world(), true)
 		world_enter_sec[pool_world()] = play_sec
 	if g > Formulas.TOTAL:
 		ended = true
+		say("ending")
 
 
 func _farm_gold(dt: float) -> void:
@@ -743,6 +777,7 @@ func cheat_charge(amount: float) -> void:
 		charged_total += amount
 		if first_cheat_sec < 0.0:
 			first_cheat_sec = play_sec
+			say("first_charge")
 		if finale_phase >= 1 and finale_phase <= 4:
 			finale_cheated = true   # Added: 마왕전 중 충전
 
@@ -752,6 +787,7 @@ func cheat_end_day(n: int = 1) -> void:
 	for _i in range(n):
 		if first_cheat_sec < 0.0:
 			first_cheat_sec = play_sec
+		say("day_skip")
 		Daily.new_day(self, true)   # Added: 새 날 — 출석·상자 자동 수령 후 미션 초기화
 		day += 1
 		days_skipped += 1
@@ -789,6 +825,7 @@ func prestige() -> bool:
 		return false
 	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
 	trait_points_earned += 1
+	say("prestige")
 	Daily.add(self, "record")   # Added: 일일 미션 집계
 	if trial != "":   # Added: 시련 완료 (첫 완료만 보상)
 		if not trials_done.has(trial):

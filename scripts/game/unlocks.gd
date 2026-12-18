@@ -81,6 +81,7 @@ static func run_raid(p) -> Dictionary:
 	p.gems += tickets * TICKET_GEMS + first * 100.0
 	p.raid_total += 1
 	Daily.add(p, "raid")
+	p.say("raid")
 	p.raid_coins += Exchange.raid_coins(level, boss)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
@@ -134,6 +135,7 @@ static func run_tower(p) -> Dictionary:
 	p.tower_floor = f
 	p.tower_total += gained
 	Daily.add(p, "tower", gained)
+	p.say("tower")
 	return {"floors": gained, "floor": f}
 
 
@@ -172,6 +174,7 @@ static func _collect(p, id: String) -> float:
 	p.gems += tk * TICKET_GEMS
 	p.exp_total += 1
 	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
+	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)
 	return tk

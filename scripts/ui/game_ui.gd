@@ -38,6 +38,7 @@ var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
+var ticker_label: Label
 var ach_label: Label
 var weekly_label: Label
 var wchest_buttons: Array = []
@@ -109,6 +110,9 @@ func _build_battle(root: Node) -> void:
 	root.add_child(world_label)
 	hint = Label.new()
 	root.add_child(hint)
+	ticker_label = Label.new()   # Added: 가짜 서버 공지
+	ticker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(ticker_label)
 	line_label = Label.new()
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(line_label)
@@ -530,6 +534,7 @@ func _refresh() -> void:
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
 	line_label.text = gm.last_boss_line
+	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	if gm.best != _codex_best:
 		_codex_best = gm.best
 		var cl: Array = []
