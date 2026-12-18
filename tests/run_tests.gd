@@ -363,6 +363,16 @@ func _test_player() -> void:
 	var o2 := olm.offline_reward(100.0 * 3600.0)
 	var o3 := olm.offline_reward(12.0 * 3600.0)
 	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
+	# Added: 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회
+	var adm := PlayerGame.new()
+	adm.gems = 0.0
+	_check("ad gem box", Ads.watch(adm, "gem_box") and adm.gems == 100.0 and Ads.left(adm, "gem_box") == 2, str(adm.gems))
+	_check("ad summon free", Ads.watch(adm, "summon", 0) and adm.gems == 100.0 and adm.total_pulls >= 10.0, str([adm.gems, adm.total_pulls]))
+	for _i in range(20):
+		Ads.watch(adm, "box")
+	_check("ad box capped 12", Ads.used(adm, "box") == 12 and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "box")))
+	adm.gems = 0.0
+	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

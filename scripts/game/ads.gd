@@ -1,0 +1,58 @@
+# Added: 가짜 광고·무료 보상 (27 문서 1~3장). 하루 광고 60회 상한(광고 제거 상품이면 즉시 받기, 상한 동일). 5초 연출은 UI 쪽(차기), 로직은 즉시.
+# 구현 지면: 다이아 상자(3)·광고 소환(5, 시스템별 10연)·광고 상점(5)·광고 상자(12, 타이머 없이 횟수만)·무료 1연(시스템별 하루 1회, 광고 아님).
+# 한계(차기): 공격력·골드 버프, 오프라인·출석 2배, 던전·콘텐츠 추가 입장, 원정 즉시 완료, 접속 선물, 우편·쿠폰. 승급석·증표는 광고로 주지 않음(지키는 선).
+class_name Ads
+extends RefCounted
+
+const DAILY_TOTAL := 60
+const SURFACES := {
+	"gem_box": ["다이아 상자 (다이아 100)", 3],
+	"summon": ["광고 소환 (선택 시스템 10연)", 5],
+	"shop": ["광고 상점 (다이아 50)", 5],
+	"box": ["광고 상자 (다이아 50)", 12],
+}
+
+
+static func used(p, key: String) -> int:
+	return int(p.daily.get("ad_" + key, 0))
+
+
+static func total_used(p) -> int:
+	var n := 0
+	for k in SURFACES:
+		n += used(p, k)
+	return n
+
+
+static func left(p, key: String) -> int:
+	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
+
+
+# 광고를 보고 보상 받기. 시스템 소환은 s(0~4)가 필요. 성공하면 true
+static func watch(p, key: String, s: int = 0) -> bool:
+	if not SURFACES.has(key) or left(p, key) <= 0:
+		return false
+	p.daily["ad_" + key] = used(p, key) + 1
+	p.ads_watched += 1
+	match key:
+		"gem_box":
+			p.gems += 100.0
+		"shop", "box":
+			p.gems += 50.0
+		"summon":
+			p.gems += 10.0 * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
+			p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)
+	return true
+
+
+static func free_pull_ready(p, s: int) -> bool:
+	return int(p.daily.get("free1_%d" % s, 0)) == 0
+
+
+# 시스템별 하루 1회 무료 1연 (10연이 아니라 1회 소환)
+static func free_pull(p, s: int) -> Dictionary:   # 소환 결과 (실패하면 빈 값)
+	if s < 0 or s >= Formulas.SYSTEM_COUNT or not free_pull_ready(p, s):
+		return {}
+	p.daily["free1_%d" % s] = 1
+	p.gems += PlayerGame.PULL_GEMS
+	return p.summon(s, 1)

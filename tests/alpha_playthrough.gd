@@ -19,6 +19,17 @@ func _initialize() -> void:
 		day_t += 0.25
 		if day_t >= 60.0:   # 실제 1분 = 게임 하루 종료 한 번 (치트 아님: 자연 경과 근사)
 			day_t = 0.0
+			for i in range(Daily.SLOTS.size()):   # 성실한 플레이어: 일일·주간 미션을 모두 채움 (소탕·소환·강화는 실제 수행 대신 카운터만)
+				var si := Daily.slot_info(p, i)
+				Daily.add(p, si[1], maxi(0, si[2] - Daily.count(p, si[1])))
+			for i in range(Daily.WSLOTS.size()):
+				var wi := Daily.wslot_info(p, i)
+				p.weekly[wi[1]] = maxi(int(p.weekly.get(wi[1], 0)), wi[2])
+			for k in Ads.SURFACES:   # 광고 지면과 무료 1연을 전부 사용
+				while Ads.left(p, k) > 0:
+					Ads.watch(p, k, p.day % 5)
+			for sy in range(5):
+				Ads.free_pull(p, sy)
 			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
 			for i in range(Daily.CHEST_POINTS.size()):
 				Daily.claim_chest(p, i)

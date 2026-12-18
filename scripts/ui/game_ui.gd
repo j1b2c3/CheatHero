@@ -11,6 +11,10 @@ var btn_prestige: Button
 var btn_promote: Button
 var tabs: TabContainer
 var summon_rows: Array = []
+var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
+var ad_buttons := {}
+var ad_sys_pick: OptionButton
+var ad_system := 0
 var summon_result: Label
 var stat_rows: Array = []
 var growth_info: Label
@@ -178,6 +182,19 @@ func _build_summon() -> void:
 		for n in [1, 10, 100]:
 			_btn(row, "%d회" % n, func(): _show_summon(game.summon(s, n)))
 		_btn(row, "최대", func(): _show_summon(game.summon_max(s)))
+	var adrow := HBoxContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
+	v.add_child(adrow)
+	for s in range(Formulas.SYSTEM_COUNT):
+		ad_free_buttons.append(_btn(adrow, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
+	var adrow2 := HBoxContainer.new()
+	v.add_child(adrow2)
+	for k in Ads.SURFACES:
+		ad_buttons[k] = _btn(adrow2, "", func(): Ads.watch(game, k, ad_system); _refresh())
+	ad_sys_pick = OptionButton.new()
+	for nm in PlayerGame.SYSTEM_NAMES:
+		ad_sys_pick.add_item(nm)
+	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
+	adrow2.add_child(ad_sys_pick)
 	_btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
 	_btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	summon_result = Label.new()
@@ -698,6 +715,12 @@ func _refresh() -> void:
 		wopen_buttons[i].visible = WorldOpen.active(gm)
 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
+	for k in Ads.SURFACES:
+		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
+		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
+	for s in range(ad_free_buttons.size()):
+		ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
+		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
 	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
