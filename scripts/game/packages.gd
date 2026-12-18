@@ -124,6 +124,8 @@ static func contents(p, id: String) -> String:
 	if id == "lucky_box":
 		return "다이아 %s ~ %s (10%% 확률 3배 대박)" % [NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 0.5), NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 3.0)]
 	var parts := []
+	if p.is_diamond_product(id) and not p.pkg_buys.has(id):   # Added: 첫 구매 2배 표시
+		return "다이아 %s (첫 구매 2배!)" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 2.0)
 	if p.products[id]["diamonds"] > 0.0:
 		parts.append("다이아 %s" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT))
 	var ex: Dictionary = EXTRA.get(id, {})
@@ -146,6 +148,7 @@ static func purchase(p, id: String) -> float:
 	if not can_buy(p, id):
 		return -1.0
 	var pr := price(p, id)
+	var first: bool = p.is_diamond_product(id) and not p.pkg_buys.has(id)   # Added: 다이아 상품 첫 구매 2배 (장르 공통)
 	cover(p, pr)
 	var got := 0.0
 	if id in PlayerGame.ONE_TIME or p.is_diamond_product(id):
@@ -153,6 +156,9 @@ static func purchase(p, id: String) -> float:
 		if not p.buy(id, 1):
 			return -1.0
 		got = p.gems - g0
+		if first:
+			p.gems += got   # Added: 첫 구매 2배
+			got *= 2.0
 		p.gems += got * (GEM_MULT - 1.0)   # Added: 구성 배율
 		got *= GEM_MULT
 	else:

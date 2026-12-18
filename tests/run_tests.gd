@@ -102,7 +102,9 @@ func _test_player() -> void:
 	_check("pkg daily diamond buy", Packages.purchase(pk, "daily") == 600.0 and pk.gems == pg0 + 600.0, "%s" % pk.gems)
 	_check("pkg daily limit", Packages.purchase(pk, "daily") < 0.0 and Packages.left(pk, "daily") == 0, "")
 	_check("pkg paid 0 won, not cheat", pk.paid_total == 0.0 and pk.charged_total == 0.0 and pk.first_cheat_sec < 0.0 and pk.spent_total == 3300.0, "%s %s" % [pk.paid_total, pk.spent_total])
-	_check("pkg diamond product via buy", Packages.purchase(pk, "diamond_10") == 1000.0, "")
+	_check("pkg diamond first purchase x2", Packages.purchase(pk, "diamond_10") == 2000.0, "")   # Modified: 첫 구매 2배
+	pk.real_days_passed(1)
+	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
 	_check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
 	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
