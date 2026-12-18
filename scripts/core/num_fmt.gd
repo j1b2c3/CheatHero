@@ -1,0 +1,26 @@
+# Added: 한국어 큰 수 표기 (17 문서 5장): 만, 억, 조, 경, 해, 자, 양, 구, 간, 정, 재, 극, 항하사, 아승기, 나유타, 불가사의, 무량대수. 3자리 유효숫자
+class_name NumFmt
+
+const UNITS := ["", "만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극", "항하사", "아승기", "나유타", "불가사의", "무량대수"]
+
+
+static func korean(v: float) -> String:
+	if v < 0.0:
+		return "-" + korean(-v)
+	if v < 10000.0:
+		return _sig3(v)
+	var u := int(floor(log(v) / log(10.0) / 4.0))
+	if u >= UNITS.size():
+		var e := int(floor(log(v) / log(10.0)))
+		return "%.2fe%d" % [v / pow(10.0, e), e]   # 무량대수 이상은 지수 표기
+	return _sig3(v / pow(10.0, 4 * u)) + UNITS[u]
+
+
+static func _sig3(m: float) -> String:
+	if m >= 1000.0:
+		return str(int(m))
+	if m >= 100.0:
+		return "%.0f" % m
+	if m >= 10.0:
+		return "%.1f" % m
+	return "%.2f" % m

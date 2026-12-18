@@ -1,0 +1,883 @@
+# Added: 플레이어가 직접 플레이하는 게임 규칙 (UI 없음). 수직 슬라이스 1차: 전투·소환·골드 능력치·승급·상점·치트·환생.
+#        규칙 원본: 03 전투, 04 전투력, 09 성장, 10 소환, 11 상점, 14 치트·환생 문서. 수치 상수는 Formulas / CheatModel 과 공유.
+#        한계(차기): V₩·다이아는 double (1e20 잔액에서 소액 차감이 안 되는 문제는 큰 수 타입으로 교체 예정, 19 문서 4장).
+class_name PlayerGame
+extends RefCounted
+
+const SYSTEM_NAMES := ["장비", "스킬", "동료", "펫", "유물"]
+const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "신화", "고대", "영원", "초월", "불멸", "천상", "태초", "혼돈", "심연", "무한"]
+const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
+const BASE_CP := 6.9
+const PULL_GEMS := 100
+const GEMS_PER_WON := 0.1            # V₩1,000 = 다이아 100 = 소환 1회
+const GOLD_COST_BASE := 100.0
+const GOLD_COST_R := 1.02
+const CRIT_CAP := 300
+const CRITDMG_CAP := 150
+const GOLD_BOX_WON := 1100.0
+const STONE_TICKET_WON := 5500.0
+const TICKETS_PER_DAY := 2
+const START_GEMS := 37000.0 # Modified: 60000 → 37000 (40개 시드 측정으로 15분 첫 벽 중앙값을 문서의 1-750 근처로 맞춤)         # 신규 1일차 소환권(시스템당 100회) + 튜토리얼 보상 (시뮬레이션 F2P_PULLS_FIRST15 = 120회)
+const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings", "mount"]
+
+var won := 0.0
+var gems := START_GEMS
+var gold := 0.0
+var stones := 0
+var holdings: Array = []     # [시스템 5][등급 15] 장수
+var stats: Array = [0, 0, 0, 0]
+var tier := 0
+var marks := 0
+var g := 1
+var best := 0                # 지금까지 처치한 최고 스테이지 (전역)
+var max_g := 1               # 도달한 최고 스테이지 (소환 풀 월드 기준)
+var record_start := 0        # 이번 회차를 시작할 때의 최고 기록. 이것을 넘겨야 환생 가능
+var day := 1
+var loops := 0
+var dungeon_runs := 0
+var ticket_runs := 0
+var gold_box_stock := 1
+var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false, "mount": false}
+var auto_tickets := true     # 하루 종료 때 승급 던전 입장권 자동 구매 (14 문서 2.3 자동 구매 목록 기본값)
+var charged_total := 0.0     # 치트로 충전한 V₩
+var spent_total := 0.0       # 상점에서 쓴 V₩
+var days_skipped := 0
+var blocked := false
+var ended := false
+var products := {}           # id → {name, price, diamonds}
+
+# Added: 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트 = 기록을 넘긴 환생 1회당 1점
+const TRAITS := {
+	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로 (치트 자동을 켜면 충전·구매·골드 상자까지)"},
+	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
+	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
+	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
+	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
+	"trial": {"name": "시련 개방 (차기)", "cost": 2, "req": ["auto"], "desc": "시련 4종은 아직 구현 전 — 포인트만 소모"},
+}
+const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
+const REPEAT_MAX := 20
+var traits := {}                 # 구매한 노드 id → true
+var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
+var trait_points_earned := 0
+var respec_free := false         # 새 월드 진입 시 무료 재배치
+var path := ""                   # "idle" | "hand" | ""
+var auto_on := true
+var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
+var auto_cheat_days := true      # 승급석이 모자라면 필요한 만큼 하루 종료 (치트를 쓴 적이 있을 때만)
+var batch_cheat := false         # 일괄 처리가 치트(충전·구매·골드 상자)까지 수행
+
+# Added: 돌발 이벤트 (24 문서). 조작 미니게임은 차기이고 지금은 [처리] 한 번 클릭 = 성공
+const EVENTS := {
+	"goblin": {"name": "보물 고블린", "gems": 100.0, "box": 0, "buff": "cp"},
+	"intruder": {"name": "보스 난입", "gems": 100.0, "box": 1, "buff": "cp"},
+	"rift": {"name": "결계 균열", "gems": 0.0, "box": 0, "buff": "dash"},
+	"merchant": {"name": "떠돌이 상인", "gems": 100.0, "box": 0, "buff": "dash"},
+	"fairy": {"name": "상점 요정의 부탁", "gems": 100.0, "box": 0, "buff": "cp"},
+}
+const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2배 가능)
+var event_time_mult := 1.0
+var event := {}                   # 지금 떠 있는 이벤트 {id, left}
+var buff_cp_left := 0.0
+var buff_dash_left := 0.0
+var ev_shown := 0
+var ev_done := 0
+var ev_by_type := {}              # id → 처리 수
+var ev_shown_by_type := {}
+# Added: 엔딩 리포트용 집계 (16 문서 3장)
+var play_sec := 0.0
+var total_pulls := 0.0
+var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
+var world_enter_sec := {}         # 월드 → 처음 들어간 시점
+var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 엔딩 연출 (16 문서 2장). 마왕전 피날레 → 컷신 → 리포트, 운영팀 메일 3통
+const FINALE_LEFT := 10.0
+const MAIL_ANSWERS := ["부자입니다", "치트입니다", "가상 화폐입니다"]
+var finale_phase := 0             # 0 전 / 1~3 결제 공격 / 4 잔액 부족 / 5 끝
+var finale_left := 0.0
+var demon_paid := 0               # 놓쳐서 자동 결제된 수
+var finale_cheated := false
+var mails_seen := 0               # 도착한 운영팀 메일 수
+var mail_choices: Array = []      # 고른 해명 (메일 순서대로)
+var mail_blocked := false         # 3차 메일의 [차단] 시도 (효과 없음)
+var cutscene_seen := false
+var last_boss_line := ""          # 마지막으로 처음 처치한 구역·월드 보스의 대사 (저장 안 함)
+var _ev_timer := 0.0
+var _win_t := 0.0
+var _win_stages := 0
+var _active := false
+
+var _batched_world := 0
+var _carry := 0.0
+var _farm := 0.0
+var _cp := -1.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(seed_value: int = 0) -> void:
+	if seed_value != 0:
+		_rng.seed = seed_value
+	else:
+		_rng.randomize()
+	for _s in range(Formulas.SYSTEM_COUNT):
+		var row: Array = []
+		row.resize(Formulas.GRADE_COUNT)
+		row.fill(0)
+		holdings.append(row)
+	_load_products()
+
+
+func _load_products() -> void:
+	var f := FileAccess.open("res://data/products.csv", FileAccess.READ)
+	if f == null:
+		return
+	f.get_csv_line()   # 머리글
+	while not f.eof_reached():
+		var r := f.get_csv_line()
+		if r.size() >= 4 and r[0] != "":
+			products[r[0].trim_prefix("\ufeff")] = {"id": r[0], "name": r[1], "price": float(r[2]), "diamonds": float(r[3])}
+
+
+# ── 전투력 ──────────────────────────────────────────────────────
+func pool_world() -> int:
+	return Formulas.world_of(max_g)
+
+
+static func _floor_log2(n: int) -> int:
+	return int(floor(log(float(n)) / log(2.0) + 1e-12))
+
+
+func system_mult(s: int) -> float:
+	for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
+		var n: int = holdings[s][k]
+		if n > 0:
+			return pow(Formulas.GRADE_MULT, k) * Formulas.STAR_MULT[mini(4, _floor_log2(n))]
+	return 1.0
+
+
+func complete_mult(s: int) -> float:
+	var c := 0
+	for k in range(Formulas.GRADE_COUNT):
+		if holdings[s][k] >= Formulas.STAR_COPIES[-1]:
+			c += 1
+	return pow(Formulas.COMPLETE_MULT, c)
+
+
+func level_cap(i: int) -> int:
+	if i == 2:
+		return CRIT_CAP
+	if i == 3:
+		return CRITDMG_CAP
+	return Formulas.stat_cap(tier)
+
+
+# 골드 능력치의 전투력 몫: (1 + 공격 1% + 체력 1%) x 돌파 x (1 + 치명 확률 x 치명 피해)
+static func gold_part(lv: Array) -> float:
+	return (1.0 + 0.01 * lv[0] + 0.01 * lv[1]) * pow(Formulas.STAT_BREAK, mini(lv[0], lv[1]) / 100) * (1.0 + 0.001 * lv[2] * 0.01 * lv[3])
+
+
+func cosmetic_mult() -> float:
+	var n := 0
+	for k in ["costume", "wings", "mount"]:
+		if owned[k]:
+			n += 1
+	return pow(1.5, n)
+
+
+func cp() -> float:
+	if _cp < 0.0:
+		var m := BASE_CP
+		for s in range(Formulas.SYSTEM_COUNT):
+			m *= system_mult(s) * complete_mult(s)
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks)
+	return _cp
+
+
+func ad_buff() -> float:
+	return CheatModel.ad_buff() if owned["ad_remove"] else 1.0
+
+
+func speed() -> float:
+	return 2.0 if owned["speed2x"] else 1.0
+
+
+func req() -> float:
+	return Formulas.req_cp(g)
+
+
+func ratio() -> float:
+	return cp() * ad_buff() * event_cp_mult() / req()   # Modified: 전투 각성 반영
+
+
+# 손의 길이면 이벤트 버프 효과 2배 (21 문서), 방치의 길이면 이벤트가 나오지 않음
+func _buff_gain(base: float) -> float:
+	return 1.0 + (base - 1.0) * (CheatModel.HAND_EVENT if path == "hand" else 1.0)
+
+
+func event_cp_mult() -> float:
+	return _buff_gain(CheatModel.EVENT_CP) if buff_cp_left > 0.0 else 1.0
+
+
+func event_dash_mult() -> float:
+	return _buff_gain(CheatModel.EVENT_DASH) if buff_dash_left > 0.0 else 1.0
+
+
+# 이벤트 시계: 진행 중(최근 60초에 50스테이지 이상 또는 보스 도전)일 때만 90초 간격으로 등장
+func _tick_events(dt: float) -> void:
+	play_sec += dt
+	buff_cp_left = maxf(0.0, buff_cp_left - dt)
+	buff_dash_left = maxf(0.0, buff_dash_left - dt)
+	_win_t += dt
+	if _win_t >= 60.0:
+		_active = _win_stages >= 50   # 벽 앞 정체(골드 사냥)에서는 나오지 않음
+		_win_t = 0.0
+		_win_stages = 0
+	if not event.is_empty():
+		event["left"] -= dt
+		if event["left"] <= 0.0:
+			event = {}
+		return
+	if path == "idle" or not _active:
+		return
+	_ev_timer += dt
+	if _ev_timer >= CheatModel.EVENT_EVERY:
+		_ev_timer = 0.0
+		var ids: Array = EVENTS.keys()
+		var id: String = ids[_rng.randi() % ids.size()]
+		if id == "rift" and ratio() < CheatModel.DASH_RATIO:
+			id = "goblin"   # 결계 균열은 질주 중에만
+		event = {"id": id, "left": EVENT_LIFE * event_time_mult}
+		ev_shown += 1
+		ev_shown_by_type[id] = ev_shown_by_type.get(id, 0) + 1
+
+
+func _tick_finale(dt: float) -> void:
+	if finale_phase == 0:
+		finale_phase = 1
+		finale_left = FINALE_LEFT
+	finale_left -= dt
+	if finale_left <= 0.0:
+		if finale_phase <= 3:
+			demon_paid += 1   # 놓치면 자동 결제 (실패는 없음)
+		_next_phase()
+
+
+func _next_phase() -> void:
+	finale_phase += 1
+	finale_left = 5.0 if finale_phase == 4 else FINALE_LEFT
+
+
+func cancel_payment() -> bool:   # [결제 취소]
+	if finale_phase < 1 or finale_phase > 3:
+		return false
+	_next_phase()
+	return true
+
+
+func finale_text() -> String:
+	match finale_phase:
+		1, 2, 3:
+			return "마왕: 결제를 받아라! (%d/3) — V₩ 결제 확인창이 날아옵니다." % finale_phase
+		4:
+			return "마왕: 크하하, 잔액이 부족하다! ...충전했느냐? 그 버튼은 반칙이다!" if finale_cheated else "[V₩ 잔액 부족] 마왕: 크하하, 잔액이 부족하다!"
+	return ""
+
+
+# 운영팀 메일 (16 문서 2.1). 누적 충전 10억 / 6월드 / 9월드. 답장은 3지선다, 미답이면 다음 메일은 오지 않음
+func mail_pending() -> bool:
+	return mail_choices.size() < mails_seen
+
+
+func _check_mails() -> void:
+	if mail_pending() or mails_seen >= 3:
+		return
+	var due := (charged_total >= 1e9) if mails_seen == 0 else (pool_world() >= (6 if mails_seen == 1 else 9))
+	if due:
+		mails_seen += 1
+
+
+func mail_text() -> String:
+	match mails_seen:
+		1:
+			return "[운영팀] 비정상 결제 감지: 짧은 시간에 매우 큰 결제가 확인되었습니다. 어떤 일인지 알려 주세요."
+		2:
+			return "[운영팀] 2차 경고: %s" % ("정직하시네요. 그래도 계정 확인은 계속됩니다." if mail_choices.size() > 0 and mail_choices[0] == "치트입니다" else "여전히 정상적인 결제 패턴이 아닙니다. 다시 해명해 주세요.")
+		3:
+			return "[운영팀] 3차 경고: 마지막으로 해명해 주세요. (메일 차단 기능이 있습니다)"
+	return ""
+
+
+func answer_mail(i: int) -> bool:
+	if not mail_pending() or i < 0 or i >= MAIL_ANSWERS.size():
+		return false
+	mail_choices.append(MAIL_ANSWERS[i])
+	return true
+
+
+func block_mail() -> bool:
+	if mails_seen < 3:
+		return false
+	mail_blocked = true   # 효과 없음: 마지막 메일이 "차단되지 않았습니다"로 옴
+	return true
+
+
+func cutscene_lines() -> Array:
+	var L: Array = ["루멘 대륙이 복구됩니다. 마왕성에 햇빛이 듭니다.",
+		"[운영팀 공지] 정상적인 결제 패턴이 아닌 계정이 확인되어 ...",
+		"...확인해 보니 V₩였습니다. 수고하셨습니다."]
+	if mail_blocked:
+		L.append("[운영팀] 메일은 차단되지 않았습니다.")
+	L.append("운영팀의 정체는 상점 요정이었습니다. (고른 해명: %s)" % (", ".join(mail_choices) if mail_choices.size() > 0 else "없음"))
+	return L
+
+
+func claim_event() -> bool:
+	if event.is_empty():
+		return false
+	var e: Dictionary = EVENTS[event["id"]]
+	gems += e["gems"]
+	gold_box_stock += e["box"]
+	if e["buff"] == "cp":
+		buff_cp_left = CheatModel.EVENT_BUFF_SEC
+	else:
+		buff_dash_left = CheatModel.EVENT_BUFF_SEC
+	ev_done += 1
+	ev_by_type[event["id"]] = ev_by_type.get(event["id"], 0) + 1
+	event = {}
+	return true
+
+
+func is_boss() -> bool:
+	return g % CheatModel.BOSS_EVERY == 0
+
+
+# ── 전투 ────────────────────────────────────────────────────────
+func step(dt: float) -> void:
+	if ended:
+		return
+	_carry += dt
+	blocked = false
+	_tick_events(dt)   # Added
+	_check_mails()
+	if g == Formulas.TOTAL and finale_phase < 5 and ratio() >= 1.0:   # Added: 마왕 앞에서 피날레 (전투 정지)
+		_carry = 0.0
+		_tick_finale(dt)
+		return
+	while _carry > 0.0:
+		if traits.has("batch"):   # Added: 특성 자동화 (일괄 처리·자동 환생)
+			_auto()
+		var r := ratio()
+		var cost: float
+		if r >= CheatModel.DASH_RATIO:
+			cost = 0.2 if is_boss() else 1.0 / dash_speed()   # Modified: 길 선택 반영
+		elif r >= 1.0 or not is_boss():
+			cost = CheatModel.stage_seconds(r, g, speed())
+		else:
+			blocked = true   # 보스 패배: 이전 스테이지를 반복하며 골드 사냥
+			_farm_gold(_carry)
+			_carry = 0.0
+			return
+		if _carry < cost:
+			return
+		_carry -= cost
+		_clear()
+		if ended:
+			return
+
+
+func _clear() -> void:
+	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
+		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
+	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
+		gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
+	gold += Formulas.boss_hp(g) / 1000.0
+	best = maxi(best, g)
+	g += 1
+	_win_stages += 1
+	var w0 := pool_world()
+	max_g = maxi(max_g, g)
+	if pool_world() > w0:
+		respec_free = true   # Added: 새 월드 진입 시 특성 무료 재배치
+		world_enter_sec[pool_world()] = play_sec
+	if g > Formulas.TOTAL:
+		ended = true
+
+
+func _farm_gold(dt: float) -> void:
+	var prev := maxi(g - 1, 1)
+	_farm += dt
+	var per := CheatModel.stage_seconds(cp() * ad_buff() / Formulas.req_cp(prev), prev, speed())
+	var n := int(_farm / per)
+	if n > 0:
+		_farm -= n * per
+		gold += n * Formulas.boss_hp(prev) / 1000.0
+
+
+# ── 소환 ────────────────────────────────────────────────────────
+func summon(s: int, n: int) -> Dictionary:
+	n = mini(n, int(gems / PULL_GEMS))
+	if n <= 0:
+		return {}
+	gems -= n * PULL_GEMS
+	total_pulls += n
+	var got := PullSampler.sample_pulls(_rng, n, pool_world())
+	for k in range(got.size()):
+		holdings[s][k] += got[k]
+	_cp = -1.0
+	return {"system": s, "n": n, "got": got}
+
+
+func summon_max(s: int) -> Dictionary:
+	return summon(s, int(gems / PULL_GEMS))
+
+
+# 다이아를 5종에 균등하게 (나머지는 앞 시스템부터)
+func summon_all_max() -> Array:
+	var total := int(gems / PULL_GEMS)
+	var out: Array = []
+	for s in range(Formulas.SYSTEM_COUNT):
+		var share := total / Formulas.SYSTEM_COUNT + (1 if s < total % Formulas.SYSTEM_COUNT else 0)
+		out.append(summon(s, share))
+	return out
+
+
+# ── 골드 능력치 ─────────────────────────────────────────────────
+func stat_cost(i: int) -> float:
+	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
+
+
+func upgrade_stat(i: int, count: int = 1) -> int:
+	var done := 0
+	while done < count and stats[i] < level_cap(i) and gold >= stat_cost(i):
+		gold -= stat_cost(i)
+		stats[i] += 1
+		done += 1
+	if done > 0:
+		_cp = -1.0
+	return done
+
+
+# 일괄 강화: 전투력이 가장 많이 오르는 능력치부터 살 수 있는 만큼
+func upgrade_all() -> int:
+	var total := 0
+	while true:
+		var pick := -1
+		var gain := 0.0
+		var base := gold_part(stats)
+		for i in range(4):
+			if stats[i] >= level_cap(i) or gold < stat_cost(i):
+				continue
+			var t := stats.duplicate()
+			t[i] += 1
+			var gn := gold_part(t) / base
+			if gn > gain:
+				gain = gn
+				pick = i
+		if pick < 0:
+			break
+		upgrade_stat(pick)
+		total += 1
+	return total
+
+
+# 골드 상자: V₩1,100 "상한까지 채우기" (환생마다 재입고)
+func buy_gold_box() -> bool:
+	if gold_box_stock <= 0 or won < GOLD_BOX_WON:
+		return false
+	won -= GOLD_BOX_WON
+	spent_total += GOLD_BOX_WON
+	gold_box_stock -= 1
+	for i in range(4):
+		stats[i] = level_cap(i)
+	_cp = -1.0
+	return true
+
+
+# ── 승급 ────────────────────────────────────────────────────────
+func stone_need() -> int:
+	return CheatModel.stone_per_tier(tier)
+
+
+func can_promote() -> bool:
+	return tier < CheatModel.MAX_TIER and best >= (tier + 1) * CheatModel.ZONE and stones >= stone_need()
+
+
+func promote() -> bool:
+	if not can_promote():
+		return false
+	stones -= stone_need()
+	tier += 1
+	_cp = -1.0
+	return true
+
+
+func dungeon_available() -> bool:
+	return dungeon_runs < 1 + ticket_runs
+
+
+func run_dungeon() -> bool:
+	if not dungeon_available():
+		return false
+	stones += CheatModel.stone_per_day(tier)
+	dungeon_runs += 1
+	return true
+
+
+func buy_ticket() -> bool:
+	if ticket_runs >= TICKETS_PER_DAY or won < STONE_TICKET_WON:
+		return false
+	won -= STONE_TICKET_WON
+	spent_total += STONE_TICKET_WON
+	ticket_runs += 1
+	return true
+
+
+# ── 상점 ────────────────────────────────────────────────────────
+func is_diamond_product(id: String) -> bool:
+	return id.begins_with("diamond_")
+
+
+func max_affordable(id: String) -> int:
+	if not products.has(id):
+		return 0
+	return int(won / products[id]["price"])
+
+
+# 구매. 다이아 상품은 수량 지원, 영구 상품은 1회
+func buy(id: String, qty: int = 1) -> bool:
+	if not products.has(id) or qty <= 0:
+		return false
+	var p: Dictionary = products[id]
+	if id in ONE_TIME:
+		if owned[id]:
+			return false
+		qty = 1
+	elif not is_diamond_product(id):
+		return false
+	var price: float = p["price"] * qty
+	if won < price:
+		return false
+	won -= price
+	spent_total += price
+	if id in ONE_TIME:
+		owned[id] = true
+		_cp = -1.0
+	else:
+		gems += p["diamonds"] * qty
+	return true
+
+
+# ── 치트 메뉴 ───────────────────────────────────────────────────
+func cheat_charge(amount: float) -> void:
+	if amount > 0.0:
+		won += amount
+		charged_total += amount
+		if first_cheat_sec < 0.0:
+			first_cheat_sec = play_sec
+		if finale_phase >= 1 and finale_phase <= 4:
+			finale_cheated = true   # Added: 마왕전 중 충전
+
+
+# 하루 종료 N번: 일일 초기화, 승급 던전 자동 소탕(입장권 자동 구매 포함), 골드 상자 재입고 (14 문서 2.3)
+func cheat_end_day(n: int = 1) -> void:
+	for _i in range(n):
+		if first_cheat_sec < 0.0:
+			first_cheat_sec = play_sec
+		day += 1
+		days_skipped += 1
+		dungeon_runs = 0
+		ticket_runs = 0
+		gold_box_stock = maxi(gold_box_stock, 1)
+		if auto_tickets:
+			while buy_ticket():
+				pass
+		while run_dungeon():
+			pass
+
+
+# ── 환생 ────────────────────────────────────────────────────────
+func can_prestige() -> bool:
+	return g - 1 > record_start
+
+
+func marks_gain() -> int:   # Added: 반복 노드의 증표 +1%씩 반영
+	return int(Formulas.marks_from(g - 1, record_start) * (1.0 + 0.01 * repeat_count))
+
+
+func marks_preview() -> int:
+	return mini(Formulas.mark_cap(tier) - marks, marks_gain()) if can_prestige() else 0
+
+
+func start_stage() -> int:
+	var frac := 0.5 if traits.has("start2") else (0.25 if traits.has("start1") else 0.0)
+	return maxi(1, int(record_start * frac) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY + 1) if frac > 0.0 else 1
+
+
+func prestige() -> bool:
+	if not can_prestige():
+		return false
+	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
+	trait_points_earned += 1
+	loop_log.append([play_sec, best])
+	record_start = best
+	g = start_stage()   # Modified: 출발 지점 특성 (기존: 항상 1)
+	stats = [0, 0, 0, 0]
+	gold = 0.0
+	gold_box_stock += 1
+	loops += 1
+	blocked = false
+	_carry = 0.0
+	_cp = -1.0
+	if traits.has("batch"):
+		run_batch()
+	return true
+
+
+# ── 특성 트리 ───────────────────────────────────────────────────
+func trait_points() -> int:
+	var spent := repeat_count
+	for id in traits:
+		spent += TRAITS[id]["cost"]
+	return trait_points_earned - spent
+
+
+func can_buy_trait(id: String) -> bool:
+	if traits.has(id) or trait_points() < TRAITS[id]["cost"]:
+		return false
+	for r in TRAITS[id]["req"]:
+		if not traits.has(r):
+			return false
+	return true
+
+
+func buy_trait(id: String) -> bool:
+	if not can_buy_trait(id):
+		return false
+	traits[id] = true
+	if id == "batch":
+		_batched_world = pool_world()   # 구매 순간에 한꺼번에 소환하지 않고 다음 회차·월드부터 적용
+	return true
+
+
+func repeat_available() -> bool:
+	for id in TRAIT_ORDER:
+		if not traits.has(id):
+			return false
+	return repeat_count < REPEAT_MAX and trait_points() >= 1
+
+
+func buy_repeat() -> bool:
+	if not repeat_available():
+		return false
+	repeat_count += 1
+	return true
+
+
+func set_path(p: String) -> void:
+	if traits.has("path") and (p == "idle" or p == "hand"):
+		path = p
+
+
+# 새 월드에 들어갈 때 한 번 무료로 전부 되돌려 다시 찍을 수 있다
+func respec() -> bool:
+	if not respec_free:
+		return false
+	traits.clear()
+	repeat_count = 0
+	path = ""
+	respec_free = false
+	return true
+
+
+func dash_speed() -> float:
+	return CheatModel.DASH_PER_SEC * (CheatModel.IDLE_DASH if path == "idle" else 1.0) * event_dash_mult()   # Modified: 질풍 반영
+
+
+# ── 일괄 처리 · ★5까지 · 자동 환생 ──────────────────────────────
+func pool_top() -> int:
+	return Formulas.max_grade(pool_world())
+
+
+# 다이아가 모자라면 치트로 V₩를 충전해 다이아를 산다
+func _buy_gems_with_cheat(amount: float) -> void:
+	var qty := int(ceil(amount / products["diamond_1"]["diamonds"]))
+	var price: float = qty * products["diamond_1"]["price"]
+	if won < price:
+		cheat_charge(price - won)
+	buy("diamond_1", qty)
+
+
+# "★5까지": 현재 풀 최고 등급이 ★5(16장)가 될 때까지. 다이아가 모자라면 실행하지 않고 부족분을 알림 (use_cheat 이면 충전·구매까지)
+func summon_star5(s: int, use_cheat := false) -> Dictionary:
+	var top := pool_top()
+	var need := maxi(0, Formulas.STAR_COPIES[-1] - holdings[s][top])
+	if need == 0:
+		return {"done": true}
+	var n := PullSampler.pulls_until_star5(_rng, pool_world(), need)
+	var cost := float(n) * PULL_GEMS
+	if gems < cost:
+		if not use_cheat:
+			return {"short": cost - gems}
+		_buy_gems_with_cheat(cost - gems)
+	gems -= cost
+	total_pulls += n
+	var got := PullSampler.sample_pulls(_rng, n - need, pool_world(), true)
+	got[top] += need
+	for k in range(got.size()):
+		holdings[s][k] += got[k]
+	_cp = -1.0
+	return {"system": s, "n": n, "got": got}
+
+
+func run_batch() -> void:
+	if batch_cheat:
+		for id in ONE_TIME:   # 배속·광고 제거·외형은 한 번만 사면 되는 영구 상품
+			if not owned[id]:
+				if won < products[id]["price"]:
+					cheat_charge(products[id]["price"] - won)
+				buy(id)
+		for s in range(Formulas.SYSTEM_COUNT):
+			summon_star5(s, true)
+		if gold_box_stock > 0:
+			if won < GOLD_BOX_WON:
+				cheat_charge(GOLD_BOX_WON - won)
+			buy_gold_box()
+	else:
+		summon_all_max()
+	upgrade_all()
+
+
+func _cheat_used() -> bool:
+	return charged_total > 0.0 or days_skipped > 0
+
+
+func _auto() -> void:
+	if pool_world() > _batched_world:
+		_batched_world = pool_world()
+		run_batch()
+	if not traits.has("auto") or not auto_on:
+		return
+	# 승급 시험 자동: 치트를 쓰는 중이면 승급석이 찰 때까지 하루 종료
+	if tier < CheatModel.MAX_TIER and best >= (tier + 1) * CheatModel.ZONE:
+		if stones < stone_need() and auto_cheat_days and _cheat_used():
+			var n := 0
+			while stones < stone_need() and n < 9999:
+				if batch_cheat and auto_tickets and won < TICKETS_PER_DAY * STONE_TICKET_WON:
+					cheat_charge(TICKETS_PER_DAY * STONE_TICKET_WON - won)   # 입장권 값까지 충전해 하루 3회 소탕
+				cheat_end_day(1)
+				n += 1
+		var promoted := false
+		while can_promote():
+			promote()
+			promoted = true
+		if promoted:
+			upgrade_all()
+	# 환생: 기록을 넘긴 뒤 보스 앞에서 압도 비율이 기준 미만이면 (증표가 상한이면 쉼)
+	if is_boss() and can_prestige() and marks < Formulas.mark_cap(tier) and ratio() < auto_ratio:
+		prestige()
+
+
+# ── 엔딩 리포트 "원정 기록" (16 문서 3장). 가상 결제액 최소 환산식(3.2)은 차기, 지금은 실제 충전·사용액만 ──
+static func fmt_time(sec: float) -> String:
+	var m := int(sec / 60.0)
+	return "%d시간 %d분" % [m / 60, m % 60]
+
+
+func report_lines() -> Array:
+	var cheated := first_cheat_sec >= 0.0
+	var L: Array = []
+	L.append("=== 원정 기록 ===")
+	L.append("결과: %s" % ("마왕 처치 (10-5000)" if ended else "진행 중 (%s)" % Formulas.label(g)))
+	L.append("실제 플레이 시간: %s" % fmt_time(play_sec))
+	L.append("흐른 게임 시간: %d일 (그중 하루 종료로 넘긴 날 %d일)" % [day, days_skipped])
+	L.append("총 소환: %s회" % NumFmt.korean(total_pulls))
+	L.append("충전한 V₩: %s / 쓴 V₩: %s   (V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)" % [NumFmt.korean(charged_total), NumFmt.korean(spent_total)])
+	L.append("월정액 환산: %d개월   건너뛴 광고: %s회" % [ceili(day / 30.0), NumFmt.korean(day * 60.0)])
+	L.append("환생: %d회 (%d회차)   승급 %d단" % [loops, loops + 1, tier])
+	var parts: Array = []
+	for id in EVENTS:
+		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
+	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
+		L.append("마왕에게 결제: %d회 (놓친 [결제 취소])   운영팀 해명: %s" % [demon_paid, ", ".join(mail_choices) if mail_choices.size() > 0 else "없음"])
+	if finale_cheated:
+		L.append("마왕전 중 V₩를 충전했습니다 (\"그 버튼은 반칙이다\")")
+	if cheated:
+		L.append("치트 첫 사용: 실제 시간 %s 시점" % fmt_time(first_cheat_sec))
+	else:
+		L.append("치트를 쓰지 않았습니다 (업적: 치트 없이 진행)")
+	L.append("무과금으로 매일 50분 플레이했다면: 331일(약 11개월) 뒤 엔딩 (시뮬레이션)")
+	L.append("3조를 써도 날짜는 돈으로 못 산다: 치트 117일, 월 V₩300만 110일 (시뮬레이션)")
+	return L
+
+
+# ── 저장 / 불러오기 ─────────────────────────────────────────────
+const SAVE_VERSION := 1
+const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
+		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
+		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
+		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
+
+
+func to_dict() -> Dictionary:
+	var d := {"version": SAVE_VERSION}
+	for f in SAVE_FIELDS:
+		d[f] = get(f)
+	return d
+
+
+# 모르는 필드는 무시하고, 없는 필드는 기본값을 유지한다 (세이브 버전 대응)
+func from_dict(d: Dictionary) -> void:
+	for f in SAVE_FIELDS:
+		if not d.has(f):
+			continue
+		var v = d[f]
+		match f:
+			"holdings":
+				for s in range(mini(v.size(), holdings.size())):
+					for k in range(mini(v[s].size(), holdings[s].size())):
+						holdings[s][k] = int(v[s][k])
+			"stats":
+				for i in range(mini(v.size(), 4)):
+					stats[i] = int(v[i])
+			"owned":
+				for k in v:
+					if owned.has(k):
+						owned[k] = bool(v[k])
+			"traits":
+				traits.clear()
+				for k in v:
+					if TRAITS.has(k):
+						traits[k] = true
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen":
+				set(f, int(v))
+			_:
+				set(f, v)
+	_cp = -1.0
+	_batched_world = pool_world()
+	_carry = 0.0
+
+
+# 임시 파일에 다 쓴 뒤 교체하고, 직전 저장은 .bak 으로 보관 (19 문서 2장)
+func save_to(path_str: String) -> bool:
+	var tmp := path_str + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(to_dict()))
+	f.close()
+	if FileAccess.file_exists(path_str):
+		DirAccess.copy_absolute(path_str, path_str + ".bak")
+	return DirAccess.rename_absolute(tmp, path_str) == OK
+
+
+func load_from(path_str: String) -> bool:
+	for p in [path_str, path_str + ".bak"]:   # 손상 시 직전 백업으로
+		if not FileAccess.file_exists(p):
+			continue
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if parsed is Dictionary and parsed.has("version"):
+			from_dict(parsed)
+			return true
+	return false

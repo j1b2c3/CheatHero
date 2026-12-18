@@ -1,0 +1,293 @@
+# Added: Python 시뮬레이션 대조 테스트. 실행: godot --headless --path . --script tests/run_tests.gd
+extends SceneTree
+
+const TOL := 1e-9 # 상대 오차
+
+var fails := 0
+var total := 0
+
+
+func _initialize() -> void:
+	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	for c in d["boss_hp"]: _near("boss_hp(%d)" % c[0], Formulas.boss_hp(int(c[0])), c[1])
+	for c in d["req_cp"]: _near("req_cp(%d)" % c[0], Formulas.req_cp(int(c[0])), c[1])
+	for c in d["label"]: _eq("label(%d)" % c[0], Formulas.label(int(c[0])), c[1])
+	for c in d["pulls_to_max"]: _near("pulls_to_max(%d)" % c[0], Formulas.pulls_to_max(int(c[0])), c[1])
+	for c in d["system_mult"]: _near("system_mult(%s,%d)" % [c[0], c[1]], Formulas.system_mult(c[0], int(c[1])), c[2])
+	for c in d["coll_mult"]: _near("coll_mult(%s,%d)" % [c[0], c[1]], Formulas.coll_mult(snappedf(c[0], 0.001), int(c[1])), c[2])
+	for c in d["stat_mult"]: _near("stat_mult(%d)" % c[0], Formulas.stat_mult(int(c[0])), c[1])
+	for c in d["marks_from"]: _eq("marks_from(%d,%d)" % [c[0], c[1]], Formulas.marks_from(int(c[0]), int(c[1])), int(c[2]))
+	for c in d["mark_cap"]: _eq("mark_cap(%d)" % c[0], Formulas.mark_cap(int(c[0])), int(c[1]))
+	for c in d["cp"]: _near("cp(world %d, tier %d)" % [c[1], c[2]], Formulas.cp(c[0], int(c[1]), int(c[2]), int(c[3]), int(c[4]), c[5]), c[6])
+	_eq("UNLOCK_STAGES", CheatModel.UNLOCK_STAGES, d["unlock_stages"].map(func(x): return int(x)))
+	for style in d["run_cheat"]:
+		var want: Dictionary = d["run_cheat"][style]
+		var got := CheatModel.run(style)
+		print("run_cheat %s: %.2f min (python %.2f), loops %d" % [style, got["real_min"], want["real_min"], got["loops"].size()])
+		_near("%s real_min" % style, got["real_min"], want["real_min"])
+		_near("%s days" % style, got["days"], want["days"])
+		_near("%s pulls" % style, got["pulls"], want["pulls"])
+		_eq("%s tier" % style, got["tier"], int(want["tier"]))
+		_eq("%s loop count" % style, got["loops"].size(), want["loops"].size())
+		for i in range(mini(got["loops"].size(), want["loops"].size())):
+			var a: Array = got["loops"][i]
+			var b: Array = want["loops"][i]
+			_near("%s loop %d end t" % [style, i], a[1], b[1])
+			_eq("%s loop %d best" % [style, i], a[2], int(b[2]))
+			_eq("%s loop %d marks" % [style, i], a[3], int(b[3]))
+	# 헤드리스 봇: 파이썬 시뮬레이션 엔딩 시간과 ±3% (29 문서 5.3 1개월차 완료 기준)
+	for style in d["run_cheat"]:
+		var want_min: float = d["run_cheat"][style]["real_min"]
+		var t0 := Time.get_ticks_msec()
+		var bot := CheatBot.run_headless(style)
+		var diff: float = bot["real_min"] / want_min - 1.0
+		print("bot %s: %.2f min vs python %.2f (%+.2f%%), loops %d vs %d, ended %s, %d ms" % [style, bot["real_min"], want_min, diff * 100.0, bot["loops"].size(), d["run_cheat"][style]["loops"].size(), bot["ended"], Time.get_ticks_msec() - t0])
+		total += 2
+		if not bot["ended"] or absf(diff) > 0.03:
+			fails += 1
+			print("FAIL bot %s ending time" % style)
+		if absf(bot["loops"].size() - d["run_cheat"][style]["loops"].size()) > 2:
+			fails += 1
+			print("FAIL bot %s loop count" % style)
+	_test_player()
+	_test_sampler()
+	print("%d / %d passed" % [total - fails, total])
+	quit(1 if fails > 0 else 0)
+
+
+# 플레이어 게임 규칙 검사 (PlayerGame)
+func _test_player() -> void:
+	var p := PlayerGame.new(7)
+	# 1) 보유량이 기대 장수일 때 전투력이 시뮬레이션 공식과 같다 (치명 배율 6.9 x 1.45 = 10.005 vs 10 → 0.05% 허용)
+	var ptm := Formulas.pulls_to_max(1) * 3.0
+	var rates := Formulas.grade_rates(1)
+	for s in range(5):
+		for k in range(rates.size()):
+			p.holdings[s][k] = roundi(ptm * rates[k])
+	p.stats = [100, 100, 300, 150]
+	p.owned["costume"] = true
+	p.owned["wings"] = true
+	p.owned["mount"] = true
+	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
+	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
+	# 2) 치트 충전 → 다이아 상점 → 소환
+	var q := PlayerGame.new(7)
+	q.cheat_charge(1e8 + 2e4)   # 다이아 상자 1,000개(1억) + 골드 상자·입장권 2장 몫
+	_check("buy diamond_100 x1000", q.buy("diamond_100", 1000) and absf(q.gems - (PlayerGame.START_GEMS + 1e7)) < 1.0, str(q.gems))
+	_check("buy fails when broke", not q.buy("diamond_vault"), "")
+	var r := q.summon(0, 12345)
+	var sum := 0
+	for v in r["got"]:
+		sum += v
+	_check("summon count exact", sum == 12345 and absf(q.gems - (PlayerGame.START_GEMS + 1e7 - 1234500.0)) < 1.0, "%d" % sum)
+	# 3) 골드 상자와 상한
+	var c0 := q.cp()
+	_check("gold box", q.buy_gold_box() and q.stats == [100, 100, 300, 150] and q.cp() > c0 * 3.0 and not q.buy_gold_box(), str(q.stats))
+	_check("upgrade capped", q.upgrade_stat(0, 5) == 0, "")
+	# 4) 승급: 하루 종료로 승급석 확보 (입장권 2장 → 하루 3회 x 30), 구역 보스 처치 후에만
+	q.cheat_end_day(1)
+	_check("end day stones", q.stones == 90 and q.day == 2, "%d" % q.stones)
+	_check("promote needs zone boss", not q.promote(), "")
+	q.best = 500
+	_check("promote ok", q.promote() and q.tier == 1 and q.stones == 80, "%d" % q.stones)
+	# 5) 환생: 기록을 넘겨야 가능, 증표 = 기록 / 250
+	var z := PlayerGame.new(3)
+	_check("prestige blocked at start", not z.can_prestige(), "")
+	z.g = 2999
+	z.best = 2998
+	_check("prestige marks", z.can_prestige() and z.marks_preview() == 11 and z.prestige() and z.marks == 11 and z.g == 1 and z.record_start == 2998 and z.stats == [0, 0, 0, 0], str(z.marks))
+	_check("no repeat farming", not z.can_prestige(), "")
+	# 6) 15분 일반 플레이 (소환만, 치트 없음): 첫 벽이 1월드 안에서 생긴다
+	var w := PlayerGame.new(11)
+	w.summon_all_max()
+	var t := 0.0
+	while t < 900.0:
+		w.step(0.25)
+		t += 0.25
+		if int(t) % 10 == 0 and int(t * 4) % 4 == 0:
+			w.upgrade_all()
+	print("player 15min no-cheat: stage %s, cp %s, ratio %s, blocked %s" % [Formulas.label(w.g), NumFmt.korean(w.cp()), NumFmt.korean(w.ratio()), w.blocked])
+	_check("15min reaches wall in world 1", w.g > 100 and w.g < 5000, str(w.g))
+	# 7) 특성 트리: 포인트·선행 조건·출발 지점·반복 노드·무료 재배치
+	var tp := PlayerGame.new(5)
+	tp.trait_points_earned = 6
+	_check("trait needs prereq", not tp.buy_trait("auto") and tp.buy_trait("batch") and tp.buy_trait("start1") and tp.buy_trait("auto") and tp.trait_points() == 0, str(tp.trait_points()))
+	_check("trait not enough points", not tp.buy_trait("start2"), "")
+	tp.record_start = 2000
+	tp.traits["start2"] = true
+	_check("start stage 50%", tp.start_stage() == 1001, str(tp.start_stage()))
+	tp.trait_points_earned = 100
+	for id in PlayerGame.TRAIT_ORDER:
+		tp.traits[id] = true
+	for _i in range(25):
+		tp.buy_repeat()
+	_check("repeat capped at 20", tp.repeat_count == 20, str(tp.repeat_count))
+	tp.g = 2999
+	_check("repeat marks +20%", tp.marks_gain() == int(11 * 1.2), str(tp.marks_gain()))
+	_check("respec only after new world", not tp.respec(), "")
+	tp.respec_free = true
+	_check("respec clears", tp.respec() and tp.traits.is_empty() and tp.repeat_count == 0 and tp.trait_points() == 100, "")
+	# 8) ★5까지 (치트): 부족한 다이아를 충전·구매해 최고 등급 16장을 채운다
+	var sp := PlayerGame.new(9)
+	var short := sp.summon_star5(0)
+	_check("star5 reports shortage", sp.holdings[0][5] == 0 and (short.has("short") or short.has("n")), str(short))
+	var ok := sp.summon_star5(0, true)
+	_check("star5 cheat fills", sp.holdings[0][5] >= 16 and ok.has("n") and sp.charged_total >= 0.0, str(sp.holdings[0][5]))
+	# 9) 자동 환생·일괄 처리: 특성을 모두 찍고 치트 자동으로 돌리면 엔딩 방향으로 크게 전진한다
+	var ap := PlayerGame.new(21)
+	ap.trait_points_earned = 17
+	for id in PlayerGame.TRAIT_ORDER:
+		ap.buy_trait(id)
+	ap.batch_cheat = true
+	ap.cheat_charge(1e9)
+	ap.run_batch()
+	var steps := 0
+	while steps < 8 * 3600 * 4 and not ap.ended:   # 게임 시간 최대 8시간
+		ap.step(0.25)
+		steps += 1
+	print("player auto (batch cheat): %s after %.0f min, loops %d, marks %d, tier %d, day %d" % [("ENDED" if ap.ended else Formulas.label(ap.g)), steps * 0.25 / 60.0, ap.loops, ap.marks, ap.tier, ap.day])
+	_check("auto play reaches the ending", ap.ended, "%s loops %d" % [Formulas.label(ap.g), ap.loops])
+	# 10) 저장 / 불러오기
+	var sv := "user://test_save.json"
+	_check("save ok", ap.save_to(sv), "")
+	var ld := PlayerGame.new(1)
+	_check("load ok", ld.load_from(sv), "")
+	_check("load roundtrip", ld.g == ap.g and ld.marks == ap.marks and ld.tier == ap.tier and ld.holdings == ap.holdings and ld.traits == ap.traits and absf(ld.won - ap.won) < 1.0 and absf(ld.cp() / ap.cp() - 1.0) < 1e-9, "")
+	_check("report after ending", ld.ended == ap.ended and ld.report_lines().size() > 10 and ld.report_lines()[1].contains("마왕 처치"), "")
+	# 엔딩 연출: 피날레는 마왕 앞에서 전투를 멈추고, 취소하지 않으면 자동 결제되며, 끝나면 엔딩
+	var fp := PlayerGame.new(4)
+	fp.cheat_charge(1e12)
+	fp.batch_cheat = true
+	fp.run_batch()
+	fp.g = Formulas.TOTAL
+	fp.best = Formulas.TOTAL - 1
+	fp.tier = 99
+	fp._cp = 1e300
+	fp.step(0.25)
+	_check("finale starts", fp.finale_phase == 1 and fp.g == Formulas.TOTAL and not fp.ended, str(fp.finale_phase))
+	fp.cancel_payment()
+	_check("cancel advances", fp.finale_phase == 2 and fp.demon_paid == 0, "")
+	fp.cheat_charge(1.0)
+	_check("cheat during finale", fp.finale_cheated, "")
+	for _i in range(200):
+		fp.step(0.25)
+	_check("finale auto-pays then ends", fp.ended and fp.finale_phase == 5 and fp.demon_paid == 2, "%d %d" % [fp.finale_phase, fp.demon_paid])
+	# 운영팀 메일: 충전 10억 → 1통, 답해야 다음 메일, 6·9월드에 2·3통
+	var mp := PlayerGame.new(6)
+	mp.step(0.25)
+	_check("no mail yet", mp.mails_seen == 0, "")
+	mp.cheat_charge(2e9)
+	mp.step(0.25)
+	_check("mail 1", mp.mails_seen == 1 and mp.mail_pending() and mp.answer_mail(1) and not mp.mail_pending(), "")
+	mp.max_g = 5 * Formulas.STAGES + 1
+	mp.step(0.25)
+	_check("mail 2 honest", mp.mails_seen == 2 and mp.mail_text().contains("정직"), mp.mail_text())
+	mp.answer_mail(0)
+	mp.max_g = 8 * Formulas.STAGES   # 8월드 마지막 스테이지
+	mp.step(0.25)
+	_check("mail 3 needs world 9", mp.mails_seen == 2, "")
+	mp.max_g = 8 * Formulas.STAGES + 1   # 9월드 진입
+	mp.step(0.25)
+	_check("mail 3 and block has no effect", mp.mails_seen == 3 and mp.block_mail() and mp.cutscene_lines().size() == 5, "")
+	# 월드 데이터: 이름·구역 보스·월드 보스·도감·첫 처치 대사
+	_check("world names", WorldData.world_name(1) == "초원 왕국" and WorldData.world_name(10) == "마왕성", WorldData.world_name(1))
+	_check("zone boss names", WorldData.boss_name(500) == "초원 파수꾼" and WorldData.boss_name(5000) == "슬라임 군주" and WorldData.boss_name(50000) == "마왕", WorldData.boss_name(5000))
+	_check("normal boss cycle", WorldData.boss_name(50) != "보스" and WorldData.boss_name(50) != WorldData.boss_name(100) and WorldData.boss_name(50) == WorldData.boss_name(250), WorldData.boss_name(50))
+	_check("codex grows", WorldData.codex(499).size() == 0 and WorldData.codex(1000).size() == 2 and WorldData.codex(50000).size() == 100, str(WorldData.codex(50000).size()))
+	var lp := PlayerGame.new(2)
+	lp.g = 500
+	lp.best = 499
+	lp._clear()
+	_check("first-kill line", lp.last_boss_line.begins_with("초원 파수꾼:"), lp.last_boss_line)
+	# 11) 돌발 이벤트: 진행 중일 때 90초마다 등장, 처리하면 보상과 전투 각성, 방치의 길에서는 없음
+	var ev := PlayerGame.new(31)
+	ev.cheat_charge(1e12)
+	ev.run_batch()   # 일반 치트가 아니므로 batch_cheat=false: 소환만
+	ev.batch_cheat = true
+	ev.run_batch()
+	var seen := 0
+	var ev_t := 0.0
+	var cp_before := 0.0
+	while ev_t < 1800.0:
+		ev.step(0.25)
+		ev_t += 0.25
+		if not ev.event.is_empty():
+			seen += 1
+			if cp_before == 0.0:
+				cp_before = ev.ratio()
+				var gems0 := ev.gems
+				_check("claim event", ev.claim_event() and ev.buff_cp_left + ev.buff_dash_left > 0.0 and ev.ev_done == 1, "")
+				if ev.buff_cp_left > 0.0:
+					_check("battle awakening x1.5", absf(ev.ratio() / cp_before - 1.5) < 0.01, "%s" % (ev.ratio() / cp_before))
+	_check("events appear every ~90s while progressing", ev.ev_shown >= 3 and ev.ev_shown <= 21, str(ev.ev_shown))
+	var idle := PlayerGame.new(31)
+	idle.path = "idle"
+	idle.cheat_charge(1e12)
+	idle.batch_cheat = true
+	idle.run_batch()
+	ev_t = 0.0
+	while ev_t < 1800.0:
+		idle.step(0.25)
+		ev_t += 0.25
+	_check("no events on idle path", idle.ev_shown == 0, str(idle.ev_shown))
+	print("events in 30 min: %d shown, %d done; stage %s" % [ev.ev_shown, ev.ev_done, Formulas.label(ev.g)])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv + ".bak"))
+
+
+func _check(name: String, ok: bool, detail: String) -> void:
+	total += 1
+	if not ok:
+		fails += 1
+		print("FAIL %s: %s" % [name, detail])
+
+
+# 일괄 소환 추첨 검사 (시뮬레이션 --check 와 같은 기준: 합 정확, ★5 도달 40~60%, 평균 ±2%)
+func _test_sampler() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var big := 1_000_000_000_000_000
+	var s := 0
+	for k in PullSampler.sample_pulls(rng, big, 10):
+		s += k
+	_eq("sampler sum 1e15", s, big)
+	var n := roundi(Formulas.pulls_to_max(1))
+	var trials := 2000
+	var hit := 0
+	var need: Array = []
+	var top_sum := 0.0
+	for _i in range(trials):
+		if PullSampler.sample_pulls(rng, n, 1)[-1] >= 16:
+			hit += 1
+		need.append(float(PullSampler.pulls_until_star5(rng, 1)) / n)
+		top_sum += PullSampler.sample_pulls(rng, 1_000_000, 1)[-1]
+	need.sort()
+	var rate := float(hit) / trials
+	var mean_top: float = top_sum / trials / (1_000_000.0 * Formulas.grade_rates(1)[-1])
+	print("sampler: star5 hit %.3f, median need/expected %.3f, mean_top %.4f" % [rate, need[trials / 2], mean_top])
+	total += 3
+	if rate < 0.4 or rate > 0.6:
+		fails += 1
+		print("FAIL sampler hit rate %s" % rate)
+	if absf(mean_top - 1.0) > 0.02:
+		fails += 1
+		print("FAIL sampler mean_top %s" % mean_top)
+	if absf(need[trials / 2] - 0.99) > 0.1:
+		fails += 1
+		print("FAIL sampler median need %s" % need[trials / 2])
+
+
+func _near(name: String, got: float, want: float) -> void:
+	total += 1
+	var err := absf(got - want) / maxf(absf(want), 1e-300)
+	if err > TOL:
+		fails += 1
+		print("FAIL %s: got %s want %s (rel %s)" % [name, got, want, err])
+
+
+func _eq(name: String, got, want) -> void:
+	total += 1
+	if got != want:
+		fails += 1
+		print("FAIL %s: got %s want %s" % [name, got, want])

@@ -1,0 +1,463 @@
+# Added: 플레이어용 임시 화면 (수직 슬라이스 1차). 도형·글자만 쓰는 기능 확인용이며, 그림이 들어오면 보기 좋게 다시 꾸민다.
+extends Control
+
+var game := PlayerGame.new()
+var time_scale := 1.0
+var top: Label
+var battle: Label
+var bar: ProgressBar
+var hint: Label
+var btn_prestige: Button
+var btn_promote: Button
+var tabs: TabContainer
+var summon_rows: Array = []
+var summon_result: Label
+var stat_rows: Array = []
+var growth_info: Label
+var shop_info: Label
+var shop_buttons: Dictionary = {}
+var cheat_info: Label
+var custom_won: LineEdit
+var custom_days: LineEdit
+var _tick := 0.0
+const SAVE_PATH := "user://save.json"   # Added: 저장 위치와 자동 저장 간격(실제 60초, 19 문서 2장)
+var _autosave := 0.0
+var trait_info: Label
+var trait_buttons: Dictionary = {}
+var btn_repeat: Button
+var btn_respec: Button
+var path_pick: OptionButton
+var ratio_pick: OptionButton
+var chk_auto: CheckBox
+var chk_batch_cheat: CheckBox
+var save_label: Label
+var btn_event: Button
+var buff_label: Label
+var report_label: Label
+var finale_box: HBoxContainer
+var finale_label: Label
+var mail_box: HBoxContainer
+var mail_label: Label
+var btn_block: Button
+var cut_box: HBoxContainer
+var cut_label: Label
+var world_label: Label
+var line_label: Label
+var codex_label: Label
+var _codex_best := -1
+
+
+func _ready() -> void:
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	add_child(root)
+	top = Label.new()
+	top.add_theme_font_size_override("font_size", 20)
+	root.add_child(top)
+	_build_battle(root)
+	tabs = TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(tabs)
+	_build_summon()
+	_build_growth()
+	_build_shop()
+	_build_traits()
+	_build_cheat()
+	_build_codex()
+	_build_report()
+	_build_settings()
+	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
+		pass
+	_refresh()
+
+
+func _btn(parent: Node, text: String, fn: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(fn)
+	parent.add_child(b)
+	return b
+
+
+func _build_battle(root: Node) -> void:
+	battle = Label.new()
+	battle.add_theme_font_size_override("font_size", 26)
+	root.add_child(battle)
+	bar = ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 22)
+	root.add_child(bar)
+	world_label = Label.new()
+	root.add_child(world_label)
+	hint = Label.new()
+	root.add_child(hint)
+	line_label = Label.new()
+	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(line_label)
+	# Added: 엔딩 연출 패널 (피날레 / 운영팀 메일 / 컷신). 필요할 때만 보임
+	finale_box = HBoxContainer.new()
+	finale_label = Label.new()
+	finale_box.add_child(finale_label)
+	_btn(finale_box, "결제 취소", func(): game.cancel_payment(); _refresh())
+	root.add_child(finale_box)
+	mail_box = HBoxContainer.new()
+	mail_label = Label.new()
+	mail_box.add_child(mail_label)
+	for i in range(PlayerGame.MAIL_ANSWERS.size()):
+		_btn(mail_box, PlayerGame.MAIL_ANSWERS[i], func(): game.answer_mail(i); _refresh())
+	btn_block = _btn(mail_box, "메일 차단", func(): game.block_mail(); _refresh())
+	root.add_child(mail_box)
+	cut_box = HBoxContainer.new()
+	cut_label = Label.new()
+	cut_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cut_label.custom_minimum_size = Vector2(900, 0)
+	cut_box.add_child(cut_label)
+	_btn(cut_box, "건너뛰기 (원정 기록 보기)", func(): game.cutscene_seen = true; tabs.current_tab = tabs.get_tab_idx_from_control(tabs.get_node("리포트")); _refresh())
+	root.add_child(cut_box)
+	var row := HBoxContainer.new()
+	root.add_child(row)
+	btn_promote = _btn(row, "승급", func(): game.promote(); _refresh())
+	btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
+	# Added: 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
+	btn_event = _btn(row, "", func(): game.claim_event(); _refresh())
+	btn_event.visible = false
+	buff_label = Label.new()
+	row.add_child(buff_label)
+
+
+# ── 소환 탭 ──
+func _build_summon() -> void:
+	var v := VBoxContainer.new()
+	v.name = "소환"
+	tabs.add_child(v)
+	for s in range(Formulas.SYSTEM_COUNT):
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var l := Label.new()
+		l.custom_minimum_size = Vector2(420, 0)
+		row.add_child(l)
+		summon_rows.append(l)
+		for n in [1, 10, 100]:
+			_btn(row, "%d회" % n, func(): _show_summon(game.summon(s, n)))
+		_btn(row, "최대", func(): _show_summon(game.summon_max(s)))
+	_btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
+	_btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
+	summon_result = Label.new()
+	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(summon_result)
+	var rates := Label.new()
+	rates.name = "rates"
+	v.add_child(rates)
+
+
+func _star5_all() -> void:
+	var lines: Array = []
+	var short := 0.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		var r := game.summon_star5(s)
+		if r.has("short"):
+			short += r["short"]
+		elif r.has("n"):
+			lines.append(_summon_text(r))
+	if short > 0.0:
+		lines.append("다이아가 %s개 부족합니다 (V₩ %s 상당). 상점에서 구매하세요." % [NumFmt.korean(short), NumFmt.korean(short / PlayerGame.GEMS_PER_WON)])
+	summon_result.text = "\n".join(lines) if lines.size() > 0 else "이미 모두 ★5입니다."
+	_refresh()
+
+
+func _show_summon(r: Dictionary) -> void:
+	summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
+	_refresh()
+
+
+func _show_summon_all(rs: Array) -> void:
+	var lines: Array = []
+	for r in rs:
+		if not r.is_empty():
+			lines.append(_summon_text(r))
+	summon_result.text = "\n".join(lines) if lines.size() > 0 else "다이아가 부족합니다."
+	_refresh()
+
+
+func _summon_text(r: Dictionary) -> String:
+	var parts: Array = []
+	for k in range(r["got"].size()):
+		if r["got"][k] > 0:
+			parts.append("%s %s" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(r["got"][k])])
+	return "%s %s회: %s" % [PlayerGame.SYSTEM_NAMES[r["system"]], NumFmt.korean(r["n"]), ", ".join(parts)]
+
+
+# ── 성장 탭 ──
+func _build_growth() -> void:
+	var v := VBoxContainer.new()
+	v.name = "성장"
+	tabs.add_child(v)
+	for i in range(4):
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var l := Label.new()
+		l.custom_minimum_size = Vector2(520, 0)
+		row.add_child(l)
+		stat_rows.append(l)
+		_btn(row, "+1", func(): game.upgrade_stat(i, 1); _refresh())
+		_btn(row, "+10", func(): game.upgrade_stat(i, 10); _refresh())
+		_btn(row, "최대", func(): game.upgrade_stat(i, 1000000); _refresh())
+	_btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
+	var row2 := HBoxContainer.new()
+	v.add_child(row2)
+	_btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
+	_btn(row2, "입장권 구매 (V₩5,500)", func(): game.buy_ticket(); _refresh())
+	growth_info = Label.new()
+	v.add_child(growth_info)
+
+
+# ── 상점 탭 ──
+func _build_shop() -> void:
+	var v := VBoxContainer.new()
+	v.name = "상점"
+	tabs.add_child(v)
+	for id in ["diamond_1", "diamond_10", "diamond_100", "diamond_1000", "diamond_vault"]:
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var p: Dictionary = game.products.get(id, {"name": id, "price": 0.0, "diamonds": 0.0})
+		var l := Label.new()
+		l.text = "%s  V₩%s → 다이아 %s" % [p["name"], NumFmt.korean(p["price"]), NumFmt.korean(p["diamonds"])]
+		l.custom_minimum_size = Vector2(520, 0)
+		row.add_child(l)
+		_btn(row, "구매", func(): game.buy(id, 1); _refresh())
+		_btn(row, "최대", func(): game.buy(id, game.max_affordable(id)); _refresh())
+	for id in PlayerGame.ONE_TIME:
+		var p2: Dictionary = game.products.get(id, {"name": id, "price": 0.0})
+		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
+		shop_buttons[id] = b
+	_btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (V₩1,100)", func(): game.buy_gold_box(); _refresh())
+	shop_info = Label.new()
+	v.add_child(shop_info)
+	var note := Label.new()
+	note.text = "모든 가격은 가상 화폐 V₩이며 실제 돈이 아닙니다."
+	v.add_child(note)
+
+
+# ── 특성 탭 ──
+func _build_traits() -> void:
+	var v := VBoxContainer.new()
+	v.name = "특성"
+	tabs.add_child(v)
+	trait_info = Label.new()
+	v.add_child(trait_info)
+	for id in PlayerGame.TRAIT_ORDER:
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
+		b.custom_minimum_size = Vector2(300, 0)
+		trait_buttons[id] = b
+		var d := Label.new()
+		d.text = PlayerGame.TRAITS[id]["desc"]
+		row.add_child(d)
+	btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
+	btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
+	var row2 := HBoxContainer.new()
+	v.add_child(row2)
+	var l := Label.new()
+	l.text = "길: "
+	row2.add_child(l)
+	path_pick = OptionButton.new()
+	path_pick.add_item("선택 안 함")
+	path_pick.add_item("방치의 길")
+	path_pick.add_item("손의 길")
+	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
+	row2.add_child(path_pick)
+	chk_auto = CheckBox.new()
+	chk_auto.text = "자동 환생·승급 켜기"
+	chk_auto.button_pressed = true
+	chk_auto.toggled.connect(func(on): game.auto_on = on)
+	v.add_child(chk_auto)
+	var row3 := HBoxContainer.new()
+	v.add_child(row3)
+	var l2 := Label.new()
+	l2.text = "자동 환생 기준 압도 비율 미만: "
+	row3.add_child(l2)
+	ratio_pick = OptionButton.new()
+	for r in [2, 4, 8]:
+		ratio_pick.add_item("%d" % r)
+	ratio_pick.select(1)
+	ratio_pick.item_selected.connect(func(i): game.auto_ratio = [2.0, 4.0, 8.0][i])
+	row3.add_child(ratio_pick)
+	chk_batch_cheat = CheckBox.new()
+	chk_batch_cheat.text = "일괄 처리가 치트도 사용 (V₩ 충전·★5까지 구매·골드 상자·영구 상품)"
+	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
+	v.add_child(chk_batch_cheat)
+	_btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
+
+
+# ── 치트 탭 ──
+func _build_cheat() -> void:
+	var v := VBoxContainer.new()
+	v.name = "치트"
+	tabs.add_child(v)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	for a in [[1e4, "1만"], [1e6, "100만"], [1e8, "1억"], [1e12, "1조"], [1e16, "1경"]]:
+		_btn(row, "V₩ +" + a[1], func(): game.cheat_charge(a[0]); _refresh())
+	var row2 := HBoxContainer.new()
+	v.add_child(row2)
+	custom_won = LineEdit.new()
+	custom_won.placeholder_text = "직접 입력 (예: 2.4e12)"
+	custom_won.custom_minimum_size = Vector2(240, 0)
+	row2.add_child(custom_won)
+	_btn(row2, "충전", func(): game.cheat_charge(float(custom_won.text)); _refresh())
+	var row3 := HBoxContainer.new()
+	v.add_child(row3)
+	_btn(row3, "하루 종료", func(): game.cheat_end_day(1); _refresh())
+	custom_days = LineEdit.new()
+	custom_days.placeholder_text = "N일"
+	custom_days.custom_minimum_size = Vector2(100, 0)
+	row3.add_child(custom_days)
+	_btn(row3, "N일 종료", func(): game.cheat_end_day(clampi(int(custom_days.text), 0, 9999)); _refresh())
+	cheat_info = Label.new()
+	v.add_child(cheat_info)
+
+
+# ── 도감 탭 (구역·월드 보스) ──
+func _build_codex() -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "도감"
+	tabs.add_child(sc)
+	codex_label = Label.new()
+	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	codex_label.custom_minimum_size = Vector2(1100, 0)
+	sc.add_child(codex_label)
+
+
+# ── 리포트 탭 ──
+func _build_report() -> void:
+	var v := VBoxContainer.new()
+	v.name = "리포트"
+	tabs.add_child(v)
+	report_label = Label.new()
+	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(report_label)
+
+
+# ── 설정 탭 ──
+func _build_settings() -> void:
+	var v := VBoxContainer.new()
+	v.name = "설정"
+	tabs.add_child(v)
+	var cb := CheckBox.new()
+	cb.text = "하루 종료 때 승급 던전 입장권 자동 구매"
+	cb.button_pressed = game.auto_tickets
+	cb.toggled.connect(func(on): game.auto_tickets = on)
+	v.add_child(cb)
+	var ce := CheckBox.new()
+	ce.text = "돌발 이벤트 제한 시간 2배 (접근성)"
+	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
+	v.add_child(ce)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	var l := Label.new()
+	l.text = "시간 배율 (개발용): "
+	row.add_child(l)
+	for m in [1.0, 10.0, 100.0]:
+		_btn(row, "x%d" % int(m), func(): time_scale = m)
+	var srow := HBoxContainer.new()
+	v.add_child(srow)
+	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if game.save_to(SAVE_PATH) else "저장에 실패했습니다.")
+	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
+	save_label = Label.new()
+	srow.add_child(save_label)
+	_btn(v, "치트 봇 관전 모드", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	_btn(v, "새 게임 (저장 파일은 덮어쓰기 전까지 유지)", func(): game = PlayerGame.new(); _refresh())
+
+
+func _process(delta: float) -> void:
+	var left := delta * time_scale
+	var n := 0
+	while left > 0.0 and n < 4000:
+		var d := minf(left, GameLoop.DT_MAX)
+		game.step(d)
+		left -= d
+		n += 1
+	_autosave += delta
+	if _autosave >= 60.0:
+		_autosave = 0.0
+		game.save_to(SAVE_PATH)
+	_tick += delta
+	if _tick > 0.1:
+		_tick = 0.0
+		_refresh()
+
+
+func _refresh() -> void:
+	var gm := game
+	top.text = "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
+	var r := gm.ratio()
+	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
+	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
+	line_label.text = gm.last_boss_line
+	if gm.best != _codex_best:
+		_codex_best = gm.best
+		var cl: Array = []
+		for z in WorldData.codex(gm.best):
+			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
+		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
+	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
+	bar.max_value = CheatModel.BOSS_EVERY
+	bar.value = gm.g % CheatModel.BOSS_EVERY
+	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
+	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
+	finale_box.get_child(1).visible = gm.finale_phase <= 3
+	mail_box.visible = gm.mail_pending()
+	mail_label.text = gm.mail_text() + "  "
+	btn_block.visible = gm.mails_seen >= 3
+	cut_box.visible = gm.ended and not gm.cutscene_seen
+	cut_label.text = "\n".join(gm.cutscene_lines())
+	btn_event.visible = not gm.event.is_empty()
+	if btn_event.visible:
+		btn_event.text = "[%s] 처리 (%d초)" % [PlayerGame.EVENTS[gm.event["id"]]["name"], int(gm.event["left"])]
+	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
+	report_label.text = "\n".join(gm.report_lines())
+	if gm.ended:
+		hint.text = "마왕 처치! 리포트 탭에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
+	elif gm.blocked:
+		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
+	elif r >= CheatModel.DASH_RATIO:
+		hint.text = "질주 중!"
+	else:
+		hint.text = "자동 전투 중"
+	btn_prestige.disabled = not gm.can_prestige()
+	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
+	btn_promote.disabled = not gm.can_promote()
+	btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
+	for s in range(Formulas.SYSTEM_COUNT):
+		var best_k := -1
+		for k in range(Formulas.GRADE_COUNT):
+			if gm.holdings[s][k] > 0:
+				best_k = k
+		var txt := "%s: 없음" % PlayerGame.SYSTEM_NAMES[s]
+		if best_k >= 0:
+			var n: int = gm.holdings[s][best_k]
+			txt = "%s: %s %s장 (★%d)  배율 x%s" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[best_k], NumFmt.korean(n), mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]
+		summon_rows[s].text = txt
+	for i in range(4):
+		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
+	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	for id in shop_buttons:
+		shop_buttons[id].disabled = gm.owned[id]
+	shop_info.text = "골드 상자 재고 %d   누적 사용 V₩ %s" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]
+	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
+	trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
+	for id in PlayerGame.TRAIT_ORDER:
+		var tb: Button = trait_buttons[id]
+		tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
+		tb.disabled = not gm.can_buy_trait(id)
+	btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
+	btn_repeat.disabled = not gm.repeat_available()
+	btn_respec.disabled = not gm.respec_free
+	path_pick.disabled = not gm.traits.has("path")
+	path_pick.select(["", "idle", "hand"].find(gm.path))
+	var rates := tabs.get_node("소환/rates") as Label
+	var rt := Formulas.grade_rates(gm.pool_world())
+	var ps: Array = []
+	for k in range(rt.size()):
+		ps.append("%s %.4f%%" % [PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])
+	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
