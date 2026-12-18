@@ -88,6 +88,8 @@ var wopen_buttons: Array = []
 var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
+var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠"}   # Added: 미션 카운터 → 바로 갈 화면
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
@@ -1411,6 +1413,18 @@ func _build_daily() -> void:
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var dcard := _card(v)   # Modified: 일일 미션 카드
 	dcard.add_child(daily_label)
+	for i in range(Daily.SLOTS.size()):   # Added: 미션 줄마다 [이동] (상용 공통)
+		var mr := HBoxContainer.new()
+		dcard.add_child(mr)
+		var ml := Label.new()
+		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mr.add_child(ml)
+		var mb := _btn(mr, "이동 ▶", func():
+			var pg: String = MISSION_GO.get(Daily.slot_info(game, i)[1], "")
+			if pg != "":
+				_open_page(pg))
+		mb.add_theme_font_size_override("font_size", 13)
+		mission_rows.append([ml, mb])
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
 	for i in range(Daily.CHEST_POINTS.size()):
@@ -2387,7 +2401,9 @@ func _refresh() -> void:
 	var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
 	for i in range(Daily.SLOTS.size()):
 		var si := Daily.slot_info(gm, i)
-		dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])
+		# dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])   # Removed: 줄마다 [이동] 버튼이 붙은 mission_rows 로
+		mission_rows[i][0].text = "%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Added
+		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	daily_label.text = "\n".join(dl)
