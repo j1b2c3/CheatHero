@@ -39,12 +39,18 @@ static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTextur
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 16
-	var f := SystemFont.new()   # Added: 픽셀 느낌 — 글자 부드럽게 처리 끄기 (픽셀 글꼴 파일이 생기면 교체)
+	var f := SystemFont.new()   # Modified: 이제 Galmuri 에 없는 글자(기호 등)를 받는 예비 글꼴
 	f.font_names = PackedStringArray(["Malgun Gothic", "Noto Sans CJK KR", "sans-serif"])
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.hinting = TextServer.HINTING_NORMAL
 	f.font_weight = 700   # Added: 굵게 + 검은 외곽선 (픽셀 게임 글자 느낌)
-	t.default_font = f
+	# t.default_font = f   # Removed: 시스템 글꼴 대신 픽셀 글꼴 사용
+	var px: FontFile = load("res://assets/fonts/Galmuri11-Bold.ttf")   # Added: 한글 픽셀 글꼴 Galmuri (SIL OFL 1.1, assets/fonts/Galmuri_LICENSE.txt)
+	px.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	px.hinting = TextServer.HINTING_NONE
+	px.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	px.fallbacks = [f]
+	t.default_font = px
 	for ty in ["Label", "Button", "CheckButton", "CheckBox", "TabContainer"]:
 		t.set_constant("outline_size", ty, 4)
 		t.set_color("font_outline_color", ty, Color(0.03, 0.03, 0.08))

@@ -195,7 +195,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), Color(0.2, 0.2, 0.2))
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k * _boss_hp, 8), Color(0.9, 0.2, 0.2))
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
-		draw_string(ThemeDB.fallback_font, Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
+		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
 	else:
 		var shapes := ["slime", "bat", "goblin", "mush"]
 		for i in range(3):
@@ -215,7 +215,7 @@ func _draw() -> void:
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
-	var font := ThemeDB.fallback_font
+	var font := get_theme_default_font()   # Modified: 시스템 기본 글꼴 → 테마 글꼴(Galmuri)
 	if blocked:
 		draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 	for f in _floats:
@@ -255,7 +255,7 @@ func _draw() -> void:
 	draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
 	for wi in range(1, 10):
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
-	draw_string(ThemeDB.fallback_font, Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
+	draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + str(info.get("cp", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.6))
 
