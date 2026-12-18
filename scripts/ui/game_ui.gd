@@ -12,6 +12,8 @@ var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
 var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
+var side_dots: Dictionary = {}   # Added: 전투 화면 왼쪽 빠른 아이콘의 빨간 점 (페이지 이름 → 점)
+var speed_btn: Button
 var btn_prestige: Button
 var btn_promote: Button
 var tabs: TabContainer
@@ -248,6 +250,35 @@ func _build_battle(root: Node) -> void:
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
+	var side := VBoxContainer.new()   # Added: 전투 화면 왼쪽 빠른 아이콘 열 (보편적인 방치형의 이벤트 사이드바)
+	side.position = Vector2(10, 72)
+	side.add_theme_constant_override("separation", 6)
+	battle_view.add_child(side)
+	for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:
+		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
+		qb.custom_minimum_size = Vector2(84, 30)
+		qb.add_theme_font_size_override("font_size", 13)
+		var ip := "res://assets/icons/tab_%s.png" % it[0]
+		if ResourceLoader.exists(ip):
+			qb.icon = load(ip)
+		var dt := Panel.new()
+		var dsb := StyleBoxFlat.new()
+		dsb.bg_color = Color(0.95, 0.2, 0.2)
+		dsb.set_corner_radius_all(5)
+		dt.add_theme_stylebox_override("panel", dsb)
+		dt.size = Vector2(10, 10)
+		dt.position = Vector2(76, -2)
+		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qb.add_child(dt)
+		side_dots[it[0]] = dt
+	speed_btn = _btn(side, "", func():   # Added: 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
+		if game.owned["speed2x"]:
+			game.speed_on = not game.speed_on
+		else:
+			_open_page("상점")
+		_refresh())
+	speed_btn.custom_minimum_size = Vector2(84, 30)
+	speed_btn.add_theme_font_size_override("font_size", 13)
 	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
 	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1343,6 +1374,10 @@ func _refresh() -> void:
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
+	side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
+	side_dots["패스"].visible = Passes.hero_ready(gm)
+	side_dots["업적"].visible = false
+	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "▶ x1 (x2 구매)"
 	if not _icons_done:
 		_icons_done = true
 		_apply_tab_icons()
