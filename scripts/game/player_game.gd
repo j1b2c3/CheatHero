@@ -90,6 +90,18 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 해금 콘텐츠 상태 (26 문서, 규칙은 unlocks.gd)
+var raid_runs := 0
+var raid_best: Array = [0, 0, 0]  # 보스별 최고 단계
+var raid_total := 0
+var tower_runs := 0
+var tower_floor := 0
+var tower_total := 0
+var exp_teams := {}               # 팀 id → {hours, left}
+var exp_clock := 0.0              # 게임 시계 (시간). 실제 1초 = 게임 1분, 하루 종료 = 24시간
+var mine_cycles := 0
+var exp_total := 0
+
 # Added: 엔딩 연출 (16 문서 2장). 마왕전 피날레 → 컷신 → 리포트, 운영팀 메일 3통
 const FINALE_LEFT := 10.0
 const MAIL_ANSWERS := ["부자입니다", "치트입니다", "가상 화폐입니다"]
@@ -358,6 +370,7 @@ func step(dt: float) -> void:
 	_carry += dt
 	blocked = false
 	_tick_events(dt)   # Added
+	Unlocks.advance(self, dt / 60.0)   # Added: 원정 게임 시계
 	_check_mails()
 	if g == Formulas.TOTAL and finale_phase < 5 and ratio() >= 1.0:   # Added: 마왕 앞에서 피날레 (전투 정지)
 		_carry = 0.0
@@ -593,6 +606,7 @@ func cheat_end_day(n: int = 1) -> void:
 				pass
 		while run_dungeon():
 			pass
+		Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)
 
 
 # ── 환생 ────────────────────────────────────────────────────────
@@ -798,6 +812,7 @@ func report_lines() -> Array:
 	for id in EVENTS:
 		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
 	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
 	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
 		L.append("마왕에게 결제: %d회 (놓친 [결제 취소])   운영팀 해명: %s" % [demon_paid, ", ".join(mail_choices) if mail_choices.size() > 0 else "없음"])
 	if finale_cheated:
@@ -817,6 +832,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
+		"raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
 
@@ -850,7 +866,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total":
 				set(f, int(v))
 			_:
 				set(f, v)

@@ -1,0 +1,207 @@
+# Added: 해금 콘텐츠 (26 문서): 레이드 3단계, 무한의 탑 3구간, 원정대 팀/채굴. 상태는 PlayerGame 변수, 규칙은 여기.
+# 한계(차기): 콘텐츠 코인·전용 상점, 광고 추가 입장, 입장권·즉시 완료권 상품, 월드 오픈 이벤트, 순위표는 없음.
+class_name Unlocks
+extends RefCounted
+
+const TICKET_GEMS := 100.0        # 소환권 1장 = 소환 1회 = 다이아 100
+const RAID_FREE := 2
+const RAID_PAID := 2
+const RAID_PAID_GEMS := 500.0
+const TOWER_RUNS := 5
+const RAID_NAMES := ["파괴의 거인", "심연의 레비아탄", "마왕군 총사령관"]
+const RAID_UNLOCK := [1000, 20001, 45001]          # 1-1000, 5-1, 10-1 (전역 스테이지)
+const TOWER_G0 := [3000, 7500, 30001]               # 1-3000, 2-2500, 7-1
+const TOWER_UNLOCK := [3000, 7500, 30001]
+const TOWER_CAP := [100, 100, 100000]               # 구간별 층 수 (3구간은 사실상 무제한)
+const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 동료, 3 펫)]
+	"t1": ["원정대 1팀", 2000, 3, 2],
+	"t2": ["원정대 2팀", 10001, 3, 2],
+	"pet": ["원정대 펫 팀", 25001, 2, 3],
+	"t3": ["원정대 3팀", 35001, 3, 2],
+}
+const MINE_UNLOCK := 5001                            # 2-1 채굴 지역
+const HOUR_OPTIONS := [4, 8, 12]
+const HOUR_MULT := {4: 0.55, 8: 1.0, 12: 1.4}
+
+
+static func raid_unlocked(p) -> Array:
+	var out: Array = []
+	for i in range(3):
+		if p.best >= RAID_UNLOCK[i] or (i > 0 and p.max_g >= RAID_UNLOCK[i]):
+			out.append(i)
+	return out
+
+
+# 피해 배수 → 단계 (0.1배 = 1단계, 1배 = 6단계). 0.1배 미만은 0
+static func raid_level(mult: float) -> int:
+	if mult < 0.1:
+		return 0
+	return int(floor(log(mult * 10.0) / log(10.0) * 5.0 + 1e-9)) + 1
+
+
+# 1단계 보스 기준 보상표(소환권). 뒤 단계는 x1.5
+static func raid_tickets(level: int) -> float:
+	if level <= 5:
+		return level * 1.0
+	if level <= 10:
+		return 5.0 + (level - 5) * 0.6
+	if level <= 15:
+		return 8.0 + (level - 10) * 0.8
+	if level <= 20:
+		return 12.0 + (level - 15) * 0.6
+	return 15.0
+
+
+static func raid_damage_mult(p) -> float:
+	var dmg: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Formulas.T_BOSS
+	return dmg / Formulas.boss_hp(maxi(p.best, 1))
+
+
+static func raid_cost(p) -> float:
+	if p.raid_runs < RAID_FREE:
+		return 0.0
+	return RAID_PAID_GEMS if p.raid_runs < RAID_FREE + RAID_PAID else -1.0
+
+
+# 레이드 1회: 가장 높은 열린 보스, 단계에 따른 소환권, 새 단계마다 첫 돌파 다이아 100
+static func run_raid(p) -> Dictionary:
+	var open := raid_unlocked(p)
+	var cost := raid_cost(p)
+	if open.is_empty() or cost < 0.0 or p.gems < cost:
+		return {}
+	p.gems -= cost
+	p.raid_runs += 1
+	var boss: int = open[open.size() - 1]
+	var level := raid_level(raid_damage_mult(p))
+	var tickets := raid_tickets(level) * pow(1.5, boss)
+	var first := 0
+	while p.raid_best[boss] < level:
+		p.raid_best[boss] += 1
+		first += 1
+	p.gems += tickets * TICKET_GEMS + first * 100.0
+	p.raid_total += 1
+	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
+
+
+static func tower_sections(p) -> int:
+	var n := 0
+	for i in range(3):
+		if p.best >= TOWER_UNLOCK[i]:
+			n += 1
+	return n
+
+
+static func tower_max_floor(p) -> int:
+	var sec := tower_sections(p)
+	var cap := 0
+	for i in range(sec):
+		cap += TOWER_CAP[i]
+	return cap
+
+
+# 층 f(1부터)가 속한 구간과 구간 안 층 번호
+static func tower_floor_info(f: int) -> Vector2i:
+	var rest := f - 1
+	for i in range(3):
+		if rest < TOWER_CAP[i] or i == 2:
+			return Vector2i(i, rest + 1)
+		rest -= TOWER_CAP[i]
+	return Vector2i(2, rest + 1)
+
+
+static func tower_floor_req(f: int) -> float:
+	var info := tower_floor_info(f)
+	return Formulas.boss_hp(TOWER_G0[info.x]) * pow(1.05, info.y) / Formulas.T_BOSS
+
+
+# 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 소환권 10
+static func run_tower(p) -> Dictionary:
+	if tower_sections(p) == 0 or p.tower_runs >= TOWER_RUNS:
+		return {}
+	p.tower_runs += 1
+	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult()
+	var cap := tower_max_floor(p)
+	var f: int = p.tower_floor
+	var gained := 0
+	while f < cap and power >= tower_floor_req(f + 1):
+		f += 1
+		gained += 1
+		p.gems += 30.0
+		if f % 10 == 0:
+			p.gems += 10.0 * TICKET_GEMS
+	p.tower_floor = f
+	p.tower_total += gained
+	return {"floors": gained, "floor": f}
+
+
+static func team_open(p, id: String) -> bool:
+	return p.best >= TEAMS[id][1]
+
+
+# 팀 평균 등급 (해당 시스템에서 가장 높은 등급 순으로 인원수만큼)
+static func team_grade(p, id: String) -> float:
+	var sys: int = TEAMS[id][3]
+	var need: int = TEAMS[id][2]
+	var sum := 0.0
+	var left := need
+	for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
+		var have := mini(left, p.holdings[sys][k])
+		sum += have * (k + 1)
+		left -= have
+		if left == 0:
+			break
+	return sum / need
+
+
+static func exp_reward(p, id: String, hours: int) -> float:
+	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT[hours]
+
+
+static func dispatch(p, id: String, hours: int) -> bool:
+	if not team_open(p, id) or not HOUR_MULT.has(hours) or p.exp_teams.has(id):
+		return false
+	p.exp_teams[id] = {"hours": hours, "left": float(hours)}
+	return true
+
+
+static func _collect(p, id: String) -> float:
+	var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
+	p.gems += tk * TICKET_GEMS
+	p.exp_total += 1
+	p.exp_teams.erase(id)
+	return tk
+
+
+# 게임 시계를 hours 만큼 진행: 끝난 파견은 보상을 받고, 채굴은 8시간마다 보석 100 (= 다이아 100)
+static func advance(p, hours: float) -> void:
+	p.exp_clock += hours
+	if p.best >= MINE_UNLOCK:
+		var cycles: int = int(p.exp_clock / 8.0) - int(p.mine_cycles)
+		if cycles > 0:
+			p.mine_cycles += cycles
+			p.gems += 100.0 * cycles
+	for id in p.exp_teams.keys():
+		p.exp_teams[id]["left"] -= hours
+		if p.exp_teams[id]["left"] <= 0.0:
+			_collect(p, id)
+
+
+# 하루 종료 한 번 (14 문서 하루 종료 + 26 문서 7장): 레이드·탑 자동 소탕, 원정은 하루 동안 8시간 파견 3번씩 반복
+static func end_day(p) -> void:
+	p.raid_runs = 0
+	p.tower_runs = 0
+	while raid_cost(p) == 0.0 and not run_raid(p).is_empty():
+		pass
+	while not run_tower(p).is_empty():
+		pass
+	for id in TEAMS:
+		if team_open(p, id):
+			if p.exp_teams.has(id):
+				_collect(p, id)
+			for _t in range(3):
+				p.gems += exp_reward(p, id, 8) * TICKET_GEMS
+				p.exp_total += 1
+	if p.best >= MINE_UNLOCK:
+		p.gems += 100.0 * 3.0
+	p.exp_clock = 0.0
+	p.mine_cycles = 0

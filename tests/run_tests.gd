@@ -155,6 +155,40 @@ func _test_player() -> void:
 	_check("load ok", ld.load_from(sv), "")
 	_check("load roundtrip", ld.g == ap.g and ld.marks == ap.marks and ld.tier == ap.tier and ld.holdings == ap.holdings and ld.traits == ap.traits and absf(ld.won - ap.won) < 1.0 and absf(ld.cp() / ap.cp() - 1.0) < 1e-9, "")
 	_check("report after ending", ld.ended == ap.ended and ld.report_lines().size() > 10 and ld.report_lines()[1].contains("마왕 처치"), "")
+	# 해금 콘텐츠: 단계 공식, 레이드·탑·원정, 하루 종료 자동 소탕
+	_check("raid level formula", Unlocks.raid_level(0.05) == 0 and Unlocks.raid_level(0.1) == 1 and Unlocks.raid_level(1.0) == 6 and Unlocks.raid_level(10.0) == 11 and Unlocks.raid_level(1000.0) == 21, "")
+	_check("raid tickets table", absf(Unlocks.raid_tickets(6) - 5.6) < 1e-9 and absf(Unlocks.raid_tickets(11) - 8.8) < 1e-9 and Unlocks.raid_tickets(25) == 15.0, "")
+	var up := PlayerGame.new(8)
+	_check("locked early", Unlocks.run_raid(up).is_empty() and Unlocks.run_tower(up).is_empty() and not Unlocks.dispatch(up, "t1", 8), "")
+	up.best = 3000
+	up.cheat_charge(1e12)
+	up.run_batch()   # 일반 처리: 소환만 (batch_cheat 꺼짐)
+	up.batch_cheat = true
+	up.run_batch()
+	var ugems0 := up.gems
+	var rr := Unlocks.run_raid(up)
+	_check("raid run", not rr.is_empty() and rr["level"] >= 1 and up.gems > ugems0 and up.raid_best[0] == rr["level"], str(rr))
+	Unlocks.run_raid(up)
+	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불
+	_check("raid paid entry", not third.is_empty() and up.raid_runs == 3, "")
+	Unlocks.run_raid(up)
+	_check("raid capped at 4", Unlocks.run_raid(up).is_empty(), "")
+	var tw := Unlocks.run_tower(up)
+	_check("tower climbs", tw["floors"] > 0 and up.tower_floor == tw["floors"], str(tw))
+	_check("tower floor-10 reward", up.tower_floor < 10 or up.gems > ugems0, "")
+	_check("dispatch", Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 5), "")
+	var gems1 := up.gems
+	Unlocks.advance(up, 7.9)
+	_check("expedition not done at 7.9h", up.exp_teams.has("t1") and up.gems == gems1, "")
+	Unlocks.advance(up, 0.2)
+	_check("expedition done at 8h", not up.exp_teams.has("t1") and up.gems > gems1 and up.exp_total == 1, "")
+	var days0 := up.raid_total
+	up.cheat_end_day(1)
+	_check("end day auto sweep", up.raid_total == days0 + 2 and up.tower_runs == 5 and up.exp_total >= 4, "%d %d" % [up.raid_total, up.exp_total])
+	_check("report mentions contents", "\n".join(up.report_lines()).contains("해금 콘텐츠"), "")
+	var up2 := PlayerGame.new(1)
+	up2.from_dict(up.to_dict())
+	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
 	# 엔딩 연출: 피날레는 마왕 앞에서 전투를 멈추고, 취소하지 않으면 자동 결제되며, 끝나면 엔딩
 	var fp := PlayerGame.new(4)
 	fp.cheat_charge(1e12)

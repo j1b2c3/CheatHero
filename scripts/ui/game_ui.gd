@@ -34,6 +34,11 @@ var save_label: Label
 var btn_event: Button
 var buff_label: Label
 var report_label: Label
+var cont_info: Label
+var cont_msg: Label
+var btn_raid: Button
+var btn_tower: Button
+var team_labels: Dictionary = {}
 var finale_box: HBoxContainer
 var finale_label: Label
 var mail_box: HBoxContainer
@@ -63,6 +68,7 @@ func _ready() -> void:
 	_build_shop()
 	_build_traits()
 	_build_cheat()
+	_build_contents()
 	_build_codex()
 	_build_report()
 	_build_settings()
@@ -317,6 +323,42 @@ func _build_cheat() -> void:
 	v.add_child(cheat_info)
 
 
+# ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
+func _build_contents() -> void:
+	var v := VBoxContainer.new()
+	v.name = "콘텐츠"
+	tabs.add_child(v)
+	cont_info = Label.new()
+	cont_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(cont_info)
+	var r1 := HBoxContainer.new()
+	v.add_child(r1)
+	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
+	btn_tower = _btn(r1, "무한의 탑 도전", func(): _cont_msg(Unlocks.run_tower(game), "탑"))
+	for id in Unlocks.TEAMS:
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var l := Label.new()
+		l.custom_minimum_size = Vector2(420, 0)
+		row.add_child(l)
+		team_labels[id] = l
+		for h in Unlocks.HOUR_OPTIONS:
+			_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+	cont_msg = Label.new()
+	cont_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(cont_msg)
+
+
+func _cont_msg(r: Dictionary, what: String) -> void:
+	if r.is_empty():
+		cont_msg.text = "%s: 지금은 도전할 수 없습니다 (미해금, 횟수 소진, 또는 다이아 부족)." % what
+	elif what == "레이드":
+		cont_msg.text = "%s %d단계 · 소환권 %.1f장%s" % [Unlocks.RAID_NAMES[r["boss"]], r["level"], r["tickets"], " · 첫 돌파 다이아 %d" % (r["first"] * 100) if r["first"] > 0 else ""]
+	else:
+		cont_msg.text = "탑 %d층 도달 (+%d층)" % [r["floor"], r["floors"]]
+	_refresh()
+
+
 # ── 도감 탭 (구역·월드 보스) ──
 func _build_codex() -> void:
 	var sc := ScrollContainer.new()
@@ -403,6 +445,19 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	var open_raids := Unlocks.raid_unlocked(gm)
+	cont_info.text = "레이드: %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)   |   탑: %d구간 열림, 현재 %d층 · 도전 %d/%d회   |   원정 시계 %.1f시간, 채굴 %s" % [
+		"/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])) if open_raids.size() > 0 else "1-1000에서 열림",
+		NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
+		Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS, gm.exp_clock, "열림" if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]
+	btn_raid.disabled = open_raids.is_empty()
+	btn_tower.disabled = Unlocks.tower_sections(gm) == 0
+	for id in Unlocks.TEAMS:
+		var t: Array = Unlocks.TEAMS[id]
+		var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
+		if gm.exp_teams.has(id):
+			st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
+		team_labels[id].text = "%s: %s" % [t[0], st]
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
 	finale_box.get_child(1).visible = gm.finale_phase <= 3
