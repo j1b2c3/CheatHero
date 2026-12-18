@@ -45,6 +45,8 @@ func flash(txt: String) -> void:
 
 # Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
 var _skill_t := 0.0
+var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
+var _world_txt := ""
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
@@ -95,6 +97,9 @@ func update_state(d: Dictionary) -> void:
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
+	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
+		_world_t = 2.2
+		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
 		_boss_time = BOSS_TIME
 		if not d.get("dash", false):
@@ -109,6 +114,7 @@ func _process(dt: float) -> void:
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
+	_world_t = maxf(_world_t - dt, 0.0)   # Added
 	if not _toasts.is_empty():   # Added: 알림 띠는 하나씩 차례로
 		_toasts[0][1] -= dt
 		if _toasts[0][1] <= 0.0:
@@ -398,6 +404,16 @@ func _draw() -> void:
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시
 
+	if _world_t > 0.0:   # Added: 월드 이동 — 0.4초 암전 → 이름 카드 → 0.6초에 걸쳐 밝아짐
+		var el := 2.2 - _world_t
+		var dark := clampf(el / 0.4, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.92 * dark))
+		var ta := clampf((el - 0.3) / 0.3, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
+		var parts := _world_txt.split("\n")
+		draw_string(get_theme_default_font(), Vector2(0, size.y * 0.42), parts[0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(1, 0.8, 0.3, ta))
+		if parts.size() > 1:
+			draw_string(get_theme_default_font(), Vector2(0, size.y * 0.42 + 50), parts[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(1, 1, 1, ta))
+		draw_rect(Rect2(size.x * 0.3, size.y * 0.42 + 66, size.x * 0.4 * ta, 3), Color(1, 0.8, 0.3, ta))
 
 func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
 	draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
