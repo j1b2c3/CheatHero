@@ -22,6 +22,14 @@ func _initialize() -> void:
 			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
 			for i in range(Daily.CHEST_POINTS.size()):
 				Daily.claim_chest(p, i)
+			for i in range(Daily.WCHEST_POINTS.size()):   # 주간 상자·시즌/성장 패스 무료 줄 수령
+				Daily.claim_wchest(p, i)
+			for i in range(Daily.RACE_KILLS.size()):
+				Daily.claim_race(p, i)
+			for lv in range(1, 31):
+				Passes.claim_season(p, lv)
+			for lv in range(1, 21):
+				Passes.claim_growth(p, lv)
 			p._day_pass(false)
 			p.run_batch()
 	print("alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
