@@ -33,6 +33,7 @@ var shop_buttons: Dictionary = {}
 var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
 var pkg_heads: Dictionary = {}   # Added: 분류 제목
 var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
+var _offered := {}   # Added: 이미 띄운 한정 제안 (id + 기간 키) — 같은 제안을 두 번 띄우지 않음
 var cheat_info: Label
 var custom_won: LineEdit
 var custom_days: LineEdit
@@ -718,6 +719,33 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 		out = "," + t.right(3) + out
 		t = t.left(t.length() - 3)
 	return t + out
+
+
+# Added: 장르 공통 — 상황에 맞는 한정 패키지 팝업 (승급 직후·새 월드·같은 보스에 막힘)
+const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
+
+
+func _check_offers(gm) -> void:
+	if not _ready_done or gm.ended:
+		return
+	for o in OFFERS:
+		var id: String = o[0]
+		var key: String = id + Packages.period_key(gm, Packages.CATALOG[id][2])
+		if _offered.has(key) or not Packages.can_buy(gm, id):
+			continue
+		_offered[key] = true
+		if id == "pkg_world" and gm.g < Formulas.STAGES:   # 첫 월드에서는 띄우지 않음
+			continue
+		var dlg := ConfirmationDialog.new()
+		dlg.title = "한정 패키지"
+		dlg.dialog_text = "%s\n\n%s\n구성: %s\n정가 ₩%s" % [o[1], gm.products[id]["name"], Packages.contents(gm, id), _won(Packages.price(gm, id))]
+		dlg.ok_button_text = "보러 가기"
+		dlg.cancel_button_text = "다음에"
+		add_child(dlg)
+		dlg.confirmed.connect(func(): dlg.queue_free(); _buy_package(id))
+		dlg.canceled.connect(dlg.queue_free)
+		dlg.popup_centered()
+		return   # 한 번에 하나만
 
 
 func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
@@ -1851,6 +1879,7 @@ func _refresh() -> void:
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
