@@ -34,6 +34,7 @@ var summon_rows: Array = []
 var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
 var ad_buttons := {}
 var gift_btn: Button   # Added: 접속 선물 칩
+var side_extra: Array = []   # Added: 메뉴 화면이 열려 전투 화면이 낮아지면 숨기는 왼쪽 칩 (절전·버프; 선물은 갱신에서 따로)
 var buff_btns := {}   # Added: 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
 var ad_sys_pick: OptionButton
 var ad_system := 0
@@ -593,6 +594,7 @@ func _build_battle(root: Node) -> void:
 	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
 	sleep_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	sleep_btn.add_theme_font_size_override("font_size", 13)
+	side_extra.append(sleep_btn)   # Added
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
 		var gg := Daily.claim_gift(game)
 		if gg > 0.0:
@@ -607,6 +609,7 @@ func _build_battle(root: Node) -> void:
 		bb.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 		bb.add_theme_font_size_override("font_size", 11)
 		buff_btns[key] = bb
+		side_extra.append(bb)   # Added
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -2109,6 +2112,10 @@ func _layout_page(open: bool) -> void:
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	hint.visible = not open
 	msg_box.visible = not open   # Added
+	for c in side_extra:   # Added: 낮아진 전투 화면에서 왼쪽 칩 열이 잘리지 않게
+		c.visible = not open
+	if gift_btn != null:
+		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
 		more_grid.visible = false
 		var in_more := false
@@ -2336,7 +2343,7 @@ func _refresh() -> void:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
-	gift_btn.visible = gw >= 0.0
+	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
 	gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
 	gift_btn.modulate = Color(1.3, 1.2, 0.6) if gw == 0.0 else Color(0.8, 0.8, 0.8)
 	for bk in buff_btns:   # Added: 버프 칩 갱신
