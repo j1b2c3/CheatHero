@@ -50,6 +50,8 @@ var race_buttons: Array = []
 var roulette_btn: Button         # Added: 주간 행운 룰렛
 var roulette_msg := ""
 var dice_btn: Button             # Added: 주간 주사위 보드
+var wopen_label: Label           # Added: 월드 오픈 이벤트
+var wopen_buttons: Array = []
 var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
@@ -452,6 +454,10 @@ func _build_daily() -> void:
 	v.add_child(bgrid)
 	for i in range(25):
 		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): Daily.open_bingo(game, i); _refresh()))
+	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
+	v.add_child(wopen_label)
+	for i in range(WorldOpen.MISSIONS.size()):
+		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	v.add_child(race_label)
 	var rrow := HBoxContainer.new()
@@ -669,6 +675,11 @@ func _refresh() -> void:
 	for i in range(25):
 		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
 		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
+	wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
+	for i in range(WorldOpen.MISSIONS.size()):
+		wopen_buttons[i].visible = WorldOpen.active(gm)
+		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
+		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
 	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]

@@ -337,6 +337,15 @@ func _test_player() -> void:
 	sm.day = 28
 	sm.cheat_end_day(1)
 	_check("season theme msg", Passes.theme(0) == "벚꽃" and Passes.theme(12) == "벚꽃" and sm.season_msg == "벚꽃 시즌 종료 → 우주 소풍 시즌 시작", sm.season_msg)
+	# Added: 월드 오픈 이벤트 — 시작·집계·보상·만료
+	var om := PlayerGame.new()
+	om.gems = 0.0
+	WorldOpen.start(om, 2)
+	_check("wopen starts", WorldOpen.active(om), "")
+	Daily.add(om, "boss", 10)
+	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
+	om.day += 7
+	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

@@ -1,0 +1,57 @@
+# Added: 월드 오픈 이벤트 (26 문서 6장). 새 월드(2+)에 처음 들어가면 7일 동안 미션 6개 + 완료 보상.
+# 보상 근사: 등급 선택권·소환권은 다이아로 환산(1장 = 100), 월드 테마 스킨은 전투력 없음이라 칭호 표시만. 한계(차기): 월드 패키지(결제), 일차별 순차 해금(지금은 7일 안에 아무 순서)
+class_name WorldOpen
+extends RefCounted
+
+const DAYS := 7
+# [글, 보상 다이아]
+const MISSIONS := [
+	["새 월드 50스테이지 돌파", 100.0],
+	["해금 콘텐츠 1회 이용 (레이드·탑·원정)", 2000.0],
+	["보스 10마리 처치", 500.0],
+	["소환 100회", 2000.0],
+	["던전 소탕 3회", 500.0],
+	["승급 1회 또는 탑 5층", 2000.0],
+	["1~6 모두 완료 → 월드 테마 스킨", 0.0],
+]
+
+
+static func start(p, world: int) -> void:
+	if world < 2 or world <= p.wopen_world:
+		return
+	p.wopen_world = world
+	p.wopen_day = p.day
+	p.wopen_claimed = []
+	p.wprog = {}
+
+
+static func active(p) -> bool:
+	return p.wopen_world >= 2 and p.day - p.wopen_day < DAYS
+
+
+static func _n(p, key: String) -> int:
+	return int(p.wprog.get(key, 0))
+
+
+static func done(p, i: int) -> bool:
+	match i:
+		0: return _n(p, "kill") >= 50
+		1: return _n(p, "raid") + _n(p, "tower") + _n(p, "exp") >= 1
+		2: return _n(p, "boss") >= 10
+		3: return _n(p, "pulls") >= 100
+		4: return _n(p, "dungeon") >= 3
+		5: return _n(p, "promo") >= 1 or _n(p, "tower") >= 5
+		6:
+			for k in range(6):
+				if not p.wopen_claimed.has(k):
+					return false
+			return true
+	return false
+
+
+static func claim(p, i: int) -> bool:
+	if i < 0 or i >= MISSIONS.size() or not active(p) or p.wopen_claimed.has(i) or not done(p, i):
+		return false
+	p.wopen_claimed.append(i)
+	p.gems += MISSIONS[i][1]
+	return true
