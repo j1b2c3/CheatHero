@@ -89,7 +89,8 @@ var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠"}   # Added: 미션 카운터 → 바로 갈 화면
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}   # Modified: 주간 미션(레이드·탑) 추가
+var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]   # Added: 미션 카운터 → 바로 갈 화면
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
@@ -1436,6 +1437,18 @@ func _build_daily() -> void:
 	weekly_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var wcard := _card(v)   # Modified: 주간 미션 카드
 	wcard.add_child(weekly_label)
+	for i in range(Daily.WSLOTS.size()):   # Added: 주간 미션 줄마다 [이동]
+		var wr := HBoxContainer.new()
+		wcard.add_child(wr)
+		var wml := Label.new()
+		wml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wr.add_child(wml)
+		var wmb := _btn(wr, "이동 ▶", func():
+			var pg: String = MISSION_GO.get(Daily.wslot_info(game, i)[1], "")
+			if pg != "":
+				_open_page(pg))
+		wmb.add_theme_font_size_override("font_size", 13)
+		wmission_rows.append([wml, wmb])
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
 	for i in range(Daily.WCHEST_POINTS.size()):
@@ -2414,7 +2427,9 @@ func _refresh() -> void:
 	var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
 	for i in range(Daily.WSLOTS.size()):
 		var wi := Daily.wslot_info(gm, i)
-		wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])
+		# wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])   # Removed: 줄마다 [이동] 붙은 wmission_rows 로
+		wmission_rows[i][0].text = "%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Added
+		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
 	weekly_label.text = "\n".join(wl)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.WCHEST_POINTS[i], Daily.WCHEST_GEMS[i], " ✔" if gm.weekly_chests.has(i) else ""]
