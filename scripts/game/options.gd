@@ -59,7 +59,7 @@ static func gold_mult(p) -> float:
 
 
 static func mat_gain(p) -> float:
-	return 1.0 + _sum(p, 2)
+	return (1.0 + _sum(p, 2)) * Jobs.mat_mult(p)
 
 
 static func offline_hours(p) -> float:

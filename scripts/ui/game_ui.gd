@@ -98,7 +98,7 @@ func _ready() -> void:
 	root.add_child(tabs)
 	_build_summon()
 	_build_growth()
-	_build_training()   # Added: 훈련소 탭 (골드 메인 콘텐츠)
+	# Removed: 훈련소 탭 삭제 (골드는 강화 레벨·마일스톤으로 사용)
 	_build_dungeons()   # Added: 던전 탭 (재화 던전 3종)
 	_build_enhance()   # Added: 강화 탭 (시스템 5종 × 레벨·각성·초월)
 	_build_options()   # Added: 옵션 탭 (전용 장비·옵션 3칸)
@@ -260,10 +260,20 @@ func _summon_text(r: Dictionary) -> String:
 
 
 # ── 성장 탭 ──
+var job_row: HBoxContainer
+
+
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
 	tabs.add_child(v)
+	job_row = HBoxContainer.new()   # Added: 직업 선택 줄 (고르면 사라짐)
+	v.add_child(job_row)
+	var jl := Label.new()
+	jl.text = "직업을 고르세요 (한 번만): "
+	job_row.add_child(jl)
+	for ji in range(Jobs.NAMES.size()):
+		_btn(job_row, "%s (%s)" % [Jobs.NAMES[ji], Jobs.DESC[ji]], func(): Jobs.choose(game, ji))
 	for i in range(4):
 		var row := HBoxContainer.new()
 		v.add_child(row)
@@ -882,8 +892,22 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
+# Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
+
+
+func _apply_tab_open(gm) -> void:
+	for t in TAB_OPEN:
+		var c := tabs.get_node_or_null(t[0])
+		if c == null:
+			continue
+		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0)
+
+
 func _refresh() -> void:
 	var gm := game
+	_apply_tab_open(gm)
+	job_row.visible = gm.job < 0
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	top.text = "VIP %d   " % gm.vip_level() + "다이아 %s   V₩ %s   골드 %s   승급석 %s   |   %d일차   환생 %d회" % [NumFmt.korean(gm.gems), NumFmt.korean(gm.won), NumFmt.korean(gm.gold), NumFmt.korean(gm.stones), gm.day, gm.loops]
 	var r := gm.ratio()
@@ -893,8 +917,6 @@ func _refresh() -> void:
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
-	if tabs.get_current_tab_control() == tr_box.get_parent():
-		_refresh_training()   # Added: 훈련소 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == dg_box.get_parent():
 		_refresh_dungeons()
 	if tabs.get_current_tab_control() == opt_box.get_parent():

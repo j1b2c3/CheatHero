@@ -496,6 +496,12 @@ func _test_player() -> void:
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
+	var jbx := PlayerGame.new(5)
+	var jb_cp0 := jbx.cp()
+	_check("job choose once, warrior cp", Jobs.choose(jbx, 0) and not Jobs.choose(jbx, 1) and absf(jbx.cp() / jb_cp0 - 1.03) < 1e-9, str(jbx.job))
+	var jby := PlayerGame.new(5)
+	jby.from_dict(JSON.parse_string(JSON.stringify(jbx.to_dict())))
+	_check("job save roundtrip", jby.job == 0, str(jby.job))
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17
 	syx.holdings[4][1] = 15
