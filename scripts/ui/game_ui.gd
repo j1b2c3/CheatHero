@@ -98,6 +98,7 @@ func _ready() -> void:
 	root.add_child(tabs)
 	_build_summon()
 	_build_growth()
+	_build_enhance()   # Added: 강화 탭 (시스템 5종 × 레벨·각성·초월)
 	_build_shop()
 	_build_traits()
 	_build_cheat()
@@ -576,6 +577,48 @@ func _build_info() -> void:
 	sc.add_child(info_label)
 
 
+# ── 강화 탭 (enhance.gd) ──
+var enh_box: VBoxContainer
+var enh_labels: Array = []
+var enh_btns: Array = []
+var enh_info: Label
+
+
+func _build_enhance() -> void:
+	enh_box = VBoxContainer.new()
+	enh_box.name = "강화"
+	tabs.add_child(enh_box)
+	enh_info = Label.new()
+	enh_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	enh_box.add_child(enh_info)
+	_btn(enh_box, "잉여 장수 분해 (16장 초과분 → 조각, 5종 전체)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
+	for si in range(Formulas.SYSTEM_COUNT):
+		var row := HBoxContainer.new()
+		enh_box.add_child(row)
+		var l := Label.new()
+		l.custom_minimum_size = Vector2(260, 0)
+		row.add_child(l)
+		enh_labels.append(l)
+		var bl: Array = []
+		for t in range(3):
+			bl.append(_btn(row, "", func(): Enhance.buy(game, si, t)))
+		enh_btns.append(bl)
+	_refresh_enhance()   # Added: 첫 화면부터 글자가 보이게
+
+
+func _refresh_enhance() -> void:
+	var gm := game
+	var cur := ["골드", "조각", ""]
+	enh_info.text = "5종 합계 전투력 x%s   |   레벨=골드 · 각성=조각 · 초월=시스템 재화 (%s)" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]
+	for si in range(Formulas.SYSTEM_COUNT):
+		enh_labels[si].text = "%s (x%.2f, 조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
+		for t in range(3):
+			var b: Button = enh_btns[si][t]
+			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.CAP[t]
+			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.CAP[t]] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else Enhance.MAT_NAMES[si], NumFmt.korean(Enhance.cost(gm, si, t))])
+			b.disabled = not Enhance.can_buy(gm, si, t)
+
+
 # ── 보유 탭 (장비·유물 등 이름 목록) ──
 var owned_label: Label
 var _owned_t := 0.0
@@ -713,6 +756,8 @@ func _refresh() -> void:
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
+	if tabs.get_current_tab_control() == enh_box.get_parent():
+		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
 		owned_label.text = Roster.owned_text(gm)
 	if gm.best != _codex_best:

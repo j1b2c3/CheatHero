@@ -221,6 +221,7 @@ static func claim_chest(p, i: int) -> bool:
 		return false
 	p.daily_chests.append(i)
 	p.gems += CHEST_GEMS[i]
+	p.mats[3] += 5.0   # Added: 펫 먹이 (펫 초월)
 	if i == CHEST_POINTS.size() - 1:
 		p.weekly["boxdays"] = int(p.weekly.get("boxdays", 0)) + 1   # 100점 상자를 연 날
 	return true

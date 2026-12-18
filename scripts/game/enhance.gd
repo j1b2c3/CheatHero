@@ -1,0 +1,94 @@
+# Added: 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월) = 15개 소모처, 재화 3종류:
+#   레벨 = 골드(전 시스템 공통, 진행도에 비례해 오름) / 각성 = 그 시스템의 조각(16장 초과 잉여 장수를 분해) / 초월 = 시스템별 희귀 재화(콘텐츠 보상)
+# 비중 W: 장비·동료(영웅)·유물은 효과가 크고, 스킬·펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
+class_name Enhance
+extends RefCounted
+
+const W := [1.0, 0.6, 1.0, 0.6, 1.0]
+const MAT_NAMES := ["단조석", "비전서", "영혼석", "펫 먹이", "보석"]
+const MAT_SRC := ["레이드", "무한의 탑", "원정대", "일일 상자", "채굴"]
+const TRACKS := ["레벨", "각성", "초월"]
+const CAP := [30, 20, 20]
+const LV_PCT := 0.006
+const AW_MULT := 1.025
+const TR_MULT := 1.03
+const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (나머지는 골드 능력치 몫)
+
+
+static func lvl(p, s: int, t: int) -> int:
+	return int(p.enh[s][t])
+
+
+static func mult(p, s: int) -> float:
+	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)), W[s])
+
+
+static func total_mult(p) -> float:
+	var m := 1.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		m *= mult(p, s)
+	return m
+
+
+# 이 트랙의 다음 단계 비용. 단위: 0 골드 / 1 조각 / 2 시스템 재화
+static func cost(p, s: int, t: int) -> float:
+	var n := lvl(p, s, t)
+	match t:
+		0: return Formulas.boss_hp(maxi(p.best, 1)) / 1000.0 * 20.0 * pow(1.25, n)
+		1: return 100.0 * pow(1.35, n)
+		_: return 20.0 * pow(1.35, n)
+
+
+static func have(p, s: int, t: int) -> float:
+	match t:
+		0: return p.gold
+		1: return float(p.frag[s])
+		_: return float(p.mats[s])
+
+
+static func can_buy(p, s: int, t: int) -> bool:
+	return lvl(p, s, t) < CAP[t] and have(p, s, t) >= cost(p, s, t)
+
+
+static func buy(p, s: int, t: int) -> bool:
+	if not can_buy(p, s, t):
+		return false
+	var c := cost(p, s, t)
+	match t:
+		0: p.gold -= c
+		1: p.frag[s] = float(p.frag[s]) - c
+		_: p.mats[s] = float(p.mats[s]) - c
+	p.enh[s][t] = lvl(p, s, t) + 1
+	p._cp = -1.0
+	return true
+
+
+# 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)
+static func melt(p, s: int) -> int:
+	var got := 0
+	for k in range(Formulas.GRADE_COUNT):
+		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
+		if extra > 0:
+			p.holdings[s][k] = Formulas.STAR_COPIES[-1]
+			got += extra * (k + 1)
+	p.frag[s] = float(p.frag[s]) + got
+	return got
+
+
+# 일괄 처리용: 분해 후 살 수 있는 강화를 비용이 싼 순서로 모두 산다 (골드는 GOLD_SHARE 만큼만)
+static func auto(p) -> int:
+	var n := 0
+	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
+	for s in range(Formulas.SYSTEM_COUNT):
+		melt(p, s)
+	var again := true
+	while again:
+		again = false
+		for s in range(Formulas.SYSTEM_COUNT):
+			for t in range(3):
+				if t == 0 and p.gold - cost(p, s, 0) < gold_floor:
+					continue
+				if buy(p, s, t):
+					n += 1
+					again = true
+	return n

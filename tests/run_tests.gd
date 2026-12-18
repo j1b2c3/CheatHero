@@ -418,6 +418,21 @@ func _test_player() -> void:
 	_check("hero claim once per season", Passes.claim_hero(hm) and not Passes.claim_hero(hm) and absf(Passes.hero_mult(hm) - 1.02) < 1e-9, str(hm.hero_count))
 	hm.hero_count = 9
 	_check("hero mult capped", absf(Passes.hero_mult(hm) - 1.10) < 1e-9, "")
+	# Added: 시스템 강화 (enhance.gd)
+	var enx := PlayerGame.new(5)
+	enx.holdings[2][3] = 20
+	enx.holdings[2][5] = 16
+	enx.holdings[0][0] = 3
+	_check("enhance melt surplus", Enhance.melt(enx, 2) == 4 * 4 and enx.holdings[2][3] == 16 and enx.holdings[2][5] == 16 and Enhance.melt(enx, 0) == 0, str(enx.frag))
+	enx.frag[2] = 100.0
+	var enx_cp0 := enx.cp()
+	_check("enhance awake buys", Enhance.buy(enx, 2, 1) and Enhance.lvl(enx, 2, 1) == 1 and enx.frag[2] == 0.0 and not Enhance.can_buy(enx, 2, 1), str(enx.enh))
+	_check("enhance raises cp by weight", absf(enx.cp() / enx_cp0 - Enhance.AW_MULT) < 1e-9, str(enx.cp() / enx_cp0))
+	enx.mats[0] = 20.0
+	_check("light systenx weaker", Enhance.buy(enx, 0, 2) and Enhance.mult(enx, 0) == Enhance.TR_MULT and Enhance.W[1] < 1.0, "")
+	var esx := PlayerGame.new(5)
+	esx.from_dict(JSON.parse_string(JSON.stringify(enx.to_dict())))
+	_check("enhance save roundtrip", Enhance.lvl(esx, 2, 1) == 1 and Enhance.lvl(esx, 0, 2) == 1 and absf(esx.cp() - enx.cp()) / enx.cp() < 1e-9, str(esx.enh))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
