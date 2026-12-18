@@ -96,6 +96,17 @@ func _test_player() -> void:
 	for it in p.cp_breakdown():
 		cbp *= it[1]
 	_check("cp breakdown product", absf(cbp / p.cp() - 1.0) < 1e-9, "%s vs %s" % [cbp, p.cp()])
+	# Added: 재설계 패키지 — 0원 결제, 기간 한도, 다음 날 초기화, 치트 기록 안 남김
+	var pk := PlayerGame.new(3)
+	var pg0: float = pk.gems
+	_check("pkg daily diamond buy", Packages.purchase(pk, "daily") == 600.0 and pk.gems == pg0 + 600.0, "%s" % pk.gems)
+	_check("pkg daily limit", Packages.purchase(pk, "daily") < 0.0 and Packages.left(pk, "daily") == 0, "")
+	_check("pkg paid 0 won, not cheat", pk.paid_total == 0.0 and pk.charged_total == 0.0 and pk.first_cheat_sec < 0.0 and pk.spent_total == 3300.0, "%s %s" % [pk.paid_total, pk.spent_total])
+	_check("pkg diamond product via buy", Packages.purchase(pk, "diamond_10") == 1000.0, "")
+	_check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
+	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
+	pk.real_days_passed(1)
+	_check("pkg daily resets next day", Packages.left(pk, "daily") == 1 and Packages.left(pk, "weekly") == 1, "")
 	# 2) 치트 충전 → 다이아 상점 → 소환
 	var q := PlayerGame.new(7)
 	q.cheat_charge(1e8 + 2e4)   # 다이아 상자 1,000개(1억) + 골드 상자·입장권 2장 몫

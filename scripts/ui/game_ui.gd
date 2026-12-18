@@ -30,6 +30,8 @@ var stat_rows: Array = []
 var growth_info: Label
 var shop_info: Label
 var shop_buttons: Dictionary = {}
+var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
+var pkg_heads: Dictionary = {}   # Added: 분류 제목
 var cheat_info: Label
 var custom_won: LineEdit
 var custom_days: LineEdit
@@ -145,6 +147,7 @@ func _ready() -> void:
 	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
 	chip_stone = UiTheme.chip(topbar, "res://assets/icons/cur_stone.png")
 	chip_won = UiTheme.chip(topbar, "res://assets/icons/cur_won.png")
+	chip_won.get_parent().get_parent().visible = false   # Added: 재설계 — V₩(치트 충전 화폐) 칩 숨김
 	# Modified: 하단 탭 바 → 메인 화면(전투+메뉴 버튼) / 페이지 화면(뒤로 버튼 + 내용) 전환 방식 (다른 방치형 RPG처럼 메뉴를 누르면 새 페이지가 열림)
 	main_area = VBoxContainer.new()
 	main_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -634,7 +637,7 @@ func _build_growth() -> void:
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
 	_btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
-	_btn(row2, "입장권 구매 (V₩5,500)", func(): game.buy_ticket(); _refresh())
+	_btn(row2, "입장권 구매 (₩5,500)", func(): _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))   # Modified: 결제창(0원) 경유
 	growth_info = Label.new()
 	v.add_child(growth_info)
 
@@ -644,7 +647,25 @@ func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
 	tabs.add_child(v)
-	for id in ["diamond_1", "diamond_10", "diamond_100", "diamond_1000", "diamond_vault"]:
+	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
+	for cat in Packages.CATS:
+		var hl := Label.new()
+		hl.text = "■ " + cat
+		hl.add_theme_color_override("font_color", UiTheme.GOLD)
+		hl.add_theme_font_size_override("font_size", 18)
+		v.add_child(hl)
+		pkg_heads[cat] = hl
+		for id in Packages.ids(cat):
+			var prow := HBoxContainer.new()
+			var pc := _card(v)
+			pc.add_child(prow)
+			var pl := Label.new()
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			prow.add_child(pl)
+			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
+			pb.custom_minimum_size = Vector2(150, 0)
+			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
+	for id in []:   # Modified: 옛 다이아 줄 → 위 패키지 목록으로 이동 (반복 대상 비움)
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 상품 줄을 카드로
 		var p: Dictionary = game.products.get(id, {"name": id, "price": 0.0, "diamonds": 0.0})
@@ -654,17 +675,56 @@ func _build_shop() -> void:
 		row.add_child(l)
 		_btn(row, "구매", func(): game.buy(id, 1); _refresh())
 		_btn(row, "최대", func(): game.buy(id, game.max_affordable(id)); _refresh())
-	for id in PlayerGame.ONE_TIME:
+	for id in []:   # Modified: 옛 영구 상품 버튼 → 패키지 목록 '영구'로 이동
 		var p2: Dictionary = game.products.get(id, {"name": id, "price": 0.0})
 		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
 		shop_buttons[id] = b
-	btn_demon = _btn(v, "마왕의 상점 패키지 V₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): game.buy_demon(); _refresh())
-	_btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (V₩1,100)", func(): game.buy_gold_box(); _refresh())
+	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
+	_btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
 	shop_info = Label.new()
 	v.add_child(shop_info)
 	var note := Label.new()
-	note.text = "모든 가격은 가상 화폐 V₩이며 실제 돈이 아닙니다."
+	note.text = "표시 가격은 정가이며, 결제창에서는 0원으로 결제됩니다. (기간 한도는 게임 일차 기준)"   # Modified: 재설계
 	v.add_child(note)
+
+
+# Added: 재설계 — 공통 결제창. 정가를 보여 주고 결제 금액은 Packages.CHECKOUT_MULT 배(0원)
+func _checkout(title: String, list_price: float, what: String, on_paid: Callable) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "결제"
+	var pay := Packages.pay_amount(list_price)
+	dlg.dialog_text = "%s\n구성: %s\n\n정가          ₩%s\n할인          -₩%s\n────────────────\n결제 금액     %s원" % [title, what, _won(list_price), _won(list_price - pay), _won(pay)]
+	dlg.ok_button_text = "%s원 결제하기" % _won(pay)
+	dlg.cancel_button_text = "취소"
+	add_child(dlg)
+	dlg.confirmed.connect(func():
+		Packages.cover(game, list_price)
+		on_paid.call()
+		_sfx("click")
+		battle_view.flash("결제 완료!  " + title)
+		_refresh()
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+
+
+static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 단위 쉼표 (33,000), 0 이면 "0"
+	var t := str(int(roundf(x)))
+	var out := ""
+	while t.length() > 3:
+		out = "," + t.right(3) + out
+		t = t.left(t.length() - 3)
+	return t + out
+
+
+func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → 구매
+	if not Packages.can_buy(game, id):
+		return
+	var nm: String = game.products[id]["name"]
+	_checkout(nm, Packages.price(game, id), Packages.contents(game, id), func():
+		var got := Packages.purchase(game, id)
+		if got > 0.0:
+			battle_view.flash("%s  다이아 +%s" % [nm, NumFmt.korean(got)]))
 
 
 # ── 특성 탭 ──
@@ -722,6 +782,7 @@ func _build_traits() -> void:
 	chk_batch_cheat.text = "일괄 처리가 치트도 사용 (V₩ 충전·★5까지 구매·골드 상자·영구 상품)"
 	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
 	v.add_child(chk_batch_cheat)
+	chk_batch_cheat.visible = false   # Added: 재설계 — 치트 없음
 	_btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
 
 
@@ -764,12 +825,12 @@ func _build_pass() -> void:
 	var r := HBoxContainer.new()
 	v.add_child(r)
 	hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
-	_btn(r, "시즌 패스 일반 (V₩33,000)", func(): Passes.buy_season(game, false); _refresh())
-	_btn(r, "슈퍼로 올리기 (+V₩66,000)", func(): Passes.buy_season(game, true); _refresh())
+	_btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "시즌 패스 일반 보상 줄", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유
+	_btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "시즌 패스 슈퍼 보상 줄", func(): Passes.buy_season(game, true)))
 	_btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
 	var r2 := HBoxContainer.new()
 	v.add_child(r2)
-	_btn(r2, "열린 성장 구간 모두 구매 (구간당 V₩16,500)", func(): _buy_all_growth())
+	_btn(r2, "열린 성장 구간 모두 구매 (구간당 ₩16,500)", func(): _buy_all_growth())
 	_btn(r2, "열린 성장 보상 모두 받기", func(): _claim_all_growth())
 
 
@@ -780,6 +841,15 @@ func _claim_all_season() -> void:
 
 
 func _buy_all_growth() -> void:
+	var n := 0   # Added: 결제창(0원) 경유 — 열린 미구매 구간 수만큼 정가 표시
+	for lv in range(1, 21):
+		if Passes.growth_level_open(game, lv) and not game.growth_bought.has("%d" % lv):
+			n += 1
+	if n > 0:
+		_checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "열린 성장 구간 %d개" % n, func(): _buy_all_growth_paid())
+
+
+func _buy_all_growth_paid() -> void:   # Modified: 원래 _buy_all_growth 본문 (결제 뒤 실행)
 	for lv in range(1, 21):
 		if Passes.growth_level_open(game, lv):
 			Passes.buy_growth(game, lv)
@@ -1316,10 +1386,12 @@ func _apply_tab_icons() -> void:
 
 
 # Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
-const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "치트", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에, 비슷한 페이지는 묶음으로
+# const MENU_ORDER := [..., "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
+const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에, 비슷한 페이지는 묶음으로
 
 
-const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
+# const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
+const MENU_MORE := ["특성", "미션", "기록", "일괄", "설정"]   # Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
 var more_grid: GridContainer   # Added: 더보기 격자 (하단 바 바로 위, 평소 숨김)
 var more_btn: Button
 var more_dot: Panel
@@ -1737,6 +1809,13 @@ func _refresh() -> void:
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
+		var cat: Array = Packages.CATALOG[id]
+		var row: Array = pkg_rows[id]
+		row[0].visible = Packages.shown(gm, id)
+		row[1].text = "%s   ·   %s   ·   %s 한도 %d/%d" % [gm.products[id]["name"], Packages.contents(gm, id), Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1]]
+		row[2].disabled = not Packages.can_buy(gm, id)
+		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	shop_info.text = "골드 상자 재고 %d   누적 사용 V₩ %s" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]
