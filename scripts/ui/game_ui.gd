@@ -940,6 +940,42 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 		Color("5ef0ff"), Color("00d0ff"), Color("ffe14d"), Color("fff07a"), Color("ffffff"), Color("e0e0ff"), Color("c8a2ff")]
 
 
+# Added: 월드 개방 신규 캐릭터 공개 — 이번 월드에서 새로 열린 등급의 시스템별 이름 5종을 카드로, [소환하러 가기]
+func _world_reveal(world: int) -> AcceptDialog:
+	var k := Formulas.max_grade(world)
+	var dlg := AcceptDialog.new()
+	dlg.title = "월드 %d 개방 — 신규 [%s] 등급 등장!" % [world, PlayerGame.GRADE_NAMES[k]]
+	dlg.ok_button_text = "소환하러 가기 ▶"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	dlg.add_child(row)
+	for s in range(Formulas.SYSTEM_COUNT):
+		var pc := PanelContainer.new()
+		var st := UiTheme.tex("card_white", 8, 6)
+		st.modulate_color = GRADE_COLORS[k].darkened(0.35)
+		pc.add_theme_stylebox_override("panel", st)
+		pc.custom_minimum_size = Vector2(150, 150)
+		row.add_child(pc)
+		var cv := VBoxContainer.new()
+		pc.add_child(cv)
+		var ic := TextureRect.new()
+		ic.texture = load("res://assets/icons/sys_%d.png" % s)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		cv.add_child(ic)
+		var l := Label.new()
+		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_color_override("font_color", Color.WHITE)
+		cv.add_child(l)
+	dlg.confirmed.connect(func(): _open_page("소환"))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+	return dlg
+
+
 func _summon_popup(r: Dictionary) -> void:
 	var got: Array = r["got"]
 	var top := -1
@@ -2295,6 +2331,8 @@ func _refresh() -> void:
 		_seen_world = gm.pool_world()
 		_sfx("world")   # Added
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
+		if _ready_done:   # Added: 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
+			_world_reveal(_seen_world)
 	_apply_tab_open(gm)
 	var cpn := gm.cp()   # Added: 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
