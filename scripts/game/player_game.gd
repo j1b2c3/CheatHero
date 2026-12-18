@@ -90,6 +90,16 @@ var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
+# Added: 리그 상태 (league.gd)
+var league_tier := -1
+var league_bots: Array = []
+var league_best_tier := 0
+var league_up := 0
+var league_firsts := 0
+var league_settles := 0
+var cp_best := 0.0           # 역대 최고 전투력 (치트 리그 봇 기준)
+var last_settle := ""        # 최근 정산 결과 글 (저장 안 함)
+
 # Added: VIP 등급 (11 문서 2.6) — 누적 결제(쓴 V₩) 기준. 문서는 VIP 1(1만)·5(100만)·10(1억)·15(100억)만 정의, 사이 등급은 로그 보간 (근사)
 var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없음, 10월드 한정 1회)
 const DEMON_WON := 99000.0
@@ -819,6 +829,10 @@ func cheat_end_day(n: int = 1) -> void:
 		if first_cheat_sec < 0.0:
 			first_cheat_sec = play_sec
 		say("day_skip")
+		cp_best = maxf(cp_best, cp())
+		League.start(self)
+		if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
+			last_settle = League.settle(self)
 		Daily.new_day(self, true)   # Added: 새 날 — 출석·상자 자동 수령 후 미션 초기화
 		day += 1
 		days_skipped += 1
@@ -1071,6 +1085,7 @@ func report_lines() -> Array:
 	for id in EVENTS:
 		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
 	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	L.append("리그: %s (최고 %s) · 정산 %d회 · 승급 %d회 · 1위 %d회" % [League.NAMES[maxi(league_tier, 0)] if league_tier >= 0 else "미참여", League.NAMES[league_best_tier], league_settles, league_up, league_firsts])
 	L.append("업적: %d개 달성" % ach_done.size())
 	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
 	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
@@ -1093,7 +1108,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1128,7 +1143,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

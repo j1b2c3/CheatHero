@@ -38,6 +38,7 @@ var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
+var league_label: Label
 var btn_demon: Button
 var ticker_label: Label
 var ach_label: Label
@@ -83,6 +84,7 @@ func _ready() -> void:
 	_build_cheat()
 	_build_daily()
 	_build_ach()
+	_build_league()
 	_build_contents()
 	_build_codex()
 	_build_report()
@@ -349,6 +351,17 @@ func _build_cheat() -> void:
 	v.add_child(cheat_info)
 
 
+# ── 리그 탭 (22 문서 3.3) ──
+func _build_league() -> void:
+	var v := VBoxContainer.new()
+	v.name = "리그"
+	tabs.add_child(v)
+	league_label = Label.new()
+	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(league_label)
+	_btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
+
+
 # ── 업적 탭 ──
 func _build_ach() -> void:
 	var sc := ScrollContainer.new()
@@ -547,6 +560,12 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	if gm.league_tier < 0:
+		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
+	else:
+		var rk := League.rank(gm)
+		var rv := League.rival_power(gm)
+		league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 게임 날짜 7일마다 정산)\n라이벌 [봇]까지 x%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "없음 (1위)", gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle]
 	var al: Array = []
 	for a in Achievements.list(gm):
 		al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])

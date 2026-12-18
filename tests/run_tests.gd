@@ -189,6 +189,36 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
+	var lg := PlayerGame.new(100)
+	League.start(lg)
+	_check("league locked early", lg.league_tier == -1, "")
+	lg.best = 300
+	League.start(lg)
+	_check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
+	_check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
+	lg._cp = 1e300
+	_check("top rank when huge", League.rank(lg) == 1 and League.rival_power(lg) == 0.0, "")
+	_check("reward table", League.reward_for(1, 0) == [60.0, 3000.0] and League.reward_for(50, 0) == [20.0, 500.0] and absf(League.reward_for(1, 6)[0] - 60.0 * pow(1.25, 6)) < 1e-6, "")
+	var lgems := lg.gems
+	var res := League.settle(lg)
+	_check("settle promotes first place", lg.league_tier == 1 and lg.league_firsts == 1 and lg.gems == lgems + 60.0 * 100.0 + 3000.0 and res.begins_with("브론즈 1위"), res)
+	lg._cp = 1e-300
+	lg.league_tier = 2
+	League.settle(lg)
+	_check("settle demotes last place", lg.league_tier == 1, str(lg.league_tier))
+	lg.league_tier = 0
+	League.settle(lg)
+	_check("bronze never demotes", lg.league_tier == 0, "")
+	lg.league_tier = 7
+	lg.cp_best = 1e10
+	lg._cp = 1e300
+	League.settle(lg)
+	_check("cheat league no promotion", lg.league_tier == 7, "")
+	var lg2 := PlayerGame.new(100)
+	lg2.best = 300
+	lg2.cheat_end_day(7)   # 정산 포함 N일 종료
+	_check("end days settle weekly", lg2.league_settles >= 1 and lg2.league_tier >= 0, str(lg2.league_settles))
 	# VIP·마왕의 상점
 	var vp := PlayerGame.new(95)
 	_check("vip thresholds", vp.vip_level() == 0 and absf(PlayerGame.vip_threshold(5) - 1e6) < 1 and absf(PlayerGame.vip_threshold(10) - 1e8) < 100 and absf(PlayerGame.vip_threshold(15) - 1e10) < 1e4, "")
