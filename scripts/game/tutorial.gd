@@ -16,4 +16,16 @@ static func next_step(p) -> String:
 		return "다음: 기록을 넘겼어요. 환생하면 증표로 더 강해집니다."
 	if p.blocked and p.stones < p.stone_need():
 		return "다음: 승급석이 모자라면 치트 탭의 [하루 종료]로 채울 수 있어요."
+	return next_unlock(p)   # Modified: 할 일이 없을 땐 다음 해금 콘텐츠를 알려 줌
+
+
+# Added: 다음 해금 콘텐츠 안내 (진행 공백 구간의 동기). 한 번도 못 가 본 가장 가까운 해금만 보여 줌
+const UNLOCKS := [[300, "리그 입장"], [1000, "레이드 1"], [2000, "원정대 1팀"], [3000, "무한의 탑 1구간"], [5001, "채굴"], [7500, "무한의 탑 2구간"],
+	[10001, "원정대 2팀"], [20001, "레이드 2"], [25001, "원정대 펫 팀"], [30001, "무한의 탑 3구간"], [35001, "원정대 3팀"], [45001, "레이드 3"]]
+
+
+static func next_unlock(p) -> String:
+	for u in UNLOCKS:
+		if p.max_g < u[0]:
+			return "다음 해금: %s (%s, %s 스테이지 남음)" % [u[1], Formulas.label(u[0]), NumFmt.korean(u[0] - p.max_g)]
 	return ""
