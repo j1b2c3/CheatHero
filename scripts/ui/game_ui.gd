@@ -98,6 +98,7 @@ func _ready() -> void:
 	_build_pass()
 	_build_contents()
 	_build_codex()
+	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
 	_build_report()
 	_build_settings()
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
@@ -512,6 +513,21 @@ func _cont_msg(r: Dictionary, what: String) -> void:
 	_refresh()
 
 
+# ── 보유 탭 (장비·유물 등 이름 목록) ──
+var owned_label: Label
+var _owned_t := 0.0
+
+
+func _build_owned() -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "보유"
+	tabs.add_child(sc)
+	owned_label = Label.new()
+	owned_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	owned_label.custom_minimum_size = Vector2(1100, 0)
+	sc.add_child(owned_label)
+
+
 # ── 도감 탭 (구역·월드 보스) ──
 func _build_codex() -> void:
 	var sc := ScrollContainer.new()
@@ -622,6 +638,8 @@ func _refresh() -> void:
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
 	line_label.text = gm.last_boss_line
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
+	if tabs.get_current_tab_control() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
+		owned_label.text = Roster.owned_text(gm)
 	if gm.best != _codex_best:
 		_codex_best = gm.best
 		var cl: Array = []

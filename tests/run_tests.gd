@@ -346,6 +346,11 @@ func _test_player() -> void:
 	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
 	om.day += 7
 	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
+	# Added: 장비·유물 이름 목록
+	var rom := PlayerGame.new()
+	_check("roster names", Roster.names(0, 0).size() == 5 and Roster.names(4, 14).size() == 5 and Roster.names(0, 0)[0] == "견습 대검", str(Roster.names(0, 0)))
+	rom.holdings[4][3] = 2
+	_check("roster owned text", Roster.owned_text(rom).contains("영웅 유물 ★2"), Roster.owned_text(rom))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
