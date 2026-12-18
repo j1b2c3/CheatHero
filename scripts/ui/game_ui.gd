@@ -100,6 +100,7 @@ var cont_msg: Label
 var btn_raid: Button
 var btn_tower: Button
 var team_labels: Dictionary = {}
+var next_world_label: Label   # Added: 소환 화면 다음 월드 예고
 var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
 var finale_box: HBoxContainer
 var finale_label: Label
@@ -851,6 +852,10 @@ func _build_summon() -> void:
 	v.name = "소환"
 	tabs.add_child(v)
 	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·보유 정보·소환 버튼·소원·소환 레벨·무료 1연을 한 카드에). 이전 줄 방식 코드는 아래 주석 블록에 보존
+	next_world_label = Label.new()   # Added: 다음 월드 예고 (성공 방치형 공통 — 자물쇠 + 조건 + 열리는 것)
+	next_world_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	next_world_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_card(v).add_child(next_world_label)
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 8)
 	v.add_child(cards)
@@ -2648,3 +2653,9 @@ func _refresh() -> void:
 	for k in range(rt.size()):
 		ps.append("%s %.4f%%" % [PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])
 	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
+	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
+	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
+		var nk := Formulas.max_grade(nw)
+		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]
+	else:
+		next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
