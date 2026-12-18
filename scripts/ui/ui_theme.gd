@@ -72,6 +72,17 @@ static func make() -> Theme:
 	t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀
+	var wb := tex("panel", 14, 10)   # Added: 팝업 창(오프라인 보상·소환 결과·전투력 상세) 픽셀 틀 — 제목 줄까지 감싸도록 위로 확장
+	wb.expand_margin_top = 34
+	wb.expand_margin_left = 6
+	wb.expand_margin_right = 6
+	wb.expand_margin_bottom = 6
+	t.set_stylebox("embedded_border", "Window", wb)
+	t.set_stylebox("embedded_unfocused_border", "Window", wb)
+	t.set_color("title_color", "Window", GOLD)
+	t.set_constant("title_outline_size", "Window", 4)
+	t.set_color("title_outline_modulate", "Window", Color(0.03, 0.03, 0.08))
+	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
 	return t
 
 

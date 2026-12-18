@@ -153,29 +153,21 @@ func _draw() -> void:
 	var ht := _tex("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero")   # Modified: 걷기 2프레임
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
-	var lift := 22.0 * k if cos_.get("mount", false) else 0.0
+	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
+	var lift := 34.0 * k if cos_.get("mount", false) else 0.0
 	var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
-	if cos_.get("wings", false):   # 날개: 등 뒤 양쪽, 퍼덕임
-		var sh := hr.position + Vector2(hr.size.x * 0.35, hr.size.y * 0.35)
-		var fl := sin(_t * 9.0) * 10.0 * k
-		for d in [-1.0, 1.0]:
-			draw_colored_polygon(PackedVector2Array([sh, sh + Vector2(d * 46 * k - 30 * k, -40 * k - fl), sh + Vector2(d * 30 * k - 34 * k, -6 * k), sh + Vector2(d * 20 * k - 24 * k, 18 * k)]), Color(0.92, 0.96, 1.0, 0.9))
-	if cos_.get("mount", false):   # 탈것: 갈색 늑대 몸통·머리·다리
-		var my := ground - 26.0 * k + bob * 0.5
-		var leg := absf(sin(_t * (14.0 if dash else 7.0))) * 6.0 * k
-		draw_rect(Rect2(hx - 46 * k, my - 18 * k, 88 * k, 22 * k), Color(0.55, 0.36, 0.2))
-		draw_rect(Rect2(hx + 34 * k, my - 34 * k, 26 * k, 22 * k), Color(0.55, 0.36, 0.2))
-		draw_rect(Rect2(hx + 50 * k, my - 28 * k, 6 * k, 6 * k), Color(0.1, 0.1, 0.1))
-		for lx in [-40.0, -22.0, 16.0, 32.0]:
-			draw_rect(Rect2(hx + lx * k, my + 2 * k, 8 * k, 22 * k - (leg if int(lx) % 2 == 0 else 0.0)), Color(0.45, 0.28, 0.15))
+	if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
+		var wt := _tex("cos_wings")
+		var fl := sin(_t * 9.0) * 6.0 * k
+		draw_texture_rect(wt, Rect2(hr.position + Vector2(-38 * k, 6 * k + fl), Vector2(5.0 * k * wt.get_width(), 5.0 * k * wt.get_height())), false)
+	if cos_.get("mount", false):   # 탈것: 늑대 (달릴 때 살짝 들썩)
+		var mt := _tex("cos_mount")
+		var mh := 5.0 * k * mt.get_height()
+		draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
 	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
-	if cos_.get("costume", false):   # 코스튬: 금빛 왕관
-		var cx := hr.position.x + hr.size.x * 0.25
-		var cy := hr.position.y - 10 * k
-		draw_rect(Rect2(cx, cy + 6 * k, 30 * k, 8 * k), Color(1.0, 0.8, 0.2))
-		for px in [0.0, 11.0, 22.0]:
-			draw_rect(Rect2(cx + px * k, cy, 8 * k, 8 * k), Color(1.0, 0.8, 0.2))
-		draw_rect(Rect2(cx + 12 * k, cy + 8 * k, 6 * k, 4 * k), Color(0.9, 0.2, 0.3))
+	if cos_.get("costume", false):   # 코스튬: 왕관
+		var ct := _tex("cos_crown")
+		draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
 	var boss: bool = info.get("boss", false)
 	if boss:
 		var bt := _tex("boss_%d" % wd)

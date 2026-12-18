@@ -161,4 +161,41 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         for x in range(16):
             gr.putpixel((x, y), lighten(g0, 0.25) if y < 3 else (mul(g0, 0.7) if (x * 7 + y * 13) % 11 == 0 else mul(g0, 0.85)))
     gr.save(os.path.join(OUT, f"ground_{i}.png"))
+# Added: 상점 외형 스프라이트 (코스튬 왕관·날개·탈것 늑대) — 전투 화면 용사에 겹쳐 그림
+CROWN = """
+.Y..Y..Y.
+.YY.Y.YY.
+KYYYYYYYK
+KYRYYYBYK
+KKKKKKKKK
+"""
+WINGS = """
+..........KK
+........KKWK
+......KKWWWK
+....KKWWWWK.
+..KKWWWWWWK.
+.KWWWWWWWK..
+KWWWWWWKK...
+KWWWWKK.....
+.KWWK.......
+..KK........
+"""
+WOLF = """
+...................KK.K.
+..................KHHKHK
+.................KHHHHHK
+..KK.............KHKHHHHK
+.KHHKKKKKKKKKKKKKHHHHHKKK
+KHHHHHHHHHHHHHHHHHHHHK..
+.KHHHHHHHHHHHHHHHHHHHK..
+..KHHHHHWWWWWWWHHHHHK...
+..KHHHKKKKKKKKKKHHHHK...
+..KHHK.KHK...KHK.KHHK...
+..KHK..KHK...KHK..KHK...
+..KKK..KKK...KKK..KKK...
+"""
+sprite(CROWN, BASE, "cos_crown.png")
+sprite(WINGS, dict(BASE, W=(225, 235, 255)), "cos_wings.png")
+sprite(WOLF, dict(BASE, H=(120, 85, 55), W=(200, 180, 150)), "cos_mount.png")
 print("ok", len(os.listdir(OUT)), "files")

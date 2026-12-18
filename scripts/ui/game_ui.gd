@@ -447,7 +447,7 @@ func _build_summon() -> void:
 	for s in range(Formulas.SYSTEM_COUNT):
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 10, 1))
+		card.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
 		cards.add_child(card)
 		var cv := VBoxContainer.new()
 		card.add_child(cv)
@@ -547,14 +547,16 @@ func _summon_popup(r: Dictionary) -> void:
 			continue
 		var big := k == top
 		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", UiTheme.box(GRADE_COLORS[k].darkened(0.55), UiTheme.GOLD if big else GRADE_COLORS[k], 8, 3 if big else 1))
+		var gst := UiTheme.tex("card_white", 8, 6)   # Modified: 무채색 픽셀 카드에 등급 색을 곱함
+		gst.modulate_color = GRADE_COLORS[k].darkened(0.15)
+		pc.add_theme_stylebox_override("panel", gst)
 		pc.custom_minimum_size = Vector2(150 if big else 104, 84 if big else 64)
 		var l := Label.new()
 		l.text = "%s\n%s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(got[k])]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 20 if big else 15)
-		l.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))
+		l.add_theme_color_override("font_color", Color.WHITE)   # Modified: 색 카드 위라 흰 글자 + 테마 외곽선
 		pc.add_child(l)
 		flow.add_child(pc)
 	add_child(dlg)
@@ -1094,7 +1096,7 @@ func _build_enhance() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 10, 1))
+		card.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
 		ecards.add_child(card)
 		enh_cards.append(card)
 		var cv := VBoxContainer.new()
