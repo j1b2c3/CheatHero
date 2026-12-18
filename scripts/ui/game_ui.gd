@@ -650,6 +650,7 @@ func _build_settings() -> void:
 	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
 	v.add_child(ce)
 	var row := HBoxContainer.new()
+	row.visible = OS.is_debug_build()   # Modified: 개발용 시간 배율은 출시 빌드에서 숨김
 	v.add_child(row)
 	var l := Label.new()
 	l.text = "시간 배율 (개발용): "
@@ -662,8 +663,17 @@ func _build_settings() -> void:
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
 	save_label = Label.new()
 	srow.add_child(save_label)
-	_btn(v, "치트 봇 관전 모드", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
-	_btn(v, "새 게임 (저장 파일은 덮어쓰기 전까지 유지)", func(): game = PlayerGame.new(); _refresh())
+	var bot_btn := _btn(v, "치트 봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
+	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
+	var new_btn: Button
+	new_btn = _btn(v, "새 게임", func():
+		if new_btn.text == "새 게임":
+			new_btn.text = "정말 새로 시작할까요? 한 번 더 누르면 시작합니다 (60초 안에 자동 저장이 덮어씁니다)"
+		else:
+			new_btn.text = "새 게임"
+			game = PlayerGame.new()
+			_refresh())
 
 
 func _process(delta: float) -> void:
@@ -717,7 +727,7 @@ func _refresh() -> void:
 			gl += 1
 	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	hero_btn.disabled = not Passes.hero_ready(gm)
-	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 모든 가격은 가상 화폐 V₩)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + "\n" + gm.season_msg   # Modified: 시즌 테마·전환 글
+	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 모든 가격은 가상 화폐 V₩)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + gm.season_msg   # Modified: 시즌 테마·전환 글
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 	else:
