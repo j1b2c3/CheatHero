@@ -1258,6 +1258,9 @@ func _build_daily() -> void:
 	rcard.add_child(rrow)
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons.append(_btn(rrow, "", func(): Daily.claim_race(game, i); _refresh()))
+	for cb in chest_buttons + wchest_buttons + race_buttons:   # Added: 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
+		cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
