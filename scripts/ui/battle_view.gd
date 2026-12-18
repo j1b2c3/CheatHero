@@ -17,6 +17,7 @@ var _last_g := -1
 var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
+var _sparks: Array = []   # [위치, 속도, 남은 시간]
 
 
 func _init() -> void:
@@ -30,6 +31,8 @@ func update_state(d: Dictionary) -> void:
 	if _last_g >= 0 and g > _last_g:
 		_floats.append(["보스 처치!" if info.get("boss", false) else "처치", 1.2, Vector2(size.x * 0.7, size.y * 0.45), Color(1, 0.95, 0.4), 26])
 		_boss_hp = 1.0
+		for k in range(10):   # Added: 처치 파편(픽셀 네모)
+			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 	_last_g = g
 	info = d
 
@@ -45,6 +48,11 @@ func _process(dt: float) -> void:
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
 				_boss_hp = 1.0
+	for sp in _sparks:
+		sp[1].y += 500.0 * dt
+		sp[0] += sp[1] * dt
+		sp[2] -= dt
+	_sparks = _sparks.filter(func(sp): return sp[2] > 0.0)
 	for f in _floats:
 		f[1] -= dt
 	_floats = _floats.filter(func(f): return f[1] > 0.0)
@@ -83,7 +91,7 @@ func _draw() -> void:
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var hx := w * 0.27 + lunge
-	var ht := _tex("hero")
+	var ht := _tex("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero")   # Modified: 걷기 2프레임
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0)
 	draw_texture_rect(ht, Rect2(hx - 40, ground - 5.0 * ht.get_height() + 10 + bob, 5.0 * ht.get_width(), 5.0 * ht.get_height()), false)
 	var boss: bool = info.get("boss", false)
@@ -109,6 +117,8 @@ func _draw() -> void:
 			draw_texture_rect(mt, Rect2(mx + mw / 2.0, ground - mh + 10 - j - fly, -mw, mh), false)
 			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36, 5), Color(0.2, 0.2, 0.2))
 			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36 * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
+	for sp in _sparks:
+		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := ThemeDB.fallback_font
 	if blocked:
 		draw_string(font, Vector2(w * 0.5 - 30, ground - 150), "막힘!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.4, 0.4))

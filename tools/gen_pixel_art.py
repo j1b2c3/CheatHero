@@ -123,6 +123,10 @@ def mul(c, t):
 
 
 sprite(HERO, BASE, "hero.png")
+# Added: 걷기 2번째 프레임 (다리 벌림)
+rows = HERO.strip("\n").split("\n")
+rows[13:16] = [".KDDK..KDDK.W.", ".KDDK..KDDK.K.", ".KKKK..KKKK..."]
+sprite("\n".join(rows), BASE, "hero_2.png")
 for i, (top, bot, mon) in enumerate(WORLDS, 1):
     pal = dict(BASE, M=mon, L=mul(mon, 0.7))
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
