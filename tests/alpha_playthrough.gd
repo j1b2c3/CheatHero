@@ -13,7 +13,7 @@ func _initialize() -> void:
 	p.run_batch()   # 시작 소환·강화
 	var steps := 0
 	var day_t := 0.0
-	while steps < 14 * 3600 * 4 and not p.ended:   # 게임 시간 최대 14시간
+	while steps < 30 * 3600 * 4 and not p.ended:   # 최대 30시간(게임 1,800일)
 		p.step(0.25)
 		steps += 1
 		day_t += 0.25
