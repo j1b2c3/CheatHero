@@ -108,6 +108,7 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
 			_chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
 			_shake_t = 0.25   # Added: 보스 처치 흔들림 (질주 중엔 생략)
+			_stop_t = 0.09   # Added: 히트 스톱 — 처치 순간 화면 움직임을 잠깐 멈춤 (타격감, 상용 액션 공통)
 			sfx.call("boss_kill")   # Added: 보스 처치음
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
@@ -126,7 +127,13 @@ func update_state(d: Dictionary) -> void:
 	info = d
 
 
+var _stop_t := 0.0   # Added: 히트 스톱 남은 시간 (화면 연출만, 게임 진행과 무관)
+
+
 func _process(dt: float) -> void:
+	if _stop_t > 0.0:   # Added: 히트 스톱 동안 연출 시간을 5% 로
+		_stop_t -= dt
+		dt *= 0.05
 	_t += dt
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
