@@ -40,4 +40,21 @@ ICONS = {
 }
 for n, f in ICONS.items():
     icon(n, f)
-print(len(ICONS), "icons")
+
+# Added: 시스템 아이콘 5종 (sys_0 장비 · 1 스킬 · 2 동료 · 3 펫 · 4 유물) — 순서는 PlayerGame.SYSTEM_NAMES
+def sysicon(i, f):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "sys_%d.png" % i))
+
+
+SYS = [
+    lambda d: (d.polygon([(9, 0), (11, 2), (4, 9), (2, 7)], fill=(200, 210, 225)), d.rectangle([1, 8, 4, 9], fill=O), d.rectangle([0, 10, 2, 11], fill=(150, 100, 60))),   # 검
+    lambda d: (d.polygon([(6, 0), (10, 5), (8, 11), (4, 11), (2, 5)], fill=(255, 120, 40)), d.polygon([(6, 4), (8, 8), (6, 11), (4, 8)], fill=Y)),   # 불꽃
+    lambda d: (d.ellipse([2, 1, 9, 8], fill=(250, 210, 170)), d.rectangle([4, 4, 4, 5], fill=K), d.rectangle([7, 4, 7, 5], fill=K), d.rectangle([2, 0, 9, 2], fill=(120, 70, 40)), d.rectangle([3, 9, 8, 11], fill=B)),   # 얼굴
+    lambda d: (d.ellipse([3, 6, 8, 11], fill=(230, 170, 120)), d.ellipse([0, 3, 2, 5], fill=(230, 170, 120)), d.ellipse([3, 0, 5, 2], fill=(230, 170, 120)), d.ellipse([6, 0, 8, 2], fill=(230, 170, 120)), d.ellipse([9, 3, 11, 5], fill=(230, 170, 120))),   # 발바닥
+    lambda d: (d.polygon([(0, 3), (3, 6), (6, 0), (9, 6), (12, 3), (11, 10), (1, 10)], fill=G), d.rectangle([5, 7, 6, 8], fill=R)),   # 왕관
+]
+for i, f in enumerate(SYS):
+    sysicon(i, f)
+print(len(ICONS), "tab icons,", len(SYS), "system icons")

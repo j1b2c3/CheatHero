@@ -195,6 +195,11 @@ func _build_summon() -> void:
 	for s in range(Formulas.SYSTEM_COUNT):
 		var row := HBoxContainer.new()
 		v.add_child(row)
+		var ic := TextureRect.new()   # Added: 시스템 아이콘 (sys_<번호>.png)
+		ic.texture = load("res://assets/icons/sys_%d.png" % s)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(ic)
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(420, 0)
 		row.add_child(l)
@@ -206,10 +211,12 @@ func _build_summon() -> void:
 	v.add_child(wrow)
 	for s in range(Formulas.SYSTEM_COUNT):
 		wish_btns.append(_btn(wrow, "", func(): game.wish_cycle(s); _refresh()))
+		wish_btns[s].icon = load("res://assets/icons/sys_%d.png" % s)   # Added: 소원 버튼 아이콘
 	var slrow := HFlowContainer.new()   # Added: 소환 레벨 (시스템 조각으로 상승)
 	v.add_child(slrow)
 	for s in range(Formulas.SYSTEM_COUNT):
 		sumlv_btns.append(_btn(slrow, "", func(): game.sumlv_up(s); _refresh()))
+		sumlv_btns[s].icon = load("res://assets/icons/sys_%d.png" % s)   # Added: 소환 레벨 버튼 아이콘
 	var adrow := HFlowContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
 	v.add_child(adrow)
 	for s in range(Formulas.SYSTEM_COUNT):
