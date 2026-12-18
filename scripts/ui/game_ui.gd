@@ -797,6 +797,9 @@ func _summon_popup(r: Dictionary) -> void:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 20 if big else 15)
 		l.add_theme_color_override("font_color", Color.WHITE)   # Modified: 색 카드 위라 흰 글자 + 테마 외곽선
+		if float(game.holdings[r["system"]][k]) <= float(got[k]):   # Added: 이 시스템에서 처음 얻은 등급이면 NEW! (상용 공통)
+			l.text = "NEW!\n" + l.text
+			l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4))
 		pc.add_child(l)
 		flow.add_child(pc)
 		pc.modulate.a = 0.0   # Added: 처음엔 숨김
