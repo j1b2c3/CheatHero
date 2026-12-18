@@ -184,6 +184,9 @@ func _build_battle(root: Node) -> void:
 
 
 # ── 소환 탭 ──
+var wish_btns: Array = []
+
+
 func _build_summon() -> void:
 	var v := VBoxContainer.new()
 	v.name = "소환"
@@ -198,6 +201,10 @@ func _build_summon() -> void:
 		for n in [1, 10, 100]:
 			_btn(row, "%d회" % n, func(): _show_summon(game.summon(s, n)))
 		_btn(row, "최대", func(): _show_summon(game.summon_max(s)))
+	var wrow := HFlowContainer.new()   # Added: 소원 목록 — 누르면 소원 등급이 바뀜 (게이지 초기화)
+	v.add_child(wrow)
+	for s in range(Formulas.SYSTEM_COUNT):
+		wish_btns.append(_btn(wrow, "", func(): game.wish_cycle(s); _refresh()))
 	var adrow := HFlowContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
 	v.add_child(adrow)
 	for s in range(Formulas.SYSTEM_COUNT):
@@ -1071,6 +1078,7 @@ func _refresh() -> void:
 			var n: int = gm.holdings[s][best_k]
 			txt = "%s: %s %s장 (★%d)  배율 x%s" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[best_k], NumFmt.korean(n), mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]
 		summon_rows[s].text = txt
+		wish_btns[s].text = "%s 소원: %s (%d/%d)" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]

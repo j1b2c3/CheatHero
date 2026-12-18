@@ -119,6 +119,9 @@ var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 희귀 재
 var train: Array = [0, 0, 0, 0, 0, 0, 0, 0]       # Added: 훈련소 단계 (training.gd)
 var _tap_ms := 0
 var dg_runs: Array = [0, 0, 0]                  # Added: 재화 던전 오늘 소탕 수 (dungeons.gd)
+var wish: Array = [0, 0, 0, 0, 0]                # Added: 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
+var wish_gauge: Array = [0, 0, 0, 0, 0]          # Added: 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)
+var wish_day: Array = [-1, -1, -1, -1, -1]       # Added: 소원 확정을 마지막으로 받은 일차
 var dg_stat := 0                                # Added: 스탯 던전 누적 (영구 전투력)
 var job := -1                                   # Added: 직업 (jobs.gd, -1 = 미선택)
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
@@ -713,8 +716,36 @@ func summon(s: int, n: int) -> Dictionary:
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
+	if not batch_cheat:   # Added: 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
+		var wk := wish_grade(s)
+		if got[wk] > 0:
+			wish_gauge[s] = 0
+		else:
+			wish_gauge[s] = int(wish_gauge[s]) + n
+			if int(wish_gauge[s]) >= wish_need(s):   # Modified: 기대 횟수의 2배(운 나쁠 때만 보정). 고정 횟수는 후반 대량 소환에서 등급을 통째로 올려 엔딩이 450일로 당겨짐
+				wish_gauge[s] = 0
+				wish_day[s] = day
+				holdings[s][wk] += 1
+				got[wk] += 1
 	_cp = -1.0
 	return {"system": s, "n": n, "got": got}
+
+
+# Added: 소원 목록 — 풀 최고 등급 바로 아래(0)부터 2칸 더 아래까지 고름
+const WISH_N := 300
+
+
+func wish_grade(s: int) -> int:
+	return maxi(pool_top() - 1 - int(wish[s]), 0)   # Modified: 풀 최고-2 부터 (확정이 너무 세서 엔딩이 450일로 당겨짐)
+
+
+func wish_need(s: int) -> int:
+	return int(ceil(2.0 / (0.7 * pow(Formulas.GRADE_RATE, wish_grade(s)))))
+
+
+func wish_cycle(s: int) -> void:
+	wish[s] = (int(wish[s]) + 1) % 3
+	wish_gauge[s] = 0
 
 
 # Added: 등급 선택권 (10 문서 4장). 사용 시점의 풀 최고 등급 바로 아래 등급 1장을 시스템 s 에 받음
@@ -1209,7 +1240,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

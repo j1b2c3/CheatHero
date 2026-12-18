@@ -496,6 +496,15 @@ func _test_player() -> void:
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
+	var wsx := PlayerGame.new(5)
+	wsx.gems = 1e9
+	var ws_k: int = wsx.wish_grade(0)
+	wsx.holdings[0][ws_k] = 0
+	wsx.wish_gauge[0] = wsx.wish_need(0) - 1
+	var ws_r := wsx.summon(0, 1)
+	_check("wish guarantees chosen grade at gauge", ws_r["got"][ws_k] >= 1 and int(wsx.wish_gauge[0]) < wsx.wish_need(0), str(wsx.wish_gauge))
+	wsx.wish_cycle(0)
+	_check("wish cycle resets gauge", int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 0, "")
 	# Removed: 직업 테스트 삭제 (직업 기능 제거)
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17
