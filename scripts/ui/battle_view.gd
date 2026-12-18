@@ -22,6 +22,7 @@ var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
+var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
 var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
 const BOSS_TIME := 30.0   # Added: 보스 제한 시간 게이지 (연출용, 수치 모델과 무관 — 시간이 다 되면 다시 30초)
 var _boss_time := BOSS_TIME
@@ -55,6 +56,8 @@ func update_state(d: Dictionary) -> void:
 	if _last_g >= 0 and g > _last_g:
 		_floats.append(["보스 처치!" if info.get("boss", false) else "처치", 1.2, Vector2(size.x * 0.7, size.y * 0.45), Color(1, 0.95, 0.4), 26])
 		_boss_hp = 1.0
+		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
+			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
@@ -88,10 +91,25 @@ func _process(dt: float) -> void:
 		sp[0] += sp[1] * dt
 		sp[2] -= dt
 	_sparks = _sparks.filter(func(sp): return sp[2] > 0.0)
+	var target := Vector2(size.x * 0.70, -12.0)   # Added: 상단 바의 골드 칩 방향 (전투 화면 위쪽 밖)
+	for c in _coins:
+		c[2] += dt
+		if c[2] < 0.35:
+			c[1].y += 700.0 * dt   # 튀어 오름
+		else:
+			c[1] = c[1].lerp((target - c[0]).normalized() * 1100.0, minf(1.0, 8.0 * dt))   # 칩으로 빨려 감
+		c[0] += c[1] * dt
+	_coins = _coins.filter(func(c): return c[0].y > -10.0 and c[2] < 2.0)
 	for f in _floats:
 		f[1] -= dt
 	_floats = _floats.filter(func(f): return f[1] > 0.0)
 	queue_redraw()
+
+
+func _gold_icon() -> Texture2D:   # Added
+	if not _cache.has("_gold"):
+		_cache["_gold"] = load("res://assets/icons/cur_gold.png")
+	return _cache["_gold"]
 
 
 func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
@@ -155,6 +173,9 @@ func _draw() -> void:
 			draw_texture_rect(mt, Rect2(mx + mw / 2.0, ground - mh + 10 - j - fly, -mw, mh), false)
 			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k, 5), Color(0.2, 0.2, 0.2))
 			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
+	var ct := _gold_icon()
+	for c in _coins:   # Added: 골드 동전
+		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := ThemeDB.fallback_font
