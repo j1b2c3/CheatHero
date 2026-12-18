@@ -132,7 +132,7 @@ func _draw() -> void:
 		var shapes := ["slime", "bat", "goblin", "mush"]
 		for i in range(3):
 			var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % 4], wd])
-			var mx := w * (0.58 + 0.11 * i)
+			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
