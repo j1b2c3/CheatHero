@@ -25,8 +25,45 @@ static func mult(p, s: int) -> float:
 	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)) * pow(BR_MULT, lvl(p, s, 3)), W[s])
 
 
+# Added: 펫 진화 3단계 — 펫 최고 등급 조건 + 펫 먹이·펫 조각. 단계당 x1.15 (비중 W 적용)
+const EVO_GRADE := [4, 7, 10]
+const EVO_MULT := 1.15
+
+
+static func evo_lv(p) -> int:
+	return int(p.pet_evo)
+
+
+static func evo_cost(p) -> Array:   # [펫 조각, 펫 먹이]
+	var n := evo_lv(p)
+	return [500.0 * pow(3.0, n), 200.0 * pow(3.0, n)]
+
+
+static func evo_can(p) -> bool:
+	var n := evo_lv(p)
+	if n >= EVO_GRADE.size():
+		return false
+	var top := -1
+	for k in range(Formulas.GRADE_COUNT):
+		if p.holdings[3][k] > 0:
+			top = k
+	var c := evo_cost(p)
+	return top >= EVO_GRADE[n] and p.frag[3] >= c[0] and p.mats[3] >= c[1]
+
+
+static func evo_buy(p) -> bool:
+	if not evo_can(p):
+		return false
+	var c := evo_cost(p)
+	p.frag[3] = float(p.frag[3]) - c[0]
+	p.mats[3] = float(p.mats[3]) - c[1]
+	p.pet_evo = evo_lv(p) + 1
+	p._cp = -1.0
+	return true
+
+
 static func total_mult(p) -> float:
-	var m := 1.0
+	var m := pow(pow(EVO_MULT, evo_lv(p)), W[3])
 	for s in range(Formulas.SYSTEM_COUNT):
 		m *= mult(p, s)
 	return m
@@ -112,6 +149,8 @@ static func auto(p) -> int:
 	synth(p, 4)   # Added: 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해
 	for s in range(Formulas.SYSTEM_COUNT):
 		melt(p, s)
+	while evo_buy(p):
+		n += 1
 	var again := true
 	while again:
 		again = false

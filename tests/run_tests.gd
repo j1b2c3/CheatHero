@@ -471,6 +471,16 @@ func _test_player() -> void:
 	syx.holdings[4][1] = 15
 	_check("synth 8 surplus -> next grade", Enhance.synth(syx, 4) == 2 and syx.holdings[4][0] == 17 and syx.holdings[4][1] == 17, str(syx.holdings[4]))
 	_check("synth leaves remainder", Enhance.synth(syx, 4) == 0 and syx.holdings[4][0] == 17, str(syx.holdings[4]))
+	var pvx := PlayerGame.new(3)
+	pvx.frag[3] = 500.0
+	pvx.mats[3] = 200.0
+	_check("evo needs pet grade", not Enhance.evo_buy(pvx), "")
+	pvx.holdings[3][4] = 1
+	var pvx_cp0 := pvx.cp()
+	_check("evo buys and raises cp", Enhance.evo_buy(pvx) and Enhance.evo_lv(pvx) == 1 and absf(pvx.cp() / pvx_cp0 - pow(Enhance.EVO_MULT, Enhance.W[3])) < 1e-9, str(pvx.cp() / pvx_cp0))
+	var pvy := PlayerGame.new(3)
+	pvy.from_dict(JSON.parse_string(JSON.stringify(pvx.to_dict())))
+	_check("evo save roundtrip", pvy.pet_evo == 1, str(pvy.pet_evo))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

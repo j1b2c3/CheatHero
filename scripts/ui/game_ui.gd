@@ -645,6 +645,7 @@ var enh_box: VBoxContainer
 var enh_labels: Array = []
 var enh_btns: Array = []
 var enh_info: Label
+var evo_btn: Button
 
 
 func _build_enhance() -> void:
@@ -655,6 +656,7 @@ func _build_enhance() -> void:
 	enh_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	enh_box.add_child(enh_info)
 	_btn(enh_box, "잉여 장수 분해 (16장 초과분 → 조각, 5종 전체)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
+	evo_btn = _btn(enh_box, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
 	_btn(enh_box, "합성 (16장 초과분 %d장 → 상위 등급 1장, 5종 전체, 분해보다 먼저 사용)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
 	for si in range(Formulas.SYSTEM_COUNT):
 		var row := HBoxContainer.new()
@@ -674,6 +676,9 @@ func _refresh_enhance() -> void:
 	var gm := game
 	var cur := ["골드", "조각", "", ""]
 	enh_info.text = "5종 합계 전투력 x%s   |   레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]
+	var ec := Enhance.evo_cost(gm)
+	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [PlayerGame.GRADE_NAMES[Enhance.EVO_GRADE[Enhance.evo_lv(gm)]], NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):
 		enh_labels[si].text = "%s x%.2f (조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
 		for t in range(4):
