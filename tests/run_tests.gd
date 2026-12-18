@@ -496,6 +496,16 @@ func _test_player() -> void:
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
+	var slx := PlayerGame.new(5)
+	slx.frag[0] = 1e6
+	_check("summon level up uses system frag", slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.frag[0] < 1e6 and slx.frag[1] == 0.0, str(slx.sumlv))
+	slx.gems = 1e8
+	var sl_f0: float = slx.frag[0]
+	slx.summon(0, 1000)
+	_check("summon level bonus gives frags", float(slx.frag[0]) >= sl_f0 + 1000 * 0.05 - 1e-6, str(slx.frag[0]))
+	var sly := PlayerGame.new(5)
+	sly.from_dict(JSON.parse_string(JSON.stringify(slx.to_dict())))
+	_check("summon level save roundtrip", sly.sumlv[0] == 1, "")
 	var wsx := PlayerGame.new(5)
 	wsx.gems = 1e9
 	var ws_k: int = wsx.wish_grade(0)

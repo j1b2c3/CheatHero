@@ -185,6 +185,7 @@ func _build_battle(root: Node) -> void:
 
 # ── 소환 탭 ──
 var wish_btns: Array = []
+var sumlv_btns: Array = []
 
 
 func _build_summon() -> void:
@@ -205,6 +206,10 @@ func _build_summon() -> void:
 	v.add_child(wrow)
 	for s in range(Formulas.SYSTEM_COUNT):
 		wish_btns.append(_btn(wrow, "", func(): game.wish_cycle(s); _refresh()))
+	var slrow := HFlowContainer.new()   # Added: 소환 레벨 (시스템 조각으로 상승)
+	v.add_child(slrow)
+	for s in range(Formulas.SYSTEM_COUNT):
+		sumlv_btns.append(_btn(slrow, "", func(): game.sumlv_up(s); _refresh()))
 	var adrow := HFlowContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
 	v.add_child(adrow)
 	for s in range(Formulas.SYSTEM_COUNT):
@@ -1078,6 +1083,7 @@ func _refresh() -> void:
 			var n: int = gm.holdings[s][best_k]
 			txt = "%s: %s %s장 (★%d)  배율 x%s" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[best_k], NumFmt.korean(n), mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]
 		summon_rows[s].text = txt
+		sumlv_btns[s].text = "%s 소환 Lv %d/%d (조각 %s)" % [PlayerGame.SYSTEM_NAMES[s], gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
 		wish_btns[s].text = "%s 소원: %s (%d/%d)" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]

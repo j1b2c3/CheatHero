@@ -5,7 +5,8 @@ class_name PlayerGame
 extends RefCounted
 
 const SYSTEM_NAMES := ["장비", "스킬", "동료", "펫", "유물"]
-const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "신화", "고대", "영원", "초월", "불멸", "천상", "태초", "혼돈", "심연", "무한"]
+# const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "신화", "고대", "영원", "초월", "불멸", "천상", "태초", "혼돈", "심연", "무한"]   # Removed: 방치형 표기(SSR/UR)로 교체
+const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "SSR", "UR", "UR+", "LR", "LR+", "MR", "MR+", "EX", "EX+", "EX++"]   # Modified: 월드가 열릴 때마다 한 단계 높은 신규 등급(UR, UR+...)이 소환 풀에 추가됨
 const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
 const BASE_CP := 6.9
 const PULL_GEMS := 100
@@ -122,6 +123,7 @@ var dg_runs: Array = [0, 0, 0]                  # Added: 재화 던전 오늘 �
 var wish: Array = [0, 0, 0, 0, 0]                # Added: 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
 var wish_gauge: Array = [0, 0, 0, 0, 0]          # Added: 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)
 var wish_day: Array = [-1, -1, -1, -1, -1]       # Added: 소원 확정을 마지막으로 받은 일차
+var sumlv: Array = [0, 0, 0, 0, 0]               # Added: 소환 레벨 (시스템별, 해당 시스템 조각으로 상승 → 추가 소환·추가 조각)
 var dg_stat := 0                                # Added: 스탯 던전 누적 (영구 전투력)
 var job := -1                                   # Added: 직업 (jobs.gd, -1 = 미선택)
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
@@ -714,6 +716,13 @@ func summon(s: int, n: int) -> Dictionary:
 	mileage += n   # Added: 마일리지 적립
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
+	if not batch_cheat and int(sumlv[s]) > 0:   # Added: 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
+		var extra := int(n * 0.015 * int(sumlv[s]) + _rng.randf())
+		if extra > 0:
+			var eg := PullSampler.sample_pulls(_rng, extra, pool_world())
+			for k in range(got.size()):
+				got[k] += eg[k]
+		frag[s] = float(frag[s]) + n * 0.05 * int(sumlv[s])
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # Added: 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
@@ -729,6 +738,29 @@ func summon(s: int, n: int) -> Dictionary:
 				got[wk] += 1
 	_cp = -1.0
 	return {"system": s, "n": n, "got": got}
+
+
+# Added: 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
+func sumlv_cap() -> int:
+	return mini(60, 5 + 5 * pool_world())
+
+
+func sumlv_cost(s: int) -> float:
+	return 150.0 * pow(1.4, int(sumlv[s]))
+
+
+func sumlv_auto() -> void:   # Added: 자동 플레이 — 조각이 비용의 2배 이상일 때만 (강화 몫을 남김)
+	for s in range(Formulas.SYSTEM_COUNT):
+		while float(frag[s]) >= 2.0 * sumlv_cost(s) and sumlv_up(s):
+			pass
+
+
+func sumlv_up(s: int) -> bool:
+	if int(sumlv[s]) >= sumlv_cap() or float(frag[s]) < sumlv_cost(s):
+		return false
+	frag[s] = float(frag[s]) - sumlv_cost(s)
+	sumlv[s] = int(sumlv[s]) + 1
+	return true
 
 
 # Added: 소원 목록 — 풀 최고 등급 바로 아래(0)부터 2칸 더 아래까지 고름
@@ -1130,6 +1162,7 @@ func run_batch() -> void:
 		while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 5종에 돌려가며 사용
 			use_grade_ticket(rr % Formulas.SYSTEM_COUNT)
 			rr += 1
+		sumlv_auto()   # Added: 소환 레벨 자동 상승
 		Enhance.auto(self)   # Added: 분해·강화 (치트 경로는 쓰지 않음)
 		Options.auto(self)   # Added: 전용 장비·옵션 자동
 	upgrade_all()
@@ -1240,7 +1273,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
