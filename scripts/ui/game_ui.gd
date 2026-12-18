@@ -531,6 +531,7 @@ func _build_battle(root: Node) -> void:
 			# battle_view.flash(...)   # Removed: 스킬 연출(skill_fx)로 교체
 			_refresh())
 		sb.custom_minimum_size = Vector2(96, 56)
+		sb.tooltip_text = "단축키 %d" % (i + 1)   # Added: 키보드 단축키 안내
 		var ip := "res://assets/icons/sys_1.png"
 		if ResourceLoader.exists(ip):
 			sb.icon = load(ip)
@@ -1866,6 +1867,20 @@ func _open_page(nm: String) -> void:
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
+
+
+# Added: PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
+func _unhandled_input(ev: InputEvent) -> void:
+	if not (ev is InputEventKey and ev.pressed and not ev.echo):
+		return
+	var kc: int = ev.keycode
+	if kc == KEY_ESCAPE and page_area.visible:
+		_close_page()
+	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
+		skill_btns[kc - KEY_1].pressed.emit()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _close_page() -> void:
