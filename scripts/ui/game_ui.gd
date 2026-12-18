@@ -34,6 +34,7 @@ var save_label: Label
 var btn_event: Button
 var buff_label: Label
 var report_label: Label
+var trial_buttons: Dictionary = {}
 var cont_info: Label
 var cont_msg: Label
 var btn_raid: Button
@@ -272,6 +273,12 @@ func _build_traits() -> void:
 	path_pick.add_item("손의 길")
 	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
 	row2.add_child(path_pick)
+	var trow := HBoxContainer.new()   # Added: 시련 선택
+	v.add_child(trow)
+	for tid in PlayerGame.TRIALS:
+		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
+		trial_buttons[tid] = tb
+	_btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	chk_auto = CheckBox.new()
 	chk_auto.text = "자동 환생·승급 켜기"
 	chk_auto.button_pressed = true
@@ -445,6 +452,9 @@ func _refresh() -> void:
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
+	for tid in trial_buttons:
+		trial_buttons[tid].disabled = not gm.can_start_trial()
+		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
 	var open_raids := Unlocks.raid_unlocked(gm)
 	cont_info.text = "레이드: %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)   |   탑: %d구간 열림, 현재 %d층 · 도전 %d/%d회   |   원정 시계 %.1f시간, 채굴 %s" % [
 		"/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])) if open_raids.size() > 0 else "1-1000에서 열림",

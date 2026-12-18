@@ -53,7 +53,7 @@ const TRAITS := {
 	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
 	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
 	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
-	"trial": {"name": "시련 개방 (차기)", "cost": 2, "req": ["auto"], "desc": "시련 4종은 아직 구현 전 — 포인트만 소모"},
+	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종(걸어서·맨몸·홀로·강적): 새 회차 시작 때 고르고, 기록을 갱신하면 첫 완료마다 포인트 1 + 칭호"},
 }
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
 const REPEAT_MAX := 20
@@ -200,8 +200,10 @@ func cp() -> float:
 	if _cp < 0.0:
 		var m := BASE_CP
 		for s in range(Formulas.SYSTEM_COUNT):
+			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
+				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks)
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks)   # Modified: 맨몸 시련 반영
 	return _cp
 
 
@@ -214,11 +216,39 @@ func speed() -> float:
 
 
 func req() -> float:
-	return Formulas.req_cp(g)
+	return Formulas.req_cp(g) * (2.0 if trial == "strong" else 1.0)   # Modified: 강적 시련 — 보스 체력 x2
 
 
 func ratio() -> float:
-	return cp() * ad_buff() * event_cp_mult() / req()   # Modified: 전투 각성 반영
+	return cp() * ad_buff() * event_cp_mult() / req()
+
+
+# Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
+const TRIALS := {
+	"walk": {"name": "걸어서", "desc": "질주 없음", "title": "뚜벅이"},
+	"bare": {"name": "맨몸", "desc": "골드 능력치 없음", "title": "맨몸 용사"},
+	"solo": {"name": "홀로", "desc": "동료·펫 효과 없음", "title": "외로운 늑대"},
+	"strong": {"name": "강적", "desc": "보스 체력 x2", "title": "강적 사냥꾼"},
+}
+var trial := ""
+var trials_done := {}
+
+
+func can_start_trial() -> bool:
+	return traits.has("trial") and trial == "" and g == start_stage()
+
+
+func start_trial(id: String) -> bool:
+	if not TRIALS.has(id) or not can_start_trial():
+		return false
+	trial = id
+	_cp = -1.0
+	return true
+
+
+func abandon_trial() -> void:   # 보상·포인트 없음
+	trial = ""
+	_cp = -1.0   # Modified: 전투 각성 반영
 
 
 # 손의 길이면 이벤트 버프 효과 2배 (21 문서), 방치의 길이면 이벤트가 나오지 않음
@@ -381,7 +411,7 @@ func step(dt: float) -> void:
 			_auto()
 		var r := ratio()
 		var cost: float
-		if r >= CheatModel.DASH_RATIO:
+		if r >= CheatModel.DASH_RATIO and trial != "walk":   # Modified: 걸어서 시련 — 질주 없음
 			cost = 0.2 if is_boss() else 1.0 / dash_speed()   # Modified: 길 선택 반영
 		elif r >= 1.0 or not is_boss():
 			cost = CheatModel.stage_seconds(r, g, speed())
@@ -632,6 +662,12 @@ func prestige() -> bool:
 		return false
 	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
 	trait_points_earned += 1
+	if trial != "":   # Added: 시련 완료 (첫 완료만 보상)
+		if not trials_done.has(trial):
+			trials_done[trial] = true
+			trait_points_earned += 1
+		trial = ""
+		_cp = -1.0
 	loop_log.append([play_sec, best])
 	record_start = best
 	g = start_stage()   # Modified: 출발 지점 특성 (기존: 항상 1)
@@ -812,6 +848,7 @@ func report_lines() -> Array:
 	for id in EVENTS:
 		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
 	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
 	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
 	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
 		L.append("마왕에게 결제: %d회 (놓친 [결제 취소])   운영팀 해명: %s" % [demon_paid, ", ".join(mail_choices) if mail_choices.size() > 0 else "없음"])
@@ -833,6 +870,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
 

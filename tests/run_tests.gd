@@ -189,6 +189,43 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 시련: 제약 효과, 시작 조건, 첫 완료 보상(1회), 포기
+	var tr := PlayerGame.new(12)
+	tr.holdings[2][3] = 20
+	tr.holdings[0][3] = 20
+	tr.stats = [100, 100, 300, 150]
+	var base_cp := tr.cp()
+	_check("trial needs trait", not tr.start_trial("bare"), "")
+	tr.trait_points_earned = 10
+	for id in ["batch", "auto", "trial"]:
+		tr.buy_trait(id)
+	_check("start bare", tr.start_trial("bare") and tr.cp() < base_cp * 0.5, "")
+	tr.abandon_trial()
+	_check("abandon restores", absf(tr.cp() / base_cp - 1.0) < 1e-9 and tr.trial == "", "")
+	tr.start_trial("solo")
+	_check("solo drops companion", tr.cp() < base_cp, "")
+	tr.abandon_trial()
+	tr.start_trial("strong")
+	_check("strong doubles req", absf(tr.req() / Formulas.req_cp(tr.g) - 2.0) < 1e-9, "")
+	tr.g = 300
+	_check("cannot start mid-loop", not tr.start_trial("walk"), "")
+	tr.trial = "strong"
+	tr.g = 3000
+	tr.best = 2999
+	var pts := tr.trait_points_earned
+	tr.prestige()
+	_check("first trial clear rewards", tr.trial == "" and tr.trials_done.has("strong") and tr.trait_points_earned == pts + 2, str(tr.trait_points_earned - pts))
+	tr.trial = "strong"
+	tr.g = 4000
+	tr.best = 3999
+	pts = tr.trait_points_earned
+	tr.prestige()
+	_check("repeat clear no reward", tr.trait_points_earned == pts + 1, "")
+	var wk := PlayerGame.new(13)
+	wk.trial = "walk"
+	wk._cp = 1e30
+	wk.step(2.0)
+	_check("walk has no dash", wk.g < 20, str(wk.g))
 	# 엔딩 연출: 피날레는 마왕 앞에서 전투를 멈추고, 취소하지 않으면 자동 결제되며, 끝나면 엔딩
 	var fp := PlayerGame.new(4)
 	fp.cheat_charge(1e12)
