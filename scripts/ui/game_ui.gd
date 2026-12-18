@@ -224,6 +224,7 @@ func _ready() -> void:
 			dlg.popup_centered()
 	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
 	game.auto_cheat_days = false
+	_start_bgm()   # Added: 배경 음악
 	_ready_done = true   # Added: 불러오기까지 끝나야 자동 저장 허용
 	_refresh()
 
@@ -273,6 +274,19 @@ func _sfx(nm: String) -> void:
 		add_child(p)
 		_sfx_players[nm] = p
 	_sfx_players[nm].play()
+
+
+# Added: 배경 음악 (tools/gen_sfx.py 의 bgm.wav, 16초 루프). 설정에서 끔
+var bgm: AudioStreamPlayer
+
+
+func _start_bgm() -> void:
+	bgm = AudioStreamPlayer.new()
+	bgm.stream = load("res://assets/sfx/bgm.wav")
+	bgm.volume_db = -8.0
+	bgm.finished.connect(bgm.play)   # 끝나면 다시 (루프)
+	add_child(bgm)
+	bgm.play()
 
 
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
@@ -1482,6 +1496,10 @@ func _build_settings() -> void:
 	mute_cb.text = "효과음 끄기"
 	mute_cb.toggled.connect(func(on: bool): sfx_mute = on)
 	v.add_child(mute_cb)
+	var bgm_cb := CheckBox.new()   # Added: 배경 음악 끄기
+	bgm_cb.text = "배경 음악 끄기"
+	bgm_cb.toggled.connect(func(on: bool): bgm.stream_paused = on)
+	v.add_child(bgm_cb)
 	save_label = Label.new()
 	srow.add_child(save_label)
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
