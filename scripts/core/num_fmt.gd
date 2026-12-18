@@ -4,6 +4,11 @@ class_name NumFmt
 const UNITS := ["", "만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극", "항하사", "아승기", "나유타", "불가사의", "무량대수"]
 
 
+# Added: 장수 표기 — 만 미만은 정수(4.00장 → 4장)
+static func count(v: float) -> String:
+	return str(int(v)) if v < 10000.0 else korean(v)
+
+
 static func korean(v: float) -> String:
 	if v < 0.0:
 		return "-" + korean(-v)

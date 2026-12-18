@@ -1269,7 +1269,7 @@ func _refresh() -> void:
 			var parts: Array = []
 			for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
 				if game.holdings[si][k] > 0:
-					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(game.holdings[si][k])])
+					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.count(game.holdings[si][k])])
 			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
 	if _cur() == dg_box.get_parent():
 		_refresh_dungeons()
@@ -1425,7 +1425,7 @@ func _refresh() -> void:
 		var txt := "아직 없음"   # Modified: 카드 제목에 시스템 이름이 있어 생략
 		if best_k >= 0:
 			var n: int = gm.holdings[s][best_k]
-			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
+			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.count(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
 		summon_rows[s].text = txt
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
