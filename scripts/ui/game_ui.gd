@@ -776,7 +776,7 @@ func _summon_popup(r: Dictionary) -> void:
 		if got[k] > 0:
 			top = k
 	var dlg := AcceptDialog.new()
-	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], NumFmt.korean(r["n"])]
+	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로
 	dlg.ok_button_text = "확인"
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
@@ -792,7 +792,7 @@ func _summon_popup(r: Dictionary) -> void:
 		pc.add_theme_stylebox_override("panel", gst)
 		pc.custom_minimum_size = Vector2(150 if big else 104, 84 if big else 64)
 		var l := Label.new()
-		l.text = "%s\n%s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(got[k])]
+		l.text = "%s\n%s장" % [PlayerGame.GRADE_NAMES[k], _cnt(got[k])]   # Modified: 작은 수는 정수로 ("4.00장" → "4장")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 20 if big else 15)
@@ -807,6 +807,11 @@ func _summon_popup(r: Dictionary) -> void:
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
+	if game.gems >= PlayerGame.PULL_GEMS:   # Added: [다시 소환] — 같은 시스템·같은 횟수로 바로 한 번 더 (다이아가 모자라면 되는 만큼, 상용 공통)
+		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
+		dlg.custom_action.connect(func(_a):
+			dlg.queue_free()
+			_show_summon(game.summon(int(r["system"]), int(r["n"]))))
 	dlg.popup_centered()
 	# Added: 낮은 등급부터 한 장씩 나타나고, 최고 등급은 마지막에 하얗게 번쩍이며 등장 (상용 가챠 연출)
 	var tw := create_tween()
@@ -820,6 +825,10 @@ func _summon_popup(r: Dictionary) -> void:
 			tw.tween_property(pc2, "modulate:a", 1.0, 0.12)
 	if top >= 4:   # 전설 이상이면 전투 화면에도 번쩍임
 		battle_view.flash("%s 획득!" % PlayerGame.GRADE_NAMES[top])
+
+
+func _cnt(x: float) -> String:   # Added: 개수 표시 — 1만 미만은 정수, 그 이상은 만·억 단위
+	return str(int(x)) if x < 10000.0 else NumFmt.korean(x)
 
 
 func _show_summon_all(rs: Array) -> void:
