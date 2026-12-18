@@ -99,6 +99,7 @@ func _ready() -> void:
 	_build_summon()
 	_build_growth()
 	_build_training()   # Added: 훈련소 탭 (골드 메인 콘텐츠)
+	_build_dungeons()   # Added: 던전 탭 (재화 던전 3종)
 	_build_enhance()   # Added: 강화 탭 (시스템 5종 × 레벨·각성·초월)
 	_build_options()   # Added: 옵션 탭 (전용 장비·옵션 3칸)
 	_build_shop()
@@ -617,6 +618,33 @@ func _refresh_training() -> void:
 		tr_rows[i][2].disabled = not Training.can_buy(gm, i)
 
 
+# ── 던전 탭 (dungeons.gd) ──
+var dg_box: VBoxContainer
+var dg_info: Label
+var dg_btns: Array = []
+
+
+func _build_dungeons() -> void:
+	dg_box = VBoxContainer.new()
+	dg_box.name = "던전"
+	tabs.add_child(dg_box)
+	dg_info = Label.new()
+	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dg_box.add_child(dg_info)
+	for i in range(3):
+		dg_btns.append(_btn(dg_box, "", func(): Dungeons.run(game, i)))
+	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
+	_refresh_dungeons()
+
+
+func _refresh_dungeons() -> void:
+	var gm := game
+	dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
+	for i in range(3):
+		dg_btns[i].text = "%s 소탕 Lv.%d — %s (남은 %d회)" % [Dungeons.NAMES[i], Dungeons.max_level(gm), Dungeons.DESC[i], Dungeons.left(gm, i)]
+		dg_btns[i].disabled = not Dungeons.can_run(gm, i)
+
+
 # ── 옵션 탭 (options.gd) ──
 var opt_box: VBoxContainer
 var opt_info: Label
@@ -867,6 +895,8 @@ func _refresh() -> void:
 		info_label.text = Info.text(gm)
 	if tabs.get_current_tab_control() == tr_box.get_parent():
 		_refresh_training()   # Added: 훈련소 탭은 보고 있을 때만 갱신
+	if tabs.get_current_tab_control() == dg_box.get_parent():
+		_refresh_dungeons()
 	if tabs.get_current_tab_control() == opt_box.get_parent():
 		_refresh_options()   # Added: 옵션 탭은 보고 있을 때만 갱신
 	if tabs.get_current_tab_control() == enh_box.get_parent():

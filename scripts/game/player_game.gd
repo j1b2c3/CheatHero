@@ -118,6 +118,8 @@ var frag: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 조각
 var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # Added: 시스템별 희귀 재화 (단조석·비전서·영혼석·펫 먹이·보석)
 var train: Array = [0, 0, 0, 0, 0, 0, 0, 0]       # Added: 훈련소 단계 (training.gd)
 var _tap_ms := 0
+var dg_runs: Array = [0, 0, 0]                  # Added: 재화 던전 오늘 소탕 수 (dungeons.gd)
+var dg_stat := 0                                # Added: 스탯 던전 누적 (영구 전투력)
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
 var runes := 0.0                                 # Added: 룬 (옵션 재설정·전용 장비 재료, options.gd)
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
@@ -317,7 +319,7 @@ func cp() -> float:
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
@@ -929,6 +931,9 @@ func _day_pass(auto: bool) -> void:
 			pass
 	while run_dungeon():
 		pass
+	dg_runs = [0, 0, 0]   # Added: 재화 던전 일일 초기화 후 자동 소탕 (치트 경로 제외)
+	if not batch_cheat:
+		Dungeons.sweep_all(self)
 	Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)
 
 
@@ -1203,7 +1208,7 @@ const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tie
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done",
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1238,7 +1243,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "pet_evo", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "dg_stat", "pet_evo", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

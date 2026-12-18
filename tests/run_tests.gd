@@ -485,6 +485,17 @@ func _test_player() -> void:
 	var trh := PlayerGame.new(5)
 	trh.from_dict(JSON.parse_string(JSON.stringify(trx.to_dict())))
 	_check("training save roundtrip", Training.lv(trh, 0) == 1, str(trh.train))
+	var dgx := PlayerGame.new(5)
+	_check("dungeon locked at start", not Dungeons.can_run(dgx, 0), "")
+	dgx.best = 1250
+	dgx.gold = 0.0
+	_check("dungeon gold run", Dungeons.run(dgx, 0) and dgx.gold > 0.0 and Dungeons.left(dgx, 0) == 2, str(dgx.gold))
+	var dg_cp0 := dgx.cp()
+	_check("stat dungeon raises cp", Dungeons.run(dgx, 2) and absf(dgx.cp() / dg_cp0 - 1.0005) < 1e-9, str(dgx.cp() / dg_cp0))
+	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
+	var dgy := PlayerGame.new(5)
+	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
+	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17
 	syx.holdings[4][1] = 15
