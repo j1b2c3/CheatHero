@@ -15,6 +15,8 @@ static func korean(v: float) -> String:
 	if v < 10000.0:
 		return _sig3(v)
 	var u := int(floor(log(v) / log(10.0) / 4.0))
+	if v >= pow(10.0, 4 * (u + 1)):   # Added: log 오차 보정 (1조가 "10000억"으로 나오던 문제)
+		u += 1
 	if u >= UNITS.size():
 		var e := int(floor(log(v) / log(10.0)))
 		return "%.2fe%d" % [v / pow(10.0, e), e]   # 무량대수 이상은 지수 표기
