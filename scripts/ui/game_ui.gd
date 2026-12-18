@@ -33,6 +33,7 @@ var tabs: TabContainer
 var summon_rows: Array = []
 var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
 var ad_buttons := {}
+var gift_btn: Button   # Added: 접속 선물 칩
 var buff_btns := {}   # Added: 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
 var ad_sys_pick: OptionButton
 var ad_system := 0
@@ -578,15 +579,23 @@ func _build_battle(root: Node) -> void:
 		else:
 			_open_page("상점")
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(84, 30)
+	speed_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	speed_btn.add_theme_font_size_override("font_size", 13)
 	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(84, 30)
+	sleep_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	sleep_btn.add_theme_font_size_override("font_size", 13)
+	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
+		var gg := Daily.claim_gift(game)
+		if gg > 0.0:
+			battle_view.flash("접속 선물  다이아 +%s" % NumFmt.korean(gg))
+			_sfx("enhance")
+		_refresh())
+	gift_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
+	gift_btn.add_theme_font_size_override("font_size", 11)
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
-		bb.custom_minimum_size = Vector2(84, 30)
+		bb.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 		bb.add_theme_font_size_override("font_size", 11)
 		buff_btns[key] = bb
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
@@ -1831,6 +1840,8 @@ func _process(delta: float) -> void:
 		left -= d
 		n += 1
 	_autosave += delta
+	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
+		Daily.online_tick(game, delta)
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
 		_save()   # Modified: _save 경유
@@ -2309,6 +2320,10 @@ func _refresh() -> void:
 	for k in Ads.SURFACES:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
+	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
+	gift_btn.visible = gw >= 0.0
+	gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
+	gift_btn.modulate = Color(1.3, 1.2, 0.6) if gw == 0.0 else Color(0.8, 0.8, 0.8)
 	for bk in buff_btns:   # Added: 버프 칩 갱신
 		var left_s: float = gm.ad_gold_left if bk == "gold" else gm.ad_atk_left
 		var nm: String = "골드x2" if bk == "gold" else "공격x1.5"

@@ -250,6 +250,33 @@ static func claim_attend(p) -> bool:
 
 
 # 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령
+# Added: 접속 선물 (상용 공통) — 오늘 화면을 켜 둔 시간 5·10·20·30분마다 다이아. daily 사전에 저장되어 날마다 초기화
+# 실제 화면 시간만 셈(game_ui 가 호출) — 압축 시뮬레이션·자리 비움엔 쌓이지 않음
+const GIFT_MIN := [5, 10, 20, 30]
+const GIFT_GEMS := [50.0, 100.0, 150.0, 200.0]
+
+
+static func online_tick(p, dt: float) -> void:
+	p.daily["online"] = float(p.daily.get("online", 0.0)) + dt
+
+
+# 다음 선물까지 남은 초 (0 이하면 받을 수 있음, -1 이면 오늘 다 받음)
+static func gift_wait(p) -> float:
+	var n := int(p.daily.get("gift", 0))
+	if n >= GIFT_MIN.size():
+		return -1.0
+	return maxf(GIFT_MIN[n] * 60.0 - float(p.daily.get("online", 0.0)), 0.0)
+
+
+static func claim_gift(p) -> float:
+	if gift_wait(p) != 0.0:
+		return 0.0
+	var n := int(p.daily.get("gift", 0))
+	p.gems += GIFT_GEMS[n]
+	p.daily["gift"] = n + 1
+	return GIFT_GEMS[n]
+
+
 static func new_day(p, auto: bool) -> void:
 	if auto:
 		for i in range(CHEST_POINTS.size()):

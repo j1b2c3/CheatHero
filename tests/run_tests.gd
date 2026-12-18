@@ -394,6 +394,18 @@ func _test_player() -> void:
 	var nkx := PlayerGame.new()
 	nkx.from_dict({"nick": " 아주아주긴이름입니다 "})
 	_check("nick save load", nkl.nick == "번개기사" and nkb.nick == "용사" and nkx.nick == "아주아주긴이름입" and PlayerGame.new().nick == "용사" and nkl.cutscene_lines()[1] == "용사 번개기사의 이름이 대륙 곳곳에 새겨집니다.", "%s %s %s" % [nkl.nick, nkb.nick, nkx.nick])
+	var gfg := PlayerGame.new()   # Added: 접속 선물 — 5분 전엔 못 받음, 5분에 1번째, 다 받으면 -1, 새 날에 초기화
+	var gf0 := gfg.gems
+	var gf_early := Daily.claim_gift(gfg)
+	Daily.online_tick(gfg, 300.0)
+	var gf1 := Daily.claim_gift(gfg)
+	var gf_again := Daily.claim_gift(gfg)
+	Daily.online_tick(gfg, 3600.0)
+	for _i in range(3):
+		Daily.claim_gift(gfg)
+	var gf_done := Daily.gift_wait(gfg)
+	Daily.new_day(gfg, false)
+	_check("online gift", gf_early == 0.0 and gf1 == 50.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 500.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
