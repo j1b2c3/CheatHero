@@ -2619,7 +2619,10 @@ func _refresh() -> void:
 		if best_k >= 0:
 			var n: int = gm.holdings[s][best_k]
 			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.count(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
+		if gm.pool_world() >= 2 and gm.holdings[s][gm.pool_top()] == 0:   # Added: 월드 개방으로 새로 열린 최고 등급을 아직 못 뽑았으면 NEW (첫 소환 전까지)
+			txt += "\n🆕 NEW [%s] 등장!" % PlayerGame.GRADE_NAMES[gm.pool_top()]
 		summon_rows[s].text = txt
+		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 	for i in range(4):
