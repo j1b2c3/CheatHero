@@ -384,6 +384,7 @@ func _test_player() -> void:
 	ofp.double_offline()
 	ofp.double_offline()
 	_check("gold per min positive", ofp.gold_per_min() > 0.0, str(ofp.gold_per_min()))   # Added
+	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억", NumFmt.korean(5e9))   # Added
 	_check("offline double once", og > 0.0 and is_equal_approx(ofp.gold, g1 + og), "%s %s %s" % [og, g1, ofp.gold])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점

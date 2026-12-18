@@ -22,6 +22,8 @@ static func korean(v: float) -> String:
 
 
 static func _sig3(m: float) -> String:
+	if m == floor(m):   # Added: 딱 떨어지는 수는 소수점 없이 ("0.00" → "0", "50.0억" → "50억")
+		return str(int(m))
 	if m >= 1000.0:
 		return str(int(m))
 	if m >= 100.0:

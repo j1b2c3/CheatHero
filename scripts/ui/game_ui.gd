@@ -827,8 +827,9 @@ func _summon_popup(r: Dictionary) -> void:
 		battle_view.flash("%s 획득!" % PlayerGame.GRADE_NAMES[top])
 
 
-func _cnt(x: float) -> String:   # Added: 개수 표시 — 1만 미만은 정수, 그 이상은 만·억 단위
-	return str(int(x)) if x < 10000.0 else NumFmt.korean(x)
+func _cnt(x: float) -> String:   # Added: 개수 표시 — NumFmt.count 와 같음 (중복이라 위임)
+	# return str(int(x)) if x < 10000.0 else NumFmt.korean(x)   # Removed: NumFmt.count 에 이미 있음
+	return NumFmt.count(x)
 
 
 func _show_summon_all(rs: Array) -> void:
