@@ -22,6 +22,9 @@ var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
+var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
+const BOSS_TIME := 30.0   # Added: 보스 제한 시간 게이지 (연출용, 수치 모델과 무관 — 시간이 다 되면 다시 30초)
+var _boss_time := BOSS_TIME
 
 
 func _init() -> void:
@@ -54,6 +57,10 @@ func update_state(d: Dictionary) -> void:
 		_boss_hp = 1.0
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
+	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
+		_boss_time = BOSS_TIME
+		if not d.get("dash", false):
+			_warn_t = 1.8
 	_last_g = g
 	info = d
 
@@ -63,6 +70,11 @@ func _process(dt: float) -> void:
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_banner_t = maxf(_banner_t - dt, 0.0)
+	_warn_t = maxf(_warn_t - dt, 0.0)   # Added
+	if info.get("boss", false):
+		_boss_time -= dt
+		if _boss_time <= 0.0:
+			_boss_time = BOSS_TIME
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		var crit := randf() < 0.25
@@ -128,6 +140,8 @@ func _draw() -> void:
 		draw_texture_rect(bt, Rect2(bx + bw / 2.0, ground - bh + 10 - bob, -bw, bh), false)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), Color(0.2, 0.2, 0.2))
 		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k * _boss_hp, 8), Color(0.9, 0.2, 0.2))
+		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
+		draw_string(ThemeDB.fallback_font, Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
 	else:
 		var shapes := ["slime", "bat", "goblin", "mush"]
 		for i in range(3):
@@ -145,7 +159,7 @@ func _draw() -> void:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := ThemeDB.fallback_font
 	if blocked:
-		draw_string(font, Vector2(w * 0.5 - 30, ground - 150), "막힘!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.4, 0.4))
+		draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 	for f in _floats:
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
@@ -155,6 +169,12 @@ func _draw() -> void:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
 		draw_string(font, Vector2(14, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))
+	if _warn_t > 0.0:   # Added: 보스 등장 경고 띠 (깜빡임)
+		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
+		var wy := size.y * 0.3
+		draw_rect(Rect2(0, wy, w, 64), Color(0.5, 0.0, 0.0, 0.75 * wa))
+		draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
+		draw_string(font, Vector2(0, wy + 54), "보스 등장: " + str(info.get("boss_name", "")), HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 1, 1, wa))
 	if _banner_t > 0.0:
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 90.0
