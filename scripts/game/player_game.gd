@@ -1367,5 +1367,6 @@ func load_from(path_str: String) -> bool:
 			from_dict(parsed)
 			if parsed.has("saved_unix"):   # 저장 뒤 지난 실제 날짜만큼 하루가 지난다
 				real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
+				offline_reward(Time.get_unix_time_from_system() - float(parsed["saved_unix"]))   # Added: 오프라인 보상이 정의만 되고 호출되지 않던 버그 수정
 			return true
 	return false

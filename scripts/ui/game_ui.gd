@@ -170,7 +170,13 @@ func _ready() -> void:
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
-		pass
+		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
+			var dlg := AcceptDialog.new()
+			dlg.title = "돌아오신 것을 환영합니다"
+			dlg.dialog_text = game.offline_msg + "\n\n용사는 쉬지 않고 사냥했습니다."
+			dlg.ok_button_text = "받기"
+			add_child(dlg)
+			dlg.popup_centered()
 	_refresh()
 
 
