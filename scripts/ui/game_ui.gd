@@ -96,6 +96,7 @@ var cont_msg: Label
 var btn_raid: Button
 var btn_tower: Button
 var team_labels: Dictionary = {}
+var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
 var finale_box: HBoxContainer
 var finale_label: Label
 var mail_box: HBoxContainer
@@ -1417,6 +1418,12 @@ func _build_contents() -> void:
 		team_labels[id] = l
 		for h in Unlocks.HOUR_OPTIONS:
 			_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+		var ti: int = Unlocks.TEAMS.keys().find(id)   # Added: 광고 보고 즉시 완료 (파견 중일 때만 보임)
+		team_ad_btns[id] = _btn(row, "광고 즉시 완료 ▶", func():
+			var g0: float = game.gems
+			if Ads.watch(game, "exp", ti):
+				battle_view.flash("원정 귀환!  다이아 +%s" % NumFmt.korean(game.gems - g0))
+			_refresh())
 	for id in Exchange.ITEMS:   # Added: 교환 상점 (주 한도)
 		var it: Array = Exchange.ITEMS[id]
 		var erow := HBoxContainer.new()
@@ -2386,6 +2393,7 @@ func _refresh() -> void:
 		if gm.exp_teams.has(id):
 			st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
 		team_labels[id].text = "%s: %s" % [t[0], st]
+		team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
 	finale_box.get_child(1).visible = gm.finale_phase <= 3

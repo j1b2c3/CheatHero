@@ -433,6 +433,14 @@ func _test_player() -> void:
 	var tw_full := twg.tower_runs
 	var tw_ok := Ads.watch(twg, "tower")
 	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 2, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
+	var exg := PlayerGame.new()   # Added: 광고 원정 즉시 완료 — 파견 없으면 0, 파견 팀 즉시 귀환·보상
+	exg.best = 100000
+	var ex_before := Ads.left(exg, "exp")
+	var ex_id: String = Unlocks.TEAMS.keys()[0]
+	Unlocks.dispatch(exg, ex_id, 8)
+	var ex_g0 := exg.gems
+	var ex_ok := Ads.watch(exg, "exp", 0)
+	_check("ad expedition finish", ex_before == 0 and ex_ok and not exg.exp_teams.has(ex_id) and exg.gems > ex_g0 and Ads.left(exg, "exp") == 0, "%s %s %s" % [ex_before, ex_ok, exg.gems - ex_g0])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
