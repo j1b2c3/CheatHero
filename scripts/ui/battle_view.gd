@@ -47,6 +47,7 @@ func flash(txt: String) -> void:
 var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
+var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
@@ -96,6 +97,7 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
 			_chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
 			_shake_t = 0.25   # Added: 보스 처치 흔들림 (질주 중엔 생략)
+			sfx.call("boss_kill")   # Added: 보스 처치음
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
@@ -159,6 +161,8 @@ func _process(dt: float) -> void:
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
 		var crit := randf() < 0.25
+		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
+			sfx.call("hit")
 		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
 		_floats.append([("치명! " if crit else "") + info.get("dmg", "1"), 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * (0.36 + randf() * 0.24)), Color(1, 0.4, 0.2) if crit else Color(1, 1, 1), 30 if crit else 18])
 		if info.get("boss", false):

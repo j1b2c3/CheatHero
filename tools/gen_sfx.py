@@ -41,3 +41,18 @@ def bgm():
             out.append(lead + bass + hat)
     return np.concatenate(out)
 save("bgm", bgm())
+
+# Added: 타격음(낮고 짧은 '툭') · 보스 처치음(낮은 '쿵' + 짧은 상승음). 삑 소리가 나지 않게 고음·사각파는 쓰지 않음
+def hit():
+    t = np.arange(int(R * 0.06)) / R
+    rng = np.random.default_rng(2)
+    body = np.sin(2*np.pi*(180 - 900*t)*t) * np.exp(-50 * t)
+    noise = rng.uniform(-1, 1, len(t)) * np.exp(-90 * t) * 0.3
+    return (body + noise) * 0.35 * np.minimum(1.0, t / 0.002)
+def boss_kill():
+    t = np.arange(int(R * 0.35)) / R
+    thump = np.sin(2*np.pi*(110 - 120*t)*t) * np.exp(-9 * t)
+    rise = np.sin(2*np.pi*(330 + 400*t)*t) * np.exp(-8 * t) * 0.25
+    return (thump + rise) * 0.45 * np.minimum(1.0, t / 0.003)
+save("hit", hit())
+save("boss_kill", boss_kill())

@@ -390,6 +390,11 @@ var sfx_mute := false
 var _sfx_players := {}
 
 
+func _battle_sfx(nm: String) -> void:   # Added: 전투 효과음 — 절전 중엔 끔
+	if sleep_layer == null or not sleep_layer.visible:
+		_sfx(nm)
+
+
 func _sfx(nm: String) -> void:
 	if sfx_mute:
 		return
@@ -430,6 +435,7 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	battle_view.sfx = _battle_sfx   # Added: 타격음·보스 처치음 연결
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
 	var side := VBoxContainer.new()   # Added: 전투 화면 왼쪽 빠른 아이콘 열 (보편적인 방치형의 이벤트 사이드바)
