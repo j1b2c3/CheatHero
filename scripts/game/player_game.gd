@@ -91,6 +91,7 @@ var ev_by_type := {}              # id → 처리 수
 var ev_shown_by_type := {}
 # Added: 엔딩 리포트용 집계 (16 문서 3장)
 var play_sec := 0.0
+var hero_exp := 0.0   # Added: 용사 경험치 (스테이지 처치마다 쌓임, 표시용 — 전투력엔 영향 없음)
 var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
 var world_enter_sec := {}         # 월드 → 처음 들어간 시점
@@ -719,8 +720,16 @@ func step(dt: float) -> void:
 			return
 
 
+# Added: 용사 레벨 — L레벨에서 다음까지 20*L 경험치. [레벨, 이번 레벨 진행 0~1]
+func hero_level() -> Array:
+	var L := int(floor((1.0 + sqrt(1.0 + hero_exp / 2.5)) / 2.0))   # 누적 10*L*(L-1) 의 역함수
+	var base := 10.0 * L * (L - 1)
+	return [L, clampf((hero_exp - base) / (20.0 * L), 0.0, 1.0)]
+
+
 func _clear() -> void:
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
+	hero_exp += 1.0 + Formulas.world_of(g)   # Added: 경험치 (높은 월드일수록 많이)
 	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
 		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
 	if is_boss():
@@ -1319,7 +1328,7 @@ const SAVE_VERSION := 1
 const SAVE_FIELDS := ["won", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
-		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
+		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]

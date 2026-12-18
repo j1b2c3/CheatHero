@@ -5,6 +5,8 @@ var game := PlayerGame.new()
 var time_scale := 1.0
 var top: Label
 var profile_name: Label   # Added: 프로필 이름·VIP 줄
+var exp_bar: ProgressBar   # Added: 용사 경험치 막대
+var _seen_level := -1
 var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
 var bar: ProgressBar
@@ -139,6 +141,14 @@ func _ready() -> void:
 	profile_name.add_theme_font_size_override("font_size", 18)
 	profile_name.add_theme_color_override("font_color", UiTheme.GOLD)
 	pv.add_child(profile_name)
+	exp_bar = ProgressBar.new()   # Added: 경험치 막대 (이름 아래 얇게)
+	exp_bar.custom_minimum_size = Vector2(170, 6)
+	exp_bar.show_percentage = false
+	exp_bar.max_value = 1.0
+	var eb_fill := StyleBoxFlat.new()
+	eb_fill.bg_color = Color("6cd96c")
+	exp_bar.add_theme_stylebox_override("fill", eb_fill)
+	pv.add_child(exp_bar)
 	top = Label.new()
 	top.add_theme_font_size_override("font_size", 13)   # Modified: 18 → 13, 프로필 아랫줄
 	top.add_theme_color_override("font_color", UiTheme.TEXT_DIM)   # Modified: 금색 → 흐린 글자
@@ -1728,7 +1738,13 @@ func _refresh() -> void:
 	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
-	profile_name.text = "용사   VIP %d" % gm.vip_level()   # Modified: 치트 이름 삭제
+	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
+	profile_name.text = "용사 Lv.%d   VIP %d" % [hl[0], gm.vip_level()]   # Modified: 치트 이름 삭제, 레벨 표시
+	exp_bar.value = hl[1]
+	if _seen_level >= 0 and hl[0] > _seen_level:
+		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
+		_sfx("enhance")
+	_seen_level = hl[0]
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
 	chip_gem.text = NumFmt.korean(gm.gems)

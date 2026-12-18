@@ -368,6 +368,13 @@ func _test_player() -> void:
 	tm.blocked = true
 	tm.stones = 0
 	_check("no cheat words in tutorial/report/skills", not Tutorial.next_step(tm).contains("치트") and not "\n".join(tm.report_lines()).contains("치트") and not "\n".join(tm.report_lines()).contains("V₩") and not str(PlayerGame.SKILLS).contains("치트"), "")   # Added: 치트는 게임 밖 요소
+	var hx := PlayerGame.new()   # Added: 용사 레벨 곡선 (Lv1=0, Lv2=20, Lv3=60 누적)
+	var hl0: Array = hx.hero_level()
+	hx.hero_exp = 20.0
+	var hl1: Array = hx.hero_level()
+	hx.hero_exp = 59.0
+	var hl2: Array = hx.hero_level()
+	_check("hero level curve", hl0[0] == 1 and hl1[0] == 2 and hl2[0] == 2 and hl2[1] > 0.9, "%s %s %s" % [hl0, hl1, hl2])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점
 	var rvm := PlayerGame.new()
