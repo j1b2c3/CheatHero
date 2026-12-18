@@ -49,6 +49,7 @@ var race_label: Label            # Added: 주간 처치 레이스
 var race_buttons: Array = []
 var roulette_btn: Button         # Added: 주간 행운 룰렛
 var roulette_msg := ""
+var dice_btn: Button             # Added: 주간 주사위 보드
 var daily_label: Label
 var btn_attend: Button
 var chest_buttons: Array = []
@@ -441,6 +442,7 @@ func _build_daily() -> void:
 		var r := Daily.spin_roulette(game)
 		roulette_msg = "" if r < 0.0 else "  → 다이아 +%d" % r
 		_refresh())   # Added: 주간 행운 룰렛
+	dice_btn = _btn(v, "", func(): Daily.roll_dice(game); _refresh())   # Added: 주간 주사위 보드
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	v.add_child(race_label)
 	var rrow := HBoxContainer.new()
@@ -652,6 +654,8 @@ func _refresh() -> void:
 		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
 	roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
+	dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
+	dice_btn.disabled = Daily.dice_left(gm) <= 0
 	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]

@@ -303,6 +303,16 @@ func _test_player() -> void:
 	rm.weekly["spin"] = 9
 	rm.daily["spin"] = 0
 	_check("roulette goal box", Daily.spin_roulette(rm) >= 1100.0, "")
+	# Added: 주사위 — 하루 3개, 한 바퀴 완주 상자는 한 번
+	var dcm := PlayerGame.new()
+	dcm.gems = 0.0
+	var dn := Daily.roll_dice(dcm) + Daily.roll_dice(dcm) + Daily.roll_dice(dcm)
+	_check("dice daily cap", dn >= 3 and Daily.roll_dice(dcm) == 0 and dcm.gems == 150.0, str(dcm.gems))
+	dcm.weekly["dicepos"] = 19
+	dcm.daily["dice"] = 0
+	var dg: float = dcm.gems
+	Daily.roll_dice(dcm)
+	_check("dice lap box once", dcm.gems == dg + 1050.0, str(dcm.gems - dg))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

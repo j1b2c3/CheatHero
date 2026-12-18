@@ -135,6 +135,35 @@ static func spin_roulette(p) -> float:
 	return got
 
 
+# Added: 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 50, 한 바퀴(20칸) 넘으면 완주 상자(다이아 1,000 대체) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
+const DICE_DAILY := 3
+const DICE_TILES := 20
+const DICE_STEP_GEMS := 50.0
+const DICE_BOX := 1000.0
+
+
+static func dice_left(p) -> int:
+	return DICE_DAILY - count(p, "dice")
+
+
+static func dice_pos(p) -> int:
+	return mini(wcount(p, "dicepos"), DICE_TILES)
+
+
+# 던진 눈을 돌려준다. 주사위가 없으면 0
+static func roll_dice(p) -> int:
+	if dice_left(p) <= 0:
+		return 0
+	var n: int = 1 + p._rng.randi() % 6
+	var before := dice_pos(p)
+	add(p, "dice")
+	p.weekly["dicepos"] = wcount(p, "dicepos") + n
+	p.gems += DICE_STEP_GEMS
+	if before < DICE_TILES and dice_pos(p) >= DICE_TILES:
+		p.gems += DICE_BOX
+	return n
+
+
 static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 
