@@ -59,7 +59,7 @@ static func gold_mult(p) -> float:
 
 
 static func mat_gain(p) -> float:
-	return 1.0 + _sum(p, 2) + Training.sum(p, 2)   # Modified: 훈련 재료 획득 합산
+	return 1.0 + _sum(p, 2)
 
 
 static func offline_hours(p) -> float:

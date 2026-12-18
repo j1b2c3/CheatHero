@@ -317,12 +317,12 @@ func cp() -> float:
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Training.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self)   # Modified: 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Training.gold_mult(self)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -898,7 +898,7 @@ func cheat_end_day(n: int = 1) -> void:
 func offline_reward(sec: float) -> float:
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
-	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + (Options.offline_hours(self) + Training.offline_hours(self)) * 3600.0   # Modified: 옵션 오프라인 시간
+	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
 	var used := minf(sec, cap)
 	var before := gold
 	_farm_gold(used)

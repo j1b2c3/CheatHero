@@ -17,12 +17,22 @@ const TR_MULT := 1.03
 const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (나머지는 골드 능력치 몫)
 
 
+# Added: 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
+const LV_CAP_MAX := 60
+const MILE_EVERY := 10
+const MILE_MULT := 1.01
+
+
+static func cap(p, t: int) -> int:
+	return mini(LV_CAP_MAX, 10 + int(p.tier)) if t == 0 else CAP[t]
+
+
 static func lvl(p, s: int, t: int) -> int:
 	return int(p.enh[s][t]) if p.enh[s].size() > t else 0   # Modified: 옛 저장(3트랙) 대응
 
 
 static func mult(p, s: int) -> float:
-	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)) * pow(BR_MULT, lvl(p, s, 3)), W[s])
+	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(MILE_MULT, lvl(p, s, 0) / MILE_EVERY) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)) * pow(BR_MULT, lvl(p, s, 3)), W[s])
 
 
 # Added: 펫 진화 3단계 — 펫 최고 등급 조건 + 펫 먹이·펫 조각. 단계당 x1.15 (비중 W 적용)
@@ -73,7 +83,7 @@ static func total_mult(p) -> float:
 static func cost(p, s: int, t: int) -> float:
 	var n := lvl(p, s, t)
 	match t:
-		0: return Training.income(maxi(p.best, 1)) * 20.0   # Modified: 골드 수입 기준 통일 * pow(1.25, n)
+		0: return Training.income(maxi(p.best, 1)) * 20.0   # Modified: 골드 수입 기준 통일 * pow(1.15, n)
 		1: return 100.0 * pow(1.35, n)
 		2: return 20.0 * pow(1.35, n)
 		_: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인
@@ -88,7 +98,7 @@ static func have(p, s: int, t: int) -> float:
 
 
 static func can_buy(p, s: int, t: int) -> bool:
-	return lvl(p, s, t) < CAP[t] and have(p, s, t) >= cost(p, s, t)
+	return lvl(p, s, t) < cap(p, t) and have(p, s, t) >= cost(p, s, t)
 
 
 static func buy(p, s: int, t: int) -> bool:

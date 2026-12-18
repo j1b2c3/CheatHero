@@ -696,6 +696,7 @@ func _build_enhance() -> void:
 	enh_box.add_child(enh_info)
 	_btn(enh_box, "잉여 장수 분해 (16장 초과분 → 조각, 5종 전체)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
 	evo_btn = _btn(enh_box, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
+	_btn(enh_box, "골드 모으기 (탭, 쿨다운 1.5초)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
 	_btn(enh_box, "합성 (16장 초과분 %d장 → 상위 등급 1장, 5종 전체, 분해보다 먼저 사용)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
 	for si in range(Formulas.SYSTEM_COUNT):
 		var row := HBoxContainer.new()
@@ -722,8 +723,8 @@ func _refresh_enhance() -> void:
 		enh_labels[si].text = "%s x%.2f (조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
 		for t in range(4):
 			var b: Button = enh_btns[si][t]
-			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.CAP[t]
-			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.CAP[t]] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else (Enhance.MAT_NAMES[si] if t == 2 else Enhance.COIN_NAMES[si]), NumFmt.korean(Enhance.cost(gm, si, t))])
+			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.cap(gm, t)
+			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.cap(gm, t)] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else (Enhance.MAT_NAMES[si] if t == 2 else Enhance.COIN_NAMES[si]), NumFmt.korean(Enhance.cost(gm, si, t))])
 			b.disabled = not Enhance.can_buy(gm, si, t)
 
 
