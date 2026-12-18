@@ -112,6 +112,29 @@ static func claim_race(p, i: int) -> bool:
 	return true
 
 
+# Added: 주간 행운 룰렛 (25 문서 3장). 하루 2회, 한 주에 10회 돌리면 완주 상자. 보상표·완주 상자(고등급 확정 상자 → 다이아 1,000 대체)는 근사, 황금 룰렛 결제는 없음
+const ROULETTE_GEMS := [100.0, 100.0, 150.0, 150.0, 200.0, 300.0, 500.0]
+const ROULETTE_DAILY := 2
+const ROULETTE_GOAL := 10
+const ROULETTE_BOX := 1000.0
+
+
+static func roulette_left(p) -> int:
+	return ROULETTE_DAILY - count(p, "spin")
+
+
+# 돌려서 받은 다이아를 돌려준다. 횟수가 없으면 -1
+static func spin_roulette(p) -> float:
+	if roulette_left(p) <= 0:
+		return -1.0
+	var got: float = ROULETTE_GEMS[p._rng.randi() % ROULETTE_GEMS.size()]
+	add(p, "spin")
+	if wcount(p, "spin") == ROULETTE_GOAL:   # 완주 상자는 한 주에 한 번
+		got += ROULETTE_BOX
+	p.gems += got
+	return got
+
+
 static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 

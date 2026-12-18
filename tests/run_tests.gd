@@ -296,6 +296,13 @@ func _test_player() -> void:
 	Daily.add(wm, "kill", 3000)
 	var rg0: float = wm.gems
 	_check("race claim", not Daily.claim_race(wm, 2) and Daily.claim_race(wm, 1) and not Daily.claim_race(wm, 1) and wm.gems == rg0 + 250.0, str(wm.gems))
+	# Added: 행운 룰렛 — 하루 2회 제한, 완주 상자는 10번째에 한 번
+	var rm := PlayerGame.new()
+	rm.gems = 0.0
+	_check("roulette daily cap", Daily.spin_roulette(rm) > 0.0 and Daily.spin_roulette(rm) > 0.0 and Daily.spin_roulette(rm) < 0.0, "")
+	rm.weekly["spin"] = 9
+	rm.daily["spin"] = 0
+	_check("roulette goal box", Daily.spin_roulette(rm) >= 1100.0, "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
