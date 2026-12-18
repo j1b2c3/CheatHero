@@ -8,6 +8,9 @@ var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
 var gold_rate: Label   # Added
+var sleep_layer: ColorRect   # Added: 절전 모드 검은 화면 (누르면 해제)
+var sleep_label: Label
+var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var _skill_on := {}
 var _last_ach_seen: Array = []   # Added: 알림 띠용 이전 상태
@@ -254,6 +257,37 @@ func _offline_popup() -> ConfirmationDialog:
 		return dlg
 
 
+# Added: 절전(방치) 모드 — 검은 화면에 경과 시간·획득 골드·스테이지. 아무 데나 누르면 해제 (상용 공통)
+func _sleep_on() -> void:
+	if sleep_layer == null:
+		sleep_layer = ColorRect.new()
+		sleep_layer.color = Color(0, 0, 0, 1.0)
+		sleep_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sleep_layer.gui_input.connect(func(ev):
+			if ev is InputEventMouseButton and ev.pressed:
+				sleep_layer.visible = false
+				_refresh())
+		sleep_label = Label.new()
+		sleep_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sleep_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sleep_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sleep_label.add_theme_font_size_override("font_size", 22)
+		sleep_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
+		sleep_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sleep_layer.add_child(sleep_label)
+		add_child(sleep_layer)
+	_sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
+	sleep_layer.visible = true
+	move_child(sleep_layer, -1)
+	_sleep_text()
+
+
+func _sleep_text() -> void:
+	var sec := Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0])
+	sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
+		int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
+
+
 # Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
 func _grow_guide() -> void:
 	var dlg := AcceptDialog.new()
@@ -427,6 +461,9 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(84, 30)
 	speed_btn.add_theme_font_size_override("font_size", 13)
+	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
+	sleep_btn.custom_minimum_size = Vector2(84, 30)
+	sleep_btn.add_theme_font_size_override("font_size", 13)
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1629,7 +1666,10 @@ func _process(delta: float) -> void:
 	_tick += delta
 	if _tick > 0.1:
 		_tick = 0.0
-		_refresh()
+		if sleep_layer != null and sleep_layer.visible:   # Added: 절전 중엔 무거운 화면 갱신 대신 요약 글만
+			_sleep_text()
+		else:
+			_refresh()
 
 
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
