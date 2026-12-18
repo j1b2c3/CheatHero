@@ -200,10 +200,27 @@ func _find_page(nm: String) -> Node:
 	return tabs.find_child(nm, true, false)
 
 
+# Added: 효과음 (tools/gen_sfx.py 로 생성). 설정의 음소거로 끔
+var sfx_mute := false
+var _sfx_players := {}
+
+
+func _sfx(nm: String) -> void:
+	if sfx_mute:
+		return
+	if not _sfx_players.has(nm):
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://assets/sfx/%s.wav" % nm)
+		add_child(p)
+		_sfx_players[nm] = p
+	_sfx_players[nm].play()
+
+
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.pressed.connect(fn)
+	b.pressed.connect(_sfx.bind("click"))   # Added: 클릭음
 	parent.add_child(b)
 	return b
 
@@ -408,6 +425,8 @@ func _star5_all() -> void:
 
 func _show_summon(r: Dictionary) -> void:
 	summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
+	if not r.is_empty():
+		_sfx("summon")   # Added
 	_refresh()
 
 
@@ -793,6 +812,7 @@ func _enhance_buy(si: int, t: int) -> void:
 	var before := game.cp()
 	if Enhance.buy(game, si, t):
 		var after := game.cp()
+		_sfx("enhance")   # Added
 		page_toast.text = "강화 성공! %s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0]   # Added: 페이지가 열려 있을 때의 알림
 		battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
 
@@ -1057,6 +1077,10 @@ func _build_settings() -> void:
 	v.add_child(srow)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if game.save_to(SAVE_PATH) else "저장에 실패했습니다.")
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
+	var mute_cb := CheckBox.new()   # Added: 효과음 음소거
+	mute_cb.text = "효과음 끄기"
+	mute_cb.toggled.connect(func(on: bool): sfx_mute = on)
+	v.add_child(mute_cb)
 	save_label = Label.new()
 	srow.add_child(save_label)
 	var bot_btn := _btn(v, "치트 봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
@@ -1213,6 +1237,7 @@ func _refresh() -> void:
 		_seen_world = gm.pool_world()
 	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림
 		_seen_world = gm.pool_world()
+		_sfx("world")   # Added
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 	_apply_tab_open(gm)
 	if not _icons_done:
