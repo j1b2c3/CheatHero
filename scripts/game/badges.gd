@@ -23,6 +23,9 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):
 			out["특성"] = true
+	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
+		if Packages.can_buy(p, id):
+			out["상점"] = true
 	return out
 
 

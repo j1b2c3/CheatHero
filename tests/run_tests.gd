@@ -105,6 +105,7 @@ func _test_player() -> void:
 	_check("pkg diamond product via buy", Packages.purchase(pk, "diamond_10") == 1000.0, "")
 	_check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
+	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
 	pk.real_days_passed(1)
 	_check("pkg daily resets next day", Packages.left(pk, "daily") == 1 and Packages.left(pk, "weekly") == 1, "")
 	# 2) 치트 충전 → 다이아 상점 → 소환

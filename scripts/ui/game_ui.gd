@@ -702,6 +702,7 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 	dlg.cancel_button_text = "취소"
 	add_child(dlg)
 	dlg.confirmed.connect(func():
+		dlg.hide()   # Added: 결제창을 먼저 닫아야 보상 창을 띄울 수 있음 (단독 창 하나만)
 		Packages.cover(game, list_price)
 		on_paid.call()
 		_sfx("click")
@@ -791,9 +792,56 @@ func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → �
 		return
 	var nm: String = game.products[id]["name"]
 	_checkout(nm, Packages.price(game, id), Packages.contents(game, id), func():
+		var g0: float = game.gold
+		var s0: int = game.stones
 		var got := Packages.purchase(game, id)
-		if got > 0.0:
-			battle_view.flash("%s  다이아 +%s" % [nm, NumFmt.korean(got)]))
+		if got >= 0.0:
+			_reward_popup(nm, got, game.gold - g0, game.stones - s0, id))   # Modified: 구매 완료 보상 창
+
+
+func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Added: 구매 완료 — 받은 것을 아이콘 카드로 (장르 공통 보상 창)
+	var dlg := AcceptDialog.new()
+	dlg.title = "구매 완료!"
+	dlg.ok_button_text = "확인"
+	var vb := VBoxContainer.new()
+	dlg.add_child(vb)
+	var t := Label.new()
+	t.text = nm
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_color_override("font_color", UiTheme.GOLD)
+	t.add_theme_font_size_override("font_size", 20)
+	vb.add_child(t)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	vb.add_child(hb)
+	var items := []
+	if gems > 0.0:
+		items.append(["res://assets/icons/cur_gem.png", "다이아", NumFmt.korean(gems)])
+	if gold > 0.0:
+		items.append(["res://assets/icons/cur_gold.png", "골드", NumFmt.korean(gold)])
+	if stones > 0:
+		items.append(["res://assets/icons/cur_stone.png", "승급석", str(stones)])
+	if items.is_empty():
+		items.append(["", Packages.contents(game, id), "영구 적용"])
+	for it in items:
+		var cv := _card(hb)
+		cv.custom_minimum_size = Vector2(130, 0)
+		if it[0] != "" and ResourceLoader.exists(it[0]):
+			var ic := TextureRect.new()
+			ic.texture = load(it[0])
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			ic.custom_minimum_size = Vector2(0, 36)
+			cv.add_child(ic)
+		for line in [it[1], it[2]]:
+			var l := Label.new()
+			l.text = line
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(l)
+	add_child(dlg)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
 
 
 # ── 특성 탭 ──
