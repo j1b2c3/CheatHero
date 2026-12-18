@@ -214,35 +214,48 @@ func _build_summon() -> void:
 	var v := VBoxContainer.new()
 	v.name = "소환"
 	tabs.add_child(v)
+	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·보유 정보·소환 버튼·소원·소환 레벨·무료 1연을 한 카드에). 이전 줄 방식 코드는 아래 주석 블록에 보존
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 8)
+	v.add_child(cards)
 	for s in range(Formulas.SYSTEM_COUNT):
-		var row := HBoxContainer.new()
-		v.add_child(row)
-		var ic := TextureRect.new()   # Added: 시스템 아이콘 (sys_<번호>.png)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 10, 1))
+		cards.add_child(card)
+		var cv := VBoxContainer.new()
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		cv.add_child(head)
+		var ic := TextureRect.new()   # 시스템 아이콘 (sys_<번호>.png)
 		ic.texture = load("res://assets/icons/sys_%d.png" % s)
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		row.add_child(ic)
+		head.add_child(ic)
+		var nm := Label.new()
+		nm.text = PlayerGame.SYSTEM_NAMES[s]
+		nm.add_theme_font_size_override("font_size", 20)
+		nm.add_theme_color_override("font_color", UiTheme.GOLD)
+		head.add_child(nm)
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(420, 0)
-		row.add_child(l)
+		l.custom_minimum_size = Vector2(0, 54)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(l)
 		summon_rows.append(l)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		cv.add_child(grid)
 		for n in [1, 10, 100]:
-			_btn(row, "%d회" % n, func(): _show_summon(game.summon(s, n)))
-		_btn(row, "최대", func(): _show_summon(game.summon_max(s)))
-	var wrow := HFlowContainer.new()   # Added: 소원 목록 — 누르면 소원 등급이 바뀜 (게이지 초기화)
-	v.add_child(wrow)
-	for s in range(Formulas.SYSTEM_COUNT):
-		wish_btns.append(_btn(wrow, "", func(): game.wish_cycle(s); _refresh()))
-		wish_btns[s].icon = load("res://assets/icons/sys_%d.png" % s)   # Added: 소원 버튼 아이콘
-	var slrow := HFlowContainer.new()   # Added: 소환 레벨 (시스템 조각으로 상승)
-	v.add_child(slrow)
-	for s in range(Formulas.SYSTEM_COUNT):
-		sumlv_btns.append(_btn(slrow, "", func(): game.sumlv_up(s); _refresh()))
-		sumlv_btns[s].icon = load("res://assets/icons/sys_%d.png" % s)   # Added: 소환 레벨 버튼 아이콘
-	var adrow := HFlowContainer.new()   # Added: 가짜 광고·무료 1연 (27 문서)
-	v.add_child(adrow)
-	for s in range(Formulas.SYSTEM_COUNT):
-		ad_free_buttons.append(_btn(adrow, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
+			var gb := _btn(grid, "%d회" % n, func(): _show_summon(game.summon(s, n)))
+			gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wish_btns.append(_btn(cv, "", func(): game.wish_cycle(s); _refresh()))
+		sumlv_btns.append(_btn(cv, "", func(): game.sumlv_up(s); _refresh()))
+		ad_free_buttons.append(_btn(cv, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
+		for wb in [wish_btns[s], sumlv_btns[s], ad_free_buttons[s]]:
+			wb.clip_text = true
+	# Removed(보존): 이전 시스템별 줄 / 소원 줄 / 소환 레벨 줄 / 무료 1연 줄 레이아웃 → 위 카드로 대체
 	var adrow2 := HFlowContainer.new()
 	v.add_child(adrow2)
 	for k in Ads.SURFACES:
@@ -261,6 +274,10 @@ func _build_summon() -> void:
 	var rates := Label.new()
 	rates.name = "rates"
 	v.add_child(rates)
+
+
+func _show_summon_all_one(s: int) -> void:   # Added: 카드의 최대 버튼
+	_show_summon(game.summon_max(s))
 
 
 func _star5_all() -> void:
@@ -773,20 +790,44 @@ func _build_enhance() -> void:
 	enh_info = Label.new()
 	enh_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	enh_box.add_child(enh_info)
-	_btn(enh_box, "잉여 장수 분해 (16장 초과분 → 조각, 5종 전체)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
-	evo_btn = _btn(enh_box, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
-	_btn(enh_box, "골드 모으기 (탭, 쿨다운 1.5초)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
-	_btn(enh_box, "합성 (16장 초과분 %d장 → 상위 등급 1장, 5종 전체, 분해보다 먼저 사용)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
+	var act := HFlowContainer.new()   # Modified: 상단 동작 버튼을 한 줄로 모음
+	enh_box.add_child(act)
+	_btn(act, "잉여 분해 (5종)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
+	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
+	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
+	_btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
+	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·배율·재화·4트랙 버튼)
+	var ecards := HBoxContainer.new()
+	ecards.add_theme_constant_override("separation", 8)
+	enh_box.add_child(ecards)
 	for si in range(Formulas.SYSTEM_COUNT):
-		var row := HBoxContainer.new()
-		enh_box.add_child(row)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 10, 1))
+		ecards.add_child(card)
+		var cv := VBoxContainer.new()
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		cv.add_child(head)
+		var ic := TextureRect.new()
+		ic.texture = load("res://assets/icons/sys_%d.png" % si)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		head.add_child(ic)
+		var nm := Label.new()
+		nm.text = PlayerGame.SYSTEM_NAMES[si]
+		nm.add_theme_font_size_override("font_size", 20)
+		nm.add_theme_color_override("font_color", UiTheme.GOLD)
+		head.add_child(nm)
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(250, 0)
-		row.add_child(l)
+		l.custom_minimum_size = Vector2(0, 54)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(l)
 		enh_labels.append(l)
 		var bl: Array = []
 		for t in range(4):
-			bl.append(_btn(row, "", func(): _enhance_buy(si, t)))   # Modified: 강화 성공 연출
+			bl.append(_btn(cv, "", func(): _enhance_buy(si, t)))   # Modified: 강화 성공 연출
+			bl[t].clip_text = true
 		enh_btns.append(bl)
 	_refresh_enhance()   # Added: 첫 화면부터 글자가 보이게
 
@@ -799,7 +840,7 @@ func _refresh_enhance() -> void:
 	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [PlayerGame.GRADE_NAMES[Enhance.EVO_GRADE[Enhance.evo_lv(gm)]], NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):
-		enh_labels[si].text = "%s x%.2f (조각 %s, %s %s)" % [PlayerGame.SYSTEM_NAMES[si], Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]
+		enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
 		for t in range(4):
 			var b: Button = enh_btns[si][t]
 			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.cap(gm, t)
@@ -1146,13 +1187,13 @@ func _refresh() -> void:
 		for k in range(Formulas.GRADE_COUNT):
 			if gm.holdings[s][k] > 0:
 				best_k = k
-		var txt := "%s: 없음" % PlayerGame.SYSTEM_NAMES[s]
+		var txt := "아직 없음"   # Modified: 카드 제목에 시스템 이름이 있어 생략
 		if best_k >= 0:
 			var n: int = gm.holdings[s][best_k]
-			txt = "%s: %s %s장 (★%d)  배율 x%s" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[best_k], NumFmt.korean(n), mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]
+			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.korean(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
 		summon_rows[s].text = txt
-		sumlv_btns[s].text = "%s 소환 Lv %d/%d (조각 %s)" % [PlayerGame.SYSTEM_NAMES[s], gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
-		wish_btns[s].text = "%s 소원: %s (%d/%d)" % [PlayerGame.SYSTEM_NAMES[s], PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
+		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
+		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
