@@ -592,6 +592,7 @@ func _summon_popup(r: Dictionary) -> void:
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
 	dlg.add_child(flow)
+	var cards: Array = []   # Added: 카드 차례 등장 연출용 [카드, 등급]
 	for k in range(got.size() - 1, -1, -1):
 		if got[k] <= 0:
 			continue
@@ -609,10 +610,22 @@ func _summon_popup(r: Dictionary) -> void:
 		l.add_theme_color_override("font_color", Color.WHITE)   # Modified: 색 카드 위라 흰 글자 + 테마 외곽선
 		pc.add_child(l)
 		flow.add_child(pc)
+		pc.modulate.a = 0.0   # Added: 처음엔 숨김
+		cards.push_front([pc, k])
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	dlg.popup_centered()
+	# Added: 낮은 등급부터 한 장씩 나타나고, 최고 등급은 마지막에 하얗게 번쩍이며 등장 (상용 가챠 연출)
+	var tw := create_tween()
+	for c in cards:
+		var pc2: Control = c[0]
+		if c[1] == top and top >= 3:
+			tw.tween_interval(0.25)
+			tw.tween_callback(func(): pc2.modulate = Color(3, 3, 3, 1); _sfx("enhance"))
+			tw.tween_property(pc2, "modulate", Color.WHITE, 0.45)
+		else:
+			tw.tween_property(pc2, "modulate:a", 1.0, 0.12)
 	if top >= 4:   # 전설 이상이면 전투 화면에도 번쩍임
 		battle_view.flash("%s 획득!" % PlayerGame.GRADE_NAMES[top])
 
