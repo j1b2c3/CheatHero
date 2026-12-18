@@ -183,6 +183,7 @@ func _ready() -> void:
 			dlg.ok_button_text = "받기"
 			add_child(dlg)
 			dlg.popup_centered()
+	_ready_done = true   # Added: 불러오기까지 끝나야 자동 저장 허용
 	_refresh()
 
 
@@ -373,7 +374,7 @@ var opt_titles: Array = []
 # Added: 카드 — 둥근 패널 안에 세로 상자. 반환값에 자식을 붙인다
 func _card(parent: Node) -> VBoxContainer:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 8, 1))
+	pc.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
 	parent.add_child(pc)
 	var cv := VBoxContainer.new()
 	pc.add_child(cv)
@@ -1260,7 +1261,7 @@ func _process(delta: float) -> void:
 		left -= d
 		n += 1
 	_autosave += delta
-	if _autosave >= 60.0:
+	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
 		game.save_to(SAVE_PATH)
 	_tick += delta
@@ -1459,6 +1460,7 @@ func _apply_tab_open(gm) -> void:
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
 var _seen_dg := -1   # Added: 새 던전 개방 알림용 (개방된 던전 수)
+var _ready_done := false   # Added: _ready 완료 여부 (자동 저장 보호)
 var _last_cp := -1.0   # Added: 전투력 상승 알림용 직전 기본 전투력
 var _seen_world := -1   # Added: 마지막으로 확인한 소환 풀 월드 (개방 알림용)
 

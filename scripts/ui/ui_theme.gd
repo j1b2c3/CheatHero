@@ -24,23 +24,45 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, b
 	return s
 
 
+# Added: 픽셀아트 9-슬라이스 틀 (tools/gen_ui.py → assets/ui). 테두리 8px 은 늘지 않고 안쪽만 늘어남
+static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://assets/ui/%s.png" % name)
+	s.set_texture_margin_all(8)
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	return s
+
+
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 16
+	var f := SystemFont.new()   # Added: 픽셀 느낌 — 글자 부드럽게 처리 끄기 (픽셀 글꼴 파일이 생기면 교체)
+	f.font_names = PackedStringArray(["Malgun Gothic", "Noto Sans CJK KR", "sans-serif"])
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NORMAL
+	f.font_weight = 700   # Added: 굵게 + 검은 외곽선 (픽셀 게임 글자 느낌)
+	t.default_font = f
+	for ty in ["Label", "Button", "CheckButton", "CheckBox", "TabContainer"]:
+		t.set_constant("outline_size", ty, 4)
+		t.set_color("font_outline_color", ty, Color(0.03, 0.03, 0.08))
 	# 버튼
-	t.set_stylebox("normal", "Button", box(PANEL_LIGHT, BORDER, 6, 1))
-	t.set_stylebox("hover", "Button", box(Color("3a4380"), GOLD, 6, 1))
-	t.set_stylebox("pressed", "Button", box(Color("8a6a14"), GOLD, 6, 2))
-	t.set_stylebox("disabled", "Button", box(Color("1a1e38"), Color("2c3260"), 6, 1))
+	# Modified: 둥근 사각형 → 픽셀 틀 (옛 box 값은 git 기록)
+	t.set_stylebox("normal", "Button", tex("btn"))
+	t.set_stylebox("hover", "Button", tex("btn_hover"))
+	t.set_stylebox("pressed", "Button", tex("btn_pressed"))
+	t.set_stylebox("disabled", "Button", tex("btn_disabled"))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color("5c648c"))
 	# 탭 (아래쪽 메뉴)
-	t.set_stylebox("tab_selected", "TabContainer", box(Color("39438a"), GOLD, 6, 2))
-	t.set_stylebox("tab_unselected", "TabContainer", box(Color("232a52"), BORDER, 6, 1))
-	t.set_stylebox("tab_hovered", "TabContainer", box(Color("2f386f"), BORDER, 6, 1))
-	t.set_stylebox("panel", "TabContainer", box(PANEL, BORDER, 8, 1))
+	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on"))   # Modified: 픽셀 틀
+	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off"))
+	t.set_stylebox("tab_hovered", "TabContainer", tex("btn_hover"))
+	t.set_stylebox("panel", "TabContainer", tex("panel", 12, 10))
 	t.set_color("font_selected_color", "TabContainer", GOLD)
 	t.set_color("font_unselected_color", "TabContainer", TEXT_DIM)
 	t.set_color("font_hovered_color", "TabContainer", Color.WHITE)
@@ -49,14 +71,14 @@ static func make() -> Theme:
 	t.set_stylebox("background", "ProgressBar", box(Color("0e1122"), BORDER, 4, 1))
 	t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
 	t.set_color("font_color", "CheckBox", TEXT)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, BORDER, 8, 1))
+	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀
 	return t
 
 
 # 상단 재화 칩: 아이콘 + 값 (PanelContainer 안 HBox). 값 Label 을 돌려준다.
 static func chip(parent: Node, icon_path: String) -> Label:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", box(Color("0e1122"), BORDER, 14, 1))
+	pc.add_theme_stylebox_override("panel", tex("chip", 8, 4))   # Modified: 픽셀 틀
 	parent.add_child(pc)
 	var h := HBoxContainer.new()
 	pc.add_child(h)
