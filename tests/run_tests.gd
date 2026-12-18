@@ -189,6 +189,12 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 가상 결제액: 고정 상품만으로 시작, 소환이 늘면 단조 증가
+	var vs := PlayerGame.new(14)
+	var v0 := vs.virtual_spend()
+	vs.total_pulls = 1e9
+	vs.day = 120
+	_check("virtual spend monotonic", v0 > 1.5e6 and vs.virtual_spend() > v0 and vs.virtual_spend() > 9e11 and vs.card_lines().size() > 5, "%s %s" % [v0, vs.virtual_spend()])
 	# 시련: 제약 효과, 시작 조건, 첫 완료 보상(1회), 포기
 	var tr := PlayerGame.new(12)
 	tr.holdings[2][3] = 20

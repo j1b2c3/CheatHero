@@ -35,6 +35,7 @@ var btn_event: Button
 var buff_label: Label
 var report_label: Label
 var trial_buttons: Dictionary = {}
+var card_msg: Label
 var cont_info: Label
 var cont_msg: Label
 var btn_raid: Button
@@ -385,6 +386,37 @@ func _build_report() -> void:
 	report_label = Label.new()
 	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(report_label)
+	var rb := HBoxContainer.new()
+	v.add_child(rb)
+	_btn(rb, "공유 이미지 저장 (1200x675)", func(): save_card())
+	card_msg = Label.new()
+	rb.add_child(card_msg)
+
+
+# Added: 리포트 첫 장 공유 이미지 (16 문서 2.2). user://report_card.png 로 저장하고 클립보드에 경로 복사. 실제 결제·외부 링크 없음
+func save_card() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1200, 675)
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var bg := ColorRect.new()
+	bg.color = Color(0.1, 0.11, 0.16)
+	bg.size = Vector2(1200, 675)
+	vp.add_child(bg)
+	var lb := Label.new()
+	lb.position = Vector2(48, 36)
+	lb.size = Vector2(1104, 600)
+	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lb.add_theme_font_size_override("font_size", 26)
+	lb.text = "\n".join(game.card_lines())
+	vp.add_child(lb)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	var path := ProjectSettings.globalize_path("user://report_card.png")
+	var ok := img != null and img.save_png(path) == OK
+	vp.queue_free()
+	DisplayServer.clipboard_set(path)
+	card_msg.text = "저장했습니다: %s" % path if ok else "저장에 실패했습니다."
 
 
 # ── 설정 탭 ──

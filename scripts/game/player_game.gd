@@ -828,6 +828,31 @@ func _auto() -> void:
 
 
 # ── 엔딩 리포트 "원정 기록" (16 문서 3장). 가상 결제액 최소 환산식(3.2)은 차기, 지금은 실제 충전·사용액만 ──
+# 가상 결제액 최소 환산 (16 문서 3.2의 구조, 근사): 월정액·패스·패키지 같은 고정 상품 + 그 상품 다이아로 못 채운 소환분을 상점 결제로 환산.
+# 근사인 이유: 추가 상품(11 문서 2.7~2.8)·리그 패키지·골드 상자 구매 수 집계가 아직 없음 → 실제 최소값보다 작게 나옴
+func virtual_spend() -> float:
+	var months := ceili(day / 30.0)
+	var seasons := ceili(day / 28.0)
+	var weeks := ceili(day / 7.0)
+	var used := total_pulls * PULL_GEMS
+	var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 33000.0 * weeks + 165000.0 + 44000.0
+	if auto_tickets:
+		fixed += STONE_TICKET_WON * TICKETS_PER_DAY * days_skipped
+	var fixed_dia := 7000.0 * months + 30000.0 * seasons + 600000.0 + 600.0 * day + 5000.0 * weeks
+	var shop := maxf(0.0, used - fixed_dia - 0.005 * fixed) / (GEMS_PER_WON + 0.005)
+	return fixed + shop
+
+
+# 공유 카드 한 장: 가상 결제액, 게임 날짜, 실제 시간, 회차, 고른 해명, 체급 비교 한 줄
+func card_lines() -> Array:
+	return ["원정 기록", "",
+		"약 V₩ %s어치를 %s에 경험했습니다" % [NumFmt.korean(virtual_spend()), fmt_time(play_sec)],
+		"(V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)", "",
+		"게임 날짜 %d일 · 환생 %d회 · 승급 %d단" % [day, loops, tier],
+		"운영팀 해명: %s" % (", ".join(mail_choices) if mail_choices.size() > 0 else "없음"),
+		"", "3조를 써도 날짜는 돈으로 못 산다: 치트 117일, 월 V₩300만 110일"]
+
+
 static func fmt_time(sec: float) -> String:
 	var m := int(sec / 60.0)
 	return "%d시간 %d분" % [m / 60, m % 60]
@@ -841,7 +866,8 @@ func report_lines() -> Array:
 	L.append("실제 플레이 시간: %s" % fmt_time(play_sec))
 	L.append("흐른 게임 시간: %d일 (그중 하루 종료로 넘긴 날 %d일)" % [day, days_skipped])
 	L.append("총 소환: %s회" % NumFmt.korean(total_pulls))
-	L.append("충전한 V₩: %s / 쓴 V₩: %s   (V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)" % [NumFmt.korean(charged_total), NumFmt.korean(spent_total)])
+	L.append("가상 결제액(최소 환산, 근사): 약 V₩ %s" % NumFmt.korean(virtual_spend()))
+	L.append("충전한 V₩:%s / 쓴 V₩: %s   (V₩는 이 게임의 가상 화폐이며 실제 결제가 아닙니다)" % [NumFmt.korean(charged_total), NumFmt.korean(spent_total)])
 	L.append("월정액 환산: %d개월   건너뛴 광고: %s회" % [ceili(day / 30.0), NumFmt.korean(day * 60.0)])
 	L.append("환생: %d회 (%d회차)   승급 %d단" % [loops, loops + 1, tier])
 	var parts: Array = []
