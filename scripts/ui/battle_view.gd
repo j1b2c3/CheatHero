@@ -170,6 +170,13 @@ func _draw() -> void:
 	var bx0 := w * 0.5 - bw / 2.0
 	draw_rect(Rect2(bx0, 12, bw, 16), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(bx0, 12, bw * float(info.get("progress", 0.0)), 16), Color(1.0, 0.75, 0.2) if boss else Color(0.4, 0.8, 1.0))
+	# Added: 마왕성까지의 전체 진행도 (월드 10칸 눈금)
+	var cf: float = float(info.get("castle", 0.0))
+	draw_rect(Rect2(bx0, 32, bw, 8), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
+	for wi in range(1, 10):
+		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
+	draw_string(ThemeDB.fallback_font, Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + str(info.get("cp", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.6))
 
