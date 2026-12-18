@@ -1286,15 +1286,27 @@ func _apply_tab_icons() -> void:
 const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "치트", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에, 비슷한 페이지는 묶음으로
 
 
+const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
+var more_grid: GridContainer   # Added: 더보기 격자 (하단 바 바로 위, 평소 숨김)
+var more_btn: Button
+var more_dot: Panel
+
+
 func _build_menu() -> void:
+	more_grid = GridContainer.new()   # Added
+	more_grid.columns = MENU_MORE.size()
+	more_grid.add_theme_constant_override("h_separation", 4)
+	more_grid.visible = false
+	main_area.get_parent().add_child(more_grid)
 	var grid := GridContainer.new()
-	grid.columns = MENU_ORDER.size()   # Modified: 8열 2줄 → 화면 맨 아래 한 줄 고정 내비 바 (보편적인 방치형 RPG 하단 탭)
+	grid.columns = MENU_ORDER.size() - MENU_MORE.size() + 1   # Modified: 15칸 → 핵심 9칸 + [더보기] (보편적인 방치형 RPG 하단 탭)
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	main_area.get_parent().add_child(grid)   # Modified: 메인 화면 안 → 루트 맨 아래 (페이지가 열려도 항상 보임)
 	for nm in MENU_ORDER:
 		if _find_page(nm) == null:
 			continue
+		var in_more: bool = MENU_MORE.has(nm)   # Added
 		var b := Button.new()
 		b.text = nm
 		b.custom_minimum_size = Vector2(0, 64)   # Modified: 76 → 64 (한 줄 내비 바)
@@ -1312,7 +1324,9 @@ func _build_menu() -> void:
 			img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
 			b.icon = ImageTexture.create_from_image(img)
 		b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
-		grid.add_child(b)
+		(more_grid if in_more else grid).add_child(b)   # Modified: 더보기 메뉴는 위쪽 격자로
+		if in_more:
+			b.custom_minimum_size = Vector2(0, 52)
 		menu_btns[nm] = b
 		var dot := Panel.new()   # Added: 빨간 점 (오른쪽 위)
 		var sb := StyleBoxFlat.new()
@@ -1326,6 +1340,23 @@ func _build_menu() -> void:
 		dot.visible = false
 		b.add_child(dot)
 		menu_dots[nm] = dot
+	more_btn = Button.new()   # Added: [더보기] — 누르면 위쪽에 나머지 메뉴 격자가 열림
+	more_btn.text = "더보기"
+	more_btn.custom_minimum_size = Vector2(0, 64)
+	more_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	more_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	more_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	more_btn.add_theme_font_size_override("font_size", 14)
+	if ResourceLoader.exists("res://assets/icons/tab_정보.png"):
+		var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
+		mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
+		more_btn.icon = ImageTexture.create_from_image(mi)
+	more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)
+	more_btn.pressed.connect(_sfx.bind("click"))
+	grid.add_child(more_btn)
+	more_dot = menu_dots[MENU_MORE[0]].duplicate()
+	more_dot.visible = false
+	more_btn.add_child(more_dot)
 
 
 func _open_page(nm: String) -> void:
@@ -1386,6 +1417,13 @@ func _layout_page(open: bool) -> void:
 	battle_view.custom_minimum_size.y = BATTLE_H_PAGE if open else 300.0
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	hint.visible = not open
+	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
+		more_grid.visible = false
+		var in_more := false
+		for m in MENU_MORE:
+			if page_title.text == m or GROUPS.get(m, []).has(page_title.text):
+				in_more = true
+		more_btn.modulate = UiTheme.GOLD if open and in_more else Color.WHITE
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
 		menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조
 
@@ -1448,6 +1486,10 @@ func _refresh() -> void:
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
+	var md := false   # Added: 더보기 안 메뉴에 점이 있으면 [더보기]에도 점
+	for m in MENU_MORE:
+		md = md or badge.has(m)
+	more_dot.visible = md
 	side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
 	side_dots["패스"].visible = Passes.hero_ready(gm)
 	side_dots["업적"].visible = false
