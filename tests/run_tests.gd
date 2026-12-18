@@ -449,6 +449,14 @@ func _test_player() -> void:
 	var cpl := PlayerGame.new()
 	cpl.from_dict(cpg.to_dict())
 	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
+	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
+	var wh_g0 := whg.gems
+	var wh_i := Daily.spin(whg)
+	var wh_2 := Daily.spin(whg)
+	var wh_sum := 0
+	for whw in Daily.WHEEL:
+		wh_sum += int(whw[1])
+	_check("lucky wheel daily", wh_i >= 0 and whg.gems - wh_g0 == Daily.WHEEL[wh_i][0] and wh_2 == -1 and wh_sum == 100, "%s %s %s" % [wh_i, wh_2, wh_sum])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added

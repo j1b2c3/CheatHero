@@ -276,6 +276,28 @@ static func claim_gift(p) -> float:
 	return GIFT_GEMS[n]
 
 
+# Added: 행운 룰렛 (상용 공통 — 하루 1회 무료). 칸 = [다이아, 가중치]. 기댓값 약 300 다이아
+const WHEEL := [[50.0, 20], [100.0, 20], [150.0, 15], [200.0, 15], [300.0, 12], [500.0, 10], [1000.0, 6], [3000.0, 2]]
+
+
+static func wheel_ready(p) -> bool:
+	return int(p.daily.get("wheel", 0)) < 1
+
+
+# 칸 번호를 돌려줌 (보상은 바로 지급, 못 돌리면 -1)
+static func spin(p) -> int:
+	if not wheel_ready(p):
+		return -1
+	var r := randi() % 100
+	var i := 0
+	while r >= WHEEL[i][1]:
+		r -= WHEEL[i][1]
+		i += 1
+	p.daily["wheel"] = 1
+	p.gems += WHEEL[i][0]
+	return i
+
+
 # Added: 쿠폰 (상용 공통 — 코드 입력 보상, 코드당 1회). 보상은 다이아.
 const COUPONS := {"WELCOME": 1000.0, "HERO2026": 2000.0, "IDLEKING": 500.0}
 

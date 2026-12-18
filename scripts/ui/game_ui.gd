@@ -89,6 +89,7 @@ var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
 var btn_attend: Button
+var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
 var card_msg: Label
 var cont_info: Label
@@ -324,6 +325,38 @@ func _sleep_text() -> void:
 
 
 # Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
+func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤
+	var hit := Daily.spin(game)
+	if hit < 0:
+		return
+	_refresh()
+	var dlg := AcceptDialog.new()
+	dlg.title = "행운 룰렛"
+	dlg.ok_button_text = "확인"
+	var grid := GridContainer.new()
+	grid.columns = 4
+	dlg.add_child(grid)
+	var cells: Array = []
+	for w in Daily.WHEEL:
+		var c := Button.new()
+		c.text = "💎\n%s" % NumFmt.korean(w[0])
+		c.custom_minimum_size = Vector2(90, 64)
+		c.focus_mode = Control.FOCUS_NONE
+		grid.add_child(c)
+		cells.append(c)
+	var steps: int = Daily.WHEEL.size() * 3 + hit
+	var tw := dlg.create_tween()
+	tw.tween_method(func(x: float):
+		for k in range(cells.size()):
+			cells[k].modulate = UiTheme.GOLD if k == int(x) % cells.size() else Color(0.6, 0.6, 0.6), 0.0, float(steps), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_callback(func():
+		_sfx("enhance")
+		battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(Daily.WHEEL[hit][0])))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
 func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "쿠폰 입력"
@@ -1368,6 +1401,7 @@ func _build_daily() -> void:
 		battle_view.flash("보상 %d개 받음" % got if got > 0 else "받을 보상이 없습니다")
 		_refresh())
 	ca.custom_minimum_size = Vector2(0, 40)
+	btn_wheel = _btn(v, "", _wheel)   # Added
 	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
 	daily_label = Label.new()
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2337,6 +2371,8 @@ func _refresh() -> void:
 		al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
 	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), al.size(), ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]
 	var ar := Daily.attend_reward(gm)
+	btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Added
+	btn_wheel.disabled = not Daily.wheel_ready(gm)
 	btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
 	btn_attend.disabled = not Daily.attend_ready(gm)
 	var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
