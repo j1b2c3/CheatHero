@@ -977,10 +977,26 @@ func _world_reveal(world: int) -> AcceptDialog:
 		l.add_theme_color_override("font_color", Color.WHITE)
 		cv.add_child(l)
 	dlg.confirmed.connect(func(): _open_page("소환"))
+	if WorldOpen.active(game):   # Added: 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
+		dlg.add_button("월드 오픈 이벤트 (7일) ▶", true, "wopen")
+		dlg.custom_action.connect(func(_a):
+			dlg.hide()
+			_open_page("일일")
+			_show_wopen.call_deferred())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
 	return dlg
+
+
+func _show_wopen() -> void:   # Added: [일일] 화면을 월드 오픈 이벤트 위치까지 내림
+	var p := wopen_label.get_parent()
+	while p != null and not p is ScrollContainer:
+		p = p.get_parent()
+	if p != null:
+		await get_tree().process_frame   # Added: 화면이 막 열려 배치가 끝난 뒤에 위치 계산
+		# Removed: p.ensure_control_visible(wopen_label) — 아래 끝으로 내려가 제목이 안 보임
+		p.scroll_vertical += int(wopen_label.global_position.y - p.global_position.y)   # Modified: 이벤트 제목을 맨 위로
 
 
 func _summon_popup(r: Dictionary) -> void:
