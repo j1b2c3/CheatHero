@@ -48,6 +48,7 @@ var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
 var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 연결)
+var tap_hint := false   # Added: 처음 탭하기 전까지 "화면을 눌러 공격!" 안내
 
 
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
@@ -359,6 +360,11 @@ func _draw() -> void:
 		var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
 		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+	if tap_hint:   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임
+		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
+		var thp := Vector2(size.x * 0.36, size.y - 16)
+		draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
+		draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
