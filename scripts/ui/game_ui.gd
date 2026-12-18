@@ -287,6 +287,16 @@ var enh_titles: Array = []
 var opt_titles: Array = []
 
 
+# Added: 카드 — 둥근 패널 안에 세로 상자. 반환값에 자식을 붙인다
+func _card(parent: Node) -> VBoxContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.BORDER, 8, 1))
+	parent.add_child(pc)
+	var cv := VBoxContainer.new()
+	pc.add_child(cv)
+	return cv
+
+
 func _build_system_pages() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):
 		var v := VBoxContainer.new()
@@ -455,7 +465,7 @@ func _build_growth() -> void:
 	# Removed: 직업 선택 줄 삭제 (스토리상 용사는 하나)
 	for i in range(4):
 		var row := HBoxContainer.new()
-		v.add_child(row)
+		_card(v).add_child(row)   # Modified: 능력치 줄을 카드로
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(520, 0)
 		row.add_child(l)
@@ -479,7 +489,7 @@ func _build_shop() -> void:
 	tabs.add_child(v)
 	for id in ["diamond_1", "diamond_10", "diamond_100", "diamond_1000", "diamond_vault"]:
 		var row := HBoxContainer.new()
-		v.add_child(row)
+		_card(v).add_child(row)   # Modified: 상품 줄을 카드로
 		var p: Dictionary = game.products.get(id, {"name": id, "price": 0.0, "diamonds": 0.0})
 		var l := Label.new()
 		l.text = "%s  V₩%s → 다이아 %s" % [p["name"], NumFmt.korean(p["price"]), NumFmt.korean(p["diamonds"])]
@@ -821,6 +831,7 @@ func _enhance_buy(si: int, t: int) -> void:
 var dg_box: VBoxContainer
 var dg_info: Label
 var dg_btns: Array = []
+var dg_cards: Array = []
 
 
 func _build_dungeons() -> void:
@@ -831,7 +842,19 @@ func _build_dungeons() -> void:
 	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dg_box.add_child(dg_info)
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
-		dg_btns.append(_btn(dg_box, "", func(): Dungeons.run(game, i)))
+		var dc := _card(dg_box)   # Modified: 던전마다 카드 (이름 / 설명 / 소탕 버튼)
+		dg_cards.append(dc.get_parent())
+		var dn := Label.new()
+		dn.text = Dungeons.NAMES[i]
+		dn.add_theme_font_size_override("font_size", 18)
+		dn.add_theme_color_override("font_color", UiTheme.GOLD)
+		dc.add_child(dn)
+		var dd := Label.new()
+		dd.text = Dungeons.DESC[i]
+		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		dc.add_child(dd)
+		dg_btns.append(_btn(dc, "", func(): Dungeons.run(game, i)))
 	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
 	_refresh_dungeons()
 
@@ -840,8 +863,8 @@ func _refresh_dungeons() -> void:
 	var gm := game
 	dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
-		dg_btns[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김
-		dg_btns[i].text = "%s 소탕 Lv.%d — %s (남은 %d회)" % [Dungeons.NAMES[i], Dungeons.max_level(gm), Dungeons.DESC[i], Dungeons.left(gm, i)]
+		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
+		dg_btns[i].text = "소탕 Lv.%d  (남은 %d회)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]
 		dg_btns[i].disabled = not Dungeons.can_run(gm, i)
 
 
