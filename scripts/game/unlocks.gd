@@ -80,6 +80,7 @@ static func run_raid(p) -> Dictionary:
 		first += 1
 	p.gems += tickets * TICKET_GEMS + first * 100.0
 	p.raid_total += 1
+	p.raid_coins += Exchange.raid_coins(level, boss)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
 
@@ -168,6 +169,7 @@ static func _collect(p, id: String) -> float:
 	var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
 	p.gems += tk * TICKET_GEMS
 	p.exp_total += 1
+	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)
 	return tk
@@ -202,7 +204,9 @@ static func end_day(p) -> void:
 			for _t in range(3):
 				p.gems += exp_reward(p, id, 8) * TICKET_GEMS
 				p.exp_total += 1
+				p.exp_coins += Exchange.EXP_COIN
 	if p.best >= MINE_UNLOCK:
 		p.gems += 100.0 * 3.0
 	p.exp_clock = 0.0
 	p.mine_cycles = 0
+	Exchange.buy_all(p)   # 치트 하루 종료: 코인을 주간 한도까지 자동 교환

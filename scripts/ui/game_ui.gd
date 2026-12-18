@@ -37,6 +37,7 @@ var report_label: Label
 var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
+var shop_labels: Dictionary = {}
 var ach_label: Label
 var daily_label: Label
 var btn_attend: Button
@@ -387,6 +388,16 @@ func _build_contents() -> void:
 		team_labels[id] = l
 		for h in Unlocks.HOUR_OPTIONS:
 			_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+	for id in Exchange.ITEMS:   # Added: 교환 상점 (주 한도)
+		var it: Array = Exchange.ITEMS[id]
+		var erow := HBoxContainer.new()
+		v.add_child(erow)
+		var el := Label.new()
+		el.custom_minimum_size = Vector2(520, 0)
+		erow.add_child(el)
+		shop_labels[id] = el
+		_btn(erow, "교환 1회", func(): Exchange.buy(game, id, 1); _refresh())
+		_btn(erow, "최대", func(): Exchange.buy(game, id, 100000); _refresh())
 	cont_msg = Label.new()
 	cont_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(cont_msg)
@@ -537,6 +548,9 @@ func _refresh() -> void:
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
 		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
+	for id in Exchange.ITEMS:
+		var it: Array = Exchange.ITEMS[id]
+		shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
 	var open_raids := Unlocks.raid_unlocked(gm)
 	cont_info.text = "레이드: %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)   |   탑: %d구간 열림, 현재 %d층 · 도전 %d/%d회   |   원정 시계 %.1f시간, 채굴 %s" % [
 		"/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])) if open_raids.size() > 0 else "1-1000에서 열림",

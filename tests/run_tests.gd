@@ -189,6 +189,24 @@ func _test_player() -> void:
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
+	# 교환 상점: 코인 표, 주 한도, 주 초기화
+	_check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")
+	var xs := PlayerGame.new(70)
+	xs.raid_coins = 1e5
+	var xg := xs.gems
+	_check("exchange weekly limit", Exchange.buy(xs, "raid_tickets", 100) == 40 and xs.gems == xg + 40 * 300.0 and xs.raid_coins == 1e5 - 40 * 300.0 and Exchange.buy(xs, "raid_tickets") == 0, "")
+	xs.exp_coins = 100.0
+	_check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0 and Exchange.buy(xs, "exp_petrelic") == 0, "")
+	xs.day = 8
+	_check("limit resets next week", Exchange.left(xs, "raid_tickets") == 40, "")
+	xs.raid_coins = 0.0
+	xs.best = 2000
+	xs.cheat_charge(1e9)
+	xs.batch_cheat = true
+	xs.run_batch()
+	Unlocks.dispatch(xs, "t1", 8)
+	Unlocks.advance(xs, 8.1)
+	_check("expedition gives coins", xs.exp_coins >= 100.0 + 20.0, str(xs.exp_coins))
 	# 업적·마일스톤
 	var ac := PlayerGame.new(60)
 	ac.best = 1000
