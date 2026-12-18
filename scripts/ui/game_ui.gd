@@ -1154,7 +1154,8 @@ func _build_pass() -> void:
 	pass_label = Label.new()
 	pass_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(pass_label)
-	var r := HBoxContainer.new()
+	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
+	var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
 	v.add_child(r)
 	hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
 	_btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "시즌 패스 일반 보상 줄", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유
