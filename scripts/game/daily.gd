@@ -249,7 +249,6 @@ static func claim_attend(p) -> bool:
 	return true
 
 
-# 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령
 # Added: 접속 선물 (상용 공통) — 오늘 화면을 켜 둔 시간 5·10·20·30분마다 다이아. daily 사전에 저장되어 날마다 초기화
 # 실제 화면 시간만 셈(game_ui 가 호출) — 압축 시뮬레이션·자리 비움엔 쌓이지 않음
 const GIFT_MIN := [5, 10, 20, 30]
@@ -277,6 +276,7 @@ static func claim_gift(p) -> float:
 	return GIFT_GEMS[n]
 
 
+# 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령   # Modified: 접속 선물 블록이 끼어들어 떨어진 설명을 함수 바로 위로
 static func new_day(p, auto: bool) -> void:
 	if auto:
 		for i in range(CHEST_POINTS.size()):

@@ -405,6 +405,15 @@ func _attend_popup() -> void:
 			battle_view.flash("출석 %d일째!  %s +%d" % [game.attend_count, r2[0], int(r2[1])])
 			_sfx("enhance")
 		_refresh())
+	if Ads.left(game, "attend") > 0:   # Added: [광고 보고 2배] — 출석 전에만
+		dlg.add_button("광고 보고 2배 ▶", true, "x2")
+		dlg.custom_action.connect(func(_a):
+			var r3: Array = Daily.attend_reward(game)
+			if Ads.watch(game, "attend"):
+				battle_view.flash("출석 %d일째!  %s +%d (2배)" % [game.attend_count, r3[0], int(r3[1]) * 2])
+				_sfx("enhance")
+			dlg.queue_free()
+			_refresh())
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)

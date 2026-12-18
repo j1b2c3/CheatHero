@@ -406,6 +406,15 @@ func _test_player() -> void:
 	var gf_done := Daily.gift_wait(gfg)
 	Daily.new_day(gfg, false)
 	_check("online gift", gf_early == 0.0 and gf1 == 50.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 500.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
+	var atg := PlayerGame.new()   # Added: 광고 출석 2배 — 오늘 출석 전에만 1회, 보상 두 배, 받은 뒤 left 0
+	atg.day = 5
+	var at0 := atg.gems
+	var at_r: Array = Daily.attend_reward(atg)
+	var at_left0 := Ads.left(atg, "attend")
+	var at_ok := Ads.watch(atg, "attend")
+	var at_gain := atg.gems - at0
+	var at_bonus: float = at_r[1] * (100.0 if at_r[0] == "소환권" else 1.0)
+	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
