@@ -604,6 +604,7 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")   # Added: 알림 띠 누르면 해당 화면
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false

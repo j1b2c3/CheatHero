@@ -51,7 +51,17 @@ var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 �
 var tap_hint := false   # Added: 처음 탭하기 전까지 "화면을 눌러 공격!" 안내
 
 
+var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (game_ui 가 해당 화면을 엶)
+
+
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _toasts.is_empty():   # Added: 알림 띠 위를 누르면 바로 가기
+		var tl: float = _toasts[0][1]
+		var ty := -44.0 + 96.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치
+		if Rect2(size.x * 0.5 - 230.0, ty, 460.0, 40.0).has_point(ev.position):
+			on_toast.call(str(_toasts[0][0]))
+			_toasts.pop_front()
+			return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and on_tap.call():
 		_floats.append(["탭!", 0.5, ev.position + Vector2(-12, -10), Color(1, 0.9, 0.4), 16])
 		sfx.call("hit")
