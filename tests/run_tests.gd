@@ -69,6 +69,7 @@ func _test_player() -> void:
 	p.owned["costume"] = true
 	p.owned["wings"] = true
 	p.owned["mount"] = true
+	p.batch_cheat = true   # Modified: 수집 세트(sets.gd)는 치트 경로에서 꺼져 있어 시뮬레이션 공식과 직접 비교 가능
 	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
 	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
 	# 2) 치트 충전 → 다이아 상점 → 소환
@@ -459,6 +460,12 @@ func _test_player() -> void:
 		if Options.polish(opx, 0, 0):
 			opx_up += 1
 	_check("opt polish raises tier, caps at 3", int(opx.opts[0][0][1]) == opx_up and opx.opts[0][0][1] == 3 and opx.runes < 1000.0 and not Options.polish_can(opx, 0, 0), str(opx.opts[0][0]))
+	var stx := PlayerGame.new(9)
+	for k in range(6):
+		stx.holdings[2][k] = 1
+	_check("set tier counts kinds", Sets.kinds(stx, 2) == 6 and Sets.tier(stx, 2) == 2 and absf(Sets.mult(stx) - pow(Sets.TIER_MULT, 2)) < 1e-9, str(Sets.mult(stx)))
+	stx.batch_cheat = true
+	_check("set ignored on cheat path", Sets.mult(stx) == 1.0, "")
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))

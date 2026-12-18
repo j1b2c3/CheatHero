@@ -10,7 +10,7 @@ const CHECKS := [   # [이름, 조건 Callable 대신 id]
 
 
 func _initialize() -> void:
-	for seed_v in [21]:
+	for seed_v in [21, 22]:
 		_run(seed_v)
 	quit()
 

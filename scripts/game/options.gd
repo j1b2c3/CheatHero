@@ -141,7 +141,7 @@ static func excl_buy(p, s: int) -> bool:
 
 
 static func cp_mult(p) -> float:
-	var m := 1.0 + _sum(p, 0)
+	var m := (1.0 + _sum(p, 0)) * Sets.mult(p)   # Modified: 수집 세트 효과(sets.gd) 포함
 	for s in range(Formulas.SYSTEM_COUNT):
 		m *= excl_mult(p, s)
 	return m
