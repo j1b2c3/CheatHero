@@ -59,6 +59,15 @@ func skill_fx(i: int, nm: String) -> void:
 	_atk_t = 0.3
 
 
+# Added: 상단 알림 띠 — 위에서 내려와 2.2초 머문 뒤 올라감 (미션·업적 완료)
+var _toasts: Array = []   # [글, 남은 시간]
+
+
+func toast(txt: String) -> void:
+	if _toasts.size() < 3:
+		_toasts.append([txt, 2.4])
+
+
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
 func cp_up(pct: float) -> void:
 	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70), Color(0.4, 1.0, 0.5), 20])   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽
@@ -98,6 +107,10 @@ func _process(dt: float) -> void:
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	if not _toasts.is_empty():   # Added: 알림 띠는 하나씩 차례로
+		_toasts[0][1] -= dt
+		if _toasts[0][1] <= 0.0:
+			_toasts.pop_front()
 	if not _chest.is_empty():   # Added: 보물상자 낙하·튕김·열림
 		_chest[2] += dt
 		_chest[1] += 1400.0 * dt
@@ -313,6 +326,14 @@ func _draw() -> void:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
 		draw_string(font, Vector2(120, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
+	if not _toasts.is_empty():   # Added: 상단 알림 띠
+		var tl: float = _toasts[0][1]
+		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
+		var ty := -44.0 + 96.0 * slide
+		var tw := 460.0
+		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92))
+		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3), false, 2.0)
+		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5))
 	if _skill_t > 0.0:   # Added: 스킬 발동 연출
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
 		var scol: Color = SKILL_COLS[_skill_i % 3]

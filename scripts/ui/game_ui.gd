@@ -8,7 +8,9 @@ var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
 var grow_btn: Button   # Added: 성장 가이드 버튼
-var _skill_on := {}   # Added: 스킬 발동 상태 (연출 감지용)
+var _skill_on := {}
+var _last_ach_seen: Array = []   # Added: 알림 띠용 이전 상태
+var _mission_ready := false   # Added: 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
 var bar: ProgressBar
@@ -2039,6 +2041,15 @@ func _refresh() -> void:
 		hint.text = "자동 전투 중"
 	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
 		hint.text += "\n" + gm.offline_msg
+	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # Added: 업적 달성 알림 띠
+		for an in gm.last_ach:
+			battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
+		_sfx("enhance")
+	_last_ach_seen = gm.last_ach
+	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
+	if mr and not _mission_ready and _ready_done:
+		battle_view.toast("미션 완료!  [출석·미션]에서 보상을 받으세요")
+	_mission_ready = mr
 	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
 	if gm.blocked:
 		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
