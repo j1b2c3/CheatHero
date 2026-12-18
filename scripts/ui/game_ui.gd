@@ -1902,6 +1902,9 @@ func _build_settings() -> void:
 		sl.value_changed.connect(func(x: float):
 			pl.text = "%d%%" % int(round(x * 100.0)) if x > 0.0 else "끔"
 			_set_vol(key, x))
+		sl.drag_ended.connect(func(_changed: bool):   # Added: 효과음 막대를 놓으면 그 음량으로 한 번 들려줌
+			if key == "sfx":
+				_sfx("hit"))
 	save_label = Label.new()
 	srow.add_child(save_label)
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
