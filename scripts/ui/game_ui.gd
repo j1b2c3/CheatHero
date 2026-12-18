@@ -162,7 +162,39 @@ func _ready() -> void:
 	_build_settings()
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
-	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자 (일일·소환 탭이 화면 밖으로 잘리던 문제)
+	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
+	_build_menu()   # Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)
+const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
+const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
+
+
+func _build_groups() -> void:
+	for g in GROUPS:
+		var sub := TabContainer.new()
+		sub.name = g
+		sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		tabs.add_child(sub)
+		for nm in GROUPS[g]:
+			var c := tabs.get_node_or_null(nm)
+			if c == null:
+				continue
+			tabs.remove_child(c)
+			sub.add_child(c)
+
+
+# 현재 보이는 가장 안쪽 페이지 (묶음 안의 탭까지)
+func _cur() -> Control:
+	var c := tabs.get_current_tab_control()
+	while c is TabContainer:
+		c = (c as TabContainer).get_current_tab_control()
+	return c
+
+
+func _find_page(nm: String) -> Node:
+	return tabs.find_child(nm, true, false)
+
+
+# Added: 메인 화면 메뉴 버튼 격자 (일일·소환 탭이 화면 밖으로 잘리던 문제)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		pass
 	_refresh()
@@ -264,6 +296,11 @@ func _build_system_pages() -> void:
 		for n in [1, 10, 100]:
 			_btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
 		_btn(qs, "소환 최대", func(): _show_summon_all_one(si))
+		var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)
+		v.add_child(ex)
+		sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
+		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
+		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
 		var enh_t := Label.new()
 		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
 		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -328,11 +365,7 @@ func _build_summon() -> void:
 			gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wish_btns.append(_btn(cv, "", func(): game.wish_cycle(s); _refresh()))
-		sumlv_btns.append(_btn(cv, "", func(): game.sumlv_up(s); _refresh()))
-		ad_free_buttons.append(_btn(cv, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
-		for wb in [wish_btns[s], sumlv_btns[s], ad_free_buttons[s]]:
-			wb.clip_text = true
+		# Modified: 소원·소환 레벨·무료 1연 버튼은 시스템 페이지(_build_system_pages)로 이동
 	# Removed(보존): 이전 시스템별 줄 / 소원 줄 / 소환 레벨 줄 / 무료 1연 줄 레이아웃 → 위 카드로 대체
 	var adrow2 := HFlowContainer.new()
 	v.add_child(adrow2)
@@ -1065,13 +1098,13 @@ const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["
 func _apply_tab_icons() -> void:
 	for i in range(tabs.get_tab_count()):
 		var nm: String = tabs.get_tab_title(i)
-		var path := "res://assets/icons/tab_%s.png" % nm
+		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)
 		if ResourceLoader.exists(path):
 			tabs.set_tab_icon(i, load(path))
 
 
 # Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
-const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "던전", "상점", "특성", "일일", "업적", "리그", "패스", "콘텐츠", "도감", "보유", "정보", "리포트", "강화", "옵션", "치트", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에
+const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "치트", "설정"]   # Modified: 시스템 페이지 5개를 맨 앞에, 비슷한 페이지는 묶음으로
 
 
 func _build_menu() -> void:
@@ -1081,7 +1114,7 @@ func _build_menu() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	main_area.add_child(grid)
 	for nm in MENU_ORDER:
-		if tabs.get_node_or_null(nm) == null:
+		if _find_page(nm) == null:
 			continue
 		var b := Button.new()
 		b.text = nm
@@ -1091,7 +1124,7 @@ func _build_menu() -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = false
 		b.add_theme_font_size_override("font_size", 16)
-		var path := "res://assets/icons/tab_%s.png" % nm
+		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)   # Modified: 묶음 아이콘
 		var sidx := PlayerGame.SYSTEM_NAMES.find(nm)
 		if sidx >= 0:
 			path = "res://assets/icons/sys_%d.png" % sidx   # Added: 시스템 페이지는 시스템 아이콘
@@ -1105,10 +1138,22 @@ func _build_menu() -> void:
 
 
 func _open_page(nm: String) -> void:
-	var c := tabs.get_node_or_null(nm)
+	var c := _find_page(nm)
 	if c == null:
 		return
-	tabs.current_tab = tabs.get_tab_idx_from_control(c)
+	var par := c.get_parent()
+	if par is TabContainer and par != tabs:   # 묶음 안의 페이지: 바깥은 묶음으로, 안쪽은 그 탭으로
+		(par as TabContainer).current_tab = (par as TabContainer).get_tab_idx_from_control(c)
+		tabs.current_tab = tabs.get_tab_idx_from_control(par)
+	elif c is TabContainer:   # 묶음 자체: 보이는 첫 탭
+		var tc := c as TabContainer
+		for i in range(tc.get_tab_count()):
+			if not tc.is_tab_hidden(i):
+				tc.current_tab = i
+				break
+		tabs.current_tab = tabs.get_tab_idx_from_control(c)
+	else:
+		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	page_title.text = nm
 	page_toast.text = ""
 	main_area.visible = false
@@ -1123,11 +1168,12 @@ func _close_page() -> void:
 
 func _apply_tab_open(gm) -> void:
 	for t in TAB_OPEN:
-		var c := tabs.get_node_or_null(t[0])
+		var c := _find_page(t[0])
 		if c == null:
 			continue
 		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
-		tabs.set_tab_hidden(tabs.get_tab_idx_from_control(c), hide)
+		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
+		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
 		if t[0] == "강화":
 			for si in range(enh_cards.size()):
 				enh_cards[si].visible = not hide
@@ -1139,6 +1185,14 @@ func _apply_tab_open(gm) -> void:
 					r.visible = not hide
 		if menu_btns.has(t[0]):
 			menu_btns[t[0]].visible = not hide   # Added: 메뉴 버튼도 같은 조건으로 점진 공개
+	for g in GROUPS:   # Added: 묶음 버튼은 안의 페이지가 하나라도 열리면 보임
+		var gc := tabs.get_node_or_null(g) as TabContainer
+		if gc != null and menu_btns.has(g):
+			var any_open := false
+			for i in range(gc.get_tab_count()):
+				if not gc.is_tab_hidden(i):
+					any_open = true
+			menu_btns[g].visible = any_open
 
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
@@ -1180,10 +1234,10 @@ func _refresh() -> void:
 	line_label.visible = line_label.text != ""
 	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	if tabs.get_current_tab_control() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
+	if _cur() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
 	for si in range(Formulas.SYSTEM_COUNT):   # Added: 시스템 페이지 갱신
-		if tabs.get_current_tab_control() == tabs.get_node(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
+		if _cur() == tabs.get_node(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
 			_refresh_enhance()
 			_refresh_options()
 			sys_info[si].text = summon_rows[si].text.replace("\n", "   ")
@@ -1192,13 +1246,13 @@ func _refresh() -> void:
 				if game.holdings[si][k] > 0:
 					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(game.holdings[si][k])])
 			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
-	if tabs.get_current_tab_control() == dg_box.get_parent():
+	if _cur() == dg_box.get_parent():
 		_refresh_dungeons()
-	if tabs.get_current_tab_control() == opt_box.get_parent():
+	if _cur() == opt_box.get_parent():
 		_refresh_options()   # Added: 옵션 탭은 보고 있을 때만 갱신
-	if tabs.get_current_tab_control() == enh_box.get_parent():
+	if _cur() == enh_box.get_parent():
 		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
-	if tabs.get_current_tab_control() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
+	if _cur() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
 		owned_label.text = Roster.owned_text(gm)
 	if gm.best != _codex_best:
 		_codex_best = gm.best
