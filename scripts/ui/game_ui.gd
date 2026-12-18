@@ -1770,7 +1770,7 @@ func _build_settings() -> void:
 		_btn(row, "x%d" % int(m), func(): time_scale = m)
 	var srow := HBoxContainer.new()
 	v.add_child(srow)
-	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if game.save_to(SAVE_PATH) else "저장에 실패했습니다.")
+	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
 	# Removed: 끄기 체크박스 2개 → 음량 막대로 교체 (0이면 끔, 저장됨)
 	# var mute_cb := CheckBox.new()   # Added: 효과음 음소거
@@ -1809,7 +1809,7 @@ func _build_settings() -> void:
 			_set_vol(key, x))
 	save_label = Label.new()
 	srow.add_child(save_label)
-	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): game.save_to(SAVE_PATH); get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
 	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
 	var new_btn: Button
@@ -1833,7 +1833,7 @@ func _process(delta: float) -> void:
 	_autosave += delta
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
-		game.save_to(SAVE_PATH)
+		_save()   # Modified: _save 경유
 	_tick += delta
 	if _tick > 0.1:
 		_tick = 0.0
@@ -1984,11 +1984,19 @@ func _open_page(nm: String) -> void:
 
 
 # Added: PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
+# Added: 실제 세이브 쓰기는 모두 여기로. 점검·캡처 스크립트(SceneTree 를 스크립트로 띄운 실행)에선 쓰지 않음
+# — 점검 중 실제 세이브를 덮어쓴 사고(2026-12-19 03:22) 재발 방지. 정식 실행은 SceneTree 에 스크립트가 없음
+func _save() -> bool:
+	if get_tree().get_script() != null:
+		return false
+	return game.save_to(SAVE_PATH)
+
+
 # Added: 창을 닫거나 다른 창으로 넘어갈 때 저장 (자동 저장 60초 사이의 진행·구매를 잃지 않게)
 func _notification(what: int) -> void:
 	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and _ready_done and game != null:
 		_autosave = 0.0
-		game.save_to(SAVE_PATH)
+		_save()   # Modified: _save 경유
 
 
 func _unhandled_input(ev: InputEvent) -> void:
