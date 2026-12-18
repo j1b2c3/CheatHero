@@ -45,6 +45,7 @@ func flash(txt: String) -> void:
 
 # Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
 var _skill_t := 0.0
+var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
 var _skill_i := 0
 var _skill_name := ""
 const SKILL_COLS := [Color(1.0, 0.55, 0.2), Color(0.4, 0.9, 1.0), Color(1.0, 0.9, 0.4)]
@@ -94,6 +95,13 @@ func _process(dt: float) -> void:
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	var cpt: float = float(info.get("cp_val", 0.0))   # Added: 전투력 롤링 — 로그 눈금으로 약 0.6초에 목표값 도달
+	if _cp_shown <= 0.0 or cpt <= 0.0:
+		_cp_shown = cpt
+	else:
+		_cp_shown = exp(lerpf(log(_cp_shown), log(cpt), minf(1.0, dt * 8.0)))
+		if absf(_cp_shown - cpt) / cpt < 0.002:
+			_cp_shown = cpt
 	_banner_t = maxf(_banner_t - dt, 0.0)
 	_warn_t = maxf(_warn_t - dt, 0.0)   # Added
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
@@ -328,7 +336,8 @@ func _draw() -> void:
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
 	draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	draw_string(font, Vector2(w - 280, 34), "전투력 " + str(info.get("cp", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.6))
+	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게
+	draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시
 
 
 func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
