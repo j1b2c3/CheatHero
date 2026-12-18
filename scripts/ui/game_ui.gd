@@ -163,7 +163,13 @@ func _ready() -> void:
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
-	_build_menu()   # Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)
+	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
+	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
+		pass
+	_refresh()
+
+
+# Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)
 const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
 const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
@@ -192,12 +198,6 @@ func _cur() -> Control:
 
 func _find_page(nm: String) -> Node:
 	return tabs.find_child(nm, true, false)
-
-
-# Added: 메인 화면 메뉴 버튼 격자 (일일·소환 탭이 화면 밖으로 잘리던 문제)
-	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
-		pass
-	_refresh()
 
 
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
@@ -1207,7 +1207,7 @@ func _refresh() -> void:
 		if gm.max_g >= o:
 			dg_open += 1
 	if _seen_dg >= 0 and dg_open > _seen_dg:   # Added: 새 던전 개방 배너
-		battle_view.banner("새 던전 개방!  [%s]  — 던전 탭에서 소탕하세요" % Dungeons.NAMES[dg_open - 1])
+		battle_view.banner("새 던전 개방!  [%s]  — [모험] 메뉴의 던전에서 소탕하세요" % Dungeons.NAMES[dg_open - 1])
 	_seen_dg = dg_open
 	if _seen_world < 0:
 		_seen_world = gm.pool_world()
@@ -1376,7 +1376,7 @@ func _refresh() -> void:
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if gm.ended:
-		hint.text = "마왕 처치! 리포트 탭에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
+		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 	elif gm.blocked:
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
 	elif r >= CheatModel.DASH_RATIO:

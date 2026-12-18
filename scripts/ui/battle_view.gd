@@ -95,11 +95,12 @@ func _draw() -> void:
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
 	var dash: bool = info.get("dash", false)
 	var ground := h - 64.0
+	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	for layer in [["far", 4.0, 10.0], ["near", 4.0, 26.0]]:   # 시차 산: [이름, 배율, 속도]
 		var tx := _tex("%s_%d" % [layer[0], wd])
-		var tw: float = tx.get_width() * layer[1]
-		var th: float = tx.get_height() * layer[1]
+		var tw: float = tx.get_width() * layer[1] * k
+		var th: float = tx.get_height() * layer[1] * k
 		var off := fmod(_t * layer[2] * (3.0 if dash else 1.0), tw)
 		var x0 := -off
 		while x0 < w:
@@ -115,31 +116,31 @@ func _draw() -> void:
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var hx := w * 0.27 + lunge
 	var ht := _tex("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero")   # Modified: 걷기 2프레임
-	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0)
-	draw_texture_rect(ht, Rect2(hx - 40, ground - 5.0 * ht.get_height() + 10 + bob, 5.0 * ht.get_width(), 5.0 * ht.get_height()), false)
+	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
+	draw_texture_rect(ht, Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height()), false)   # Modified: 배율 k 적용
 	var boss: bool = info.get("boss", false)
 	if boss:
 		var bt := _tex("boss_%d" % wd)
 		var bx := w * 0.74
-		var bw := 7.0 * bt.get_width()
-		var bh := 7.0 * bt.get_height()
-		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0)
+		var bw := 7.0 * k * bt.get_width()
+		var bh := 7.0 * k * bt.get_height()
+		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
 		draw_texture_rect(bt, Rect2(bx + bw / 2.0, ground - bh + 10 - bob, -bw, bh), false)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
-		draw_rect(Rect2(bx - 60, ground - bh - 10, 120, 8), Color(0.2, 0.2, 0.2))
-		draw_rect(Rect2(bx - 60, ground - bh - 10, 120 * _boss_hp, 8), Color(0.9, 0.2, 0.2))
+		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), Color(0.2, 0.2, 0.2))
+		draw_rect(Rect2(bx - 60 * k, ground - bh - 10, 120 * k * _boss_hp, 8), Color(0.9, 0.2, 0.2))
 	else:
 		var shapes := ["slime", "bat", "goblin", "mush"]
 		for i in range(3):
 			var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % 4], wd])
 			var mx := w * (0.58 + 0.11 * i)
-			var mw := 4.0 * mt.get_width()
-			var mh := 4.0 * mt.get_height()
+			var mw := 4.0 * k * mt.get_width()
+			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
-			var fly := 30.0 if shapes[(wd + i) % 4] == "bat" else 0.0
-			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0)
+			var fly := 30.0 * k if shapes[(wd + i) % 4] == "bat" else 0.0
+			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
 			draw_texture_rect(mt, Rect2(mx + mw / 2.0, ground - mh + 10 - j - fly, -mw, mh), false)
-			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36, 5), Color(0.2, 0.2, 0.2))
-			draw_rect(Rect2(mx - 18, ground - mh - 8 - fly, 36 * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
+			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k, 5), Color(0.2, 0.2, 0.2))
+			draw_rect(Rect2(mx - 18 * k, ground - mh - 8 - fly, 36 * k * (1.0 - fmod(_t * 0.7 + i * 0.3, 1.0)), 5), Color(0.9, 0.25, 0.25))
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := ThemeDB.fallback_font

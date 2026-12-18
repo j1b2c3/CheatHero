@@ -7,7 +7,7 @@ static func next_step(p) -> String:
 	if p.ended:
 		return ""
 	if p.total_pulls < 10.0:
-		return "다음: 소환 탭에서 장비를 10연 소환해 보세요."
+		return "다음: [장비] 또는 [소환] 메뉴에서 장비를 10연 소환해 보세요."
 	if int(p.stats[0]) + int(p.stats[1]) + int(p.stats[2]) + int(p.stats[3]) == 0:
 		return "다음: 골드 능력치를 올려 보세요."
 	if p.blocked and p.can_promote():
@@ -15,7 +15,7 @@ static func next_step(p) -> String:
 	if p.blocked and p.can_prestige():
 		return "다음: 기록을 넘겼어요. 환생하면 증표로 더 강해집니다."
 	if p.blocked and p.stones < p.stone_need():
-		return "다음: 승급석이 모자라면 치트 탭의 [하루 종료]로 채울 수 있어요."
+		return "다음: 승급석이 모자라면 [치트] 메뉴의 [하루 종료]로 채울 수 있어요."
 	return next_unlock(p)   # Modified: 할 일이 없을 땐 다음 해금 콘텐츠를 알려 줌
 
 
