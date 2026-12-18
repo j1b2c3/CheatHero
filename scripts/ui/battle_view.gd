@@ -42,6 +42,11 @@ func flash(txt: String) -> void:
 		_sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
 
 
+# Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
+func cp_up(pct: float) -> void:
+	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70), Color(0.4, 1.0, 0.5), 20])   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽
+
+
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
 func banner(txt: String) -> void:
 	_banner_t = 4.0
@@ -212,7 +217,7 @@ func _draw() -> void:
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
-		draw_string(font, Vector2(14, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))
+		draw_string(font, Vector2(120, size.y * 0.42), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _warn_t > 0.0:   # Added: 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3

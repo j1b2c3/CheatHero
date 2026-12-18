@@ -520,7 +520,48 @@ func _show_summon(r: Dictionary) -> void:
 	summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
 	if not r.is_empty():
 		_sfx("summon")   # Added
+		_summon_popup(r)   # Added: 소환 결과 창
 	_refresh()
+
+
+# Added: 소환 결과 창 — 등급별 장수를 등급 색 카드로, 이번 최고 등급은 크게 + 테두리 강조 (보편적인 가챠 결과 화면)
+const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color("b36bff"), Color("ffb02e"), Color("ff5c5c"), Color("ff7ad9"), Color("ff3fb0"),
+		Color("5ef0ff"), Color("00d0ff"), Color("ffe14d"), Color("fff07a"), Color("ffffff"), Color("e0e0ff"), Color("c8a2ff")]
+
+
+func _summon_popup(r: Dictionary) -> void:
+	var got: Array = r["got"]
+	var top := -1
+	for k in range(got.size()):
+		if got[k] > 0:
+			top = k
+	var dlg := AcceptDialog.new()
+	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], NumFmt.korean(r["n"])]
+	dlg.ok_button_text = "확인"
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size = Vector2(560, 0)
+	dlg.add_child(flow)
+	for k in range(got.size() - 1, -1, -1):
+		if got[k] <= 0:
+			continue
+		var big := k == top
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", UiTheme.box(GRADE_COLORS[k].darkened(0.55), UiTheme.GOLD if big else GRADE_COLORS[k], 8, 3 if big else 1))
+		pc.custom_minimum_size = Vector2(150 if big else 104, 84 if big else 64)
+		var l := Label.new()
+		l.text = "%s\n%s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(got[k])]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 20 if big else 15)
+		l.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))
+		pc.add_child(l)
+		flow.add_child(pc)
+	add_child(dlg)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+	if top >= 4:   # 전설 이상이면 전투 화면에도 번쩍임
+		battle_view.flash("%s 획득!" % PlayerGame.GRADE_NAMES[top])
 
 
 func _show_summon_all(rs: Array) -> void:
@@ -1380,6 +1421,7 @@ func _apply_tab_open(gm) -> void:
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
 var _seen_dg := -1   # Added: 새 던전 개방 알림용 (개방된 던전 수)
+var _last_cp := -1.0   # Added: 전투력 상승 알림용 직전 기본 전투력
 var _seen_world := -1   # Added: 마지막으로 확인한 소환 풀 월드 (개방 알림용)
 
 
@@ -1399,6 +1441,10 @@ func _refresh() -> void:
 		_sfx("world")   # Added
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 	_apply_tab_open(gm)
+	var cpn := gm.cp()   # Added: 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
+	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
+		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
+	_last_cp = cpn
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
