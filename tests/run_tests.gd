@@ -451,6 +451,31 @@ func _test_player() -> void:
 	var cpl := PlayerGame.new()
 	cpl.from_dict(cpg.to_dict())
 	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
+	var itg := PlayerGame.new()   # Added: 개별 아이템 — 보유 나눔·강화·편성·저장
+	itg.holdings[2][3] = 7
+	var it_sum := 0
+	for itv in range(Items.VARIANTS):
+		it_sum += Items.count(itg, 2, 3, itv)
+	itg.holdings[2][4] = 1
+	var it_one := 0
+	for itv in range(Items.VARIANTS):
+		it_one += 1 if Items.count(itg, 2, 4, itv) > 0 else 0
+	var it_v := 0
+	while Items.count(itg, 2, 3, it_v) == 0:
+		it_v += 1
+	var it_cp0 := itg.cp()
+	var it_t := Items.toggle(itg, 2, 3, it_v)
+	var it_cp1 := itg.cp()
+	itg.frag[2] = 1e6
+	var it_up := Items.upgrade(itg, 2, 3, it_v)
+	var itl := PlayerGame.new()
+	itl.from_dict(JSON.parse_string(JSON.stringify(itg.to_dict())))
+	var it_full := true
+	for itx in range(Items.SLOTS[3] + 1):
+		itg.holdings[3][itx] = 1
+	Items.auto_form(itg, 3)
+	_check("items split/upgrade/form/save", it_sum == 7 and it_one == 1 and it_t and it_up and Items.lv(itl, 2, 3, it_v) == 1 and Items.team(itl, 2).size() == 1 and Items.team(itg, 3).size() == Items.SLOTS[3] and Items.discovered(itg, 2) == 5 + 1 and it_full, "sum %d one %d cp %s→%s" % [it_sum, it_one, it_cp0, it_cp1])
+	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
 #	var wh_g0 := whg.gems

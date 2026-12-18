@@ -1,0 +1,130 @@
+# Added: 개별 아이템 (장비·동료·펫·유물) — 등급별 5종(data/roster_*.csv 이름)을 하나씩 보유·강화·편성하고 도감으로 모음.
+# 보유 장수는 기존 등급 보유 수(holdings)를 5종에 나눠 계산(첫 장은 등급마다 정해진 종류부터) — 뽑기·저장 구조는 그대로.
+# 효과는 편성한 아이템만: 종류별로 전투력 또는 골드 획득 +%. 도감은 발견한 종류 수만큼 전투력 +0.2%씩.
+# ponytail: 효과 종류 2개(전투력·골드) — 보스 피해·오프라인 등은 쓰는 곳이 생기면 EFFECT 에 추가
+class_name Items
+extends RefCounted
+
+const SYS := [0, 2, 3, 4]                  # 장비 · 동료 · 펫 · 유물 (스킬은 제외)
+const SLOTS := {0: 2, 2: 3, 3: 1, 4: 2}    # 시스템별 편성 칸
+const VARIANTS := 5
+const EFFECT_NAMES := ["전투력", "골드 획득"]
+const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 0]}   # [시스템][종류] → 효과
+const MAX_LV := 20
+const LV_STEP := 0.1      # 레벨당 효과 +10%
+const CODEX_PCT := 0.002  # 도감 1종당 전투력 +0.2%
+
+
+static func key(k: int, v: int) -> String:
+	return "%d_%d" % [k, v]
+
+
+# 등급 k 보유 장수 n 을 5종에 나눔: 종류 v 의 순번(order)이 n 보다 작으면 1장부터
+static func count(p, s: int, k: int, v: int) -> int:
+	var n: int = p.holdings[s][k]
+	var order := (v + s + k) % VARIANTS
+	return 0 if n <= order else (n - 1 - order) / VARIANTS + 1
+
+
+static func lv(p, s: int, k: int, v: int) -> int:
+	return int(p.item_lv.get("%d_%s" % [s, key(k, v)], 0))
+
+
+static func value(p, s: int, k: int, v: int) -> float:   # 효과 비율 (0.05 = +5%)
+	return 0.01 * (k + 1) * (1.0 + LV_STEP * lv(p, s, k, v))
+
+
+static func cost(p, s: int, k: int, v: int) -> float:   # 강화 비용 (그 시스템 조각)
+	return 10.0 * (k + 1) * pow(1.3, lv(p, s, k, v))
+
+
+static func can_up(p, s: int, k: int, v: int) -> bool:
+	return count(p, s, k, v) > 0 and lv(p, s, k, v) < MAX_LV and float(p.frag[s]) >= cost(p, s, k, v)
+
+
+static func upgrade(p, s: int, k: int, v: int) -> bool:
+	if not can_up(p, s, k, v):
+		return false
+	p.frag[s] = float(p.frag[s]) - cost(p, s, k, v)
+	p.item_lv["%d_%s" % [s, key(k, v)]] = lv(p, s, k, v) + 1
+	p._cp = -1.0
+	return true
+
+
+static func team(p, s: int) -> Array:
+	return p.formation.get(str(s), [])
+
+
+# 편성 켜기/끄기. 칸이 차 있으면 false
+static func toggle(p, s: int, k: int, v: int) -> bool:
+	var t: Array = team(p, s).duplicate()
+	var kk := key(k, v)
+	if t.has(kk):
+		t.erase(kk)
+	elif count(p, s, k, v) > 0 and t.size() < SLOTS[s]:
+		t.append(kk)
+	else:
+		return false
+	p.formation[str(s)] = t
+	p._cp = -1.0
+	return true
+
+
+# 자동 편성: 보유한 것 중 효과가 큰 순서 (전투력 우선)
+static func auto_form(p, s: int) -> void:
+	var c: Array = []
+	for k in range(Formulas.GRADE_COUNT):
+		for v in range(VARIANTS):
+			if count(p, s, k, v) > 0:
+				c.append([value(p, s, k, v) + (1.0 if EFFECT[s][v] == 0 else 0.0), key(k, v)])
+	c.sort_custom(func(a, b): return a[0] > b[0])
+	var t: Array = []
+	for i in range(mini(SLOTS[s], c.size())):
+		t.append(c[i][1])
+	p.formation[str(s)] = t
+	p._cp = -1.0
+
+
+static func _mult(p, eff: int) -> float:
+	var m := 1.0
+	for s in SYS:
+		if p.trial == "solo" and (s == 2 or s == 3):
+			continue
+		for kk in team(p, s):
+			var kv: PackedStringArray = str(kk).split("_")
+			var k := int(kv[0])
+			var v := int(kv[1])
+			if EFFECT[s][v] == eff and count(p, s, k, v) > 0:
+				m *= 1.0 + value(p, s, k, v)
+	return m
+
+
+static func discovered(p, s: int) -> int:
+	var n := 0
+	for k in range(Formulas.GRADE_COUNT):
+		for v in range(VARIANTS):
+			if count(p, s, k, v) > 0:
+				n += 1
+	return n
+
+
+static func codex_mult(p) -> float:
+	if p.batch_cheat:   # 치트(봇) 경로는 꺼 둠 — 수집 세트(sets.gd)와 같게, 시뮬레이션 기준선 유지
+		return 1.0
+	var n := 0
+	for s in SYS:
+		n += discovered(p, s)
+	return 1.0 + CODEX_PCT * n
+
+
+static func cp_mult(p) -> float:
+	return _mult(p, 0) * codex_mult(p)
+
+
+static func gold_mult(p) -> float:
+	return _mult(p, 1)
+
+
+static func name_of(s: int, k: int, v: int) -> String:
+	var ns: Array = Roster.names(s, k)
+	return ns[v] if v < ns.size() else "%s %d" % [PlayerGame.GRADE_NAMES[k], v + 1]

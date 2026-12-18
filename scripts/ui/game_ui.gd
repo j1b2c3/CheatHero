@@ -825,6 +825,8 @@ func _build_system_pages() -> void:
 		sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
 		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
 		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
+		if Items.SLOTS.has(si):   # Added: 개별 아이템 — 편성 칸 + 종류별 목록(도감 겸용, 안 가진 것은 ???)
+			_build_items(v, si)
 		var enh_t := Label.new()
 		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
 		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -842,6 +844,119 @@ func _build_system_pages() -> void:
 		for r in opt_rows[si]:
 			r.get_parent().remove_child(r)
 			v.add_child(r)
+
+
+# Added: 개별 아이템 UI (items.gd) — item_ui[시스템] = {"head": Label, "slots": HBox, "grid": [[버튼, 등급, 종류]]}
+var item_ui := {}
+var item_codex_label: Label   # Added: 도감 탭 아이템 도감 요약
+
+
+func _build_items(v: VBoxContainer, si: int) -> void:
+	var hb := HBoxContainer.new()
+	v.add_child(hb)
+	var hl := Label.new()
+	hl.add_theme_color_override("font_color", UiTheme.GOLD)
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(hl)
+	_btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 6)
+	v.add_child(slots)
+	var flow := HFlowContainer.new()
+	v.add_child(flow)
+	var grid: Array = []
+	for k in range(Formulas.GRADE_COUNT):
+		for iv in range(Items.VARIANTS):
+			var kk := k
+			var vv := iv
+			var b := _btn(flow, "", func(): _item_detail(si, kk, vv))
+			b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+			b.custom_minimum_size = Vector2(118, 40)
+			b.add_theme_font_size_override("font_size", 11)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			grid.append([b, k, iv])
+	item_ui[si] = {"head": hl, "slots": slots, "grid": grid}
+
+
+func _refresh_items(si: int) -> void:
+	var ui: Dictionary = item_ui[si]
+	var team := Items.team(game, si)
+	ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
+	var slots: HBoxContainer = ui["slots"]
+	for c in slots.get_children():
+		c.queue_free()
+	for i in range(Items.SLOTS[si]):
+		if i < team.size():
+			var kv: PackedStringArray = str(team[i]).split("_")
+			var k := int(kv[0])
+			var iv := int(kv[1])
+			var b := _btn(slots, "%s\n%s +%.1f%%" % [Items.name_of(si, k, iv), Items.EFFECT_NAMES[Items.EFFECT[si][iv]], Items.value(game, si, k, iv) * 100.0], func(): _item_detail(si, k, iv))
+			b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+			b.modulate = GRADE_COLORS[k].lightened(0.3)
+			b.add_theme_font_size_override("font_size", 11)
+		else:
+			var e := _btn(slots, "빈 칸\n(아래 목록에서 선택)", func(): pass)
+			e.disabled = true
+			e.add_theme_font_size_override("font_size", 11)
+	for it in ui["grid"]:
+		var b: Button = it[0]
+		var k: int = it[1]
+		var iv: int = it[2]
+		b.visible = k <= game.pool_top()   # 아직 안 열린 월드의 등급은 숨김 (보유 화면에 🔒 안내)
+		var n := Items.count(game, si, k, iv)
+		if n > 0:
+			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else "", Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]
+			b.modulate = Color.WHITE
+			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
+			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+		else:
+			b.text = "???\n%s" % PlayerGame.GRADE_NAMES[k]
+			b.modulate = Color(0.55, 0.55, 0.6)
+			b.remove_theme_color_override("font_color")
+			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
+
+
+func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세 — 보유·효과·강화·편성
+	var dlg := AcceptDialog.new()
+	dlg.title = "%s %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+	dlg.ok_button_text = "닫기"
+	var hb := HBoxContainer.new()
+	dlg.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.custom_minimum_size = Vector2(72, 72)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.modulate = Color.WHITE if Items.count(game, si, k, iv) > 0 else Color(0, 0, 0, 0.85)
+	hb.add_child(ic)
+	var l := Label.new()
+	hb.add_child(l)
+	var up := dlg.add_button("강화", false, "up")
+	var fm := dlg.add_button("편성", false, "form")
+	var upd := func():
+		var n := Items.count(game, si, k, iv)
+		var lv := Items.lv(game, si, k, iv)
+		var en: String = Items.EFFECT_NAMES[Items.EFFECT[si][iv]]
+		if n == 0:
+			l.text = "???\n아직 발견하지 못했습니다.\n[%s] 등급 %s 소환에서 얻을 수 있습니다." % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+		else:
+			l.text = "%s\n보유 %s장 · Lv %d/%d\n효과: 편성 시 %s +%.1f%%%s\n강화 비용: %s 조각 %s (보유 %s)" % [Items.name_of(si, k, iv), NumFmt.count(n), lv, Items.MAX_LV, en, Items.value(game, si, k, iv) * 100.0, "" if lv >= Items.MAX_LV else "  → 다음 +%.1f%%" % (0.01 * (k + 1) * (1.0 + Items.LV_STEP * (lv + 1)) * 100.0), PlayerGame.SYSTEM_NAMES[si], NumFmt.korean(Items.cost(game, si, k, iv)), NumFmt.korean(float(game.frag[si]))]
+		up.disabled = not Items.can_up(game, si, k, iv)
+		var on := Items.team(game, si).has(Items.key(k, iv))
+		fm.text = "편성 해제" if on else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]]
+		fm.disabled = n == 0 or (not on and Items.team(game, si).size() >= Items.SLOTS[si])
+	dlg.custom_action.connect(func(a):
+		if a == "up" and Items.upgrade(game, si, k, iv):
+			_sfx("enhance")
+		elif a == "form":
+			Items.toggle(game, si, k, iv)
+		upd.call()
+		_refresh())
+	upd.call()
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 # ── 소환 탭 ──
@@ -1882,10 +1997,23 @@ func _build_codex() -> void:
 	var sc := ScrollContainer.new()
 	sc.name = "도감"
 	tabs.add_child(sc)
+	var cvb := VBoxContainer.new()   # Added: 아이템 도감 요약 + 기존 구역 보스 도감
+	sc.add_child(cvb)
+	item_codex_label = Label.new()
+	item_codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item_codex_label.custom_minimum_size = Vector2(1100, 0)
+	item_codex_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	cvb.add_child(item_codex_label)
+	var cgo := HBoxContainer.new()   # Added: 시스템별 아이템 목록(도감)으로 바로 가기
+	cvb.add_child(cgo)
+	for gs in Items.SYS:
+		var gname: String = PlayerGame.SYSTEM_NAMES[gs]
+		_btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
 	codex_label = Label.new()
 	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	codex_label.custom_minimum_size = Vector2(1100, 0)
-	sc.add_child(codex_label)
+	# sc.add_child(codex_label)   # Removed: 아래 VBox 안으로
+	cvb.add_child(codex_label)
 
 
 # ── 리포트 탭 ──
@@ -2415,6 +2543,8 @@ func _refresh() -> void:
 		if _cur() == tabs.get_node(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
 			_refresh_enhance()
 			_refresh_options()
+			if item_ui.has(si):   # Added: 개별 아이템
+				_refresh_items(si)
 			sys_info[si].text = summon_rows[si].text.replace("\n", "   ")
 			var parts: Array = []
 			for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
@@ -2429,6 +2559,14 @@ func _refresh() -> void:
 		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
 	if _cur() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
 		owned_label.text = Roster.owned_text(gm)
+	if _cur() != null and _cur().name == "도감":   # Added: 아이템 도감 요약 (발견 수·보너스)
+		var ic: Array = []
+		var tot := 0
+		for cs in Items.SYS:
+			var dn := Items.discovered(gm, cs)
+			tot += dn
+			ic.append("%s %d/%d" % [PlayerGame.SYSTEM_NAMES[cs], dn, Formulas.GRADE_COUNT * Items.VARIANTS])
+		item_codex_label.text = "■ 아이템 도감  발견 %d/%d종  (1종당 전투력 +%.1f%% → 지금 x%s)\n  %s" % [tot, Items.SYS.size() * Formulas.GRADE_COUNT * Items.VARIANTS, Items.CODEX_PCT * 100.0, NumFmt.korean(Items.codex_mult(gm)), " · ".join(ic)]
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
 		_codex_world = gm.pool_world()   # Added

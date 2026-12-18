@@ -69,3 +69,47 @@ for n, f in CUR.items():
     f(ImageDraw.Draw(im))
     im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "cur_%s.png" % n))
 print(len(ICONS), "tab icons,", len(SYS), "system icons")
+
+
+# Added: 개별 아이템 임시 그림 20종 — item_<시스템>_<종류>.png (장비 0 · 동료 2 · 펫 3 · 유물 4, 종류 0~4 = roster csv variant 1~5). 등급 색은 게임에서 카드 색으로
+def itemicon(s, v, f):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "item_%d_%d.png" % (s, v)))
+
+
+ST, WD, SK, HR = (200, 210, 225), (150, 100, 60), (250, 210, 170), (120, 70, 40)
+FUR, FUR2 = (230, 150, 70), (200, 200, 210)
+
+
+def face(d, hair, body):   # 동료 공통: 머리·얼굴·몸
+    d.rectangle([3, 0, 8, 2], fill=hair)
+    d.rectangle([3, 2, 8, 6], fill=SK)
+    d.point([(4, 4), (7, 4)], fill=K)
+    d.rectangle([2, 7, 9, 11], fill=body)
+
+
+ITEMS = {
+    (0, 0): lambda d: (d.rectangle([5, 0, 6, 8], fill=ST), d.rectangle([2, 8, 9, 9], fill=O), d.rectangle([5, 10, 6, 11], fill=WD)),   # 대검
+    (0, 1): lambda d: (d.rectangle([5, 1, 6, 11], fill=WD), d.polygon([(6, 1), (11, 0), (11, 6), (6, 5)], fill=ST)),   # 도끼
+    (0, 2): lambda d: (d.line([1, 11, 9, 3], fill=WD, width=1), d.polygon([(8, 0), (11, 0), (11, 3), (9, 4), (7, 2)], fill=ST)),   # 창
+    (0, 3): lambda d: (d.arc([1, 0, 9, 11], 270, 90, fill=WD), d.line([5, 0, 5, 11], fill=W)),   # 활
+    (0, 4): lambda d: (d.rectangle([5, 3, 6, 11], fill=WD), d.ellipse([3, 0, 8, 4], fill=P)),   # 지팡이
+    (2, 0): lambda d: (face(d, HR, (90, 120, 200)), d.rectangle([10, 3, 10, 10], fill=ST)),   # 검사
+    (2, 1): lambda d: (face(d, (90, 60, 30), (70, 150, 80)), d.arc([8, 3, 12, 11], 270, 90, fill=WD)),   # 궁수
+    (2, 2): lambda d: (d.polygon([(2, 3), (6, 0), (10, 3)], fill=P), face(d, P, P)),   # 마법사
+    (2, 3): lambda d: (face(d, Y, W), d.rectangle([5, 8, 6, 11], fill=Y), d.rectangle([4, 9, 7, 9], fill=Y)),   # 성직자
+    (2, 4): lambda d: (face(d, (60, 60, 70), (170, 170, 180)), d.line([10, 0, 10, 11], fill=WD), d.point([(10, 0)], fill=ST)),   # 창기사
+    (3, 0): lambda d: (d.polygon([(1, 1), (3, 4), (8, 4), (10, 1), (10, 8), (6, 10), (1, 8)], fill=FUR), d.point([(4, 6), (7, 6)], fill=K)),   # 여우
+    (3, 1): lambda d: (d.ellipse([1, 1, 10, 11], fill=(150, 110, 70)), d.ellipse([2, 3, 5, 6], fill=W), d.ellipse([6, 3, 9, 6], fill=W), d.point([(3, 4), (7, 4)], fill=K), d.point([(5, 7)], fill=O)),   # 부엉이
+    (3, 2): lambda d: (d.polygon([(1, 0), (3, 3), (8, 3), (10, 0), (10, 8), (5, 11), (1, 8)], fill=FUR2), d.point([(4, 5), (7, 5)], fill=K)),   # 늑대
+    (3, 3): lambda d: (d.ellipse([2, 3, 10, 11], fill=(90, 190, 110)), d.polygon([(0, 2), (3, 5), (1, 7)], fill=(60, 150, 80)), d.point([(5, 6), (8, 6)], fill=K), d.polygon([(4, 3), (5, 0), (6, 3)], fill=Y)),   # 드래곤 새끼
+    (3, 4): lambda d: (d.polygon([(1, 1), (3, 4), (8, 4), (10, 1), (10, 10), (1, 10)], fill=(120, 120, 130)), d.point([(4, 6), (7, 6)], fill=Y)),   # 고양이
+    (4, 0): lambda d: (d.ellipse([2, 4, 9, 11], outline=G), d.ellipse([4, 1, 7, 4], fill=B)),   # 반지
+    (4, 1): lambda d: (d.polygon([(0, 3), (3, 6), (6, 0), (9, 6), (12, 3), (11, 10), (1, 10)], fill=G), d.point([(6, 7)], fill=R)),   # 왕관
+    (4, 2): lambda d: (d.polygon([(1, 0), (10, 0), (8, 5), (3, 5)], fill=G), d.rectangle([5, 5, 6, 9], fill=G), d.rectangle([3, 10, 8, 11], fill=G), d.rectangle([3, 1, 8, 2], fill=R)),   # 성배
+    (4, 3): lambda d: (d.ellipse([1, 1, 10, 10], fill=G), d.ellipse([2, 2, 9, 9], fill=W), d.polygon([(5, 2), (7, 6), (5, 9), (4, 6)], fill=R)),   # 나침반
+    (4, 4): lambda d: (d.rectangle([2, 0, 9, 1], fill=WD), d.rectangle([2, 10, 9, 11], fill=WD), d.polygon([(3, 2), (8, 2), (6, 6), (8, 9), (3, 9), (5, 6)], fill=Y)),   # 모래시계
+}
+for (s, v), f in ITEMS.items():
+    itemicon(s, v, f)
