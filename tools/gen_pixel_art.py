@@ -143,6 +143,18 @@ DKNIGHT = """
 ...KLK.KLK...
 ..KKKK.KKKK..
 """
+# Added: 용암 도롱뇽 몬스터 (15x9, 오른쪽을 보게 그림 — 머리 오른쪽. 화산 요새 전용 — 고블린 자리. 몸 M·등 무늬 Y·배 L·눈 W/K)
+SALAMANDER = """
+.........KKKK..
+.......KKMMWKK.
+KK...KKMYMMMKMK
+KMKKKMMYMYMMMMK
+.KMMMMYMMMMMMK.
+..KMMMMMMMLLK..
+...KMLLLLLLK...
+...KMK.KMK.KMK.
+...KK..KK..KK..
+"""
 # Added: 눈사람 몬스터 (11x14, 오른쪽을 보게 그림 — 당근 코 오른쪽. 얼음 왕관 전용 — 해골 자리. 눈 W·그림자 L·모자 M·코 Y·목도리 R·팔 T)
 SNOWMAN = """
 ...KKKKK...
@@ -782,6 +794,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(IMP, dict(pal, M=(200, 50, 60), L=(90, 25, 60)), f"mon_imp_{i}.png")
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
+    if i == 6:   # Added: 화산 요새 용암 도롱뇽 (battle_view 에서 고블린 대신, 검붉은 몸·빛나는 노란 무늬·주황 배)
+        sprite(SALAMANDER, dict(pal, M=(200, 65, 40), Y=(255, 220, 80), L=(255, 160, 60)), f"mon_salamander_{i}.png")   # Modified: 검붉은 땅에 묻히지 않게 밝은 주홍 몸
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
         sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)

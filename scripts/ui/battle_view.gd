@@ -21,7 +21,7 @@ var _last_g := -1
 var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
-const MON_SWAP := {1: {"bat": "bee"}, 2: {"skull": "frog"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab"}, 4: {"snake": "penguin", "skull": "snowman"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp"}, 10: {"slime": "dknight"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리)
+const MON_SWAP := {1: {"bat": "bee"}, 2: {"skull": "frog"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab"}, 4: {"snake": "penguin", "skull": "snowman"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp"}, 10: {"slime": "dknight"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리)
 const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Added: 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
 
 
