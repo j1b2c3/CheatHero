@@ -400,6 +400,27 @@ KWLLWWWWWWWWWLKMMK
 ..KWWWWK.KWWWWK...
 ..KKKKKK.KKKKKK...
 """
+# Added: 월드 1 보스 — 왕관 슬라임 킹 (18x18, 오른쪽을 보게 그림 — 눈이 오른쪽. 왕관 Y·보석 R, 광택 W, 그림자 L)
+SLIMEKING = """
+.......Y..Y..Y....
+.......YYYYYYY....
+.......YRYYRYY....
+......KKKKKKKKK...
+....KKMMMMMMMMMKK.
+...KMMWWMMMMMMMMMK
+..KMMWWMMMMMMMMMMK
+..KMMWMMMMMKMMMKMK
+.KMMMMMMMMMKMMMKMK
+.KMMMMMMMMMMMMMMMK
+KMMMMMMMMMMMKKKMMK
+KMMMMMMMMMMMMMMMMK
+KMMMMMMMMMMMMMMMMK
+KMLMMMMMMMMMMMMMLK
+KMLLMMMMMMMMMMMLLK
+.KLLLLLLLLLLLLLLK.
+..KKKKKKKKKKKKKK..
+..................
+"""
 # Added: 월드 5·10 보스 — 날개 달린 드래곤 (18x18, 오른쪽을 보게 그림 — 전투에서 뒤집혀 용사 쪽, 노란 눈·흰 이빨)
 DRAGON = """
 ..K.......K.......
@@ -663,6 +684,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(EAGLE, dict(BASE, M=mul(mon, 0.75), L=mul(mon, 0.5)), f"boss_{i}.png")
     elif i == 3:   # Modified: if → elif (월드 3 사막은 거대 전갈)
         sprite(SCORPION, dict(BASE, M=mul(mon, 0.85), L=mul(mon, 0.6)), f"boss_{i}.png")
+    elif i == 1:   # Added: 월드 1 초원은 왕관 슬라임 킹 (몸은 월드 몬스터색, 바닥 그림자 L 어둡게)
+        sprite(SLIMEKING, dict(BASE, M=mon, L=mul(mon, 0.6)), f"boss_{i}.png")
     elif i in (5, 10):   # Modified: if → elif (월드 5·10 은 드래곤, 날개 L = 어두운 몸색)
         sprite(DRAGON, dict(BASE, M=mul(mon, 0.85), L=mul(mon, 0.55), P=lighten(mon, 0.45)), f"boss_{i}.png")   # P = 밝은 배
     else:   # Modified: 아래 줄을 else 안으로
