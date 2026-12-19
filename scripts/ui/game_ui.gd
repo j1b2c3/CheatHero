@@ -3244,12 +3244,26 @@ func _refresh() -> void:
 			if nl <= gm.sumlv_cap():
 				sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
+	var sbest := -1   # Added: 일괄 강화가 먼저 고를 능력치(같은 골드로 전투력이 가장 많이 오름)를 추천 표시
+	var sbg := 0.0
+	for si in range(4):
+		if gm.stats[si] >= gm.level_cap(si):
+			continue
+		var st: Array = gm.stats.duplicate()
+		st[si] += 1
+		var sg := PlayerGame.gold_part(st) / gm.stat_cost(si)
+		if sg > sbg:
+			sbg = sg
+			sbest = si
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
 		snx[i] += 1
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i)), ("   (전투력 +%.2f%%)" % sgain if sgain >= 0.005 else "   (치명 확률·피해 둘 다 필요)") if gm.stats[i] < gm.level_cap(i) else ""]   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		if i == sbest:   # Added: 추천 줄은 금색 + ★
+			stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"
+		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
