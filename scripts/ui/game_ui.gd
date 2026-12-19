@@ -3305,5 +3305,6 @@ func _refresh() -> void:
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var nk := Formulas.max_grade(nw)
 		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]   # Modified: 다음 월드까지 진행률
+		next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
 	else:
 		next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
