@@ -528,6 +528,18 @@ func _test_player() -> void:
 	var ist0 := Items.sets(ist)
 	ist.holdings[0][0] = 5
 	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 0, 0), "%d %d" % [ist0, Items.sets(ist)])
+	var itk := PlayerGame.new()   # Added: 소환 레벨 5·10단계 → 랜덤권·선택권, 선택권은 고른 종류 +1, 저장 유지
+	for _l in range(10):
+		Items.on_sumlv(itk, 2, _l + 1)
+	var itk_n := itk.item_tickets.size()
+	var itk_pick: bool = itk.item_tickets[1][2]
+	var itk_k: int = itk.item_tickets[1][1]
+	var itk_c0 := Items.count(itk, 2, itk_k, 3)
+	var itk_v := Items.use_ticket(itk, 1, 3)
+	var itk_r := Items.use_ticket(itk, 0)
+	var itk2 := PlayerGame.new()
+	itk2.from_dict(itk.to_dict())
+	_check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 2, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100

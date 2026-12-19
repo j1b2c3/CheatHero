@@ -25,7 +25,35 @@ static func key(k: int, v: int) -> String:
 static func count(p, s: int, k: int, v: int) -> int:
 	var n: int = p.holdings[s][k]
 	var order := (v + s + k) % VARIANTS
-	return 0 if n <= order else (n - 1 - order) / VARIANTS + 1
+	# Removed: return 0 if n <= order else (n - 1 - order) / VARIANTS + 1
+	return (0 if n <= order else (n - 1 - order) / VARIANTS + 1) + int(p.item_extra.get("%d_%d_%d" % [s, k, v], 0))   # Modified: 선택권·랜덤권으로 받은 종류별 추가분
+
+
+# Added: 종류 선택권·랜덤권 — 소환 레벨 5단계마다 랜덤권, 10단계마다 선택권 (풀 최고 등급 바로 아래 등급)
+#   (사용자 방향: 픽업 소환 대신 패키지·소환 레벨 단계 보상으로 원하는 종류를 모음)
+const TICKET_EVERY := 5
+const PICK_EVERY := 10
+
+
+static func on_sumlv(p, s: int, lvl: int) -> void:
+	if SLOTS.has(s) and lvl % TICKET_EVERY == 0:
+		p.item_tickets.append([s, maxi(p.pool_top() - 1, 0), lvl % PICK_EVERY == 0])
+
+
+# 선택권은 v 를 골라야 함, 랜덤권은 v 무시. 받은 종류 v, 실패 -1
+static func use_ticket(p, i: int, v := -1) -> int:
+	if i < 0 or i >= p.item_tickets.size():
+		return -1
+	var t: Array = p.item_tickets[i]
+	if t[2] and (v < 0 or v >= VARIANTS):
+		return -1
+	if not t[2]:
+		v = randi() % VARIANTS
+	var kk := "%d_%d_%d" % [t[0], t[1], v]
+	p.item_extra[kk] = int(p.item_extra.get(kk, 0)) + 1
+	p.item_tickets.remove_at(i)
+	p._cp = -1.0
+	return v
 
 
 static func lv(p, s: int, k: int, v: int) -> int:

@@ -28,6 +28,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for s in Items.SYS:   # Added: 편성 칸이 비어 있는데 넣을 아이템이 있으면 그 시스템 메뉴에 점
 		if Items.team(p, s).size() < mini(Items.SLOTS[s], Items.discovered(p, s)):
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
+		elif p.item_tickets.any(func(t): return int(t[0]) == s):   # Added: 안 쓴 종류 선택권·랜덤권
+			out[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif s != 2 and Items.auto_better(p, s):   # Added: 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
 	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점

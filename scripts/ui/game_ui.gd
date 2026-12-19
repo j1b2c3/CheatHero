@@ -866,6 +866,8 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
 	# Removed: _btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
+	var tkb := _btn(hb, "", func(): _use_item_ticket(si))   # Added: 종류 선택권·랜덤권 사용 (있을 때만 보임)
+	tkb.modulate = Color(1.0, 0.85, 0.3)
 	var ab := _btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())   # Modified: 더 좋은 편성이 있으면 금색 ▲
 	_btn(hb, "일괄 강화", func():   # Added: 편성한 아이템을 조각이 될 때까지 싼 것부터
 		var un := Items.upgrade_all(game, si)
@@ -890,7 +892,7 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.append([b, k, iv])
-	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only, "auto": ab}
+	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only, "auto": ab, "tk": tkb}
 
 
 func _refresh_items(si: int) -> void:
@@ -900,6 +902,9 @@ func _refresh_items(si: int) -> void:
 	ui["head"].text += " · 등급 세트 %d/%d" % [Items.sets(game, si), Formulas.GRADE_COUNT]   # Added
 	if si == 2:   # Added: 파티 시너지 안내
 		ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
+	var tks: Array = game.item_tickets.filter(func(t): return int(t[0]) == si)   # Added: 이 시스템의 선택권·랜덤권
+	ui["tk"].visible = not tks.is_empty()
+	ui["tk"].text = "%s 사용 (%d장)" % ["종류 선택권" if tks.any(func(t): return t[2]) else "종류 랜덤권", tks.size()]
 	var better := Items.auto_better(game, si)   # Added: 더 좋은 편성 추천
 	ui["auto"].text = "자동 편성 ▲" if better else "자동 편성"
 	ui["auto"].modulate = Color(1.0, 0.85, 0.3) if better else Color.WHITE
@@ -954,6 +959,44 @@ func _refresh_items(si: int) -> void:
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
 			# Removed: b.icon = load(Items.icon(si, 0, iv))   # Added: 그림자는 테두리·후광 없는 기본 그림으로 (덩어리 방지)
 			_set_icon(b, Items.icon(si, 0, iv))   # Modified: 바뀔 때만
+
+
+# Added: 종류 선택권(먼저)·랜덤권 사용 — 선택권은 5종 그림 중 고름, 랜덤권은 바로 받음
+func _use_item_ticket(si: int) -> void:
+	var idx := -1
+	for i in range(game.item_tickets.size()):
+		if int(game.item_tickets[i][0]) == si and (idx < 0 or (game.item_tickets[i][2] and not game.item_tickets[idx][2])):
+			idx = i
+	if idx < 0:
+		return
+	var t: Array = game.item_tickets[idx]
+	var k := int(t[1])
+	if not t[2]:
+		var v := Items.use_ticket(game, idx)
+		battle_view.flash("랜덤권: %s!" % Items.name_of(si, k, v))
+		_refresh()
+		return
+	var dlg := AcceptDialog.new()
+	dlg.title = "종류 선택권 — [%s] %s 하나를 고르세요" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+	dlg.ok_button_text = "나중에"
+	var row := HBoxContainer.new()
+	dlg.add_child(row)
+	for v in range(Items.VARIANTS):
+		var vv := v
+		var b := _btn(row, "%s\n보유 %d" % [Items.name_of(si, k, v), Items.count(game, si, k, v)], func():
+			Items.use_ticket(game, idx, vv)
+			battle_view.flash("선택권: %s!" % Items.name_of(si, k, vv))
+			dlg.hide()
+			_refresh())
+		b.icon = load(Items.icon(si, k, v))
+		b.expand_icon = false
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size = Vector2(120, 90)
+		b.add_theme_font_size_override("font_size", 12)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 func _set_icon(b: Button, path: String) -> void:   # Added: 같은 그림이면 다시 불러오지 않음

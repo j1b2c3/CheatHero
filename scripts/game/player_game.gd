@@ -145,7 +145,9 @@ var dg_stat := 0                                # Added: 스탯 던전 누적 (�
 var job := -1                                   # Added: 직업 (jobs.gd, -1 = 미선택)
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
 var runes := 0.0                                 # Added: 룬 (옵션 재설정·전용 장비 재료, options.gd)
-var item_lv := {}     # Added: 개별 아이템 강화 레벨 ("시스템_등급_종류" → 레벨, items.gd)
+var item_lv := {}
+var item_extra := {}     # Added: 선택권·랜덤권으로 받은 종류별 추가 보유 "s_k_v" → 장수
+var item_tickets := []   # Added: 안 쓴 종류 선택권·랜덤권 [시스템, 등급, 선택권인지]     # Added: 개별 아이템 강화 레벨 ("시스템_등급_종류" → 레벨, items.gd)
 var codex_claimed := []   # Added: 받은 도감 달성 보상 단계 (items.gd)
 var formation := {}   # Added: 편성 ("시스템" → ["등급_종류", ...])
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
@@ -849,6 +851,7 @@ func sumlv_up(s: int) -> bool:
 		return false
 	frag[s] = float(frag[s]) - sumlv_cost(s)
 	sumlv[s] = int(sumlv[s]) + 1
+	Items.on_sumlv(self, s, int(sumlv[s]))   # Added: 단계 보상 종류 선택권·랜덤권
 	return true
 
 
@@ -1369,7 +1372,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "formation", "codex_claimed", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
