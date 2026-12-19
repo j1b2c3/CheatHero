@@ -21,6 +21,7 @@ var _last_g := -1
 var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
+const MON_SWAP := {5: {"bat": "fish"}, 3: {"mush": "scarab"}}   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리)
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
 var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
@@ -403,7 +404,9 @@ func _draw() -> void:
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0   # Modified: 8.4 → 7.6 (이름이 화면 위로 잘림)
 		if bkind == "":   # Added: 일반 보스(50마다)는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만 (자주 나와 특별함이 옅어지던 것)
 			var nbs := ["goblin", "mush", "slime", "skull"]   # 보스 이름 순서(world_data: (g/50)%4 → 전사·주술사·거수·기사)에 맞춤
-			bt = _tex("mon_%s_%d" % [nbs[(int(info.get("g", 0)) / 50) % nbs.size()], wd])
+			# Removed: bt = _tex("mon_%s_%d" % [nbs[(int(info.get("g", 0)) / 50) % nbs.size()], wd])
+			var nbn: String = nbs[(int(info.get("g", 0)) / 50) % nbs.size()]
+			bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])   # Modified: 월드 전용 몬스터 교체표 적용
 			bsc = 9.0
 		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
 		var bh := bsc * k * bt.get_height()
@@ -427,8 +430,8 @@ func _draw() -> void:
 		for i in range(3):
 			# Removed: var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])
 			var mnm: String = shapes[(wd + i) % shapes.size()]
-			if mnm == "bat" and wd == 5:   # Added: 심해 왕국은 박쥐 대신 물고기 (같은 높이로 헤엄침)
-				mnm = "fish"
+			# Removed: if mnm == "bat" and wd == 5: mnm = "fish"
+			mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)   # Modified: 월드 전용 몬스터 교체표
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
 			var mw := 4.0 * k * mt.get_width()
