@@ -112,6 +112,7 @@ var cut_label: Label
 var world_label: Label
 var line_label: Label
 var codex_label: Label
+var world_cells: Array = []   # Added: 월드 지도 그림 칸 (도감)
 var _codex_best := -1
 var _codex_world := 0   # Added: 월드 지도 갱신용
 var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
@@ -2282,6 +2283,37 @@ func _build_codex() -> void:
 		var gb := _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
 		if ResourceLoader.exists("res://assets/icons/sys_%d.png" % gs):   # Added: 종류 아이콘
 			gb.icon = load("res://assets/icons/sys_%d.png" % gs)
+	var wsr := HBoxContainer.new()   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
+	wsr.add_theme_constant_override("separation", 4)
+	cvb.add_child(wsr)
+	for w in range(1, Formulas.WORLDS + 1):
+		var wp := PanelContainer.new()
+		wp.tooltip_text = "월드 %d  %s" % [w, WorldData.world_name(w)]
+		wsr.add_child(wp)
+		var wsk := TextureRect.new()
+		wsk.texture = load("res://assets/pixel/sky_%d.png" % w)
+		wsk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wsk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		wsk.stretch_mode = TextureRect.STRETCH_SCALE
+		wsk.custom_minimum_size = Vector2(104, 64)
+		wp.add_child(wsk)
+		var wbo := TextureRect.new()
+		wbo.texture = load("res://assets/pixel/boss_%d.png" % w)
+		wbo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wbo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		wbo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		wbo.flip_h = true
+		wbo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		wbo.offset_top = 14
+		wbo.offset_left = 40
+		wsk.add_child(wbo)
+		var wnl := Label.new()
+		wnl.text = str(w)
+		wnl.position = Vector2(4, 0)
+		wnl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
+		wnl.add_theme_constant_override("outline_size", 5)
+		wsk.add_child(wnl)
+		world_cells.append(wp)
 	codex_label = Label.new()
 	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	codex_label.custom_minimum_size = Vector2(1100, 0)
@@ -2918,6 +2950,14 @@ func _refresh() -> void:
 			var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
 			wm.append("  %s 월드 %d  %s  — [%s] 등급%s" % [mark, w, WorldData.world_name(w), PlayerGame.GRADE_NAMES[Formulas.max_grade(w)], "  (지금 여기)" if w == gm.pool_world() else ""])
 		codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text
+		for wi in range(world_cells.size()):   # Added: 그림 칸 상태 — 지나온/지금/잠김
+			var wcp: PanelContainer = world_cells[wi]
+			var wst := StyleBoxFlat.new()
+			wst.bg_color = Color(0, 0, 0, 0)
+			wst.set_border_width_all(3 if wi + 1 == gm.pool_world() else 1)
+			wst.border_color = UiTheme.GOLD if wi + 1 == gm.pool_world() else Color(0.1, 0.1, 0.15)
+			wcp.add_theme_stylebox_override("panel", wst)
+			wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.25, 0.25, 0.3)
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	var allies := []   # Added: 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
 	for si in [2, 3, 0]:   # Modified: 0(장비) 추가 — 용사 장비 오라 색 (allies[2])
