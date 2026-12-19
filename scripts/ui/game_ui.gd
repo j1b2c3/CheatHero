@@ -2537,6 +2537,7 @@ func _refresh() -> void:
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
 	_last_cp = cpn
+	var auto_sys: Array = []   # Added: 이번에 자동 편성한 시스템 (알림 한 줄로)
 	for ns in Items.SYS:   # Added: 새 아이템 발견 알림 (처음 갱신 때는 기준만 잡음)
 		var newl: Array = []
 		var seen: Dictionary = _seen_items.get(ns, {})
@@ -2545,9 +2546,14 @@ func _refresh() -> void:
 				if Items.count(gm, ns, nk, nv) > 0 and not seen.has(Items.key(nk, nv)):
 					seen[Items.key(nk, nv)] = true
 					newl.append(Items.name_of(ns, nk, nv))
+		if not gm.formation.has(str(ns)) and not seen.is_empty():   # Added: 처음 얻은 시스템은 자동 편성 (한 번도 편성한 적 없을 때만 — 직접 비운 편성은 그대로)
+			Items.auto_form(gm, ns)
+			auto_sys.append(PlayerGame.SYSTEM_NAMES[ns])
 		if _seen_items.has(ns) and not newl.is_empty():
 			battle_view.toast("도감 [%s] 새로 발견!  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])
 		_seen_items[ns] = seen
+	if not auto_sys.is_empty():
+		battle_view.toast("도감 [%s] %s 자동 편성 완료" % [auto_sys[0], "·".join(auto_sys)])
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
