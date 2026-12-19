@@ -1455,11 +1455,15 @@ func _build_growth() -> void:
 			row.add_child(sic)
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(520, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: 전체 화면 메뉴 — 버튼들을 줄 오른쪽 끝에 가지런히 (글 길이에 따라 들쭉날쭉하던 것)
 		row.add_child(l)
 		stat_rows.append(l)
 		_hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍
 		_hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))
 		_btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())
+		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
+			if gb is Button:
+				gb.custom_minimum_size = Vector2(76, 40)
 	_btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
