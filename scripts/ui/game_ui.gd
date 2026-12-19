@@ -2338,7 +2338,8 @@ func _build_codex() -> void:
 		wbo.flip_h = true
 		wbo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		wbo.offset_top = 14
-		wbo.offset_left = 40
+		# Removed: wbo.offset_left = 40
+		wbo.offset_left = 52   # Modified: 몬스터 3종(x 2~50)과 겹치지 않게 — 폭 넓은 보스(슬라임 킹 등)가 세 번째 몬스터를 가리던 것
 		wsk.add_child(wbo)
 		var wnl := Label.new()
 		wnl.text = str(w)
