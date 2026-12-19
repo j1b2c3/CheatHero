@@ -135,6 +135,37 @@ static func codex_mult(p) -> float:
 	return 1.0 + CODEX_PCT * n
 
 
+# Added: 도감 달성 보상 — 발견 종류 수 단계마다 다이아 (한 번씩)
+const CODEX_GOALS := [10, 25, 50, 100, 150, 200, 250, 300]
+const CODEX_GEMS := [100.0, 200.0, 300.0, 500.0, 800.0, 1000.0, 1500.0, 3000.0]
+
+
+static func discovered_all(p) -> int:
+	var n := 0
+	for s in SYS:
+		n += discovered(p, s)
+	return n
+
+
+static func codex_ready(p) -> int:   # 받을 수 있는 다음 단계 번호, 없으면 -1
+	var d := discovered_all(p)
+	for i in range(CODEX_GOALS.size()):
+		if not p.codex_claimed.has(i) and d >= CODEX_GOALS[i]:
+			return i
+	return -1
+
+
+static func codex_claim(p) -> float:   # 받을 수 있는 단계를 모두 받고 합계 다이아
+	var got := 0.0
+	var i := codex_ready(p)
+	while i >= 0:
+		p.codex_claimed.append(i)
+		p.gems += CODEX_GEMS[i]
+		got += CODEX_GEMS[i]
+		i = codex_ready(p)
+	return got
+
+
 static func cp_mult(p) -> float:
 	return _mult(p, 0) * codex_mult(p)
 

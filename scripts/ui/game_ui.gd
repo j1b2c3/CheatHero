@@ -848,6 +848,7 @@ func _build_system_pages() -> void:
 
 # Added: 개별 아이템 UI (items.gd) — item_ui[시스템] = {"head": Label, "slots": HBox, "grid": [[버튼, 등급, 종류]]}
 var item_ui := {}
+var codex_btn: Button   # Added: 도감 달성 보상 버튼
 var item_codex_label: Label   # Added: 도감 탭 아이템 도감 요약
 
 
@@ -2012,6 +2013,12 @@ func _build_codex() -> void:
 	cvb.add_child(item_codex_label)
 	var cgo := HBoxContainer.new()   # Added: 시스템별 아이템 목록(도감)으로 바로 가기
 	cvb.add_child(cgo)
+	codex_btn = _btn(cgo, "", func():   # Added: 도감 달성 보상
+		var cg := Items.codex_claim(game)
+		if cg > 0.0:
+			battle_view.flash("도감 달성 보상  다이아 +%s" % NumFmt.korean(cg))
+			_sfx("enhance")
+		_refresh())
 	for gs in Items.SYS:
 		var gname: String = PlayerGame.SYSTEM_NAMES[gs]
 		_btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
@@ -2597,6 +2604,19 @@ func _refresh() -> void:
 			var dn := Items.discovered(gm, cs)
 			tot += dn
 			ic.append("%s %d/%d" % [PlayerGame.SYSTEM_NAMES[cs], dn, Formulas.GRADE_COUNT * Items.VARIANTS])
+		var cr := Items.codex_ready(gm)   # Added: 도감 달성 보상 버튼
+		var cn := -1
+		for ci in range(Items.CODEX_GOALS.size()):
+			if not gm.codex_claimed.has(ci):
+				cn = ci
+				break
+		codex_btn.disabled = cr < 0
+		codex_btn.modulate = UiTheme.GOLD.lightened(0.4) if cr >= 0 else Color.WHITE
+		var cgsum := 0.0   # 받을 수 있는 단계 합계
+		for ci in range(Items.CODEX_GOALS.size()):
+			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
+				cgsum += Items.CODEX_GEMS[ci]
+		codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
 		item_codex_label.text = "■ 아이템 도감  발견 %d/%d종  (1종당 전투력 +%.1f%% → 지금 x%s)\n  %s" % [tot, Items.SYS.size() * Formulas.GRADE_COUNT * Items.VARIANTS, Items.CODEX_PCT * 100.0, NumFmt.korean(Items.codex_mult(gm)), " · ".join(ic)]
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best

@@ -481,6 +481,15 @@ func _test_player() -> void:
 	iua.frag[0] = 100.0
 	var iua_n := Items.upgrade_all(iua, 0)
 	_check("items upgrade all", iua_n > 0 and not Items.can_up(iua, 0, 0, 0) and not Items.can_up(iua, 0, 0, 1) and iua.frag[0] >= 0.0, "n %d frag %s" % [iua_n, iua.frag[0]])
+	var icd := PlayerGame.new()   # Added: 도감 달성 보상 — 한 번씩, 저장
+	for icx in range(5):
+		icd.holdings[0][icx] = 5
+	var icd_g0 := icd.gems
+	var icd_got := Items.codex_claim(icd)
+	var icd_again := Items.codex_claim(icd)
+	var icl := PlayerGame.new()
+	icl.from_dict(JSON.parse_string(JSON.stringify(icd.to_dict())))
+	_check("items codex reward", Items.discovered_all(icd) == 25 and icd_got == Items.CODEX_GEMS[0] + Items.CODEX_GEMS[1] and icd_again == 0.0 and icd.gems - icd_g0 == icd_got and icl.codex_claimed.size() == 2, "%s %s" % [icd_got, icd_again])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
