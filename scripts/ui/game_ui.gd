@@ -1367,6 +1367,12 @@ func _build_growth() -> void:
 	for i in range(4):
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 능력치 줄을 카드로
+		var sip := "res://assets/icons/stat_%d.png" % i   # Added: 능력치 아이콘
+		if ResourceLoader.exists(sip):
+			var sic := TextureRect.new()
+			sic.texture = load(sip)
+			sic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			row.add_child(sic)
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(520, 0)
 		row.add_child(l)

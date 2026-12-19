@@ -246,3 +246,16 @@ for n, f in CT.items():
     im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
     f(ImageDraw.Draw(im))
     im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "ct_%s.png" % n))
+
+
+# Added: 능력치 아이콘 4종 — stat_<번호>.png (12x12 → 24x24). 순서는 성장 화면 (공격력 · 체력 · 치명 확률 · 치명 피해)
+STAT = [
+    lambda d: (d.polygon([(9, 0), (11, 2), (4, 9), (2, 7)], fill=(220, 230, 245)), d.rectangle([1, 8, 4, 9], fill=O), d.rectangle([0, 10, 2, 11], fill=(150, 100, 60))),   # 검
+    lambda d: (d.ellipse([0, 1, 6, 7], fill=R), d.ellipse([5, 1, 11, 7], fill=R), d.polygon([(0, 5), (11, 5), (6, 11), (5, 11)], fill=R), d.point([(3, 3)], fill=W)),   # 하트
+    lambda d: (d.ellipse([1, 1, 10, 10], outline=Y), d.ellipse([4, 4, 7, 7], fill=R), d.line([5, 0, 5, 2], fill=Y), d.line([5, 9, 5, 11], fill=Y), d.line([0, 5, 2, 5], fill=Y), d.line([9, 5, 11, 5], fill=Y)),   # 과녁
+    lambda d: (d.polygon([(6, 0), (7, 4), (11, 3), (8, 6), (11, 9), (7, 8), (6, 11), (5, 8), (1, 9), (4, 6), (1, 3), (5, 4)], fill=(255, 140, 60)), d.ellipse([4, 4, 7, 7], fill=Y)),   # 폭발
+]
+for i, f in enumerate(STAT):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "stat_%d.png" % i))
