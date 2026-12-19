@@ -684,8 +684,13 @@ func _build_battle(root: Node) -> void:
 	battle_view.add_child(side)
 	for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
-		qb.custom_minimum_size = Vector2(84, 30)
-		qb.add_theme_font_size_override("font_size", 13)
+		# qb.custom_minimum_size = Vector2(84, 30)   # Removed
+		qb.custom_minimum_size = Vector2(64, 50)   # Modified: 세로 화면 장르 표준 — 아이콘 위·글자 아래 작은 네모 버튼 (전투 화면을 덜 가림)
+		qb.add_theme_font_size_override("font_size", 11)
+		qb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		qb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		qb.expand_icon = true
+		qb.add_theme_constant_override("icon_max_width", 26)
 		var ip := "res://assets/icons/tab_%s.png" % it[0]
 		if ResourceLoader.exists(ip):
 			qb.icon = load(ip)
@@ -695,7 +700,7 @@ func _build_battle(root: Node) -> void:
 		dsb.set_corner_radius_all(5)
 		dt.add_theme_stylebox_override("panel", dsb)
 		dt.size = Vector2(10, 10)
-		dt.position = Vector2(76, -2)
+		dt.position = Vector2(56, -2)   # Modified: 76 → 56 (버튼 폭 64)
 		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qb.add_child(dt)
 		side_dots[it[0]] = dt
@@ -705,10 +710,10 @@ func _build_battle(root: Node) -> void:
 		else:
 			_open_page("상점")
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
+	speed_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	speed_btn.add_theme_font_size_override("font_size", 13)
 	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
+	sleep_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	sleep_btn.add_theme_font_size_override("font_size", 13)
 	side_extra.append(sleep_btn)   # Added
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
@@ -717,12 +722,12 @@ func _build_battle(root: Node) -> void:
 			battle_view.flash("접속 선물  다이아 +%s" % NumFmt.korean(gg))
 			_sfx("enhance")
 		_refresh())
-	gift_btn.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
+	gift_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 	gift_btn.add_theme_font_size_override("font_size", 11)
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
-		bb.custom_minimum_size = Vector2(84, 26)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
+		bb.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
 		bb.add_theme_font_size_override("font_size", 11)
 		buff_btns[key] = bb
 		side_extra.append(bb)   # Added

@@ -342,7 +342,7 @@ func _draw() -> void:
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	# var hx := w * 0.27 + lunge   # Removed
-	var hx := (w * 0.27 if w >= 900.0 else 140.0 + 150.0 * k) + lunge   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
+	var hx := (w * 0.27 if w >= 900.0 else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
