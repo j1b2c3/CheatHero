@@ -221,3 +221,15 @@ for i, f in enumerate(DG):
     im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
     f(ImageDraw.Draw(im))
     im.resize((36, 36), Image.NEAREST).save(os.path.join(OUT, "dg_%d.png" % i))
+
+
+# Added: 액티브 스킬 아이콘 3종 — skill_<번호>.png (12x12 → 24x24). 순서는 PlayerGame.SKILLS (강타 · 폭풍 베기 · 수호 결계)
+SKILL = [
+    lambda d: (d.rectangle([1, 1, 7, 5], fill=(170, 170, 185)), d.rectangle([1, 1, 7, 1], fill=W), d.rectangle([4, 5, 5, 11], fill=(150, 100, 60)), d.point([(9, 2), (10, 4), (9, 6)], fill=Y)),   # 망치 + 충격
+    lambda d: (d.arc([0, 0, 11, 11], 200, 340, fill=(140, 220, 255), width=2), d.arc([2, 3, 9, 10], 20, 160, fill=(140, 220, 255), width=2), d.line([3, 9, 9, 3], fill=W), d.point([(10, 2)], fill=W)),   # 회오리 + 검
+    lambda d: (d.polygon([(1, 1), (10, 1), (10, 6), (6, 11), (5, 11), (1, 6)], fill=(90, 170, 255), outline=W), d.rectangle([5, 3, 6, 8], fill=Y), d.rectangle([3, 4, 8, 5], fill=Y)),   # 방패
+]
+for i, f in enumerate(SKILL):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "skill_%d.png" % i))

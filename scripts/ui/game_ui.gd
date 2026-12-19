@@ -715,7 +715,10 @@ func _build_battle(root: Node) -> void:
 			_refresh())
 		sb.custom_minimum_size = Vector2(96, 56)
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # Added: 키보드 단축키 안내
-		var ip := "res://assets/icons/sys_1.png"
+		# Removed: var ip := "res://assets/icons/sys_1.png"
+		var ip := "res://assets/icons/skill_%d.png" % i   # Modified: 스킬마다 다른 아이콘
+		if not ResourceLoader.exists(ip):
+			ip = "res://assets/icons/sys_1.png"
 		if ResourceLoader.exists(ip):
 			sb.icon = load(ip)
 		skill_btns.append(sb)
