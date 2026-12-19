@@ -111,6 +111,27 @@ KMKMMMMLLLLMMMMKMK
 ..KMMMMK..KMMMMK..
 ..KKKKKK..KKKKKK..
 """
+# Added: 짝수 월드 보스 — 뿔 달린 골렘 (같은 18x18, 노란 눈·금 간 바위 몸 — 붉은 월드에서도 눈이 보이게)
+GOLEM = """
+.KK............KK.
+.KWK..........KWK.
+..KWK.KKKKKK.KWK..
+...KWKMMMMMMKWK...
+...KMMMMMMMMMMK...
+..KMMYYMMMMYYMMK..
+..KMMYYMMMMYYMMK..
+..KMMMMMLLMMMMMK..
+...KMMKWWWWKMMK...
+.KKKKMMKKKKMMKKKK.
+KLLMKMMMLMMMMKMLLK
+KLLMKMMMMLMMMKMLLK
+KLLKKMMMLMMMMKKLLK
+.KK.KMMMMMLMMK.KK.
+....KMMMMMMMMK....
+....KLLLKKLLLK....
+...KLLLLK.KLLLLK..
+...KKKKKK.KKKKKK..
+"""
 BASE = dict(K=(24, 18, 32), S=(240, 200, 165), H=(110, 70, 35), B=(70, 130, 235), D=(40, 70, 150), R=(210, 40, 55),
             W=(240, 240, 250), Y=(250, 210, 60))
 # 월드 1~10 : [하늘 위, 하늘 아래, 몬스터 주색]
@@ -199,7 +220,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     # Removed: for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL)):   # Modified: 해골 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
-    sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
+    # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
+    sprite(GOLEM if i % 2 == 0 else BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3) if i % 2 else mul(mon, 0.55)), f"boss_{i}.png")   # Modified: 짝수 월드는 골렘
     # 하늘: 8단 띠 + 해/달 + 별(밤 월드)
     sky = Image.new("RGB", (64, 64))
     for y in range(64):
