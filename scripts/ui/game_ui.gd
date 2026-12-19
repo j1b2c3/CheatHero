@@ -108,10 +108,12 @@ var next_world_mons_w := 0   # Added: 그림을 그린 월드 (바뀔 때만 다
 var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
 var finale_box: HBoxContainer
 var finale_label: Label
-var mail_box: HBoxContainer
+# var mail_box: HBoxContainer   # Removed
+var mail_box: HFlowContainer   # Modified: 세로 화면 — 답장 버튼이 다음 줄로 내려가게
 var mail_label: Label
 var btn_block: Button
-var cut_box: HBoxContainer
+# var cut_box: HBoxContainer   # Removed
+var cut_box: HFlowContainer   # Modified: 세로 화면 — 건너뛰기 버튼이 다음 줄로
 var cut_label: Label
 var world_label: Label
 var line_label: Label
@@ -830,17 +832,22 @@ func _build_battle(root: Node) -> void:
 	finale_box.add_child(finale_label)
 	_btn(finale_box, "막기", func(): game.cancel_payment(); _refresh())   # Modified: 결제 취소(치트 전제) → 막기
 	root.add_child(finale_box)
-	mail_box = HBoxContainer.new()
+	# mail_box = HBoxContainer.new()   # Removed
+	mail_box = HFlowContainer.new()   # Modified: 폭 1095 → 화면 폭 안 (세로 화면에서 넘침)
 	mail_label = Label.new()
+	mail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 긴 메일 글은 줄바꿈
+	mail_label.custom_minimum_size = Vector2(620, 0)   # Added
 	mail_box.add_child(mail_label)
 	for i in range(PlayerGame.MAIL_ANSWERS.size()):
 		_btn(mail_box, PlayerGame.MAIL_ANSWERS[i], func(): game.answer_mail(i); _refresh())
 	btn_block = _btn(mail_box, "메일 차단", func(): game.block_mail(); _refresh())
 	root.add_child(mail_box)
-	cut_box = HBoxContainer.new()
+	# cut_box = HBoxContainer.new()   # Removed
+	cut_box = HFlowContainer.new()   # Modified: 폭 1117 → 화면 폭 안
 	cut_label = Label.new()
 	cut_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cut_label.custom_minimum_size = Vector2(900, 0)
+	# cut_label.custom_minimum_size = Vector2(900, 0)   # Removed
+	cut_label.custom_minimum_size = Vector2(620, 0)   # Modified: 900 → 620 (세로 화면 폭 720 안)
 	cut_box.add_child(cut_label)
 	_btn(cut_box, "건너뛰기 (원정 기록 보기)", func(): game.cutscene_seen = true; _open_page("리포트"))
 	root.add_child(cut_box)
