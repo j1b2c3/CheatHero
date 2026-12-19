@@ -972,8 +972,14 @@ func _use_item_ticket(si: int) -> void:
 	var t: Array = game.item_tickets[idx]
 	var k := int(t[1])
 	if not t[2]:
-		var v := Items.use_ticket(game, idx)
-		battle_view.flash("랜덤권: %s!" % Items.name_of(si, k, v))
+		# Removed: var v := Items.use_ticket(game, idx)
+		# Removed: battle_view.flash("랜덤권: %s!" % Items.name_of(si, k, v))
+		var got := []   # Modified: 이 시스템 랜덤권을 모두 한 번에 사용
+		for i in range(game.item_tickets.size() - 1, -1, -1):
+			var ti: Array = game.item_tickets[i]
+			if int(ti[0]) == si and not ti[2]:
+				got.append(Items.name_of(si, int(ti[1]), Items.use_ticket(game, i)))
+		battle_view.flash("랜덤권 %d장: %s" % [got.size(), ", ".join(got.slice(0, 3)) + (" 외" if got.size() > 3 else "")])
 		_refresh()
 		return
 	var dlg := AcceptDialog.new()
