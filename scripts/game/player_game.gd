@@ -1062,6 +1062,8 @@ func offline_reward(sec: float) -> float:
 	offline_gold = got   # Added
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
+	if Items.offline_mult(self) > 1.0:   # Added: 모래시계로 늘어난 한도 안내
+		offline_msg += "  · 모래시계 한도 x%s" % NumFmt.korean(Items.offline_mult(self))
 	return got
 
 

@@ -505,6 +505,8 @@ func _test_player() -> void:
 	var iof0 := Items.offline_mult(iof)
 	iof.formation = {"4": ["0_4"]}
 	_check("items offline effect", iof0 == 1.0 and Items.offline_mult(iof) > 1.0, "%s %s" % [iof0, Items.offline_mult(iof)])
+	iof.offline_reward(3600.0)   # Added: 보상 메시지에 모래시계 안내
+	_check("items offline msg", iof.offline_msg.contains("모래시계"), iof.offline_msg)
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
