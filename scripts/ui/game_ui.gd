@@ -1046,6 +1046,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 		var en: String = Items.EFFECT_NAMES[Items.EFFECT[si][iv]]
 		if n == 0:
 			l.text = "???\n아직 발견하지 못했습니다.\n[%s] 등급 %s 소환에서 얻을 수 있습니다." % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+			l.text += "\n종류 선택권으로 이 종류를 고를 수도 있습니다 (소환 레벨 %d단계 · 성장 패키지)." % Items.PICK_EVERY   # Added: 획득처 안내
 		else:
 			l.text = "%s\n보유 %s장 · Lv %d/%d\n효과: 편성 시 %s +%.1f%%%s\n강화 비용: %s 조각 %s (보유 %s)" % [Items.name_of(si, k, iv), NumFmt.count(n), lv, Items.MAX_LV, en, Items.value(game, si, k, iv) * 100.0, "" if lv >= Items.MAX_LV else "  → 다음 +%.1f%%" % (0.01 * (k + 1) * (1.0 + Items.LV_STEP * (lv + 1)) * 100.0), PlayerGame.SYSTEM_NAMES[si], NumFmt.korean(Items.cost(game, si, k, iv)), NumFmt.korean(float(game.frag[si]))]
 		up.disabled = not Items.can_up(game, si, k, iv)
