@@ -23,6 +23,11 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):
 			out["특성"] = true
+	if Items.codex_ready(p) >= 0:   # Added: 도감 달성 보상을 받을 수 있으면 [기록]에 점
+		out["기록"] = true
+	for s in Items.SYS:   # Added: 편성 칸이 비어 있는데 넣을 아이템이 있으면 그 시스템 메뉴에 점
+		if Items.team(p, s).size() < mini(Items.SLOTS[s], Items.discovered(p, s)):
+			out[PlayerGame.SYSTEM_NAMES[s]] = true
 	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
 		if Packages.can_buy(p, id):
 			out["상점"] = true

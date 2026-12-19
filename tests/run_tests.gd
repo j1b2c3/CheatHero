@@ -65,6 +65,9 @@ func _test_player() -> void:
 	Daily.claim_attend(bd)
 	# Daily.spin(bd)   # Removed: F51 룰렛 걷어 냄
 	Ads.free_pull(bd, 0)
+	var bd_form: bool = Badges.menus(bd).has("장비")   # Added: 얻은 장비를 편성 안 했으면 점 (편성 빈 칸 알림)
+	Items.auto_form(bd, 0)   # Added: 편성하면 꺼짐
+	_check("badge empty formation", bd_form, str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
 	var cb := PlayerGame.new(4)
