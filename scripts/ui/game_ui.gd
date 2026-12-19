@@ -904,9 +904,13 @@ func _refresh_items(si: int) -> void:
 	ui["auto"].text = "자동 편성 ▲" if better else "자동 편성"
 	ui["auto"].modulate = Color(1.0, 0.85, 0.3) if better else Color.WHITE
 	var slots: HBoxContainer = ui["slots"]
-	for c in slots.get_children():
-		c.queue_free()
-	for i in range(Items.SLOTS[si]):
+	var ssig := "%s|%s" % [team, team.map(func(x): return Items.lv(game, si, int(str(x).split("_")[0]), int(str(x).split("_")[1])))]   # Added: 편성·레벨이 그대로면 칸을 다시 만들지 않음 (0.1초마다 재생성이 무거움)
+	var rebuild: bool = ui.get("ssig", "") != ssig
+	ui["ssig"] = ssig
+	if rebuild:
+		for c in slots.get_children():
+			c.queue_free()
+	for i in range(Items.SLOTS[si] if rebuild else 0):
 		if i < team.size():
 			var kv: PackedStringArray = str(team[i]).split("_")
 			var k := int(kv[0])
@@ -929,6 +933,11 @@ func _refresh_items(si: int) -> void:
 		var n := Items.count(game, si, k, iv)
 		if ui["own"].button_pressed and n == 0:   # Added: 보유만 보기
 			b.visible = false
+		var bsig := "%s|%d|%s|%s" % [n > 0, Items.lv(game, si, k, iv), team.has(Items.key(k, iv)), Items.is_upgrade(game, si, k, iv) if n > 0 else false]   # Added: 바뀐 칸만 다시 그림
+		bsig += "|%s" % Items.grade_set(game, si, k)
+		if b.get_meta("sig", "") == bsig:
+			continue
+		b.set_meta("sig", bsig)
 		if n > 0:
 			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else ("▲" if Items.is_upgrade(game, si, k, iv) else ""), Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]   # Modified: 편성보다 좋으면 ▲
 			if Items.grade_set(game, si, k):   # Added: 등급 세트 완성 표시
@@ -936,13 +945,21 @@ func _refresh_items(si: int) -> void:
 			b.modulate = Color.WHITE
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
-			b.icon = load(Items.icon(si, k, iv))   # Added: 얻으면 등급 그림
+			# Removed: b.icon = load(Items.icon(si, k, iv))   # Added: 얻으면 등급 그림
+			_set_icon(b, Items.icon(si, k, iv))   # Modified: 바뀔 때만 불러옴 (0.1초마다 75칸 load 가 무거움)
 		else:
 			b.text = "???\n%s" % PlayerGame.GRADE_NAMES[k]
 			b.modulate = Color(0.55, 0.55, 0.6)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
-			b.icon = load(Items.icon(si, 0, iv))   # Added: 그림자는 테두리·후광 없는 기본 그림으로 (덩어리 방지)
+			# Removed: b.icon = load(Items.icon(si, 0, iv))   # Added: 그림자는 테두리·후광 없는 기본 그림으로 (덩어리 방지)
+			_set_icon(b, Items.icon(si, 0, iv))   # Modified: 바뀔 때만
+
+
+func _set_icon(b: Button, path: String) -> void:   # Added: 같은 그림이면 다시 불러오지 않음
+	if b.get_meta("ip", "") != path:
+		b.icon = load(path)
+		b.set_meta("ip", path)
 
 
 func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세 — 보유·효과·강화·편성
