@@ -113,6 +113,15 @@ static func weakest(p, s: int) -> String:
 	return w
 
 
+# Added: 편성하면 이득인 아이템인지 (빈 칸이 있거나, 가장 약한 편성 아이템보다 점수가 높음)
+static func is_upgrade(p, s: int, k: int, v: int) -> bool:
+	if count(p, s, k, v) <= 0 or team(p, s).has(key(k, v)):
+		return false
+	if team(p, s).size() < SLOTS[s]:
+		return true
+	return _score(p, s, [key(k, v)]) > _score(p, s, [weakest(p, s)]) + 0.0001
+
+
 static func replace_weakest(p, s: int, k: int, v: int) -> String:
 	var t: Array = team(p, s)
 	var w := weakest(p, s)

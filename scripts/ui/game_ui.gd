@@ -929,7 +929,7 @@ func _refresh_items(si: int) -> void:
 		if ui["own"].button_pressed and n == 0:   # Added: 보유만 보기
 			b.visible = false
 		if n > 0:
-			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else "", Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]
+			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else ("▲" if Items.is_upgrade(game, si, k, iv) else ""), Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]   # Modified: 편성보다 좋으면 ▲
 			b.modulate = Color.WHITE
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -976,7 +976,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 		var wkv: PackedStringArray = wk.split("_") if full and wk != "" else PackedStringArray()
 		# Removed: fm.text = "편성 해제" if on else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]]
 		# Removed: fm.disabled = n == 0 or (not on and Items.team(game, si).size() >= Items.SLOTS[si])
-		fm.text = "편성 해제" if on else ("교체 (↔ %s)" % Items.name_of(si, int(wkv[0]), int(wkv[1])) if wkv.size() == 2 else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]])   # Modified
+		fm.text = "편성 해제" if on else ("교체 (↔ %s)%s" % [Items.name_of(si, int(wkv[0]), int(wkv[1])), " ▲" if Items.is_upgrade(game, si, k, iv) else " ▼"] if wkv.size() == 2 else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]])   # Modified
 		fm.disabled = n == 0 or (full and wkv.size() != 2)   # Modified
 	dlg.custom_action.connect(func(a):
 		if a == "up" and Items.upgrade(game, si, k, iv):
