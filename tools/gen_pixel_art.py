@@ -289,6 +289,19 @@ MANEATER = """
 ...KKKMMMKKK.
 ...KLLLLLLK..
 """
+# Added: 물범 몬스터 (14x9, 오른쪽을 보게 그림 — 머리가 오른쪽. 얼음 왕관 전용 — 슬라임 자리. 몸 M·배 그늘 L·코 W)
+# Modified: 장화처럼 보여 머리를 둥글게·등 점(L)·밝은 배(P)·앞지느러미
+SEAL = """
+..........KKK..
+.........KMMMK.
+........KMMKMMK
+........KMMMMWK
+...KKKKKMMMMMK.
+..KMMLMMMMLMK..
+.KMMMMMMLMMMK..
+KKMMPPPPPKMMK..
+K.KKKKKKKKLLK..
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -867,6 +880,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(GARGOYLE, dict(pal, M=(160, 160, 175), L=(95, 95, 115), R=(255, 60, 60), W=(240, 240, 230)), f"mon_gargoyle_{i}.png")
     if i == 2:   # Added: 고블린 밀림 식인초 (battle_view 에서 버섯 대신, 붉은 머리·흰 점과 이빨·초록 줄기)
         sprite(MANEATER, dict(pal, R=(225, 50, 70), W=(255, 235, 240), M=(95, 175, 60), L=(55, 115, 45)), f"mon_maneater_{i}.png")
+    if i == 4:   # Added: 얼음 왕관 물범 (battle_view 에서 슬라임 대신, 푸른 회색 몸·흰 코)
+        sprite(SEAL, dict(pal, M=(130, 150, 178), L=(88, 104, 135), W=(250, 250, 250), P=(205, 218, 232)), f"mon_seal_{i}.png")   # Modified: 배 P
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
         sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
