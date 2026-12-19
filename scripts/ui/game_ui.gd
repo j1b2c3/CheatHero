@@ -897,6 +897,7 @@ func _refresh_items(si: int) -> void:
 	var ui: Dictionary = item_ui[si]
 	var team := Items.team(game, si)
 	ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
+	ui["head"].text += " · 등급 세트 %d/%d" % [Items.sets(game, si), Formulas.GRADE_COUNT]   # Added
 	if si == 2:   # Added: 파티 시너지 안내
 		ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
 	var better := Items.auto_better(game, si)   # Added: 더 좋은 편성 추천
@@ -2662,6 +2663,7 @@ func _refresh() -> void:
 				cgsum += Items.CODEX_GEMS[ci]
 		codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
 		item_codex_label.text = "■ 아이템 도감  발견 %d/%d종  (1종당 전투력 +%.1f%% → 지금 x%s)\n  %s" % [tot, Items.SYS.size() * Formulas.GRADE_COUNT * Items.VARIANTS, Items.CODEX_PCT * 100.0, NumFmt.korean(Items.codex_mult(gm)), " · ".join(ic)]
+		item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
 		_codex_world = gm.pool_world()   # Added

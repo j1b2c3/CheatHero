@@ -202,7 +202,30 @@ static func codex_mult(p) -> float:
 	var n := 0
 	for s in SYS:
 		n += discovered(p, s)
-	return 1.0 + CODEX_PCT * n
+	# Removed: return 1.0 + CODEX_PCT * n
+	return (1.0 + CODEX_PCT * n) * (1.0 + SET_PCT * sets(p))   # Modified: 등급 세트 보너스
+
+
+# Added: 등급 세트 — 한 시스템에서 같은 등급 5종을 모두 모으면 세트 1개 (세트당 전투력 +0.5%)
+const SET_PCT := 0.005
+
+
+static func grade_set(p, s: int, k: int) -> bool:
+	for v in range(VARIANTS):
+		if count(p, s, k, v) <= 0:
+			return false
+	return true
+
+
+static func sets(p, only_s := -1) -> int:
+	var n := 0
+	for s in SYS:
+		if only_s >= 0 and s != only_s:
+			continue
+		for k in range(Formulas.GRADE_COUNT):
+			if grade_set(p, s, k):
+				n += 1
+	return n
 
 
 # Added: 도감 달성 보상 — 발견 종류 수 단계마다 다이아 (한 번씩)

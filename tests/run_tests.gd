@@ -523,6 +523,11 @@ func _test_player() -> void:
 	var irw_out := Items.replace_weakest(irw, 0, 3, 1)
 	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
+	var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
+	ist.holdings[0][0] = 4
+	var ist0 := Items.sets(ist)
+	ist.holdings[0][0] = 5
+	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 0, 0), "%d %d" % [ist0, Items.sets(ist)])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
