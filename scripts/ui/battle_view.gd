@@ -21,7 +21,7 @@ var _last_g := -1
 var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
-const MON_SWAP := {5: {"bat": "fish"}, 3: {"mush": "scarab"}, 4: {"snake": "penguin"}}   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리)
+const MON_SWAP := {5: {"bat": "fish"}, 3: {"mush": "scarab"}, 4: {"snake": "penguin"}, 7: {"mush": "cloud"}}   # Modified: 천공 구름 정령(버섯 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리)
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
 var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
@@ -437,7 +437,8 @@ func _draw() -> void:
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
-			var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0   # Modified
+			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
+			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud"] else 0.0   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
 			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
 			draw_texture_rect(mt, Rect2(mx + mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
