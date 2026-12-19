@@ -73,6 +73,24 @@ KKKKKKKKKKKKKK
 ...KSSSSSSK...
 ....KKKKKK....
 """
+# Added: 다섯 번째 일반 몬스터 — 해골 병사 (뼈는 흰색, 투구·방패는 월드 색)
+SKULL = """
+...KKKKKK...
+..KMMMMMMK..
+..KWWWWWWK..
+..KWKKWKKW..
+..KWKKWKKW..
+..KWWWKWWWK.
+...KWKWKWK..
+..KKKKKKKK..
+.KMKWKWWKWK.
+.KMKKWWWKWK.
+.KMK.KWK.K..
+..K..KWK....
+....KWKWK...
+...KWK.KWK..
+...KK...KK..
+"""
 BOSS = """
 .Y..Y..Y..Y..Y..Y.
 .YYYYYYYYYYYYYYYY.
@@ -178,7 +196,8 @@ KMMMMMMMMMK
 """
 for i, (top, bot, mon) in enumerate(WORLDS, 1):
     pal = dict(BASE, M=mon, L=mul(mon, 0.7))
-    for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
+    # Removed: for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
+    for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL)):   # Modified: 해골 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
     sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
     # 하늘: 8단 띠 + 해/달 + 별(밤 월드)
