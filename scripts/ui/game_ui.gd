@@ -1505,6 +1505,7 @@ func _build_shop() -> void:
 				prow.add_child(pic)
 			var pl := Label.new()
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
 			prow.add_child(pl)
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
 			pb.custom_minimum_size = Vector2(150, 0)
