@@ -233,6 +233,49 @@ KMMMMMMMMMMK
 ....KTTK....
 ...KKKKKK...
 """
+# Added: 월드별 나무 대체 그림 (같은 12x12 틀) — 사막 선인장 · 얼음 눈 덮인 침엽수 · 심해 산호
+CACTUS = """
+.....KK.....
+....KLMK....
+.KK.KLMK....
+KLMKKLMK.KK.
+KLMKKLMKKLMK
+KLMMMLMKKLMK
+.KMMMLMMMLMK
+....KLMKKKK.
+....KLMK....
+....KLMK....
+....KLMK....
+...KKKKKK...
+"""
+PINE = """
+.....KK.....
+....KWWK....
+...KWMMWK...
+...KMMMMK...
+..KWWMMWWK..
+..KMMMMMMK..
+.KWWMMMMWWK.
+.KMMMMMMMMK.
+KKKKKKKKKKKK
+....KTTK....
+....KTTK....
+...KKKKKK...
+"""
+CORAL = """
+.KK.....KK..
+KLMK...KLMK.
+KLMK.KKKLMK.
+.KLMKLMKMK..
+.KLMKLMKMK..
+..KLMLMMK.KK
+..KLMMMK.KLM
+...KLMMKKLMK
+...KLMMMMMK.
+....KLMMK...
+....KLMK....
+...KKKKKK...
+"""
 ROCK = """
 ...KKKK...
 ..KLLMMK..
@@ -306,7 +349,15 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     gr.save(os.path.join(OUT, f"ground_{i}.png"))
     # Added: 배경 소품 3종 (나무·바위·덤불) — 땅 위 중간 시차 층에 배치. 색은 월드 땅·몬스터 색에서
     leaf, trunk, stone = mul(mon, 0.75), (90, 60, 40), lighten(mul(bot, 0.6), 0.1)
-    sprite(TREE, dict(BASE, M=leaf, L=lighten(leaf, 0.25), T=trunk), f"prop_tree_{i}.png")
+    # Removed: sprite(TREE, dict(BASE, M=leaf, L=lighten(leaf, 0.25), T=trunk), f"prop_tree_{i}.png")
+    if i == 3:   # Modified: 사막은 선인장 (초록)
+        sprite(CACTUS, dict(BASE, M=(70, 150, 70), L=(110, 190, 100)), f"prop_tree_{i}.png")
+    elif i == 4:   # 얼음은 눈 덮인 침엽수
+        sprite(PINE, dict(BASE, M=(40, 110, 90), T=trunk), f"prop_tree_{i}.png")
+    elif i == 5:   # 심해는 산호 (분홍)
+        sprite(CORAL, dict(BASE, M=(240, 110, 130), L=(255, 170, 180)), f"prop_tree_{i}.png")
+    else:
+        sprite(TREE, dict(BASE, M=leaf, L=lighten(leaf, 0.25), T=trunk), f"prop_tree_{i}.png")
     sprite(ROCK, dict(BASE, M=stone, L=lighten(stone, 0.3)), f"prop_rock_{i}.png")
     sprite(BUSH, dict(BASE, M=mul(leaf, 0.9), L=lighten(leaf, 0.2)), f"prop_bush_{i}.png")
 # Added: 상점 외형 스프라이트 (코스튬 왕관·날개·탈것 늑대) — 전투 화면 용사에 겹쳐 그림
