@@ -76,6 +76,22 @@ KLWWWWWWWWWWWWK
 ..KKLLLLLLLLK..
 ....KKKKKKKK...
 """
+# Added: 임프 몬스터 (13x13, 오른쪽을 보게 그림. 마계 관문 전용 — 버섯 자리. 몸 M·날개 L·눈 Y·뿔 W·꼬리)
+IMP = """
+....K...K....
+...KWK.KWK...
+...KMKKKMK...
+..KMMMMMMMK..
+KKKMMMKYMYK..
+KLLKMMMMMMK..
+KLLLKMKWWK...
+.KLLKMMKKMK..
+..KKMMMMMMMK.
+.K..KMMMMK.K.
+KMK.KMKKMK...
+.KMKKMK.KMK..
+..KK.KK..KK..
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -569,6 +585,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(FISH, pal, f"mon_fish_{i}.png")
     if i == 3:   # Added: 사막 제국 풍뎅이 (battle_view 에서 버섯 대신)
         sprite(SCARAB, pal, f"mon_scarab_{i}.png")
+    if i == 9:   # Added: 마계 관문 임프 (battle_view 에서 버섯 대신, 붉은 몸·어두운 날개)
+        sprite(IMP, dict(pal, M=(200, 50, 60), L=(90, 25, 60)), f"mon_imp_{i}.png")
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
     if i == 4:   # Added: 얼음 왕관 펭귄 (battle_view 에서 뱀 대신, 등은 짙은 남색)
