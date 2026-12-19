@@ -34,6 +34,18 @@ KMMMMMMMMMMMMK
 .KMMMMMMMMMMK.
 ..KKKKKKKKKK..
 """
+# Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
+FISH = """
+.....KKKK.....
+...KKMMMMKK...
+K.KMMMMMMMMK..
+KKMMLMMMMKYMK.
+KMMMLMMMMKKMMK
+KKMMLMMMMMMMK.
+K.KMMMMMMMMK..
+...KKMMMMKK...
+.....KKKK.....
+"""
 BAT = """
 K..............K
 KK....KKKK....KK
@@ -511,6 +523,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     # Removed: for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL)):
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL), ("snake", SNAKE)):   # Modified: 해골·뱀 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
+    if i == 5:   # Added: 심해 왕국 물고기 (배경 battle_view 에서 박쥐 대신)
+        sprite(FISH, pal, f"mon_fish_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
     if i == 4:   # Added: 월드 4(얼음 왕관)는 설인 (털 그림자 L = 얼음색, 얼굴 M = 짙은 푸른색)
         sprite(YETI, dict(BASE, W=(240, 245, 255), L=lighten(mul(mon, 0.8), 0.25), M=(70, 110, 170)), f"boss_{i}.png")

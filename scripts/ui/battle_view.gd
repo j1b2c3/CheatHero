@@ -425,7 +425,11 @@ func _draw() -> void:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
 		var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Modified: 뱀 추가 (월드마다 6종 순환)
 		for i in range(3):
-			var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])   # Modified: % 4 → 종류 수
+			# Removed: var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])
+			var mnm: String = shapes[(wd + i) % shapes.size()]
+			if mnm == "bat" and wd == 5:   # Added: 심해 왕국은 박쥐 대신 물고기 (같은 높이로 헤엄침)
+				mnm = "fish"
+			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
