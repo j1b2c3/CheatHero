@@ -2853,7 +2853,8 @@ func _layout_page(open: bool) -> void:
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
 	battle_view.size_flags_vertical = Control.SIZE_FILL
-	hint.visible = not open
+	# hint.visible = not open   # Removed
+	hint.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)에서도 안내 글 (소식 칸이 빈 띠로 남던 것)
 	# msg_box.visible = not open   # Added / Removed
 	msg_box.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)일 땐 소식 칸도 보임 (안내·공지)
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
