@@ -3299,7 +3299,8 @@ func _refresh() -> void:
 		var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
 		if gm.exp_teams.has(id):
 			st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
-		team_labels[id].text = "%s: %s" % [t[0], st]
+		# team_labels[id].text = "%s: %s" % [t[0], st]   # Removed
+		team_labels[id].text = "%s\n%s" % [t[0], st]   # Modified: 1줄 팀 이름, 2줄 상태 (세로 화면에서 "열 / 림" 처럼 끊기던 것)
 		team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
