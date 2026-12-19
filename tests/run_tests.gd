@@ -475,6 +475,12 @@ func _test_player() -> void:
 		itg.holdings[3][itx] = 1
 	Items.auto_form(itg, 3)
 	_check("items split/upgrade/form/save", it_sum == 7 and it_one == 1 and it_t and it_up and Items.lv(itl, 2, 3, it_v) == 1 and Items.team(itl, 2).size() == 1 and Items.team(itg, 3).size() == Items.SLOTS[3] and Items.discovered(itg, 2) == 5 + 1 and it_full, "sum %d one %d cp %s→%s" % [it_sum, it_one, it_cp0, it_cp1])
+	var iua := PlayerGame.new()   # Added: 일괄 강화 — 조각이 다 떨어질 때까지, 편성한 것만
+	iua.holdings[0][0] = 10
+	Items.auto_form(iua, 0)
+	iua.frag[0] = 100.0
+	var iua_n := Items.upgrade_all(iua, 0)
+	_check("items upgrade all", iua_n > 0 and not Items.can_up(iua, 0, 0, 0) and not Items.can_up(iua, 0, 0, 1) and iua.frag[0] >= 0.0, "n %d frag %s" % [iua_n, iua.frag[0]])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100

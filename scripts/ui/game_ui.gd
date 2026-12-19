@@ -859,6 +859,12 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
 	_btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
+	_btn(hb, "일괄 강화", func():   # Added: 편성한 아이템을 조각이 될 때까지 싼 것부터
+		var un := Items.upgrade_all(game, si)
+		battle_view.flash("편성 아이템 %d회 강화" % un if un > 0 else "강화할 조각이 부족합니다")
+		if un > 0:
+			_sfx("enhance")
+		_refresh())
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	v.add_child(slots)

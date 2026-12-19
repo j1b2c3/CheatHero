@@ -70,6 +70,24 @@ static func toggle(p, s: int, k: int, v: int) -> bool:
 	return true
 
 
+# Added: 일괄 강화 — 편성한 아이템을 싼 것부터 조각이 될 때까지. 올린 횟수
+static func upgrade_all(p, s: int) -> int:
+	var n := 0
+	while n < 1000:
+		var best := []
+		for kk in team(p, s):
+			var kv: PackedStringArray = str(kk).split("_")
+			var k := int(kv[0])
+			var v := int(kv[1])
+			if can_up(p, s, k, v) and (best.is_empty() or cost(p, s, k, v) < cost(p, s, best[0], best[1])):
+				best = [k, v]
+		if best.is_empty():
+			break
+		upgrade(p, s, best[0], best[1])
+		n += 1
+	return n
+
+
 # 자동 편성: 보유한 것 중 효과가 큰 순서 (전투력 우선)
 static func auto_form(p, s: int) -> void:
 	var c: Array = []
