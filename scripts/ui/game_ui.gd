@@ -861,6 +861,10 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 	hl.add_theme_color_override("font_color", UiTheme.GOLD)
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
+	var own_only := CheckButton.new()   # Added: 보유만 보기 (안 가진 ??? 숨김)
+	own_only.text = "보유만"
+	own_only.toggled.connect(func(_on): _refresh())
+	hb.add_child(own_only)
 	_btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
 	_btn(hb, "일괄 강화", func():   # Added: 편성한 아이템을 조각이 될 때까지 싼 것부터
 		var un := Items.upgrade_all(game, si)
@@ -884,7 +888,7 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.append([b, k, iv])
-	item_ui[si] = {"head": hl, "slots": slots, "grid": grid}
+	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only}
 
 
 func _refresh_items(si: int) -> void:
@@ -913,6 +917,8 @@ func _refresh_items(si: int) -> void:
 		var iv: int = it[2]
 		b.visible = k <= game.pool_top()   # 아직 안 열린 월드의 등급은 숨김 (보유 화면에 🔒 안내)
 		var n := Items.count(game, si, k, iv)
+		if ui["own"].button_pressed and n == 0:   # Added: 보유만 보기
+			b.visible = false
 		if n > 0:
 			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else "", Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]
 			b.modulate = Color.WHITE
