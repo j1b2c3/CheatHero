@@ -119,6 +119,7 @@ var world_cells: Array = []   # Added: 월드 지도 그림 칸 (도감)
 var _codex_best := -1
 var _codex_world := 0   # Added: 월드 지도 갱신용
 var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
+var page_icon: TextureRect   # Added: 메뉴 제목 아이콘
 var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
 var page_toast: Label
@@ -207,6 +208,10 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	page_area.add_child(head)
 	# _btn(head, "◀ 뒤로", func(): _close_page())   # Removed: 아래 패널 방식이라 오른쪽 닫기 버튼으로
+	page_icon = TextureRect.new()   # Added: 전체 화면 메뉴 제목 옆에 그 메뉴 아이콘
+	page_icon.custom_minimum_size = Vector2(32, 32)
+	page_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	head.add_child(page_icon)
 	page_title = Label.new()
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -2666,6 +2671,10 @@ func _open_page(nm: String) -> void:
 	else:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	page_title.text = nm
+	page_icon.texture = null   # Added: 열린 메뉴(또는 그 페이지를 품은 묶음) 버튼의 아이콘
+	for m in menu_btns:
+		if m == nm or GROUPS.get(m, []).has(nm):
+			page_icon.texture = menu_btns[m].icon
 	page_toast.text = ""
 	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
