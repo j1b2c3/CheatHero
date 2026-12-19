@@ -208,6 +208,22 @@ KLMMMMMMMK
 KMMMMMMMMK
 .KKKKKKKK.
 """
+# Added: 뱀 몬스터 (12x13) — 머리를 든 똬리
+SNAKE = """
+....KKKK....
+...KMMMMK...
+..KMYKMYMK..
+..KMMMMMMK..
+...KMMMMK...
+...KRKKKK...
+..KR.KMMK...
+.....KMLK...
+...KKKMLMK..
+..KMMMMMLMK.
+.KMLLLLLLMMK
+.KMMMMMMMMMK
+..KKKKKKKKK.
+"""
 BUSH = """
 ..KKK.KKK..
 .KLMMKLMMK.
@@ -218,7 +234,8 @@ KMMMMMMMMMK
 for i, (top, bot, mon) in enumerate(WORLDS, 1):
     pal = dict(BASE, M=mon, L=mul(mon, 0.7))
     # Removed: for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH)):
-    for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL)):   # Modified: 해골 추가
+    # Removed: for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL)):
+    for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL), ("snake", SNAKE)):   # Modified: 해골·뱀 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
     sprite(GOLEM if i % 2 == 0 else BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3) if i % 2 else mul(mon, 0.55)), f"boss_{i}.png")   # Modified: 짝수 월드는 골렘

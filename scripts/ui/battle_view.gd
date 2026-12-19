@@ -376,7 +376,8 @@ func _draw() -> void:
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
 		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
 	else:
-		var shapes := ["slime", "bat", "goblin", "mush", "skull"]   # Modified: 해골 병사 추가 (월드마다 5종 순환)
+		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
+		var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Modified: 뱀 추가 (월드마다 6종 순환)
 		for i in range(3):
 			var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])   # Modified: % 4 → 종류 수
 			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
