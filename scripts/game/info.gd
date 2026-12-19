@@ -11,6 +11,10 @@ static func text(p) -> String:
 		lines.append("  %s: %.4f%%" % [PlayerGame.GRADE_NAMES[k], rates[k] * 100.0])
 	lines.append("  같은 종류 %s장이면 ★2, %s장 ★3, %s장 ★4, %s장 ★5" % [str(Formulas.STAR_COPIES[1]), str(Formulas.STAR_COPIES[2]), str(Formulas.STAR_COPIES[3]), str(Formulas.STAR_COPIES[4])])
 	lines.append("  마일리지: 소환 1회당 1, 1,000마다 등급 선택권 1장 (사용 시점의 풀 최고 등급 바로 아래)")
+	# Added: 개별 아이템 안내 — 종류 나눔·선택권·세트
+	lines.append("  장비·동료·펫·유물은 등급마다 5종: 한 등급을 뽑으면 5종에 차례로 나뉘어 들어갑니다")
+	lines.append("  종류 선택권·랜덤권: 소환 레벨 %d단계마다 랜덤권, %d단계마다 선택권, 시스템 성장 패키지에 선택권 1장 (풀 최고 등급 바로 아래)" % [Items.TICKET_EVERY, Items.PICK_EVERY])
+	lines.append("  도감: 1종당 전투력 +%.1f%%, 등급 세트(같은 등급 5종) 1개당 +%.1f%%" % [Items.CODEX_PCT * 100.0, Items.SET_PCT * 100.0])
 	lines.append("")
 	lines.append("■ 가상 화폐 안내")
 	lines.append("  상품의 정가는 표시용이며 결제창에서는 0원으로 결제됩니다. 실제 결제는 일어나지 않습니다. 모든 광고는 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제
