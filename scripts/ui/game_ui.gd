@@ -2698,6 +2698,7 @@ func _build_menu() -> void:
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		more_grid.visible = not more_grid.visible
+		more_btn.modulate = UiTheme.GOLD if more_grid.visible or _more_hl else Color.WHITE   # Added: 격자가 열려 있는 동안 [더보기]도 선택된 탭처럼 금색
 		if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
 			msg_box.visible = not more_grid.visible)
 	more_btn.pressed.connect(_sfx.bind("click"))
@@ -2888,10 +2889,12 @@ func _layout_page(open: bool) -> void:
 			if page_title.text == m or GROUPS.get(m, []).has(page_title.text):
 				in_more = true
 		more_btn.modulate = UiTheme.GOLD if open and in_more else Color.WHITE
+		_more_hl = open and in_more   # Added: 격자를 접을 때 돌아갈 강조 상태
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
 		menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조
 
 
+var _more_hl := false   # Added: 지금 열린 페이지가 더보기 안 메뉴인지 (금색 강조 복원용)
 var _tab_hidden := {}   # Added: 메뉴 이름 → 지난번 숨김 여부 (개방 알림용)
 
 
