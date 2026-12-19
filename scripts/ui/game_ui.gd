@@ -2043,8 +2043,8 @@ func _fit_portrait(n: Node) -> void:
 			c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			c.custom_minimum_size.x = 0
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if c is Control and c.custom_minimum_size.x > 660:   # Added: 가로 화면 기준 고정 최소 폭(예: 1100) → 세로 화면 폭 안으로
-			c.custom_minimum_size.x = 660
+		if c is Control and c.custom_minimum_size.x > 620:   # Added: 가로 화면 기준 고정 최소 폭(예: 1100) → 세로 화면 폭 안으로 / Modified: 660 → 620 (패널 여백·스크롤바 빼면 660 은 살짝 넘침)
+			c.custom_minimum_size.x = 620
 		_fit_portrait(c)
 
 
@@ -2354,7 +2354,8 @@ func _build_codex() -> void:
 	item_codex_label.custom_minimum_size = Vector2(1100, 0)
 	item_codex_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	cvb.add_child(item_codex_label)
-	var cgo := HBoxContainer.new()   # Added: 시스템별 아이템 목록(도감)으로 바로 가기
+	# var cgo := HBoxContainer.new()   # Added: 시스템별 아이템 목록(도감)으로 바로 가기 / Removed
+	var cgo := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 — 도감 바로 가기 버튼 6개가 화면 밖으로 잘리던 것)
 	cvb.add_child(cgo)
 	codex_btn = _btn(cgo, "", func():   # Added: 도감 달성 보상
 		var cg := Items.codex_claim(game)
