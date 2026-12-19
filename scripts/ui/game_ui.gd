@@ -2918,6 +2918,9 @@ func _refresh() -> void:
 			menu_free[PlayerGame.SYSTEM_NAMES[si]].visible = fr
 	if menu_free.has("소환"):
 		menu_free["소환"].visible = any_free
+	for nm in menu_free:   # Added: FREE 딱지가 보이면 빨간 점은 숨김 (같은 알림 두 번 — 하단 버튼 줄이 표시투성이였음)
+		if menu_free[nm].visible and menu_dots.has(nm):
+			menu_dots[nm].visible = false
 	var md := false   # Added: 더보기 안 메뉴에 점이 있으면 [더보기]에도 점
 	for m in MENU_MORE:
 		md = md or badge.has(m)
