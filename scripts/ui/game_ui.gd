@@ -1000,6 +1000,9 @@ func _use_item_ticket(si: int) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(120, 90)
 		b.add_theme_font_size_override("font_size", 12)
+		if Items.count(game, si, k, v) == 0:   # Added: 미보유 종류 — 도감이 늘어나는 선택
+			b.text = "%s\nNEW · 도감+" % Items.name_of(si, k, v)
+			b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
