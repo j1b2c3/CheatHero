@@ -51,7 +51,10 @@ const CATALOG := {
 	"mount": ["영구", 1, "once"],
 }
 # Added: 다이아 말고 주는 것 — gold_h: 지금 사냥 속도로 N시간분 골드, stone_days: 승급석 N일치
-const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1}}
+# Removed: const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1}}
+# Modified: pick = 그 시스템 종류 선택권 N장 (사용자 방향: 픽업 소환 대신 패키지로 선택권)
+const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
+		"sys_equip": {"pick": [0, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}
 # Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
 	"장비": ["sys_equip", "summon_up", "daily_growth"], "스킬": ["sys_skill", "summon_up", "daily_growth"],
@@ -133,6 +136,8 @@ static func contents(p, id: String) -> String:
 		parts.append("골드 %d시간분" % int(ex["gold_h"]))
 	if ex.has("stone_days"):
 		parts.append("승급석 %d일치" % int(ex["stone_days"]))
+	if ex.has("pick"):   # Added
+		parts.append("%s 종류 선택권 %d장" % [PlayerGame.SYSTEM_NAMES[ex["pick"][0]], ex["pick"][1]])
 	return " + ".join(parts)
 
 
@@ -173,5 +178,8 @@ static func purchase(p, id: String) -> float:
 			p._farm_gold(ex["gold_h"] * 3600.0)
 		if ex.has("stone_days"):
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
+		if ex.has("pick"):   # Added: 종류 선택권 (풀 최고 등급 바로 아래)
+			for _i in range(int(ex["pick"][1])):
+				p.item_tickets.append([int(ex["pick"][0]), maxi(p.pool_top() - 1, 0), true])
 	p.pkg_buys[id] = [period_key(p, CATALOG[id][2]), bought(p, id) + 1]
 	return got

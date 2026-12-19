@@ -540,6 +540,9 @@ func _test_player() -> void:
 	var itk2 := PlayerGame.new()
 	itk2.from_dict(itk.to_dict())
 	_check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 2, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
+	var ipk := PlayerGame.new()   # Added: 동료 패키지 구매 → 동료 종류 선택권 1장
+	var ipk_ok := Packages.purchase(ipk, "sys_comp") >= 0.0
+	_check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 2 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_comp").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
