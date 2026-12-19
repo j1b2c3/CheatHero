@@ -823,7 +823,14 @@ func _build_system_pages() -> void:
 		_btn(qs, "소환 최대", func(): _show_summon_all_one(si))
 		var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)
 		v.add_child(ex)
-		sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
+		# Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
+		sumlv_btns.append(_btn(ex, "", func():   # Modified: 단계 보상 권을 받으면 알림
+			var n0: int = game.item_tickets.size()
+			game.sumlv_up(si)
+			if game.item_tickets.size() > n0:
+				var t: Array = game.item_tickets[-1]
+				battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[si], "선택권" if t[2] else "랜덤권"])
+			_refresh()))
 		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
 		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
 		if Items.SLOTS.has(si):   # Added: 개별 아이템 — 편성 칸 + 종류별 목록(도감 겸용, 안 가진 것은 ???)
