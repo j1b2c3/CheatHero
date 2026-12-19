@@ -2649,7 +2649,11 @@ func _build_menu() -> void:
 		var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
 		mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
 		more_btn.icon = ImageTexture.create_from_image(mi)
-	more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)
+	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
+	more_btn.pressed.connect(func():
+		more_grid.visible = not more_grid.visible
+		if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
+			msg_box.visible = not more_grid.visible)
 	more_btn.pressed.connect(_sfx.bind("click"))
 	grid.add_child(more_btn)
 	more_dot = menu_dots[MENU_MORE[0]].duplicate()
