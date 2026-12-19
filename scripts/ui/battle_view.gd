@@ -117,7 +117,13 @@ func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
-			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1)), Color(1, 0.95, 0.4), 34])   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)
+			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
+			if kkind != "" and not d.get("dash", false):
+				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * 0.32), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])
+				for k in range(30):
+					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
+			else:
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1)), Color(1, 0.95, 0.4), 34])   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
