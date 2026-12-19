@@ -13,6 +13,7 @@ var fails := 0
 func _initialize() -> void:
 	_s = load("res://scenes/game.tscn").instantiate()
 	root.add_child(_s)
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP   # Added: P185 expand 이후 헤드리스 창이 가로라 화면이 1280 폭으로 늘어남 — 검사는 720x1280 기준으로 고정
 	root.size = Vector2i(720, 1280)
 
 
@@ -44,7 +45,8 @@ func _process(_dt: float) -> bool:
 					at += 1
 	_i += 1
 	if _i >= _pages.size():
-		print("ui_portrait: %d pages/tabs, %d fail" % [_pages.size(), fails])
+		_check_outside()   # Added: 메뉴 칸 바깥(엔딩 컷신 줄처럼 평소 숨겨진 것 포함) — 세로 배치가 잡힌 뒤 마지막에
+		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])   # Modified: 기준 폭도 출력 (720 화면이면 696)
 		quit(1 if fails > 0 else 0)
 		return false
 	var e = _pages[_i]
@@ -73,3 +75,23 @@ func _check_page(nm: String) -> void:
 		if w > limit:
 			fails += 1
 			print("WIDE [%s] %d > %d  %s %s" % [nm, int(w), int(limit), ctl.get_class(), (str(ctl.text).left(30) if "text" in ctl else ctl.name)])
+
+
+# Added: 메뉴 칸 바깥 줄 — 보이든 숨겨졌든 최소 폭이 화면 폭을 넘으면 실패 (팝업 창 안은 제외)
+func _check_outside() -> void:
+	var limit: float = _s.page_area.size.x
+	for c in _s.find_children("*", "Control", true, false):
+		if c == _s.page_area or _s.page_area.is_ancestor_of(c):
+			continue
+		var p: Node = c
+		var inwin := false
+		while p != null:
+			if p is Window and p != root:
+				inwin = true
+			p = p.get_parent()
+		if inwin:
+			continue
+		var w: float = c.get_combined_minimum_size().x
+		if w > limit:
+			fails += 1
+			print("WIDE [바깥] %d > %d  %s %s" % [int(w), int(limit), c.get_class(), (str(c.text).left(30) if "text" in c else c.name)])
