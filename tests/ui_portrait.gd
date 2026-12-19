@@ -30,6 +30,7 @@ func _process(_dt: float) -> bool:
 	if _f < 30:
 		return false
 	if _pages.is_empty():
+		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
 			for sub in _s.GROUPS.get(nm, []):
@@ -100,3 +101,14 @@ func _check_outside() -> void:
 		if w > limit:
 			fails += 1
 			print("WIDE [바깥] %d > %d  %s %s" % [int(w), int(limit), c.get_class(), (str(c.text).left(30) if "text" in c else c.name)])
+
+
+# Added: 창 맞춤 — 쓰는 함수가 있는지(실제 실행에서만 부르는 줄이라 점검에서 안 잡혔음) + 계산
+func _check_window() -> void:
+	if not (Engine.is_embedded_in_editor() is bool):
+		fails += 1
+		print("FAIL Engine.is_embedded_in_editor")
+	var got: Rect2i = _s.window_rect(Rect2i(0, 0, 2560, 1400))
+	if got != Rect2i(926, 70, 708, 1260):
+		fails += 1
+		print("FAIL window_rect %s" % got)

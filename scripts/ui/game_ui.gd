@@ -137,12 +137,23 @@ var chip_stone: Label
 var chip_won: Label
 
 
+# Added: 세로 화면 창 — 모니터 사용 영역 높이의 90%, 9:16, 가운데 (tests/ui_portrait.gd 가 계산을 확인)
+static func window_rect(ur: Rect2i) -> Rect2i:
+	var wh := int(ur.size.y * 0.9)
+	var sz := Vector2i(wh * 9 / 16, wh)
+	return Rect2i(ur.position + (ur.size - sz) / 2, sz)
+
+
 func _ready() -> void:
-	if get_tree().get_script() == null and not get_tree().root.is_embedded_in_editor():   # Added: 세로 화면 창을 모니터 높이의 90%로 (project.godot 의 540x960 은 기본값) — 점검 스크립트 실행엔 안 함
-		var ur := DisplayServer.screen_get_usable_rect()
-		var wh := int(ur.size.y * 0.9)
-		DisplayServer.window_set_size(Vector2i(wh * 9 / 16, wh))
-		DisplayServer.window_set_position(ur.position + (ur.size - Vector2i(wh * 9 / 16, wh)) / 2)
+	# Removed: if get_tree().get_script() == null and not get_tree().root.is_embedded_in_editor():   — Window 에 그런 함수가 없어 실제 실행 때 _ready 가 여기서 멈춤(회색 화면, P164 버그)
+	# Removed: 	var ur := DisplayServer.screen_get_usable_rect()
+	# Removed: 	var wh := int(ur.size.y * 0.9)
+	# Removed: 	DisplayServer.window_set_size(Vector2i(wh * 9 / 16, wh))
+	# Removed: 	DisplayServer.window_set_position(ur.position + (ur.size - Vector2i(wh * 9 / 16, wh)) / 2)
+	if get_tree().get_script() == null and not Engine.is_embedded_in_editor():   # Modified: Engine.is_embedded_in_editor() 로 (점검 스크립트 실행엔 안 함)
+		var wr := window_rect(DisplayServer.screen_get_usable_rect())
+		DisplayServer.window_set_size(wr.size)
+		DisplayServer.window_set_position(wr.position)
 	AudioServer.set_bus_mute(0, true)   # Added: 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
