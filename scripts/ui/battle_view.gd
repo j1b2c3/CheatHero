@@ -342,6 +342,15 @@ func _draw() -> void:
 				var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
 				draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
 	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
+	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
+	for gi in range(gear.size()):
+		if not _cache.has(gear[gi]):
+			_cache[gear[gi]] = load(gear[gi])
+		var gtx: Texture2D = _cache[gear[gi]]
+		# Removed: 머리 위 반원 배치 (왕관·이름표와 겹침)
+		var gp := Vector2(hr.end.x + 14.0 * k + sin(_t * 2.0 + gi) * 3.0 * k, hr.position.y + hr.size.y * 0.3 + gi * 30.0 * k + sin(_t * 2.5 + gi) * 4.0 * k)   # Modified: 용사 앞쪽 세로 줄로 둥둥
+		var gsz := 1.1 * k * gtx.get_width()
+		draw_texture_rect(gtx, Rect2(gp - Vector2(gsz, gsz) / 2.0, Vector2(gsz, gsz)), false, Color(1, 1, 1, 0.9))
 	if cos_.get("costume", false):   # 코스튬: 왕관
 		var ct := _tex("cos_crown")
 		draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
