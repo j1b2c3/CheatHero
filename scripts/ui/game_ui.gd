@@ -1987,7 +1987,17 @@ func _build_dungeons() -> void:
 		dn.text = Dungeons.NAMES[i]
 		dn.add_theme_font_size_override("font_size", 18)
 		dn.add_theme_color_override("font_color", UiTheme.GOLD)
-		dc.add_child(dn)
+		# Removed: dc.add_child(dn)
+		var dh := HBoxContainer.new()   # Added: 던전 아이콘 + 이름
+		dc.add_child(dh)
+		var dip := "res://assets/icons/dg_%d.png" % i
+		if ResourceLoader.exists(dip):
+			var dic := TextureRect.new()
+			dic.texture = load(dip)
+			dic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			dh.add_child(dic)
+		dn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dh.add_child(dn)
 		var dd := Label.new()
 		dd.text = Dungeons.DESC[i]
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

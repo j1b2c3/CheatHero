@@ -207,3 +207,17 @@ for (s, v), f in ITEMS.items():
         tiericon(s, v, f, t)
     for k in range(15):   # Added: 등급별 그림 item_<시스템>_<종류>_g<등급>.png (단계 = k // 3, 색 변형 = k % 3)
         tiericon(s, v, f, min(k // 3, 4), k % 3, "item_%d_%d_g%d.png" % (s, v, k))
+
+
+# Added: 던전 아이콘 5종 — dg_<번호>.png (12x12 → 36x36). 순서는 Dungeons.NAMES (골드 · 강화 · 스탯 · 펫 둥지 · 유물 지하묘지)
+DG = [
+    lambda d: (d.ellipse([0, 6, 6, 11], fill=G, outline=O), d.ellipse([5, 6, 11, 11], fill=G, outline=O), d.ellipse([2, 2, 9, 8], fill=G, outline=O), d.rectangle([5, 4, 6, 6], fill=O)),   # 금화 더미
+    lambda d: (d.rectangle([1, 3, 10, 6], fill=(150, 150, 165)), d.polygon([(0, 3), (3, 3), (3, 5)], fill=(150, 150, 165)), d.rectangle([4, 7, 7, 9], fill=(110, 110, 125)), d.rectangle([2, 10, 9, 11], fill=(90, 90, 105)), d.point([(8, 1), (10, 0), (6, 0)], fill=Y)),   # 모루 + 불꽃
+    lambda d: (d.rectangle([5, 0, 6, 2], fill=(150, 100, 60)), d.rectangle([4, 2, 7, 3], fill=W), d.ellipse([1, 3, 10, 11], fill=R, outline=W), d.rectangle([3, 5, 4, 6], fill=W)),   # 힘의 물약
+    lambda d: (d.rectangle([0, 8, 11, 11], fill=(150, 100, 60)), d.line([0, 8, 11, 8], fill=(190, 140, 80)), d.ellipse([3, 2, 8, 9], fill=(250, 240, 220), outline=(200, 180, 150)), d.point([(5, 4), (6, 6)], fill=(90, 190, 110))),   # 둥지 속 알
+    lambda d: (d.polygon([(4, 0), (7, 0), (10, 3), (8, 11), (3, 11), (1, 3)], fill=(110, 80, 60), outline=K), d.rectangle([5, 2, 6, 8], fill=G), d.rectangle([3, 4, 8, 5], fill=G)),   # 관
+]
+for i, f in enumerate(DG):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(im))
+    im.resize((36, 36), Image.NEAREST).save(os.path.join(OUT, "dg_%d.png" % i))
