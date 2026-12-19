@@ -3244,14 +3244,14 @@ func _refresh() -> void:
 			if nl <= gm.sumlv_cap():
 				sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
-	var sbest := -1   # Added: 일괄 강화가 먼저 고를 능력치(같은 골드로 전투력이 가장 많이 오름)를 추천 표시
+	var sbest := -1   # Added: 일괄 강화가 먼저 고를 능력치(1레벨에 전투력이 가장 많이 오름)를 추천 표시
 	var sbg := 0.0
 	for si in range(4):
 		if gm.stats[si] >= gm.level_cap(si):
 			continue
 		var st: Array = gm.stats.duplicate()
 		st[si] += 1
-		var sg := PlayerGame.gold_part(st) / gm.stat_cost(si)
+		var sg := PlayerGame.gold_part(st)   # Modified: / stat_cost 제거 — upgrade_all 과 같은 기준(1레벨 증가폭)으로 맞춤
 		if sg > sbg:
 			sbg = sg
 			sbest = si
