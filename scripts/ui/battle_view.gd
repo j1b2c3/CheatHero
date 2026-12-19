@@ -415,8 +415,10 @@ func _draw() -> void:
 		if bkind == "":   # Added: 일반 보스(50마다)는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만 (자주 나와 특별함이 옅어지던 것)
 			var nbs := ["goblin", "mush", "slime", "skull"]   # 보스 이름 순서(world_data: (g/50)%4 → 전사·주술사·거수·기사)에 맞춤
 			# Removed: bt = _tex("mon_%s_%d" % [nbs[(int(info.get("g", 0)) / 50) % nbs.size()], wd])
-			var nbn: String = nbs[(int(info.get("g", 0)) / 50) % nbs.size()]
-			bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])   # Modified: 월드 전용 몬스터 교체표 적용
+			# Removed: var nbn: String = nbs[(int(info.get("g", 0)) / 50) % nbs.size()]
+			# Removed: bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])
+			var wbm := world_mons(wd)   # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
+			bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
 			bsc = 9.0
 		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
 		var bh := bsc * k * bt.get_height()
