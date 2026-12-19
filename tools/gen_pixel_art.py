@@ -766,7 +766,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
-        sprite(JELLY, dict(pal, M=(240, 140, 200), L=(170, 90, 200), W=(255, 235, 250)), f"mon_jelly_{i}.png")
+        # Removed: sprite(JELLY, dict(pal, M=(240, 140, 200), L=(170, 90, 200), W=(255, 235, 250)), f"mon_jelly_{i}.png")
+        sprite(JELLY, dict(pal, M=(170, 230, 255), L=(100, 140, 235), W=(255, 255, 255)), f"mon_jelly_{i}.png")   # Modified: 분홍 산호와 겹쳐 안 보이던 것 — 옅게 빛나는 하늘색 갓·파란 촉수
     if i == 7:   # Added: 천공 하늘새 (battle_view 에서 고블린 대신, 몸 = 밝은 하늘색, 날개 = 흰빛, 부리·발 Y = 금색)
         sprite(SKYBIRD, dict(pal, M=(120, 180, 240), L=(235, 240, 250), W=(255, 250, 235), Y=(240, 190, 60)), f"mon_skybird_{i}.png")
     if i == 1:   # Added: 초원 꿀벌 (battle_view 에서 박쥐 대신, 날개 W 는 옅은 하늘빛)
