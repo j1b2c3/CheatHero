@@ -2322,8 +2322,12 @@ func _build_settings() -> void:
 	var l := Label.new()
 	l.text = "시간 배율: "   # Modified: 콘텐츠로 남기므로 "(개발용)" 제거
 	row.add_child(l)
+	var tsg := ButtonGroup.new()   # Added: 지금 고른 배율 버튼이 눌린 채로 보이게 (하나만 선택)
 	for m in [1.0, 10.0, 100.0]:
-		_btn(row, "x%d" % int(m), func(): time_scale = m)
+		var tb := _btn(row, "x%d" % int(m), func(): time_scale = m)   # Modified: 버튼을 받아 선택 표시
+		tb.toggle_mode = true
+		tb.button_group = tsg
+		tb.button_pressed = is_equal_approx(time_scale, m)
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	var srow := HBoxContainer.new()
 	v.add_child(srow)
