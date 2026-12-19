@@ -148,6 +148,12 @@ def tiericon(s, v, f, t):
             top = bb[1] + 1 if s == 2 else max(bb[1] - 2, 0)   # 동료는 그림이 꽉 차서 머리카락 위에 씌움
             d = ImageDraw.Draw(im)
             gold = (255, 215, 70, 255)
+            if t == 4:   # Added: 무지개 테두리 위에서도 보이게 어두운 외곽선 먼저
+                ink = (40, 25, 10, 255)
+                for x in range(cx - 3, cx + 4):
+                    for y in range(top - 1, top + 3):
+                        if 0 <= x < im.width and 0 <= y < im.height:
+                            d.point((x, y), fill=ink)
             for x in range(cx - 2, cx + 3):
                 d.point((x, top + 1), fill=gold)
             for x in (cx - 2, cx, cx + 2):
