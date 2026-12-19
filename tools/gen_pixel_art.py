@@ -143,6 +143,19 @@ DKNIGHT = """
 ...KLK.KLK...
 ..KKKK.KKKK..
 """
+# Added: 개구리 몬스터 (13x10, 오른쪽을 보게 그림. 고블린 밀림 전용 — 해골 자리. 몸 M·배 P·눈 W/K·혀 R)
+FROG = """
+.......KK.KK.
+......KWWKWWK
+......KWKKWKK
+..KKKKMMMMMMK
+.KMMMMMMMMMMK
+KMMMMMMMMRRRK
+KMMMPPPPPMMK.
+KMMKPPPPPKMK.
+.KMMKKKKKMMK.
+.KKKK...KKKK.
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -667,6 +680,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(IMP, dict(pal, M=(200, 50, 60), L=(90, 25, 60)), f"mon_imp_{i}.png")
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
+    if i == 2:   # Added: 고블린 밀림 개구리 (battle_view 에서 해골 대신, 배 P = 밝은 연두)
+        sprite(FROG, dict(pal, P=lighten(mon, 0.5)), f"mon_frog_{i}.png")
     if i == 4:   # Added: 얼음 왕관 펭귄 (battle_view 에서 뱀 대신, 등은 짙은 남색)
         sprite(PENGUIN, dict(pal, L=(45, 60, 95)), f"mon_penguin_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
