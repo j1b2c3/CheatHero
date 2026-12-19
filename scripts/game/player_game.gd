@@ -305,7 +305,8 @@ func _load_products() -> void:
 
 # ── 전투력 ──────────────────────────────────────────────────────
 func pool_world() -> int:
-	return Formulas.world_of(max_g)
+	# Removed: return Formulas.world_of(max_g)
+	return Formulas.world_of(mini(max_g, Formulas.TOTAL))   # Modified: 엔딩 뒤 max_g = TOTAL+1 이 "월드 11 개방"(알림·개방 창·월드 이벤트)을 띄우던 것
 
 
 static func _floor_log2(n: int) -> int:

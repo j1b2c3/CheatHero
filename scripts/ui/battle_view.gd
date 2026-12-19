@@ -578,7 +578,7 @@ func _draw() -> void:
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
 	var zrem := ceili(int(info.get("g", 0)) / 500.0) * 500 - int(info.get("g", 0))   # Added: 다음 구역 보스(전역 500마다, zone_bosses.csv)까지 남은 스테이지
-	if zrem > 0:
+	if zrem > 0 and int(info.get("g", 0)) <= Formulas.TOTAL:   # Modified: 엔딩 뒤엔 다음 보스 없음
 		var ztxt := "%s 보스까지 %d" % ["월드" if (int(info.get("g", 0)) + zrem) % Formulas.STAGES == 0 else "구역", zrem]
 		var zx := 14.0 + font.get_string_size(str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0   # 월드 이름 줄 오른쪽 (아래는 왼쪽 메뉴 버튼에 가림)
 		draw_string_outline(font, Vector2(zx, 57), ztxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.03, 0.03, 0.08))
