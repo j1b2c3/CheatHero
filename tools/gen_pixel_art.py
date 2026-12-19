@@ -684,6 +684,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(EAGLE, dict(BASE, M=mul(mon, 0.75), L=mul(mon, 0.5)), f"boss_{i}.png")
     elif i == 3:   # Modified: if → elif (월드 3 사막은 거대 전갈)
         sprite(SCORPION, dict(BASE, M=mul(mon, 0.85), L=mul(mon, 0.6)), f"boss_{i}.png")
+    elif i == 6:   # Added: 월드 6 화산 요새는 용암 골렘 (검은 바위 몸 M, 빛나는 용암 균열·팔다리 L, 뿔·입 W 노랑빛)
+        sprite(GOLEM, dict(BASE, M=(70, 45, 45), L=(255, 130, 35), W=(255, 225, 120), Y=(255, 240, 90)), f"boss_{i}.png")
     elif i == 1:   # Added: 월드 1 초원은 왕관 슬라임 킹 (몸은 월드 몬스터색, 바닥 그림자 L 어둡게)
         sprite(SLIMEKING, dict(BASE, M=mon, L=mul(mon, 0.6)), f"boss_{i}.png")
     elif i in (5, 10):   # Modified: if → elif (월드 5·10 은 드래곤, 날개 L = 어두운 몸색)
