@@ -102,6 +102,8 @@ var raid_cards: Array = []   # Added: 레이드 보스 그림 카드
 var btn_tower: Button
 var team_labels: Dictionary = {}
 var next_world_label: Label   # Added: 소환 화면 다음 월드 예고
+var next_world_mons: HBoxContainer   # Added: 다음 월드 예고 — 그 월드 몬스터 그림 3개
+var next_world_mons_w := 0   # Added: 그림을 그린 월드 (바뀔 때만 다시 만듦)
 var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
 var finale_box: HBoxContainer
 var finale_label: Label
@@ -1127,7 +1129,12 @@ func _build_summon() -> void:
 	next_world_label = Label.new()   # Added: 다음 월드 예고 (성공 방치형 공통 — 자물쇠 + 조건 + 열리는 것)
 	next_world_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	next_world_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	_card(v).add_child(next_world_label)
+	# Removed: _card(v).add_child(next_world_label)
+	var nwc := _card(v)   # Modified: 같은 카드에 몬스터 그림 줄도 넣으려고 변수로
+	nwc.add_child(next_world_label)
+	next_world_mons = HBoxContainer.new()
+	next_world_mons.add_theme_constant_override("separation", 6)
+	nwc.add_child(next_world_mons)
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 8)
 	v.add_child(cards)
@@ -3306,5 +3313,21 @@ func _refresh() -> void:
 		var nk := Formulas.max_grade(nw)
 		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]   # Modified: 다음 월드까지 진행률
 		next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
+		if next_world_mons_w != nw:   # Added: 몬스터 그림 (월드가 바뀔 때만 다시 만듦)
+			next_world_mons_w = nw
+			for c in next_world_mons.get_children():
+				c.queue_free()
+			for mn in BattleView.world_mons(nw):
+				var nmt := TextureRect.new()
+				nmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, nw])
+				nmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				nmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				nmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				nmt.flip_h = true
+				nmt.custom_minimum_size = Vector2(36, 36)
+				nmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)
+				next_world_mons.add_child(nmt)
+		next_world_mons.visible = true   # Added
 	else:
 		next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
+		next_world_mons.visible = false   # Added: 다 열리면 그림 줄 숨김
