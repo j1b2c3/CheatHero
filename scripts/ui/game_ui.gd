@@ -2321,7 +2321,8 @@ func _build_codex() -> void:
 	cvb.add_child(wsr)
 	for w in range(1, Formulas.WORLDS + 1):
 		var wp := PanelContainer.new()
-		wp.tooltip_text = "월드 %d  %s" % [w, WorldData.world_name(w)]
+		# Removed: wp.tooltip_text = "월드 %d  %s" % [w, WorldData.world_name(w)]
+		wp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [w, WorldData.world_name(w), " · ".join(BattleView.world_mons(w).map(func(m): return BattleView.MON_NAMES.get(m, m)))]   # Modified: 그 월드 몬스터 3종 이름도
 		wsr.add_child(wp)
 		var wsk := TextureRect.new()
 		wsk.texture = load("res://assets/pixel/sky_%d.png" % w)

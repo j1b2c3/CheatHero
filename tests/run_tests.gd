@@ -578,6 +578,13 @@ func _test_player() -> void:
 	var rvm := PlayerGame.new()
 	rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
 	_check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
+	# Added: 월드마다 몬스터 3종 모두 이름(도감 툴팁)과 그림 파일이 있음 — 교체표에 새 몬스터를 넣고 빠뜨리면 실패
+	var wmiss: Array = []
+	for mw in range(1, Formulas.WORLDS + 1):
+		for mn in BattleView.world_mons(mw):
+			if not BattleView.MON_NAMES.has(mn) or not ResourceLoader.exists("res://assets/pixel/mon_%s_%d.png" % [mn, mw]):
+				wmiss.append("%s_%d" % [mn, mw])
+	_check("world monsters named and drawn", wmiss.is_empty(), str(wmiss))
 	# Added: 엔딩 뒤(max_g·g = TOTAL+1)에도 월드 판정·강화 상한·월드 패키지 키가 마지막 월드에 머묾 (P107·P108 회귀)
 	var edm := PlayerGame.new()
 	edm.max_g = Formulas.TOTAL
