@@ -24,7 +24,8 @@ const MILE_MULT := 1.10
 
 
 static func cap(p, t: int) -> int:
-	var w: int = maxi(Formulas.world_of(p.max_g) - 1, 0)   # Added: 월드가 열릴 때마다 상한 확장 (레벨·각성·초월 +5, 돌파 +1)
+	# Removed: var w: int = maxi(Formulas.world_of(p.max_g) - 1, 0)
+	var w: int = maxi(p.pool_world() - 1, 0)   # Added: 월드가 열릴 때마다 상한 확장 (레벨·각성·초월 +5, 돌파 +1) / Modified: pool_world(마지막 월드 고정) — 엔딩 뒤 max_g=TOTAL+1 이 월드 11 상한을 열던 것
 	if t == 0:
 		return mini(LV_CAP_MAX, 10 + int(p.tier) + 2 * w)
 	return CAP[t] + (w if t == 3 else 3 * w)

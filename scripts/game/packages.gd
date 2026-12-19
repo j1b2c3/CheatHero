@@ -82,7 +82,8 @@ static func period_key(p, per: String) -> String:
 		"tier":
 			return "t%d" % p.tier
 		"world":
-			return "W%d" % Formulas.world_of(maxi(p.g, 1))
+			# Removed: return "W%d" % Formulas.world_of(maxi(p.g, 1))
+			return "W%d" % Formulas.world_of(clampi(p.g, 1, Formulas.TOTAL))   # Modified: 엔딩 뒤 "W11" 새 회차로 월드 진입 패키지가 다시 열리던 것
 	return "o"
 
 

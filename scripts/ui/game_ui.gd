@@ -2933,7 +2933,8 @@ func _refresh() -> void:
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
-	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
+	# Removed: world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), ...]
+	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), WorldData.boss_name(mini(next_boss, Formulas.TOTAL)), Formulas.label(mini(next_boss, Formulas.TOTAL))]   # Modified: 엔딩 뒤 월드 11·"11-50" 대신 마지막 월드
 	line_label.text = gm.last_boss_line
 	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
 	ticker_label.visible = ticker_label.text != "" and not page_area.visible   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)   # Modified: 아래 패널이 열려 있으면 숨김
