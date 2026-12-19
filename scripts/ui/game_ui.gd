@@ -132,6 +132,7 @@ var chip_won: Label
 
 
 func _ready() -> void:
+	AudioServer.set_bus_mute(0, true)   # Added: 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
