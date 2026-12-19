@@ -283,9 +283,26 @@ func _draw() -> void:
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
+	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
+	const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
+	for ti in range(team.size()):
+		var tm: Array = team[ti]
+		var slot: int = 3 if tm[2] else mini(ti, 2)
+		if not _cache.has(tm[0]):
+			_cache[tm[0]] = load(tm[0])
+		var tt: Texture2D = _cache[tm[0]]
+		var tsz := 1.9 * k
+		var tx: float = hx + TPOS[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
+		var ty: float = ground + TPOS[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
+		var tcol: Color = tm[1]
+		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
+		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
+		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 	for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
 		var al: Array = allies[ai]
 		if int(al[0]) < 0:
+			continue
+		if not team.is_empty() and team.any(func(x): return x[2] == (ai == 1)):   # Added: 편성한 쪽은 대표 그림 생략
 			continue
 		var at := _tex("ally_comp" if ai == 0 else "ally_pet")
 		var asz := 4.0 * k
