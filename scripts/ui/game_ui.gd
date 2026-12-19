@@ -2906,8 +2906,14 @@ func _refresh() -> void:
 		var rv := League.rival_power(gm)
 		league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 게임 날짜 7일마다 정산)\n라이벌 [봇]까지 x%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "없음 (1위)", gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가
 	var al: Array = []
+	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
 	for a in Achievements.list(gm):
-		al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
+		# Removed: al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
+		if gm.ach_done.has(a[0]):
+			al_done.append("✔ %s" % a[1])   # Modified
+		else:
+			al.append("· %s" % a[1])
+	al.append_array(al_done)
 	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), al.size(), ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
