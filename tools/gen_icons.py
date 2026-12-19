@@ -141,6 +141,19 @@ def tiericon(s, v, f, t):
                     c = RAINBOW[(x + y) % len(RAINBOW)] if t == 4 else TIER_EDGE[t]
                     d.point((x + 1, y + 1), fill=c + (255,))
     im.alpha_composite(base, (1, 1))
+    if t >= 3 and s in (2, 3):   # Added: 진화 왕관 — 금 단계부터 동료·펫 머리 위 (무지개 단계는 보석 박힘)
+        bb = im.getbbox()
+        if bb:
+            cx = (bb[0] + bb[2]) // 2
+            top = bb[1] + 1 if s == 2 else max(bb[1] - 2, 0)   # 동료는 그림이 꽉 차서 머리카락 위에 씌움
+            d = ImageDraw.Draw(im)
+            gold = (255, 215, 70, 255)
+            for x in range(cx - 2, cx + 3):
+                d.point((x, top + 1), fill=gold)
+            for x in (cx - 2, cx, cx + 2):
+                d.point((x, top), fill=gold)
+            if t == 4:
+                d.point((cx, top + 1), fill=(255, 70, 120, 255))
     if t >= 3:   # 반짝임: 모서리 별 점
         d = ImageDraw.Draw(im)
         for (x, y) in ((0, 0), (13, 1), (12, 13)) if t == 4 else ((13, 0), (0, 12)):
