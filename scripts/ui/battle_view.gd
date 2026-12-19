@@ -115,6 +115,13 @@ func skill_fx(i: int, nm: String) -> void:
 var _toasts: Array = []   # [글, 남은 시간]
 
 
+# Added: 세로 화면 — 한 줄 글이 max_w 안에 들어오도록 글자 크기를 줄임 (최소 12)
+func _fit_fs(font: Font, txt: String, fs: int, max_w: float) -> int:
+	while fs > 12 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+		fs -= 1
+	return fs
+
+
 func toast(txt: String) -> void:
 	if _toasts.size() < 3:
 		_toasts.append([txt, 2.4])
@@ -562,7 +569,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
 		draw_string_outline(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 6, Color(0, 0, 0, fa2))
 		draw_string(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 0.35, 0.35, fa2))
-		draw_string(font, Vector2(0, fy + 60), "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(1, 1, 1, fa2))
+		draw_string(font, Vector2(0, fy + 60), "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", 16, w - 20), Color(1, 1, 1, fa2))   # Modified: 폭 맞춤
 	if _warn_t > 0.0:   # Added: 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3
@@ -570,7 +577,9 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
 		# Removed: draw_string(... "보스 등장: " + boss_name ...)
 		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
-		draw_string(font, Vector2(0, wy + 54), "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)], HORIZONTAL_ALIGNMENT_CENTER, w, 26, (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
+		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
+		var wlx := 130.0 if w < 900.0 else 0.0   # Added: 세로 화면 — 왼쪽 칩 열 피함
+		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0:
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 90.0
@@ -579,7 +588,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
-		draw_string(font, Vector2(0, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 1, 1, ba))
+		var blx := 130.0 if w < 900.0 else 0.0   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데
+		draw_string(font, Vector2(blx, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 30, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
 	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
 		if pf[1] < 0.08:
