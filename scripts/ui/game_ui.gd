@@ -2720,7 +2720,8 @@ func _build_menu() -> void:
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		more_grid.visible = not more_grid.visible
-		more_btn.modulate = UiTheme.GOLD if more_grid.visible or _more_hl else Color.WHITE   # Added: 격자가 열려 있는 동안 [더보기]도 선택된 탭처럼 금색
+		# more_btn.modulate = UiTheme.GOLD if more_grid.visible or _more_hl else Color.WHITE   # Added: 격자가 열려 있는 동안 [더보기]도 선택된 탭처럼 금색 / Removed
+		_set_tab_on(more_btn, more_grid.visible or _more_hl)   # Modified: 금색 테두리 강조
 		if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
 			msg_box.visible = not more_grid.visible)
 	more_btn.pressed.connect(_sfx.bind("click"))
@@ -2910,10 +2911,36 @@ func _layout_page(open: bool) -> void:
 		for m in MENU_MORE:
 			if page_title.text == m or GROUPS.get(m, []).has(page_title.text):
 				in_more = true
-		more_btn.modulate = UiTheme.GOLD if open and in_more else Color.WHITE
+		# more_btn.modulate = UiTheme.GOLD if open and in_more else Color.WHITE   # Removed
+		_set_tab_on(more_btn, open and in_more)   # Modified: 금색 테두리 강조
 		_more_hl = open and in_more   # Added: 격자를 접을 때 돌아갈 강조 상태
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
-		menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조
+		# menu_btns[nm].modulate = UiTheme.GOLD if open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)) else Color.WHITE   # Modified: 묶음 안 페이지면 묶음 버튼 강조 / Removed
+		_set_tab_on(menu_btns[nm], open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)))   # Modified: 버튼 전체 금색 물들이기 → 금색 테두리 + 금색 글자 (아이콘 색은 그대로)
+
+
+func _set_tab_on(b: Button, on: bool) -> void:   # Added: 선택된 탭 강조 — 금색 테두리 틀 + 금색 글자 (아이콘을 물들이지 않음)
+	var fr: Panel = b.get_node_or_null("SelFrame")
+	if fr == null:
+		if not on:
+			return
+		fr = Panel.new()
+		fr.name = "SelFrame"
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1.0, 0.85, 0.3, 0.12)
+		sb.border_color = UiTheme.GOLD
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(4)
+		fr.add_theme_stylebox_override("panel", sb)
+		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		b.add_child(fr)
+		b.move_child(fr, 0)
+	fr.visible = on
+	if on:
+		b.add_theme_color_override("font_color", UiTheme.GOLD)
+	else:
+		b.remove_theme_color_override("font_color")
 
 
 var _more_hl := false   # Added: 지금 열린 페이지가 더보기 안 메뉴인지 (금색 강조 복원용)
