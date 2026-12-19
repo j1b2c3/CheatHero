@@ -273,6 +273,22 @@ KLLLLKMMMMMK.
 ....KMK.KMK..
 ...KKK..KKK..
 """
+# Added: 식인초 몬스터 (13x13, 오른쪽을 보게 그림 — 입이 오른쪽. 고블린 밀림 전용 — 버섯 자리. 머리 R·점·이빨 W·줄기 M·잎 그늘 L)
+MANEATER = """
+......KKKK...
+.....KRRRRK..
+....KRRWRWRK.
+....KRKRRRRRK
+....KRRRKKKKK
+....KRRKWKWK.
+.....KRRRRK..
+......KMMK...
+..KK..KMK....
+.KMMK.KMK.KK.
+..KMMKKMKKMMK
+...KKKMMMKKK.
+...KLLLLLLK..
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -849,6 +865,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(HELLHOUND, dict(pal, M=(165, 55, 45), L=(105, 30, 35), R=(255, 230, 80), W=(250, 250, 240), Y=(255, 150, 40), H=(240, 230, 200)), f"mon_hellhound_{i}.png")   # Modified: 뿔 색 H
     if i == 10:   # Added: 마왕성 가고일 (battle_view 에서 뱀 대신, 회색 돌 몸·짙은 날개·붉은 눈)
         sprite(GARGOYLE, dict(pal, M=(160, 160, 175), L=(95, 95, 115), R=(255, 60, 60), W=(240, 240, 230)), f"mon_gargoyle_{i}.png")
+    if i == 2:   # Added: 고블린 밀림 식인초 (battle_view 에서 버섯 대신, 붉은 머리·흰 점과 이빨·초록 줄기)
+        sprite(MANEATER, dict(pal, R=(225, 50, 70), W=(255, 235, 240), M=(95, 175, 60), L=(55, 115, 45)), f"mon_maneater_{i}.png")
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
         sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
