@@ -401,6 +401,10 @@ func _draw() -> void:
 		var bx := w * 0.74
 		var bkind: String = str(info.get("boss_kind", ""))   # Added: 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0   # Modified: 8.4 → 7.6 (이름이 화면 위로 잘림)
+		if bkind == "":   # Added: 일반 보스(50마다)는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만 (자주 나와 특별함이 옅어지던 것)
+			var nbs := ["goblin", "mush", "slime", "skull"]   # 보스 이름 순서(world_data: (g/50)%4 → 전사·주술사·거수·기사)에 맞춤
+			bt = _tex("mon_%s_%d" % [nbs[(int(info.get("g", 0)) / 50) % nbs.size()], wd])
+			bsc = 9.0
 		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
 		var bh := bsc * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
