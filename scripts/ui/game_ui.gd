@@ -1158,12 +1158,14 @@ func _build_summon() -> void:
 	nwc.add_child(next_world_mons)
 	# var cards := HBoxContainer.new()   # Removed
 	var cards := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
+	cards.alignment = FlowContainer.ALIGNMENT_CENTER   # Added: 마지막 줄(2장)도 가운데
 	cards.add_theme_constant_override("h_separation", 8)
 	cards.add_theme_constant_override("v_separation", 8)
 	v.add_child(cards)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# card.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Removed
+		card.custom_minimum_size.x = 206   # Modified: 세로 화면 — 고정 폭 3장씩(3+2). 4장 줄은 칸이 좁아 수량이 줄바꿈되고, 늘이기면 마지막 한 장이 전체 폭으로 퍼짐
 		card.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
 		cards.add_child(card)
 		var cv := VBoxContainer.new()
