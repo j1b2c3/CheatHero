@@ -113,3 +113,40 @@ ITEMS = {
 }
 for (s, v), f in ITEMS.items():
     itemicon(s, v, f)
+
+
+# Added: 등급 단계별 아이템 그림 — item_<시스템>_<종류>_t<단계>.png (14x14 → 28x28). 단계 = 등급 // 3 (0 기본 · 1 청동 테두리 · 2 은 테두리
+#   · 3 금 테두리+반짝임 · 4 무지개 테두리+후광+반짝임). 같은 종류라도 등급이 오를수록 화려해 보이게.
+TIER_EDGE = [None, (176, 110, 60), (200, 210, 225), (255, 210, 60), None]
+RAINBOW = [(255, 90, 90), (255, 180, 60), (255, 240, 90), (90, 220, 120), (90, 170, 255), (190, 110, 240)]
+
+
+def tiericon(s, v, f, t):
+    base = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    f(ImageDraw.Draw(base))
+    im = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+    if t == 4:   # 후광: 옅은 분홍 원
+        ImageDraw.Draw(im).ellipse([0, 0, 13, 13], fill=(255, 150, 220, 70))
+    if t >= 1:   # 테두리: 그림 바깥 1칸
+        bp = base.load()
+        d = ImageDraw.Draw(im)
+        for y in range(-1, 13):
+            for x in range(-1, 13):
+                inside = 0 <= x < 12 and 0 <= y < 12 and bp[x, y][3] > 0
+                if inside:
+                    continue
+                near = any(0 <= x + dx < 12 and 0 <= y + dy < 12 and bp[x + dx, y + dy][3] > 0 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if near:
+                    c = RAINBOW[(x + y) % len(RAINBOW)] if t == 4 else TIER_EDGE[t]
+                    d.point((x + 1, y + 1), fill=c + (255,))
+    im.alpha_composite(base, (1, 1))
+    if t >= 3:   # 반짝임: 모서리 별 점
+        d = ImageDraw.Draw(im)
+        for (x, y) in ((0, 0), (13, 1), (12, 13)) if t == 4 else ((13, 0), (0, 12)):
+            d.point((x, y), fill=(255, 255, 255, 255))
+    im.resize((28, 28), Image.NEAREST).save(os.path.join(OUT, "item_%d_%d_t%d.png" % (s, v, t)))
+
+
+for (s, v), f in ITEMS.items():
+    for t in range(5):
+        tiericon(s, v, f, t)

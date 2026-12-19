@@ -883,7 +883,8 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			var kk := k
 			var vv := iv
 			var b := _btn(flow, "", func(): _item_detail(si, kk, vv))
-			b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
 			b.custom_minimum_size = Vector2(118, 40)
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -906,8 +907,10 @@ func _refresh_items(si: int) -> void:
 			var k := int(kv[0])
 			var iv := int(kv[1])
 			var b := _btn(slots, "%s\n%s +%.1f%%" % [Items.name_of(si, k, iv), Items.EFFECT_NAMES[Items.EFFECT[si][iv]], Items.value(game, si, k, iv) * 100.0], func(): _item_detail(si, k, iv))
-			b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
-			b.modulate = GRADE_COLORS[k].lightened(0.3)
+			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
+			# Removed: b.modulate = GRADE_COLORS[k].lightened(0.3)
+			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))   # Modified: 글자만 등급 색 (그림 테두리가 보이게)
 			b.add_theme_font_size_override("font_size", 11)
 		else:
 			var e := _btn(slots, "빈 칸\n(아래 목록에서 선택)", func(): pass)
@@ -940,7 +943,8 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 	var hb := HBoxContainer.new()
 	dlg.add_child(hb)
 	var ic := TextureRect.new()
-	ic.texture = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+	# Removed: ic.texture = load("res://assets/icons/item_%d_%d.png" % [si, iv])
+	ic.texture = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ic.custom_minimum_size = Vector2(72, 72)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2426,7 +2430,8 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			fb.tooltip_text = fsn
 			if fi < team.size():
 				var fkv: PackedStringArray = str(team[fi]).split("_")
-				fb.icon = load("res://assets/icons/item_%d_%s.png" % [fs, fkv[1]])
+				# Removed: fb.icon = load("res://assets/icons/item_%d_%s.png" % [fs, fkv[1]])
+				fb.icon = load(Items.icon(fs, int(fkv[0]), int(fkv[1])))   # Modified: 등급 단계별 그림
 				fb.expand_icon = true
 				fb.modulate = GRADE_COLORS[int(fkv[0])].lightened(0.7)   # 그림이 어두워지지 않게 연하게
 				fb.tooltip_text = "%s · %s" % [fsn, Items.name_of(fs, int(fkv[0]), int(fkv[1]))]
@@ -2670,7 +2675,7 @@ func _refresh() -> void:
 		for tk in Items.team(gm, ts):
 			var tkv: PackedStringArray = str(tk).split("_")
 			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
-				team.append(["res://assets/icons/item_%d_%s.png" % [ts, tkv[1]], GRADE_COLORS[int(tkv[0])], ts == 3])
+				team.append([Items.icon(ts, int(tkv[0]), int(tkv[1])), GRADE_COLORS[int(tkv[0])], ts == 3])
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "boss_name": WorldData.boss_name(next_boss), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
