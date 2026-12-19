@@ -510,6 +510,9 @@ func _draw() -> void:
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
 	draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
+		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))
+		draw_string(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, Color(1.0, 0.45, 0.4))
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시
 

@@ -2787,7 +2787,8 @@ func _refresh() -> void:
 			var gkv: PackedStringArray = str(gk).split("_")
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
+	# Modified: boss_mult 추가 (보스 피해 펫 표시)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Items.boss_mult(gm), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(gm.g),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "boss_name": WorldData.boss_name(next_boss), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 + 1.0)})   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
