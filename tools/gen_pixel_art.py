@@ -143,6 +143,19 @@ DKNIGHT = """
 ...KLK.KLK...
 ..KKKK.KKKK..
 """
+# Added: 하늘새 몬스터 (13x10, 오른쪽을 보게 그림. 천공 도시 전용 — 고블린 자리, 떠 있음. 몸 M·날개 L·배 W·부리 Y·눈 K)
+SKYBIRD = """
+....KKK......
+...KLLLK.....
+..KLLLLLK.KK.
+.KLLLLLKKMMK.
+KLLLLKMMMKMYY
+.KKKKMMMMMMYK
+...KMMWWWMMK.
+..KMMWWWWMK..
+..KKMMMMMKK..
+...KYK.KYK...
+"""
 # Added: 꿀벌 몬스터 (13x10, 오른쪽을 보게 그림. 초원 왕국 전용 — 박쥐 자리, 떠 있음. 노랑 Y·검은 줄 K·날개 W·침 K)
 BEE = """
 ...KKK.KKK...
@@ -737,6 +750,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(IMP, dict(pal, M=(200, 50, 60), L=(90, 25, 60)), f"mon_imp_{i}.png")
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
+    if i == 7:   # Added: 천공 하늘새 (battle_view 에서 고블린 대신, 몸 = 밝은 하늘색, 날개 = 흰빛, 부리·발 Y = 금색)
+        sprite(SKYBIRD, dict(pal, M=(120, 180, 240), L=(235, 240, 250), W=(255, 250, 235), Y=(240, 190, 60)), f"mon_skybird_{i}.png")
     if i == 1:   # Added: 초원 꿀벌 (battle_view 에서 박쥐 대신, 날개 W 는 옅은 하늘빛)
         sprite(BEE, dict(pal, Y=(250, 205, 50), W=(215, 240, 255)), f"mon_bee_{i}.png")
     if i == 2:   # Added: 고블린 밀림 개구리 (battle_view 에서 해골 대신, 배 P = 밝은 연두)
