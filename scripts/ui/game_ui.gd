@@ -1143,8 +1143,10 @@ func _build_summon() -> void:
 	next_world_mons = HBoxContainer.new()
 	next_world_mons.add_theme_constant_override("separation", 6)
 	nwc.add_child(next_world_mons)
-	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 8)
+	# var cards := HBoxContainer.new()   # Removed
+	var cards := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
+	cards.add_theme_constant_override("h_separation", 8)
+	cards.add_theme_constant_override("v_separation", 8)
 	v.add_child(cards)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var card := PanelContainer.new()
@@ -1725,7 +1727,8 @@ func _build_traits() -> void:
 	path_pick.add_item("손의 길")
 	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
 	row2.add_child(path_pick)
-	var trow := HBoxContainer.new()   # Added: 시련 선택
+	# var trow := HBoxContainer.new()   # Added: 시련 선택 / Removed
+	var trow := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
 	v.add_child(trow)
 	for tid in PlayerGame.TRIALS:
 		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
@@ -2187,7 +2190,8 @@ func _build_options() -> void:
 		var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
 		opt_box.add_child(row0)
 		opt_excl.append(_btn(row0, "", func(): Options.excl_buy(game, si)))
-		var row := HBoxContainer.new()
+		# var row := HBoxContainer.new()   # Removed
+		var row := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
 		opt_box.add_child(row)
 		var sl: Array = []
 		for i in range(3):
@@ -2351,8 +2355,10 @@ func _build_codex() -> void:
 		var gb := _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
 		if ResourceLoader.exists("res://assets/icons/sys_%d.png" % gs):   # Added: 종류 아이콘
 			gb.icon = load("res://assets/icons/sys_%d.png" % gs)
-	var wsr := HBoxContainer.new()   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
-	wsr.add_theme_constant_override("separation", 4)
+	# var wsr := HBoxContainer.new()   # Removed
+	var wsr := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로) /   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
+	wsr.add_theme_constant_override("h_separation", 4)   # Modified: HFlow 는 h_separation·v_separation
+	wsr.add_theme_constant_override("v_separation", 4)
 	cvb.add_child(wsr)
 	for w in range(1, Formulas.WORLDS + 1):
 		var wp := PanelContainer.new()
