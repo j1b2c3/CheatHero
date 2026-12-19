@@ -683,7 +683,8 @@ func _build_battle(root: Node) -> void:
 	side.position = Vector2(10, 72)
 	side.add_theme_constant_override("separation", 3)   # Modified: 6→3 (칩이 늘어 아래 동료 머리와 닿지 않게)
 	battle_view.add_child(side)
-	for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:
+	# for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:   # Removed
+	for it in [["일일", "미션"], ["패스", "패스"], ["업적", "업적"]]:   # Modified: 64폭 작은 버튼에 "출석·미션" 이 빽빽 — 메뉴 이름과 같은 "미션"
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
 		# qb.custom_minimum_size = Vector2(84, 30)   # Removed
 		qb.custom_minimum_size = Vector2(64, 50)   # Modified: 세로 화면 장르 표준 — 아이콘 위·글자 아래 작은 네모 버튼 (전투 화면을 덜 가림)
@@ -3345,7 +3346,7 @@ func _refresh() -> void:
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
 	if mr and not _mission_ready and _ready_done:
-		battle_view.toast("미션 완료!  [출석·미션]에서 보상을 받으세요")
+		battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 	_mission_ready = mr
 	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
 	if gm.blocked:
