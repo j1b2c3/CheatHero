@@ -1264,6 +1264,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 		rmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rmt.flip_h = true
 		rmt.custom_minimum_size = Vector2(32, 32)
+		rmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
+		rmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게
 		rmr.add_child(rmt)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -2360,6 +2362,8 @@ func _build_codex() -> void:
 			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			wmt.flip_h = true
 			wmt.custom_minimum_size = Vector2(16, 22)
+			wmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
+			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
 			wmr.add_child(wmt)
 		world_cells.append(wp)
 	codex_label = Label.new()
