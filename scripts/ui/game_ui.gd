@@ -135,6 +135,11 @@ var chip_won: Label
 
 
 func _ready() -> void:
+	if get_tree().get_script() == null and not get_tree().root.is_embedded_in_editor():   # Added: 세로 화면 창을 모니터 높이의 90%로 (project.godot 의 540x960 은 기본값) — 점검 스크립트 실행엔 안 함
+		var ur := DisplayServer.screen_get_usable_rect()
+		var wh := int(ur.size.y * 0.9)
+		DisplayServer.window_set_size(Vector2i(wh * 9 / 16, wh))
+		DisplayServer.window_set_position(ur.position + (ur.size - Vector2i(wh * 9 / 16, wh)) / 2)
 	AudioServer.set_bus_mute(0, true)   # Added: 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
