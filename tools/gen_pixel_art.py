@@ -276,6 +276,21 @@ KLMK.KKKLMK.
 ....KLMK....
 ...KKKKKK...
 """
+# Added: 잎 없는 죽은 나무 (12x12) — 화산·망자의 땅·마계 관문·마왕성
+DEADTREE = """
+.K.......K..
+KTK..K..KTK.
+.KTKKTK.KTK.
+..KTKTKKTK..
+K..KTTKTK..K
+TK..KTTK..KT
+KTKKKTTKKKTK
+.KTTTTTTTTK.
+...KKTTKK...
+....KTTK....
+....KTTK....
+...KKKKKK...
+"""
 ROCK = """
 ...KKKK...
 ..KLLMMK..
@@ -356,6 +371,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(PINE, dict(BASE, M=(40, 110, 90), T=trunk), f"prop_tree_{i}.png")
     elif i == 5:   # 심해는 산호 (분홍)
         sprite(CORAL, dict(BASE, M=(240, 110, 130), L=(255, 170, 180)), f"prop_tree_{i}.png")
+    elif i in (6, 8, 9, 10):   # Added: 어두운·불타는 월드는 죽은 나무 (줄기색은 땅색 쪽으로 어둡게)
+        sprite(DEADTREE, dict(BASE, T=mul(lighten(bot, 0.1), 0.45)), f"prop_tree_{i}.png")
     else:
         sprite(TREE, dict(BASE, M=leaf, L=lighten(leaf, 0.25), T=trunk), f"prop_tree_{i}.png")
     sprite(ROCK, dict(BASE, M=stone, L=lighten(stone, 0.3)), f"prop_rock_{i}.png")
