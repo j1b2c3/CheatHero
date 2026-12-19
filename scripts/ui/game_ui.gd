@@ -2669,16 +2669,20 @@ func _build_menu() -> void:
 			ft.text = "FREE"
 			ft.add_theme_font_size_override("font_size", 11)
 			ft.add_theme_color_override("font_color", Color(0.15, 0.08, 0.0))
+			ft.add_theme_constant_override("outline_size", 0)   # Added: 테마 글자 외곽선이 작은 글자를 뭉개서 끔
 			var fsb := StyleBoxFlat.new()
 			fsb.bg_color = Color(1.0, 0.85, 0.2)
 			fsb.set_corner_radius_all(3)
 			fsb.content_margin_left = 3
 			fsb.content_margin_right = 3
 			ft.add_theme_stylebox_override("normal", fsb)
-			ft.position = Vector2(4, 4)
+			# ft.position = Vector2(4, 4)   # Removed
 			ft.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ft.visible = false
 			b.add_child(ft)
+			ft.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)   # Modified: 아이콘을 가리지 않게 오른쪽 위 모서리에 걸쳐 (빨간 점 자리 — P149 로 둘이 같이 안 뜸)
+			ft.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			ft.position += Vector2(2, -6)
 			menu_free[nm] = ft
 	more_btn = Button.new()   # Added: [더보기] — 누르면 위쪽에 나머지 메뉴 격자가 열림
 	more_btn.text = "더보기"
