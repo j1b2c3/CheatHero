@@ -929,11 +929,13 @@ func _refresh_items(si: int) -> void:
 			b.modulate = Color.WHITE
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+			b.icon = load(Items.icon(si, k, iv))   # Added: 얻으면 등급 그림
 		else:
 			b.text = "???\n%s" % PlayerGame.GRADE_NAMES[k]
 			b.modulate = Color(0.55, 0.55, 0.6)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
+			b.icon = load(Items.icon(si, 0, iv))   # Added: 그림자는 테두리·후광 없는 기본 그림으로 (덩어리 방지)
 
 
 func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세 — 보유·효과·강화·편성
@@ -944,7 +946,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 	dlg.add_child(hb)
 	var ic := TextureRect.new()
 	# Removed: ic.texture = load("res://assets/icons/item_%d_%d.png" % [si, iv])
-	ic.texture = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
+	ic.texture = load(Items.icon(si, k if Items.count(game, si, k, iv) > 0 else 0, iv))   # Modified: 등급 단계별 그림 (안 가졌으면 기본 그림 그림자)
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ic.custom_minimum_size = Vector2(72, 72)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
