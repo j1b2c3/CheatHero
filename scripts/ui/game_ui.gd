@@ -425,6 +425,17 @@ func _grow_guide() -> void:
 		[false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 	]
 	rows.sort_custom(func(a, b): return a[0] and not b[0])
+	var bp := Items.boss_pet(game)   # Added: 보스 피해 펫 바로 편성 (맨 위)
+	if bp != "":
+		var bv := bp.split("_")
+		var bb := _btn(vb, "★ 보스 피해 펫 편성 — %s (보스전 전투력 +%.1f%%)" % [Items.name_of(3, int(bv[0]), int(bv[1])), Items.value(game, 3, int(bv[0]), int(bv[1])) * 100.0], func():
+			if not Items.toggle(game, 3, int(bv[0]), int(bv[1])):
+				Items.replace_weakest(game, 3, int(bv[0]), int(bv[1]))
+			battle_view.flash("보스 피해 펫 편성!")
+			dlg.hide()
+			_refresh())
+		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bb.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
 	for r in rows:
 		var page: String = r[2]
 		var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func(): dlg.hide(); _open_page(page))
