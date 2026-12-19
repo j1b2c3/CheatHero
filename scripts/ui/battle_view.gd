@@ -259,6 +259,22 @@ func _draw() -> void:
 		while x0 < w:
 			draw_texture_rect(tx, Rect2(x0, ground - th + 6, tw, th), false)
 			x0 += tw
+	if wd in [4, 5, 6, 10]:   # Added: 월드 날씨 — 얼음 눈(내림) · 심해 물방울(오름) · 화산·마왕성 불씨(오름). 시간으로만 계산(상태 없음)
+		for pi in range(28):
+			var sx := fmod(float(pi) * 0.618, 1.0) * w
+			var sy := fmod(float(pi) * 0.377, 1.0) * ground
+			var spd := 18.0 + float(pi % 5) * 7.0
+			var py := fmod(sy + spd * _t, ground) if wd == 4 else ground - fmod(ground - sy + spd * _t, ground)
+			var px := fmod(sx + sin(_t * 0.8 + pi) * 12.0 - (30.0 * _t if dash else 0.0), w)
+			if px < 0.0:
+				px += w
+			if wd == 4:
+				draw_rect(Rect2(px - 1.0, py - 1.0, 3.0 * k + 2.0, 3.0 * k + 2.0), Color(0.45, 0.6, 0.85, 0.7))   # 옅은 하늘에서도 보이게 파란 테두리
+				draw_rect(Rect2(px, py, 3.0 * k, 3.0 * k), Color(1, 1, 1, 0.85))
+			elif wd == 5:
+				draw_arc(Vector2(px, py), (2.0 + float(pi % 3)) * k, 0.0, TAU, 10, Color(0.7, 1.0, 1.0, 0.6), 1.5)
+			else:
+				draw_rect(Rect2(px, py, 2.0 * k, 2.0 * k), Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.4 + 0.5 * absf(sin(_t * 3.0 + pi))))
 	var gt := _tex("ground_%d" % wd)
 	var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
 	while gx < w:
