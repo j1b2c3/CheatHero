@@ -752,7 +752,8 @@ func hero_level() -> Array:
 
 func _clear() -> void:
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
-	hero_exp += 1.0 + Formulas.world_of(g)   # Added: 경험치 (높은 월드일수록 많이)
+	# Removed: hero_exp += 1.0 + Formulas.world_of(g)
+	hero_exp += 1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
 	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
 		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
 	if is_boss():
