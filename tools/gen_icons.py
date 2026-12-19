@@ -160,6 +160,15 @@ def tiericon(s, v, f, t):
                 d.point((x, top), fill=gold)
             if t == 4:
                 d.point((cx, top + 1), fill=(255, 70, 120, 255))
+    if (s, v) == (3, 3):   # Added: 보스 피해 펫 표시 — 오른쪽 아래 작은 빨간 칼 (어두운 바탕)
+        d = ImageDraw.Draw(im)
+        for (x, y) in ((13, 9), (12, 10), (11, 11), (10, 12), (9, 13), (13, 10), (12, 11), (11, 12), (10, 13)):
+            d.point((x, y), fill=(40, 10, 10, 255))
+        for (x, y) in ((12, 10), (11, 11), (10, 12)):
+            d.point((x, y), fill=(240, 60, 50, 255))
+        d.point((13, 9), fill=(255, 255, 255, 255))
+        d.point((10, 11), fill=(255, 200, 60, 255))
+        d.point((11, 12), fill=(255, 200, 60, 255))
     if t >= 3:   # 반짝임: 모서리 별 점
         d = ImageDraw.Draw(im)
         for (x, y) in ((0, 0), (13, 1), (12, 13)) if t == 4 else ((13, 0), (0, 12)):
