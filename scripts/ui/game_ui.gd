@@ -1849,6 +1849,10 @@ func _build_contents() -> void:
 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
 			return
 		_cont_msg(Unlocks.run_tower(game), "탑"))
+	for pr in [[btn_raid, "raid"], [btn_tower, "tower"]]:   # Added: 레이드·탑 버튼 아이콘
+		var cip := "res://assets/icons/ct_%s.png" % pr[1]
+		if ResourceLoader.exists(cip):
+			pr[0].icon = load(cip)
 	for id in Unlocks.TEAMS:
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 카드
