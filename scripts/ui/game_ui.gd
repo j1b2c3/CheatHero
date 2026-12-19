@@ -2418,7 +2418,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		cv.add_child(sl)
 		slots.add_child(pc)
 	var ft := Label.new()   # Added: 편성 요약 — 시스템별 편성 아이템 그림 + 효과 합계 (누르면 그 시스템 화면)
-	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), " · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else ""]   # Modified: 시너지
+	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), (" · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else "") + (" · 오프라인 x%s" % NumFmt.korean(Items.offline_mult(game)) if Items.offline_mult(game) > 1.0 else "")]   # Modified: 시너지·오프라인
 	ft.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(ft)
 	var frow := HBoxContainer.new()

@@ -500,6 +500,11 @@ func _test_player() -> void:
 	var isy_dup := Items.synergy(isy)
 	isy.formation = {"2": ["0_0", "0_1", "0_2"]}
 	_check("items party synergy", not isy_dup and Items.synergy(isy), "%s" % isy_dup)
+	var iof := PlayerGame.new()   # Added: 모래시계 편성 → 오프라인 한도 증가
+	iof.holdings[4][0] = 5
+	var iof0 := Items.offline_mult(iof)
+	iof.formation = {"4": ["0_4"]}
+	_check("items offline effect", iof0 == 1.0 and Items.offline_mult(iof) > 1.0, "%s %s" % [iof0, Items.offline_mult(iof)])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100

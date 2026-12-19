@@ -8,8 +8,10 @@ extends RefCounted
 const SYS := [0, 2, 3, 4]                  # 장비 · 동료 · 펫 · 유물 (스킬은 제외)
 const SLOTS := {0: 2, 2: 3, 3: 1, 4: 2}    # 시스템별 편성 칸
 const VARIANTS := 5
-const EFFECT_NAMES := ["전투력", "골드 획득"]
-const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 0]}   # [시스템][종류] → 효과
+# Removed: const EFFECT_NAMES := ["전투력", "골드 획득"]
+# Removed: const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 0]}
+const EFFECT_NAMES := ["전투력", "골드 획득", "오프라인 시간"]   # Modified: 오프라인 시간 (자리 비움 보상 한도)
+const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 2]}   # [시스템][종류] → 효과 (Modified: 유물 모래시계 = 오프라인 시간)
 const MAX_LV := 20
 const LV_STEP := 0.1      # 레벨당 효과 +10%
 const CODEX_PCT := 0.002  # 도감 1종당 전투력 +0.2%
@@ -123,6 +125,11 @@ static func _mult(p, eff: int) -> float:
 			if EFFECT[s][v] == eff and count(p, s, k, v) > 0:
 				m *= 1.0 + value(p, s, k, v)
 	return m
+
+
+# Added: 오프라인 보상 한도 배율 (편성한 모래시계)
+static func offline_mult(p) -> float:
+	return _mult(p, 2)
 
 
 static func discovered(p, s: int) -> int:

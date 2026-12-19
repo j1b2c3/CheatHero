@@ -1054,6 +1054,7 @@ func offline_reward(sec: float) -> float:
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
+	cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
 	var used := minf(sec, cap)
 	var before := gold
 	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
