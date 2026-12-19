@@ -865,7 +865,8 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
-	_btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
+	# Removed: _btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())
+	var ab := _btn(hb, "자동 편성", func(): Items.auto_form(game, si); _refresh())   # Modified: 더 좋은 편성이 있으면 금색 ▲
 	_btn(hb, "일괄 강화", func():   # Added: 편성한 아이템을 조각이 될 때까지 싼 것부터
 		var un := Items.upgrade_all(game, si)
 		battle_view.flash("편성 아이템 %d회 강화" % un if un > 0 else "강화할 조각이 부족합니다")
@@ -889,7 +890,7 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.append([b, k, iv])
-	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only}
+	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only, "auto": ab}
 
 
 func _refresh_items(si: int) -> void:
@@ -898,6 +899,9 @@ func _refresh_items(si: int) -> void:
 	ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
 	if si == 2:   # Added: 파티 시너지 안내
 		ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
+	var better := Items.auto_better(game, si)   # Added: 더 좋은 편성 추천
+	ui["auto"].text = "자동 편성 ▲" if better else "자동 편성"
+	ui["auto"].modulate = Color(1.0, 0.85, 0.3) if better else Color.WHITE
 	var slots: HBoxContainer = ui["slots"]
 	for c in slots.get_children():
 		c.queue_free()

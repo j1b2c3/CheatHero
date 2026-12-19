@@ -91,6 +91,29 @@ static func upgrade_all(p, s: int) -> int:
 
 
 # 자동 편성: 보유한 것 중 효과가 큰 순서 (전투력 우선)
+# Added: 자동 편성 결과가 지금 편성보다 좋은지 (점수 = 효과 값, 전투력 효과 +1 — auto_form 과 같은 기준)
+static func _score(p, s: int, t: Array) -> float:
+	var sc := 0.0
+	for kk in t:
+		var kv: PackedStringArray = str(kk).split("_")
+		if count(p, s, int(kv[0]), int(kv[1])) > 0:
+			sc += value(p, s, int(kv[0]), int(kv[1])) + (1.0 if EFFECT[s][int(kv[1])] == 0 else 0.0)
+	return sc
+
+
+static func auto_better(p, s: int) -> bool:
+	var had: bool = p.formation.has(str(s))   # 한 번도 편성 안 한 상태(P9 자동 편성 조건)는 그대로 둠
+	var cur: Array = team(p, s).duplicate()
+	auto_form(p, s)
+	var best := _score(p, s, team(p, s))
+	if had:
+		p.formation[str(s)] = cur
+	else:
+		p.formation.erase(str(s))
+	p._cp = -1.0
+	return best > _score(p, s, cur) + 0.0001
+
+
 static func auto_form(p, s: int) -> void:
 	var c: Array = []
 	for k in range(Formulas.GRADE_COUNT):
