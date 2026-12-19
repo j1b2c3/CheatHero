@@ -78,7 +78,8 @@ var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (gam
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _toasts.is_empty():   # Added: 알림 띠 위를 누르면 바로 가기
 		var tl: float = _toasts[0][1]
-		var ty := -44.0 + 96.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치
+		# Removed: var ty := -44.0 + 96.0 * clampf(...)
+		var ty := -44.0 + 136.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치 / Modified: 96 → 136
 		if Rect2(size.x * 0.5 - 230.0, ty, 460.0, 40.0).has_point(ev.position):
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
@@ -523,7 +524,8 @@ func _draw() -> void:
 	if not _toasts.is_empty():   # Added: 상단 알림 띠
 		var tl: float = _toasts[0][1]
 		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
-		var ty := -44.0 + 96.0 * slide
+		# Removed: var ty := -44.0 + 96.0 * slide
+		var ty := -44.0 + 136.0 * slide   # Modified: 96 → 136 — 맨 위 보스 진행 게이지·전투력 상승 글자를 가리던 것, 그 아래 빈 하늘로
 		var tw := 460.0
 		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92))
 		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3), false, 2.0)
