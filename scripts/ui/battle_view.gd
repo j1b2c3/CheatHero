@@ -441,6 +441,8 @@ func _draw() -> void:
 		draw_texture_rect(bt, Rect2(bx + bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
+		if lshort:
+			lbt = 60.0   # Added: 낮은 띠에서는 막대를 아래 테두리(가려짐) 대신 위 글자들 바로 아래 빈 줄(50~58)에
 		var lbx := bx - 60 * k   # Added: 이름·막대 x (오른쪽으로 밀면 [캐릭터 정보] 버튼에 가려 그대로)
 		# Removed: _hp_bar(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), _boss_hp, Color(0.9, 0.2, 0.2))
 		_hp_bar(Rect2(lbx, lbt - 10, 120 * k, 8), _boss_hp, Color(0.9, 0.2, 0.2))   # Modified: 테두리 있는 HP 막대 / ground - bh → lbt
