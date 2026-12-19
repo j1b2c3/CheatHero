@@ -2927,6 +2927,10 @@ func _refresh() -> void:
 		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 	elif gm.blocked:
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
+		var bp := Items.boss_pet(gm)   # Added: 보스 피해 펫 추천
+		if bp != "":
+			var bv := bp.split("_")
+			hint.text += "\n[펫] %s(보스 피해)를 편성하면 보스전이 쉬워집니다." % Items.name_of(3, int(bv[0]), int(bv[1]))
 	elif r >= CheatModel.DASH_RATIO:
 		hint.text = "질주 중!"
 	else:

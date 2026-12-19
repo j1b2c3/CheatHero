@@ -217,6 +217,15 @@ static func offline_mult(p) -> float:
 	return _mult(p, 2)
 
 
+# Added: 보스에 막혔을 때 추천할 보스 피해 펫 — 가진 것 중 가장 높은 등급, 이미 편성했으면 ""
+static func boss_pet(p) -> String:
+	for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
+		for v in range(VARIANTS):
+			if EFFECT[3][v] == 3 and count(p, 3, k, v) > 0:
+				return "" if team(p, 3).has(key(k, v)) else key(k, v)
+	return ""
+
+
 # Added: 보스 피해 배율 (편성한 보스 피해 펫, 보스전에서만)
 static func boss_mult(p) -> float:
 	return _mult(p, 3)
