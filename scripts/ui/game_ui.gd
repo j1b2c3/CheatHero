@@ -2304,6 +2304,7 @@ func _build_settings() -> void:
 	row.add_child(l)
 	for m in [1.0, 10.0, 100.0]:
 		_btn(row, "x%d" % int(m), func(): time_scale = m)
+	row.visible = OS.is_debug_build()   # Added: 개발용 배속은 배포판(내보낸 게임)에서 숨김
 	var srow := HBoxContainer.new()
 	v.add_child(srow)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
