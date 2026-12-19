@@ -247,7 +247,8 @@ func _ready() -> void:
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
 			var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
 			if Daily.attend_ready(game):   # Added: 접속 보상 창을 닫으면 출석판이 이어서 뜸
-				od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
+				# Removed: od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
+				od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)   # Modified: 닫히는 중인 창이 아직 독점 창이라 한 프레임 뒤에 띄움
 		elif Daily.attend_ready(game):
 			_attend_popup()   # Added: 하루 첫 접속 출석판
 	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
