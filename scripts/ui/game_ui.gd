@@ -971,13 +971,19 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 			l.text = "%s\n보유 %s장 · Lv %d/%d\n효과: 편성 시 %s +%.1f%%%s\n강화 비용: %s 조각 %s (보유 %s)" % [Items.name_of(si, k, iv), NumFmt.count(n), lv, Items.MAX_LV, en, Items.value(game, si, k, iv) * 100.0, "" if lv >= Items.MAX_LV else "  → 다음 +%.1f%%" % (0.01 * (k + 1) * (1.0 + Items.LV_STEP * (lv + 1)) * 100.0), PlayerGame.SYSTEM_NAMES[si], NumFmt.korean(Items.cost(game, si, k, iv)), NumFmt.korean(float(game.frag[si]))]
 		up.disabled = not Items.can_up(game, si, k, iv)
 		var on := Items.team(game, si).has(Items.key(k, iv))
-		fm.text = "편성 해제" if on else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]]
-		fm.disabled = n == 0 or (not on and Items.team(game, si).size() >= Items.SLOTS[si])
+		var full: bool = not on and Items.team(game, si).size() >= Items.SLOTS[si]   # Added: 꽉 찼으면 가장 약한 것과 교체
+		var wk := Items.weakest(game, si)
+		var wkv: PackedStringArray = wk.split("_") if full and wk != "" else PackedStringArray()
+		# Removed: fm.text = "편성 해제" if on else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]]
+		# Removed: fm.disabled = n == 0 or (not on and Items.team(game, si).size() >= Items.SLOTS[si])
+		fm.text = "편성 해제" if on else ("교체 (↔ %s)" % Items.name_of(si, int(wkv[0]), int(wkv[1])) if wkv.size() == 2 else "편성 (%d/%d칸)" % [Items.team(game, si).size(), Items.SLOTS[si]])   # Modified
+		fm.disabled = n == 0 or (full and wkv.size() != 2)   # Modified
 	dlg.custom_action.connect(func(a):
 		if a == "up" and Items.upgrade(game, si, k, iv):
 			_sfx("enhance")
 		elif a == "form":
-			Items.toggle(game, si, k, iv)
+			if not Items.toggle(game, si, k, iv):   # Modified: 꽉 차서 못 넣으면 가장 약한 것과 교체
+				Items.replace_weakest(game, si, k, iv)
 		upd.call()
 		_refresh())
 	upd.call()

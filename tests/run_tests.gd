@@ -515,6 +515,12 @@ func _test_player() -> void:
 	var iab_keep: bool = Items.team(iab, 0) == ["0_0"]
 	Items.auto_form(iab, 0)
 	_check("items auto better", iab1 and iab_keep and not Items.auto_better(iab, 0), "%s %s" % [iab1, iab_keep])
+	var irw := PlayerGame.new()   # Added: 꽉 찬 편성에서 가장 약한 것과 교체
+	irw.holdings[0][0] = 5
+	irw.holdings[0][3] = 5
+	irw.formation = {"0": ["0_0", "3_0"]}
+	var irw_out := Items.replace_weakest(irw, 0, 3, 1)
+	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100

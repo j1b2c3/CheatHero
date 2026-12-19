@@ -101,6 +101,29 @@ static func _score(p, s: int, t: Array) -> float:
 	return sc
 
 
+# Added: 칸이 꽉 찼을 때 가장 약한(점수 낮은) 편성 아이템과 교체. 바뀐 아이템 키, 못 바꾸면 ""
+static func weakest(p, s: int) -> String:
+	var w := ""
+	var ws := INF
+	for kk in team(p, s):
+		var sc := _score(p, s, [kk])
+		if sc < ws:
+			ws = sc
+			w = str(kk)
+	return w
+
+
+static func replace_weakest(p, s: int, k: int, v: int) -> String:
+	var t: Array = team(p, s)
+	var w := weakest(p, s)
+	if w == "" or t.has(key(k, v)) or count(p, s, k, v) <= 0:
+		return ""
+	t[t.find(w)] = key(k, v)
+	p.formation[str(s)] = t
+	p._cp = -1.0
+	return w
+
+
 static func auto_better(p, s: int) -> bool:
 	var had: bool = p.formation.has(str(s))   # 한 번도 편성 안 한 상태(P9 자동 편성 조건)는 그대로 둠
 	var cur: Array = team(p, s).duplicate()
