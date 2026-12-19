@@ -1001,6 +1001,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 	dlg.custom_action.connect(func(a):
 		if a == "up" and Items.upgrade(game, si, k, iv):
 			_sfx("enhance")
+			battle_view.flash("%s Lv %d!" % [Items.name_of(si, k, iv), Items.lv(game, si, k, iv)])   # Added: 강화 성공 연출
 		elif a == "form":
 			if not Items.toggle(game, si, k, iv):   # Modified: 꽉 차서 못 넣으면 가장 약한 것과 교체
 				Items.replace_weakest(game, si, k, iv)

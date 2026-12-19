@@ -299,7 +299,7 @@ func _draw() -> void:
 		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
-		if not tm[2]:
+		if true:   # Modified: 펫도 공격 (이전: 동료만)
 			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
 	for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
 		var al: Array = allies[ai]
