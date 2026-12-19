@@ -1460,12 +1460,23 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
 
 
+# Added: 지금 열려 있는 창이 있는지 (자동 팝업은 다른 창이 없을 때만)
+var _pending_reveal := 0   # Added: 띄우지 못한 월드 개방 공개 창
+
+
+func _modal_open() -> bool:
+	for w in get_children():
+		if w is Window and w.visible:
+			return true
+	return false
+
+
 func _check_offers(gm) -> void:
 	if not _ready_done or gm.ended:
 		return
-	for w in get_children():   # Added: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
-		if w is Window and w.visible:
-			return
+	# Removed: for w in get_children(): if w is Window and w.visible: return
+	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
+		return
 	for o in OFFERS:
 		var id: String = o[0]
 		var key: String = id + Packages.period_key(gm, Packages.CATALOG[id][2])
@@ -2679,7 +2690,11 @@ func _refresh() -> void:
 		_sfx("world")   # Added
 		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
 		if _ready_done:   # Added: 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
-			_world_reveal(_seen_world)
+			# Removed: _world_reveal(_seen_world)
+			_pending_reveal = _seen_world   # Modified: 다른 창이 열려 있으면 닫힌 뒤에 띄움
+	if _pending_reveal > 0 and not _modal_open():
+		_world_reveal(_pending_reveal)
+		_pending_reveal = 0
 	_apply_tab_open(gm)
 	var cpn := gm.cp()   # Added: 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
