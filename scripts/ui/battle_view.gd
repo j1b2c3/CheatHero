@@ -393,14 +393,24 @@ func _draw() -> void:
 	if boss:
 		var bt := _tex("boss_%d" % wd)
 		var bx := w * 0.74
-		var bw := 7.0 * k * bt.get_width()
-		var bh := 7.0 * k * bt.get_height()
+		var bkind: String = str(info.get("boss_kind", ""))   # Added: 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
+		var bsc := 7.6 if bkind == "월드 보스" else 7.0   # Modified: 8.4 → 7.6 (이름이 화면 위로 잘림)
+		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
+		var bh := bsc * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
+		if bkind != "":
+			var gcol := Color(1.0, 0.25, 0.2) if bkind == "월드 보스" else Color(1.0, 0.8, 0.25)
+			var pulse := 0.5 + 0.5 * sin(_t * 3.0)
+			for gi in range(3):
+				draw_circle(Vector2(bx, ground - bh * 0.45), bh * (0.42 + 0.08 * gi + 0.03 * pulse), Color(gcol, 0.10 - 0.025 * gi))
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
 		draw_texture_rect(bt, Rect2(bx + bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		_hp_bar(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), _boss_hp, Color(0.9, 0.2, 0.2))   # Modified: 테두리 있는 HP 막대
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
-		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)   # Added: 보스 이름·남은 시간
+		# Removed: draw_string(... "%s  %d초" % [boss_name, 남은 시간] ...)
+		var btxt := ("[%s] " % bkind if bkind != "" else "") + "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)]   # Modified: 구역/월드 보스 표시 (금·빨강)
+		draw_string_outline(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.03, 0.03, 0.08))
+		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
 	else:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
 		var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Modified: 뱀 추가 (월드마다 6종 순환)
