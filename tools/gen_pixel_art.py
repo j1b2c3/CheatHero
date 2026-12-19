@@ -216,6 +216,27 @@ KMK.KKKKKKK.KMK...
 ...KMMK.KMMK.......
 ..KKKKK.KKKKK......
 """
+# Added: 월드 10 보스 — 마왕 (18x18, 오른쪽을 보게 그림. 검은 뿔 왕관 Y·창백한 얼굴 S·붉은 눈 R·망토 M(안감 L)·지팡이 T 끝 보석 R)
+MAOU = """
+....K.KKK.K.......
+...KYKYYYKYK...KK.
+...KYYYYYYYK..KRRK
+..KKKKKKKKKKK.KRRK
+..KSSSSSSSSK...KK.
+..KSRSSSSRSK...KT.
+..KSSSSSSSSK...KT.
+...KSSKKSSK...KTK.
+..KKKSSSSKKK..KTK.
+.KMMMKKKKMMMKKTK..
+KMMLLMMMMMMMMKTK..
+KMMLLMMMMMMMMKK...
+KMMLLMMMYMMMMMK...
+KMMLLMMMMMMMMMK...
+KMMLLMMMMMMMMMK...
+.KMMLLMMMMMMMMK...
+.KMMLLLMMMMMMMMK..
+.KKKKKKKKKKKKKKK..
+"""
 # Added: 월드 5·10 보스 — 날개 달린 드래곤 (18x18, 오른쪽을 보게 그림 — 전투에서 뒤집혀 용사 쪽, 노란 눈·흰 이빨)
 DRAGON = """
 ..K.......K.......
@@ -449,7 +470,9 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL), ("snake", SNAKE)):   # Modified: 해골·뱀 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
-    if i == 2:   # Added: 월드 2(밀림)는 고블린 왕 (몸은 월드 초록, 몽둥이 T = 나무색)
+    if i == 10:   # Added: 월드 10(마왕성)은 마왕 (검보라 망토, 붉은 안감)
+        sprite(MAOU, dict(BASE, M=(55, 25, 70), L=(170, 30, 45), T=(90, 70, 50), S=(160, 175, 200)), f"boss_{i}.png")   # S = 창백한 푸른 얼굴
+    elif i == 2:   # Modified: if → elif (월드 2 밀림은 고블린 왕) (몸은 월드 초록, 몽둥이 T = 나무색)
         sprite(GOBKING, dict(BASE, M=mul(mon, 0.85), T=(120, 80, 40)), f"boss_{i}.png")
     elif i == 8:   # Modified: if → elif (월드 8 망자는 거대 유령) (흰 몸, 그림자는 월드 보라)
         sprite(GHOST, dict(BASE, W=(235, 230, 250), L=lighten(mul(mon, 0.8), 0.35)), f"boss_{i}.png")
