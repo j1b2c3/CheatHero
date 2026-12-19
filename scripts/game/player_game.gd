@@ -397,7 +397,8 @@ func req() -> float:
 
 
 func ratio() -> float:
-	return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
+	# Removed: return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
+	return cp() * ad_buff() * event_cp_mult() * skill_mult() * (Items.boss_mult(self) if is_boss() else 1.0) / req()   # Modified: 보스 피해 펫
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)

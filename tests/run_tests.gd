@@ -543,6 +543,11 @@ func _test_player() -> void:
 	var ipk := PlayerGame.new()   # Added: 동료 패키지 구매 → 동료 종류 선택권 1장
 	var ipk_ok := Packages.purchase(ipk, "sys_comp") >= 0.0
 	_check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 2 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_comp").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
+	var ibm := PlayerGame.new()   # Added: 보스 피해 펫 — 보스전 ratio 만 오름
+	ibm.item_extra["3_0_3"] = 1
+	ibm.formation["3"] = ["0_3"]
+	ibm._cp = -1.0
+	_check("items boss damage", Items.boss_mult(ibm) > 1.0 and Items.EFFECT_NAMES[Items.EFFECT[3][3]] == "보스 피해", str(Items.boss_mult(ibm)))
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
