@@ -56,6 +56,12 @@ func _init() -> void:
 
 
 # Added: 강화 성공 연출 (화면 번쩍임 + 큰 글자 + 파편)
+# Added: 세로 배치 여부 — 폭만 보면 태블릿(3:4, 960x1280)이 가로 배치로 바뀌어 겹침, 화면이 세로로 길면 세로로
+func _narrow() -> bool:
+	var vr := get_viewport_rect().size
+	return size.x < 900.0 or vr.y > vr.x
+
+
 func flash(txt: String) -> void:
 	_flash_t = 1.2
 	_flash_txt = txt
@@ -129,7 +135,7 @@ func toast(txt: String) -> void:
 
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
 func cp_up(pct: float) -> void:
-	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if size.x >= 900.0 else Vector2(size.x * 0.5 - 60, 84), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽
+	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 84), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -147,11 +153,11 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
-				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if size.x < 900.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])
+				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if _narrow() else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if size.x < 900.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
@@ -285,7 +291,7 @@ func _draw() -> void:
 	var dash: bool = info.get("dash", false)
 	var ground := h - 64.0
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
-	if w < 900.0:   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한
+	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		k = clampf(minf(k, w / 600.0), 1.0, 1.9)
 	draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	for layer in [["far", 4.0, 10.0], ["near", 4.0, 26.0]]:   # 시차 산: [이름, 배율, 속도]
@@ -344,7 +350,7 @@ func _draw() -> void:
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	# var hx := w * 0.27 + lunge   # Removed
-	var hx := (w * 0.27 if w >= 900.0 else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
+	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
@@ -475,7 +481,7 @@ func _draw() -> void:
 			# Removed: mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)
 			var mnm: String = wmons[i]
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
-			var mx := w * ((0.55 if w >= 900.0 else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터
+			var mx := w * ((0.55 if not _narrow() else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
@@ -514,7 +520,7 @@ func _draw() -> void:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := get_theme_default_font()   # Modified: 시스템 기본 글꼴 → 테마 글꼴(Galmuri)
 	if blocked:
-		if w < 900.0:   # Added: 세로 화면 — 땅 기준 높이는 보스 이름·체력 막대와 겹침, 위쪽 알림 띠(y 92~132) 바로 아래로 (왼쪽 버튼 열 피함)
+		if _narrow():   # Added: 세로 화면 — 땅 기준 높이는 보스 이름·체력 막대와 겹침, 위쪽 알림 띠(y 92~132) 바로 아래로 (왼쪽 버튼 열 피함)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 			draw_string_outline(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, 5, Color(0.05, 0.02, 0.04))
 			draw_string(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, Color(1, 0.4, 0.4))
 		else:
@@ -535,7 +541,7 @@ func _draw() -> void:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
 		# Modified: y 0.42 → 0.30 (용사 머리 위 "용사" 이름표와 겹치지 않게)
-		var fy := 164.0 if size.x < 900.0 else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것
+		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_string_outline(font, Vector2(120, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(120, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if not _toasts.is_empty():   # Added: 상단 알림 띠
@@ -564,7 +570,7 @@ func _draw() -> void:
 				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
 				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
-		var sy := size.y * (0.4 if w < 900.0 else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로
+		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
 		if ResourceLoader.exists(sip):
 			var st: Texture2D = load(sip)
@@ -577,7 +583,7 @@ func _draw() -> void:
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
 		var fy := size.y * 0.36
-		var flx := 74.0 if w < 900.0 else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데
+		var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
 		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
@@ -590,7 +596,7 @@ func _draw() -> void:
 		# Removed: draw_string(... "보스 등장: " + boss_name ...)
 		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
 		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
-		var wlx := 74.0 if w < 900.0 else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함
+		var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0:
 		var ba := clampf(_banner_t, 0.0, 1.0)
@@ -600,7 +606,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
-		var blx := 74.0 if w < 900.0 else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데
+		var blx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_string(font, Vector2(blx, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 30, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
 	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
@@ -627,7 +633,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(zx, 57), ztxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.GOLD)
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
-	var nar := w < 900.0   # Added: 세로 화면(폭 720) — 게이지를 스테이지 글 오른쪽~전투력 왼쪽 사이로, 전투력·마왕성 %는 오른쪽 끝 정렬
+	var nar := _narrow()   # Added: 세로 화면(폭 720) — 게이지를 스테이지 글 오른쪽~전투력 왼쪽 사이로, 전투력·마왕성 %는 오른쪽 끝 정렬   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	if nar:
 		bx0 = 170.0
 		bw = w - bx0 - 175.0
