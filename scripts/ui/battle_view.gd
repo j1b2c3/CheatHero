@@ -285,6 +285,7 @@ func _draw() -> void:
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
 	const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
+	var shots: Array = []   # Added: 동료 공격 탄 [출발점, 등급 색, 순번] — 몬스터 위에 그림
 	for ti in range(team.size()):
 		var tm: Array = team[ti]
 		var slot: int = 3 if tm[2] else mini(ti, 2)
@@ -298,6 +299,8 @@ func _draw() -> void:
 		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
+		if not tm[2]:
+			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
 	for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
 		var al: Array = allies[ai]
 		if int(al[0]) < 0:
@@ -396,6 +399,20 @@ func _draw() -> void:
 		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
+	if not blocked:   # Added: 편성 동료가 적에게 탄을 쏨 (등급 색, 포물선, 맞으면 작은 폭발)
+		var tgt := Vector2(w * 0.55, ground - 30.0 * k)
+		for sh in shots:
+			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
+			var sc: Color = sh[1]
+			if ph < 0.8:
+				var q := ph / 0.8
+				var sp0: Vector2 = sh[0]
+				var pos := sp0.lerp(tgt, q) + Vector2(0, -sin(q * PI) * 60.0 * k)
+				draw_circle(pos, 13.0 * k, Color(sc, 0.35))
+				draw_circle(pos, 7.0 * k, sc.lightened(0.6))
+			else:
+				var b := (ph - 0.8) / 0.2
+				draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := get_theme_default_font()   # Modified: 시스템 기본 글꼴 → 테마 글꼴(Galmuri)
