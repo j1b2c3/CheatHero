@@ -611,6 +611,15 @@ func _draw() -> void:
 		if parts.size() > 1:
 			draw_string(get_theme_default_font(), Vector2(0, size.y * 0.42 + 50), parts[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(1, 1, 1, ta))
 		draw_rect(Rect2(size.x * 0.3, size.y * 0.42 + 66, size.x * 0.4 * ta, 3), Color(1, 0.8, 0.3, ta))
+		var cw := clampi(int(info.get("world", 1)), 1, Formulas.WORLDS)   # Added: 이 월드의 몬스터 3종(왼쪽→가운데) + 보스(오른쪽) 그림을 카드 아래에
+		var cy := size.y * 0.42 + 84
+		var cms := world_mons(cw)
+		for ci in range(cms.size()):
+			var cmt := _tex("mon_%s_%d" % [cms[ci], cw])
+			var cs := 3.0
+			draw_texture_rect(cmt, Rect2(size.x * 0.5 - 150 + ci * 64 + cmt.get_width() * cs, cy + 54 - cmt.get_height() * cs, -cmt.get_width() * cs, cmt.get_height() * cs), false, Color(1, 1, 1, ta))
+		var cbt := _tex("boss_%d" % cw)
+		draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60 + cbt.get_width() * 4.0, cy + 54 - cbt.get_height() * 4.0, -cbt.get_width() * 4.0, cbt.get_height() * 4.0), false, Color(1, 1, 1, ta))
 
 func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
 	draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
