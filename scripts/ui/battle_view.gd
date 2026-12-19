@@ -283,6 +283,8 @@ func _draw() -> void:
 	var dash: bool = info.get("dash", false)
 	var ground := h - 64.0
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
+	if w < 900.0:   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한
+		k = clampf(minf(k, w / 600.0), 1.0, 1.9)
 	draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	for layer in [["far", 4.0, 10.0], ["near", 4.0, 26.0]]:   # 시차 산: [이름, 배율, 속도]
 		var tx := _tex("%s_%d" % [layer[0], wd])
@@ -339,7 +341,8 @@ func _draw() -> void:
 	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
 	var blocked: bool = info.get("blocked", false)
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
-	var hx := w * 0.27 + lunge
+	# var hx := w * 0.27 + lunge   # Removed
+	var hx := (w * 0.27 if w >= 900.0 else 140.0 + 150.0 * k) + lunge   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
@@ -470,7 +473,7 @@ func _draw() -> void:
 			# Removed: mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)
 			var mnm: String = wmons[i]
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
-			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
+			var mx := w * ((0.55 if w >= 900.0 else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
