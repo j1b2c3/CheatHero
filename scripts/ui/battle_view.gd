@@ -491,7 +491,7 @@ func _draw() -> void:
 		var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
 		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
-	if tap_hint:   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임
+	if tap_hint and not info.get("ended", false):   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		var thp := Vector2(size.x * 0.36, size.y - 16)
 		draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
@@ -586,7 +586,9 @@ func _draw() -> void:
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
 	draw_rect(Rect2(bx0, 12, bw, 16), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(bx0, 12, bw * float(info.get("progress", 0.0)), 16), Color(1.0, 0.75, 0.2) if boss else Color(0.4, 0.8, 1.0))
+	# Removed: draw_rect(Rect2(bx0, 12, bw * float(info.get("progress", 0.0)), 16), Color(1.0, 0.75, 0.2) if boss else Color(0.4, 0.8, 1.0))
+	var ended: bool = info.get("ended", false)   # Added: 엔딩 뒤엔 게이지를 가득 찬 금색 "원정 완료"로
+	draw_rect(Rect2(bx0, 12, bw * (1.0 if ended else float(info.get("progress", 0.0))), 16), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.4, 0.8, 1.0))
 	# Added: 마왕성까지의 전체 진행도 (월드 10칸 눈금)
 	var cf: float = float(info.get("castle", 0.0))
 	draw_rect(Rect2(bx0, 32, bw, 8), Color(0, 0, 0, 0.5))
@@ -594,7 +596,8 @@ func _draw() -> void:
 	for wi in range(1, 10):
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
 	draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
-	draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	# Removed: draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % ..., 13, Color.WHITE)
+	draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료"
 	if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
 		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))
 		draw_string(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, Color(1.0, 0.45, 0.4))
