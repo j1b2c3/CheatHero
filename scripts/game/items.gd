@@ -328,7 +328,8 @@ static func gold_mult(p) -> float:
 
 # Added: 등급 단계별 그림 (등급 3개마다 테두리·반짝임이 화려해짐 — tools/gen_icons.py tiericon)
 static func icon(s: int, k: int, v: int) -> String:
-	return "res://assets/icons/item_%d_%d_t%d.png" % [s, v, mini(k / 3, 4)]
+	# Removed: return "res://assets/icons/item_%d_%d_t%d.png" % [s, v, mini(k / 3, 4)]
+	return "res://assets/icons/item_%d_%d_g%d.png" % [s, v, clampi(k, 0, 14)]   # Modified: 등급마다 색이 다른 그림 (단계 테두리 + 색 변형)
 
 
 static func name_of(s: int, k: int, v: int) -> String:

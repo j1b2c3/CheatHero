@@ -122,9 +122,35 @@ TIER_EDGE = [None, (90, 225, 110), (90, 175, 255), (255, 210, 60), None]   # Mod
 RAINBOW = [(255, 90, 90), (255, 180, 60), (255, 240, 90), (90, 220, 120), (90, 170, 255), (190, 110, 240)]
 
 
-def tiericon(s, v, f, t):
+# Added: 같은 단계 안에서도 등급마다 색이 다르게 — 변형 0 기본, 1·2 는 주 색을 바꿈 (피부·검정·흰색·나무는 유지)
+import colorsys
+KEEP = {SK, K, W, WD}
+METAL = [ST, (255, 200, 90), (190, 140, 255)]   # 장비 쇠: 강철 · 황금 · 미스릴
+def recolor(base, s, var):
+    if var == 0:
+        return base
+    px = base.load()
+    for y in range(base.height):
+        for x in range(base.width):
+            r, g, b, a = px[x, y]
+            if a == 0 or (r, g, b) in KEEP:
+                continue
+            if s == 0 and (r, g, b) == ST:
+                px[x, y] = METAL[var] + (a,)
+                continue
+            h, l, sat = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+            if sat < 0.2:
+                continue
+            h = (h + (0.33 if var == 1 else 0.66)) % 1.0
+            nr, ng, nb = colorsys.hls_to_rgb(h, l, sat)
+            px[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
+    return base
+
+
+def tiericon(s, v, f, t, var=0, name=None):   # Modified: var = 등급 색 변형, name = 저장 이름
     base = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
     f(ImageDraw.Draw(base))
+    base = recolor(base, s, var)   # Added
     im = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
     if t == 4:   # 후광: 옅은 분홍 원
         ImageDraw.Draw(im).ellipse([0, 0, 13, 13], fill=(255, 150, 220, 70))
@@ -173,9 +199,11 @@ def tiericon(s, v, f, t):
         d = ImageDraw.Draw(im)
         for (x, y) in ((0, 0), (13, 1), (12, 13)) if t == 4 else ((13, 0), (0, 12)):
             d.point((x, y), fill=(255, 255, 255, 255))
-    im.resize((28, 28), Image.NEAREST).save(os.path.join(OUT, "item_%d_%d_t%d.png" % (s, v, t)))
+    im.resize((28, 28), Image.NEAREST).save(os.path.join(OUT, name or "item_%d_%d_t%d.png" % (s, v, t)))   # Modified: 이름 지정 가능
 
 
 for (s, v), f in ITEMS.items():
     for t in range(5):
         tiericon(s, v, f, t)
+    for k in range(15):   # Added: 등급별 그림 item_<시스템>_<종류>_g<등급>.png (단계 = k // 3, 색 변형 = k % 3)
+        tiericon(s, v, f, min(k // 3, 4), k % 3, "item_%d_%d_g%d.png" % (s, v, k))
