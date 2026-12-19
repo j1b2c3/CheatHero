@@ -109,6 +109,22 @@ ZOMBIE = """
 ..KMK.KMK.....
 ..KKK.KKKK....
 """
+# Added: 불꽃 정령 몬스터 (12x13, 오른쪽을 보게 그림. 화산 요새 전용 — 슬라임 자리, 떠 있음. 바깥 불 R·안쪽 불 Y·심지 W·눈 K)
+FLAME = """
+......K.....
+.....KRK....
+..K..KRK.K..
+.KRK.KRRKRK.
+.KRRKRYRRRK.
+KRRRRYYRRRRK
+KRRYYYYYYRRK
+KRYYYWKYKYRK
+KRYYWWKYKYRK
+KRYYWWWWWYRK
+.KRYYWWWYRK.
+..KRRYYYRK..
+...KKKKKK...
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -602,6 +618,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(FISH, pal, f"mon_fish_{i}.png")
     if i == 3:   # Added: 사막 제국 풍뎅이 (battle_view 에서 버섯 대신)
         sprite(SCARAB, pal, f"mon_scarab_{i}.png")
+    if i == 6:   # Added: 화산 요새 불꽃 정령 (battle_view 에서 슬라임 대신, 고정 불꽃색)
+        sprite(FLAME, dict(pal, R=(230, 70, 30), Y=(255, 190, 50), W=(255, 245, 200)), f"mon_flame_{i}.png")
     if i == 8:   # Added: 망자의 땅 좀비 (battle_view 에서 고블린 대신, 회녹색 피부·월드색 누더기)
         sprite(ZOMBIE, dict(pal, M=(140, 170, 120), L=mul(mon, 0.75)), f"mon_zombie_{i}.png")
     if i == 9:   # Added: 마계 관문 임프 (battle_view 에서 버섯 대신, 붉은 몸·어두운 날개)
