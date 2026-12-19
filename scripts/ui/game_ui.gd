@@ -23,6 +23,7 @@ var battle_view: BattleView
 var hint: Label
 var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
+var quest_prog: ProgressBar   # Added: 퀘스트 진행 막대
 var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
 var side_dots: Dictionary = {}   # Added: 전투 화면 왼쪽 빠른 아이콘의 빨간 점 (페이지 이름 → 점)
@@ -780,7 +781,22 @@ func _build_battle(root: Node) -> void:
 	quest_label = Label.new()
 	quest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quest_label.add_theme_font_size_override("font_size", 16)
-	qrow.add_child(quest_label)
+	# qrow.add_child(quest_label)   # Removed
+	var qcol := VBoxContainer.new()   # Added: 퀘스트 글 아래 얇은 진행 막대 (장르 표준)
+	qcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qcol.add_theme_constant_override("separation", 2)
+	qrow.add_child(qcol)
+	qcol.add_child(quest_label)
+	quest_prog = ProgressBar.new()
+	quest_prog.show_percentage = false
+	quest_prog.custom_minimum_size.y = 6
+	var qfill := StyleBoxFlat.new()
+	qfill.bg_color = UiTheme.GOLD
+	quest_prog.add_theme_stylebox_override("fill", qfill)
+	var qbg := StyleBoxFlat.new()
+	qbg.bg_color = Color(0.05, 0.05, 0.12)
+	quest_prog.add_theme_stylebox_override("background", qbg)
+	qcol.add_child(quest_prog)
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			_open_page("소환" if game.quest_idx % 2 == 1 else "성장")
@@ -3319,6 +3335,7 @@ func _refresh() -> void:
 		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
 	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
 	quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
