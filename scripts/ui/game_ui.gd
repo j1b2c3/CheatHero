@@ -120,6 +120,8 @@ var _codex_best := -1
 var _codex_world := 0   # Added: 월드 지도 갱신용
 var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
 var page_icon: TextureRect   # Added: 메뉴 제목 아이콘
+var page_close_btn: Button   # Added
+const HOME_PAGE := "성장"   # Added: 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
 var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
 var page_toast: Label
@@ -225,7 +227,7 @@ func _ready() -> void:
 	head.add_child(hsp)
 	pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
 	pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
-	_btn(head, "✕ 닫기", func(): _close_page())
+	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -254,6 +256,7 @@ func _ready() -> void:
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
 	_fit_portrait(tabs)   # Added: 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
+	_open_page.call_deferred(HOME_PAGE)   # Added: 시작하면 아래 패널에 기본 탭(성장)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
 			var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
@@ -2748,6 +2751,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _close_page() -> void:
+	if page_title.text != HOME_PAGE and _find_page(HOME_PAGE) != null:   # Added: 닫으면 빈 화면 대신 기본 탭(성장)으로
+		_open_page(HOME_PAGE)
+		return
 	page_area.visible = false
 	main_area.visible = true
 	_layout_page(false)
@@ -2848,7 +2854,10 @@ func _layout_page(open: bool) -> void:
 	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
 	battle_view.size_flags_vertical = Control.SIZE_FILL
 	hint.visible = not open
-	msg_box.visible = not open   # Added
+	# msg_box.visible = not open   # Added / Removed
+	msg_box.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)일 땐 소식 칸도 보임 (안내·공지)
+	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
+	page_close_btn.visible = page_title.text != HOME_PAGE   # Added
 	if gift_btn != null:
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
