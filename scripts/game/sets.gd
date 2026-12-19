@@ -49,4 +49,5 @@ static func text(p) -> String:
 		var nxt := (k / STEP + 1) * STEP
 		out.append("%s 세트 %d단계 (%d종, %s)" % [PlayerGame.SYSTEM_NAMES[s], tier(p, s), k, "최대" if tier(p, s) >= Formulas.GRADE_COUNT / STEP else "%d종 → 다음 단계" % nxt])
 	out.append("동료 시너지 %d단계 (3성 이상 동료 등급 %d종마다 +1)" % [synergy_tier(p), SYN_STEP])
-	return "   ".join(out)
+	# return "   ".join(out)   # Removed
+	return "\n".join(out)   # Modified: 시스템별 한 줄씩 (세로 화면에서 한 문단으로 아무 데서나 끊기던 것)
