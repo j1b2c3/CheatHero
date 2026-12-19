@@ -1463,6 +1463,9 @@ const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는
 func _check_offers(gm) -> void:
 	if not _ready_done or gm.ended:
 		return
+	for w in get_children():   # Added: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
+		if w is Window and w.visible:
+			return
 	for o in OFFERS:
 		var id: String = o[0]
 		var key: String = id + Packages.period_key(gm, Packages.CATALOG[id][2])
