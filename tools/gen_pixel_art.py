@@ -111,6 +111,27 @@ KMKMMMMLLLLMMMMKMK
 ..KMMMMK..KMMMMK..
 ..KKKKKK..KKKKKK..
 """
+# Added: 월드 5·10 보스 — 날개 달린 드래곤 (18x18, 오른쪽을 보게 그림 — 전투에서 뒤집혀 용사 쪽, 노란 눈·흰 이빨)
+DRAGON = """
+..K.......K.......
+.KLK.....KLK......
+KLLLK...KLLLK.....
+KLLLLK.KLLLLKKKK..
+.KLLLLKLLLLKMMMMK.
+..KLLLLLLLKMMMKYMK
+...KLLLLLKMMMMMMMK
+....KKKKKMMMMMWKWK
+.....KMMMMMMKKKKK.
+....KMMMMMMMMK....
+...KMMMMPPPPMMK...
+..KKMMMMPPPPMMK...
+.KMKMMMMPPPPMMK...
+KMK.KMMMMMMMMK....
+KK..KMMKKKKMMK....
+...KMMK....KMMK...
+...KKKK....KKKK...
+..................
+"""
 # Added: 짝수 월드 보스 — 뿔 달린 골렘 (같은 18x18, 노란 눈·금 간 바위 몸 — 붉은 월드에서도 눈이 보이게)
 GOLEM = """
 .KK............KK.
@@ -208,21 +229,21 @@ KLMMMMMMMK
 KMMMMMMMMK
 .KKKKKKKK.
 """
-# Added: 뱀 몬스터 (12x13) — 머리를 든 똬리
+# Added: 뱀 몬스터 (12x13) — 머리를 든 똬리 (오른쪽을 보게 그림 — 전투 화면에서 좌우 뒤집혀 용사 쪽을 봄)
 SNAKE = """
 ....KKKK....
 ...KMMMMK...
-..KMYKMYMK..
+..KMYMKYMK..
 ..KMMMMMMK..
 ...KMMMMK...
-...KRKKKK...
-..KR.KMMK...
-.....KMLK...
-...KKKMLMK..
-..KMMMMMLMK.
-.KMLLLLLLMMK
-.KMMMMMMMMMK
-..KKKKKKKKK.
+...KKKKRK...
+...KMMK.RK..
+...KLMK.....
+..KMLMKKK...
+.KMLMMMMMK..
+KMMLLLLLLMK.
+KMMMMMMMMMK.
+.KKKKKKKKK..
 """
 BUSH = """
 ..KKK.KKK..
@@ -238,7 +259,10 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL), ("snake", SNAKE)):   # Modified: 해골·뱀 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
-    sprite(GOLEM if i % 2 == 0 else BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3) if i % 2 else mul(mon, 0.55)), f"boss_{i}.png")   # Modified: 짝수 월드는 골렘
+    if i in (5, 10):   # Added: 월드 5·10 은 드래곤 (날개 L = 어두운 몸색)
+        sprite(DRAGON, dict(BASE, M=mul(mon, 0.85), L=mul(mon, 0.55), P=lighten(mon, 0.45)), f"boss_{i}.png")   # P = 밝은 배
+    else:   # Modified: 아래 줄을 else 안으로
+        sprite(GOLEM if i % 2 == 0 else BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3) if i % 2 else mul(mon, 0.55)), f"boss_{i}.png")   # Modified: 짝수 월드는 골렘
     # 하늘: 8단 띠 + 해/달 + 별(밤 월드)
     sky = Image.new("RGB", (64, 64))
     for y in range(64):
