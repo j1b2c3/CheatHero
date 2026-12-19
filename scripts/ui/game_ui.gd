@@ -98,6 +98,7 @@ var card_msg: Label
 var cont_info: Label
 var cont_msg: Label
 var btn_raid: Button
+var raid_cards: Array = []   # Added: 레이드 보스 그림 카드
 var btn_tower: Button
 var team_labels: Dictionary = {}
 var next_world_label: Label   # Added: 소환 화면 다음 월드 예고
@@ -1908,6 +1909,25 @@ func _build_contents() -> void:
 	cont_info = Label.new()
 	cont_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(cont_info)
+	var rbr := HBoxContainer.new()   # Added: 레이드 보스 그림 카드 3장 (열리지 않은 레이드는 어둡게)
+	rbr.add_theme_constant_override("separation", 8)
+	v.add_child(rbr)
+	for ri in range(Unlocks.RAID_NAMES.size()):
+		var rcv := _card(rbr)
+		rcv.custom_minimum_size = Vector2(150, 0)
+		var rim := TextureRect.new()
+		rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri)
+		rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rim.flip_h = true
+		rim.custom_minimum_size = Vector2(0, 72)
+		rcv.add_child(rim)
+		var rnl := Label.new()
+		rnl.text = Unlocks.RAID_NAMES[ri]
+		rnl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rcv.add_child(rnl)
+		raid_cards.append(rcv.get_parent())
 	var r1 := HBoxContainer.new()
 	_card(v).add_child(r1)   # Modified: 카드
 	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
@@ -3083,6 +3103,8 @@ func _refresh() -> void:
 		var it: Array = Exchange.ITEMS[id]
 		shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
 	var open_raids := Unlocks.raid_unlocked(gm)
+	for rci in range(raid_cards.size()):   # Added: 열린 레이드만 밝게
+		raid_cards[rci].modulate = Color.WHITE if open_raids.has(rci) else Color(0.3, 0.3, 0.35)
 	# Removed: 한 줄에 " | " 로 이어 붙인 안내문
 	cont_info.text = "[레이드] %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)\n[탑] %d구간 열림, 현재 %d층 · 도전 %d/%d회\n[원정] 시계 %.1f시간, 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
 		"/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])) if open_raids.size() > 0 else "1-1000에서 열림",
