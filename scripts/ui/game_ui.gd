@@ -3356,9 +3356,11 @@ func _refresh() -> void:
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
 		snx[i] += 1
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
-		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i)), ("   (전투력 +%.2f%%)" % sgain if sgain >= 0.005 else "   (치명 확률·피해 둘 다 필요)") if gm.stats[i] < gm.level_cap(i) else ""]   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
+		stat_rows[i].text = "%s  Lv %d / %d\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), ("다음 %s 골드 · %s" % [NumFmt.korean(gm.stat_cost(i)), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else "치명 확률·피해 둘 다 필요")]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
-			stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"
+			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
+			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
 		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
