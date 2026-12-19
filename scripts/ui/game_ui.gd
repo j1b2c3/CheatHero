@@ -2388,6 +2388,31 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		sl.add_theme_color_override("font_color", Color.WHITE)
 		cv.add_child(sl)
 		slots.add_child(pc)
+	var ft := Label.new()   # Added: 편성 요약 — 시스템별 편성 아이템 그림 + 효과 합계 (누르면 그 시스템 화면)
+	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game))]
+	ft.add_theme_color_override("font_color", UiTheme.GOLD)
+	vb.add_child(ft)
+	var frow := HBoxContainer.new()
+	vb.add_child(frow)
+	for fs in Items.SYS:
+		var fsn: String = PlayerGame.SYSTEM_NAMES[fs]
+		var team := Items.team(game, fs)
+		for fi in range(Items.SLOTS[fs]):
+			var fb := _btn(frow, "", func(): dlg.hide(); _open_page(fsn))
+			fb.custom_minimum_size = Vector2(52, 52)
+			fb.tooltip_text = fsn
+			if fi < team.size():
+				var fkv: PackedStringArray = str(team[fi]).split("_")
+				fb.icon = load("res://assets/icons/item_%d_%s.png" % [fs, fkv[1]])
+				fb.expand_icon = true
+				fb.modulate = GRADE_COLORS[int(fkv[0])].lightened(0.7)   # 그림이 어두워지지 않게 연하게
+				fb.tooltip_text = "%s · %s" % [fsn, Items.name_of(fs, int(fkv[0]), int(fkv[1]))]
+			else:
+				fb.text = "+"
+				fb.modulate = Color(0.6, 0.6, 0.7)
+		if fs != Items.SYS[-1]:
+			var sp := VSeparator.new()
+			frow.add_child(sp)
 	var dl := Label.new()
 	dl.text = "\n".join(lines)
 	vb.add_child(dl)
