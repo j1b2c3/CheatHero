@@ -2668,6 +2668,7 @@ func _open_page(nm: String) -> void:
 	page_toast.text = ""
 	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
+	main_area.visible = false   # Modified: 다시 전체 화면 전환 — 메뉴를 열면 전투 화면을 가리고 메뉴가 화면 전체를 씀 (사용자 결정 2026-12-19, 다른 방치형 RPG 방식)
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
