@@ -157,7 +157,7 @@ static func auto_form(p, s: int) -> void:
 	var used := {}   # Modified: 서로 다른 종류를 먼저 (동료 파티 시너지), 남는 칸은 그다음 순서
 	for it in c:
 		var vv: String = str(it[1]).split("_")[1]
-		if t.size() < SLOTS[s] and not used.has(vv):
+		if t.size() < SLOTS[s] and (s != 2 or not used.has(vv)):   # Modified: 종류 우선은 시너지가 있는 동료만
 			t.append(it[1])
 			used[vv] = true
 	for it in c:

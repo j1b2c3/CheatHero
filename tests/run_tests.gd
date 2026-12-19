@@ -521,6 +521,7 @@ func _test_player() -> void:
 	irw.formation = {"0": ["0_0", "3_0"]}
 	_check("items is upgrade", Items.is_upgrade(irw, 0, 3, 1) and not Items.is_upgrade(irw, 0, 0, 1) and not Items.is_upgrade(irw, 0, 3, 0), "")   # Added: 더 좋은 아이템 ▲
 	var irw_out := Items.replace_weakest(irw, 0, 3, 1)
+	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
