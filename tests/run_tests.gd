@@ -493,6 +493,13 @@ func _test_player() -> void:
 	var icl := PlayerGame.new()
 	icl.from_dict(JSON.parse_string(JSON.stringify(icd.to_dict())))
 	_check("items codex reward", Items.discovered_all(icd) == 25 and icd_got == Items.CODEX_GEMS[0] + Items.CODEX_GEMS[1] and icd_again == 0.0 and icd.gems - icd_g0 == icd_got and icl.codex_claimed.size() == 2, "%s %s" % [icd_got, icd_again])
+	var isy := PlayerGame.new()   # Added: 파티 시너지 — 서로 다른 직업 3명이면 켜짐, 같은 직업 2명이면 꺼짐
+	isy.holdings[2][0] = 5
+	isy.holdings[2][1] = 5
+	isy.formation = {"2": ["0_0", "0_1", "1_0"]}
+	var isy_dup := Items.synergy(isy)
+	isy.formation = {"2": ["0_0", "0_1", "0_2"]}
+	_check("items party synergy", not isy_dup and Items.synergy(isy), "%s" % isy_dup)
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100

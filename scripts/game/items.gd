@@ -97,8 +97,16 @@ static func auto_form(p, s: int) -> void:
 				c.append([value(p, s, k, v) + (1.0 if EFFECT[s][v] == 0 else 0.0), key(k, v)])
 	c.sort_custom(func(a, b): return a[0] > b[0])
 	var t: Array = []
-	for i in range(mini(SLOTS[s], c.size())):
-		t.append(c[i][1])
+	var used := {}   # Modified: 서로 다른 종류를 먼저 (동료 파티 시너지), 남는 칸은 그다음 순서
+	for it in c:
+		var vv: String = str(it[1]).split("_")[1]
+		if t.size() < SLOTS[s] and not used.has(vv):
+			t.append(it[1])
+			used[vv] = true
+	for it in c:
+		if t.size() < SLOTS[s] and not t.has(it[1]):
+			t.append(it[1])
+	# Removed: for i in range(mini(SLOTS[s], c.size())): t.append(c[i][1])
 	p.formation[str(s)] = t
 	p._cp = -1.0
 
@@ -166,8 +174,23 @@ static func codex_claim(p) -> float:   # 받을 수 있는 단계를 모두 받�
 	return got
 
 
+# Added: 파티 시너지 — 동료 3칸을 서로 다른 직업(종류)으로 채우면 전투력 +5%
+const SYNERGY_PCT := 0.05
+
+
+static func synergy(p) -> bool:
+	if p.trial == "solo":
+		return false
+	var vs := {}
+	for kk in team(p, 2):
+		var kv: PackedStringArray = str(kk).split("_")
+		if count(p, 2, int(kv[0]), int(kv[1])) > 0:
+			vs[kv[1]] = true
+	return vs.size() >= SLOTS[2]
+
+
 static func cp_mult(p) -> float:
-	return _mult(p, 0) * codex_mult(p)
+	return _mult(p, 0) * codex_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)   # Modified: 파티 시너지
 
 
 static func gold_mult(p) -> float:

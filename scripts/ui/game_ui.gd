@@ -895,6 +895,8 @@ func _refresh_items(si: int) -> void:
 	var ui: Dictionary = item_ui[si]
 	var team := Items.team(game, si)
 	ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
+	if si == 2:   # Added: 파티 시너지 안내
+		ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
 	var slots: HBoxContainer = ui["slots"]
 	for c in slots.get_children():
 		c.queue_free()
@@ -2410,7 +2412,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		cv.add_child(sl)
 		slots.add_child(pc)
 	var ft := Label.new()   # Added: 편성 요약 — 시스템별 편성 아이템 그림 + 효과 합계 (누르면 그 시스템 화면)
-	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game))]
+	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), " · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else ""]   # Modified: 시너지
 	ft.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(ft)
 	var frow := HBoxContainer.new()
