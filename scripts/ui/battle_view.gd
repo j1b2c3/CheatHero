@@ -137,7 +137,7 @@ func update_state(d: Dictionary) -> void:
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
 		_boss_time = BOSS_TIME
 		if not d.get("dash", false):
-			_warn_t = 1.8
+			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8   # Modified: 월드 보스는 경고 더 길게
 	_last_g = g
 	info = d
 
@@ -519,7 +519,9 @@ func _draw() -> void:
 		var wy := size.y * 0.3
 		draw_rect(Rect2(0, wy, w, 64), Color(0.5, 0.0, 0.0, 0.75 * wa))
 		draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
-		draw_string(font, Vector2(0, wy + 54), "보스 등장: " + str(info.get("boss_name", "")), HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 1, 1, wa))
+		# Removed: draw_string(... "보스 등장: " + boss_name ...)
+		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
+		draw_string(font, Vector2(0, wy + 54), "%s 등장: %s" % [wkind if wkind != "" else "보스", str(info.get("boss_name", ""))], HORIZONTAL_ALIGNMENT_CENTER, w, 26, (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0:
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 90.0
