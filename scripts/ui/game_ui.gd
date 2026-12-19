@@ -252,6 +252,7 @@ func _ready() -> void:
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
+	_fit_portrait(tabs)   # Added: 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
@@ -778,6 +779,7 @@ func _build_battle(root: Node) -> void:
 	msg_box = PanelContainer.new()   # Added: 맨 글자로 떠 있던 안내·공지를 어두운 시스템 메시지 상자에 담음
 	msg_box.add_theme_stylebox_override("panel", UiTheme.tex("chip", 12, 6))
 	root.add_child(msg_box)
+	msg_box.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 세로 화면 — 메뉴가 닫혀 있으면 전투 화면 아래 남는 공간을 소식 칸이 채움
 	var mv := VBoxContainer.new()
 	mv.add_theme_constant_override("separation", 2)
 	msg_box.add_child(mv)
@@ -2017,6 +2019,19 @@ func _cont_msg(r: Dictionary, what: String) -> void:
 
 
 # Added: VBox 탭을 같은 이름·같은 위치의 스크롤 컨테이너로 감쌈 (탭 이름·순서 유지)
+# Added: 세로 화면 맞춤 — 넓은 글(최소 폭 300 넘음)은 줄바꿈하고 남는 폭을 채움. 아이템 칸 등 나중에 만드는 글은 _open_page 에서 다시 부름
+# ponytail: 버튼이 많은 넓은 줄은 줄바꿈하지 않음(가로 스크롤로 보임) — 줄별로 HFlowContainer 로 바꾸면 해결
+func _fit_portrait(n: Node) -> void:
+	for c in n.get_children():
+		if c is Label and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_combined_minimum_size().x > 300:
+			c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			c.custom_minimum_size.x = 0
+			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if c is Control and c.custom_minimum_size.x > 660:   # Added: 가로 화면 기준 고정 최소 폭(예: 1100) → 세로 화면 폭 안으로
+			c.custom_minimum_size.x = 660
+		_fit_portrait(c)
+
+
 func _wrap_tabs_scroll() -> void:
 	for c in tabs.get_children():
 		if c is ScrollContainer:
@@ -2026,7 +2041,8 @@ func _wrap_tabs_scroll() -> void:
 		tabs.remove_child(c)
 		var sc := ScrollContainer.new()
 		sc.name = nm
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		# sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED   # Removed
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO   # Modified: 세로 화면 — 화면보다 넓은 줄이 화면 전체를 넓히지 않고 옆으로 스크롤
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.visible = true   # 탭 컨테이너가 직계 자식일 때 숨겨 둔 값을 되돌림
 		sc.add_child(c)
@@ -2686,10 +2702,11 @@ func _open_page(nm: String) -> void:
 	page_toast.text = ""
 	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
-	main_area.visible = false   # Modified: 다시 전체 화면 전환 — 메뉴를 열면 전투 화면을 가리고 메뉴가 화면 전체를 씀 (사용자 결정 2026-12-19, 다른 방치형 RPG 방식)
+	# main_area.visible = false   # Removed: 전체 화면 전환(P148) — 세로 화면 장르 표준(사용자 결정 2026-12-20)에서는 전투 화면이 위에 늘 보이고 메뉴는 아래 패널
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
+	_fit_portrait(c)   # Added: 새로 만든 글도 세로 화면 폭에 맞춤
 
 
 # Added: PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
@@ -2731,6 +2748,7 @@ func _close_page() -> void:
 
 # Added: 아래 패널이 열리면 전투 화면은 고정 높이로 줄이고 안내 글은 숨김, 닫히면 전투 화면이 남는 공간을 차지
 const BATTLE_H_PAGE := 230.0
+const BATTLE_H_PORTRAIT := 470.0   # Added: 세로 화면(720x1280) 전투 화면 높이 — 화면의 약 37%
 
 
 func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 기본 전투력)
@@ -2813,13 +2831,17 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 
 
 func _layout_page(open: bool) -> void:
+	# Removed: 가로 화면용 — 열리면 전투 화면을 BATTLE_H_PAGE 로 낮추고 왼쪽 칩을 숨기던 것
+	# main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	# battle_view.custom_minimum_size.y = BATTLE_H_PAGE if open else 300.0
+	# battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	# for c in side_extra: c.visible = not open
+	# Modified: 세로 화면 장르 표준 — 전투 화면은 열림·닫힘과 상관없이 같은 높이(BATTLE_H_PORTRAIT), 그 아래를 메뉴 패널(열림) 또는 퀘스트·소식(닫힘)이 채움
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
-	battle_view.custom_minimum_size.y = BATTLE_H_PAGE if open else 300.0
-	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
+	battle_view.size_flags_vertical = Control.SIZE_FILL
 	hint.visible = not open
 	msg_box.visible = not open   # Added
-	for c in side_extra:   # Added: 낮아진 전투 화면에서 왼쪽 칩 열이 잘리지 않게
-		c.visible = not open
 	if gift_btn != null:
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
