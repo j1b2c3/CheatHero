@@ -244,6 +244,19 @@ KMMMMWMMLMMMK
 ..KTTTTTTTK..
 ..KKKKKKKKK..
 """
+# Added: 지옥견 몬스터 (15x10, 오른쪽을 보게 그림 — 머리가 오른쪽. 마계 관문 전용 — 뱀 자리. 몸 M·그늘 L·눈 R·이빨 W·불꽃 꼬리 Y)
+HELLHOUND = """
+..........K.K..
+.........KMKMK.
+KK......KMMMMK.
+KYK.....KMMRMKK
+.KYK.KKKKMMMMMK
+..KKMMMMMMMWWK.
+...KMMMMMMMMK..
+...KMLMMMLMMK..
+...KLK..KLKKLK.
+...KKK..KKKKKK.
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -816,6 +829,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(SALAMANDER, dict(pal, M=(200, 65, 40), Y=(255, 220, 80), L=(255, 160, 60)), f"mon_salamander_{i}.png")   # Modified: 검붉은 땅에 묻히지 않게 밝은 주홍 몸
     if i == 3:   # Added: 모래 사막 선인장 (battle_view 에서 해골 대신, 초록 몸·흰 가시·분홍 꽃·갈색 화분)
         sprite(CACTUS_MON, dict(pal, M=(170, 225, 90), L=(105, 170, 60), W=(245, 245, 210), R=(230, 70, 90), P=(255, 150, 190), Y=(255, 220, 80), T=(170, 100, 60)), f"mon_cactus_{i}.png")   # Modified: 배경 선인장(짙은 초록)과 구분되게 밝은 연두
+    if i == 9:   # Added: 마계 관문 지옥견 (battle_view 에서 뱀 대신, 붉은 갈색 몸·빛나는 노란 눈·불꽃 꼬리)
+        sprite(HELLHOUND, dict(pal, M=(165, 55, 45), L=(105, 30, 35), R=(255, 230, 80), W=(250, 250, 240), Y=(255, 150, 40)), f"mon_hellhound_{i}.png")
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
         sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
