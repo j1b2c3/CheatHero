@@ -2370,6 +2370,7 @@ func _build_codex() -> void:
 			wmt.flip_h = true
 			wmt.custom_minimum_size = Vector2(16, 22)
 			wmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
+			wmt.set_meta("mon", mn)   # Added: 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
 			wmr.add_child(wmt)
 		world_cells.append(wp)
@@ -3018,6 +3019,9 @@ func _refresh() -> void:
 			wst.border_color = UiTheme.GOLD if wi + 1 == gm.pool_world() else Color(0.1, 0.1, 0.15)
 			wcp.add_theme_stylebox_override("panel", wst)
 			wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.25, 0.25, 0.3)
+			wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.MON_NAMES.get(m, m))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)
+			for wmt in wcp.find_children("*", "TextureRect", true, false):
+				wmt.tooltip_text = BattleView.MON_NAMES.get(wmt.get_meta("mon", ""), "") if wi + 1 <= gm.pool_world() else "???"   # Added: 몬스터 그림 툴팁도 잠기면 ???
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
 	var allies := []   # Added: 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
 	for si in [2, 3, 0]:   # Modified: 0(장비) 추가 — 용사 장비 오라 색 (allies[2])
