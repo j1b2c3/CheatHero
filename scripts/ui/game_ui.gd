@@ -2333,6 +2333,19 @@ func _build_codex() -> void:
 		wnl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 		wnl.add_theme_constant_override("outline_size", 5)
 		wsk.add_child(wnl)
+		var wmr := HBoxContainer.new()   # Added: 그 월드 몬스터 3종 (하늘 칸 왼쪽 아래, 용사 쪽을 보게 좌우 반전)
+		wmr.add_theme_constant_override("separation", 0)
+		wmr.position = Vector2(2, 38)
+		wsk.add_child(wmr)
+		for mn in BattleView.world_mons(w):
+			var wmt := TextureRect.new()
+			wmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, w])
+			wmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			wmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			wmt.flip_h = true
+			wmt.custom_minimum_size = Vector2(16, 22)
+			wmr.add_child(wmt)
 		world_cells.append(wp)
 	codex_label = Label.new()
 	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

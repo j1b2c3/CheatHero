@@ -22,6 +22,15 @@ var _dmg_t := 0.0
 var _boss_hp := 1.0
 var _cache := {}
 const MON_SWAP := {5: {"bat": "fish"}, 3: {"mush": "scarab"}, 4: {"snake": "penguin"}, 7: {"mush": "cloud"}, 6: {"slime": "flame"}, 8: {"goblin": "zombie"}, 9: {"mush": "imp"}}   # Modified: 천공 구름 정령(버섯 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리)
+const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Added: 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
+
+
+static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터 3종 이름 (전용 몬스터 교체 반영)
+	var out: Array = []
+	for i in range(3):
+		var nm: String = MON_SHAPES[(wd + i) % MON_SHAPES.size()]
+		out.append(MON_SWAP.get(wd, {}).get(nm, nm))
+	return out
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
 var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
