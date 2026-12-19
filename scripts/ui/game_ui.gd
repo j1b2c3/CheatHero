@@ -1406,6 +1406,15 @@ func _build_shop() -> void:
 			var prow := HBoxContainer.new()
 			var pc := _card(v)
 			pc.add_child(prow)
+			var pip := "res://assets/icons/cur_gem.png"   # Added: 패키지 아이콘 (메뉴 패키지는 종류 아이콘, 나머지는 다이아)
+			var psys := {"sys_equip": 0, "sys_skill": 1, "sys_comp": 2, "sys_pet": 3, "sys_relic": 4}
+			if psys.has(id):
+				pip = "res://assets/icons/sys_%d.png" % psys[id]
+			if ResourceLoader.exists(pip):
+				var pic := TextureRect.new()
+				pic.texture = load(pip)
+				pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				prow.add_child(pic)
 			var pl := Label.new()
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			prow.add_child(pl)
