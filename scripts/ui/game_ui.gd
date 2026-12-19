@@ -266,7 +266,27 @@ func _offline_popup() -> ConfirmationDialog:
 		var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
 			gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
-		dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick   # Modified: 한도 막대 추가, 닉네임 ('님은'은 받침 무관)
+		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
+		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
+		dlg.add_child(ovb)
+		var ocv := _card(ovb)
+		ocv.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ocv.custom_minimum_size = Vector2(160, 0)
+		if ResourceLoader.exists("res://assets/icons/cur_gold.png"):
+			var oic := TextureRect.new()
+			oic.texture = load("res://assets/icons/cur_gold.png")
+			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			oic.custom_minimum_size = Vector2(0, 36)
+			ocv.add_child(oic)
+		var ogl := Label.new()
+		ogl.text = "골드 +%s" % NumFmt.korean(game.offline_gold)
+		ogl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ogl.add_theme_color_override("font_color", UiTheme.GOLD)
+		ogl.add_theme_font_size_override("font_size", 20)
+		ocv.add_child(ogl)
+		var otl := Label.new()
+		otl.text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
+		ovb.add_child(otl)
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
 		dlg.confirmed.connect(func():
