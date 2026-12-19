@@ -613,7 +613,8 @@ func _build_battle(root: Node) -> void:
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
-	battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")   # Added: 알림 띠 누르면 해당 화면
+	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
+	battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false
@@ -848,6 +849,7 @@ func _build_system_pages() -> void:
 
 # Added: 개별 아이템 UI (items.gd) — item_ui[시스템] = {"head": Label, "slots": HBox, "grid": [[버튼, 등급, 종류]]}
 var item_ui := {}
+var _seen_items := {}   # Added: 시스템별 이미 본 아이템 (새 발견 알림용)
 var codex_btn: Button   # Added: 도감 달성 보상 버튼
 var item_codex_label: Label   # Added: 도감 탭 아이템 도감 요약
 
@@ -2527,6 +2529,17 @@ func _refresh() -> void:
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
 	_last_cp = cpn
+	for ns in Items.SYS:   # Added: 새 아이템 발견 알림 (처음 갱신 때는 기준만 잡음)
+		var newl: Array = []
+		var seen: Dictionary = _seen_items.get(ns, {})
+		for nk in range(Formulas.GRADE_COUNT):
+			for nv in range(Items.VARIANTS):
+				if Items.count(gm, ns, nk, nv) > 0 and not seen.has(Items.key(nk, nv)):
+					seen[Items.key(nk, nv)] = true
+					newl.append(Items.name_of(ns, nk, nv))
+		if _seen_items.has(ns) and not newl.is_empty():
+			battle_view.toast("도감 [%s] 새로 발견!  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])
+		_seen_items[ns] = seen
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
