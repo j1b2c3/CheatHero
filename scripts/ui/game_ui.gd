@@ -1121,6 +1121,17 @@ func _world_reveal(world: int) -> AcceptDialog:
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
+		if Items.SLOTS.has(s):   # Added: 새로 열린 5종의 실제 그림 (등급 단계 테두리)
+			var irow := HBoxContainer.new()
+			irow.alignment = BoxContainer.ALIGNMENT_CENTER
+			irow.add_theme_constant_override("separation", 1)
+			cv.add_child(irow)
+			for v in range(Items.VARIANTS):
+				var it := TextureRect.new()
+				it.texture = load(Items.icon(s, k, v))
+				it.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				it.tooltip_text = Items.name_of(s, k, v)
+				irow.add_child(it)
 		var l := Label.new()
 		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
