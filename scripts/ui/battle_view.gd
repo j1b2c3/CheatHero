@@ -435,12 +435,14 @@ func _draw() -> void:
 		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
 	else:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
-		var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Modified: 뱀 추가 (월드마다 6종 순환)
+		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]
+		var wmons := world_mons(wd)   # Modified: 도감·개방 창과 같은 목록 (MON_SHAPES + MON_SWAP)
 		for i in range(3):
 			# Removed: var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])
-			var mnm: String = shapes[(wd + i) % shapes.size()]
+			# Removed: var mnm: String = shapes[(wd + i) % shapes.size()]
 			# Removed: if mnm == "bat" and wd == 5: mnm = "fish"
-			mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)   # Modified: 월드 전용 몬스터 교체표
+			# Removed: mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)
+			var mnm: String = wmons[i]
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * (0.55 + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대
 			var mw := 4.0 * k * mt.get_width()

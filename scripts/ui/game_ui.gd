@@ -1252,6 +1252,19 @@ func _world_reveal(world: int) -> AcceptDialog:
 	wl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 	wl.add_theme_constant_override("outline_size", 8)
 	sky.add_child(wl)
+	var rmr := HBoxContainer.new()   # Added: 이 월드에서 만날 몬스터 3종 (이름 아래)
+	rmr.position = Vector2(20, 82)
+	rmr.add_theme_constant_override("separation", 6)
+	sky.add_child(rmr)
+	for mn in BattleView.world_mons(world):
+		var rmt := TextureRect.new()
+		rmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, world])
+		rmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rmt.flip_h = true
+		rmt.custom_minimum_size = Vector2(32, 32)
+		rmr.add_child(rmt)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	rvb.add_child(row)   # Modified: dlg → rvb (그림 띠 아래)
