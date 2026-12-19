@@ -26,6 +26,15 @@ const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린"
 const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Added: 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
 
 
+func _boss_label(info: Dictionary) -> String:   # Added: 일반 보스(50마다)는 그 월드 몬스터 거대판으로 그리므로 이름도 "월드명 거대 몬스터" (구역·월드 보스는 데이터 이름 그대로)
+	if str(info.get("boss_kind", "")) != "":
+		return str(info.get("boss_name", "보스"))
+	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
+	var wbm := world_mons(wd)
+	var mn: String = wbm[(int(info.get("g", 0)) / 50) % wbm.size()]
+	return "%s 거대 %s" % [WorldData.world_name(wd), MON_NAMES.get(mn, mn)]
+
+
 static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터 3종 이름 (전용 몬스터 교체 반영)
 	var out: Array = []
 	for i in range(3):
@@ -433,7 +442,7 @@ func _draw() -> void:
 		_hp_bar(Rect2(bx - 60 * k, ground - bh - 10, 120 * k, 8), _boss_hp, Color(0.9, 0.2, 0.2))   # Modified: 테두리 있는 HP 막대
 		draw_rect(Rect2(bx - 60 * k, ground - bh + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
 		# Removed: draw_string(... "%s  %d초" % [boss_name, 남은 시간] ...)
-		var btxt := ("[%s] " % bkind if bkind != "" else "") + "%s  %d초" % [info.get("boss_name", "보스"), ceili(_boss_time)]   # Modified: 구역/월드 보스 표시 (금·빨강)
+		var btxt := ("[%s] " % bkind if bkind != "" else "") + "%s  %d초" % [_boss_label(info), ceili(_boss_time)]   # Modified: 일반 보스 이름을 그림 속 몬스터에 맞춤   # Modified: 구역/월드 보스 표시 (금·빨강)
 		draw_string_outline(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.03, 0.03, 0.08))
 		draw_string(get_theme_default_font(), Vector2(bx - 60 * k, ground - bh - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
 	else:
@@ -553,7 +562,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
 		# Removed: draw_string(... "보스 등장: " + boss_name ...)
 		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
-		draw_string(font, Vector2(0, wy + 54), "%s 등장: %s" % [wkind if wkind != "" else "보스", str(info.get("boss_name", ""))], HORIZONTAL_ALIGNMENT_CENTER, w, 26, (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
+		draw_string(font, Vector2(0, wy + 54), "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)], HORIZONTAL_ALIGNMENT_CENTER, w, 26, (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0:
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 90.0
