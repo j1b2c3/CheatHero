@@ -226,6 +226,24 @@ KMMKPPPPPKMK.
 .KMMKKKKKMMK.
 .KKKK...KKKK.
 """
+# Added: 선인장 몬스터 (13x14, 오른쪽을 보게 그림 — 눈·입이 오른쪽. 모래 사막 전용 — 해골 자리. 몸 M·그늘 L·가시 W·꽃 R/P/Y·화분 T)
+# Modified: CACTUS 는 배경 소품 이름과 겹쳐 MON 붙임
+CACTUS_MON = """
+....KKKKK....
+...KRPYPRK...
+...KWMMMMK...
+...KMKMKMK...
+KK.KMMMRMK.KK
+KMKKMMMMLKKMK
+KMMMMWMMLMMMK
+.KKKMMMMLKKK.
+...KMWMMLK...
+...KMMMMLK...
+...KMMWMLK...
+...KMMMMLK...
+..KTTTTTTTK..
+..KKKKKKKKK..
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -796,6 +814,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
     if i == 6:   # Added: 화산 요새 용암 도롱뇽 (battle_view 에서 고블린 대신, 검붉은 몸·빛나는 노란 무늬·주황 배)
         sprite(SALAMANDER, dict(pal, M=(200, 65, 40), Y=(255, 220, 80), L=(255, 160, 60)), f"mon_salamander_{i}.png")   # Modified: 검붉은 땅에 묻히지 않게 밝은 주홍 몸
+    if i == 3:   # Added: 모래 사막 선인장 (battle_view 에서 해골 대신, 초록 몸·흰 가시·분홍 꽃·갈색 화분)
+        sprite(CACTUS_MON, dict(pal, M=(170, 225, 90), L=(105, 170, 60), W=(245, 245, 210), R=(230, 70, 90), P=(255, 150, 190), Y=(255, 220, 80), T=(170, 100, 60)), f"mon_cactus_{i}.png")   # Modified: 배경 선인장(짙은 초록)과 구분되게 밝은 연두
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
         sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
