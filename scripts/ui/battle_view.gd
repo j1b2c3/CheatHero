@@ -147,11 +147,11 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
-				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * 0.32), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])
+				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if size.x < 900.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1)), Color(1, 0.95, 0.4), 34])   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if size.x < 900.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
@@ -559,14 +559,15 @@ func _draw() -> void:
 				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
 				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
+		var sy := size.y * (0.4 if w < 900.0 else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로
 		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
 		if ResourceLoader.exists(sip):
 			var st: Texture2D = load(sip)
 			var sz := 56.0 * (1.0 + prog * 0.3)
 			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
-			draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, size.y * 0.3 - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
-		draw_string_outline(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
-		draw_string(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
+			draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, sy - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
+		draw_string_outline(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
+		draw_string(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
 	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
