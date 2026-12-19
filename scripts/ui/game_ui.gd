@@ -1904,6 +1904,8 @@ func _build_daily() -> void:
 			if pg != "":
 				_open_page(pg))
 		mb.add_theme_font_size_override("font_size", 13)
+		mr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
+		mb.custom_minimum_size = Vector2(64, 28)
 		mission_rows.append([ml, mb])
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
@@ -1924,6 +1926,8 @@ func _build_daily() -> void:
 			if pg != "":
 				_open_page(pg))
 		wmb.add_theme_font_size_override("font_size", 13)
+		wr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
+		wmb.custom_minimum_size = Vector2(64, 28)
 		wmission_rows.append([wml, wmb])
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
