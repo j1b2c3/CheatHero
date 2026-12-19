@@ -2969,6 +2969,10 @@ func _refresh() -> void:
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
+		if Items.SLOTS.has(s) and int(gm.sumlv[s]) < gm.sumlv_cap():   # Added: 다음 종류 선택권·랜덤권 단계
+			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
+			if nl <= gm.sumlv_cap():
+				sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 	for i in range(4):
 		stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), NumFmt.korean(gm.stat_cost(i))]
