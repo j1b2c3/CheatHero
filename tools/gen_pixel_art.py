@@ -468,6 +468,27 @@ KLLKHHHHHHHHK.....
 ...KMMMLKLMMMK....
 ...KKKKKK.KKKKK...
 """
+# Added: 레이드 보스 "마왕군 총사령관" — 뿔 투구 갑옷 장군 (18x18, 오른쪽을 보게 그림. 갑옷 M·망토 L·뿔·장식 Y·눈 R·대검 W)
+GENERAL = """
+..KK......KK....K.
+.KYK......KYK..KWK
+.KYYKKKKKKYYK..KWK
+..KYMMMMMMYK...KWK
+...KMMKKKKMK...KWK
+...KMKRKKRMK...KWK
+...KMMMMMMMK...KWK
+.KKKKMMMMMKKKK.KWK
+KLLKMMYYYMMKMMKKWK
+KLLKMMMYMMMKMMKYYK
+KLLKMMMMMMMKKMMKKK
+KLLKMMMMMMMK.KK...
+KLLLKYYYYYKL......
+KLLLKMMKMMKLK.....
+.KLLKMMKMMKLLK....
+.KLKMMMKMMMKLK....
+..KKMMMKMMMKK.....
+...KKKKKKKKKK.....
+"""
 # Added: 월드 5·10 보스 — 날개 달린 드래곤 (18x18, 오른쪽을 보게 그림 — 전투에서 뒤집혀 용사 쪽, 노란 눈·흰 이빨)
 DRAGON = """
 ..K.......K.......
@@ -793,7 +814,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
 # Removed: sprite(GOLEM, dict(BASE, M=(120, 115, 110), L=(70, 65, 65), Y=(255, 90, 40)), "raid_boss_0.png")
 sprite(TITAN, dict(BASE, M=(150, 120, 100), L=(95, 70, 60), Y=(230, 40, 40), T=(110, 75, 40), H=(70, 45, 30)), "raid_boss_0.png")   # Modified: 월드 6 용암 골렘과 겹치지 않게 외눈 거인 (붉은 눈동자·나무 몽둥이)
 sprite(LEVIATHAN, dict(BASE, M=(40, 110, 160), L=(25, 70, 110), P=(150, 220, 230)), "raid_boss_1.png")
-sprite(DEMON, dict(BASE, M=(45, 40, 55), L=(150, 110, 30), Y=(255, 60, 60)), "raid_boss_2.png")
+# Removed: sprite(DEMON, dict(BASE, M=(45, 40, 55), L=(150, 110, 30), Y=(255, 60, 60)), "raid_boss_2.png")
+sprite(GENERAL, dict(BASE, M=(55, 50, 70), L=(150, 25, 40), Y=(225, 180, 60), R=(255, 60, 60), W=(210, 215, 230)), "raid_boss_2.png")   # Modified: 월드 9 마족과 겹치지 않게 갑옷 사령관 (검은 갑옷·붉은 망토·금 장식)
 # Added: 상점 외형 스프라이트 (코스튬 왕관·날개·탈것 늑대) — 전투 화면 용사에 겹쳐 그림
 CROWN = """
 .Y..Y..Y.
