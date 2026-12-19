@@ -2952,7 +2952,8 @@ func _refresh() -> void:
 		var it: Array = Exchange.ITEMS[id]
 		shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
 	var open_raids := Unlocks.raid_unlocked(gm)
-	cont_info.text = "레이드: %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)   |   탑: %d구간 열림, 현재 %d층 · 도전 %d/%d회   |   원정 시계 %.1f시간, 채굴 %s" % [
+	# Removed: 한 줄에 " | " 로 이어 붙인 안내문
+	cont_info.text = "[레이드] %s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)\n[탑] %d구간 열림, 현재 %d층 · 도전 %d/%d회\n[원정] 시계 %.1f시간, 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
 		"/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])) if open_raids.size() > 0 else "1-1000에서 열림",
 		NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
 		Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS, gm.exp_clock, "열림" if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]
