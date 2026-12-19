@@ -8,6 +8,7 @@ var _pages: Array = []
 var _i := -1
 var _wait := 0
 var fails := 0
+var _wide_pops: Array = []   # Added: 같은 팝업은 한 번만 보고
 
 
 func _initialize() -> void:
@@ -21,6 +22,10 @@ func _process(_dt: float) -> bool:
 	_f += 1
 	for w in root.find_children("*", "Window", true, false):   # 출석·오프라인 팝업은 이 검사와 무관
 		if w.visible:
+			if w.size.x > root.content_scale_size.x and not _wide_pops.has(w.title):   # Added: 팝업 창도 화면 폭(720) 안이어야 함
+				_wide_pops.append(w.title)
+				fails += 1
+				print("WIDE [팝업] %d > %d  %s" % [w.size.x, root.content_scale_size.x, w.title])
 			w.hide()
 	if _f < 30:
 		return false
