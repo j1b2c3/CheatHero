@@ -33,20 +33,36 @@ func _process(_dt: float) -> bool:
 		_wait -= 1
 		return false
 	if _i >= 0:
-		_check_page(str(_pages[_i]))
+		_check_page(_label(_pages[_i]))
+		if _pages[_i] is String:   # Added: 메뉴 안 하위 탭(예: 미션의 일일/업적/패스)도 하나씩 — 처음 열 때 다음 순서로 끼워 넣음
+			var at := _i + 1
+			for tc in _s.page_area.find_children("*", "TabContainer", true, false):
+				if tc == _s.tabs or not (tc as Control).is_visible_in_tree():
+					continue
+				for t in range(1, tc.get_tab_count()):
+					_pages.insert(at, [_pages[_i], tc, t])
+					at += 1
 	_i += 1
 	if _i >= _pages.size():
-		print("ui_portrait: %d pages, %d fail" % [_pages.size(), fails])
+		print("ui_portrait: %d pages/tabs, %d fail" % [_pages.size(), fails])
 		quit(1 if fails > 0 else 0)
 		return false
-	if _s._find_page(str(_pages[_i])) != null:
-		_s._open_page(str(_pages[_i]))
+	var e = _pages[_i]
+	if e is Array:   # 하위 탭: 그 메뉴를 다시 열고 탭 전환
+		_s._open_page(str(e[0]))
+		e[1].current_tab = e[2]
+	elif _s._find_page(str(e)) != null:
+		_s._open_page(str(e))
 	_wait = 3
 	return false
 
 
+func _label(e) -> String:
+	return str(e) if e is String else "%s/%s" % [e[0], e[1].get_tab_title(e[2])]
+
+
 func _check_page(nm: String) -> void:
-	if not _s.page_area.visible or _s._find_page(nm) == null:
+	if not _s.page_area.visible or _s._find_page(nm.get_slice("/", 0)) == null:
 		return
 	var limit: float = _s.page_area.size.x
 	for c in _s.page_area.find_children("*", "Control", true, false):
