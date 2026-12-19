@@ -1221,9 +1221,38 @@ func _world_reveal(world: int) -> AcceptDialog:
 	var dlg := AcceptDialog.new()
 	dlg.title = "월드 %d 개방 — 신규 [%s] 등급 등장!" % [world, PlayerGame.GRADE_NAMES[k]]
 	dlg.ok_button_text = "소환하러 가기 ▶"
+	var rvb := VBoxContainer.new()   # Added: 위에 월드 그림 띠(하늘 + 보스 + 이름), 아래에 등급 카드 줄
+	dlg.add_child(rvb)
+	var sky := TextureRect.new()
+	sky.texture = load("res://assets/pixel/sky_%d.png" % world)
+	sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky.stretch_mode = TextureRect.STRETCH_SCALE
+	sky.custom_minimum_size = Vector2(0, 120)
+	rvb.add_child(sky)
+	var bimg := TextureRect.new()
+	bimg.texture = load("res://assets/pixel/boss_%d.png" % world)
+	bimg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bimg.flip_h = true   # 전투 화면처럼 왼쪽(이름 쪽)을 봄
+	bimg.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	bimg.offset_left = -150
+	bimg.offset_top = 8
+	bimg.offset_bottom = -4
+	bimg.offset_right = -20
+	sky.add_child(bimg)
+	var wl := Label.new()
+	wl.text = WorldData.world_name(world)
+	wl.position = Vector2(20, 40)
+	wl.add_theme_font_size_override("font_size", 30)
+	wl.add_theme_color_override("font_color", Color.WHITE)
+	wl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
+	wl.add_theme_constant_override("outline_size", 8)
+	sky.add_child(wl)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	dlg.add_child(row)
+	rvb.add_child(row)   # Modified: dlg → rvb (그림 띠 아래)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var pc := PanelContainer.new()
 		var st := UiTheme.tex("card_white", 8, 6)
