@@ -1287,8 +1287,12 @@ func _world_reveal(world: int) -> AcceptDialog:
 		rmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
 		rmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게
 		rmr.add_child(rmt)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	# var row := HBoxContainer.new()   # Removed
+	var row := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 — 시스템 카드 5장이 창 밖으로 잘리던 것, 넘치면 다음 줄)
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.custom_minimum_size.x = 660   # Added: 흐름 줄은 최소 폭이 없어 창이 카드 한 장 폭으로 쪼그라듦 — 세로 화면 폭에 맞춰 고정 (3+2장)
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	rvb.add_child(row)   # Modified: dlg → rvb (그림 띠 아래)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var pc := PanelContainer.new()
