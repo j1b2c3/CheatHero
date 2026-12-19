@@ -572,10 +572,11 @@ func _draw() -> void:
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
 		var fy := size.y * 0.36
+		var flx := 74.0 if w < 900.0 else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데
 		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
-		draw_string_outline(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 6, Color(0, 0, 0, fa2))
-		draw_string(font, Vector2(0, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1, 0.35, 0.35, fa2))
-		draw_string(font, Vector2(0, fy + 60), "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", 16, w - 20), Color(1, 1, 1, fa2))   # Modified: 폭 맞춤
+		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  오른쪽 위 [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3
