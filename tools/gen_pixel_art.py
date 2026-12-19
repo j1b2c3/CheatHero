@@ -291,6 +291,21 @@ KTKKKTTKKKTK
 ....KTTK....
 ...KKKKKK...
 """
+# Added: 천공 도시 대리석 기둥 (12x12, 금 장식 띠)
+PILLAR = """
+KKKKKKKKKKKK
+KYYYYYYYYYYK
+.KKKKKKKKKK.
+..KWLWWLWK..
+..KWLWWLWK..
+..KWLWWLWK..
+..KWLWWLWK..
+..KWLWWLWK..
+..KWLWWLWK..
+.KKKKKKKKKK.
+KYYYYYYYYYYK
+KKKKKKKKKKKK
+"""
 ROCK = """
 ...KKKK...
 ..KLLMMK..
@@ -371,6 +386,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(PINE, dict(BASE, M=(40, 110, 90), T=trunk), f"prop_tree_{i}.png")
     elif i == 5:   # 심해는 산호 (분홍)
         sprite(CORAL, dict(BASE, M=(240, 110, 130), L=(255, 170, 180)), f"prop_tree_{i}.png")
+    elif i == 7:   # Added: 천공 도시는 대리석 기둥
+        sprite(PILLAR, dict(BASE, L=(200, 205, 220)), f"prop_tree_{i}.png")
     elif i in (6, 8, 9, 10):   # Added: 어두운·불타는 월드는 죽은 나무 (줄기색은 땅색 쪽으로 어둡게)
         sprite(DEADTREE, dict(BASE, T=mul(lighten(bot, 0.1), 0.45)), f"prop_tree_{i}.png")
     else:
