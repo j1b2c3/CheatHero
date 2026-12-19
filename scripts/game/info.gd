@@ -14,6 +14,7 @@ static func text(p) -> String:
 	# Added: 개별 아이템 안내 — 종류 나눔·선택권·세트
 	lines.append("  장비·동료·펫·유물은 등급마다 5종: 한 등급을 뽑으면 5종에 차례로 나뉘어 들어갑니다")
 	lines.append("  종류 선택권·랜덤권: 소환 레벨 %d단계마다 랜덤권, %d단계마다 선택권, 시스템 성장 패키지에 선택권 1장 (풀 최고 등급 바로 아래)" % [Items.TICKET_EVERY, Items.PICK_EVERY])
+	lines.append("  편성 효과: 전투력 · 골드 획득 · 오프라인 시간(자리 비움 보상 한도) · 보스 피해(보스전에서만 전투력)")   # Added: 효과 종류 안내
 	lines.append("  도감: 1종당 전투력 +%.1f%%, 등급 세트(같은 등급 5종) 1개당 +%.1f%%" % [Items.CODEX_PCT * 100.0, Items.SET_PCT * 100.0])
 	lines.append("")
 	lines.append("■ 가상 화폐 안내")
