@@ -143,6 +143,23 @@ DKNIGHT = """
 ...KLK.KLK...
 ..KKKK.KKKK..
 """
+# Added: 눈사람 몬스터 (11x14, 오른쪽을 보게 그림 — 당근 코 오른쪽. 얼음 왕관 전용 — 해골 자리. 눈 W·그림자 L·모자 M·코 Y·목도리 R·팔 T)
+SNOWMAN = """
+...KKKKK...
+...KMMMK...
+..KKKKKKK..
+...KWWWK...
+..KWWKWKK..
+..KWWWWYYK.
+..KLWWWWK..
+.KRRRRRRK..
+TKWWWKWWKT.
+.TKWWWWWKT.
+.KWWWKWWWWK
+.KLWWWWWWWK
+.KLLWWWWWLK
+..KKKKKKKK.
+"""
 # Added: 해파리 몬스터 (12x12, 오른쪽을 보게 그림 — 눈이 오른쪽. 심해 왕국 전용 — 슬라임 자리, 떠 있음. 갓 M·광택 W·안쪽 L·촉수 L)
 JELLY = """
 ...KKKKKK...
@@ -765,6 +782,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(IMP, dict(pal, M=(200, 50, 60), L=(90, 25, 60)), f"mon_imp_{i}.png")
     if i == 7:   # Added: 천공 도시 구름 정령 (battle_view 에서 버섯 대신, 그림자는 하늘색)
         sprite(CLOUD, dict(pal, W=(250, 250, 255), L=lighten(mon, 0.35), R=(255, 150, 170)), f"mon_cloud_{i}.png")
+    if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
+        sprite(SNOWMAN, dict(pal, W=(245, 250, 255), L=(170, 200, 230), M=(45, 55, 90), Y=(245, 140, 40), R=(210, 50, 60), T=(110, 75, 45)), f"mon_snowman_{i}.png")
     if i == 5:   # Added: 심해 해파리 (battle_view 에서 슬라임 대신, 반투명 느낌의 분홍 갓·보라 촉수)
         # Removed: sprite(JELLY, dict(pal, M=(240, 140, 200), L=(170, 90, 200), W=(255, 235, 250)), f"mon_jelly_{i}.png")
         sprite(JELLY, dict(pal, M=(170, 230, 255), L=(100, 140, 235), W=(255, 255, 255)), f"mon_jelly_{i}.png")   # Modified: 분홍 산호와 겹쳐 안 보이던 것 — 옅게 빛나는 하늘색 갓·파란 촉수
