@@ -931,6 +931,8 @@ func _refresh_items(si: int) -> void:
 			b.visible = false
 		if n > 0:
 			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else ("▲" if Items.is_upgrade(game, si, k, iv) else ""), Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]   # Modified: 편성보다 좋으면 ▲
+			if Items.grade_set(game, si, k):   # Added: 등급 세트 완성 표시
+				b.text += " 세트✔"
 			b.modulate = Color.WHITE
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
