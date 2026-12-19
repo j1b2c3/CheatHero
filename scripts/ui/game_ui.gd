@@ -3381,7 +3381,8 @@ func _refresh() -> void:
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
 		row[0].visible = Packages.shown(gm, id)
-		row[1].text = "%s   ·   %s   ·   %s 한도 %d/%d" % [gm.products[id]["name"], Packages.contents(gm, id), Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1]]
+		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
+		row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[2].disabled = not Packages.can_buy(gm, id)
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 	for id in shop_buttons:
