@@ -259,18 +259,28 @@ func _draw() -> void:
 		while x0 < w:
 			draw_texture_rect(tx, Rect2(x0, ground - th + 6, tw, th), false)
 			x0 += tw
-	if wd in [4, 5, 6, 10]:   # Added: 월드 날씨 — 얼음 눈(내림) · 심해 물방울(오름) · 화산·마왕성 불씨(오름). 시간으로만 계산(상태 없음)
+	if wd in [2, 4, 5, 6, 8, 9, 10]:   # Modified: 밀림 나뭇잎(내림)·망자/마계 혼불(오름) 추가 — 월드 날씨 — 얼음 눈(내림) · 심해 물방울(오름) · 화산·마왕성 불씨(오름). 시간으로만 계산(상태 없음)
 		for pi in range(28):
 			var sx := fmod(float(pi) * 0.618, 1.0) * w
 			var sy := fmod(float(pi) * 0.377, 1.0) * ground
 			var spd := 18.0 + float(pi % 5) * 7.0
-			var py := fmod(sy + spd * _t, ground) if wd == 4 else ground - fmod(ground - sy + spd * _t, ground)
+			var py := fmod(sy + spd * _t, ground) if wd in [2, 4] else ground - fmod(ground - sy + spd * _t, ground)   # Modified: 밀림 잎도 내림
 			var px := fmod(sx + sin(_t * 0.8 + pi) * 12.0 - (30.0 * _t if dash else 0.0), w)
 			if px < 0.0:
 				px += w
 			if wd == 4:
 				draw_rect(Rect2(px - 1.0, py - 1.0, 3.0 * k + 2.0, 3.0 * k + 2.0), Color(0.45, 0.6, 0.85, 0.7))   # 옅은 하늘에서도 보이게 파란 테두리
 				draw_rect(Rect2(px, py, 3.0 * k, 3.0 * k), Color(1, 1, 1, 0.85))
+			elif wd == 2:   # Added: 나뭇잎 — 흔들리며 떨어지는 초록 잎 (가로로 긴 사각형, 들쭉날쭉)
+				if pi % 2 == 0:
+					var lw := (4.0 + 2.0 * sin(_t * 2.0 + pi)) * k
+					draw_rect(Rect2(px - 1.0, py - 1.0, lw + 2.0, 2.5 * k + 2.0), Color(0.1, 0.2, 0.05, 0.8))   # Modified: 초록 하늘에서 보이게 어두운 테두리 + 연두 잎
+					draw_rect(Rect2(px, py, lw, 2.5 * k), Color(0.75, 0.95, 0.35, 0.95))
+			elif wd in [8, 9]:   # Added: 혼불 — 희미하게 깜빡이며 떠오르는 보랏빛 점
+				if pi % 2 == 1:
+					var ga := 0.45 + 0.5 * absf(sin(_t * 1.5 + pi))   # Modified: 더 밝게
+					draw_circle(Vector2(px, py), 5.0 * k, Color(0.75, 0.5, 1.0, ga * 0.35))
+					draw_circle(Vector2(px, py), 2.2 * k, Color(0.95, 0.85, 1.0, ga))
 			elif wd == 5:
 				draw_arc(Vector2(px, py), (2.0 + float(pi % 3)) * k, 0.0, TAU, 10, Color(0.7, 1.0, 1.0, 0.6), 1.5)
 			else:
