@@ -578,6 +578,13 @@ func _test_player() -> void:
 	var rvm := PlayerGame.new()
 	rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
 	_check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
+	# Added: 엔딩 뒤(max_g·g = TOTAL+1)에도 월드 판정·강화 상한·월드 패키지 키가 마지막 월드에 머묾 (P107·P108 회귀)
+	var edm := PlayerGame.new()
+	edm.max_g = Formulas.TOTAL
+	var ecap := Enhance.cap(edm, 0)
+	edm.max_g = Formulas.TOTAL + 1
+	edm.g = Formulas.TOTAL + 1
+	_check("ending stays in last world", edm.pool_world() == Formulas.WORLDS and Enhance.cap(edm, 0) == ecap and Packages.period_key(edm, "world") == "W%d" % Formulas.WORLDS, "%d %d/%d %s" % [edm.pool_world(), Enhance.cap(edm, 0), ecap, Packages.period_key(edm, "world")])
 	# Added: 시즌 테마 순환·전환 글
 	var sm := PlayerGame.new()
 	sm.day = 28
