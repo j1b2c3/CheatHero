@@ -112,7 +112,8 @@ ITEMS = {
     (4, 4): lambda d: (d.rectangle([2, 0, 9, 1], fill=WD), d.rectangle([2, 10, 9, 11], fill=WD), d.polygon([(3, 2), (8, 2), (6, 6), (8, 9), (3, 9), (5, 6)], fill=Y)),   # 모래시계
 }
 for (s, v), f in ITEMS.items():
-    itemicon(s, v, f)
+    pass   # Modified: 예전 아이템 그림(item_<s>_<v>.png)은 쓰지 않아 삭제함 (사용자 확인)
+    # Removed: itemicon(s, v, f)
 
 
 # Added: 등급 단계별 아이템 그림 — item_<시스템>_<종류>_t<단계>.png (14x14 → 28x28). 단계 = 등급 // 3 (0 기본 · 1 초록 테두리 · 2 파랑 테두리
@@ -203,8 +204,9 @@ def tiericon(s, v, f, t, var=0, name=None):   # Modified: var = 등급 색 변�
 
 
 for (s, v), f in ITEMS.items():
-    for t in range(5):
-        tiericon(s, v, f, t)
+    # Removed: 예전 단계 그림 item_<s>_<v>_t<n>.png 은 쓰지 않아 삭제함 (사용자 확인)
+    # for t in range(5):
+    #     tiericon(s, v, f, t)
     for k in range(15):   # Added: 등급별 그림 item_<시스템>_<종류>_g<등급>.png (단계 = k // 3, 색 변형 = k % 3)
         tiericon(s, v, f, min(k // 3, 4), k % 3, "item_%d_%d_g%d.png" % (s, v, k))
 

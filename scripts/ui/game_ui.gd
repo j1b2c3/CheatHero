@@ -2317,14 +2317,14 @@ func _build_settings() -> void:
 	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
 	v.add_child(ce)
 	var row := HBoxContainer.new()
-	row.visible = OS.is_debug_build()   # Modified: 개발용 시간 배율은 출시 빌드에서 숨김
+	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	v.add_child(row)
 	var l := Label.new()
-	l.text = "시간 배율 (개발용): "
+	l.text = "시간 배율: "   # Modified: 콘텐츠로 남기므로 "(개발용)" 제거
 	row.add_child(l)
 	for m in [1.0, 10.0, 100.0]:
 		_btn(row, "x%d" % int(m), func(): time_scale = m)
-	row.visible = OS.is_debug_build()   # Added: 개발용 배속은 배포판(내보낸 게임)에서 숨김
+	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	var srow := HBoxContainer.new()
 	v.add_child(srow)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
