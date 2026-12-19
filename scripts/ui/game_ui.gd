@@ -1395,6 +1395,7 @@ func _summon_popup(r: Dictionary) -> void:
 	dlg.ok_button_text = "확인"
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
+	flow.alignment = FlowContainer.ALIGNMENT_CENTER   # Added: 카드가 2~3장이면 왼쪽에 몰리고 오른쪽이 비던 것 → 가운데
 	dlg.add_child(flow)
 	var cards: Array = []   # Added: 카드 차례 등장 연출용 [카드, 등급]
 	for k in range(got.size() - 1, -1, -1):
