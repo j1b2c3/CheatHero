@@ -1856,6 +1856,11 @@ func _build_contents() -> void:
 	for id in Unlocks.TEAMS:
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 카드
+		if ResourceLoader.exists("res://assets/icons/ct_expe.png"):   # Added: 원정 아이콘
+			var eic := TextureRect.new()
+			eic.texture = load("res://assets/icons/ct_expe.png")
+			eic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			row.add_child(eic)
 		var l := Label.new()
 		l.custom_minimum_size = Vector2(420, 0)
 		row.add_child(l)

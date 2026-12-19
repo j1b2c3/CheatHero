@@ -236,9 +236,10 @@ for i, f in enumerate(SKILL):
     im.resize((24, 24), Image.NEAREST).save(os.path.join(OUT, "skill_%d.png" % i))
 
 
-# Added: 콘텐츠 아이콘 — ct_raid.png (교차한 두 검) · ct_tower.png (탑). 12x12 → 24x24
+# Added: 콘텐츠 아이콘 — ct_raid.png (교차한 두 검) · ct_tower.png (탑) · ct_expe.png (원정 곡괭이). 12x12 → 24x24
 CT = {
     "raid": lambda d: (d.line([1, 1, 9, 9], fill=(220, 230, 245), width=2), d.line([10, 1, 2, 9], fill=(220, 230, 245), width=2), d.line([1, 8, 3, 10], fill=O), d.line([10, 8, 8, 10], fill=O), d.point([(0, 11), (11, 11)], fill=(150, 100, 60))),
+    "expe": lambda d: (d.line([1, 11, 7, 5], fill=(170, 115, 65), width=2), d.polygon([(2, 2), (6, 0), (11, 1), (11, 3), (7, 2), (3, 4)], fill=(200, 210, 225)), d.rectangle([6, 2, 8, 5], fill=(110, 110, 125)), d.rectangle([9, 8, 11, 10], fill=(90, 200, 255))),   # Added: 원정 곡괭이 + 광석
     "tower": lambda d: (d.rectangle([3, 3, 8, 11], fill=(150, 150, 170)), d.rectangle([2, 1, 9, 3], fill=(170, 170, 190)), d.point([(2, 0), (4, 0), (7, 0), (9, 0)], fill=(170, 170, 190)), d.rectangle([5, 8, 6, 11], fill=K), d.point([(5, 5), (6, 5)], fill=Y), d.point([(6, 0)], fill=R)),
 }
 for n, f in CT.items():
