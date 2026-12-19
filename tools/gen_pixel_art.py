@@ -729,6 +729,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(DKNIGHT, dict(pal, M=(60, 55, 75), L=mul(mon, 0.8), W=(220, 220, 235)), f"mon_dknight_{i}.png")
     if i == 6:   # Added: 화산 요새 불꽃 정령 (battle_view 에서 슬라임 대신, 고정 불꽃색)
         sprite(FLAME, dict(pal, R=(230, 70, 30), Y=(255, 190, 50), W=(255, 245, 200)), f"mon_flame_{i}.png")
+    if i == 8:   # Added: 망자의 땅 도깨비불 (battle_view 에서 버섯 대신 — 불꽃 정령 그림을 푸른 보랏빛으로)
+        sprite(FLAME, dict(pal, R=(110, 80, 200), Y=(120, 200, 255), W=(225, 245, 255)), f"mon_flame_{i}.png")
     if i == 8:   # Added: 망자의 땅 좀비 (battle_view 에서 고블린 대신, 회녹색 피부·월드색 누더기)
         sprite(ZOMBIE, dict(pal, M=(140, 170, 120), L=mul(mon, 0.75)), f"mon_zombie_{i}.png")
     if i == 9:   # Added: 마계 관문 임프 (battle_view 에서 버섯 대신, 붉은 몸·어두운 날개)
