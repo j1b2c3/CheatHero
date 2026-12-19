@@ -2228,7 +2228,10 @@ func _build_codex() -> void:
 		_refresh())
 	for gs in Items.SYS:
 		var gname: String = PlayerGame.SYSTEM_NAMES[gs]
-		_btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
+		# Removed: _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
+		var gb := _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
+		if ResourceLoader.exists("res://assets/icons/sys_%d.png" % gs):   # Added: 종류 아이콘
+			gb.icon = load("res://assets/icons/sys_%d.png" % gs)
 	codex_label = Label.new()
 	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	codex_label.custom_minimum_size = Vector2(1100, 0)
