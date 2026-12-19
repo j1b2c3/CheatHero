@@ -965,6 +965,7 @@ func _refresh_items(si: int) -> void:
 			b.text = "%s%s\n%s Lv%d" % ["★" if team.has(Items.key(k, iv)) else ("▲" if Items.is_upgrade(game, si, k, iv) else ""), Items.name_of(si, k, iv), PlayerGame.GRADE_NAMES[k], Items.lv(game, si, k, iv)]   # Modified: 편성보다 좋으면 ▲
 			if Items.grade_set(game, si, k):   # Added: 등급 세트 완성 표시
 				b.text += " 세트✔"
+			b.tooltip_text = "%s · 보유 %s장 · Lv %d\n편성 효과: %s +%.1f%%%s" % [Items.name_of(si, k, iv), NumFmt.count(n), Items.lv(game, si, k, iv), Items.EFFECT_NAMES[Items.EFFECT[si][iv]], Items.value(game, si, k, iv) * 100.0, "  (편성 중)" if team.has(Items.key(k, iv)) else ""]   # Added: 마우스 올리면 효과
 			b.modulate = Color.WHITE
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.35))   # 등급 색 글자
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -972,6 +973,7 @@ func _refresh_items(si: int) -> void:
 			_set_icon(b, Items.icon(si, k, iv))   # Modified: 바뀔 때만 불러옴 (0.1초마다 75칸 load 가 무거움)
 		else:
 			b.text = "???\n%s" % PlayerGame.GRADE_NAMES[k]
+			b.tooltip_text = "아직 발견하지 못함 — [%s] 소환 또는 종류 선택권" % PlayerGame.GRADE_NAMES[k]   # Added
 			b.modulate = Color(0.55, 0.55, 0.6)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
