@@ -581,6 +581,7 @@ func _load_vol() -> void:
 	if c.load(SETTINGS_PATH) == OK:
 		for k in vol:
 			vol[k] = clampf(float(c.get_value("sound", k, 1.0)), 0.0, 1.0)
+		time_scale = clampf(float(c.get_value("game", "time_scale", 1.0)), 1.0, 100.0)   # Added: 고른 시간 배율 유지
 		if bool(c.get_value("video", "fullscreen", false)) and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:   # Added: 저장된 전체 화면 적용
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	sfx_mute = float(vol["sfx"]) <= 0.0
@@ -2324,7 +2325,7 @@ func _build_settings() -> void:
 	row.add_child(l)
 	var tsg := ButtonGroup.new()   # Added: 지금 고른 배율 버튼이 눌린 채로 보이게 (하나만 선택)
 	for m in [1.0, 10.0, 100.0]:
-		var tb := _btn(row, "x%d" % int(m), func(): time_scale = m)   # Modified: 버튼을 받아 선택 표시
+		var tb := _btn(row, "x%d" % int(m), func(): time_scale = m; _cfg_save("game", "time_scale", m))   # Modified: 버튼을 받아 선택 표시, 고른 배율은 설정 파일에 저장
 		tb.toggle_mode = true
 		tb.button_group = tsg
 		tb.button_pressed = is_equal_approx(time_scale, m)
