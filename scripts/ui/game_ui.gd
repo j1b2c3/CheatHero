@@ -957,7 +957,8 @@ func _refresh_items(si: int) -> void:
 		if ui["own"].button_pressed and n == 0:   # Added: 보유만 보기
 			b.visible = false
 		var bsig := "%s|%d|%s|%s" % [n > 0, Items.lv(game, si, k, iv), team.has(Items.key(k, iv)), Items.is_upgrade(game, si, k, iv) if n > 0 else false]   # Added: 바뀐 칸만 다시 그림
-		bsig += "|%s" % Items.grade_set(game, si, k)
+		# Removed: bsig += "|%s" % Items.grade_set(game, si, k)
+		bsig += "|%s|%s" % [Items.grade_set(game, si, k), n]   # Modified: 보유 수가 바뀌면 툴팁도 새로
 		if b.get_meta("sig", "") == bsig:
 			continue
 		b.set_meta("sig", bsig)
