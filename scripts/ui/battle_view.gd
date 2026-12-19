@@ -461,6 +461,12 @@ func _draw() -> void:
 				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
 				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
+		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
+		if ResourceLoader.exists(sip):
+			var st: Texture2D = load(sip)
+			var sz := 56.0 * (1.0 + prog * 0.3)
+			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
+			draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, size.y * 0.3 - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
 		draw_string_outline(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
 		draw_string(font, Vector2(0, size.y * 0.3), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
 	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
