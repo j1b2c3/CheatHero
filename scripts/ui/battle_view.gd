@@ -601,6 +601,19 @@ func _draw() -> void:
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게
 	draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시
 
+	if info.get("ended", false):   # Added: 엔딩 뒤 — 진행이 멈춘 전투 화면에 "마왕성 정복!" 띠 (반짝이는 금빛 + 빛 알갱이)
+		var ey := size.y * 0.30
+		var ep := 0.75 + 0.25 * sin(_t * 2.5)
+		draw_rect(Rect2(0, ey - 30, size.x, 60), Color(0.08, 0.04, 0.14, 0.72))
+		draw_rect(Rect2(0, ey - 30, size.x, 3), Color(1, 0.8, 0.3, ep))
+		draw_rect(Rect2(0, ey + 27, size.x, 3), Color(1, 0.8, 0.3, ep))
+		var ef := get_theme_default_font()
+		draw_string_outline(ef, Vector2(0, ey + 12), "마왕성 정복!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, 6, Color(0.1, 0.05, 0.02))
+		draw_string(ef, Vector2(0, ey + 12), "마왕성 정복!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color(1, 0.85, 0.35).lightened(0.3 * ep))
+		for ei in range(14):
+			var ex := fmod(ei * 97.0 + _t * 40.0, size.x)
+			var eyy := ey - 22 + fmod(ei * 37.0, 44.0)
+			draw_circle(Vector2(ex, eyy), 2.0, Color(1, 0.95, 0.6, 0.5 + 0.5 * sin(_t * 5.0 + ei)))
 	if _world_t > 0.0:   # Added: 월드 이동 — 0.4초 암전 → 이름 카드 → 0.6초에 걸쳐 밝아짐
 		var el := 2.2 - _world_t
 		var dark := clampf(el / 0.4, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
