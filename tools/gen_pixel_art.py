@@ -174,6 +174,27 @@ K...KLLK..KMMMMMMK
 .....KKK...KYYK...
 ...........KKKK...
 """
+# Added: 월드 8 보스 — 거대 유령 (18x18, 오른쪽을 보게 그림. 흰 몸 W·그림자 L·빛나는 눈 Y, 아래는 떠 있는 꼬리)
+GHOST = """
+......KKKKKK......
+....KKWWWWWWKK....
+...KWWWWWWWWWWK...
+..KWWWWWWWWWWWWK..
+..KWWWWWWKKWWKKWK.
+.KWWWWWWWKYWWKYWK.
+.KWWWWWWWKKWWKKWK.
+.KWWWWWWWWWWWWWWK.
+KWKWWWWWWWKKKWWWK.
+KWWKWWWWWKLLLKWWK.
+.KWWWWWWWWKKKWWWWK
+..KLWWWWWWWWWWWWWK
+..KLLWWWWWWWWWWWK.
+...KLLWWWWWWWWLK..
+...KLLLWWLWWLLLK..
+....KLKLLKLLKLK...
+.....K.KK.KK.K....
+..................
+"""
 # Added: 월드 5·10 보스 — 날개 달린 드래곤 (18x18, 오른쪽을 보게 그림 — 전투에서 뒤집혀 용사 쪽, 노란 눈·흰 이빨)
 DRAGON = """
 ..K.......K.......
@@ -407,7 +428,9 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
     for nm, art in (("slime", SLIME), ("bat", BAT), ("goblin", GOBLIN), ("mush", MUSH), ("skull", SKULL), ("snake", SNAKE)):   # Modified: 해골·뱀 추가
         sprite(art, pal, f"mon_{nm}_{i}.png")
     # Removed: sprite(BOSS, dict(BASE, M=mul(mon, 0.85), L=lighten(mon, 0.3)), f"boss_{i}.png")
-    if i == 9:   # Added: 월드 9(마계)는 마족 (날개 L = 어두운 몸색)
+    if i == 8:   # Added: 월드 8(망자)은 거대 유령 (흰 몸, 그림자는 월드 보라)
+        sprite(GHOST, dict(BASE, W=(235, 230, 250), L=lighten(mul(mon, 0.8), 0.35)), f"boss_{i}.png")
+    elif i == 9:   # Modified: if → elif (월드 9 마계는 마족)
         sprite(DEMON, dict(BASE, M=(205, 45, 55), L=(100, 20, 45)), f"boss_{i}.png")   # 붉은 마족 — 보랏빛 마계 하늘과 구분
     elif i == 7:   # Modified: if → elif (월드 7 천공은 거대 독수리)
         sprite(EAGLE, dict(BASE, M=mul(mon, 0.75), L=mul(mon, 0.5)), f"boss_{i}.png")
