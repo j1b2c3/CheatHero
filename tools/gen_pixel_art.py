@@ -317,6 +317,17 @@ RABBIT = """
 ..KWWKKWWKK.
 ...KKK.KKK..
 """
+# Added: 악마의 눈 몬스터 (13x8, 오른쪽을 보게 그림 — 눈동자가 오른쪽. 마계 관문 전용 — 해골 자리, 떠 있음. 흰자 W·홍채·핏줄 R·날개 L)
+DEYE = """
+K...KKKKK...K
+LK.KWWWWWK.KL
+LLKWWWWRRWKLL
+LLKWWWRKKRKLL
+LKKWWWWRRWKKL
+.K.KWRWWWWK.K
+....KWWWWK...
+.....KKKK....
+"""
 # Added: 물고기 몬스터 (14x9, 오른쪽을 보게 그림. 심해 왕국 전용 — 박쥐 자리)
 FISH = """
 .....KKKK.....
@@ -897,6 +908,8 @@ for i, (top, bot, mon) in enumerate(WORLDS, 1):
         sprite(MANEATER, dict(pal, R=(225, 50, 70), W=(255, 235, 240), M=(95, 175, 60), L=(55, 115, 45)), f"mon_maneater_{i}.png")
     if i == 1:   # Added: 초원 왕국 토끼 (battle_view 에서 버섯 대신, 흰 털·분홍 귀)
         sprite(RABBIT, dict(pal, W=(245, 240, 230), L=(200, 190, 175), P=(255, 170, 190), R=(230, 90, 110)), f"mon_rabbit_{i}.png")
+    if i == 9:   # Added: 마계 관문 악마의 눈 (battle_view 에서 해골 대신, 흰 눈알·붉은 홍채·검붉은 날개)
+        sprite(DEYE, dict(pal, W=(245, 240, 235), R=(220, 40, 50), L=(110, 40, 70)), f"mon_deye_{i}.png")
     if i == 4:   # Added: 얼음 왕관 물범 (battle_view 에서 슬라임 대신, 푸른 회색 몸·흰 코)
         sprite(SEAL, dict(pal, M=(130, 150, 178), L=(88, 104, 135), W=(250, 250, 250), P=(205, 218, 232)), f"mon_seal_{i}.png")   # Modified: 배 P
     if i == 4:   # Added: 얼음 왕관 눈사람 (battle_view 에서 해골 대신, 그림자 L = 얼음빛, 모자 M = 짙은 남색, 팔 T = 나뭇가지)
