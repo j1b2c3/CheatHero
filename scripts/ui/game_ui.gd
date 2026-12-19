@@ -1281,7 +1281,28 @@ func _summon_popup(r: Dictionary) -> void:
 		if float(game.holdings[r["system"]][k]) <= float(got[k]):   # Added: 이 시스템에서 처음 얻은 등급이면 NEW! (상용 공통)
 			l.text = "NEW!\n" + l.text
 			l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4))
-		pc.add_child(l)
+		# Removed: pc.add_child(l)
+		if big and Items.SLOTS.has(int(r["system"])):   # Added: 최고 등급 카드에 그 등급 5종 그림 (가진 것 밝게, 없는 것 그림자)
+			var si2 := int(r["system"])
+			var cv := VBoxContainer.new()
+			cv.alignment = BoxContainer.ALIGNMENT_CENTER
+			pc.add_child(cv)
+			cv.add_child(l)
+			var irow := HBoxContainer.new()
+			irow.alignment = BoxContainer.ALIGNMENT_CENTER
+			irow.add_theme_constant_override("separation", 1)
+			cv.add_child(irow)
+			for v in range(Items.VARIANTS):
+				var own := Items.count(game, si2, k, v) > 0
+				var it := TextureRect.new()
+				it.texture = load(Items.icon(si2, k if own else 0, v))
+				it.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				it.modulate = Color.WHITE if own else Color(0, 0, 0, 0.7)
+				it.tooltip_text = Items.name_of(si2, k, v) if own else "???"
+				irow.add_child(it)
+			pc.custom_minimum_size.y = 120
+		else:
+			pc.add_child(l)
 		flow.add_child(pc)
 		pc.modulate.a = 0.0   # Added: 처음엔 숨김
 		cards.push_front([pc, k])
