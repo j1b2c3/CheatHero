@@ -337,6 +337,7 @@ func _test_player() -> void:
 	Daily.add(wm, "dungeon", 7)
 	Daily.add(wm, "events", 20)
 	Daily.add(wm, "promo")
+	Daily.add(wm, "qh", 10)   # Added: 루프 38회차 — 4번 대체 칸이 빠른 사냥 10회
 	_check("weekly slots", Daily.wslot_done(wm, 1) and Daily.wslot_done(wm, 2) and Daily.wslot_done(wm, 3) and Daily.wslot_done(wm, 4) and Daily.wslot_done(wm, 5) and Daily.wslot_done(wm, 6) and Daily.wslot_done(wm, 7) and not Daily.wslot_done(wm, 0), str(Daily.wpoints(wm)))
 	_check("weekly chests", Daily.wpoints(wm) == 105 and Daily.claim_wchest(wm, 2) and not Daily.claim_wchest(wm, 3) and not Daily.claim_wchest(wm, 2), str(Daily.wpoints(wm)))
 	# Added: 처치 레이스 — 구간 달성 전 불가, 달성 후 1회, 새 주에 초기화

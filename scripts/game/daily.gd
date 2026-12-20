@@ -73,7 +73,8 @@ static func wslot_info(p, i: int) -> Array:
 	if i == 3 and p.best < 1000:
 		return ["던전 소탕 7회", "dungeon", 7]   # Modified: 표기 삭제
 	if i == 4 and p.best < 3000:
-		return ["보스 100마리 처치", "boss", 100]   # Modified: 표기 삭제
+		# Removed: return ["보스 100마리 처치", "boss", 100]   (5번 칸 "보스 50마리"와 같은 집계라 둘이 동시에 끝남)
+		return ["빠른 사냥 10회", "qh", 10]   # Modified: 루프 38회차 — 겹치지 않는 대체 칸
 	return s
 
 
