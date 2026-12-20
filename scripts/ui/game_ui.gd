@@ -3587,7 +3587,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			cv.add_child(ic)
 		var sl := Label.new()
 		sl.text = "%s\n%s" % [PlayerGame.SYSTEM_NAMES[si], PlayerGame.GRADE_NAMES[bk] if bk >= 0 else "비어 있음"]
-		if Codex.SYS.has(si) and bk >= 0:   # Added: 장비·유물은 도감 등급 이름·색
+		if (Codex.SYS.has(si) or si == Companions.SYS) and bk >= 0:   # Modified: 루프 11회차 — 동료도 N~EX ("고급" 옛 이름 정리)   # Added: 장비·유물은 도감 등급 이름·색
 			sl.text = "%s\n%s" % [PlayerGame.SYSTEM_NAMES[si], Codex.rarities[Codex.rarity_of_grade(bk)]["name"]]
 			st.modulate_color = Codex.rarities[Codex.rarity_of_grade(bk)]["color"].darkened(0.3)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

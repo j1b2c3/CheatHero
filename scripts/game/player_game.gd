@@ -403,7 +403,8 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["옵션", Options.cp_mult(self)])
 	out.append(["스탯 던전", Dungeons.cp_mult(self)])
 	# Removed: out.append(["편성·도감", Items.cp_mult(self)])   (옛 개별 아이템 편성 — 펫까지 도감으로 옮겨 늘 x1)
-	out.append(["장비·유물 도감", Codex.cp_mult(self)])   # Added
+	# Removed: out.append(["장비·유물 도감", Codex.cp_mult(self)])
+	out.append(["장비·스킬·펫·유물 도감", Codex.cp_mult(self)])   # Modified: 루프 11회차 — 도감 범위 이름 맞춤
 	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
 	out.append(["길드 버프", Guild.cp_mult(self)])   # Added
 	return out
