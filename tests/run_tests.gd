@@ -644,6 +644,9 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 42회차 — 골드 던전 = 최소 지금 사냥 30분치
+	var gdp := PlayerGame.new(800)
+	_check("gold dungeon >= 30min", Dungeons.gold_reward(gdp) >= gdp.gold_per_min() * 30.0 * 0.999, str(Dungeons.gold_reward(gdp)))
 	# Added: 루프 40회차 — 업적 진행 표시
 	var acp := PlayerGame.new()
 	acp.tier = 3

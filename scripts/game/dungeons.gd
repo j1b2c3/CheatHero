@@ -64,7 +64,8 @@ const GOLD_STAGES := 1200.0   # Added: 골드 던전 1회 = 소탕 레벨 스테
 
 
 static func gold_reward(p) -> float:
-	return Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult()
+	# Removed: return Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult()   (빠른 사냥 속도에선 실제 2~3분치뿐)
+	return maxf(Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult(), p.gold_per_min() * 30.0)   # Modified: 루프 42회차 — 지금 사냥 30분치 보장
 
 
 static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1회 보상
