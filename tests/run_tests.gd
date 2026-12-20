@@ -624,6 +624,11 @@ func _test_player() -> void:
 	var nct := PlayerGame.new()
 	Mailbox.on_world(nct, 1)
 	_check("no cheat text in game", not Guild.NAME.contains("치트") and nct.inbox.all(func(m): return not str(m).contains("치트")), Guild.NAME)
+	# Added: 루프 19회차 — 확률 공개를 N~EX 로 묶어도 합이 100%
+	var rrs: float = 0.0
+	for x in Info.rarity_rates(1):
+		rrs += float(x)
+	_check("rarity rates sum", absf(rrs - 1.0) < 1e-6 and not Info.text(PlayerGame.new()).contains("★2"), str(rrs))
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500
@@ -819,7 +824,8 @@ func _test_player() -> void:
 	var rsum := 0.0
 	for rt in Formulas.grade_rates(1):
 		rsum += rt
-	_check("info text", absf(rsum - 1.0) < 1e-9 and inf.contains("가상 화폐") and inf.contains("일반:"), inf.substr(0, 80))
+	# Removed: _check("info text", ... and inf.contains("일반:"), ...)   (루프 19회차 — 확률 공개가 N~EX 이름)
+	_check("info text", absf(rsum - 1.0) < 1e-9 and inf.contains("가상 화폐") and inf.contains("N:"), inf.substr(0, 80))
 	# Added: 광고 골드 버프 — x2, 누적 상한 2시간, 하루 총 60회 안
 	var gbm := PlayerGame.new()
 	_check("gold mult off", gbm.gold_mult() == 1.0, "")

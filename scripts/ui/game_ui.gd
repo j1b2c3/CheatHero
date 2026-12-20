@@ -4315,6 +4315,12 @@ func _refresh() -> void:
 	for k in range(rt.size()):
 		ps.append("%s%s %.4f%%" % ["🆕" if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])   # Modified: 이번 월드에서 새로 열린 등급 표시
 	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
+	var rr := Info.rarity_rates(gm.pool_world())   # Modified: 루프 19회차 — N~EX 등급별로 묶어 표시 (위 15단계 목록 대체)
+	ps = []
+	for ri in range(rr.size()):   # (r 은 위에서 이미 쓰임)
+		if rr[ri] > 0.0:
+			ps.append("%s %.3f%%" % [Codex.rarities[ri]["name"], rr[ri] * 100.0])
+	rates.text = "확률 (월드 %d): %s" % [gm.pool_world(), ", ".join(ps)]
 	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var nk := Formulas.max_grade(nw)
