@@ -332,6 +332,8 @@ func _offline_popup() -> ConfirmationDialog:
 		ocv.add_child(ogl)
 		var otl := Label.new()
 		otl.text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
+		otl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 루프 35회차 — 알림 줄이 길어져 팝업이 화면보다 넓어지던 것
+		otl.custom_minimum_size = Vector2(560, 0)
 		ovb.add_child(otl)
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")

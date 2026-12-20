@@ -509,7 +509,8 @@ func _test_player() -> void:
 	iof.codex = {"r04": [1, 0, 0]}
 	_check("items offline effect", iof0 == 1.0 and Codex.offline_mult(iof) > 1.0, "%s %s" % [iof0, Codex.offline_mult(iof)])
 	iof.offline_reward(3600.0)   # Added: 보상 메시지에 모래시계 안내
-	_check("items offline msg", iof.offline_msg.contains("모래시계"), iof.offline_msg)
+	# Removed: _check("items offline msg", iof.offline_msg.contains("모래시계"), iof.offline_msg)
+	_check("items offline msg", iof.offline_msg.contains("시간 한도"), iof.offline_msg)   # Modified: 루프 35회차
 	var iab := PlayerGame.new()   # Added: 더 좋은 편성이 있으면 true, 자동 편성 뒤엔 false, 편성은 그대로 둠
 	iab.holdings[0][0] = 5
 	iab.holdings[0][3] = 5

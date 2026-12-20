@@ -1163,8 +1163,11 @@ func offline_reward(sec: float) -> float:
 	gems += offline_gems
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
+	if offline_gems > 0.0:   # Added: 루프 35회차 — 방치 다이아도 한 줄 알림에
+		offline_msg += "  · 다이아 +%s" % NumFmt.korean(offline_gems)
 	if Items.offline_mult(self) * Codex.offline_mult(self) > 1.0:   # Added: 모래시계로 늘어난 한도 안내 (Modified: 도감 포함)
-		offline_msg += "  · 모래시계 한도 x%s" % NumFmt.korean(Items.offline_mult(self) * Codex.offline_mult(self))
+		# Removed: offline_msg += "  · 모래시계 한도 x%s" % ...   (옛 편성 아이템 이름)
+		offline_msg += "  · 도감 효과로 시간 한도 x%s" % NumFmt.korean(Items.offline_mult(self) * Codex.offline_mult(self))   # Modified: 루프 35회차 — 지금은 도감 '오프라인 시간' 효과
 	return got
 
 
