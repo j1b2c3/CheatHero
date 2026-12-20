@@ -634,6 +634,13 @@ func _test_player() -> void:
 	gtk.bonus_tickets = 1
 	var gtk0 := Codex.discovered(gtk, 0)
 	_check("grade ticket syncs codex", gtk.use_grade_ticket(0) and Codex.discovered(gtk, 0) + int(gtk.codex.size() > 0) > gtk0 and gtk.last_ticket["gain"].size() == 1, str(gtk.last_ticket))
+	# Added: 루프 25회차 — 전용 장비를 만든 시스템의 재료 칸은 골드 주머니
+	var dsg := PlayerGame.new()
+	dsg.gems = 1000.0
+	var dsg_m: float = float(dsg.mats[0])
+	dsg.excl[0] = 1
+	var dsg_g: float = dsg.gold
+	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500

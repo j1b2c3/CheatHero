@@ -1220,7 +1220,7 @@ func _refresh_extras(gm) -> void:
 	var qc := Daily.qh_cost(gm)
 	qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
 	for di in range(dshop_btns.size()):
-		var it: Array = Daily.SHOP[di]
+		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
 		var bought := Daily.shop_bought(gm, di)
 		b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
@@ -2268,7 +2268,7 @@ func _build_shop() -> void:
 		var db := _btn(dsf, "", func():
 			if Daily.shop_buy(game, dix):
 				_sfx("click")
-				battle_view.flash("일일 상점: %s" % Daily.SHOP[dix][0])
+				battle_view.flash("일일 상점: %s" % Daily.shop_item(game, dix)[0])   # Modified: 루프 25회차
 			_refresh())
 		db.custom_minimum_size = Vector2(216, 48)
 		dshop_btns.append(db)

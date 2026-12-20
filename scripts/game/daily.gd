@@ -355,8 +355,22 @@ static func shop_bought(p, i: int) -> bool:
 	return int(p.daily.get("ds%d" % i, 0)) > 0
 
 
-static func shop_buy(p, i: int) -> bool:
+# Added: 루프 25회차 — 단조석·비전서·보석은 전용 장비 제작(1회)에만 쓰여, 만든 뒤엔 골드 주머니로 바꿔 팖
+static func shop_item(p, i: int) -> Array:
 	var it: Array = SHOP[i]
+	if typeof(it[2]) == TYPE_INT and int(it[2]) in [0, 1, 4] and Options.excl_lv(p, int(it[2])) >= 1:
+		return ["골드 주머니 1시간", it[1], "gold", 1.0]
+	return it
+
+
+static func gold_hours(p, h: float) -> float:   # Added: 루프 25회차 — 지금 사냥 속도로 h 시간분 골드 (교환소 골드 주머니와 같은 식)
+	var per: float = CheatModel.stage_seconds(maxf(p.ratio(), 0.01), maxi(p.g - 1, 1), p.speed())
+	return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1))
+
+
+static func shop_buy(p, i: int) -> bool:
+	# Removed: var it: Array = SHOP[i]
+	var it: Array = shop_item(p, i)   # Modified: 루프 25회차
 	if shop_bought(p, i) or p.gems < float(it[1]):
 		return false
 	p.gems -= float(it[1])
@@ -364,6 +378,8 @@ static func shop_buy(p, i: int) -> bool:
 	add(p, "dshop")   # Added: 루프 16회차 — 일일 미션 집계
 	if str(it[2]) == "gems":
 		p.gems += float(it[3])
+	elif str(it[2]) == "gold":   # Added: 루프 25회차
+		p.gold += gold_hours(p, float(it[3]))
 	else:
 		p.mats[int(it[2])] = float(p.mats[int(it[2])]) + float(it[3])
 	return true
