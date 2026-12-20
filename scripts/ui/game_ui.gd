@@ -1948,7 +1948,7 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 func _world_reveal(world: int) -> AcceptDialog:
 	var k := Formulas.max_grade(world)
 	var dlg := AcceptDialog.new()
-	dlg.title = "월드 %d 개방 — 신규 [%s] 등급 등장!" % [world, PlayerGame.GRADE_NAMES[k]]
+	dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
 	dlg.ok_button_text = "소환하러 가기 ▶"
 	var rvb := VBoxContainer.new()   # Added: 위에 월드 그림 띠(하늘 + 보스 + 이름), 아래에 등급 카드 줄
 	dlg.add_child(rvb)
@@ -2165,6 +2165,10 @@ func _summon_popup(r: Dictionary) -> void:
 			tw.tween_property(pc2, "modulate:a", 1.0, 0.12)
 	if top >= 4:   # 전설 이상이면 전투 화면에도 번쩍임
 		battle_view.flash("%s 획득!" % PlayerGame.GRADE_NAMES[top])
+
+
+func _gname(k: int) -> String:   # Added: 루프 18회차 — 옛 15단계 등급 번호 → 도감 등급 이름(N~EX)
+	return str(Codex.rarities[Codex.rarity_of_grade(k)]["name"])
 
 
 func _cnt(x: float) -> String:   # Added: 개수 표시 — NumFmt.count 와 같음 (중복이라 위임)
@@ -3011,7 +3015,7 @@ func _refresh_options() -> void:
 		if lv >= Options.EXCL_MAX:
 			eb.text = "%s +%d (최대)" % [Options.EXCL_NAMES[si], lv]
 		elif not Options.excl_open(gm, si):
-			eb.text = "%s (%s 등급 보유 시 제작)" % [Options.EXCL_NAMES[si], PlayerGame.GRADE_NAMES[Options.EXCL_GRADE]]
+			eb.text = "%s (%s 등급 보유 시 제작)" % [Options.EXCL_NAMES[si], _gname(Options.EXCL_GRADE)]   # Modified: 루프 18회차 — N~EX 이름
 		else:
 			var c := Options.excl_cost(gm, si)
 			eb.text = "%s %s (조각 %s%s, 룬 %s)" % [Options.EXCL_NAMES[si], "제작" if lv == 0 else "+%d → +%d" % [lv, lv + 1], NumFmt.korean(c[0]), (", %s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(c[1])]) if c[1] > 0.0 else "", NumFmt.korean(c[2])]
@@ -3097,7 +3101,7 @@ func _refresh_enhance() -> void:
 	# Removed: " | " 로 이어 붙인 한 줄
 	enh_info.text = "5종 합계 전투력 x%s\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로
 	var ec := Enhance.evo_cost(gm)
-	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [PlayerGame.GRADE_NAMES[Enhance.EVO_GRADE[Enhance.evo_lv(gm)]], NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):
 		enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
@@ -3791,7 +3795,7 @@ func _refresh() -> void:
 	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림
 		_seen_world = gm.pool_world()
 		_sfx("world")   # Added
-		battle_view.banner("월드 %d 개방!  소환에 [%s] 등급 추가 · 소환 레벨 상한 %d" % [_seen_world, PlayerGame.GRADE_NAMES[gm.pool_top()], gm.sumlv_cap()])
+		battle_view.banner("월드 %d 개방!  소환 최고 [%s] 등급 · 소환 레벨 상한 %d" % [_seen_world, _gname(gm.pool_top()), gm.sumlv_cap()])   # Modified: 루프 18회차 — N~EX 이름
 		if _ready_done:   # Added: 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
 			# Removed: _world_reveal(_seen_world)
 			_pending_reveal = _seen_world   # Modified: 다른 창이 열려 있으면 닫힌 뒤에 띄움
@@ -3936,7 +3940,8 @@ func _refresh() -> void:
 		var wm: Array = ["■ 월드 지도"]   # Added: 월드 지도 (성공 방치형 공통 — 지나온 월드·지금 위치·잠긴 월드와 열리는 등급)
 		for w in range(1, Formulas.WORLDS + 1):
 			var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
-			wm.append("  %s 월드 %d  %s  — [%s] 등급%s" % [mark, w, WorldData.world_name(w), PlayerGame.GRADE_NAMES[Formulas.max_grade(w)], "  (지금 여기)" if w == gm.pool_world() else ""])
+			# Removed: wm.append(... PlayerGame.GRADE_NAMES[Formulas.max_grade(w)] ...)   (옛 15등급 이름 "[LR+] 등급")
+			wm.append("  %s 월드 %d  %s  — 소환 %s 까지%s" % [mark, w, WorldData.world_name(w), Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"], "  (지금 여기)" if w == gm.pool_world() else ""])   # Modified: 루프 18회차 — 도감 등급 N~EX 로 통일
 		codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text
 		for wi in range(world_cells.size()):   # Added: 그림 칸 상태 — 지나온/지금/잠김
 			var wcp: PanelContainer = world_cells[wi]
@@ -4313,7 +4318,7 @@ func _refresh() -> void:
 	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var nk := Formulas.max_grade(nw)
-		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n신규 [%s] 등급: 동료 %s · 펫 %s 외 장비·스킬·유물 각 5종" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), PlayerGame.GRADE_NAMES[nk], ", ".join(Roster.names(2, nk).slice(0, 2)), ", ".join(Roster.names(3, nk).slice(0, 2))]   # Modified: 다음 월드까지 진행률
+		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n소환 최고 등급 → [%s] (장비·스킬·동료·펫·유물 모두)" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률
 		next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
 		if next_world_mons_w != nw:   # Added: 몬스터 그림 (월드가 바뀔 때만 다시 만듦)
 			next_world_mons_w = nw
