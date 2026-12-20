@@ -487,8 +487,9 @@ func _test_player() -> void:
 	var iua_n := Items.upgrade_all(iua, 0)
 	_check("items upgrade all", iua_n > 0 and not Items.can_up(iua, 0, 0, 0) and not Items.can_up(iua, 0, 0, 1) and iua.frag[0] >= 0.0, "n %d frag %s" % [iua_n, iua.frag[0]])
 	var icd := PlayerGame.new()   # Added: 도감 달성 보상 — 한 번씩, 저장
-	for icx in range(5):
-		icd.holdings[3][icx] = 5   # Modified: 장비 → 동료 → 펫 (장비는 도감, 동료는 companions.gd)
+	# Removed: for icx in range(5): icd.holdings[3][icx] = 5
+	for icx in Codex.items.slice(0, 25):   # Modified: 도감 아이템 25종 발견 (펫도 도감으로)
+		icd.codex[icx["id"]] = [1, 0, 0]
 	var icd_g0 := icd.gems
 	var icd_got := Items.codex_claim(icd)
 	var icd_again := Items.codex_claim(icd)
@@ -525,36 +526,45 @@ func _test_player() -> void:
 	var irw_out := Items.replace_weakest(irw, 0, 3, 1)
 	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
-	var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
-	ist.holdings[3][0] = 4   # Modified: 장비 → 동료 → 펫
-	var ist0 := Items.sets(ist)
-	ist.holdings[3][0] = 5
-	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 3, 0), "%d %d" % [ist0, Items.sets(ist)])
-	var itk := PlayerGame.new()   # Added: 소환 레벨 5·10단계 → 랜덤권·선택권, 선택권은 고른 종류 +1, 저장 유지
-	for _l in range(10):
-		Items.on_sumlv(itk, 3, _l + 1)   # Modified: 동료 → 펫
-	var itk_n := itk.item_tickets.size()
-	var itk_pick: bool = itk.item_tickets[1][2]
-	var itk_k: int = itk.item_tickets[1][1]
-	var itk_c0 := Items.count(itk, 3, itk_k, 3)
-	var itk_v := Items.use_ticket(itk, 1, 3)
-	var itk_r := Items.use_ticket(itk, 0)
-	var itk2 := PlayerGame.new()
-	itk2.from_dict(itk.to_dict())
-	_check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 3, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
-	var ipk := PlayerGame.new()   # Added: 동료 패키지 구매 → 동료 종류 선택권 1장
-	var ipk_ok := Packages.purchase(ipk, "sys_pet") >= 0.0   # Modified: 선택권은 펫만 (동료·장비·유물은 상위 등급 확정)
-	_check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 3 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_pet").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
-	var ibm := PlayerGame.new()   # Added: 보스 피해 펫 — 보스전 ratio 만 오름
-	ibm.item_extra["3_0_3"] = 1
-	ibm.formation["3"] = ["0_3"]
-	ibm._cp = -1.0
-	_check("items boss damage", Items.boss_mult(ibm) > 1.0 and Items.EFFECT_NAMES[Items.EFFECT[3][3]] == "보스 피해", str(Items.boss_mult(ibm)))
-	var ibp := PlayerGame.new()   # Added: 보스 피해 펫 추천 — 가졌고 편성 안 했을 때만
-	ibp.item_extra["3_0_3"] = 1
-	var ibp_a := Items.boss_pet(ibp)
-	ibp.formation["3"] = ["0_3"]
-	_check("items boss pet hint", ibp_a == "0_3" and Items.boss_pet(ibp) == "" and Items.boss_pet(PlayerGame.new()) == "", ibp_a)
+	# Removed: var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
+	# Removed: ist.holdings[3][0] = 4   # Modified: 장비 → 동료 → 펫
+	# Removed: var ist0 := Items.sets(ist)
+	# Removed: ist.holdings[3][0] = 5
+	# Removed: _check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 3, 0), "%d %d" % [ist0, Items.sets(ist)])
+	# Removed: var itk := PlayerGame.new()   # Added: 소환 레벨 5·10단계 → 랜덤권·선택권, 선택권은 고른 종류 +1, 저장 유지
+	# Removed: for _l in range(10):
+	# Removed: Items.on_sumlv(itk, 3, _l + 1)   # Modified: 동료 → 펫
+	# Removed: var itk_n := itk.item_tickets.size()
+	# Removed: var itk_pick: bool = itk.item_tickets[1][2]
+	# Removed: var itk_k: int = itk.item_tickets[1][1]
+	# Removed: var itk_c0 := Items.count(itk, 3, itk_k, 3)
+	# Removed: var itk_v := Items.use_ticket(itk, 1, 3)
+	# Removed: var itk_r := Items.use_ticket(itk, 0)
+	# Removed: var itk2 := PlayerGame.new()
+	# Removed: itk2.from_dict(itk.to_dict())
+	# Removed: _check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 3, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
+	# Removed: var ipk := PlayerGame.new()   # Added: 동료 패키지 구매 → 동료 종류 선택권 1장
+	# Removed: var ipk_ok := Packages.purchase(ipk, "sys_pet") >= 0.0   # Modified: 선택권은 펫만 (동료·장비·유물은 상위 등급 확정)
+	# Removed: _check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 3 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_pet").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
+	# Modified: 펫도 도감으로 옮겨 개별 아이템 등급 세트·종류 선택권은 쓰지 않음 — 펫 패키지는 상위 등급 확정
+	var ipk := PlayerGame.new()
+	var ipk_ok := Packages.purchase(ipk, "sys_pet") >= 0.0
+	_check("package pick ticket", ipk_ok and ipk.item_tickets.is_empty() and Packages.contents(ipk, "sys_pet").contains("상위 등급 확정") and Items.SYS.is_empty() and Codex.SYS.has(3), str(ipk.item_tickets))
+	var ipt := PlayerGame.new(9)   # Added: 펫 소환 → 펫 도감
+	ipt.gems = 1e6
+	var ipt_r := ipt.summon(3, 50)
+	_check("pet codex from summon", Codex.discovered(ipt, 3) > 0 and not ipt_r.get("new_items", []).is_empty() and Codex.list(3).size() == 30, str(Codex.discovered(ipt, 3)))
+	# Removed: var ibm := PlayerGame.new()   # Added: 보스 피해 펫 — 보스전 ratio 만 오름
+	# Removed: ibm.item_extra["3_0_3"] = 1
+	# Removed: ibm.formation["3"] = ["0_3"]
+	# Removed: ibm._cp = -1.0
+	# Removed: _check("items boss damage", Items.boss_mult(ibm) > 1.0 and Items.EFFECT_NAMES[Items.EFFECT[3][3]] == "보스 피해", str(Items.boss_mult(ibm)))
+	# Removed: var ibp := PlayerGame.new()   # Added: 보스 피해 펫 추천 — 가졌고 편성 안 했을 때만
+	# Removed: ibp.item_extra["3_0_3"] = 1
+	# Removed: var ibp_a := Items.boss_pet(ibp)
+	# Removed: ibp.formation["3"] = ["0_3"]
+	# Removed: _check("items boss pet hint", ibp_a == "0_3" and Items.boss_pet(ibp) == "" and Items.boss_pet(PlayerGame.new()) == "", ibp_a)
+	_check("boss pet hint off", Items.boss_pet(PlayerGame.new()) == "", "")   # Modified: 펫은 도감 — 편성 추천 없음
 	# Removed: _check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), ...)
 	_check("items formation raises cp", it_cp1 == it_cp0, "%s %s" % [it_cp0, it_cp1])   # Modified: 옛 동료 아이템 편성은 효과 없음 (동료는 companions.gd)
 	# Added: 장비·유물 도감 (codex.gd) — 등급 묶음, 소환 → 아이템, 중복 → 조각 → 강화(무제한), 효과, 저장

@@ -152,7 +152,18 @@ def shape(name, px, M, gem):
         raise SystemExit("unknown shape " + name)
 
 
+PET_GRADE = {"N": 0, "R": 2, "SR": 4, "SSR": 6, "UR": 8, "EX": 11}   # Added: 펫 — 기존 펫 그림(item_3_종류_g등급)을 32x32 도감 아이콘으로
+
+
+def make_pet(it):
+    src = os.path.join(ROOT, "assets", "icons", "item_3_%s_g%d.png" % (it["shape"][3:], PET_GRADE[it["rarity"]]))
+    return Image.open(src).convert("RGBA").resize((32, 32), Image.NEAREST)
+
+
 def make(it):
+    if it["shape"].startswith("pet"):   # Added
+        make_pet(it).save(os.path.join(OUT, "%s.png" % it["id"]))
+        return
     r = it["rarity"]
     px = {}
     shape(it["shape"], px, METAL[r], GEM[int(it["effect"])])

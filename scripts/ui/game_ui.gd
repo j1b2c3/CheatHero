@@ -1449,7 +1449,7 @@ func _refresh_comp() -> void:
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
 		if own:
-			b.text = "%s%s%s\n%s Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]   # Modified: 색 별
+			b.text = "%s%s%s\n%s Lv%d · 조각 %s/%s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1515,7 +1515,7 @@ func _comp_detail(id: String) -> void:
 		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45) if own else UiTheme.TEXT_DIM)
 		acts["lv"].text = "레벨업 (골드 %s)" % NumFmt.korean(Companions.lv_cost(game, id))
 		acts["lv"].disabled = not own or game.gold < Companions.lv_cost(game, id)
-		acts["star"].text = "별 강화 (조각 %d/%d)" % [Companions.shards(game, id), Companions.star_need(game, id)]
+		acts["star"].text = "별 강화 (조각 %s/%s)" % [NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 큰 수 표시 (억·조)
 		acts["star"].disabled = not own or Companions.shards(game, id) < Companions.star_need(game, id)
 		acts["w"].text = "%s +%d (영혼석 %s)" % [c["weapon"], Companions.weapon(game, id), NumFmt.korean(Companions.gear_cost(game, id, 0))]
 		acts["w"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 0)
@@ -1615,7 +1615,7 @@ func _refresh_codex(si: int) -> void:
 		b.set_meta("sig", sig)
 		b.tooltip_text = Codex.describe(game, id)
 		if own:
-			b.text = "%s%s\n%s · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), Codex.shards(game, id), Codex.need(game, id)]   # Modified: 색 별
+			b.text = "%s%s\n%s · 조각 %s/%s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
 			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -3553,6 +3553,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	var ft := Label.new()   # Added: 편성 요약 — 시스템별 편성 아이템 그림 + 효과 합계 (누르면 그 시스템 화면)
 	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), (" · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else "") + (" · 오프라인 x%s" % NumFmt.korean(Items.offline_mult(game)) if Items.offline_mult(game) > 1.0 else "") + (" · 보스 피해 x%s" % NumFmt.korean(Items.boss_mult(game)) if Items.boss_mult(game) > 1.0 else "")]   # Modified: 시너지·오프라인
 	ft.add_theme_color_override("font_color", UiTheme.GOLD)
+	ft.visible = not Items.SYS.is_empty()   # Added: 개별 아이템 편성이 없으면 숨김 (펫까지 도감으로)
 	vb.add_child(ft)
 	var frow := HBoxContainer.new()
 	vb.add_child(frow)
@@ -3573,9 +3574,8 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			else:
 				fb.text = "+"
 				fb.modulate = Color(0.6, 0.6, 0.7)
-		if fs != Items.SYS[-1]:
-			var sp := VSeparator.new()
-			frow.add_child(sp)
+		# Removed: if fs != Items.SYS[-1]: (빈 상수 배열이라 구문 오류 — 펫까지 도감으로 옮겨 Items.SYS 가 비었음)
+		frow.add_child(VSeparator.new())   # Modified
 	var dl := Label.new()
 	dl.text = "\n".join(lines)
 	vb.add_child(dl)
@@ -3818,10 +3818,12 @@ func _refresh() -> void:
 	if _cur() != null and _cur().name == "도감":   # Added: 아이템 도감 요약 (발견 수·보너스)
 		var ic: Array = []
 		var tot := 0
-		for cs in Items.SYS:
-			var dn := Items.discovered(gm, cs)
+		for cs in Codex.SYS:   # Modified: 도감(장비·펫·유물) + 동료
+			var dn := Codex.discovered(gm, cs)
 			tot += dn
-			ic.append("%s %d/%d" % [PlayerGame.SYSTEM_NAMES[cs], dn, Formulas.GRADE_COUNT * Items.VARIANTS])
+			ic.append("%s %d/%d" % [PlayerGame.SYSTEM_NAMES[cs], dn, Codex.list(cs).size()])
+		tot += Companions.discovered(gm)
+		ic.append("동료 %d/%d" % [Companions.discovered(gm), Companions.all.size()])
 		var cr := Items.codex_ready(gm)   # Added: 도감 달성 보상 버튼
 		var cn := -1
 		for ci in range(Items.CODEX_GOALS.size()):
@@ -3835,8 +3837,9 @@ func _refresh() -> void:
 			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
 				cgsum += Items.CODEX_GEMS[ci]
 		codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
-		item_codex_label.text = "■ 아이템 도감  발견 %d/%d종  (1종당 전투력 +%.1f%% → 지금 x%s)\n  %s" % [tot, Items.SYS.size() * Formulas.GRADE_COUNT * Items.VARIANTS, Items.CODEX_PCT * 100.0, NumFmt.korean(Items.codex_mult(gm)), " · ".join(ic)]
-		item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
+		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
+		item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
+		# Removed: item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
 		_codex_world = gm.pool_world()   # Added
@@ -3876,13 +3879,21 @@ func _refresh() -> void:
 		battle_view.skill_pop(cc)
 	gm.comp_casts.clear()
 	# Removed: for ts in [2, 3]:
-	for ts in [3]:   # Modified: 펫만 (동료는 위)
+	if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
+		var pbest := ""
+		for pit in Codex.list(3):
+			if Codex.copies(gm, pit["id"]) > 0 and (pbest == "" or [pit["rarity"], Codex.lv(gm, pit["id"])] > [Codex.item(pbest)["rarity"], Codex.lv(gm, pbest)]):
+				pbest = pit["id"]
+		if pbest != "":
+			team.append([Codex.icon(pbest), Codex.color(pbest), true])
+	# Removed: for ts in [3]:   # Modified: 펫만 (동료는 위)
+	for ts in []:   # Modified: 펫은 위 도감 펫
 		for tk in Items.team(gm, ts):
 			var tkv: PackedStringArray = str(tk).split("_")
 			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
 				team.append([Items.icon(ts, int(tkv[0]), int(tkv[1])), GRADE_COLORS[int(tkv[0])], ts == 3])
 	var gear := []   # Added: 편성한 장비·유물 그림 — 용사 주위를 떠다님
-	for gs in Codex.SYS:   # Added: 장비·유물 도감에서 가장 좋은 것(등급 → 강화) 하나씩
+	for gs in [0, 4]:   # Modified: 펫은 따라다니는 쪽(team) / Added: 장비·유물 도감에서 가장 좋은 것(등급 → 강화) 하나씩
 		var gbest := ""
 		for git in Codex.list(gs):
 			if Codex.copies(gm, git["id"]) > 0 and (gbest == "" or [git["rarity"], Codex.lv(gm, git["id"])] > [Codex.item(gbest)["rarity"], Codex.lv(gm, gbest)]):
@@ -3895,7 +3906,7 @@ func _refresh() -> void:
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Items.boss_mult(gm), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"ts": time_scale,   # Added: 시간 배율 표시용

@@ -7,7 +7,8 @@ extends RefCounted
 
 # Removed: const SYS := [0, 2, 3, 4]                  # 장비 · 동료 · 펫 · 유물 (스킬은 제외)
 # Removed: const SYS := [2, 3]   # Modified: 동료 · 펫만
-const SYS := [3]   # Modified: 펫만 — 동료는 companions.gd (핵심 뽑기) — 장비·유물은 등급 도감(codex.gd)으로 교체. SLOTS 의 0·4 는 함수 호환용으로 남김
+# Removed: const SYS := [3]
+const SYS := []   # Modified: 펫도 도감(codex.gd)으로 옮김 — 개별 아이템 편성 시스템은 이제 쓰지 않음 (함수는 호환용으로 남김) / 옛: 펫만 — 동료는 companions.gd (핵심 뽑기) — 장비·유물은 등급 도감(codex.gd)으로 교체. SLOTS 의 0·4 는 함수 호환용으로 남김
 const SLOTS := {0: 2, 2: 3, 3: 1, 4: 2}    # 시스템별 편성 칸
 const VARIANTS := 5
 # Removed: const EFFECT_NAMES := ["전투력", "골드 획득"]
@@ -221,6 +222,8 @@ static func offline_mult(p) -> float:
 
 # Added: 보스에 막혔을 때 추천할 보스 피해 펫 — 가진 것 중 가장 높은 등급, 이미 편성했으면 ""
 static func boss_pet(p) -> String:
+	if SYS.is_empty():   # Added: 펫이 도감으로 옮겨져 편성할 펫이 없음 (도감 펫은 늘 효과)
+		return ""
 	for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
 		for v in range(VARIANTS):
 			if EFFECT[3][v] == 3 and count(p, 3, k, v) > 0:
@@ -277,12 +280,13 @@ static func sets(p, only_s := -1) -> int:
 # Added: 도감 달성 보상 — 발견 종류 수 단계마다 다이아 (한 번씩)
 # Removed: const CODEX_GOALS := [10, 25, 50, 100, 150, 200, 250, 300]
 # Removed: const CODEX_GOALS := [10, 25, 50, 75, 100, 150, 180, 214]   # Modified: 동료·펫 150종 + 장비·유물 64종
-const CODEX_GOALS := [10, 25, 40, 60, 80, 100, 120, 164]   # Modified: 펫 75종 + 장비·유물 64종 + 동료 25명
+# Removed: const CODEX_GOALS := [10, 25, 40, 60, 80, 100, 120, 164]
+const CODEX_GOALS := [10, 25, 40, 55, 70, 85, 100, 119]   # Modified: 장비·펫·유물 94종 + 동료 25명 / Modified: 펫 75종 + 장비·유물 64종 + 동료 25명
 const CODEX_GEMS := [100.0, 200.0, 300.0, 500.0, 800.0, 1000.0, 1500.0, 3000.0]
 
 
 static func discovered_all(p) -> int:
-	var n := Codex.discovered(p, 0) + Codex.discovered(p, 4) + Companions.discovered(p)   # Modified: 동료 포함 / Modified: 장비·유물 도감도 달성 보상에 포함
+	var n := Codex.discovered(p, 0) + Codex.discovered(p, 3) + Codex.discovered(p, 4) + Companions.discovered(p)   # Modified: 펫 도감   # Modified: 동료 포함 / Modified: 장비·유물 도감도 달성 보상에 포함
 	for s in SYS:
 		n += discovered(p, s)
 	return n

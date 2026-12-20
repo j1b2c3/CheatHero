@@ -322,9 +322,9 @@ static func describe(p, id: String) -> String:
 	var c := info(id)
 	if not owned(p, id):
 		return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
-	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %d / %d" % [
+	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %s / %s" % [
 		c["name"], rarity_name(id), c["class"], Codex.star_text(star(p, id)), lv(p, id),   # Modified: 색 별
 		PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0,
 		c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
 		c["weapon"], weapon(p, id), c["acc"], acc(p, id), ("\n코스튬: %s%s" % [c["costume"], " (착용 중)" if wearing(p, id) else ""]) if has_costume(p, id) else "",
-		shards(p, id), star_need(p, id)]
+		NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(star_need(p, id)))]   # Modified: 큰 수 표시

@@ -8,7 +8,8 @@
 class_name Codex
 extends RefCounted
 
-const SYS := [0, 4]   # 장비 · 유물
+# Removed: const SYS := [0, 4]   # 장비 · 유물
+const SYS := [0, 3, 4]   # Modified: 장비 · 펫 · 유물 (루프 개선 2026-12-20 — 펫도 N~EX 도감으로 통일)
 const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
 const CP_EFFECTS := [0, 1, 2]
 const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배
@@ -222,4 +223,4 @@ static func describe(p, id: String) -> String:
 	var c := copies(p, id)
 	if c == 0:
 		return "???  [%s]\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]
-	return "%s  [%s]  %s (+%d강)\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %d장 · 조각 %d / %d" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, c, shards(p, id), need(p, id)]
+	return "%s  [%s]  %s (+%d강)\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %s장 · 조각 %s / %s" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, NumFmt.korean(float(c)), NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(need(p, id)))]   # Modified: 큰 수 표시 (억·조)
