@@ -269,6 +269,9 @@ var finale_left := 0.0
 var demon_paid := 0               # 놓쳐서 자동 결제된 수
 var finale_cheated := false
 var mails_seen := 0               # 도착한 운영팀 메일 수
+var inbox: Array = []             # Added: 우편함 (mailbox.gd) [[제목, 내용, 다이아, 골드]]
+var inbox_world := 0              # Added: 우편함 월드 도달 축하를 보낸 월드
+var guild := {}                   # Added: 길드 (guild.gd) {"lv", "exp", "coin"}
 var mail_choices: Array = []      # 고른 해명 (메일 순서대로)
 var mail_blocked := false         # 3차 메일의 [차단] 시도 (효과 없음)
 var cutscene_seen := false
@@ -379,7 +382,7 @@ func cp() -> float:
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self)   # Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
@@ -402,6 +405,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["편성·도감", Items.cp_mult(self)])   # Added
 	out.append(["장비·유물 도감", Codex.cp_mult(self)])   # Added
 	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
+	out.append(["길드 버프", Guild.cp_mult(self)])   # Added
 	return out
 
 
@@ -742,6 +746,8 @@ func step(dt: float) -> void:
 		if fresh.size() > 0:
 			last_ach = fresh
 	_check_mails()
+	if pool_world() > inbox_world:   # Added: 환영·월드 도달 축하 우편 (저장되는 inbox_world 로 한 번씩)
+		Mailbox.on_world(self, pool_world())
 	if g == Formulas.TOTAL and finale_phase < 5 and ratio() >= 1.0:   # Added: 마왕 앞에서 피날레 (전투 정지)
 		_carry = 0.0
 		_tick_finale(dt)
@@ -930,8 +936,12 @@ func summon_all_max() -> Array:
 
 
 # ── 골드 능력치 ─────────────────────────────────────────────────
+const STAT_OVER_R := 1.06   # Added: 옛 승급 상한을 넘은 레벨은 비용이 단계마다 x1.06 더 (무제한이지만 완만한 상한 — 무과금 엔딩 속도 보정 2026-12-20)
+
+
 func stat_cost(i: int) -> float:
-	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
+	# Removed: return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
+	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(STAT_OVER_R, maxi(0, stats[i] - old_cap(i)))   # Modified: 상한 초과분 비용 가중
 
 
 func upgrade_stat(i: int, count: int = 1) -> int:
@@ -1120,6 +1130,8 @@ func _day_pass(auto: bool) -> void:
 	if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
 		last_settle = League.settle(self)
 	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
+	Guild.on_new_day(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))   # Added: 길드원 활동·주간 보상 우편
+	Mailbox.on_new_day(self)   # Added: 접속 선물 우편
 	Daily.new_day(self, auto)   # Added: 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
 	day += 1
 	Passes.new_season_check(self, auto)
@@ -1323,6 +1335,7 @@ func _cheat_used() -> bool:
 
 
 func _auto() -> void:
+	# Removed: (우편 월드 축하 — _auto 는 일괄 특성이 있을 때만 불려서 step 으로 옮김)
 	if pool_world() > _batched_world:
 		_batched_world = pool_world()
 		run_batch()
@@ -1416,7 +1429,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
-		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
+		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 
 
 func to_dict() -> Dictionary:

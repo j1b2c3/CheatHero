@@ -180,7 +180,8 @@ static func _mult(p, effs: Array) -> float:
 	for id in p.codex:
 		var it := item(id)
 		if not it.is_empty() and copies(p, id) > 0 and effs.has(it["effect"]):
-			m *= 1.0 + value(p, id)
+			# Removed: m *= 1.0 + value(p, id)
+			m += value(p, id)   # Modified: 곱 → 합 (64종이 서로 곱해져 강화 전에도 x4.5 — 무과금 엔딩 속도 보정 2026-12-20)
 	return m
 
 

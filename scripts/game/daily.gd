@@ -316,6 +316,55 @@ static func redeem(p, code: String) -> String:
 
 
 # 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령   # Modified: 접속 선물 블록이 끼어들어 떨어진 설명을 함수 바로 위로
+# Added: 빠른 사냥 (방치형 공통 — 지금 스테이지 사냥 2시간치 골드를 즉시). 하루 무료 2회 + 다이아 100·200·…·500 (최대 7회)
+const QH_SEC := 7200.0
+const QH_FREE := 2
+const QH_MAX := 7
+
+
+static func qh_used(p) -> int:
+	return int(p.daily.get("qh", 0))
+
+
+static func qh_cost(p) -> float:   # 다음 빠른 사냥 다이아 (무료면 0, 다 썼으면 -1)
+	var u := qh_used(p)
+	if u >= QH_MAX:
+		return -1.0
+	return 0.0 if u < QH_FREE else 100.0 * (u - QH_FREE + 1)
+
+
+static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)
+	var c := qh_cost(p)
+	if c < 0.0 or p.gems < c:
+		return -1.0
+	p.gems -= c
+	p.daily["qh"] = qh_used(p) + 1
+	var before: float = p.gold
+	p._farm_gold(QH_SEC)
+	return p.gold - before
+
+
+# Added: 일일 상점 (방치형 공통 — 매일 초기화되는 무료 상자 + 다이아 특가). [이름, 다이아, 종류(gems = 다이아 받기 / mats 번호), 수량]
+const SHOP := [["무료 다이아 상자", 0.0, "gems", 50.0], ["단조석 20", 150.0, 0, 20.0], ["비전서 20", 150.0, 1, 20.0], ["영혼석 15", 250.0, 2, 15.0], ["펫 먹이 20", 150.0, 3, 20.0], ["보석 20", 150.0, 4, 20.0]]
+
+
+static func shop_bought(p, i: int) -> bool:
+	return int(p.daily.get("ds%d" % i, 0)) > 0
+
+
+static func shop_buy(p, i: int) -> bool:
+	var it: Array = SHOP[i]
+	if shop_bought(p, i) or p.gems < float(it[1]):
+		return false
+	p.gems -= float(it[1])
+	p.daily["ds%d" % i] = 1
+	if str(it[2]) == "gems":
+		p.gems += float(it[3])
+	else:
+		p.mats[int(it[2])] = float(p.mats[int(it[2])]) + float(it[3])
+	return true
+
+
 static func new_day(p, auto: bool) -> void:
 	if auto:
 		for i in range(CHEST_POINTS.size()):

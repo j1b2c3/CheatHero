@@ -32,6 +32,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif s != 2 and Items.auto_better(p, s):   # Added: 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
+	if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음
+		out["길드"] = true
 	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # Added: 동료 — 빈 편성 칸이나 별 강화 가능
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:

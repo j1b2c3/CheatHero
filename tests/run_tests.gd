@@ -586,6 +586,51 @@ func _test_player() -> void:
 	var cxr := cxs.summon(4, 100)
 	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
 	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
+	var qh := PlayerGame.new(5)
+	qh.best = 500
+	qh.g = 2   # 지금 깨는 스테이지 (전투력에 맞게)
+	qh.gems = 1e6
+	qh.run_batch()
+	qh.gems = 1000.0
+	var qh_g := [Daily.quick_hunt(qh), Daily.quick_hunt(qh)]
+	var qh_c := Daily.qh_cost(qh)
+	var qh_paid := Daily.quick_hunt(qh)
+	_check("quick hunt", qh_g[0] > 0.0 and qh_g[1] > 0.0 and qh_c == 100.0 and qh_paid > 0.0 and qh.gems == 900.0 and Daily.qh_cost(qh) == 200.0, "%s %s %s" % [qh_g, qh_c, qh.gems])
+	var ds_m0 := float(qh.mats[2])
+	var ds_ok := Daily.shop_buy(qh, 0) and Daily.shop_buy(qh, 3) and not Daily.shop_buy(qh, 3)
+	_check("daily shop", ds_ok and qh.gems == 900.0 + 50.0 - 250.0 and float(qh.mats[2]) == ds_m0 + 15.0, str(qh.gems))
+	qh._day_pass(false)
+	_check("daily reset", Daily.qh_cost(qh) == 0.0 and not Daily.shop_bought(qh, 3), "")
+	var mb := PlayerGame.new(6)
+	Mailbox.on_world(mb, 3)
+	Mailbox.on_world(mb, 3)
+	var mb_n := mb.inbox.size()
+	var mb_g0 := mb.gems
+	var mb_c := Mailbox.claim_all(mb)
+	var mbl := PlayerGame.new()
+	mb._day_pass(false)
+	mbl.from_dict(JSON.parse_string(JSON.stringify(mb.to_dict())))
+	_check("mailbox", mb_n == 3 and mb_c == 3 and mb.gems - mb_g0 == 500.0 + 600.0 + 900.0 and mbl.inbox.size() == 1 and mbl.inbox_world == 3, "%d %s" % [mb_n, mb.gems - mb_g0])
+	var gd := PlayerGame.new(7)
+	var gd_closed := Guild.check_in(gd)
+	gd.best = 400
+	gd.gold = 1e15
+	var gd_ok := Guild.check_in(gd) and not Guild.check_in(gd)
+	var gd_d := 0
+	while Guild.donate(gd):
+		gd_d += 1
+	var gd_b := 0
+	while Guild.boss(gd) > 0:
+		gd_b += 1
+	var gd_cp0 := gd.cp()
+	gd.guild["exp"] = 0
+	for _d in range(10):
+		gd._day_pass(false)
+	_check("guild", not gd_closed and gd_ok and gd_d == 3 and gd_b == 3 and Guild.lv(gd) >= 2 and gd.cp() > gd_cp0 and Guild.left(gd) == 7, "%d %d %d" % [gd_d, gd_b, Guild.lv(gd)])
+	var gd_c := Guild.coin(gd)
+	var gd_buy := Guild.buy(gd, 1)
+	_check("guild shop", gd_buy == (gd_c >= 60) and Guild.member_rows(gd).size() == 10, str(gd_c))
 	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
 	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장

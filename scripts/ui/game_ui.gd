@@ -131,6 +131,11 @@ var page_toast: Label
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
 var menu_free: Dictionary = {}   # Added: 메뉴 이름 → FREE 딱지 (무료 소환 가능)
 var menu_dots: Dictionary = {}   # Added: 메뉴 이름 → 빨간 점 (받을 보상 알림)
+var mail_btn: Button   # Added: 전투 화면 오른쪽 — 우편함
+var mail_dot: Panel
+var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
+var dshop_btns: Array = []   # Added: 일일 상점 버튼
+var guild_ui := {}     # Added: 길드 화면
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
 var chip_stone: Label
@@ -272,6 +277,7 @@ func _ready() -> void:
 	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
 	_build_report()
 	_build_settings()
+	_build_guild()   # Added: 길드
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
@@ -721,6 +727,26 @@ func _build_battle(root: Node) -> void:
 		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qb.add_child(dt)
 		side_dots[it[0]] = dt
+	var rside := VBoxContainer.new()   # Added: 전투 화면 오른쪽 열 — 우편함·빠른 사냥 (방치형 공통)
+	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	rside.offset_left = -76
+	rside.offset_top = 110
+	rside.add_theme_constant_override("separation", 4)
+	battle_view.add_child(rside)
+	mail_btn = _btn(rside, "우편", _mail_popup)
+	qh_btn = _btn(rside, "빠른 사냥", _qh_popup)
+	for rb in [mail_btn, qh_btn]:
+		rb.custom_minimum_size = Vector2(66, 44)
+		rb.add_theme_font_size_override("font_size", 11)
+	mail_dot = Panel.new()
+	var mdsb := StyleBoxFlat.new()
+	mdsb.bg_color = Color(0.95, 0.2, 0.2)
+	mdsb.set_corner_radius_all(5)
+	mail_dot.add_theme_stylebox_override("panel", mdsb)
+	mail_dot.size = Vector2(10, 10)
+	mail_dot.position = Vector2(58, -2)
+	mail_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mail_btn.add_child(mail_dot)
 	speed_btn = _btn(side, "", func():   # Added: 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
 		if game.owned["speed2x"]:
 			game.speed_on = not game.speed_on
@@ -1144,6 +1170,173 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		_sfx("enhance")
 
 
+# Added: 장르 보완 UI — 우편함·빠른 사냥·일일 상점·길드 (D:\agent\CheatHero_장르비교_보완.md)
+func _refresh_extras(gm) -> void:
+	mail_btn.text = "우편\n%d통" % gm.inbox.size() if not gm.inbox.is_empty() else "우편"
+	mail_dot.visible = not gm.inbox.is_empty()
+	var qc := Daily.qh_cost(gm)
+	qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
+	for di in range(dshop_btns.size()):
+		var it: Array = Daily.SHOP[di]
+		var b: Button = dshop_btns[di]
+		var bought := Daily.shop_bought(gm, di)
+		b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
+		b.disabled = bought or gm.gems < float(it[1])
+	if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":
+		_refresh_guild()
+
+
+func _mail_popup() -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "우편함 (%d통)" % game.inbox.size()
+	dlg.ok_button_text = "닫기"
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(560, 420)
+	dlg.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(vb)
+	if game.inbox.is_empty():
+		var el := Label.new()
+		el.text = "받은 우편이 없습니다.\n매일 접속 선물, 새 월드 도달 축하, 길드 주간 보상이 우편으로 옵니다."
+		vb.add_child(el)
+	for i in range(game.inbox.size() - 1, -1, -1):   # 최근 우편 먼저
+		var m: Array = game.inbox[i]
+		var row := HBoxContainer.new()
+		vb.add_child(row)
+		var l := Label.new()
+		l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var ix := i
+		_btn(row, "받기", func():
+			battle_view.flash("우편 보상: %s" % Mailbox.claim(game, ix))
+			_sfx("click")
+			dlg.hide()
+			_refresh()
+			_mail_popup.call_deferred())
+		vb.add_child(HSeparator.new())
+	if not game.inbox.is_empty():
+		dlg.add_button("모두 받기", true, "all")
+		dlg.custom_action.connect(func(a):
+			if a == "all":
+				var g0: float = game.gems
+				var n := Mailbox.claim_all(game)
+				battle_view.flash("우편 %d통 받기 — 다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])
+				_sfx("click")
+				dlg.hide()
+				_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+func _qh_popup() -> void:
+	var qc := Daily.qh_cost(game)
+	if qc < 0.0:
+		battle_view.flash("오늘 빠른 사냥을 모두 썼습니다 (하루 %d회)" % Daily.QH_MAX)
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "빠른 사냥"
+	dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]
+	dlg.ok_button_text = "사냥하기"
+	dlg.cancel_button_text = "취소"
+	dlg.confirmed.connect(func():
+		var got := Daily.quick_hunt(game)
+		if got < 0.0:
+			battle_view.flash("다이아가 부족합니다")
+		else:
+			battle_view.flash("빠른 사냥: 골드 +%s" % NumFmt.korean(got))
+			_sfx("click")
+		_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+func _build_guild() -> void:
+	var v := VBoxContainer.new()
+	v.name = "길드"
+	tabs.add_child(v)
+	var head := Label.new()
+	head.add_theme_color_override("font_color", UiTheme.GOLD)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(head)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 18)
+	bar.show_percentage = false
+	v.add_child(bar)
+	var acts := HFlowContainer.new()
+	acts.add_theme_constant_override("h_separation", 6)
+	acts.add_theme_constant_override("v_separation", 6)
+	v.add_child(acts)
+	var b_check := _btn(acts, "", func():
+		if Guild.check_in(game):
+			battle_view.flash("길드 출석! 코인 +10")
+			_sfx("click")
+		_refresh())
+	var b_don := _btn(acts, "", func():
+		if Guild.donate(game):
+			battle_view.flash("길드 기부! 코인 +5 · 길드 경험치 +20")
+			_sfx("click")
+		_refresh())
+	var b_boss := _btn(acts, "", func():
+		var n := Guild.boss(game)
+		if n > 0:
+			battle_view.flash("길드 보스 공격! 코인 +%d" % n)
+			_sfx("enhance")
+		_refresh())
+	for b in [b_check, b_don, b_boss]:
+		b.custom_minimum_size = Vector2(216, 52)
+	var sl := Label.new()
+	sl.text = "■ 길드 상점"
+	sl.add_theme_color_override("font_color", UiTheme.GOLD)
+	v.add_child(sl)
+	var shop := HFlowContainer.new()
+	shop.add_theme_constant_override("h_separation", 6)
+	shop.add_theme_constant_override("v_separation", 6)
+	v.add_child(shop)
+	var sbtns: Array = []
+	for i in range(Guild.SHOP.size()):
+		var ix := i
+		var sb := _btn(shop, "%s\n코인 %d" % [Guild.SHOP[i][0], Guild.SHOP[i][1]], func():
+			if Guild.buy(game, ix):
+				battle_view.flash("길드 상점: %s" % Guild.SHOP[ix][0])
+				_sfx("click")
+			_refresh())
+		sb.custom_minimum_size = Vector2(216, 48)
+		sbtns.append(sb)
+	var ml := Label.new()
+	ml.text = "■ 길드원"
+	ml.add_theme_color_override("font_color", UiTheme.GOLD)
+	v.add_child(ml)
+	var mem := Label.new()
+	v.add_child(mem)
+	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem}
+
+
+func _refresh_guild() -> void:
+	var gm := game
+	var op := Guild.is_open(gm)
+	guild_ui["head"].text = ("%s  Lv %d / %d  ·  길드 코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]
+	guild_ui["bar"].max_value = Guild.exp_need(gm)
+	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
+	var u := func(k): return int(gm.daily.get(k, 0))
+	guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
+	guild_ui["check"].disabled = not op or u.call("g_check") > 0
+	guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
+	guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
+	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
+	for i in range(Guild.SHOP.size()):
+		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1])
+	var lines: Array = []
+	for r in Guild.member_rows(gm):
+		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
+	guild_ui["mem"].text = "\n".join(lines)
+
+
 # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
 var comp_ui := {}
 
@@ -1228,7 +1421,7 @@ func _refresh_comp() -> void:
 		if i < pt.size():
 			var c := Companions.info(pt[i])
 			b.icon = _comp_face(game, pt[i])
-			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])),   # Modified: 색 별 Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]
+			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]   # Modified: 색 별
 			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
 			b.tooltip_text = Companions.describe(game, pt[i])
 		else:
@@ -1255,7 +1448,7 @@ func _refresh_comp() -> void:
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
 		if own:
-			b.text = "%s%s%s\n%s Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)),   # Modified: 색 별 Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]
+			b.text = "%s%s%s\n%s Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]   # Modified: 색 별
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1421,7 +1614,7 @@ func _refresh_codex(si: int) -> void:
 		b.set_meta("sig", sig)
 		b.tooltip_text = Codex.describe(game, id)
 		if own:
-			b.text = "%s%s\n%s · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)),   # Modified: 색 별 Codex.shards(game, id), Codex.need(game, id)]
+			b.text = "%s%s\n%s · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), Codex.shards(game, id), Codex.need(game, id)]   # Modified: 색 별
 			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1991,6 +2184,24 @@ func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
 	tabs.add_child(v)
+	var dsl := Label.new()   # Added: 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
+	dsl.text = "■ 일일 상점  (매일 초기화)"
+	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
+	dsl.add_theme_font_size_override("font_size", 18)
+	v.add_child(dsl)
+	var dsf := HFlowContainer.new()
+	dsf.add_theme_constant_override("h_separation", 6)
+	dsf.add_theme_constant_override("v_separation", 6)
+	v.add_child(dsf)
+	for di in range(Daily.SHOP.size()):
+		var dix := di
+		var db := _btn(dsf, "", func():
+			if Daily.shop_buy(game, dix):
+				_sfx("click")
+				battle_view.flash("일일 상점: %s" % Daily.SHOP[dix][0])
+			_refresh())
+		db.custom_minimum_size = Vector2(216, 48)
+		dshop_btns.append(db)
 	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
 	for cat in Packages.CATS:
 		var hl := Label.new()
@@ -3103,11 +3314,13 @@ func _apply_tab_icons() -> void:
 # Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
 # const MENU_ORDER := [..., "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
 # const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "설정"]   # Removed
-const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "일괄", "설정"]   # Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
+# Removed: const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "일괄", "설정"]
+const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
 
 
 # const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
-const MENU_MORE := ["특성", "미션", "기록", "일괄", "설정"]   # Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
+# Removed: const MENU_MORE := ["특성", "미션", "기록", "일괄", "설정"]
+const MENU_MORE := ["특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
 var more_grid: GridContainer   # Added: 더보기 격자 (하단 바 바로 위, 평소 숨김)
 var more_btn: Button
 var more_dot: Panel
@@ -3520,6 +3733,7 @@ func _refresh() -> void:
 		_seen_items[ns] = seen
 	if not auto_sys.is_empty():
 		battle_view.toast("도감 [%s] %s 자동 편성 완료" % [auto_sys[0], "·".join(auto_sys)])
+	_refresh_extras(gm)   # Added: 우편함·빠른 사냥·일일 상점·길드
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
