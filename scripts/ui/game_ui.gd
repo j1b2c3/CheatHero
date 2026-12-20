@@ -4185,6 +4185,9 @@ func _refresh() -> void:
 				if Companions.owned(gm, cc["id"]):
 					cb = maxi(cb, int(cc["rarity"]))
 			txt = "아직 없음" if cb < 0 else "최고 %s · 동료 %d/%d명\n배율 x%s" % [Codex.rarities[cb]["name"], Companions.discovered(gm), Companions.all.size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Companions.cp_mult(gm))]
+		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 내부 "배율 x113" 대신 장르 공통 천장(확정까지 남은 횟수)
+			var wleft := gm.wish_need(s) - int(gm.wish_gauge[s])
+			txt = txt.replace(txt.get_slice("\n", 1), "%s 확정까지 %s회" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(wleft)]) if txt.contains("\n") else txt
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
@@ -4193,6 +4196,8 @@ func _refresh() -> void:
 			if nl <= gm.sumlv_cap():
 				sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
+		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
+			wish_btns[s].text = "확정 %s (%s/%s)" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(gm.wish_gauge[s]), NumFmt.korean(gm.wish_need(s))]
 	var sbest := -1   # Added: 일괄 강화가 먼저 고를 능력치(1레벨에 전투력이 가장 많이 오름)를 추천 표시
 	var sbg := 0.0
 	for si in range(4):
