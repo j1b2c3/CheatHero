@@ -1817,7 +1817,8 @@ func _build_shop() -> void:
 		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
 		shop_buttons[id] = b
 	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
-	_btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
+	# Removed: _btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
+	_btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
 	shop_info = Label.new()
 	v.add_child(shop_info)
 	var note := Label.new()
@@ -3701,7 +3702,7 @@ func _refresh() -> void:
 		snx[i] += 1
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
-		stat_rows[i].text = "%s  Lv %d / %d\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], gm.level_cap(i), ("다음 %s 골드 · %s" % [NumFmt.korean(gm.stat_cost(i)), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else "치명 확률·피해 둘 다 필요")]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("다음 %s 골드 · %s" % [NumFmt.korean(gm.stat_cost(i)), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else "치명 확률·피해 둘 다 필요")]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
