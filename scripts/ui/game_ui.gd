@@ -1897,7 +1897,22 @@ func _build_summon() -> void:
 
 
 func _show_summon_all_one(s: int) -> void:   # Added: 카드의 최대 버튼
-	_show_summon(game.summon_max(s))
+	var n := int(game.gems / PlayerGame.PULL_GEMS)
+	if n < SUMMON_CONFIRM_N:   # Added: 루프 14회차 — 장르 공통: 큰 소비는 확인 창 (실수로 다이아 전부 소모 방지)
+		_show_summon(game.summon_max(s))
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "소환 확인"
+	dlg.dialog_text = "%s 소환 %s회 — 다이아 %s개를 모두 씁니다.\n계속할까요?" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
+	dlg.ok_button_text = "소환"
+	dlg.cancel_button_text = "취소"
+	dlg.confirmed.connect(func(): _show_summon(game.summon_max(s)))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+const SUMMON_CONFIRM_N := 100   # Added: 이 횟수 이상이면 최대 소환 전에 확인
 
 
 func _star5_all() -> void:
