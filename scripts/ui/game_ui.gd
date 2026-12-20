@@ -1122,6 +1122,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			top = maxi(top, cr)
 	var dlg := AcceptDialog.new()
 	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
+	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
+		dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
 	dlg.ok_button_text = "확인"
 	var vb := VBoxContainer.new()
 	dlg.add_child(vb)
@@ -2100,6 +2102,8 @@ func _summon_popup(r: Dictionary) -> void:
 			top = k
 	var dlg := AcceptDialog.new()
 	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로
+	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
+		dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[r["system"]]
 	dlg.ok_button_text = "확인"
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
