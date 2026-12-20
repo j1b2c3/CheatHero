@@ -961,7 +961,17 @@ func use_grade_ticket(s: int) -> bool:
 	tickets_used += 1
 	holdings[s][maxi(pool_top() - 1, 0)] += 1
 	_cp = -1.0
+	# Added: 루프 20회차 — 바로 도감·동료로 변환하고 결과(무엇을 얻었는지)를 남김. 전에는 다음 소환까지 아이템이 안 생겼음
+	var got: Array = []
+	got.resize(Formulas.GRADE_COUNT)
+	got.fill(0)
+	got[maxi(pool_top() - 1, 0)] = 1
+	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)
+	last_ticket = {"system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate()}
 	return true
+
+
+var last_ticket := {}   # Added: 루프 20회차 — 마지막 등급 선택권 결과 (결과 창용, 저장 안 함)
 
 
 func summon_max(s: int) -> Dictionary:

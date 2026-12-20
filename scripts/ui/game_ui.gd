@@ -1886,7 +1886,12 @@ func _build_summon() -> void:
 		ad_sys_pick.add_item(nm)
 	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
 	adrow2.add_child(ad_sys_pick)
-	ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
+	# Removed: ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())
+	ticket_btn = _btn(v, "", func():   # Modified: 루프 20회차 — 받은 아이템을 결과 창으로
+		if game.use_grade_ticket(ad_system):
+			_sfx("summon")
+			_summon_popup(game.last_ticket)
+		_refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
 	_btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
 	_btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	summon_result = Label.new()
