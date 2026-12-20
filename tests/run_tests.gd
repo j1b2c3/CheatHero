@@ -567,7 +567,7 @@ func _test_player() -> void:
 		cx_tot += Codex.copies(cx, cid)
 	_check("codex sync", cx_tot == 40 and cx_new.size() == Codex.discovered(cx, 0) and Codex.discovered(cx, 0) <= 6 and Codex.sync(cx).is_empty(), "%d %d" % [cx_tot, cx_new.size()])
 	var cxi: String = cx_new[0]
-	cx.codex[cxi] = [10, 0, 0]   # 9 조각 → 1+2+3 = 6 써서 3강, 남은 3 < 4
+	cx.codex[cxi] = [10, 0, 0]   # Modified: 구간제 — 9 조각 → 1+1+2+2+3 = 9 써서 5강, 남은 0
 	var cx_cp0 := cx.cp()
 	var cx_v0 := Codex.value(cx, cxi)
 	var cx_n := 0
@@ -576,16 +576,18 @@ func _test_player() -> void:
 			cx.codex[cid] = [1, 0, 0]
 	cx_cp0 = cx.cp()
 	cx_n = Codex.upgrade_all(cx, 0)
-	_check("codex shards upgrade", cx_n == 3 and Codex.lv(cx, cxi) == 3 and Codex.shards(cx, cxi) == 3 and not Codex.can_up(cx, cxi) and Codex.value(cx, cxi) > cx_v0, "%d %d %d" % [cx_n, Codex.lv(cx, cxi), Codex.shards(cx, cxi)])
+	_check("codex shards upgrade", cx_n == 5 and Codex.lv(cx, cxi) == 5 and Codex.shards(cx, cxi) == 0 and not Codex.can_up(cx, cxi) and Codex.value(cx, cxi) > cx_v0, "%d %d %d" % [cx_n, Codex.lv(cx, cxi), Codex.shards(cx, cxi)])
 	_check("codex cp effect", (cx.cp() > cx_cp0) == Codex.CP_EFFECTS.has(Codex.item(cxi)["effect"]), "%s %s" % [cx_cp0, cx.cp()])
 	var cxl := PlayerGame.new()
 	cxl.from_dict(JSON.parse_string(JSON.stringify(cx.to_dict())))
-	_check("codex save", Codex.lv(cxl, cxi) == 3 and Codex.shards(cxl, cxi) == 3 and Codex.sync(cxl).is_empty(), "")
+	_check("codex save", Codex.lv(cxl, cxi) == 5 and Codex.shards(cxl, cxi) == 0 and Codex.sync(cxl).is_empty(), "")
 	var cxs := PlayerGame.new(9)
 	cxs.gems = 100000.0
 	var cxr := cxs.summon(4, 100)
 	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
 	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
+	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장
 	var cm := PlayerGame.new(4)
 	cm.holdings[2][0] = 30
@@ -603,7 +605,7 @@ func _test_player() -> void:
 	var cm_lv := Companions.lv_up(cm, cmi)
 	var cm_w := Companions.gear_up(cm, cmi, 0) and Companions.gear_up(cm, cmi, 1)
 	var cm_c := Companions.buy_costume(cm, cmi)
-	_check("comp growth", cm_st == 3 and Companions.star(cm, cmi) == 3 and cm_lv and cm_w and cm_c and Companions.wearing(cm, cmi) and Companions.passive(cm, cmi) > cm_p0 * 2.0 and Companions.sprite(cm, cmi).contains("_cos"), "%d %s" % [cm_st, Companions.passive(cm, cmi)])
+	_check("comp growth", cm_st == 5 and Companions.star(cm, cmi) == 5 and cm_lv and cm_w and cm_c and Companions.wearing(cm, cmi) and Companions.passive(cm, cmi) > cm_p0 * 2.0 and Companions.sprite(cm, cmi).contains("_cos"), "%d %s" % [cm_st, Companions.passive(cm, cmi)])
 	var cm_cp0 := cm.cp()
 	cm.comp_party.clear()
 	cm._cp = -1.0
@@ -614,7 +616,7 @@ func _test_player() -> void:
 	_check("comp skills cast", not cm.comp_casts.is_empty() and not cm.comp_buffs.is_empty(), str(cm.comp_casts.size()))
 	var cml := PlayerGame.new()
 	cml.from_dict(JSON.parse_string(JSON.stringify(cm.to_dict())))
-	_check("comp save", Companions.star(cml, cmi) == 3 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
+	_check("comp save", Companions.star(cml, cmi) == 5 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
 	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
 	stu.gold = 1e30

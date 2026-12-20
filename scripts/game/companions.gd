@@ -98,8 +98,9 @@ static func discovered(p) -> int:
 
 
 # ── 성장 ──
-static func star_need(p, id: String) -> int:   # 다음 별에 드는 조각 (1, 2, 3 ... 무제한)
-	return star(p, id) + 1
+static func star_need(p, id: String) -> int:   # 다음 별에 드는 조각 — 도감과 같은 구간제 곡선 (Codex.shard_need)
+	# Removed: return star(p, id) + 1
+	return Codex.shard_need(star(p, id), info(id)["rarity"])   # Modified: 구간제
 
 
 static func star_up(p, id: String) -> bool:
@@ -318,8 +319,8 @@ static func describe(p, id: String) -> String:
 	var c := info(id)
 	if not owned(p, id):
 		return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
-	return "%s  [%s · %s]  ★%d · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %d / %d" % [
-		c["name"], rarity_name(id), c["class"], star(p, id), lv(p, id),
+	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %d / %d" % [
+		c["name"], rarity_name(id), c["class"], Codex.star_text(star(p, id)), lv(p, id),   # Modified: 색 별
 		PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0,
 		c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
 		c["weapon"], weapon(p, id), c["acc"], acc(p, id), ("\n코스튬: %s%s" % [c["costume"], " (착용 중)" if wearing(p, id) else ""]) if has_costume(p, id) else "",

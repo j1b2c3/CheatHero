@@ -46,6 +46,7 @@ func _run(seed_v: int) -> int:
 					Ads.watch(p, k, p.day % 5)
 			for sy in range(5):
 				Ads.free_pull(p, sy)
+			p.grow_collections()   # Added: 하루 한 번 도감·동료 일괄 강화 (성실한 플레이어)
 			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
 			for i in range(Daily.CHEST_POINTS.size()):
 				Daily.claim_chest(p, i)

@@ -1302,9 +1302,20 @@ func run_batch() -> void:
 		sumlv_auto()   # Added: 소환 레벨 자동 상승
 		Enhance.auto(self)   # Added: 분해·강화 (치트 경로는 쓰지 않음)
 		Options.auto(self)   # Added: 전용 장비·옵션 자동
+		grow_collections()   # Added: 도감·동료 조각 강화
 	upgrade_all()
 	if not batch_cheat:
 		pass   # Removed: Training.auto (훈련소 콘텐츠 삭제)
+
+
+# Added: 도감 일괄 강화 + 동료 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)
+func grow_collections() -> void:
+	Codex.upgrade_all(self)
+	Companions._ensure()
+	for c in Companions.all:
+		while Companions.star_up(self, c["id"]):
+			pass
+	Companions.auto_form(self)
 
 
 func _cheat_used() -> bool:

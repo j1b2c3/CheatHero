@@ -1228,7 +1228,7 @@ func _refresh_comp() -> void:
 		if i < pt.size():
 			var c := Companions.info(pt[i])
 			b.icon = _comp_face(game, pt[i])
-			b.text = "%s\n[%s] ★%d Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Companions.star(game, pt[i]), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]
+			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])),   # Modified: 색 별 Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]
 			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
 			b.tooltip_text = Companions.describe(game, pt[i])
 		else:
@@ -1255,7 +1255,7 @@ func _refresh_comp() -> void:
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
 		if own:
-			b.text = "%s%s%s\n★%d Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]
+			b.text = "%s%s%s\n%s Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)),   # Modified: 색 별 Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1421,7 +1421,7 @@ func _refresh_codex(si: int) -> void:
 		b.set_meta("sig", sig)
 		b.tooltip_text = Codex.describe(game, id)
 		if own:
-			b.text = "%s%s\n+%d강 · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.lv(game, id), Codex.shards(game, id), Codex.need(game, id)]
+			b.text = "%s%s\n%s · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)),   # Modified: 색 별 Codex.shards(game, id), Codex.need(game, id)]
 			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1468,7 +1468,7 @@ func _codex_detail(id: String) -> void:
 				break
 		if n > 0:
 			_sfx("enhance")
-			battle_view.flash("%s +%d강!" % [it["name"], Codex.lv(game, id)])
+			battle_view.flash("%s %s!" % [it["name"], Codex.star_text(Codex.lv(game, id))])   # Modified: 색 별
 		upd.call()
 		_refresh())
 	upd.call()

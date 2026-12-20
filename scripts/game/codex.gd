@@ -78,8 +78,29 @@ static func shards(p, id: String) -> int:   # 첫 장 뒤 중복 = 조각
 	return maxi(0, copies(p, id) - 1 - (int(p.codex[id][2]) if p.codex.has(id) else 0))
 
 
-static func need(p, id: String) -> int:   # 다음 강화에 드는 조각 (1, 2, 3 ... 무제한)
-	return lv(p, id) + 1
+# Added: 구간제 조각 곡선 (사용자 요청 2026-12-20 — 처음엔 금방, 후반엔 여러 번 뽑아야, 단계 간극 크게)
+# 뽑기 게임의 색 별 초월 구조: 5단계마다 별 색이 바뀌고(노랑→주황→빨강→보라→무지개) 색이 바뀔 때마다 요구 조각이 크게 뜀.
+# 첫 색(1~5단계)은 1~3조각이라 금방, 그 뒤는 흔한 등급일수록 조각이 많이 듦(흔한 등급은 중복이 잘 나오니까).
+const SHARD_STEPS := [1, 1, 2, 2, 3, 5, 6, 8, 10, 12, 20, 25, 30, 40, 50, 80, 100, 130, 160, 200]
+const SHARD_GROWTH := 1.2      # 20단계 넘으면 단계마다 x1.2 (무제한)
+const SHARD_RARITY := [3.0, 2.5, 2.0, 1.5, 1.2, 1.0]   # 6단계부터 등급별 배수 (N → EX)
+const STAR_TIERS := ["노랑", "주황", "빨강", "보라", "무지개"]
+
+
+static func shard_need(at_lv: int, rarity: int) -> int:
+	var b: float = SHARD_STEPS[at_lv] if at_lv < SHARD_STEPS.size() else SHARD_STEPS[-1] * pow(SHARD_GROWTH, at_lv - SHARD_STEPS.size() + 1)
+	return int(ceil(b * (SHARD_RARITY[mini(rarity, SHARD_RARITY.size() - 1)] if at_lv >= 5 else 1.0)))
+
+
+static func star_text(at_lv: int) -> String:   # 예: 12단계 → "빨강★2"
+	if at_lv <= 0:
+		return "★0"
+	return "%s★%d" % [STAR_TIERS[mini((at_lv - 1) / 5, STAR_TIERS.size() - 1)], (at_lv - 1) % 5 + 1 if at_lv <= 5 * STAR_TIERS.size() else at_lv - 5 * (STAR_TIERS.size() - 1)]
+
+
+static func need(p, id: String) -> int:   # 다음 강화에 드는 조각 — 구간제 곡선
+	# Removed: return lv(p, id) + 1
+	return shard_need(lv(p, id), int(item(id)["rarity"]))   # Modified: 구간제
 
 
 static func can_up(p, id: String) -> bool:
@@ -197,4 +218,4 @@ static func describe(p, id: String) -> String:
 	var c := copies(p, id)
 	if c == 0:
 		return "???  [%s]\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]
-	return "%s  [%s]  +%d강\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %d장 · 조각 %d / %d" % [it["name"], rarity_name(id), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, c, shards(p, id), need(p, id)]
+	return "%s  [%s]  %s (+%d강)\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %d장 · 조각 %d / %d" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, c, shards(p, id), need(p, id)]
