@@ -56,7 +56,8 @@ static func on_world(p, w: int) -> void:
 	if p.batch_cheat:
 		return
 	if p.inbox_world == 0:
-		send(p, "환영합니다, 용사님!", "치트용사 키우기에 오신 것을 환영합니다.\n받을 보상은 우편함으로 옵니다.", 500.0)
+		# Modified: 루프 15회차 — 치트 표기 삭제 (Removed: "치트용사 키우기에 …")
+		send(p, "환영합니다, 용사님!", "용사 키우기에 오신 것을 환영합니다.\n받을 보상은 우편함으로 옵니다.", 500.0)
 	for x in range(maxi(p.inbox_world, 1) + 1, w + 1):
 		send(p, "월드 %d 도달 축하" % x, "새 월드가 열렸습니다. 새 등급이 소환에 등장해요.", WORLD_GEMS * x)
 	p.inbox_world = maxi(p.inbox_world, w)

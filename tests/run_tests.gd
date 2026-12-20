@@ -620,6 +620,10 @@ func _test_player() -> void:
 	var ofg1 := ofg.gems
 	ofg.double_offline()
 	_check("offline gems", ofg1 == 40.0 and ofg.gems == 80.0, "%s %s" % [ofg1, ofg.gems])
+	# Added: 루프 15회차 — 인게임 문구에 '치트' 금지 (길드 이름·환영 우편)
+	var nct := PlayerGame.new()
+	Mailbox.on_world(nct, 1)
+	_check("no cheat text in game", not Guild.NAME.contains("치트") and nct.inbox.all(func(m): return not str(m).contains("치트")), Guild.NAME)
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500

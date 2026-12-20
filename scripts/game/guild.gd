@@ -4,7 +4,8 @@ class_name Guild
 extends RefCounted
 
 const OPEN_STAGE := 300
-const NAME := "치트용사단"
+# Removed: const NAME := "치트용사단"
+const NAME := "새벽용사단"   # Modified: 루프 15회차 — 인게임 치트 표기 금지(사용자 지시)
 const MEMBERS := ["불꽃검객", "달빛궁수", "철벽방패", "새벽마법사", "바람도적", "은빛성녀", "강철망치", "별빛소환사", "그림자"]
 const MAX_LV := 30
 const BUFF_STEP := 0.02        # 길드 레벨 1당 전투력 +2%
