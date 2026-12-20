@@ -128,6 +128,12 @@ func _fit_fs(font: Font, txt: String, fs: int, max_w: float) -> int:
 	return fs
 
 
+# Added: 동료 스킬 발동 — 동료들 위에 하늘색 글자가 떠오름
+func skill_pop(txt: String) -> void:
+	if _floats.size() < 12:
+		_floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
+
+
 func toast(txt: String) -> void:
 	if _toasts.size() < 3:
 		_toasts.append([txt, 2.4])
@@ -365,7 +371,8 @@ func _draw() -> void:
 		if not _cache.has(tm[0]):
 			_cache[tm[0]] = load(tm[0])
 		var tt: Texture2D = _cache[tm[0]]
-		var tsz := 1.9 * k
+		# Removed: var tsz := 1.9 * k
+		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
 		var tx: float = hx + TPOS[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
 		var ty: float = ground + TPOS[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
 		var tcol: Color = tm[1]

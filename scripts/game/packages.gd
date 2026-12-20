@@ -182,7 +182,7 @@ static func purchase(p, id: String) -> float:
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 		if ex.has("pick"):   # Added: 종류 선택권 (풀 최고 등급 바로 아래)
 			for _i in range(int(ex["pick"][1])):
-				if Items.SYS.has(int(ex["pick"][0])):   # Modified: 동료·펫은 종류 선택권
+				if Items.SYS.has(int(ex["pick"][0])):   # Modified: 펫은 종류 선택권 (동료·장비·유물은 상위 등급 확정 → 도감·동료)
 					p.item_tickets.append([int(ex["pick"][0]), maxi(p.pool_top() - 1, 0), true])
 				else:   # Added: 장비·유물은 상위 등급 1장 → 도감 아이템 (codex.gd sync)
 					p.holdings[int(ex["pick"][0])][maxi(p.pool_top() - 1, 0)] += 1

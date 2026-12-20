@@ -936,6 +936,8 @@ func _build_system_pages() -> void:
 			_build_items(v, si)
 		elif Codex.SYS.has(si):   # Added: 장비·유물 — 등급 도감 (codex.gd)
 			_build_codex_grid(v, si)
+		elif si == Companions.SYS:   # Added: 동료 — 핵심 뽑기 (companions.gd)
+			_build_comp(v)
 		var enh_t := Label.new()
 		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
 		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -1110,7 +1112,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		flow.add_child(pc)
 	var fresh: Array = r.get("new_items", [])
 	var nl := Label.new()
-	nl.text = "NEW! 도감 %d종 발견" % fresh.size() if not fresh.is_empty() else "새 아이템 없음 — 중복은 조각이 되어 강화에 쓰입니다"
+	nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
@@ -1119,9 +1121,16 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	irow.custom_minimum_size = Vector2(560, 0)
 	vb.add_child(irow)
 	for id in fresh:
-		var b := _btn(irow, "", func(): _codex_detail(id))
-		b.icon = load(Codex.icon(id))
-		b.tooltip_text = Codex.describe(game, id)
+		var is_c: bool = si == Companions.SYS   # Added: 동료는 일러스트 얼굴
+		var b := _btn(irow, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
+		if is_c:
+			b.icon = _comp_face(game, id)
+			b.expand_icon = true
+			b.custom_minimum_size = Vector2(72, 64)
+			b.tooltip_text = Companions.describe(game, id)
+		else:
+			b.icon = load(Codex.icon(id))
+			b.tooltip_text = Codex.describe(game, id)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	add_child(dlg)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -1133,6 +1142,201 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	dlg.popup_centered()
 	if top >= 3:
 		_sfx("enhance")
+
+
+# Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
+var comp_ui := {}
+
+
+func _comp_face(p, id: String) -> AtlasTexture:   # 일러스트 얼굴 부분
+	var at := AtlasTexture.new()
+	at.atlas = load(Companions.illust(p, id))
+	at.region = Rect2(104, 30, 176, 150)
+	return at
+
+
+func _build_comp(v: VBoxContainer) -> void:
+	Companions._ensure()
+	var hb := HBoxContainer.new()
+	v.add_child(hb)
+	var hl := Label.new()
+	hl.add_theme_color_override("font_color", UiTheme.GOLD)
+	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(hl)
+	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
+	_btn(hb, "일괄 별 강화", func():
+		var n := 0
+		for c in Companions.all:
+			while Companions.star_up(game, c["id"]):
+				n += 1
+		battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다 (같은 동료를 더 만나면 조각)")
+		if n > 0:
+			_sfx("enhance")
+		_refresh())
+	var party := HBoxContainer.new()
+	party.alignment = BoxContainer.ALIGNMENT_CENTER
+	party.add_theme_constant_override("separation", 8)
+	v.add_child(party)
+	var slots: Array = []
+	for i in range(Companions.SLOTS):
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(210, 96)
+		b.expand_icon = true
+		b.add_theme_font_size_override("font_size", 12)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var idx := i
+		b.pressed.connect(func():
+			var pt := Companions.party(game)
+			if idx < pt.size():
+				_comp_detail(pt[idx]))
+		party.add_child(b)
+		slots.append(b)
+	var rows: Array = []
+	var cells: Array = []
+	for r in range(Codex.rarities.size()):
+		var rl := Label.new()
+		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
+		v.add_child(rl)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 4)
+		flow.add_theme_constant_override("v_separation", 4)
+		v.add_child(flow)
+		rows.append([rl, r, flow])
+		for c in Companions.all:
+			if c["rarity"] != r:
+				continue
+			var id: String = c["id"]
+			var b := _btn(flow, "", func(): _comp_detail(id))
+			b.expand_icon = true
+			b.custom_minimum_size = Vector2(166, 52)
+			b.add_theme_font_size_override("font_size", 11)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			cells.append([b, id])
+	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells}
+
+
+func _refresh_comp() -> void:
+	var pt := Companions.party(game)
+	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · %s 직업 시너지(서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "✔" if Companions.synergy(game) else "✘", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
+	for i in range(Companions.SLOTS):
+		var b: Button = comp_ui["slots"][i]
+		var sig := "%s|%s" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else "")]
+		if b.get_meta("sig", "") == sig:
+			continue
+		b.set_meta("sig", sig)
+		if i < pt.size():
+			var c := Companions.info(pt[i])
+			b.icon = _comp_face(game, pt[i])
+			b.text = "%s\n[%s] ★%d Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Companions.star(game, pt[i]), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]
+			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
+			b.tooltip_text = Companions.describe(game, pt[i])
+		else:
+			b.icon = null
+			b.text = "빈 칸\n아래 목록에서 동료를 눌러 편성"
+			b.remove_theme_color_override("font_color")
+			b.tooltip_text = ""
+	for row in comp_ui["rows"]:
+		var n := 0
+		var tot := 0
+		for c in Companions.all:
+			if c["rarity"] == row[1]:
+				tot += 1
+				n += 1 if Companions.owned(game, c["id"]) else 0
+		row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  🔒 더 높은 월드에서 소환에 등장"]
+	for cell in comp_ui["cells"]:
+		var b: Button = cell[0]
+		var id: String = cell[1]
+		var own := Companions.owned(game, id)
+		var sig := "%s|%d|%d|%d|%s|%s" % [own, Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), pt.has(id), Companions.wearing(game, id)]
+		if b.get_meta("sig", "") == sig:
+			continue
+		b.set_meta("sig", sig)
+		b.icon = _comp_face(game, id)
+		b.tooltip_text = Companions.describe(game, id)
+		if own:
+			b.text = "%s%s%s\n★%d Lv%d · 조각 %d/%d" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), Companions.star_need(game, id)]
+			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
+			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+			b.modulate = Color.WHITE
+		else:
+			b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
+			b.remove_theme_color_override("font_color")
+			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
+			b.modulate = Color(0.6, 0.6, 0.65)
+
+
+func _comp_detail(id: String) -> void:
+	var c := Companions.info(id)
+	var dlg := AcceptDialog.new()
+	dlg.title = "동료 — %s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	dlg.add_child(vb)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	vb.add_child(top)
+	var ill := TextureRect.new()
+	ill.custom_minimum_size = Vector2(180, 240)
+	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(ill)
+	var l := Label.new()
+	l.custom_minimum_size = Vector2(400, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top.add_child(l)
+	var grid := GridContainer.new()   # 성장 버튼 2열
+	grid.columns = 2
+	vb.add_child(grid)
+	var acts := {}
+	for a in [["lv", "레벨업"], ["star", "별 강화"], ["w", "전용 무기 강화"], ["a", "전용 장신구 강화"], ["cos", "코스튬"], ["form", "편성"]]:
+		var key: String = a[0]
+		var b := _btn(grid, a[1], func():
+			var ok := false
+			match key:
+				"lv": ok = Companions.lv_up(game, id)
+				"star": ok = Companions.star_up(game, id)
+				"w": ok = Companions.gear_up(game, id, 0)
+				"a": ok = Companions.gear_up(game, id, 1)
+				"cos":
+					if Companions.has_costume(game, id):
+						Companions.toggle_wear(game, id)
+					else:
+						ok = Companions.buy_costume(game, id)   # 다이아로 바로 구매 (버튼에 가격 표시)
+				"form":
+					if not Companions.toggle(game, id) and Companions.owned(game, id):   # 꽉 찼으면 맨 뒤 동료와 교체
+						game.comp_party = Companions.party(game).slice(0, Companions.SLOTS - 1)
+						Companions.toggle(game, id)
+			if ok:
+				_sfx("enhance")
+			dlg.get_meta("upd").call()
+			_refresh())
+		b.custom_minimum_size = Vector2(290, 40)
+		acts[key] = b
+	var upd := func():
+		var own := Companions.owned(game, id)
+		ill.texture = load(Companions.illust(game, id))
+		ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
+		l.text = Companions.describe(game, id)
+		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45) if own else UiTheme.TEXT_DIM)
+		acts["lv"].text = "레벨업 (골드 %s)" % NumFmt.korean(Companions.lv_cost(game, id))
+		acts["lv"].disabled = not own or game.gold < Companions.lv_cost(game, id)
+		acts["star"].text = "별 강화 (조각 %d/%d)" % [Companions.shards(game, id), Companions.star_need(game, id)]
+		acts["star"].disabled = not own or Companions.shards(game, id) < Companions.star_need(game, id)
+		acts["w"].text = "%s +%d (영혼석 %s)" % [c["weapon"], Companions.weapon(game, id), NumFmt.korean(Companions.gear_cost(game, id, 0))]
+		acts["w"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 0)
+		acts["a"].text = "%s +%d (영혼석 %s)" % [c["acc"], Companions.acc(game, id), NumFmt.korean(Companions.gear_cost(game, id, 1))]
+		acts["a"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 1)
+		acts["cos"].text = ("코스튬 %s: %s" % ["벗기" if Companions.wearing(game, id) else "입기", c["costume"]]) if Companions.has_costume(game, id) else "코스튬 구매: %s (다이아 %s)" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
+		acts["cos"].disabled = not own or (not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id))
+		var on: bool = Companions.party(game).has(id)
+		acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "편성 (맨 뒤 동료와 교체)")
+		acts["form"].disabled = not own
+	dlg.set_meta("upd", upd)
+	upd.call()
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 # Added: 장비·유물 도감 UI (codex.gd) — 등급(N~EX)별 줄, 아이템 칸에 마우스를 올리면 이름·효과, 누르면 상세(강화)
@@ -1562,7 +1766,20 @@ func _world_reveal(world: int) -> AcceptDialog:
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var cr := Codex.rarity_of_grade(k)   # Added: 장비·유물은 도감 등급 — 새 등급이 열릴 때만 그 아이템들
-		if Codex.SYS.has(s):
+		if s == Companions.SYS:   # Added: 동료 — 이 등급 동료 얼굴
+			var crow := HFlowContainer.new()
+			crow.alignment = FlowContainer.ALIGNMENT_CENTER
+			cv.add_child(crow)
+			for cc in Companions.all:
+				if cc["rarity"] == cr:
+					var cft := TextureRect.new()
+					cft.texture = _comp_face(game, cc["id"])
+					cft.custom_minimum_size = Vector2(36, 32)
+					cft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					cft.tooltip_text = cc["name"]
+					cft.mouse_filter = Control.MOUSE_FILTER_PASS
+					crow.add_child(cft)
+		elif Codex.SYS.has(s):
 			var irow2 := HFlowContainer.new()
 			irow2.alignment = FlowContainer.ALIGNMENT_CENTER
 			cv.add_child(irow2)
@@ -1588,7 +1805,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 				irow.add_child(it)
 		var l := Label.new()
 		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
-		if Codex.SYS.has(s):   # Added: 장비·유물 — 도감 등급 안내
+		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 장비·유물·동료 — 도감 등급 안내
 			l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 13)
@@ -1618,7 +1835,7 @@ func _show_wopen() -> void:   # Added: [일일] 화면을 월드 오픈 이벤�
 
 
 func _summon_popup(r: Dictionary) -> void:
-	if Codex.SYS.has(int(r["system"])):   # Added: 장비·유물은 도감 등급(N~EX)으로 보여 줌
+	if Codex.SYS.has(int(r["system"])) or int(r["system"]) == Companions.SYS:   # Added: 장비·유물·동료는 도감 등급(N~EX)으로 보여 줌
 		_codex_summon_popup(r)
 		return
 	var got: Array = r["got"]
@@ -1719,7 +1936,7 @@ func _summon_text(r: Dictionary) -> String:
 	for k in range(r["got"].size()):
 		if r["got"][k] > 0:
 			parts.append("%s %s" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(r["got"][k])])
-	if Codex.SYS.has(int(r["system"])):   # Added: 장비·유물은 도감 등급으로 묶어 표시
+	if Codex.SYS.has(int(r["system"])) or int(r["system"]) == Companions.SYS:   # Added: 장비·유물·동료는 도감 등급으로 묶어 표시
 		var by := {}
 		for k in range(r["got"].size()):
 			if r["got"][k] > 0:
@@ -3365,13 +3582,15 @@ func _refresh() -> void:
 				_refresh_items(si)
 			if codex_ui.has(si):   # Added: 장비·유물 도감
 				_refresh_codex(si)
+			if si == Companions.SYS and not comp_ui.is_empty():   # Added: 동료
+				_refresh_comp()
 			sys_info[si].text = summon_rows[si].text.replace("\n", "   ")
 			var parts: Array = []
 			for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
 				if game.holdings[si][k] > 0:
 					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.count(game.holdings[si][k])])
 			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
-			if Codex.SYS.has(si):   # Added: 장비·유물은 도감 등급별 발견 수 (위 도감 머리글과 겹치지 않게 짧게)
+			if Codex.SYS.has(si) or si == Companions.SYS:   # Added: 장비·유물(·동료)은 도감 등급별 발견 수 (위 도감 머리글과 겹치지 않게 짧게)
 				sys_hold[si].text = "소환 등급 확률: N ~ %s 까지 등장" % Codex.rarities[Codex.rarity_of_grade(game.pool_top())]["name"]
 	if _cur() == dg_box.get_parent():
 		_refresh_dungeons()
@@ -3435,7 +3654,14 @@ func _refresh() -> void:
 				bk = kk
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
 	var team := []   # Added: 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
-	for ts in [2, 3]:
+	if gm.trial != "solo":   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움
+		for cid in Companions.party(gm):
+			team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55])
+	for cc in gm.comp_casts:   # Added: 동료 스킬 발동 알림
+		battle_view.skill_pop(cc)
+	gm.comp_casts.clear()
+	# Removed: for ts in [2, 3]:
+	for ts in [3]:   # Modified: 펫만 (동료는 위)
 		for tk in Items.team(gm, ts):
 			var tkv: PackedStringArray = str(tk).split("_")
 			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
@@ -3677,6 +3903,12 @@ func _refresh() -> void:
 			var top_r := Codex.rarity_of_grade(gm.pool_top())
 			if gm.pool_world() >= 2 and int(Codex.rarities[top_r]["min_grade"]) == gm.pool_top() and gm.holdings[s][gm.pool_top()] == 0:
 				txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
+		if s == Companions.SYS:   # Added: 동료 — 최고 등급·보유 수
+			var cb := -1
+			for cc in Companions.all:
+				if Companions.owned(gm, cc["id"]):
+					cb = maxi(cb, int(cc["rarity"]))
+			txt = "아직 없음" if cb < 0 else "최고 %s · 동료 %d/%d명\n배율 x%s" % [Codex.rarities[cb]["name"], Companions.discovered(gm), Companions.all.size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Companions.cp_mult(gm))]
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시

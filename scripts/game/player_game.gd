@@ -150,6 +150,11 @@ var item_extra := {}     # Added: 선택권·랜덤권으로 받은 종류별 �
 var item_tickets := []   # Added: 안 쓴 종류 선택권·랜덤권 [시스템, 등급, 선택권인지]     # Added: 개별 아이템 강화 레벨 ("시스템_등급_종류" → 레벨, items.gd)
 var codex_claimed := []   # Added: 받은 도감 달성 보상 단계 (items.gd)
 var codex := {}       # Added: 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
+var comp := {}        # Added: 동료 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
+var comp_party: Array = []   # Added: 동료 편성 id 3칸
+var comp_cd := {}     # Added: 동료 스킬 남은 쿨타임 (저장 안 함)
+var comp_buffs: Array = []   # Added: 켜진 동료 스킬 버프 (저장 안 함)
+var comp_casts: Array = []   # Added: 화면 알림용 발동 기록 (UI 가 비움, 저장 안 함)
 var codex_conv: Array = []   # Added: 도감으로 바꾼 holdings 장수 [시스템][등급]
 var formation := {}   # Added: 편성 ("시스템" → ["등급_종류", ...])
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
@@ -368,12 +373,13 @@ func cp() -> float:
 	if _cp < 0.0:
 		if not batch_cheat:   # Added: 소환으로 늘어난 장비·유물 장수를 도감 아이템으로 (치트 경로는 난수 순서 유지)
 			Codex.sync(self)
+			Companions.sync(self)   # Added: 동료
 		var m := BASE_CP
 		for s in range(Formulas.SYSTEM_COUNT):
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self)   # Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self)   # Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
@@ -395,11 +401,12 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["스탯 던전", Dungeons.cp_mult(self)])
 	out.append(["편성·도감", Items.cp_mult(self)])   # Added
 	out.append(["장비·유물 도감", Codex.cp_mult(self)])   # Added
+	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
 	return out
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self)   # Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2)   # Modified: 동료 골드 패시브·스킬 / Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -416,7 +423,7 @@ func req() -> float:
 
 func ratio() -> float:
 	# Removed: return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
-	return cp() * ad_buff() * event_cp_mult() * skill_mult() * (Items.boss_mult(self) * Codex.boss_mult(self) if is_boss() else 1.0) / req()   # Modified: 도감 보스 피해   # Modified: 보스 피해 펫
+	return cp() * ad_buff() * event_cp_mult() * skill_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) if is_boss() else 1.0) / req()   # Modified: 동료 스킬(전투력·보스 피해)·보스 패시브 / Modified: 도감 보스 피해   # Modified: 보스 피해 펫
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
@@ -718,6 +725,7 @@ func step(dt: float) -> void:
 	var was_blocked := blocked
 	blocked = false
 	_tick_events(dt)   # Added
+	Companions.tick(self, dt)   # Added: 동료 스킬 자동 발동
 	if play_sec < 1.0:
 		say("start", true)
 	if was_blocked:
@@ -848,7 +856,7 @@ func summon(s: int, n: int) -> Dictionary:
 				holdings[s][wk] += 1
 				got[wk] += 1
 	_cp = -1.0
-	var fresh: Array = [] if batch_cheat else Codex.sync(self)   # Added: 새로 발견한 도감 아이템 (소환 결과 창용)
+	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # Added: 새로 발견한 도감 아이템·동료 (소환 결과 창용)
 	return {"system": s, "n": n, "got": got, "new_items": fresh}
 
 
@@ -1079,7 +1087,7 @@ func offline_reward(sec: float) -> float:
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
-	cap *= Items.offline_mult(self) * Codex.offline_mult(self)   # Modified: 도감 오프라인 시간
+	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3)   # Modified: 동료 오프라인 패시브 / Modified: 도감 오프라인 시간
 	# Removed(위 줄로): cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
 	var used := minf(sec, cap)
 	var before := gold
@@ -1395,7 +1403,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 

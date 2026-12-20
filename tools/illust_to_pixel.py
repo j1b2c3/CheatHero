@@ -44,11 +44,12 @@ def pixelate(src):
     return out
 
 
-base = pixelate(Image.open(SRC).convert("RGBA"))
-base.save(os.path.join(OUT, "hero_px.png"))
-walk = Image.new("RGBA", (base.width, base.height + 1), (0, 0, 0, 0))
-walk.paste(base, (0, 1))
-walk.crop((0, 0, base.width, base.height)).save(os.path.join(OUT, "hero_px_2.png"))
-atk = base.rotate(-10, resample=Image.NEAREST, expand=True)
-atk.crop(atk.getbbox()).save(os.path.join(OUT, "hero_px_atk.png"))
-print("hero_px", base.size, "atk", atk.size)
+if __name__ == "__main__":   # Modified: 다른 도구(gen_comp_illust.py)가 pixelate 를 가져다 씀
+    base = pixelate(Image.open(SRC).convert("RGBA"))
+    base.save(os.path.join(OUT, "hero_px.png"))
+    walk = Image.new("RGBA", (base.width, base.height + 1), (0, 0, 0, 0))
+    walk.paste(base, (0, 1))
+    walk.crop((0, 0, base.width, base.height)).save(os.path.join(OUT, "hero_px_2.png"))
+    atk = base.rotate(-10, resample=Image.NEAREST, expand=True)
+    atk.crop(atk.getbbox()).save(os.path.join(OUT, "hero_px_atk.png"))
+    print("hero_px", base.size, "atk", atk.size)

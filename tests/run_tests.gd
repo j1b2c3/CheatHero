@@ -488,7 +488,7 @@ func _test_player() -> void:
 	_check("items upgrade all", iua_n > 0 and not Items.can_up(iua, 0, 0, 0) and not Items.can_up(iua, 0, 0, 1) and iua.frag[0] >= 0.0, "n %d frag %s" % [iua_n, iua.frag[0]])
 	var icd := PlayerGame.new()   # Added: 도감 달성 보상 — 한 번씩, 저장
 	for icx in range(5):
-		icd.holdings[2][icx] = 5   # Modified: 장비 → 동료 (장비는 도감 codex.gd)
+		icd.holdings[3][icx] = 5   # Modified: 장비 → 동료 → 펫 (장비는 도감, 동료는 companions.gd)
 	var icd_g0 := icd.gems
 	var icd_got := Items.codex_claim(icd)
 	var icd_again := Items.codex_claim(icd)
@@ -496,12 +496,13 @@ func _test_player() -> void:
 	icl.from_dict(JSON.parse_string(JSON.stringify(icd.to_dict())))
 	_check("items codex reward", Items.discovered_all(icd) == 25 and icd_got == Items.CODEX_GEMS[0] + Items.CODEX_GEMS[1] and icd_again == 0.0 and icd.gems - icd_g0 == icd_got and icl.codex_claimed.size() == 2, "%s %s" % [icd_got, icd_again])
 	var isy := PlayerGame.new()   # Added: 파티 시너지 — 서로 다른 직업 3명이면 켜짐, 같은 직업 2명이면 꺼짐
-	isy.holdings[2][0] = 5
-	isy.holdings[2][1] = 5
-	isy.formation = {"2": ["0_0", "0_1", "1_0"]}
-	var isy_dup := Items.synergy(isy)
-	isy.formation = {"2": ["0_0", "0_1", "0_2"]}
-	_check("items party synergy", not isy_dup and Items.synergy(isy), "%s" % isy_dup)
+	# Modified: 시너지는 동료(companions.gd) — 전사 3명은 꺼짐, 전사·궁수·성직자는 켜짐
+	for cid in ["c01", "c14", "c25", "c02", "c03"]:
+		isy.comp[cid] = [1, 0, 0, 0, 0, 0, 0, 0]
+	isy.comp_party = ["c01", "c14", "c25"]
+	var isy_dup := Companions.synergy(isy)
+	isy.comp_party = ["c01", "c02", "c03"]
+	_check("items party synergy", not isy_dup and Companions.synergy(isy), "%s" % isy_dup)
 	var iof := PlayerGame.new()   # Modified: 도감 모래시계(유물) 보유 → 오프라인 한도 증가
 	var iof0 := Codex.offline_mult(iof)
 	iof.codex = {"r04": [1, 0, 0]}
@@ -525,25 +526,25 @@ func _test_player() -> void:
 	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
 	var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
-	ist.holdings[2][0] = 4   # Modified: 장비 → 동료
+	ist.holdings[3][0] = 4   # Modified: 장비 → 동료 → 펫
 	var ist0 := Items.sets(ist)
-	ist.holdings[2][0] = 5
-	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 2, 0), "%d %d" % [ist0, Items.sets(ist)])
+	ist.holdings[3][0] = 5
+	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 3, 0), "%d %d" % [ist0, Items.sets(ist)])
 	var itk := PlayerGame.new()   # Added: 소환 레벨 5·10단계 → 랜덤권·선택권, 선택권은 고른 종류 +1, 저장 유지
 	for _l in range(10):
-		Items.on_sumlv(itk, 2, _l + 1)
+		Items.on_sumlv(itk, 3, _l + 1)   # Modified: 동료 → 펫
 	var itk_n := itk.item_tickets.size()
 	var itk_pick: bool = itk.item_tickets[1][2]
 	var itk_k: int = itk.item_tickets[1][1]
-	var itk_c0 := Items.count(itk, 2, itk_k, 3)
+	var itk_c0 := Items.count(itk, 3, itk_k, 3)
 	var itk_v := Items.use_ticket(itk, 1, 3)
 	var itk_r := Items.use_ticket(itk, 0)
 	var itk2 := PlayerGame.new()
 	itk2.from_dict(itk.to_dict())
-	_check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 2, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
+	_check("items tickets", itk_n == 2 and itk_pick and itk_v == 3 and itk_r >= 0 and Items.count(itk, 3, itk_k, 3) >= itk_c0 + 1 and itk2.item_extra == itk.item_extra and itk.item_tickets.is_empty(), "%d %s %d %d" % [itk_n, itk_pick, itk_v, itk_r])
 	var ipk := PlayerGame.new()   # Added: 동료 패키지 구매 → 동료 종류 선택권 1장
-	var ipk_ok := Packages.purchase(ipk, "sys_comp") >= 0.0
-	_check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 2 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_comp").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
+	var ipk_ok := Packages.purchase(ipk, "sys_pet") >= 0.0   # Modified: 선택권은 펫만 (동료·장비·유물은 상위 등급 확정)
+	_check("package pick ticket", ipk_ok and ipk.item_tickets.size() == 1 and int(ipk.item_tickets[0][0]) == 3 and ipk.item_tickets[0][2] and Packages.contents(ipk, "sys_pet").contains("선택권"), "%s %s" % [ipk_ok, ipk.item_tickets])
 	var ibm := PlayerGame.new()   # Added: 보스 피해 펫 — 보스전 ratio 만 오름
 	ibm.item_extra["3_0_3"] = 1
 	ibm.formation["3"] = ["0_3"]
@@ -554,7 +555,8 @@ func _test_player() -> void:
 	var ibp_a := Items.boss_pet(ibp)
 	ibp.formation["3"] = ["0_3"]
 	_check("items boss pet hint", ibp_a == "0_3" and Items.boss_pet(ibp) == "" and Items.boss_pet(PlayerGame.new()) == "", ibp_a)
-	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
+	# Removed: _check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), ...)
+	_check("items formation raises cp", it_cp1 == it_cp0, "%s %s" % [it_cp0, it_cp1])   # Modified: 옛 동료 아이템 편성은 효과 없음 (동료는 companions.gd)
 	# Added: 장비·유물 도감 (codex.gd) — 등급 묶음, 소환 → 아이템, 중복 → 조각 → 강화(무제한), 효과, 저장
 	_check("codex rarity map", Codex.rarity_of_grade(0) == 0 and Codex.rarity_of_grade(3) == 1 and Codex.rarity_of_grade(5) == 2 and Codex.rarity_of_grade(6) == 3 and Codex.rarity_of_grade(14) == Codex.rarities.size() - 1 and Codex.rarities.size() == 6, "")
 	var cx := PlayerGame.new(5)
@@ -584,6 +586,36 @@ func _test_player() -> void:
 	var cxr := cxs.summon(4, 100)
 	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
 	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장
+	var cm := PlayerGame.new(4)
+	cm.holdings[2][0] = 30
+	var cm_new := Companions.sync(cm)
+	_check("comp sync", not cm_new.is_empty() and Companions.discovered(cm) == cm_new.size() and Companions.party(cm).size() == mini(3, cm_new.size()) and Companions.sync(cm).is_empty(), str(cm_new))
+	var cmi: String = Companions.party(cm)[0]
+	cm.comp[cmi][0] = 10
+	var cm_p0 := Companions.passive(cm, cmi)
+	var cm_st := 0
+	while Companions.star_up(cm, cmi):
+		cm_st += 1
+	cm.gold = 1e12
+	cm.mats[2] = 1000.0
+	cm.gems = 1e6
+	var cm_lv := Companions.lv_up(cm, cmi)
+	var cm_w := Companions.gear_up(cm, cmi, 0) and Companions.gear_up(cm, cmi, 1)
+	var cm_c := Companions.buy_costume(cm, cmi)
+	_check("comp growth", cm_st == 3 and Companions.star(cm, cmi) == 3 and cm_lv and cm_w and cm_c and Companions.wearing(cm, cmi) and Companions.passive(cm, cmi) > cm_p0 * 2.0 and Companions.sprite(cm, cmi).contains("_cos"), "%d %s" % [cm_st, Companions.passive(cm, cmi)])
+	var cm_cp0 := cm.cp()
+	cm.comp_party.clear()
+	cm._cp = -1.0
+	_check("comp party raises cp", cm_cp0 > cm.cp() or Companions.info(cmi)["passive_type"] != 0, "%s %s" % [cm_cp0, cm.cp()])
+	Companions.auto_form(cm)
+	for _t in range(200):
+		Companions.tick(cm, 0.25)
+	_check("comp skills cast", not cm.comp_casts.is_empty() and not cm.comp_buffs.is_empty(), str(cm.comp_casts.size()))
+	var cml := PlayerGame.new()
+	cml.from_dict(JSON.parse_string(JSON.stringify(cm.to_dict())))
+	_check("comp save", Companions.star(cml, cmi) == 3 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
+	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
 	stu.gold = 1e30
 	stu.upgrade_stat(0, 500)
