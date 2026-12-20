@@ -9,7 +9,8 @@ class_name Codex
 extends RefCounted
 
 # Removed: const SYS := [0, 4]   # 장비 · 유물
-const SYS := [0, 3, 4]   # Modified: 장비 · 펫 · 유물 (루프 개선 2026-12-20 — 펫도 N~EX 도감으로 통일)
+# Removed: const SYS := [0, 3, 4]   # 장비 · 펫 · 유물
+const SYS := [0, 1, 3, 4]   # Modified: 장비 · 스킬 · 펫 · 유물 (루프 2회차 — 스킬도 N~EX 도감: 베기·찌르기·폭발·낙뢰·회오리 x 6등급)
 const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
 const CP_EFFECTS := [0, 1, 2]
 const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배

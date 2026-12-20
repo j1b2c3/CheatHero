@@ -281,12 +281,16 @@ static func sets(p, only_s := -1) -> int:
 # Removed: const CODEX_GOALS := [10, 25, 50, 100, 150, 200, 250, 300]
 # Removed: const CODEX_GOALS := [10, 25, 50, 75, 100, 150, 180, 214]   # Modified: 동료·펫 150종 + 장비·유물 64종
 # Removed: const CODEX_GOALS := [10, 25, 40, 60, 80, 100, 120, 164]
-const CODEX_GOALS := [10, 25, 40, 55, 70, 85, 100, 119]   # Modified: 장비·펫·유물 94종 + 동료 25명 / Modified: 펫 75종 + 장비·유물 64종 + 동료 25명
+# Removed: const CODEX_GOALS := [10, 25, 40, 55, 70, 85, 100, 119]
+const CODEX_GOALS := [10, 25, 45, 65, 85, 105, 125, 149]   # Modified: 장비·스킬·펫·유물 124종 + 동료 25명 / Modified: 장비·펫·유물 94종 + 동료 25명 / Modified: 펫 75종 + 장비·유물 64종 + 동료 25명
 const CODEX_GEMS := [100.0, 200.0, 300.0, 500.0, 800.0, 1000.0, 1500.0, 3000.0]
 
 
 static func discovered_all(p) -> int:
-	var n := Codex.discovered(p, 0) + Codex.discovered(p, 3) + Codex.discovered(p, 4) + Companions.discovered(p)   # Modified: 펫 도감   # Modified: 동료 포함 / Modified: 장비·유물 도감도 달성 보상에 포함
+	var n := Companions.discovered(p)   # Modified: 스킬 포함 — 도감 시스템 전부
+	for cs in Codex.SYS:
+		n += Codex.discovered(p, cs)
+	# Removed: var n := Codex.discovered(p, 0) + Codex.discovered(p, 3) + Codex.discovered(p, 4) + Companions.discovered(p)   # Modified: 펫 도감   # Modified: 동료 포함 / Modified: 장비·유물 도감도 달성 보상에 포함
 	for s in SYS:
 		n += discovered(p, s)
 	return n

@@ -1,7 +1,7 @@
 id,name,min_grade,base,color
-N,N,0,0.01,a8a8b0
-R,R,2,0.02,5aa0ff
-SR,SR,4,0.04,b070f0
-SSR,SSR,6,0.08,ffc840
-UR,UR,8,0.16,ff6060
-EX,EX,11,0.32,60ffe0
+N,N,0,0.005,a8a8b0
+R,R,2,0.01,5aa0ff
+SR,SR,4,0.02,b070f0
+SSR,SSR,6,0.04,ffc840
+UR,UR,8,0.08,ff6060
+EX,EX,11,0.16,60ffe0
