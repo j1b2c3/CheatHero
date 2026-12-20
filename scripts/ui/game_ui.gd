@@ -74,6 +74,7 @@ var shop_labels: Dictionary = {}
 var pass_label: Label
 var hero_btn: Button
 var league_label: Label
+var league_enter_btn: Button   # Added: 루프 34회차
 var btn_demon: Button
 var ticker_label: Label
 var ach_label: Label
@@ -2639,7 +2640,8 @@ func _build_league() -> void:
 	league_label = Label.new()
 	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(league_label)
-	_btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
+	# Removed: _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
+	league_enter_btn = _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())   # Modified: 루프 34회차 — 입장 후엔 숨김
 
 
 # ── 업적 탭 ──
@@ -4039,6 +4041,8 @@ func _refresh() -> void:
 	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	hero_btn.disabled = not Passes.hero_ready(gm)
 	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + gm.season_msg   # Modified: 시즌 테마·전환 글
+	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
+	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 	else:
