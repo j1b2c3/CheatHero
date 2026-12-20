@@ -1345,7 +1345,7 @@ func _build_guild() -> void:
 		var ix := i
 		var sb := _btn(shop, "%s\n코인 %d" % [Guild.SHOP[i][0], Guild.SHOP[i][1]], func():
 			if Guild.buy(game, ix):
-				battle_view.flash("길드 상점: %s" % Guild.SHOP[ix][0])
+				battle_view.flash("길드 상점: %s" % Guild.item(game, ix)[0])   # Modified: 루프 26회차
 				_sfx("click")
 			_refresh())
 		sb.custom_minimum_size = Vector2(216, 48)
@@ -1374,7 +1374,8 @@ func _refresh_guild() -> void:
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for i in range(Guild.SHOP.size()):
 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
-		guild_ui["shop"][i].text = "%s\n%s" % [Guild.SHOP[i][0], "오늘 구매 완료" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
+		guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
+ "오늘 구매 완료" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
