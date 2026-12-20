@@ -17,6 +17,9 @@ func _initialize() -> void:
 	Codex.sim_off = ua.has("nocodex")
 	Companions.sim_off = ua.has("nocomp")
 	nonew = ua.has("nonew")
+	for a in ua:   # Added: "wall=2.5" → 월드 벽 세기 실험
+		if a.begins_with("wall="):
+			PlayerGame.WALL_R = float(a.trim_prefix("wall="))
 	var seeds := [21, 22, 23]
 	for a in ua:
 		if a.begins_with("seed="):

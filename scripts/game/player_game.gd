@@ -421,8 +421,21 @@ func speed() -> float:
 	return 2.0 if owned["speed2x"] and speed_on else 1.0   # Modified: 전투 화면 배속 버튼으로 끄고 켤 수 있음
 
 
+# Added: 월드 벽 (사용자 결정 2026-12-20 — 장르처럼 무과금·과금 차이가 크게, 무과금은 엔딩을 거의 못 볼 만큼 월드가 갈수록 가파르게)
+# 요구 전투력 x WALL_R^(진행 월드^WALL_EXP). 진행 월드 = (g-1)/5000 (0~10, 소수). 치트 경로(시뮬레이션 대조)는 1.
+static var WALL_R := 2.0
+const WALL_EXP := 1.5
+
+
+func wall(gx: int) -> float:
+	if batch_cheat:
+		return 1.0
+	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP))
+
+
 func req() -> float:
-	return Formulas.req_cp(g) * (2.0 if trial == "strong" else 1.0)   # Modified: 강적 시련 — 보스 체력 x2
+	# Removed: return Formulas.req_cp(g) * (2.0 if trial == "strong" else 1.0)
+	return Formulas.req_cp(g) * wall(g) * (2.0 if trial == "strong" else 1.0)   # Modified: 월드 벽 / 강적 시련 — 보스 체력 x2
 
 
 func ratio() -> float:
@@ -815,14 +828,14 @@ func _clear() -> void:
 # Added: 분당 골드 (현재 스테이지 사냥 속도 기준, _farm_gold 와 같은 식). 막혀 있어도 이전 스테이지를 반복 사냥
 func gold_per_min() -> float:
 	var prev := maxi(g - 1, 1)
-	var per := CheatModel.stage_seconds(cp() * ad_buff() / Formulas.req_cp(prev), prev, speed())
+	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # Modified: 월드 벽
 	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
 
 
 func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
 	var prev := maxi(g - 1, 1)
 	_farm += dt
-	var per := CheatModel.stage_seconds(cp() * ad_buff() / Formulas.req_cp(prev), prev, speed())
+	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # Modified: 월드 벽
 	var n := int(_farm / per)
 	if n > 0:
 		_farm -= n * per
