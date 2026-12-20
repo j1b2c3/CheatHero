@@ -107,6 +107,7 @@ var next_world_label: Label   # Added: 소환 화면 다음 월드 예고
 var next_world_mons: HBoxContainer   # Added: 다음 월드 예고 — 그 월드 몬스터 그림 3개
 var next_world_mons_w := 0   # Added: 그림을 그린 월드 (바뀔 때만 다시 만듦)
 var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
+var team_hour_btns := {}   # Added: 루프 32회차 — 팀 id → [시간 파견 버튼들] (잠김·파견 중엔 숨김)
 var finale_box: HBoxContainer
 var finale_label: Label
 # var mail_box: HBoxContainer   # Removed
@@ -2791,8 +2792,10 @@ func _build_contents() -> void:
 		l.custom_minimum_size = Vector2(420, 0)
 		row.add_child(l)
 		team_labels[id] = l
+		team_hour_btns[id] = []   # Added: 루프 32회차
 		for h in Unlocks.HOUR_OPTIONS:
-			_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+			# Removed: _btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+			team_hour_btns[id].append(_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh()))
 		var ti: int = Unlocks.TEAMS.keys().find(id)   # Added: 광고 보고 즉시 완료 (파견 중일 때만 보임)
 		team_ad_btns[id] = _btn(row, "광고 즉시 완료 ▶", func():
 			var g0: float = game.gems
@@ -4140,6 +4143,8 @@ func _refresh() -> void:
 		# team_labels[id].text = "%s: %s" % [t[0], st]   # Removed
 		team_labels[id].text = "%s\n%s" % [t[0], st]   # Modified: 1줄 팀 이름, 2줄 상태 (세로 화면에서 "열 / 림" 처럼 끊기던 것)
 		team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
+		for hb in team_hour_btns[id]:   # Added: 루프 32회차 — 잠긴 팀·파견 중인 팀은 파견 버튼 숨김
+			hb.visible = Unlocks.team_open(gm, id) and not gm.exp_teams.has(id)
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
 	finale_box.get_child(1).visible = gm.finale_phase <= 3
