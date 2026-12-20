@@ -175,8 +175,10 @@ func _ready() -> void:
 	topbar.add_child(face)
 	var ft := TextureRect.new()
 	var at := AtlasTexture.new()
-	at.atlas = load("res://assets/pixel/hero.png")
-	at.region = Rect2(1, 0, 12, 9)   # 얼굴 부분
+	# Removed: at.atlas = load("res://assets/pixel/hero.png")
+	# Removed: at.region = Rect2(1, 0, 12, 9)   # 얼굴 부분
+	at.atlas = load("res://assets/hero/hero_illust.png")   # Modified: 용사 일러스트 얼굴 (tools/gen_hero_illust.py, 교체 가능)
+	at.region = Rect2(104, 40, 176, 132)
 	ft.texture = at
 	ft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ft.custom_minimum_size = Vector2(48, 36)
@@ -3077,6 +3079,12 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	dlg.ok_button_text = "닫기"
 	var vb := VBoxContainer.new()   # Added: 장착 슬롯 5칸 — 시스템별 최고 등급을 등급 색 카드로 (상용 캐릭터 창)
 	dlg.add_child(vb)
+	var ill := TextureRect.new()   # Added: 용사 일러스트 (assets/hero/hero_illust.png — 진짜 그림으로 교체 가능)
+	ill.texture = load("res://assets/hero/hero_illust.png")
+	ill.custom_minimum_size = Vector2(0, 220)
+	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vb.add_child(ill)
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	vb.add_child(slots)
@@ -3103,6 +3111,9 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			cv.add_child(ic)
 		var sl := Label.new()
 		sl.text = "%s\n%s" % [PlayerGame.SYSTEM_NAMES[si], PlayerGame.GRADE_NAMES[bk] if bk >= 0 else "비어 있음"]
+		if Codex.SYS.has(si) and bk >= 0:   # Added: 장비·유물은 도감 등급 이름·색
+			sl.text = "%s\n%s" % [PlayerGame.SYSTEM_NAMES[si], Codex.rarities[Codex.rarity_of_grade(bk)]["name"]]
+			st.modulate_color = Codex.rarities[Codex.rarity_of_grade(bk)]["color"].darkened(0.3)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sl.add_theme_color_override("font_color", Color.WHITE)
 		cv.add_child(sl)
@@ -3429,7 +3440,14 @@ func _refresh() -> void:
 			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
 				team.append([Items.icon(ts, int(tkv[0]), int(tkv[1])), GRADE_COLORS[int(tkv[0])], ts == 3])
 	var gear := []   # Added: 편성한 장비·유물 그림 — 용사 주위를 떠다님
-	for gs in [0, 4]:
+	for gs in Codex.SYS:   # Added: 장비·유물 도감에서 가장 좋은 것(등급 → 강화) 하나씩
+		var gbest := ""
+		for git in Codex.list(gs):
+			if Codex.copies(gm, git["id"]) > 0 and (gbest == "" or [git["rarity"], Codex.lv(gm, git["id"])] > [Codex.item(gbest)["rarity"], Codex.lv(gm, gbest)]):
+				gbest = git["id"]
+		if gbest != "":
+			gear.append(Codex.icon(gbest))
+	for gs in []:   # Modified: 장비·유물 편성은 도감으로 바뀜 (옛: [0, 4])
 		for gk in Items.team(gm, gs):
 			var gkv: PackedStringArray = str(gk).split("_")
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
