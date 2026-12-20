@@ -1002,7 +1002,9 @@ func _test_player() -> void:
 	dm.gold = 1e12
 	dm.upgrade_stat(0, 30)
 	dm.summon(0, 60)
-	_check("missions count", Daily.count(dm, "upg") == 30 and Daily.count(dm, "pulls") == 60 and Daily.slot_done(dm, 1) and Daily.slot_done(dm, 2) and Daily.slot_done(dm, 7), str(dm.daily))
+	Daily.shop_buy(dm, 0)   # Added: 루프 16회차 — 7번 칸이 "일일 상점 상자 받기"로 바뀜 (옛 "소환 60회")
+	# Removed: _check("missions count", ... and Daily.slot_done(dm, 7), str(dm.daily))
+	_check("missions count", Daily.count(dm, "upg") == 30 and Daily.count(dm, "pulls") == 60 and Daily.slot_done(dm, 1) and Daily.slot_done(dm, 2) and Daily.slot_done(dm, 7) and not Daily.slot_done(dm, 6), str(dm.daily))
 	_check("points and chest", Daily.points(dm) == 40 and Daily.claim_chest(dm, 0) and Daily.claim_chest(dm, 1) and not Daily.claim_chest(dm, 2) and not Daily.claim_chest(dm, 0), str(Daily.points(dm)))
 	dm.cheat_end_day(1)
 	_check("new day resets missions, attend cycles", dm.daily.get("login", 0) == 1 and Daily.count(dm, "upg") == 0 and dm.attend_count == 1 and Daily.attend_ready(dm) and dm.daily_chests.is_empty(), "%d" % dm.attend_count)

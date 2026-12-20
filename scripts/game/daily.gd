@@ -11,8 +11,10 @@ const SLOTS := [
 	["보스 10마리 처치", "boss", 10],
 	["던전 소탕 1회", "dungeon", 1],
 	["돌발 이벤트 2회 처리", "events", 2],
-	["보스 20마리 처치 (광고 대체)", "boss", 20],
-	["소환 60회 (월드 보스 대체)", "pulls", 60],
+	# Removed: ["보스 20마리 처치 (광고 대체)", "boss", 20],
+	# Removed: ["소환 60회 (월드 보스 대체)", "pulls", 60],
+	["빠른 사냥 1회", "qh", 1],   # Modified: 루프 16회차 — 개발용 "(… 대체)" 칸을 실제 콘텐츠로 (장르 공통 일일 미션)
+	["일일 상점 상자 받기", "dshop", 1],
 	["원정 보상 받기", "exp", 1],   # 2-0 해금 전에는 골드 강화 60회로 바뀜 (아래 slot_info)
 	["환생 또는 기록 갱신 1회", "record", 1],
 ]
@@ -24,7 +26,7 @@ const ATTEND_CYCLE := [["다이아", 200.0], ["소환권", 5.0], ["다이아", 3
 static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
 	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
-		return ["골드 강화 60회 (원정 대체)", "upg", 60]
+		return ["골드 강화 60회", "upg", 60]   # Modified: "(원정 대체)" 표기 삭제
 	return s
 
 
@@ -58,8 +60,8 @@ const WSLOTS := [
 	["승급 1회", "promo", 1],
 	["레이드 3회 도전", "raid", 3],
 	["무한의 탑 5층 오르기", "tower", 5],
-	["보스 50마리 처치 (이벤트 완주 대체)", "boss", 50],
-	["골드 강화 100회 (리그 정산 대체)", "upg", 100],
+	["보스 50마리 처치", "boss", 50],   # Modified: 루프 16회차 — "(… 대체)" 표기 삭제
+	["골드 강화 100회", "upg", 100],
 	["돌발 이벤트 20회 처리", "events", 20],
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
@@ -69,9 +71,9 @@ const WCHEST_GEMS := [500.0, 700.0, 800.0, 1000.0]
 static func wslot_info(p, i: int) -> Array:
 	var s: Array = WSLOTS[i]
 	if i == 3 and p.best < 1000:
-		return ["던전 소탕 7회 (레이드 대체)", "dungeon", 7]
+		return ["던전 소탕 7회", "dungeon", 7]   # Modified: 표기 삭제
 	if i == 4 and p.best < 3000:
-		return ["보스 100마리 처치 (탑 대체)", "boss", 100]
+		return ["보스 100마리 처치", "boss", 100]   # Modified: 표기 삭제
 	return s
 
 
@@ -338,7 +340,8 @@ static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)
 	if c < 0.0 or p.gems < c:
 		return -1.0
 	p.gems -= c
-	p.daily["qh"] = qh_used(p) + 1
+	# Removed: p.daily["qh"] = qh_used(p) + 1
+	add(p, "qh")   # Modified: 루프 16회차 — 일일 미션 집계 겸용 (daily["qh"] 같은 값)
 	var before: float = p.gold
 	p._farm_gold(QH_SEC)
 	return p.gold - before
@@ -358,6 +361,7 @@ static func shop_buy(p, i: int) -> bool:
 		return false
 	p.gems -= float(it[1])
 	p.daily["ds%d" % i] = 1
+	add(p, "dshop")   # Added: 루프 16회차 — 일일 미션 집계
 	if str(it[2]) == "gems":
 		p.gems += float(it[3])
 	else:
