@@ -26,7 +26,8 @@ const ATTEND_CYCLE := [["다이아", 200.0], ["소환권", 5.0], ["다이아", 3
 static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
 	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
-		return ["골드 강화 60회", "upg", 60]   # Modified: "(원정 대체)" 표기 삭제
+		# Removed: return ["골드 강화 60회", "upg", 60]   (2번 칸 "골드 강화 30회"와 같은 집계)
+		return ["스테이지 300개 돌파", "kill", 300]   # Modified: 루프 39회차 — 겹치지 않는 대체 칸 (장르 공통 "몬스터 처치" 미션)
 	return s
 
 
