@@ -4084,7 +4084,8 @@ func _refresh() -> void:
 		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
 	weekly_label.text = "\n".join(wl)
 	for i in range(Daily.WCHEST_POINTS.size()):
-		wchest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.WCHEST_POINTS[i], Daily.WCHEST_GEMS[i], " ✔" if gm.weekly_chests.has(i) else ""]
+		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
+		wchest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.WCHEST_POINTS[i], " ✔" if gm.weekly_chests.has(i) else "", Daily.WCHEST_GEMS[i]]
 		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
 	roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
@@ -4122,7 +4123,8 @@ func _refresh() -> void:
 		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
 		race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
 	for i in range(Daily.CHEST_POINTS.size()):
-		chest_buttons[i].text = "%d점 상자 (다이아 %d)%s" % [Daily.CHEST_POINTS[i], Daily.CHEST_GEMS[i], " ✔" if gm.daily_chests.has(i) else ""]
+		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
+		chest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.CHEST_POINTS[i], " ✔" if gm.daily_chests.has(i) else "", Daily.CHEST_GEMS[i]]
 		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
