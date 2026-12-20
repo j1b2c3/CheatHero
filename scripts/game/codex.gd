@@ -144,8 +144,12 @@ static func discovered(p, s: int) -> int:
 
 
 # 소환으로 늘어난 holdings 를 도감 아이템으로. 새로 발견한 아이템 id 목록
+static var last_gain := {}   # Added: 루프 6회차 — 마지막 sync 에서 아이템별로 얻은 장수 (소환 결과 창의 아이템 카드용)
+
+
 static func sync(p) -> Array:
 	_ensure()
+	last_gain = {}
 	var fresh: Array = []
 	for s in SYS:
 		for k in range(Formulas.GRADE_COUNT):
@@ -170,6 +174,7 @@ static func sync(p) -> Array:
 					p.codex[id] = [0, 0, 0]
 					fresh.append(id)
 				p.codex[id][0] = int(p.codex[id][0]) + int(add[id])
+				last_gain[id] = int(add[id])
 	if not fresh.is_empty():
 		p._cp = -1.0
 	return fresh

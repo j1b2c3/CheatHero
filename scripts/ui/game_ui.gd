@@ -1138,6 +1138,30 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		l.add_theme_color_override("font_color", Color.WHITE)
 		pc.add_child(l)
 		flow.add_child(pc)
+	var gain: Dictionary = r.get("gain", {})   # Added: 루프 6회차 — 뽑은 아이템을 그림 카드로 (장르 공통: 결과 창에 실제 아이템), 높은 등급부터 최대 20종
+	if not gain.is_empty():
+		var ids: Array = gain.keys()
+		ids.sort_custom(func(a, b): return [Codex.item(a)["rarity"], gain[a]] > [Codex.item(b)["rarity"], gain[b]])
+		var grow := HFlowContainer.new()
+		grow.alignment = FlowContainer.ALIGNMENT_CENTER
+		grow.custom_minimum_size = Vector2(560, 0)
+		vb.add_child(grow)
+		for id in ids.slice(0, 20):
+			var gb := _btn(grow, "x%s" % _cnt(gain[id]), func(): _codex_detail(id))
+			gb.icon = load(Codex.icon(id))
+			gb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			gb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			gb.custom_minimum_size = Vector2(96, 64)
+			gb.add_theme_color_override("font_color", Codex.rarities[int(Codex.item(id)["rarity"])]["color"])
+			gb.add_theme_color_override("icon_normal_color", Color.WHITE)
+			gb.tooltip_text = Codex.describe(game, id)
+			if r.get("new_items", []).has(id):
+				gb.text = "NEW " + gb.text
+		if ids.size() > 20:
+			var more := Label.new()
+			more.text = "외 %d종" % (ids.size() - 20)
+			more.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+			grow.add_child(more)
 	var fresh: Array = r.get("new_items", [])
 	var nl := Label.new()
 	nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
@@ -1148,7 +1172,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
 	irow.custom_minimum_size = Vector2(560, 0)
 	vb.add_child(irow)
-	for id in fresh:
+	for id in ([] if not gain.is_empty() else fresh):   # Modified: 아이템 카드가 있으면 NEW 줄 중복 생략
 		var is_c: bool = si == Companions.SYS   # Added: 동료는 일러스트 얼굴
 		var b := _btn(irow, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
 		if is_c:

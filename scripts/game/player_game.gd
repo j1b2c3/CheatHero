@@ -902,7 +902,8 @@ func summon(s: int, n: int) -> Dictionary:
 				got[wk] += 1
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # Added: 새로 발견한 도감 아이템·동료 (소환 결과 창용)
-	return {"system": s, "n": n, "got": got, "new_items": fresh}
+	# Removed: return {"system": s, "n": n, "got": got, "new_items": fresh}
+	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else Codex.last_gain.duplicate()}   # Modified: 아이템별 획득 (결과 창)
 
 
 # Added: 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
