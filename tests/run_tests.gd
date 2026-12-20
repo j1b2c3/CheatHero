@@ -644,6 +644,14 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 48회차 — 주 끝까지 남은 날
+	var wdl := PlayerGame.new()
+	wdl.day = 1
+	var wdl1 := Daily.week_days_left(wdl)
+	wdl.day = 7
+	var wdl7 := Daily.week_days_left(wdl)
+	wdl.day = 8
+	_check("week days left", wdl1 == 7 and wdl7 == 1 and Daily.week_days_left(wdl) == 7, "%d %d %d" % [wdl1, wdl7, Daily.week_days_left(wdl)])
 	# Added: 루프 46회차 — 채굴은 해금 뒤부터 쌓임
 	var mnp := PlayerGame.new(100)
 	Unlocks.advance(mnp, 80.0)

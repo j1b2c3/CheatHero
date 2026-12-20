@@ -220,6 +220,11 @@ static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 
 
+# Added: 루프 48회차 — 이번 주(리그 정산·주간 초기화)가 끝나기까지 남은 게임 날짜 (오늘 포함)
+static func week_days_left(p) -> int:
+	return 7 - (p.day - 1) % 7
+
+
 static func claim_chest(p, i: int) -> bool:
 	if i < 0 or i >= CHEST_POINTS.size() or p.daily_chests.has(i) or points(p) < CHEST_POINTS[i]:
 		return false
