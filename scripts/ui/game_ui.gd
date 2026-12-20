@@ -90,7 +90,8 @@ var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)
+# Removed: const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠", "dshop": "상점", "qh": "@qh"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
@@ -2659,7 +2660,9 @@ func _build_daily() -> void:
 		mr.add_child(ml)
 		var mb := _btn(mr, "이동 ▶", func():
 			var pg: String = MISSION_GO.get(Daily.slot_info(game, i)[1], "")
-			if pg != "":
+			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
+				_qh_popup()
+			elif pg != "":
 				_open_page(pg))
 		mb.add_theme_font_size_override("font_size", 13)
 		mr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
@@ -2681,7 +2684,9 @@ func _build_daily() -> void:
 		wr.add_child(wml)
 		var wmb := _btn(wr, "이동 ▶", func():
 			var pg: String = MISSION_GO.get(Daily.wslot_info(game, i)[1], "")
-			if pg != "":
+			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
+				_qh_popup()
+			elif pg != "":
 				_open_page(pg))
 		wmb.add_theme_font_size_override("font_size", 13)
 		wr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
