@@ -1201,7 +1201,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	add_child(dlg)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	if game.gems >= PlayerGame.PULL_GEMS:   # 다시 소환 (같은 횟수)
+	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)   # Modified: 루프 21회차 — 등급 선택권 결과엔 다이아 소환 버튼 안 붙임
 		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
@@ -2152,7 +2152,7 @@ func _summon_popup(r: Dictionary) -> void:
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
-	if game.gems >= PlayerGame.PULL_GEMS:   # Added: [다시 소환] — 같은 시스템·같은 횟수로 바로 한 번 더 (다이아가 모자라면 되는 만큼, 상용 공통)
+	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # Added: [다시 소환] — 같은 시스템·같은 횟수로 바로 한 번 더 (다이아가 모자라면 되는 만큼, 상용 공통)   # Modified: 루프 21회차 — 등급 선택권 결과엔 다이아 소환 버튼 안 붙임
 		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
 		dlg.custom_action.connect(func(_a):
 			dlg.queue_free()

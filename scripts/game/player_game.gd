@@ -967,7 +967,7 @@ func use_grade_ticket(s: int) -> bool:
 	got.fill(0)
 	got[maxi(pool_top() - 1, 0)] = 1
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)
-	last_ticket = {"system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate()}
+	last_ticket = {"ticket": true, "system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate()}
 	return true
 
 
