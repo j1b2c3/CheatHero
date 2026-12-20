@@ -4043,6 +4043,10 @@ func _refresh() -> void:
 	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	hero_btn.disabled = not Passes.hero_ready(gm)
 	pass_label.text = ("시즌 %d [%s] (28일 주기)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)\n") % [gm.season_idx + 1, Passes.theme(gm.season_idx), sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + gm.season_msg   # Modified: 시즌 테마·전환 글
+	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
+	if done_lv < srows.size():
+		var nr: Dictionary = srows[done_lv]
+		pass_label.text += "\n다음 %d단계 (포인트 %d): 무료 다이아 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
