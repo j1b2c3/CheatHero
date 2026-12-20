@@ -1,0 +1,200 @@
+# Added: 장비·유물 도감 (사용자 설계 2026-12-20) — 등급 N·R·SR·SSR·UR·EX, 아이템마다 고유 효과, 중복 획득은 그 아이템 조각 → 강화(무제한).
+# 데이터: data/codex_rarity.csv(등급: 이름·시작 소환 등급·기본 효과·색), data/codex_items.csv(아이템: 시스템·등급·이름·효과·그림 모양).
+#   확장: 등급·아이템은 CSV 줄만 추가하면 됨 (그림은 tools/gen_codex_icons.py 다시 실행).
+# 획득: 소환만. 소환 결과(holdings 등급 장수)가 늘어난 만큼 sync() 가 그 등급에 맞는 도감 등급 아이템으로 바꿔 넣음
+#   → 소환 레벨·소원·선택권·패키지 등 holdings 를 늘리는 모든 경로가 그대로 도감으로 이어짐.
+#   소환 15단계 → 도감 6등급 묶음: min_grade 기준 (SR 까지 월드 1, SSR 월드 2, UR 월드 4, EX 월드 7부터).
+# 효과: 보유한 아이템 모두(도감형). 등급 전투력 배율(system_mult)은 진행 밸런스용으로 그대로 두고, 아이템 효과는 그 위에 곱함.
+class_name Codex
+extends RefCounted
+
+const SYS := [0, 4]   # 장비 · 유물
+const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
+const CP_EFFECTS := [0, 1, 2]
+const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배
+const LV_STEP := 0.25   # 강화 1단계당 기본 효과 +25%
+
+static var rarities: Array = []   # [{id, name, min_grade, base, color}]
+static var items: Array = []      # [{id, system, rarity(번호), name, effect, shape}]
+static var _by_id := {}
+
+
+static func _ensure() -> void:
+	if not items.is_empty():
+		return
+	var f := FileAccess.open("res://data/codex_rarity.csv", FileAccess.READ)
+	f.get_csv_line()
+	while not f.eof_reached():
+		var r := f.get_csv_line()
+		if r.size() >= 5 and r[0] != "":
+			rarities.append({"id": r[0], "name": r[1], "min_grade": int(r[2]), "base": float(r[3]), "color": Color.html(r[4])})
+	var ri := {}
+	for i in range(rarities.size()):
+		ri[rarities[i]["id"]] = i
+	f = FileAccess.open("res://data/codex_items.csv", FileAccess.READ)
+	f.get_csv_line()
+	while not f.eof_reached():
+		var r := f.get_csv_line()
+		if r.size() >= 6 and r[0] != "":
+			var it := {"id": r[0], "system": int(r[1]), "rarity": int(ri[r[2]]), "name": r[3], "effect": int(r[4]), "shape": r[5]}
+			items.append(it)
+			_by_id[r[0]] = it
+
+
+static func item(id: String) -> Dictionary:
+	_ensure()
+	return _by_id.get(id, {})
+
+
+static func list(s: int) -> Array:   # 시스템 s 의 아이템 (등급 순, CSV 순)
+	_ensure()
+	return items.filter(func(it): return it["system"] == s)
+
+
+static func rarity_of_grade(k: int) -> int:   # 소환 등급 k → 도감 등급 번호
+	_ensure()
+	var r := 0
+	for i in range(rarities.size()):
+		if k >= int(rarities[i]["min_grade"]):
+			r = i
+	return r
+
+
+static func rarity_open(p, r: int) -> bool:   # 지금 소환 풀에서 나올 수 있는 등급인지
+	_ensure()
+	return p.pool_top() >= int(rarities[r]["min_grade"])
+
+
+# ── 보유 상태: p.codex = {id: [얻은 장수, 강화 단계, 쓴 조각]} ──
+static func copies(p, id: String) -> int:
+	return int(p.codex[id][0]) if p.codex.has(id) else 0
+
+
+static func lv(p, id: String) -> int:
+	return int(p.codex[id][1]) if p.codex.has(id) else 0
+
+
+static func shards(p, id: String) -> int:   # 첫 장 뒤 중복 = 조각
+	return maxi(0, copies(p, id) - 1 - (int(p.codex[id][2]) if p.codex.has(id) else 0))
+
+
+static func need(p, id: String) -> int:   # 다음 강화에 드는 조각 (1, 2, 3 ... 무제한)
+	return lv(p, id) + 1
+
+
+static func can_up(p, id: String) -> bool:
+	return copies(p, id) > 0 and shards(p, id) >= need(p, id)
+
+
+static func upgrade(p, id: String) -> bool:
+	if not can_up(p, id):
+		return false
+	var e: Array = p.codex[id]
+	e[2] = int(e[2]) + need(p, id)
+	e[1] = int(e[1]) + 1
+	p._cp = -1.0
+	return true
+
+
+static func upgrade_all(p, s := -1) -> int:   # 조각이 되는 만큼 전부 (시스템 s, -1 = 둘 다)
+	var n := 0
+	for it in items:
+		if s >= 0 and it["system"] != s:
+			continue
+		while upgrade(p, it["id"]):
+			n += 1
+	return n
+
+
+static func value(p, id: String, at_lv := -1) -> float:   # 효과 비율 (0.05 = +5%)
+	var it := item(id)
+	var l := lv(p, id) if at_lv < 0 else at_lv
+	return float(rarities[it["rarity"]]["base"]) * EFFECT_SCALE[it["effect"]] * (1.0 + LV_STEP * l)
+
+
+static func discovered(p, s: int) -> int:
+	var n := 0
+	for it in list(s):
+		if copies(p, it["id"]) > 0:
+			n += 1
+	return n
+
+
+# 소환으로 늘어난 holdings 를 도감 아이템으로. 새로 발견한 아이템 id 목록
+static func sync(p) -> Array:
+	_ensure()
+	var fresh: Array = []
+	for s in SYS:
+		for k in range(Formulas.GRADE_COUNT):
+			var d: int = int(p.holdings[s][k]) - int(p.codex_conv[s][k])
+			if d <= 0:
+				continue
+			p.codex_conv[s][k] = int(p.holdings[s][k])
+			var r := rarity_of_grade(k)
+			var pool: Array = list(s).filter(func(it): return it["rarity"] == r)
+			if pool.is_empty():
+				continue
+			var add := {}
+			if d > 200:   # ponytail: 대량은 고르게 나누고 나머지만 무작위 (후반 수십만 장)
+				for it in pool:
+					add[it["id"]] = d / pool.size()
+				d %= pool.size()
+			for _i in range(d):
+				var id: String = pool[p._rng.randi() % pool.size()]["id"]
+				add[id] = int(add.get(id, 0)) + 1
+			for id in add:
+				if not p.codex.has(id):
+					p.codex[id] = [0, 0, 0]
+					fresh.append(id)
+				p.codex[id][0] = int(p.codex[id][0]) + int(add[id])
+	if not fresh.is_empty():
+		p._cp = -1.0
+	return fresh
+
+
+static func _mult(p, effs: Array) -> float:
+	if p.batch_cheat:   # 치트(봇) 경로는 꺼 둠 — 시뮬레이션 대조 기준선 유지 (items.gd codex_mult 와 같게)
+		return 1.0
+	var m := 1.0
+	for id in p.codex:
+		var it := item(id)
+		if not it.is_empty() and copies(p, id) > 0 and effs.has(it["effect"]):
+			m *= 1.0 + value(p, id)
+	return m
+
+
+static func cp_mult(p) -> float:
+	return _mult(p, CP_EFFECTS)
+
+
+static func gold_mult(p) -> float:
+	return _mult(p, [3])
+
+
+static func boss_mult(p) -> float:
+	return _mult(p, [4])
+
+
+static func offline_mult(p) -> float:
+	return _mult(p, [5])
+
+
+static func icon(id: String) -> String:
+	return "res://assets/codex/%s.png" % id
+
+
+static func rarity_name(id: String) -> String:
+	return rarities[item(id)["rarity"]]["name"]
+
+
+static func color(id: String) -> Color:
+	return rarities[item(id)["rarity"]]["color"]
+
+
+# 이름 + 상세 효과 (툴팁·상세 창 공용)
+static func describe(p, id: String) -> String:
+	var it := item(id)
+	var c := copies(p, id)
+	if c == 0:
+		return "???  [%s]\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]
+	return "%s  [%s]  +%d강\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %d장 · 조각 %d / %d" % [it["name"], rarity_name(id), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, c, shards(p, id), need(p, id)]

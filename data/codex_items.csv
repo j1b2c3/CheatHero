@@ -1,0 +1,65 @@
+id,system,rarity,name,effect,shape
+e01,0,N,녹슨 검,0,sword
+e02,0,N,나무 방패,1,shield
+e03,0,N,가죽 모자,1,helmet
+e04,0,N,낡은 도끼,0,axe
+e05,0,N,천 장갑,2,gloves
+e06,0,N,짚신,3,boots
+e11,0,R,강철 장검,0,sword
+e12,0,R,철 방패,1,shield
+e13,0,R,기사 투구,1,helmet
+e14,0,R,사냥꾼의 활,2,bow
+e15,0,R,쇠사슬 갑옷,1,armor
+e16,0,R,여행자 장화,3,boots
+e21,0,SR,은빛 창,0,spear
+e22,0,SR,문장 방패,1,shield
+e23,0,SR,마법사 지팡이,2,staff
+e24,0,SR,전투 도끼,0,axe
+e25,0,SR,미스릴 갑옷,1,armor
+e26,0,SR,도적의 장갑,3,gloves
+e31,0,SSR,화염검,0,sword
+e32,0,SSR,빙결 지팡이,2,staff
+e33,0,SSR,용비늘 갑옷,1,armor
+e34,0,SSR,폭풍 활,4,bow
+e35,0,SSR,수호자 투구,1,helmet
+e41,0,UR,천둥 창,0,spear
+e42,0,UR,성기사 방패,1,shield
+e43,0,UR,그림자 단검,2,sword
+e44,0,UR,거인의 장갑,4,gloves
+e45,0,UR,바람의 장화,3,boots
+e51,0,EX,별을 가르는 검,0,sword
+e52,0,EX,태양의 갑옷,1,armor
+e53,0,EX,세계수 지팡이,2,staff
+e54,0,EX,용왕의 투구,4,helmet
+r01,4,N,구리 반지,3,ring
+r02,4,N,조약돌 부적,1,amulet
+r03,4,N,낡은 나침반,5,compass
+r04,4,N,작은 모래시계,5,hourglass
+r05,4,N,깃털 장식,0,feather
+r06,4,N,유리 구슬,2,orb
+r11,4,R,은 반지,3,ring
+r12,4,R,여행자 나침반,5,compass
+r13,4,R,수정 구슬,2,orb
+r14,4,R,기도서,1,book
+r15,4,R,청동 성배,4,chalice
+r16,4,R,행운의 동전,3,coin
+r21,4,SR,황금 왕관,0,crown
+r22,4,SR,루비 목걸이,1,amulet
+r23,4,SR,마도서,2,book
+r24,4,SR,은 모래시계,5,hourglass
+r25,4,SR,사파이어,4,gem
+r26,4,SR,부엉이 깃털,3,feather
+r31,4,SSR,현자의 돌,2,gem
+r32,4,SSR,성배,4,chalice
+r33,4,SSR,황금 나침반,5,compass
+r34,4,SSR,불사조 깃털,0,feather
+r35,4,SSR,용의 눈,1,orb
+r41,4,UR,시간의 모래시계,5,hourglass
+r42,4,UR,별의 왕관,0,crown
+r43,4,UR,금고 열쇠 동전,3,coin
+r44,4,UR,심연의 구슬,4,orb
+r45,4,UR,고대 마도서,2,book
+r51,4,EX,창세의 보석,0,gem
+r52,4,EX,영원의 성배,1,chalice
+r53,4,EX,운명의 반지,4,ring
+r54,4,EX,황금왕의 동전,3,coin

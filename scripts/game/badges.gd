@@ -32,6 +32,11 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif s != 2 and Items.auto_better(p, s):   # Added: 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
+	for s in Codex.SYS:   # Added: 장비·유물 도감 — 조각이 모여 강화할 수 있는 아이템이 있으면 점
+		for it in Codex.list(s):
+			if Codex.can_up(p, it["id"]):
+				out[PlayerGame.SYSTEM_NAMES[s]] = true
+				break
 	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
 		if Packages.can_buy(p, id):
 			out["상점"] = true

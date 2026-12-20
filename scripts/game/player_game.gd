@@ -149,6 +149,8 @@ var item_lv := {}
 var item_extra := {}     # Added: 선택권·랜덤권으로 받은 종류별 추가 보유 "s_k_v" → 장수
 var item_tickets := []   # Added: 안 쓴 종류 선택권·랜덤권 [시스템, 등급, 선택권인지]     # Added: 개별 아이템 강화 레벨 ("시스템_등급_종류" → 레벨, items.gd)
 var codex_claimed := []   # Added: 받은 도감 달성 보상 단계 (items.gd)
+var codex := {}       # Added: 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
+var codex_conv: Array = []   # Added: 도감으로 바꾼 holdings 장수 [시스템][등급]
 var formation := {}   # Added: 편성 ("시스템" → ["등급_종류", ...])
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
 var opt_locks: Array = [[false, false, false], [false, false, false], [false, false, false], [false, false, false], [false, false, false]]
@@ -289,6 +291,7 @@ func _init(seed_value: int = 0) -> void:
 		row.resize(Formulas.GRADE_COUNT)
 		row.fill(0)
 		holdings.append(row)
+		codex_conv.append(row.duplicate())   # Added: 도감 변환 기록
 	_load_products()
 
 
@@ -329,7 +332,18 @@ func complete_mult(s: int) -> float:
 	return pow(Formulas.COMPLETE_MULT, c)
 
 
+# Added: 능력치 강화 횟수 무제한 (사용자 요청 2026-12-20) — 비용이 지수로 늘어 그 스테이지의 골드 수입이 사실상 한도.
+#   치명 확률만 100%(1000단계)에서 멈춤. 치트(봇) 경로는 시뮬레이션 대조를 위해 예전 상한(old_cap).
+const STAT_UNLIMITED := 1 << 30
+
+
 func level_cap(i: int) -> int:
+	if batch_cheat:
+		return old_cap(i)
+	return 1000 if i == 2 else STAT_UNLIMITED
+
+
+func old_cap(i: int) -> int:   # Modified: 예전 level_cap (승급 단계 상한) — 골드 상자·치트 경로용
 	if i == 2:
 		return CRIT_CAP
 	if i == 3:
@@ -352,12 +366,14 @@ func cosmetic_mult() -> float:
 
 func cp() -> float:
 	if _cp < 0.0:
+		if not batch_cheat:   # Added: 소환으로 늘어난 장비·유물 장수를 도감 아이템으로 (치트 경로는 난수 순서 유지)
+			Codex.sync(self)
 		var m := BASE_CP
 		for s in range(Formulas.SYSTEM_COUNT):
 			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
 				continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self)   # Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self)   # Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 	return _cp
 
 
@@ -378,11 +394,12 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["옵션", Options.cp_mult(self)])
 	out.append(["스탯 던전", Dungeons.cp_mult(self)])
 	out.append(["편성·도감", Items.cp_mult(self)])   # Added
+	out.append(["장비·유물 도감", Codex.cp_mult(self)])   # Added
 	return out
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self)   # Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self)   # Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -399,7 +416,7 @@ func req() -> float:
 
 func ratio() -> float:
 	# Removed: return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
-	return cp() * ad_buff() * event_cp_mult() * skill_mult() * (Items.boss_mult(self) if is_boss() else 1.0) / req()   # Modified: 보스 피해 펫
+	return cp() * ad_buff() * event_cp_mult() * skill_mult() * (Items.boss_mult(self) * Codex.boss_mult(self) if is_boss() else 1.0) / req()   # Modified: 도감 보스 피해   # Modified: 보스 피해 펫
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
@@ -831,7 +848,8 @@ func summon(s: int, n: int) -> Dictionary:
 				holdings[s][wk] += 1
 				got[wk] += 1
 	_cp = -1.0
-	return {"system": s, "n": n, "got": got}
+	var fresh: Array = [] if batch_cheat else Codex.sync(self)   # Added: 새로 발견한 도감 아이템 (소환 결과 창용)
+	return {"system": s, "n": n, "got": got, "new_items": fresh}
 
 
 # Added: 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
@@ -951,7 +969,8 @@ func buy_gold_box() -> bool:
 	spent_total += GOLD_BOX_WON
 	gold_box_stock -= 1
 	for i in range(4):
-		stats[i] = level_cap(i)
+		# Removed: stats[i] = level_cap(i)
+		stats[i] = maxi(int(stats[i]), old_cap(i))   # Modified: 무제한이 된 뒤에도 골드 상자는 예전 상한까지 채움
 	_cp = -1.0
 	return true
 
@@ -1060,7 +1079,8 @@ func offline_reward(sec: float) -> float:
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
-	cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
+	cap *= Items.offline_mult(self) * Codex.offline_mult(self)   # Modified: 도감 오프라인 시간
+	# Removed(위 줄로): cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
 	var used := minf(sec, cap)
 	var before := gold
 	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
@@ -1068,8 +1088,8 @@ func offline_reward(sec: float) -> float:
 	offline_gold = got   # Added
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
-	if Items.offline_mult(self) > 1.0:   # Added: 모래시계로 늘어난 한도 안내
-		offline_msg += "  · 모래시계 한도 x%s" % NumFmt.korean(Items.offline_mult(self))
+	if Items.offline_mult(self) * Codex.offline_mult(self) > 1.0:   # Added: 모래시계로 늘어난 한도 안내 (Modified: 도감 포함)
+		offline_msg += "  · 모래시계 한도 x%s" % NumFmt.korean(Items.offline_mult(self) * Codex.offline_mult(self))
 	return got
 
 
@@ -1375,7 +1395,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen"]
 
@@ -1398,6 +1418,10 @@ func from_dict(d: Dictionary) -> void:
 				for s in range(mini(v.size(), holdings.size())):
 					for k in range(mini(v[s].size(), holdings[s].size())):
 						holdings[s][k] = int(v[s][k])
+			"codex_conv":   # Added: 장비·유물 도감 변환 기록 (int 로)
+				for s in range(mini(v.size(), codex_conv.size())):
+					for k in range(mini(v[s].size(), codex_conv[s].size())):
+						codex_conv[s][k] = int(v[s][k])
 			"stats":
 				for i in range(mini(v.size(), 4)):
 					stats[i] = int(v[i])

@@ -929,8 +929,11 @@ func _build_system_pages() -> void:
 			_refresh()))
 		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
 		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
-		if Items.SLOTS.has(si):   # Added: 개별 아이템 — 편성 칸 + 종류별 목록(도감 겸용, 안 가진 것은 ???)
+		# Removed: if Items.SLOTS.has(si):   # Added: 개별 아이템 — 편성 칸 + 종류별 목록(도감 겸용, 안 가진 것은 ???)
+		if Items.SYS.has(si):   # Modified: 동료·펫만 개별 아이템 편성
 			_build_items(v, si)
+		elif Codex.SYS.has(si):   # Added: 장비·유물 — 등급 도감 (codex.gd)
+			_build_codex_grid(v, si)
 		var enh_t := Label.new()
 		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
 		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -1065,6 +1068,207 @@ func _refresh_items(si: int) -> void:
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
 			# Removed: b.icon = load(Items.icon(si, 0, iv))   # Added: 그림자는 테두리·후광 없는 기본 그림으로 (덩어리 방지)
 			_set_icon(b, Items.icon(si, 0, iv))   # Modified: 바뀔 때만
+
+
+# Added: 장비·유물 소환 결과 — 도감 등급별 장수 + 새로 발견한 아이템 그림
+func _codex_summon_popup(r: Dictionary) -> void:
+	Codex._ensure()
+	var si := int(r["system"])
+	var by_r := {}
+	var top := 0
+	for k in range(r["got"].size()):
+		if r["got"][k] > 0:
+			var cr := Codex.rarity_of_grade(k)
+			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
+			top = maxi(top, cr)
+	var dlg := AcceptDialog.new()
+	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
+	dlg.ok_button_text = "확인"
+	var vb := VBoxContainer.new()
+	dlg.add_child(vb)
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size = Vector2(560, 0)
+	flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	vb.add_child(flow)
+	for cr in range(Codex.rarities.size() - 1, -1, -1):
+		if not by_r.has(cr):
+			continue
+		var pc := PanelContainer.new()
+		var gst := UiTheme.tex("card_white", 8, 6)
+		gst.modulate_color = Codex.rarities[cr]["color"].darkened(0.25)
+		pc.add_theme_stylebox_override("panel", gst)
+		pc.custom_minimum_size = Vector2(130 if cr == top else 96, 70 if cr == top else 56)
+		var l := Label.new()
+		l.text = "%s\n%s장" % [Codex.rarities[cr]["name"], _cnt(by_r[cr])]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 20 if cr == top else 15)
+		l.add_theme_color_override("font_color", Color.WHITE)
+		pc.add_child(l)
+		flow.add_child(pc)
+	var fresh: Array = r.get("new_items", [])
+	var nl := Label.new()
+	nl.text = "NEW! 도감 %d종 발견" % fresh.size() if not fresh.is_empty() else "새 아이템 없음 — 중복은 조각이 되어 강화에 쓰입니다"
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
+	vb.add_child(nl)
+	var irow := HFlowContainer.new()
+	irow.alignment = FlowContainer.ALIGNMENT_CENTER
+	irow.custom_minimum_size = Vector2(560, 0)
+	vb.add_child(irow)
+	for id in fresh:
+		var b := _btn(irow, "", func(): _codex_detail(id))
+		b.icon = load(Codex.icon(id))
+		b.tooltip_text = Codex.describe(game, id)
+		b.add_theme_color_override("icon_normal_color", Color.WHITE)
+	add_child(dlg)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	if game.gems >= PlayerGame.PULL_GEMS:   # 다시 소환 (같은 횟수)
+		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
+		dlg.custom_action.connect(func(_a):
+			dlg.hide()
+			_show_summon(game.summon(si, int(r["n"]))))
+	dlg.popup_centered()
+	if top >= 3:
+		_sfx("enhance")
+
+
+# Added: 장비·유물 도감 UI (codex.gd) — 등급(N~EX)별 줄, 아이템 칸에 마우스를 올리면 이름·효과, 누르면 상세(강화)
+var codex_ui := {}   # 시스템 → {"head": Label, "own": CheckButton, "rows": [[등급 Label, 등급 번호]], "cells": [[버튼, id]]}
+
+
+func _build_codex_grid(v: VBoxContainer, si: int) -> void:
+	Codex._ensure()   # 등급 표를 먼저 읽음 (없으면 줄이 0개)
+	var hb := HBoxContainer.new()
+	v.add_child(hb)
+	var hl := Label.new()
+	hl.add_theme_color_override("font_color", UiTheme.GOLD)
+	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(hl)
+	var own_only := CheckButton.new()
+	own_only.text = "보유만"
+	own_only.toggled.connect(func(_on): _refresh())
+	hb.add_child(own_only)
+	_btn(hb, "일괄 강화", func():
+		var un := Codex.upgrade_all(game, si)
+		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
+		if un > 0:
+			_sfx("enhance")
+		_refresh())
+	var rows: Array = []
+	var cells: Array = []
+	for r in range(Codex.rarities.size()):
+		var rl := Label.new()
+		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
+		v.add_child(rl)
+		rows.append([rl, r])
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 4)
+		flow.add_theme_constant_override("v_separation", 4)
+		v.add_child(flow)
+		rows[-1].append(flow)
+		for it in Codex.list(si):
+			if it["rarity"] != r:
+				continue
+			var id: String = it["id"]
+			var b := _btn(flow, "", func(): _codex_detail(id))
+			b.icon = load(Codex.icon(id))
+			b.expand_icon = false
+			b.custom_minimum_size = Vector2(134, 44)
+			b.add_theme_font_size_override("font_size", 11)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			cells.append([b, id])
+	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells}
+
+
+func _refresh_codex(si: int) -> void:
+	var ui: Dictionary = codex_ui[si]
+	var found := Codex.discovered(game, si)
+	var sums := {}   # 효과별 합 배율
+	for it in Codex.list(si):
+		if Codex.copies(game, it["id"]) > 0:
+			sums[it["effect"]] = float(sums.get(it["effect"], 1.0)) * (1.0 + Codex.value(game, it["id"]))
+	var parts: Array = []
+	for e in sums:
+		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
+	ui["head"].text = "도감 %d/%d종 · 같은 아이템을 또 얻으면 조각 → 강화(무제한)\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
+	for row in ui["rows"]:
+		var r: int = row[1]
+		var n := 0
+		var tot := 0
+		for it in Codex.list(si):
+			if it["rarity"] == r:
+				tot += 1
+				n += 1 if Codex.copies(game, it["id"]) > 0 else 0
+		row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  🔒 더 높은 월드에서 소환에 등장"]
+		row[0].visible = not ui["own"].button_pressed or n > 0
+		row[2].visible = row[0].visible
+	for c in ui["cells"]:
+		var b: Button = c[0]
+		var id: String = c[1]
+		var own := Codex.copies(game, id) > 0
+		b.visible = own or not ui["own"].button_pressed
+		var sig := "%s|%d|%d" % [own, Codex.lv(game, id), Codex.shards(game, id)]
+		if b.get_meta("sig", "") == sig:
+			continue
+		b.set_meta("sig", sig)
+		b.tooltip_text = Codex.describe(game, id)
+		if own:
+			b.text = "%s%s\n+%d강 · 조각 %d/%d" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.lv(game, id), Codex.shards(game, id), Codex.need(game, id)]
+			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
+			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+			b.modulate = Color.WHITE
+		else:
+			b.text = "???\n%s" % Codex.rarity_name(id)
+			b.remove_theme_color_override("font_color")
+			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
+			b.modulate = Color(0.6, 0.6, 0.65)
+
+
+func _codex_detail(id: String) -> void:
+	var it := Codex.item(id)
+	var dlg := AcceptDialog.new()
+	dlg.title = "%s 도감 — %s 등급" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]
+	dlg.ok_button_text = "닫기"
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	dlg.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = load(Codex.icon(id))
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.custom_minimum_size = Vector2(96, 96)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(ic)
+	var l := Label.new()
+	l.custom_minimum_size = Vector2(360, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hb.add_child(l)
+	var up := dlg.add_button("강화", false, "up")
+	var upm := dlg.add_button("최대 강화", false, "max")
+	var upd := func():
+		var own := Codex.copies(game, id) > 0
+		ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
+		l.text = Codex.describe(game, id)
+		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
+		up.disabled = not Codex.can_up(game, id)
+		upm.disabled = up.disabled
+	dlg.custom_action.connect(func(a):
+		var n := 0
+		while Codex.upgrade(game, id):
+			n += 1
+			if a == "up":
+				break
+		if n > 0:
+			_sfx("enhance")
+			battle_view.flash("%s +%d강!" % [it["name"], Codex.lv(game, id)])
+		upd.call()
+		_refresh())
+	upd.call()
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 # Added: 종류 선택권(먼저)·랜덤권 사용 — 선택권은 5종 그림 중 고름, 랜덤권은 바로 받음
@@ -1355,7 +1559,21 @@ func _world_reveal(world: int) -> AcceptDialog:
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
-		if Items.SLOTS.has(s):   # Added: 새로 열린 5종의 실제 그림 (등급 단계 테두리)
+		var cr := Codex.rarity_of_grade(k)   # Added: 장비·유물은 도감 등급 — 새 등급이 열릴 때만 그 아이템들
+		if Codex.SYS.has(s):
+			var irow2 := HFlowContainer.new()
+			irow2.alignment = FlowContainer.ALIGNMENT_CENTER
+			cv.add_child(irow2)
+			for cit in Codex.list(s):
+				if cit["rarity"] == cr:
+					var ct := TextureRect.new()
+					ct.texture = load(Codex.icon(cit["id"]))
+					ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					ct.tooltip_text = cit["name"]
+					ct.mouse_filter = Control.MOUSE_FILTER_PASS
+					irow2.add_child(ct)
+		# Removed: if Items.SLOTS.has(s):
+		elif Items.SYS.has(s):   # Modified: 동료·펫만 / Added: 새로 열린 5종의 실제 그림 (등급 단계 테두리)
 			var irow := HBoxContainer.new()
 			irow.alignment = BoxContainer.ALIGNMENT_CENTER
 			irow.add_theme_constant_override("separation", 1)
@@ -1368,6 +1586,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 				irow.add_child(it)
 		var l := Label.new()
 		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
+		if Codex.SYS.has(s):   # Added: 장비·유물 — 도감 등급 안내
+			l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 13)
 		l.add_theme_color_override("font_color", Color.WHITE)
@@ -1396,6 +1616,9 @@ func _show_wopen() -> void:   # Added: [일일] 화면을 월드 오픈 이벤�
 
 
 func _summon_popup(r: Dictionary) -> void:
+	if Codex.SYS.has(int(r["system"])):   # Added: 장비·유물은 도감 등급(N~EX)으로 보여 줌
+		_codex_summon_popup(r)
+		return
 	var got: Array = r["got"]
 	var top := -1
 	for k in range(got.size()):
@@ -1494,6 +1717,18 @@ func _summon_text(r: Dictionary) -> String:
 	for k in range(r["got"].size()):
 		if r["got"][k] > 0:
 			parts.append("%s %s" % [PlayerGame.GRADE_NAMES[k], NumFmt.korean(r["got"][k])])
+	if Codex.SYS.has(int(r["system"])):   # Added: 장비·유물은 도감 등급으로 묶어 표시
+		var by := {}
+		for k in range(r["got"].size()):
+			if r["got"][k] > 0:
+				var cr := Codex.rarity_of_grade(k)
+				by[cr] = float(by.get(cr, 0.0)) + float(r["got"][k])
+		parts.clear()
+		for cr in range(Codex.rarities.size() - 1, -1, -1):
+			if by.has(cr):
+				parts.append("%s %s" % [Codex.rarities[cr]["name"], NumFmt.korean(by[cr])])
+		if not r.get("new_items", []).is_empty():
+			parts.append("NEW %d종" % r["new_items"].size())
 	return "%s %s회: %s" % [PlayerGame.SYSTEM_NAMES[r["system"]], NumFmt.korean(r["n"]), ", ".join(parts)]
 
 
@@ -3116,12 +3351,16 @@ func _refresh() -> void:
 			_refresh_options()
 			if item_ui.has(si):   # Added: 개별 아이템
 				_refresh_items(si)
+			if codex_ui.has(si):   # Added: 장비·유물 도감
+				_refresh_codex(si)
 			sys_info[si].text = summon_rows[si].text.replace("\n", "   ")
 			var parts: Array = []
 			for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
 				if game.holdings[si][k] > 0:
 					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.count(game.holdings[si][k])])
 			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
+			if Codex.SYS.has(si):   # Added: 장비·유물은 도감 등급별 발견 수 (위 도감 머리글과 겹치지 않게 짧게)
+				sys_hold[si].text = "소환 등급 확률: N ~ %s 까지 등장" % Codex.rarities[Codex.rarity_of_grade(game.pool_top())]["name"]
 	if _cur() == dg_box.get_parent():
 		_refresh_dungeons()
 	if _cur() == opt_box.get_parent():
@@ -3410,6 +3649,15 @@ func _refresh() -> void:
 			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.count(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
 		if gm.pool_world() >= 2 and gm.holdings[s][gm.pool_top()] == 0:   # Added: 월드 개방으로 새로 열린 최고 등급을 아직 못 뽑았으면 NEW (첫 소환 전까지)
 			txt += "\n🆕 NEW [%s] 등장!" % PlayerGame.GRADE_NAMES[gm.pool_top()]
+		if Codex.SYS.has(s):   # Added: 장비·유물은 도감 등급(N~EX)으로
+			var cbest := -1
+			for cit in Codex.list(s):
+				if Codex.copies(gm, cit["id"]) > 0:
+					cbest = maxi(cbest, int(cit["rarity"]))
+			txt = "아직 없음" if cbest < 0 else "최고 %s · 도감 %d/%d종\n배율 x%s" % [Codex.rarities[cbest]["name"], Codex.discovered(gm, s), Codex.list(s).size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Codex.cp_mult(gm) if s == 0 else gm.system_mult(s) * gm.complete_mult(s))]
+			var top_r := Codex.rarity_of_grade(gm.pool_top())
+			if gm.pool_world() >= 2 and int(Codex.rarities[top_r]["min_grade"]) == gm.pool_top() and gm.holdings[s][gm.pool_top()] == 0:
+				txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시

@@ -138,7 +138,8 @@ static func contents(p, id: String) -> String:
 	if ex.has("stone_days"):
 		parts.append("승급석 %d일치" % int(ex["stone_days"]))
 	if ex.has("pick"):   # Added
-		parts.append("%s 종류 선택권 %d장" % [PlayerGame.SYSTEM_NAMES[ex["pick"][0]], ex["pick"][1]])
+		# Removed: parts.append("%s 종류 선택권 %d장" % [PlayerGame.SYSTEM_NAMES[ex["pick"][0]], ex["pick"][1]])
+		parts.append(("%s 종류 선택권 %d장" if Items.SYS.has(int(ex["pick"][0])) else "%s 상위 등급 확정 %d장") % [PlayerGame.SYSTEM_NAMES[ex["pick"][0]], ex["pick"][1]])   # Modified: 장비·유물은 도감
 	return " + ".join(parts)
 
 
@@ -181,6 +182,10 @@ static func purchase(p, id: String) -> float:
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 		if ex.has("pick"):   # Added: 종류 선택권 (풀 최고 등급 바로 아래)
 			for _i in range(int(ex["pick"][1])):
-				p.item_tickets.append([int(ex["pick"][0]), maxi(p.pool_top() - 1, 0), true])
+				if Items.SYS.has(int(ex["pick"][0])):   # Modified: 동료·펫은 종류 선택권
+					p.item_tickets.append([int(ex["pick"][0]), maxi(p.pool_top() - 1, 0), true])
+				else:   # Added: 장비·유물은 상위 등급 1장 → 도감 아이템 (codex.gd sync)
+					p.holdings[int(ex["pick"][0])][maxi(p.pool_top() - 1, 0)] += 1
+					p._cp = -1.0
 	p.pkg_buys[id] = [period_key(p, CATALOG[id][2]), bought(p, id) + 1]
 	return got

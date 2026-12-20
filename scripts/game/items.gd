@@ -5,7 +5,8 @@
 class_name Items
 extends RefCounted
 
-const SYS := [0, 2, 3, 4]                  # 장비 · 동료 · 펫 · 유물 (스킬은 제외)
+# Removed: const SYS := [0, 2, 3, 4]                  # 장비 · 동료 · 펫 · 유물 (스킬은 제외)
+const SYS := [2, 3]   # Modified: 동료 · 펫만 — 장비·유물은 등급 도감(codex.gd)으로 교체. SLOTS 의 0·4 는 함수 호환용으로 남김
 const SLOTS := {0: 2, 2: 3, 3: 1, 4: 2}    # 시스템별 편성 칸
 const VARIANTS := 5
 # Removed: const EFFECT_NAMES := ["전투력", "골드 획득"]
@@ -38,7 +39,7 @@ const PICK_EVERY := 10
 
 
 static func on_sumlv(p, s: int, lvl: int) -> void:
-	if SLOTS.has(s) and lvl % TICKET_EVERY == 0:
+	if SYS.has(s) and lvl % TICKET_EVERY == 0:   # Modified: 동료·펫만 (장비·유물은 도감 — 선택권 대상 아님)
 		p.item_tickets.append([s, maxi(p.pool_top() - 1, 0), lvl % PICK_EVERY == 0])
 
 
@@ -273,12 +274,13 @@ static func sets(p, only_s := -1) -> int:
 
 
 # Added: 도감 달성 보상 — 발견 종류 수 단계마다 다이아 (한 번씩)
-const CODEX_GOALS := [10, 25, 50, 100, 150, 200, 250, 300]
+# Removed: const CODEX_GOALS := [10, 25, 50, 100, 150, 200, 250, 300]
+const CODEX_GOALS := [10, 25, 50, 75, 100, 150, 180, 214]   # Modified: 동료·펫 150종 + 장비·유물 64종
 const CODEX_GEMS := [100.0, 200.0, 300.0, 500.0, 800.0, 1000.0, 1500.0, 3000.0]
 
 
 static func discovered_all(p) -> int:
-	var n := 0
+	var n := Codex.discovered(p, 0) + Codex.discovered(p, 4)   # Modified: 장비·유물 도감도 달성 보상에 포함
 	for s in SYS:
 		n += discovered(p, s)
 	return n

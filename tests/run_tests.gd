@@ -64,9 +64,11 @@ func _test_player() -> void:
 	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	Daily.claim_attend(bd)
 	# Daily.spin(bd)   # Removed: F51 룰렛 걷어 냄
-	Ads.free_pull(bd, 0)
-	var bd_form: bool = Badges.menus(bd).has("장비")   # Added: 얻은 장비를 편성 안 했으면 점 (편성 빈 칸 알림)
-	Items.auto_form(bd, 0)   # Added: 편성하면 꺼짐
+	# Removed: Ads.free_pull(bd, 0) — 장비는 도감(편성 없음)으로 바뀌어 동료로 검사
+	Ads.free_pull(bd, 0)   # 장비 무료 1연 사용 (점 꺼짐 검사용)
+	bd.holdings[2][0] = 1   # Modified
+	var bd_form: bool = Badges.menus(bd).has("동료")   # Modified: 얻은 동료를 편성 안 했으면 점 (편성 빈 칸 알림)
+	Items.auto_form(bd, 2)   # Modified: 편성하면 꺼짐
 	_check("badge empty formation", bd_form, str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
@@ -486,7 +488,7 @@ func _test_player() -> void:
 	_check("items upgrade all", iua_n > 0 and not Items.can_up(iua, 0, 0, 0) and not Items.can_up(iua, 0, 0, 1) and iua.frag[0] >= 0.0, "n %d frag %s" % [iua_n, iua.frag[0]])
 	var icd := PlayerGame.new()   # Added: 도감 달성 보상 — 한 번씩, 저장
 	for icx in range(5):
-		icd.holdings[0][icx] = 5
+		icd.holdings[2][icx] = 5   # Modified: 장비 → 동료 (장비는 도감 codex.gd)
 	var icd_g0 := icd.gems
 	var icd_got := Items.codex_claim(icd)
 	var icd_again := Items.codex_claim(icd)
@@ -500,11 +502,10 @@ func _test_player() -> void:
 	var isy_dup := Items.synergy(isy)
 	isy.formation = {"2": ["0_0", "0_1", "0_2"]}
 	_check("items party synergy", not isy_dup and Items.synergy(isy), "%s" % isy_dup)
-	var iof := PlayerGame.new()   # Added: 모래시계 편성 → 오프라인 한도 증가
-	iof.holdings[4][0] = 5
-	var iof0 := Items.offline_mult(iof)
-	iof.formation = {"4": ["0_4"]}
-	_check("items offline effect", iof0 == 1.0 and Items.offline_mult(iof) > 1.0, "%s %s" % [iof0, Items.offline_mult(iof)])
+	var iof := PlayerGame.new()   # Modified: 도감 모래시계(유물) 보유 → 오프라인 한도 증가
+	var iof0 := Codex.offline_mult(iof)
+	iof.codex = {"r04": [1, 0, 0]}
+	_check("items offline effect", iof0 == 1.0 and Codex.offline_mult(iof) > 1.0, "%s %s" % [iof0, Codex.offline_mult(iof)])
 	iof.offline_reward(3600.0)   # Added: 보상 메시지에 모래시계 안내
 	_check("items offline msg", iof.offline_msg.contains("모래시계"), iof.offline_msg)
 	var iab := PlayerGame.new()   # Added: 더 좋은 편성이 있으면 true, 자동 편성 뒤엔 false, 편성은 그대로 둠
@@ -524,10 +525,10 @@ func _test_player() -> void:
 	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
 	var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
-	ist.holdings[0][0] = 4
+	ist.holdings[2][0] = 4   # Modified: 장비 → 동료
 	var ist0 := Items.sets(ist)
-	ist.holdings[0][0] = 5
-	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 0, 0), "%d %d" % [ist0, Items.sets(ist)])
+	ist.holdings[2][0] = 5
+	_check("items grade set", ist0 == 0 and Items.sets(ist) == 1 and Items.grade_set(ist, 2, 0), "%d %d" % [ist0, Items.sets(ist)])
 	var itk := PlayerGame.new()   # Added: 소환 레벨 5·10단계 → 랜덤권·선택권, 선택권은 고른 종류 +1, 저장 유지
 	for _l in range(10):
 		Items.on_sumlv(itk, 2, _l + 1)
@@ -554,6 +555,41 @@ func _test_player() -> void:
 	ibp.formation["3"] = ["0_3"]
 	_check("items boss pet hint", ibp_a == "0_3" and Items.boss_pet(ibp) == "" and Items.boss_pet(PlayerGame.new()) == "", ibp_a)
 	_check("items formation raises cp", (it_cp1 > it_cp0) == (Items.EFFECT[2][it_v] == 0), "%s %s" % [it_cp0, it_cp1])
+	# Added: 장비·유물 도감 (codex.gd) — 등급 묶음, 소환 → 아이템, 중복 → 조각 → 강화(무제한), 효과, 저장
+	_check("codex rarity map", Codex.rarity_of_grade(0) == 0 and Codex.rarity_of_grade(3) == 1 and Codex.rarity_of_grade(5) == 2 and Codex.rarity_of_grade(6) == 3 and Codex.rarity_of_grade(14) == Codex.rarities.size() - 1 and Codex.rarities.size() == 6, "")
+	var cx := PlayerGame.new(5)
+	cx.holdings[0][0] = 40
+	var cx_new := Codex.sync(cx)
+	var cx_tot := 0
+	for cid in cx.codex:
+		cx_tot += Codex.copies(cx, cid)
+	_check("codex sync", cx_tot == 40 and cx_new.size() == Codex.discovered(cx, 0) and Codex.discovered(cx, 0) <= 6 and Codex.sync(cx).is_empty(), "%d %d" % [cx_tot, cx_new.size()])
+	var cxi: String = cx_new[0]
+	cx.codex[cxi] = [10, 0, 0]   # 9 조각 → 1+2+3 = 6 써서 3강, 남은 3 < 4
+	var cx_cp0 := cx.cp()
+	var cx_v0 := Codex.value(cx, cxi)
+	var cx_n := 0
+	for cid in cx.codex:   # 다른 아이템은 조각을 비워 이 아이템만 강화되게
+		if cid != cxi:
+			cx.codex[cid] = [1, 0, 0]
+	cx_cp0 = cx.cp()
+	cx_n = Codex.upgrade_all(cx, 0)
+	_check("codex shards upgrade", cx_n == 3 and Codex.lv(cx, cxi) == 3 and Codex.shards(cx, cxi) == 3 and not Codex.can_up(cx, cxi) and Codex.value(cx, cxi) > cx_v0, "%d %d %d" % [cx_n, Codex.lv(cx, cxi), Codex.shards(cx, cxi)])
+	_check("codex cp effect", (cx.cp() > cx_cp0) == Codex.CP_EFFECTS.has(Codex.item(cxi)["effect"]), "%s %s" % [cx_cp0, cx.cp()])
+	var cxl := PlayerGame.new()
+	cxl.from_dict(JSON.parse_string(JSON.stringify(cx.to_dict())))
+	_check("codex save", Codex.lv(cxl, cxi) == 3 and Codex.shards(cxl, cxi) == 3 and Codex.sync(cxl).is_empty(), "")
+	var cxs := PlayerGame.new(9)
+	cxs.gems = 100000.0
+	var cxr := cxs.summon(4, 100)
+	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
+	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
+	stu.gold = 1e30
+	stu.upgrade_stat(0, 500)
+	var stu_cheat := PlayerGame.new()
+	stu_cheat.batch_cheat = true
+	_check("stats unlimited", stu.stats[0] == 500 and stu.level_cap(2) == 1000 and stu_cheat.level_cap(0) == Formulas.stat_cap(0), "%d" % stu.stats[0])
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
 #	var wh_g0 := whg.gems
@@ -616,6 +652,7 @@ func _test_player() -> void:
 	olm.gems = 1e7
 	olm.gold = 1e12
 	olm.run_batch()
+	olm.codex.clear()   # Added: 도감 모래시계(오프라인 시간)가 12시간 상한 검사를 흐리지 않게
 	olm.train = [0, 0, 0, 0, 0, 0, 0, 0]   # Modified: 휴식 훈련(오프라인 시간 +)이 12시간 상한 검사를 흐리지 않게 초기화
 	olm.g = 10
 	var og0: float = olm.gold
