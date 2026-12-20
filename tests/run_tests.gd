@@ -664,7 +664,7 @@ func _test_player() -> void:
 	_check("comp save", Companions.star(cml, cmi) == 5 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
 	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
-	stu.gold = 1e30
+	stu.gold = 1e60   # Modified: 상한 초과분 비용 가중 (x1.15)
 	stu.upgrade_stat(0, 500)
 	var stu_cheat := PlayerGame.new()
 	stu_cheat.batch_cheat = true

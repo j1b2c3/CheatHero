@@ -85,10 +85,15 @@ static func boss(p) -> int:
 	return n
 
 
+static func bought(p, i: int) -> bool:   # Added: 길드 상점은 품목마다 하루 1회 (다이아 무한 교환 방지)
+	return _used(p, "gs%d" % i) > 0
+
+
 static func buy(p, i: int) -> bool:
 	var it: Array = SHOP[i]
-	if not is_open(p) or coin(p) < int(it[1]):
+	if not is_open(p) or coin(p) < int(it[1]) or bought(p, i):   # Modified: 하루 1회
 		return false
+	p.daily["gs%d" % i] = 1   # Added
 	_add_coin(p, -int(it[1]))
 	if str(it[2]) == "gems":
 		p.gems += float(it[3])

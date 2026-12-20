@@ -1330,7 +1330,8 @@ func _refresh_guild() -> void:
 	guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for i in range(Guild.SHOP.size()):
-		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1])
+		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
+		guild_ui["shop"][i].text = "%s\n%s" % [Guild.SHOP[i][0], "오늘 구매 완료" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)

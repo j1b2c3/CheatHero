@@ -173,8 +173,11 @@ static func sync(p) -> Array:
 	return fresh
 
 
+static var sim_off := false   # Added: 밸런스 원인 분리 실험용 (tests/alpha_playthrough.gd "nocodex") — 게임에서는 늘 false
+
+
 static func _mult(p, effs: Array) -> float:
-	if p.batch_cheat:   # 치트(봇) 경로는 꺼 둠 — 시뮬레이션 대조 기준선 유지 (items.gd codex_mult 와 같게)
+	if p.batch_cheat or sim_off:   # Modified: 실험 스위치   # 치트(봇) 경로는 꺼 둠 — 시뮬레이션 대조 기준선 유지 (items.gd codex_mult 와 같게)
 		return 1.0
 	var m := 1.0
 	for id in p.codex:

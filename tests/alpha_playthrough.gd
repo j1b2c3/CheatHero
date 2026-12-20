@@ -4,6 +4,7 @@ extends SceneTree
 
 
 var sec_per_day := 60.0   # Added
+var nonew := false   # Added: 장르 보완 콘텐츠(빠른 사냥·상점·우편·길드)를 안 쓰는 실험
 var pkg := false   # Added: 재설계 — "-- pkg" 로 실행하면 매일 패키지를 한도만큼 0원 결제로 사는 플레이어
 
 
@@ -12,10 +13,18 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():   # Added: "mpd=60" → 게임 하루에 플레이 60분 (기본 1분 = 압축 측정)
 		if a.begins_with("mpd="):
 			sec_per_day = float(a.trim_prefix("mpd=")) * 60.0
+	var ua := OS.get_cmdline_user_args()   # Added: 원인 분리 실험 — nocodex / nocomp / nonew (새 콘텐츠 안 씀) / seed=N (시드 하나)
+	Codex.sim_off = ua.has("nocodex")
+	Companions.sim_off = ua.has("nocomp")
+	nonew = ua.has("nonew")
+	var seeds := [21, 22, 23]
+	for a in ua:
+		if a.begins_with("seed="):
+			seeds = [int(a.trim_prefix("seed="))]
 	var tot := 0
-	for seed_v in [21, 22, 23]:   # 난수 편차가 커서 시드 3개 평균
+	for seed_v in seeds:   # 난수 편차가 커서 시드 3개 평균
 		tot += _run(seed_v)
-	print("alpha no-cheat 평균 도달 스테이지 번호: %d (%s)" % [tot / 3, Formulas.label(tot / 3)])
+	print("alpha no-cheat 평균 도달 스테이지 번호: %d (%s)" % [tot / seeds.size(), Formulas.label(tot / seeds.size())])
 	quit()
 
 
@@ -47,6 +56,19 @@ func _run(seed_v: int) -> int:
 			for sy in range(5):
 				Ads.free_pull(p, sy)
 			p.grow_collections()   # Added: 하루 한 번 도감·동료 일괄 강화 (성실한 플레이어)
+			# Added: 장르 보완 콘텐츠 — 무료 빠른 사냥·일일 상점 무료 상자·우편 모두 받기·길드 출석/기부/보스, 코인은 다이아로
+			while not nonew and Daily.qh_cost(p) == 0.0:
+				Daily.quick_hunt(p)
+			if not nonew:
+				Daily.shop_buy(p, 0)
+				Mailbox.claim_all(p)
+				Guild.check_in(p)
+				while Guild.donate(p):
+					pass
+				while Guild.boss(p) > 0:
+					pass
+				while Guild.buy(p, 0):
+					pass
 			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
 			for i in range(Daily.CHEST_POINTS.size()):
 				Daily.claim_chest(p, i)
