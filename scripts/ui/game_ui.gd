@@ -952,7 +952,10 @@ func _build_system_pages() -> void:
 		# Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
 		sumlv_btns.append(_btn(ex, "", func():   # Modified: 단계 보상 권을 받으면 알림
 			var n0: int = game.item_tickets.size()
+			var lv0: int = int(game.sumlv[si])   # Added: 루프 9회차 — 다이아 단계 보상 알림
 			game.sumlv_up(si)
+			if int(game.sumlv[si]) > lv0 and int(game.sumlv[si]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(si):
+				battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[si]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[si])))])
 			if game.item_tickets.size() > n0:
 				var t: Array = game.item_tickets[-1]
 				battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[si], "선택권" if t[2] else "랜덤권"])
@@ -4191,10 +4194,11 @@ func _refresh() -> void:
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
-		if Items.SLOTS.has(s) and int(gm.sumlv[s]) < gm.sumlv_cap():   # Added: 다음 종류 선택권·랜덤권 단계
+		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
 			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
 			if nl <= gm.sumlv_cap():
-				sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
+				# Removed: sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
+				sumlv_btns[s].text += " · Lv%d %s" % [nl, ("선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권") if Items.SYS.has(s) else "다이아 %s" % NumFmt.korean(Items.sumlv_gems(nl))]   # Modified: 루프 9회차 — 옛 편성 은퇴 → 다이아
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
 			wish_btns[s].text = "확정 %s (%s/%s)" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(gm.wish_gauge[s]), NumFmt.korean(gm.wish_need(s))]

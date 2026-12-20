@@ -43,6 +43,12 @@ const PICK_EVERY := 10
 static func on_sumlv(p, s: int, lvl: int) -> void:
 	if SYS.has(s) and lvl % TICKET_EVERY == 0:   # Modified: 동료·펫만 (장비·유물은 도감 — 선택권 대상 아님)
 		p.item_tickets.append([s, maxi(p.pool_top() - 1, 0), lvl % PICK_EVERY == 0])
+	elif lvl % TICKET_EVERY == 0 and not p.batch_cheat:   # Added: 루프 9회차 — 옛 편성 은퇴로 비어 있던 단계 보상 → 다이아 (장르 공통 소환 레벨 보상)
+		p.gems += sumlv_gems(lvl)
+
+
+static func sumlv_gems(lvl: int) -> float:   # Added: 소환 레벨 5단계마다 다이아 100 x 레벨
+	return 100.0 * lvl
 
 
 # 선택권은 v 를 골라야 함, 랜덤권은 v 무시. 받은 종류 v, 실패 -1

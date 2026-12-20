@@ -606,6 +606,13 @@ func _test_player() -> void:
 	var sks_cheat := sks.skill_power(0)
 	sks.batch_cheat = false
 	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
+	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
+	var slg := PlayerGame.new()
+	slg.gems = 0.0
+	Items.on_sumlv(slg, 1, 5)
+	var slg5 := slg.gems
+	Items.on_sumlv(slg, 1, 6)
+	_check("sumlv milestone gems", slg5 == 500.0 and slg.gems == 500.0 and slg.item_tickets.is_empty(), str(slg.gems))
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500
