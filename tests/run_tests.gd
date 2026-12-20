@@ -613,6 +613,13 @@ func _test_player() -> void:
 	var slg5 := slg.gems
 	Items.on_sumlv(slg, 1, 6)
 	_check("sumlv milestone gems", slg5 == 500.0 and slg.gems == 500.0 and slg.item_tickets.is_empty(), str(slg.gems))
+	# Added: 루프 13회차 — 오프라인 보상 다이아 (시간당 20, 2배 받기도)
+	var ofg := PlayerGame.new()
+	ofg.gems = 0.0
+	ofg.offline_reward(2.0 * 3600.0)
+	var ofg1 := ofg.gems
+	ofg.double_offline()
+	_check("offline gems", ofg1 == 40.0 and ofg.gems == 80.0, "%s %s" % [ofg1, ofg.gems])
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500

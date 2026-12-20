@@ -321,6 +321,8 @@ func _offline_popup() -> ConfirmationDialog:
 			ocv.add_child(oic)
 		var ogl := Label.new()
 		ogl.text = "골드 +%s" % NumFmt.korean(game.offline_gold)
+		if game.offline_gems > 0.0:   # Added: 루프 13회차 — 다이아도
+			ogl.text += "\n다이아 +%s" % NumFmt.korean(game.offline_gems)
 		ogl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ogl.add_theme_color_override("font_color", UiTheme.GOLD)
 		ogl.add_theme_font_size_override("font_size", 20)
@@ -331,8 +333,9 @@ func _offline_popup() -> ConfirmationDialog:
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
 		dlg.confirmed.connect(func():
+			var ogems: float = game.offline_gems   # Added: 다이아도 2배 알림
 			var add := game.double_offline()
-			battle_view.flash("골드 +%s (2배!)" % NumFmt.korean(add))
+			battle_view.flash("골드 +%s%s (2배!)" % [NumFmt.korean(add), " · 다이아 +%s" % NumFmt.korean(ogems) if ogems > 0.0 else ""])
 			_sfx("enhance")
 			_refresh())
 		add_child(dlg)

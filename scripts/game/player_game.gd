@@ -112,6 +112,8 @@ var wprog := {}
 var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
 var offline_span := [0.0, 0.0]   # Added: [방치 인정 시간, 방치 한도] 초 (저장 안 함)
 var offline_gold := 0.0          # Added: 자리 비운 동안 받은 골드 (2배 받기용, 저장 안 함)
+const OFFLINE_GEMS_H := 20.0   # Added: 루프 13회차 — 방치 시간당 다이아
+var offline_gems := 0.0   # Added: 접속 보상 창 표시용 (저장 안 함)
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
@@ -1146,6 +1148,8 @@ func offline_reward(sec: float) -> float:
 	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
 	var got := gold - before
 	offline_gold = got   # Added
+	offline_gems = floorf(OFFLINE_GEMS_H * used / 3600.0)   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
+	gems += offline_gems
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
 	if Items.offline_mult(self) * Codex.offline_mult(self) > 1.0:   # Added: 모래시계로 늘어난 한도 안내 (Modified: 도감 포함)
@@ -1157,6 +1161,8 @@ func offline_reward(sec: float) -> float:
 func double_offline() -> float:
 	var add := offline_gold
 	gold += add
+	gems += offline_gems   # Added: 다이아도 2배
+	offline_gems = 0.0
 	offline_gold = 0.0
 	return add
 
