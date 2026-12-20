@@ -4,7 +4,7 @@ class_name Dungeons
 extends RefCounted
 
 const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지"]   # Modified: 공백 구간(80~200일)용 던전 2종 추가
-const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +0.05%씩 (최대 +2%)", "펫 조각·펫 먹이 대량 획득", "유물 조각·유물 재료·룬 대량 획득"]
+const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +1%씩 (최대 +40%)", "펫 조각·펫 먹이 대량 획득", "유물 조각·유물 재료·룬 대량 획득"]
 const OPEN := [0, 0, 0, 12001, 16001]   # Added: 개방 전역 스테이지 (4-2001 / 5-1001 부근, 약 100~180일차의 공백 구간)
 const DAILY := 3
 const STAT_CAP := 40
@@ -72,14 +72,16 @@ static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1�
 	match i:
 		0: return "1회: 골드 %s" % NumFmt.korean(gold_reward(p))
 		1: return "1회: 5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]
-		2: return "1회: 영구 전투력 +0.05%% (누적 %d / %d)" % [int(p.dg_stat), STAT_CAP]
+		# Removed: 2: return "1회: 영구 전투력 +0.05%% ..."
+		2: return "1회: 영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차
 		3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
 		4: return "1회: 유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]
 	return ""
 
 
 static func cp_mult(p) -> float:
-	return 1.0 + 0.0005 * int(p.dg_stat)
+	# Removed: return 1.0 + 0.0005 * int(p.dg_stat)   (최대 +2% — 체감 없음)
+	return 1.0 + 0.01 * int(p.dg_stat)   # Modified: 루프 31회차 — 1회 +1%, 최대 +40% (장르 스탯 던전처럼 체감되게)
 
 
 # 하루 종료/일괄 처리: 남은 횟수를 모두 소탕

@@ -923,7 +923,8 @@ func _test_player() -> void:
 	dgx.gold = 0.0
 	_check("dungeon gold run", Dungeons.run(dgx, 0) and dgx.gold > 0.0 and Dungeons.left(dgx, 0) == 2, str(dgx.gold))
 	var dg_cp0 := dgx.cp()
-	_check("stat dungeon raises cp", Dungeons.run(dgx, 2) and absf(dgx.cp() / dg_cp0 - 1.0005) < 1e-9, str(dgx.cp() / dg_cp0))
+	# Removed: ... - 1.0005 ...   (루프 31회차 — 1회 +1%)
+	_check("stat dungeon raises cp", Dungeons.run(dgx, 2) and absf(dgx.cp() / dg_cp0 - 1.01) < 1e-9, str(dgx.cp() / dg_cp0))
 	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
