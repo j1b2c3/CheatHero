@@ -4257,7 +4257,8 @@ func _refresh() -> void:
 			for cit in Codex.list(s):
 				if Codex.copies(gm, cit["id"]) > 0:
 					cbest = maxi(cbest, int(cit["rarity"]))
-			txt = "아직 없음" if cbest < 0 else "최고 %s · 도감 %d/%d종\n배율 x%s" % [Codex.rarities[cbest]["name"], Codex.discovered(gm, s), Codex.list(s).size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Codex.cp_mult(gm) if s == 0 else gm.system_mult(s) * gm.complete_mult(s))]
+			# Modified: 루프 30회차 — "도감" 빼서 "종" 한 글자만 다음 줄로 넘어가던 것 방지
+			txt = "아직 없음" if cbest < 0 else "최고 %s · %d/%d종\n배율 x%s" % [Codex.rarities[cbest]["name"], Codex.discovered(gm, s), Codex.list(s).size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Codex.cp_mult(gm) if s == 0 else gm.system_mult(s) * gm.complete_mult(s))]
 			var top_r := Codex.rarity_of_grade(gm.pool_top())
 			if gm.pool_world() >= 2 and int(Codex.rarities[top_r]["min_grade"]) == gm.pool_top() and gm.holdings[s][gm.pool_top()] == 0:
 				txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
