@@ -644,6 +644,10 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 40회차 — 업적 진행 표시
+	var acp := PlayerGame.new()
+	acp.tier = 3
+	_check("achievement progress", Achievements.progress(acp, "tier_10") == "지금 3단" and Achievements.progress(acp, "ending") == "", Achievements.progress(acp, "tier_10"))
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500

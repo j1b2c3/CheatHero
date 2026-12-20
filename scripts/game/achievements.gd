@@ -58,3 +58,23 @@ static func check(p) -> Array:
 			p.gems += (m[2] - paid) * m[1]
 			p.ms_paid[m[0]] = m[2]
 	return fresh
+
+
+# Added: 루프 40회차 — 숫자로 잴 수 있는 업적의 지금 진행 (장르 업적 목록은 진행도를 함께 보여 줌). 없으면 ""
+static func progress(p, id: String) -> String:
+	if id.begins_with("stage_") or id.begins_with("world_"):
+		return "지금 " + Formulas.label(maxi(p.best, 1))
+	if id.begins_with("tier_"):
+		return "지금 %d단" % p.tier
+	if id.begins_with("prestige_"):
+		return "지금 %d회" % p.loops
+	if id.begins_with("pull_"):
+		return "지금 " + NumFmt.korean(p.total_pulls)
+	if id == "event_1000":
+		return "지금 %d" % p.ev_done
+	if id == "tower_200":
+		return "지금 %d층" % p.tower_floor
+	if id == "attend_7":
+		return "지금 %d일" % p.attend_count
+	return ""
+

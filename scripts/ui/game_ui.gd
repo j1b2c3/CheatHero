@@ -4054,12 +4054,19 @@ func _refresh() -> void:
 		league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 게임 날짜 7일마다 정산)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", ("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)", gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가
 	var al: Array = []
 	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
+	var apr_seen := {}   # Added: 루프 40회차
 	for a in Achievements.list(gm):
 		# Removed: al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
 		if gm.ach_done.has(a[0]):
 			al_done.append("✔ %s" % a[1])   # Modified
 		else:
-			al.append("· %s" % a[1])
+			# Removed: al.append("· %s" % a[1])
+			var apr := Achievements.progress(gm, a[0])   # Modified: 루프 40회차 — 미달성 업적에 지금 진행 표시
+			var afam: String = str(a[0]).split("_")[0]   # 같은 종류(stage·world·tier…)는 첫 미달성 줄에만
+			if apr != "" and apr_seen.has(afam):
+				apr = ""
+			apr_seen[afam] = true
+			al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
 	al.append_array(al_done)
 	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), al.size(), ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]
 	var ar := Daily.attend_reward(gm)
