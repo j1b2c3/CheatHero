@@ -4103,6 +4103,20 @@ func _refresh() -> void:
 		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 	elif gm.blocked:
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
+		hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%.1f 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), gm.req() / maxf(gm.cp(), 1.0)]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
+		var todo: Array = []
+		if gm.gold >= gm.stat_cost(0):
+			todo.append("[성장] 능력치 강화")
+		for cs in Codex.SYS:
+			if Codex.list(cs).any(func(it): return Codex.can_up(gm, it["id"])):
+				todo.append("[%s] 일괄 강화" % PlayerGame.SYSTEM_NAMES[cs])
+		if gm.gems >= PlayerGame.PULL_GEMS * 10:
+			todo.append("[소환] 10회")
+		if Daily.qh_cost(gm) == 0.0:
+			todo.append("[빠른 사냥] 무료")
+		if not gm.inbox.is_empty():
+			todo.append("[우편] 받기")
+		hint.text += "\n추천: " + (" · ".join(todo.slice(0, 4)) if not todo.is_empty() else "환생해 증표로 영구 강화")
 		var bp := Items.boss_pet(gm)   # Added: 보스 피해 펫 추천
 		if bp != "":
 			var bv := bp.split("_")
