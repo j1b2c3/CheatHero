@@ -802,6 +802,8 @@ func _build_battle(root: Node) -> void:
 			# battle_view.flash(...)   # Removed: 스킬 연출(skill_fx)로 교체
 			_refresh())
 		sb.custom_minimum_size = Vector2(96, 56)
+		sb.clip_text = true   # Added: 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
+		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # Added: 키보드 단축키 안내
 		# Removed: var ip := "res://assets/icons/sys_1.png"
 		var ip := "res://assets/icons/skill_%d.png" % i   # Modified: 스킬마다 다른 아이콘
@@ -4083,7 +4085,14 @@ func _refresh() -> void:
 		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
 	for i in range(skill_btns.size()):
-		var sn: String = PlayerGame.SKILLS[i][0]
+		# Removed: var sn: String = PlayerGame.SKILLS[i][0]
+		var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름
+		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
+		if skill_btns[i].get_meta("sid", "-") != sid:
+			skill_btns[i].set_meta("sid", sid)
+			skill_btns[i].icon = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
+			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
+		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [sn, int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			battle_view.skill_fx(i, sn)

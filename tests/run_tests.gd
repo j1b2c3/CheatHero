@@ -596,6 +596,16 @@ func _test_player() -> void:
 	var cxr := cxs.summon(4, 100)
 	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
 	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	# Added: 루프 3회차 — 전투 스킬 칸 = 도감 스킬 (가장 좋은 것), 위력은 등급·강화로
+	var sks := PlayerGame.new()
+	var sks_b := sks.skill_power(0)
+	sks.codex["s01"] = [1, 0, 0]   # N 베기
+	sks.codex["s16"] = [1, 2, 0]   # SSR 베기 +2
+	var sks_n := sks.skill_name(0)
+	sks.batch_cheat = true
+	var sks_cheat := sks.skill_power(0)
+	sks.batch_cheat = false
+	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
 	# Added: 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
 	var qh := PlayerGame.new(5)
 	qh.best = 500

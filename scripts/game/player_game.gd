@@ -484,11 +484,37 @@ func cast_skill(i: int) -> bool:   # Added
 	return true
 
 
+# Added: 루프 3회차 — 전투 스킬 3칸 = 스킬 도감에서 가장 좋은 베기·낙뢰·회오리 (장르 공통: 뽑은 스킬을 장착해 자동 사용)
+const SKILL_SHAPES := ["sk_slash", "sk_bolt", "sk_whirl"]
+
+
+func active_skill(i: int) -> String:   # 그 칸의 도감 스킬 id (없으면 "")
+	var best := ""
+	for it in Codex.list(1):
+		if it["shape"] == SKILL_SHAPES[i] and Codex.copies(self, it["id"]) > 0 and (best == "" or [it["rarity"], Codex.lv(self, it["id"])] > [Codex.item(best)["rarity"], Codex.lv(self, best)]):
+			best = it["id"]
+	return best
+
+
+func skill_name(i: int) -> String:
+	var id := active_skill(i)
+	return SKILLS[i][0] if id == "" else str(Codex.item(id)["name"])
+
+
+func skill_power(i: int) -> float:   # 발동 배율 — 등급(N→EX)마다 +50%, 색 별 단계마다 +10% (기본 스킬 대비 증가분에 곱)
+	var base: float = SKILLS[i][1]
+	var id := "" if batch_cheat else active_skill(i)
+	if id == "":
+		return base
+	return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
+
+
 func skill_mult() -> float:   # Added: 지금 켜진 스킬 배율의 곱
 	var m := 1.0
 	for i in range(SKILLS.size()):
 		if skill_left[i] > 0.0:
-			m *= SKILLS[i][1]
+			# Removed: m *= SKILLS[i][1]
+			m *= skill_power(i)   # Modified: 도감 스킬 위력
 	return m
 
 
