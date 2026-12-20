@@ -1456,7 +1456,8 @@ func _build_comp(v: VBoxContainer) -> void:
 
 func _refresh_comp() -> void:
 	var pt := Companions.party(game)
-	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · %s 직업 시너지(서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "✔" if Companions.synergy(game) else "✘", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
+	# Modified: 루프 27회차 — 시너지 표시 ✔/✘(글꼴에서 x 로 보임) → 달성/미달성
+	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i]
 		var sig := "%s|%s" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else "")]
@@ -1471,7 +1472,7 @@ func _refresh_comp() -> void:
 			b.tooltip_text = Companions.describe(game, pt[i])
 		else:
 			b.icon = null
-			b.text = "빈 칸\n아래 목록에서 동료를 눌러 편성"
+			b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
 			b.remove_theme_color_override("font_color")
 			b.tooltip_text = ""
 	for row in comp_ui["rows"]:
