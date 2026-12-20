@@ -66,8 +66,8 @@ static func buy(p, id: String, qty: int = 1) -> int:
 		"exp_petrelic":
 			p.gems += 5.0 * n * Unlocks.TICKET_GEMS
 		"raid_gold":
-			var per: float = CheatModel.stage_seconds(maxf(p.ratio(), 0.01), maxi(p.g - 1, 1), p.speed())
-			p.gold += n * 3600.0 / per * Training.income(maxi(p.g - 1, 1))   # Modified: 골드 수입 기준 통일 (이전: boss_hp/1000)
+			# Removed: var per ... / p.gold += n * 3600.0 / per * Training.income(...)   (골드 배수 빠짐)
+			p.gold += Daily.gold_hours(p, float(n))   # Modified: 루프 50회차 — 상점 골드 주머니와 같은 식 (골드 배수 포함)
 	return n
 
 

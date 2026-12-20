@@ -372,7 +372,8 @@ static func shop_item(p, i: int) -> Array:
 
 static func gold_hours(p, h: float) -> float:   # Added: 루프 25회차 — 지금 사냥 속도로 h 시간분 골드 (교환소 골드 주머니와 같은 식)
 	var per: float = CheatModel.stage_seconds(maxf(p.ratio(), 0.01), maxi(p.g - 1, 1), p.speed())
-	return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1))
+	# Removed: return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1))
+	return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1)) * p.gold_mult()   # Modified: 루프 50회차 — 골드 배수 빠져 실제 사냥 1시간치보다 적었음
 
 
 static func shop_buy(p, i: int) -> bool:
