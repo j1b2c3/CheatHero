@@ -201,6 +201,8 @@ static func advance(p, hours: float) -> void:
 			p.mine_cycles += cycles
 			p.gems += 100.0 * cycles
 			Options.add_mat(p, 4, 10.0 * cycles)   # Added: 보석 (유물 초월)
+	else:
+		p.mine_cycles = int(p.exp_clock / 8.0)   # Added: 루프 46회차 — 해금 전 시간은 채굴에 안 쌓임 (해금 순간 몰아 받기 방지)
 	for id in p.exp_teams.keys():
 		p.exp_teams[id]["left"] -= hours
 		if p.exp_teams[id]["left"] <= 0.0:

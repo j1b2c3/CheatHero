@@ -644,6 +644,15 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 46회차 — 채굴은 해금 뒤부터 쌓임
+	var mnp := PlayerGame.new(100)
+	Unlocks.advance(mnp, 80.0)
+	mnp.best = Unlocks.MINE_UNLOCK
+	var mng: float = mnp.gems
+	Unlocks.advance(mnp, 1.0)
+	var mn_burst: float = mnp.gems - mng
+	Unlocks.advance(mnp, 8.0)
+	_check("mine counts from unlock", mn_burst == 0.0 and mnp.gems - mng == 100.0, "%s / %s" % [mn_burst, mnp.gems - mng])
 	# Added: 루프 42회차 — 골드 던전 = 최소 지금 사냥 30분치
 	var gdp := PlayerGame.new(800)
 	_check("gold dungeon >= 30min", Dungeons.gold_reward(gdp) >= gdp.gold_per_min() * 30.0 * 0.999, str(Dungeons.gold_reward(gdp)))
