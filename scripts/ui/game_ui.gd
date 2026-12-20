@@ -1637,7 +1637,8 @@ func _refresh_codex(si: int) -> void:
 	var parts: Array = []
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
-	ui["head"].text = "도감 %d/%d종 · 같은 아이템을 또 얻으면 조각 → 강화(무제한)\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
+	# Modified: 루프 29회차 — "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
+	ui["head"].text = "도감 %d/%d종 · 중복은 조각이 되어 강화 (무제한)\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
 	for row in ui["rows"]:
 		var r: int = row[1]
 		var n := 0
