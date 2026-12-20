@@ -4147,12 +4147,13 @@ func _refresh() -> void:
 	for rci in range(raid_cards.size()):   # Added: 열린 레이드만 밝게
 		raid_cards[rci].modulate = Color.WHITE if open_raids.has(rci) else Color(0.3, 0.3, 0.35)
 	# Removed: 한 줄에 " | " 로 이어 붙인 안내문
-	cont_info.text = "[레이드] %s\n[탑] %s\n[원정] 시계 %.1f시간, 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
+	cont_info.text = "[레이드] %s\n[탑] %s\n[원정] 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
 		# Removed: "/".join(...) if open_raids.size() > 0 else "1-1000에서 열림", NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(...), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
 		("%s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000에서 열림",   # Modified: 루프 44회차 — 잠김이면 수치 숨김
 		# Removed: Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS,
 		("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
-		gm.exp_clock, "열림" if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]
+		# Removed: gm.exp_clock, "열림" if ... else "2-1에서 열림"]   ("시계 0.2시간"은 뜻을 알 수 없음)
+		("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
 	btn_raid.disabled = open_raids.is_empty()
 	btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
 	var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
