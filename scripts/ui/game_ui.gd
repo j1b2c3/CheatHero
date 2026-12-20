@@ -4071,7 +4071,7 @@ func _refresh() -> void:
 	for i in range(Daily.SLOTS.size()):
 		var si := Daily.slot_info(gm, i)
 		# dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])   # Removed: 줄마다 [이동] 버튼이 붙은 mission_rows 로
-		mission_rows[i][0].text = "%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Added
+		mission_rows[i][0].text = "%s %s (%d/%d)  +10점" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: 루프 36회차 — 미션마다 포인트 표시   # Added
 		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
@@ -4080,7 +4080,7 @@ func _refresh() -> void:
 	for i in range(Daily.WSLOTS.size()):
 		var wi := Daily.wslot_info(gm, i)
 		# wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])   # Removed: 줄마다 [이동] 붙은 wmission_rows 로
-		wmission_rows[i][0].text = "%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Added
+		wmission_rows[i][0].text = "%s %s (%d/%d)  +15점" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: 루프 36회차   # Added
 		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
 	weekly_label.text = "\n".join(wl)
 	for i in range(Daily.WCHEST_POINTS.size()):
