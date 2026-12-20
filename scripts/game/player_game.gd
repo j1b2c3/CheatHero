@@ -395,7 +395,8 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 		var m := system_mult(s) * complete_mult(s)
 		if trial == "solo" and (s == 2 or s == 3):
 			m = 1.0
-		out.append([SYSTEM_NAMES[s], m])
+		# Removed: out.append([SYSTEM_NAMES[s], m])
+		out.append(["%s 소환 누적" % SYSTEM_NAMES[s], m])   # Modified: 루프 23회차 — 도감 행과 헷갈리지 않게 (뽑은 등급 누적 배율)
 	out.append(["승급 %d단" % tier, pow(Formulas.TIER_MULT, tier)])
 	out.append(["골드 능력치", gold_part([0, 0, 0, 0] if trial == "bare" else stats)])
 	out.append(["외형", cosmetic_mult()])
