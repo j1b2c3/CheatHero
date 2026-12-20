@@ -3579,8 +3579,14 @@ const BATTLE_H_PORTRAIT := 470.0   # Added: 세로 화면(720x1280) 전투 화�
 
 func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 기본 전투력)
 	var lines: Array = []
+	var hidden := 0   # Added: 루프 24회차 — 효과 없는 x1 행은 숨기고 개수만 표시
 	for it in game.cp_breakdown():
+		if it[0] != "기본" and absf(float(it[1]) - 1.0) < 0.005:
+			hidden += 1
+			continue
 		lines.append("%s   %s" % [it[0], ("x" + NumFmt.korean(it[1])) if it[0] != "기본" else NumFmt.korean(it[1])])
+	if hidden > 0:   # Added: 루프 24회차
+		lines.append("(아직 효과 없는 항목 %d개 숨김)" % hidden)
 	lines.append("")
 	lines.append("기본 전투력   %s" % NumFmt.korean(game.cp()))
 	lines.append("버프 (광고 x%s · 이벤트 x%s · 스킬 x%s)" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())])
