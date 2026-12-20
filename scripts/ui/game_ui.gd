@@ -2848,6 +2848,7 @@ func _enhance_buy(si: int, t: int) -> void:
 var dg_box: VBoxContainer
 var dg_info: Label
 var dg_btns: Array = []
+var dg_rewards: Array = []   # Added: 던전 1회 보상 글
 var dg_cards: Array = []
 
 
@@ -2881,6 +2882,11 @@ func _build_dungeons() -> void:
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		dc.add_child(dd)
+		var drw := Label.new()   # Added: 루프 4회차 — 1회 보상 미리 보기
+		drw.add_theme_color_override("font_color", UiTheme.GOLD)
+		drw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dc.add_child(drw)
+		dg_rewards.append(drw)
 		dg_btns.append(_btn(dc, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더
 			if Dungeons.left(game, i) > 0:
 				Dungeons.run(game, i)
@@ -2899,6 +2905,7 @@ func _refresh_dungeons() -> void:
 		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
 		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified
 		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
+		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
 
 
 # ── 옵션 탭 (options.gd) ──
@@ -4087,12 +4094,14 @@ func _refresh() -> void:
 	for i in range(skill_btns.size()):
 		# Removed: var sn: String = PlayerGame.SKILLS[i][0]
 		var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름
+		if gm.active_skill(i) != "":   # Added: 루프 4회차 — 버튼엔 짧게 "SSR 베기" (긴 이름은 잘려 구분이 안 됨), 전체 이름은 툴팁
+			sn = "%s %s" % [Codex.rarity_name(gm.active_skill(i)), ["베기", "낙뢰", "회오리"][i]]
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			skill_btns[i].icon = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
-		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [sn, int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
+		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			battle_view.skill_fx(i, sn)

@@ -40,7 +40,8 @@ static func run(p, i: int) -> bool:
 	p.dg_runs[i] = int(p.dg_runs[i]) + 1
 	match i:
 		0:
-			p.gold += Training.income(lv * 100) * 4.0 * p.gold_mult()
+			# Removed: p.gold += Training.income(lv * 100) * 4.0 * p.gold_mult()   (스테이지 4번치 = 사냥 몇 초 — 빠른 사냥 2시간과 비교해 의미 없음)
+			p.gold += gold_reward(p)   # Modified: 루프 4회차 — 30분 사냥치
 		1:
 			for s in range(Formulas.SYSTEM_COUNT):
 				p.frag[s] = float(p.frag[s]) + lv * 1.0
@@ -57,6 +58,24 @@ static func run(p, i: int) -> bool:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
 	return true
+
+
+const GOLD_STAGES := 1200.0   # Added: 골드 던전 1회 = 소탕 레벨 스테이지 1200번치 (약 30분 사냥)
+
+
+static func gold_reward(p) -> float:
+	return Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult()
+
+
+static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1회 보상
+	var lv := max_level(p)
+	match i:
+		0: return "1회: 골드 %s" % NumFmt.korean(gold_reward(p))
+		1: return "1회: 5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]
+		2: return "1회: 영구 전투력 +0.05%% (누적 %d / %d)" % [int(p.dg_stat), STAT_CAP]
+		3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
+		4: return "1회: 유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]
+	return ""
 
 
 static func cp_mult(p) -> float:
