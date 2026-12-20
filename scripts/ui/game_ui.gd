@@ -3620,6 +3620,25 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 				fb.modulate = Color(0.6, 0.6, 0.7)
 		# Removed: if fs != Items.SYS[-1]: (빈 상수 배열이라 구문 오류 — 펫까지 도감으로 옮겨 Items.SYS 가 비었음)
 		frow.add_child(VSeparator.new())   # Modified
+	var stl := Label.new()   # Added: 루프 12회차 — 장르 공통 능력치 요약 (배율 목록 위)
+	var st: Array = game.stats
+	var esum := {}
+	for cs in Codex.SYS:
+		for it in Codex.list(cs):
+			if Codex.copies(game, it["id"]) > 0:
+				esum[it["effect"]] = float(esum.get(it["effect"], 0.0)) + Codex.value(game, it["id"])
+	var eparts: Array = []
+	for e in range(Codex.EFFECT_NAMES.size()):
+		if esum.has(e):
+			eparts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], float(esum[e]) * 100.0])
+	stl.text = "전투력 %s\n공격력 Lv%s · 체력 Lv%s · 치명 확률 %.1f%% · 치명 피해 +%s%%\n도감 효과: %s" % [NumFmt.korean(game.cp()), NumFmt.korean(st[0]), NumFmt.korean(st[1]), 0.1 * float(st[2]), NumFmt.korean(float(st[3])), ", ".join(eparts) if not eparts.is_empty() else "없음"]
+	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stl.add_theme_color_override("font_color", UiTheme.GOLD)
+	vb.add_child(stl)
+	var dh := Label.new()
+	dh.text = "전투력 계산 (곱하는 배율)"
+	dh.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	vb.add_child(dh)
 	var dl := Label.new()
 	dl.text = "\n".join(lines)
 	vb.add_child(dl)
