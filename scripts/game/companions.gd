@@ -269,8 +269,12 @@ static func skill_mult(p, t: int) -> float:
 
 
 # ── 소환 → 동료 (Codex.sync 와 같은 방식, codex_conv[2] 공용) ──
+static var last_gain := {}   # Added: 루프 7회차 — 마지막 sync 에서 동료별로 얻은 장수 (소환 결과 창용)
+
+
 static func sync(p) -> Array:
 	_ensure()
+	last_gain = {}
 	var fresh: Array = []
 	for k in range(Formulas.GRADE_COUNT):
 		var d: int = int(p.holdings[SYS][k]) - int(p.codex_conv[SYS][k])
@@ -294,6 +298,7 @@ static func sync(p) -> Array:
 				p.comp[id] = [0, 0, 0, 0, 0, 0, 0, 0]
 				fresh.append(id)
 			p.comp[id][N] = int(p.comp[id][N]) + int(add[id])
+			last_gain[id] = int(add[id])
 	if not fresh.is_empty():
 		p._cp = -1.0
 		if party(p).size() < SLOTS:   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)

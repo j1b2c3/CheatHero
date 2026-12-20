@@ -1141,20 +1141,28 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	var gain: Dictionary = r.get("gain", {})   # Added: 루프 6회차 — 뽑은 아이템을 그림 카드로 (장르 공통: 결과 창에 실제 아이템), 높은 등급부터 최대 20종
 	if not gain.is_empty():
 		var ids: Array = gain.keys()
-		ids.sort_custom(func(a, b): return [Codex.item(a)["rarity"], gain[a]] > [Codex.item(b)["rarity"], gain[b]])
+		var is_cg: bool = si == Companions.SYS   # Added: 루프 7회차 — 동료는 얼굴 그림 · 동료 상세
+		var rar := func(id): return int(Companions.info(id)["rarity"]) if is_cg else int(Codex.item(id)["rarity"])
+		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
 		var grow := HFlowContainer.new()
 		grow.alignment = FlowContainer.ALIGNMENT_CENTER
 		grow.custom_minimum_size = Vector2(560, 0)
 		vb.add_child(grow)
 		for id in ids.slice(0, 20):
-			var gb := _btn(grow, "x%s" % _cnt(gain[id]), func(): _codex_detail(id))
-			gb.icon = load(Codex.icon(id))
+			var gb := _btn(grow, "x%s" % _cnt(gain[id]), func(): _comp_detail(id) if is_cg else _codex_detail(id))
+			if is_cg:
+				gb.icon = _comp_face(game, id)
+				gb.expand_icon = true
+				gb.custom_minimum_size = Vector2(96, 96)
+			else:
+				gb.icon = load(Codex.icon(id))
 			gb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			gb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			gb.custom_minimum_size = Vector2(96, 64)
-			gb.add_theme_color_override("font_color", Codex.rarities[int(Codex.item(id)["rarity"])]["color"])
+			if not is_cg:
+				gb.custom_minimum_size = Vector2(96, 64)
+			gb.add_theme_color_override("font_color", Codex.rarities[rar.call(id)]["color"])
 			gb.add_theme_color_override("icon_normal_color", Color.WHITE)
-			gb.tooltip_text = Codex.describe(game, id)
+			gb.tooltip_text = Companions.describe(game, id) if is_cg else Codex.describe(game, id)
 			if r.get("new_items", []).has(id):
 				gb.text = "NEW " + gb.text
 		if ids.size() > 20:
