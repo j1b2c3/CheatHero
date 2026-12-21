@@ -139,6 +139,7 @@ var mail_dot: Panel
 var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
 var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
+var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
 var guild_ui := {}     # Added: 길드 화면
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
@@ -3148,7 +3149,8 @@ func _build_enhance() -> void:
 	# Removed: evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
 	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
 	# 루프 77회차에 "골드 1 수준·전투 탭과 중복"이라 보고 지웠으나 틀림 — 1회 = 최고 스테이지 수입 15판분, 전투 탭은 공격만(골드 없음)
-	_btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동 / 루프 80회차 — 되살림
+	# Removed: _btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동 / 루프 80회차 — 되살림
+	tapgold_btn = _btn(act, "골드 모으기", func(): Training.tap(game))   # Modified: 루프 81회차 — 받는 양을 글자에 (아래 갱신)
 	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·배율·재화·4트랙 버튼)
 	var ecards := HBoxContainer.new()
 	ecards.add_theme_constant_override("separation", 8)
@@ -3190,6 +3192,8 @@ func _refresh_enhance() -> void:
 	var gm := game
 	var cur := ["골드", "조각", "", ""]
 	# Removed: " | " 로 이어 붙인 한 줄
+	if tapgold_btn:   # Added: 루프 81회차
+		tapgold_btn.text = "골드 모으기 +%s (1.5초마다)" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())
 	enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
 	var ec := Enhance.evo_cost(gm)
 	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
