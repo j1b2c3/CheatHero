@@ -3321,6 +3321,7 @@ func _refresh_dungeons() -> void:
 # ── 옵션 탭 (options.gd) ──
 var opt_box: VBoxContainer
 var opt_info: Label
+var opt_head: Label   # Added: G-23 — 룬 보유 큰 글
 var opt_excl: Array = []
 var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
 
@@ -3331,7 +3332,13 @@ func _build_options() -> void:
 	tabs.add_child(opt_box)
 	opt_info = Label.new()
 	opt_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	opt_box.add_child(opt_info)
+	# opt_box.add_child(opt_info)   # Removed: G-23
+	var ohc := _card(opt_box)   # Added: G-23 — 머리 카드: 큰 금색 룬 보유 + 아래 작은 설명
+	opt_head = Label.new()
+	opt_head.add_theme_font_size_override("font_size", 22)
+	opt_head.add_theme_color_override("font_color", UiTheme.GOLD)
+	ohc.add_child(opt_head)
+	ohc.add_child(opt_info)
 	for si in range(Formulas.SYSTEM_COUNT):
 		var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
 		opt_box.add_child(row0)
@@ -3357,6 +3364,9 @@ func _refresh_options() -> void:
 	var gm := game
 	# Removed: " | " 로 이어 붙인 한 줄 (P61)
 	opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
+	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
+	opt_head.text = ohl[0]
+	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	for si in range(Formulas.SYSTEM_COUNT):
 		var lv := Options.excl_lv(gm, si)
 		var eb: Button = opt_excl[si]
