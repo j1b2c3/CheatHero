@@ -1483,7 +1483,7 @@ func _build_comp(v: VBoxContainer) -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(210, 96)
 		b.expand_icon = true
-		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var idx := i
 		b.pressed.connect(func():
@@ -1829,7 +1829,7 @@ func _use_item_ticket(si: int) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(120, 90)
-		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		if Items.count(game, si, k, v) == 0:   # Added: 미보유 종류 — 도감이 늘어나는 선택
 			b.text = "%s\nNEW · 도감+" % Items.name_of(si, k, v)
 			b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
@@ -2318,7 +2318,7 @@ func _build_growth() -> void:
 		_btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
-				gb.custom_minimum_size = Vector2(76, 40)
+				gb.custom_minimum_size = Vector2(76, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
@@ -2387,7 +2387,7 @@ func _build_shop() -> void:
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
 			prow.add_child(pl)
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
-			pb.custom_minimum_size = Vector2(150, 0)
+			pb.custom_minimum_size = Vector2(150, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
 	for id in []:   # Modified: 옛 다이아 줄 → 위 패키지 목록으로 이동 (반복 대상 비움)
 		var row := HBoxContainer.new()
@@ -2767,9 +2767,9 @@ func _build_daily() -> void:
 				_qh_popup()
 			elif pg != "":
 				_open_page(pg))
-		mb.add_theme_font_size_override("font_size", 13)
-		mr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
-		mb.custom_minimum_size = Vector2(64, 28)
+		mb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		mr.custom_minimum_size.y = 40   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		mb.custom_minimum_size = Vector2(72, 40)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		mission_rows.append([ml, mb])
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
@@ -2791,9 +2791,9 @@ func _build_daily() -> void:
 				_qh_popup()
 			elif pg != "":
 				_open_page(pg))
-		wmb.add_theme_font_size_override("font_size", 13)
-		wr.custom_minimum_size.y = 30   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)
-		wmb.custom_minimum_size = Vector2(64, 28)
+		wmb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		wr.custom_minimum_size.y = 40   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		wmb.custom_minimum_size = Vector2(72, 40)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		wmission_rows.append([wml, wmb])
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
