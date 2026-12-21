@@ -13,6 +13,7 @@ var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
+var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
 var side_btns := {}   # Added: G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
@@ -962,6 +963,7 @@ func _build_battle(root: Node) -> void:
 	root.add_child(cut_box)
 	var row := HBoxContainer.new()
 	root.add_child(row)
+	promo_row = row   # Added: G-8
 	# Removed: btn_promote = _btn(row, "승급", func(): game.promote(); _refresh())
 	btn_promote = _btn(row, "승급", func():   # Modified: 루프 60회차 — 오를 수 있는 만큼 한 번에
 		var pn := 0
@@ -4557,9 +4559,11 @@ func _refresh() -> void:
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
 	btn_promote.text = "승급 %d → %d단 (승급석 %s)" % [gm.tier, gm.promote_target(), NumFmt.korean(float(gm.stones))]   # Modified: 루프 60회차 — 한 번에 오를 수 있는 단계까지
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
-	btn_promote.visible = not btn_promote.disabled
+	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # Added: G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
+	btn_promote.visible = not btn_promote.disabled and on_home   # Modified: G-8
+	promo_row.visible = btn_promote.visible or (gm.blocked or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or not gm.event.is_empty() or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
-	btn_prestige.visible = not btn_prestige.disabled and (gm.blocked or gm.loops > 0 or gm.best >= 3000)   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
+	btn_prestige.visible = not btn_prestige.disabled and (gm.blocked or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
 	btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
 	for s in range(Formulas.SYSTEM_COUNT):
