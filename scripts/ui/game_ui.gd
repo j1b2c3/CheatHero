@@ -3137,14 +3137,16 @@ func _build_enhance() -> void:
 		var mg := 0
 		for si in range(Formulas.SYSTEM_COUNT):
 			mg += Enhance.melt(game, si)
-		battle_view.flash("잉여 분해: 재화 +%d" % mg if mg > 0 else "분해할 잉여가 없습니다")
+		# Removed: battle_view.flash("잉여 분해: 재화 +%d" % mg if mg > 0 else "분해할 잉여가 없습니다")
+		battle_view.flash("잉여 분해: 재화 +%s" % NumFmt.korean(float(mg)) if mg > 0 else "분해할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
 		_refresh())
 	# Removed: _btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
 	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
 		var sm := 0
 		for si in range(Formulas.SYSTEM_COUNT):
 			sm += Enhance.synth(game, si)
-		battle_view.flash("합성: 상위 %d장" % sm if sm > 0 else "합성할 잉여가 없습니다")
+		# Removed: battle_view.flash("합성: 상위 %d장" % sm if sm > 0 else "합성할 잉여가 없습니다")
+		battle_view.flash("합성: 상위 %s장" % NumFmt.korean(float(sm)) if sm > 0 else "합성할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
 		_refresh())
 	# Removed: evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
 	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
