@@ -724,7 +724,7 @@ func _build_battle(root: Node) -> void:
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
 		# qb.custom_minimum_size = Vector2(84, 30)   # Removed
 		qb.custom_minimum_size = Vector2(64, 50)   # Modified: 세로 화면 장르 표준 — 아이콘 위·글자 아래 작은 네모 버튼 (전투 화면을 덜 가림)
-		qb.add_theme_font_size_override("font_size", 11)
+		qb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		qb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		qb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		qb.expand_icon = true
@@ -751,8 +751,8 @@ func _build_battle(root: Node) -> void:
 	mail_btn = _btn(rside, "우편", _mail_popup)
 	qh_btn = _btn(rside, "빠른 사냥", _qh_popup)
 	for rb in [mail_btn, qh_btn]:
-		rb.custom_minimum_size = Vector2(66, 44)
-		rb.add_theme_font_size_override("font_size", 11)
+		rb.custom_minimum_size = Vector2(66, 48)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		rb.add_theme_font_size_override("font_size", 14)
 	mail_dot = Panel.new()
 	var mdsb := StyleBoxFlat.new()
 	mdsb.bg_color = Color(0.95, 0.2, 0.2)
@@ -768,11 +768,11 @@ func _build_battle(root: Node) -> void:
 		else:
 			_open_page("상점")
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
-	speed_btn.add_theme_font_size_override("font_size", 13)
+	speed_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
-	sleep_btn.add_theme_font_size_override("font_size", 13)
+	sleep_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	sleep_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	side_extra.append(sleep_btn)   # Added
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
 		var gg := Daily.claim_gift(game)
@@ -780,20 +780,20 @@ func _build_battle(root: Node) -> void:
 			battle_view.flash("접속 선물  다이아 +%s" % NumFmt.korean(gg))
 			_sfx("enhance")
 		_refresh())
-	gift_btn.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
-	gift_btn.add_theme_font_size_override("font_size", 11)
+	gift_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
-		bb.custom_minimum_size = Vector2(64, 26)   # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게)
-		bb.add_theme_font_size_override("font_size", 11)
+		bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		buff_btns[key] = bb
 		side_extra.append(bb)   # Added
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
-	cpb.add_theme_font_size_override("font_size", 13)
+	cpb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	grow_btn = _btn(battle_view, "⚡ 강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)
 	grow_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	grow_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
