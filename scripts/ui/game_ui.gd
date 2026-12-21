@@ -3117,6 +3117,7 @@ var dg_rewards: Array = []   # Added: 던전 1회 보상 글
 var dg_cards: Array = []
 
 
+var dg_keys: Array = []   # Added: G-12 — 던전 열쇠 n/3
 func _build_dungeons() -> void:
 	dg_box = VBoxContainer.new()
 	dg_box.name = "던전"
@@ -3125,8 +3126,23 @@ func _build_dungeons() -> void:
 	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dg_box.add_child(dg_info)
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
-		var dc := _card(dg_box)   # Modified: 던전마다 카드 (이름 / 설명 / 소탕 버튼)
-		dg_cards.append(dc.get_parent())
+		# var dc := _card(dg_box)   # Modified: 던전마다 카드 (이름 / 설명 / 소탕 버튼)   # Removed: G-12
+		var dcv := _card(dg_box)   # Modified: G-12 — 장르 공통 던전 카드: 왼쪽 정보 | 오른쪽 열쇠 n/3 + [소탕]
+		dg_cards.append(dcv.get_parent())
+		var drow := HBoxContainer.new()
+		dcv.add_child(drow)
+		var dc := VBoxContainer.new()
+		dc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		drow.add_child(dc)
+		var dr := VBoxContainer.new()
+		dr.custom_minimum_size.x = 190
+		dr.alignment = BoxContainer.ALIGNMENT_CENTER
+		drow.add_child(dr)
+		var dk := Label.new()
+		dk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dk.add_theme_font_size_override("font_size", 18)
+		dr.add_child(dk)
+		dg_keys.append(dk)
 		var dn := Label.new()
 		dn.text = Dungeons.NAMES[i]
 		dn.add_theme_font_size_override("font_size", 18)
@@ -3152,7 +3168,7 @@ func _build_dungeons() -> void:
 		drw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dc.add_child(drw)
 		dg_rewards.append(drw)
-		dg_btns.append(_btn(dc, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더
+		dg_btns.append(_btn(dr, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더   # Modified: G-12 — 오른쪽 칸
 			if Dungeons.left(game, i) > 0:
 				# Removed: Dungeons.run(game, i)
 				while Dungeons.left(game, i) > 0 and Dungeons.run(game, i):   # Modified: 루프 64회차 — 남은 횟수를 한 번에 소탕
@@ -3173,6 +3189,9 @@ func _refresh_dungeons() -> void:
 		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
 		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회 모두)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified: 루프 64회차
 		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
+		dg_keys[i].text = "🔑 %d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12
+		dg_keys[i].add_theme_color_override("font_color", UiTheme.GOLD if Dungeons.left(gm, i) > 0 else UiTheme.TEXT_DIM)
+		dg_btns[i].text = ("광고 1회 ▶\n오늘 %d번" % Ads.left(gm, "dungeon")) if dg_ad else ("소탕 Lv.%d" % Dungeons.max_level(gm))   # Modified: G-12 — 좁은 오른쪽 칸에 맞게 (남은 횟수는 열쇠 글로)
 		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
 
 
