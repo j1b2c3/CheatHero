@@ -85,6 +85,8 @@ var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
 var pass_label: Label
+var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
+var pass_bar: ProgressBar   # Added: G-22 — 시즌 포인트 막대
 var hero_btn: Button
 var league_label: Label
 var league_head: Label   # Added: G-21 — 리그 이름·내 순위 큰 글
@@ -2829,7 +2831,17 @@ func _build_pass() -> void:
 	tabs.add_child(v)
 	pass_label = Label.new()
 	pass_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(pass_label)
+	# v.add_child(pass_label)   # Removed: G-22
+	var psc := _card(v)   # Added: G-22 — 장르 공통 시즌 패스 머리: 큰 금색 시즌·남은 날 + 포인트 막대 + 작은 설명
+	pass_head = Label.new()
+	pass_head.add_theme_font_size_override("font_size", 22)
+	pass_head.add_theme_color_override("font_color", UiTheme.GOLD)
+	psc.add_child(pass_head)
+	pass_bar = ProgressBar.new()
+	pass_bar.custom_minimum_size = Vector2(0, 14)
+	pass_bar.max_value = 2700
+	psc.add_child(pass_bar)
+	psc.add_child(pass_label)
 	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
 	var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
 	v.add_child(r)
@@ -4425,6 +4437,10 @@ func _refresh() -> void:
 	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	hero_btn.disabled = not Passes.hero_ready(gm)
 	pass_label.text = ("시즌 %d [%s] (종료까지 %d일)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)") % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: 시즌 테마·전환 글   # Modified: 루프 49회차 — "28일 주기" 대신 남은 날, 끝 빈 줄 제거
+	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # Added: G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
+	pass_head.text = psp[0]
+	pass_label.text = psp[1] if psp.size() > 1 else ""
+	pass_bar.value = sp
 	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
 		var nr: Dictionary = srows[done_lv]
