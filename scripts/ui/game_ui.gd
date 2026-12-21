@@ -87,6 +87,7 @@ var shop_labels: Dictionary = {}
 var pass_label: Label
 var hero_btn: Button
 var league_label: Label
+var league_head: Label   # Added: G-21 — 리그 이름·내 순위 큰 글
 var league_box: VBoxContainer   # Added: UI-7 — 순위표를 카드 줄로 (장르 리그 화면)
 var league_sig := ""
 var league_enter_btn: Button   # Added: 루프 34회차
@@ -2877,7 +2878,14 @@ func _build_league() -> void:
 	tabs.add_child(v)
 	league_label = Label.new()
 	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(league_label)
+	# v.add_child(league_label)   # Removed: G-21
+	var lgc := _card(v)   # Added: G-21 — 장르 공통 리그 머리 카드: 큰 금색 "리그 · 내 순위" + 아래 작은 설명
+	league_head = Label.new()
+	league_head.add_theme_font_size_override("font_size", 22)
+	league_head.add_theme_color_override("font_color", UiTheme.GOLD)
+	league_head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lgc.add_child(league_head)
+	lgc.add_child(league_label)
 	league_box = VBoxContainer.new()   # Added: UI-7
 	v.add_child(league_box)
 	# Removed: _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
@@ -4425,11 +4433,16 @@ func _refresh() -> void:
 	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
 		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
+		league_head.text = "리그 입장 전"   # Added: G-21
 	else:
 		var rk := League.rank(gm)
 		var rv := League.rival_power(gm)
 		# Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
 		league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
+		var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
+		var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
+		league_head.text = lgp[0]
+		league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
 		var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
 		var lb_prev := 0
 		for lbr in League.board(gm):
