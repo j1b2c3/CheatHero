@@ -38,7 +38,8 @@ static func owned_text(p) -> String:
 			var n: int = p.holdings[s][k]
 			if n > 0:
 				any = true
-				out.append("  %s %s ★%d (%d장): %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[s], 1 + mini(4, int(floor(log(float(n)) / log(2.0) + 1e-12))), n, ", ".join(names(s, k))])
+				# Removed: out.append("  %s %s ★%d (%d장): %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[s], 1 + mini(4, int(floor(log(float(n)) / log(2.0) + 1e-12))), n, ", ".join(names(s, k))])
+				out.append("  %s %s ★%d (%s장): %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[s], 1 + mini(4, int(floor(log(float(n)) / log(2.0) + 1e-12))), NumFmt.korean(float(n)), ", ".join(names(s, k))])   # Modified: 루프 84회차 — 큰 장수를 만·억·조로
 		if not any:
 			out.append("  (없음)")
 		var lk: int = p.pool_top() + 1   # Added: 도감 — 아직 안 열린 다음 등급은 ??? 칸 (월드 개방 시 공개)
