@@ -16,6 +16,7 @@ var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
 var grow_mult := 1   # Added: G-10 — 성장 배수 (x1/x10/x100/최대=1000000)
 var grow_mult_btns: Array = []
+var sk_slots: Array = []   # Added: G-13 — 스킬 화면 맨 위 장착 스킬 3칸 [아이콘, 글]
 var side_btns := {}   # Added: G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
@@ -1021,6 +1022,26 @@ func _build_system_pages() -> void:
 		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		v.add_child(hl)
 		sys_hold.append(hl)
+		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
+			var skr := HBoxContainer.new()
+			skr.add_theme_constant_override("separation", 6)
+			v.add_child(skr)
+			for k in range(PlayerGame.SKILLS.size()):
+				var skp := PanelContainer.new()
+				skp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				skp.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
+				skr.add_child(skp)
+				var skh := HBoxContainer.new()
+				skp.add_child(skh)
+				var ski := TextureRect.new()
+				ski.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ski.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				skh.add_child(ski)
+				var skl := Label.new()
+				skl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				skl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				skh.add_child(skl)
+				sk_slots.append([ski, skl])
 		# Removed: G-7/G-9 — 장르 공통: 소환은 [소환] 탭에서만 (각 화면 맨 위 소환 버튼 4개 중복)
 		# var qs := HBoxContainer.new()   # 빠른 소환 줄
 		# v.add_child(qs)
@@ -4561,6 +4582,9 @@ func _refresh() -> void:
 			sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
 			skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
+		if i < sk_slots.size() and sk_slots[i][1].is_visible_in_tree():   # Added: G-13 — 장착 스킬 칸 (보일 때만)
+			sk_slots[i][0].texture = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
+			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			skill_btns[i].icon = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
