@@ -1002,8 +1002,9 @@ func _test_player() -> void:
 	wsx.wish_gauge[0] = wsx.wish_need(0) - 1
 	var ws_r := wsx.summon(0, 1)
 	_check("wish guarantees chosen grade at gauge", ws_r["got"][ws_k] >= 1 and int(wsx.wish_gauge[0]) < wsx.wish_need(0), str(wsx.wish_gauge))
+	wsx.wish_gauge[0] = 50   # Modified: 루프 62회차 — 확정 등급을 바꿔도 천장 횟수 유지
 	wsx.wish_cycle(0)
-	_check("wish cycle resets gauge", int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 0, "")
+	_check("wish cycle keeps gauge", int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 50, "")
 	# Removed: 직업 테스트 삭제 (직업 기능 제거)
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17

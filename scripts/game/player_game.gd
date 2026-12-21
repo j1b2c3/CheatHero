@@ -955,7 +955,7 @@ func wish_need(s: int) -> int:
 
 func wish_cycle(s: int) -> void:
 	wish[s] = (int(wish[s]) + 1) % 3
-	wish_gauge[s] = 0
+	# Removed: wish_gauge[s] = 0   (버튼 한 번에 쌓은 천장이 말없이 사라짐 — 장르 픽업 천장은 이어짐. 소환 횟수 그대로라 악용 여지 없음)   # Modified: 루프 62회차
 
 
 # Added: 등급 선택권 (10 문서 4장). 사용 시점의 풀 최고 등급 바로 아래 등급 1장을 시스템 s 에 받음
