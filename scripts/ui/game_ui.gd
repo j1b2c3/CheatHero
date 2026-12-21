@@ -1407,7 +1407,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
 	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
-	_btn(hb, "일괄 별 강화", func():
+	var cupb := _btn(hb, "일괄 별 강화", func():   # Modified: 루프 55회차 — 가능 수 표시용으로 보관
 		var n := 0
 		for c in Companions.all:
 			while Companions.star_up(game, c["id"]):
@@ -1455,12 +1455,18 @@ func _build_comp(v: VBoxContainer) -> void:
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			cells.append([b, id])
-	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells}
+	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells, "up": cupb}   # Modified: 루프 55회차 — "up" 추가
 
 
 func _refresh_comp() -> void:
 	var pt := Companions.party(game)
 	# Modified: 루프 27회차 — 시너지 표시 ✔/✘(글꼴에서 x 로 보임) → 달성/미달성
+	var cups := 0   # Added: 루프 55회차 — 지금 별 강화 가능한 동료 수
+	for c in Companions.all:
+		if Companions.owned(game, c["id"]) and Companions.shards(game, c["id"]) >= Companions.star_need(game, c["id"]):
+			cups += 1
+	comp_ui["up"].text = "일괄 별 강화\n%d명 가능" % cups if cups > 0 else "일괄 별 강화"
+	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if cups > 0 else Color.WHITE
 	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i]
