@@ -1464,7 +1464,7 @@ func _refresh_comp() -> void:
 	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i]
-		var sig := "%s|%s" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else "")]
+		var sig := "%s|%s|%d" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else ""), Companions.discovered(game)]   # Modified: 루프 52회차 — 보유 수가 바뀌면 빈 칸 문구 갱신
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
@@ -1476,7 +1476,8 @@ func _refresh_comp() -> void:
 			b.tooltip_text = Companions.describe(game, pt[i])
 		else:
 			b.icon = null
-			b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
+			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
+			b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
 			b.remove_theme_color_override("font_color")
 			b.tooltip_text = ""
 	for row in comp_ui["rows"]:
