@@ -187,6 +187,7 @@ func _ready() -> void:
 		var wr := window_rect(DisplayServer.screen_get_usable_rect())
 		DisplayServer.window_set_size(wr.size)
 		DisplayServer.window_set_position(wr.position)
+	get_tree().quit_on_go_back = false   # Added: 출시 폴리싱 — 뒤로 가기는 _notification 에서 처리 (기본값은 곧바로 종료)
 	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
 	# AudioServer.set_bus_mute(0, true)   # Removed: R-4 — 아래 원래 줄 — 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
@@ -238,7 +239,7 @@ func _ready() -> void:
 	exp_bar.add_theme_stylebox_override("fill", eb_fill)
 	pv.add_child(exp_bar)
 	top = Label.new()
-	top.add_theme_font_size_override("font_size", 13)   # Modified: 18 → 13, 프로필 아랫줄
+	top.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 13 → 14 (ui_audit 작은 글자) / 18 → 13, 프로필 아랫줄
 	top.add_theme_color_override("font_color", UiTheme.TEXT_DIM)   # Modified: 금색 → 흐린 글자
 	pv.add_child(top)
 	var sp := Control.new()
@@ -246,7 +247,7 @@ func _ready() -> void:
 	topbar.add_child(sp)
 	chip_gold = UiTheme.chip(topbar, "res://assets/icons/cur_gold.png")
 	gold_rate = Label.new()   # Added: 분당 골드 (방치 효율)
-	gold_rate.add_theme_font_size_override("font_size", 12)
+	gold_rate.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 12 → 14 (ui_audit 작은 글자)
 	gold_rate.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
 	chip_gold.get_parent().add_child(gold_rate)
 	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
@@ -2261,7 +2262,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 장비·유물·동료 — 도감 등급 안내
 			l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 13 → 14
 		l.add_theme_color_override("font_color", Color.WHITE)
 		cv.add_child(l)
 	dlg.confirmed.connect(func(): _open_page("소환"))
@@ -3961,6 +3962,17 @@ func _notification(what: int) -> void:
 	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and _ready_done and game != null:
 		_autosave = 0.0
 		_save()   # Modified: _save 경유
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # Added: 출시 폴리싱 — 창이 뒤로 가면 초당 10프레임만 (방치형은 켜 둔 채 다른 일을 함 → CPU·GPU·배터리 절약, 계산은 delta 로 그대로)
+		Engine.max_fps = 10
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = 0
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)
+		if page_area.visible:
+			_close_page()
+		else:
+			if _ready_done:
+				_save()
+			get_tree().quit()
 
 
 func _unhandled_input(ev: InputEvent) -> void:

@@ -89,6 +89,8 @@ static func make() -> Theme:
 	t.set_constant("title_outline_size", "Window", 4)
 	t.set_color("title_outline_modulate", "Window", Color(0.03, 0.03, 0.08))
 	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
+	t.set_constant("buttons_min_height", "AcceptDialog", 48)   # Added: 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서
+	t.set_constant("buttons_min_width", "AcceptDialog", 120)
 	return t
 
 
