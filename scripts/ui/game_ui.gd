@@ -14,6 +14,8 @@ var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
+var grow_mult := 1   # Added: G-10 — 성장 배수 (x1/x10/x100/최대=1000000)
+var grow_mult_btns: Array = []
 var side_btns := {}   # Added: G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
@@ -2360,6 +2362,19 @@ func _build_growth() -> void:
 	v.name = "성장"
 	tabs.add_child(v)
 	# Removed: 직업 선택 줄 삭제 (스토리상 용사는 하나)
+	var mrow := HBoxContainer.new()   # Added: G-10 — 장르 공통: 위쪽 배수 토글 하나 + 줄마다 강화 버튼 하나
+	mrow.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(mrow)
+	for m in [1, 10, 100, 1000000]:
+		var mb := _btn(mrow, "최대" if m == 1000000 else "x%d" % m, func():
+			grow_mult = m
+			for b in grow_mult_btns:
+				b.button_pressed = b.get_meta("m") == m)
+		mb.toggle_mode = true
+		mb.button_pressed = m == 1
+		mb.set_meta("m", m)
+		mb.custom_minimum_size.x = 76
+		grow_mult_btns.append(mb)
 	for i in range(4):
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 능력치 줄을 카드로
@@ -2374,12 +2389,13 @@ func _build_growth() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: 전체 화면 메뉴 — 버튼들을 줄 오른쪽 끝에 가지런히 (글 길이에 따라 들쭉날쭉하던 것)
 		row.add_child(l)
 		stat_rows.append(l)
-		_hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍
-		_hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))
-		_btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())
+		# _hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍   # Removed: G-10
+		# _hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))   # Removed: G-10
+		# _btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())   # Removed: G-10
+		_hold_repeat(_btn(row, "⬆ 강화", func(): _flash_if(l, game.upgrade_stat(i, grow_mult)); _refresh()))   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
-				gb.custom_minimum_size = Vector2(76, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				gb.custom_minimum_size = Vector2(140, 48)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
