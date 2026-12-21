@@ -3549,7 +3549,9 @@ func _process(delta: float) -> void:
 
 
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
-const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
+# const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]   # Removed: G-5
+# Modified: G-5 — 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·길드·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["길드", 300, 0], ["유물", 500, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
 
 
 # Added: 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
@@ -4539,7 +4541,8 @@ func _refresh() -> void:
 	btn_promote.text = "승급 %d → %d단 (승급석 %s)" % [gm.tier, gm.promote_target(), NumFmt.korean(float(gm.stones))]   # Modified: 루프 60회차 — 한 번에 오를 수 있는 단계까지
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
 	btn_promote.visible = not btn_promote.disabled
-	btn_prestige.visible = not btn_prestige.disabled
+	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
+	btn_prestige.visible = not btn_prestige.disabled and (gm.blocked or gm.loops > 0 or gm.best >= 3000)   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
 	btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
 	for s in range(Formulas.SYSTEM_COUNT):
