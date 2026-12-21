@@ -869,6 +869,13 @@ func gold_per_min() -> float:
 	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
 
 
+# Added: 루프 75회차 — dt 초 사냥하면 받을 골드 (_farm_gold 와 같은 계산, 상태는 안 바꿈) — 빠른 사냥 창 미리 보기
+func farm_preview(dt: float) -> float:
+	var prev := maxi(g - 1, 1)
+	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())
+	return 0.0 if per <= 0.0 else int((_farm + dt) / per) * Training.income(prev) * gold_mult()
+
+
 func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
 	var prev := maxi(g - 1, 1)
 	_farm += dt

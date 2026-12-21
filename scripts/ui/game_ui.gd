@@ -1317,7 +1317,7 @@ func _qh_popup() -> void:
 		return
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "빠른 사냥"
-	dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n예상: 골드 약 %s\n" % NumFmt.korean(game.gold_per_min() * Daily.QH_SEC / 60.0) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통)
+	dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n받을 골드: %s\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)
 	dlg.ok_button_text = "사냥하기"
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func():

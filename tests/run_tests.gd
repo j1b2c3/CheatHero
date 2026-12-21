@@ -645,6 +645,15 @@ func _test_player() -> void:
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
 	# 루프 74회차: 새 PlayerGame 은 한 판이 2시간을 넘겨 실제 골드가 0 → 비교 불가라 테스트 보류
+	# Added: 루프 75회차 — 미리 보기는 실제와 같은 계산이라 정확히 같아야 함 (판이 끝나는 짧은 구간도 확인)
+	var qhq := PlayerGame.new()
+	var qhq_prev := qhq.farm_preview(Daily.QH_SEC)
+	var qhq_got := Daily.quick_hunt(qhq)
+	var qhr := PlayerGame.new()
+	var qhr_prev := qhr.farm_preview(1e9)
+	var qhr_b: float = qhr.gold
+	qhr._farm_gold(1e9)
+	_check("quick hunt preview exact", qhq_prev == qhq_got and qhr_prev == qhr.gold - qhr_b and qhr_prev > 0.0, "%s %s / %s %s" % [qhq_prev, qhq_got, qhr_prev, qhr.gold - qhr_b])
 	# Removed: # Added: 루프 74회차 — 빠른 사냥 창의 예상 골드가 실제와 맞는지
 	# Removed: var qhp := PlayerGame.new()
 	# Removed: qhp.g = 2   # 한 판이 2시간보다 짧은 스테이지 (사냥 횟수가 정수라 아주 느린 판은 0)
