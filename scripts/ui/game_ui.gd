@@ -961,7 +961,8 @@ func _build_system_pages() -> void:
 		var qs := HBoxContainer.new()   # 빠른 소환 줄
 		v.add_child(qs)
 		for n in [1, 10, 100]:
-			_btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
+			# Removed: _btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
+			_btn(qs, "소환 %d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(si, n)))   # Modified: 루프 67회차 — 버튼에 비용
 		_btn(qs, "소환 최대", func(): _show_summon_all_one(si))
 		var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)
 		v.add_child(ex)
@@ -1903,9 +1904,11 @@ func _build_summon() -> void:
 		grid.columns = 2
 		cv.add_child(grid)
 		for n in [1, 10, 100]:
-			var gb := _btn(grid, "%d회" % n, func(): _show_summon(game.summon(s, n)))
+			# Removed: var gb := _btn(grid, "%d회" % n, func(): _show_summon(game.summon(s, n)))
+			var gb := _btn(grid, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: 루프 67회차 — 버튼에 비용 (장르 공통)
 			gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
+		# Removed: var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
+		var mb := _btn(grid, "최대\n가진 다이아로", func(): _show_summon_all_one(s))   # Modified: 루프 67회차
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Modified: 소원·소환 레벨·무료 1연 버튼은 시스템 페이지(_build_system_pages)로 이동
 	# Removed(보존): 이전 시스템별 줄 / 소원 줄 / 소환 레벨 줄 / 무료 1연 줄 레이아웃 → 위 카드로 대체
