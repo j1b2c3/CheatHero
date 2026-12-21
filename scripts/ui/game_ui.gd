@@ -3731,14 +3731,29 @@ func _build_settings() -> void:
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
 	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
-	var new_btn: Button
-	new_btn = _btn(v, "새 게임", func():
-		if new_btn.text == "새 게임":
-			new_btn.text = "정말 새로 시작할까요? 한 번 더 누르면 시작합니다 (60초 안에 자동 저장이 덮어씁니다)"
-		else:
-			new_btn.text = "새 게임"
+	# Removed: 출시 폴리싱 3 — 두 번 누르기(버튼 글자가 긴 문장으로 바뀜) → 확인 창
+	# var new_btn: Button
+	# new_btn = _btn(v, "새 게임", func():
+	# 	if new_btn.text == "새 게임":
+	# 		new_btn.text = "정말 새로 시작할까요? 한 번 더 누르면 시작합니다 (60초 안에 자동 저장이 덮어씁니다)"
+	# 	else:
+	# 		new_btn.text = "새 게임"
+	# 		game = PlayerGame.new()
+	# 		_refresh())
+	_btn(v, "새 게임", func():   # Added: 출시 폴리싱 3 — 진행을 모두 지우는 동작은 확인 창으로 (장르 공통)
+		var nd := ConfirmationDialog.new()
+		nd.title = "새 게임"
+		nd.dialog_text = "지금까지의 진행이 모두 지워지고 처음부터 시작합니다.\n되돌릴 수 없습니다. 정말 새로 시작할까요?"
+		nd.ok_button_text = "새로 시작"
+		nd.cancel_button_text = "취소"
+		nd.confirmed.connect(func():
 			game = PlayerGame.new()
+			_save()
+			_close_page()
 			_refresh())
+		nd.visibility_changed.connect(func(): if not nd.visible: nd.queue_free())
+		add_child(nd)
+		nd.popup_centered())
 	var about := _card(v)   # Added: R-3·R-5 — 버전·크레딧·고지 (출시 공통)
 	var ah := Label.new()
 	ah.text = "용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
