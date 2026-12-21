@@ -571,8 +571,11 @@ func _attend_popup() -> void:
 
 
 # Added: 메뉴 묶음 — 묶음 이름 → 속한 페이지 (묶음 페이지 안에서 위쪽 탭으로 전환)
-const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
-const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
+# const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Removed: G-1
+# const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
+# Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
+const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
+const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
 func _build_groups() -> void:
@@ -3537,7 +3540,8 @@ func _apply_tab_icons() -> void:
 # const MENU_ORDER := [..., "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
 # const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "설정"]   # Removed
 # Removed: const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "일괄", "설정"]
-const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
+# const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Removed: G-1
+const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: G-1 — 하단 10칸 → 8칸   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
 
 
 # const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
@@ -3572,7 +3576,7 @@ func _build_menu() -> void:
 		b.expand_icon = false
 		b.add_theme_font_size_override("font_size", 14)   # Modified: 16 → 14
 		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)   # Modified: 묶음 아이콘
-		var sidx := PlayerGame.SYSTEM_NAMES.find(nm)
+		var sidx := PlayerGame.SYSTEM_NAMES.find(GROUP_ICON.get(nm, nm))   # Modified: G-1 — 장비·유물 묶음은 장비 아이콘
 		if sidx >= 0:
 			path = "res://assets/icons/sys_%d.png" % sidx   # Added: 시스템 페이지는 시스템 아이콘
 		if ResourceLoader.exists(path):
@@ -3596,7 +3600,7 @@ func _build_menu() -> void:
 		dot.visible = false
 		b.add_child(dot)
 		menu_dots[nm] = dot
-		if nm in PlayerGame.SYSTEM_NAMES or nm == "소환":   # Added: 무료 소환 FREE 딱지 (왼쪽 위, 노란 바탕)
+		if nm in PlayerGame.SYSTEM_NAMES or nm == "소환" or GROUP_ICON.get(nm, "") in PlayerGame.SYSTEM_NAMES:   # Modified: G-1 — 묶음도 FREE   # Added: 무료 소환 FREE 딱지 (왼쪽 위, 노란 바탕)
 			var ft := Label.new()
 			ft.text = "FREE"
 			ft.add_theme_font_size_override("font_size", 11)
@@ -3984,6 +3988,9 @@ func _refresh() -> void:
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
 		menu_dots[nm].visible = badge.has(nm)
+		for sub in GROUPS.get(nm, []):   # Added: G-1 — 묶음 안 메뉴에 점이 있으면 묶음 버튼에도
+			if badge.has(sub):
+				menu_dots[nm].visible = true
 	var any_free := false   # Added: FREE 딱지 — 시스템별 무료 소환, [소환]은 하나라도 있으면
 	for si in range(PlayerGame.SYSTEM_NAMES.size()):
 		var fr: bool = Ads.free_pull_ready(gm, si)
@@ -3992,6 +3999,14 @@ func _refresh() -> void:
 			menu_free[PlayerGame.SYSTEM_NAMES[si]].visible = fr
 	if menu_free.has("소환"):
 		menu_free["소환"].visible = any_free
+	for g in GROUPS:   # Added: G-1 — 묶음 안 시스템이 무료 소환 가능하면 묶음 버튼에 FREE
+		if menu_free.has(g):
+			var gf := false
+			for sub in GROUPS[g]:
+				var gsi := PlayerGame.SYSTEM_NAMES.find(sub)
+				if gsi >= 0 and Ads.free_pull_ready(gm, gsi):
+					gf = true
+			menu_free[g].visible = gf
 	for nm in menu_free:   # Added: FREE 딱지가 보이면 빨간 점은 숨김 (같은 알림 두 번 — 하단 버튼 줄이 표시투성이였음)
 		if menu_free[nm].visible and menu_dots.has(nm):
 			menu_dots[nm].visible = false
@@ -4036,7 +4051,7 @@ func _refresh() -> void:
 	if _cur() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
 		info_label.text = Info.text(gm)
 	for si in range(Formulas.SYSTEM_COUNT):   # Added: 시스템 페이지 갱신
-		if _cur() == tabs.get_node(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
+		if _cur() == _find_page(PlayerGame.SYSTEM_NAMES[si]):   # Modified: G-1 — 묶음 안으로 옮겨진 페이지도 찾게   # (래핑 후 탭 노드는 스크롤 컨테이너)
 			_refresh_enhance()
 			_refresh_options()
 			if item_ui.has(si):   # Added: 개별 아이템
