@@ -576,7 +576,8 @@ func _attend_popup() -> void:
 # const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Removed: G-1
 # const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
-const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
+const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
+	 "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
@@ -729,7 +730,8 @@ func _build_battle(root: Node) -> void:
 	side.add_theme_constant_override("separation", 3)   # Modified: 6→3 (칩이 늘어 아래 동료 머리와 닿지 않게)
 	battle_view.add_child(side)
 	# for it in [["일일", "출석·미션"], ["패스", "패스"], ["업적", "업적"]]:   # Removed
-	for it in [["일일", "미션"], ["패스", "패스"], ["업적", "업적"]]:   # Modified: 64폭 작은 버튼에 "출석·미션" 이 빽빽 — 메뉴 이름과 같은 "미션"
+	# for it in [["일일", "미션"], ["패스", "패스"], ["업적", "업적"]]:   # Modified: 64폭 작은 버튼에 "출석·미션" 이 빽빽 — 메뉴 이름과 같은 "미션"
+	for it in [["일일", "미션"], ["이벤트", "이벤트"], ["패스", "패스"]]:   # Modified: G-4 — 장르 공통 왼쪽 [이벤트] 아이콘 (업적은 미션 묶음 안에 그대로)
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
 		# qb.custom_minimum_size = Vector2(84, 30)   # Removed
 		qb.custom_minimum_size = Vector2(64, 50)   # Modified: 세로 화면 장르 표준 — 아이콘 위·글자 아래 작은 네모 버튼 (전투 화면을 덜 가림)
@@ -2847,6 +2849,10 @@ func _build_daily() -> void:
 	wcard.add_child(wrow)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
+	var evp := VBoxContainer.new()   # Added: G-4 — 주간 이벤트(룰렛·주사위·빙고·월드 오픈·처치 레이스)는 장르 공통 [이벤트] 탭으로 (일일 탭엔 출석·미션만)
+	evp.name = "이벤트"
+	tabs.add_child(evp)
+	v = evp
 	roulette_btn = _btn(v, "", _wheel)   # Modified: 칸 돌림 연출 창으로
 	# roulette_btn = _btn(v, "", func():   # Removed: 결과 글만 바뀌던 방식
 	# 	var r := Daily.spin_roulette(game)
@@ -4035,7 +4041,8 @@ func _refresh() -> void:
 	more_dot.visible = md
 	side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
 	side_dots["패스"].visible = Passes.hero_ready(gm)
-	side_dots["업적"].visible = false
+	# side_dots["업적"].visible = false
+	side_dots["이벤트"].visible = false   # Modified: G-4
 	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "▶ x1 (x2 구매)"
 	if not _icons_done:
 		_icons_done = true

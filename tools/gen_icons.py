@@ -37,6 +37,7 @@ ICONS = {
     "강화": lambda d: (d.rectangle([1, 1, 7, 4], fill=(170, 170, 180)), d.rectangle([4, 4, 5, 10], fill=(150, 100, 60))),
     "옵션": lambda d: (d.line([1, 3, 10, 3], fill=W), d.line([1, 8, 10, 8], fill=W), d.rectangle([3, 2, 4, 4], fill=Y), d.rectangle([7, 7, 8, 9], fill=Y)),
     "훈련소": lambda d: d.rectangle([2, 4, 9, 7], fill=(170, 170, 180)),
+    "이벤트": lambda d: (d.rectangle([1, 4, 10, 10], fill=R), d.rectangle([1, 3, 10, 5], fill=(250, 110, 110)), d.rectangle([5, 3, 6, 10], fill=Y), d.line([3, 1, 5, 3], fill=Y), d.line([8, 1, 6, 3], fill=Y)),   # Added: G-4 선물 상자
 }
 for n, f in ICONS.items():
     icon(n, f)
