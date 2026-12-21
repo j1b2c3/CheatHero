@@ -32,6 +32,11 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif s != 2 and Items.auto_better(p, s):   # Added: 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
+	for cs in Codex.SYS:   # Added: 루프 56회차 — 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
+		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
+			out[PlayerGame.SYSTEM_NAMES[cs]] = true
+	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
+		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음
 		out["길드"] = true
 	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # Added: 동료 — 빈 편성 칸이나 별 강화 가능

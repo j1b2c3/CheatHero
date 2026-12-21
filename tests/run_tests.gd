@@ -644,6 +644,12 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 56회차 — 별 강화 가능하면 메뉴 점
+	var bdp := PlayerGame.new()
+	var bd_id: String = Codex.list(0)[0]["id"]
+	var bd_before: bool = Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0])
+	bdp.codex[bd_id] = [50, 0, 0]
+	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]), "before=%s" % bd_before)
 	# Added: 루프 48회차 — 주 끝까지 남은 날
 	var wdl := PlayerGame.new()
 	wdl.day = 1
