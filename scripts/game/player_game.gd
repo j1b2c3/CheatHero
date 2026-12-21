@@ -248,6 +248,8 @@ var skill_cd: Array = [0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
 var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 var skill_auto := false
 var speed_on := true   # Added: 2배속(구매 시) 켜짐 여부
+var stat_auto := false   # Added: 루프 57회차 — 능력치 자동 강화 (장르 공통 "자동 성장" 토글)
+var _stat_auto_t := 0.0
 var quest_idx := 0               # Added: 가이드 퀘스트 번호 (tutorial.gd)
 var attend_day := 0
 
@@ -769,6 +771,11 @@ func step(dt: float) -> void:
 	if ended:
 		return
 	_carry += dt
+	if stat_auto:   # Added: 루프 57회차 — 1초마다 일괄 강화
+		_stat_auto_t += dt
+		if _stat_auto_t >= 1.0:
+			_stat_auto_t = 0.0
+			upgrade_all()
 	var was_blocked := blocked
 	blocked = false
 	_tick_events(dt)   # Added
@@ -1490,7 +1497,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 

@@ -2259,7 +2259,16 @@ func _build_growth() -> void:
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
 				gb.custom_minimum_size = Vector2(76, 40)
-	_btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
+	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
+	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
+	v.add_child(uah)
+	var uab := _btn(uah, "일괄 강화", func(): game.upgrade_all(); _refresh())
+	uab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var uat := CheckButton.new()
+	uat.text = "자동 강화"
+	uat.button_pressed = game.stat_auto
+	uat.toggled.connect(func(on): game.stat_auto = on)
+	uah.add_child(uat)
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
 	_btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())

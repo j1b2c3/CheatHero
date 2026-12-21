@@ -644,6 +644,14 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 57회차 — 자동 강화 토글
+	var sap := PlayerGame.new()
+	sap.gold = 1e6
+	sap.step(1.5)
+	var sa_off: int = sap.stats.reduce(func(a, b): return a + b, 0)
+	sap.stat_auto = true
+	sap.step(1.5)
+	_check("stat auto upgrades", sa_off == 0 and sap.stats.reduce(func(a, b): return a + b, 0) > 0, "%d" % sa_off)
 	# Added: 루프 56회차 — 별 강화 가능하면 메뉴 점
 	var bdp := PlayerGame.new()
 	var bd_id: String = Codex.list(0)[0]["id"]
