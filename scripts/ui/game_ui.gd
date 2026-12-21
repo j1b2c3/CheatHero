@@ -1961,19 +1961,26 @@ func _build_summon() -> void:
 	next_world_mons.add_theme_constant_override("separation", 6)
 	nwc.add_child(next_world_mons)
 	# var cards := HBoxContainer.new()   # Removed
-	var cards := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
-	cards.alignment = FlowContainer.ALIGNMENT_CENTER   # Added: 마지막 줄(2장)도 가운데
-	cards.add_theme_constant_override("h_separation", 8)
-	cards.add_theme_constant_override("v_separation", 8)
+	# var cards := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)   # Removed: G-7
+	# cards.alignment = FlowContainer.ALIGNMENT_CENTER   # Removed: G-7
+	# cards.add_theme_constant_override("h_separation", 8)   # Removed: G-7
+	# cards.add_theme_constant_override("v_separation", 8)   # Removed: G-7
+	var cards := VBoxContainer.new()   # Modified: G-7 — 장르 공통 소환 화면: 시스템마다 가로로 꽉 찬 배너 한 줄 (왼쪽 정보, 오른쪽 소환 버튼)
+	cards.add_theme_constant_override("separation", 6)
 	v.add_child(cards)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var card := PanelContainer.new()
 		# card.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Removed
-		card.custom_minimum_size.x = 206   # Modified: 세로 화면 — 고정 폭 3장씩(3+2). 4장 줄은 칸이 좁아 수량이 줄바꿈되고, 늘이기면 마지막 한 장이 전체 폭으로 퍼짐
+		# card.custom_minimum_size.x = 206   # Modified: 세로 화면 — 고정 폭 3장씩(3+2). 4장 줄은 칸이 좁아 수량이 줄바꿈되고, 늘이기면 마지막 한 장이 전체 폭으로 퍼짐   # Removed: G-7
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: G-7 — 배너 줄
 		card.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
 		cards.add_child(card)
 		var cv := VBoxContainer.new()
-		card.add_child(cv)
+		# card.add_child(cv)   # Removed: G-7
+		var chb := HBoxContainer.new()   # Added: G-7 — 왼쪽 정보 | 오른쪽 버튼
+		card.add_child(chb)
+		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chb.add_child(cv)
 		var head := HBoxContainer.new()
 		cv.add_child(head)
 		var ic := TextureRect.new()   # 시스템 아이콘 (sys_<번호>.png)
@@ -1993,7 +2000,9 @@ func _build_summon() -> void:
 		summon_rows.append(l)
 		var grid := GridContainer.new()
 		grid.columns = 2
-		cv.add_child(grid)
+		# cv.add_child(grid)   # Removed: G-7
+		grid.custom_minimum_size.x = 300   # Added: G-7
+		chb.add_child(grid)
 		for n in [1, 10, 100]:
 			# Removed: var gb := _btn(grid, "%d회" % n, func(): _show_summon(game.summon(s, n)))
 			var gb := _btn(grid, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: 루프 67회차 — 버튼에 비용 (장르 공통)
