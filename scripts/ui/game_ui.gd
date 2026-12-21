@@ -13,6 +13,7 @@ var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
+var side_btns := {}   # Added: G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
 var _skill_on := {}
@@ -753,6 +754,7 @@ func _build_battle(root: Node) -> void:
 		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qb.add_child(dt)
 		side_dots[it[0]] = dt
+		side_btns[it[0]] = qb   # Added: G-6
 	var rside := VBoxContainer.new()   # Added: 전투 화면 오른쪽 열 — 우편함·빠른 사냥 (방치형 공통)
 	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rside.offset_left = -76
@@ -828,6 +830,10 @@ func _build_battle(root: Node) -> void:
 	boss_auto_btn.custom_minimum_size.y = BTN_MIN_H
 	boss_auto_btn.toggled.connect(func(on: bool): game.boss_auto = on)
 	bbox.add_child(boss_auto_btn)
+	grow_btn.get_parent().remove_child(grow_btn)   # Added: G-6 — [⚡ 강해지기]를 오른쪽 위(우편 버튼과 겹침) → 보스 도전 줄로
+	grow_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	grow_btn.position = Vector2.ZERO
+	bbox.add_child(grow_btn)
 	bbox.visible = false
 	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
 	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -3930,6 +3936,8 @@ func _apply_tab_open(gm) -> void:
 		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
 		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
+		if side_btns.has(t[0]):   # Added: G-6 — 아직 안 열린 탭의 왼쪽 빠른 아이콘도 숨김
+			side_btns[t[0]].visible = not hide
 		if _tab_hidden.get(t[0], false) and not hide and _ready_done:   # Added: 숨겨졌던 메뉴가 열리는 순간 배너 + 다음 개방 목표 (상용 공통)
 			var nxt := ""
 			var nb := 1 << 30
