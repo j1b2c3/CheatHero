@@ -3131,10 +3131,24 @@ func _build_enhance() -> void:
 	enh_box.add_child(enh_info)
 	var act := HFlowContainer.new()   # Modified: 상단 동작 버튼을 한 줄로 모음
 	enh_box.add_child(act)
-	_btn(act, "잉여 분해 (5종)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
-	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
-	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
-	_btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
+	# Removed: _btn(act, "잉여 분해 (5종)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
+	_btn(act, "잉여 분해 (5종)", func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
+		var mg := 0
+		for si in range(Formulas.SYSTEM_COUNT):
+			mg += Enhance.melt(game, si)
+		battle_view.flash("잉여 분해: 재화 +%d" % mg if mg > 0 else "분해할 잉여가 없습니다")
+		_refresh())
+	# Removed: _btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
+	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
+		var sm := 0
+		for si in range(Formulas.SYSTEM_COUNT):
+			sm += Enhance.synth(game, si)
+		battle_view.flash("합성: 상위 %d장" % sm if sm > 0 else "합성할 잉여가 없습니다")
+		_refresh())
+	# Removed: evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
+	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
+	# Removed: 루프 77회차 — 한 번에 골드 1 수준이라 의미 없음, 전투 화면 탭과 중복
+	# _btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
 	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·배율·재화·4트랙 버튼)
 	var ecards := HBoxContainer.new()
 	ecards.add_theme_constant_override("separation", 8)
