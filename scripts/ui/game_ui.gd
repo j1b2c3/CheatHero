@@ -3003,11 +3003,14 @@ func _build_dungeons() -> void:
 		dg_rewards.append(drw)
 		dg_btns.append(_btn(dc, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더
 			if Dungeons.left(game, i) > 0:
-				Dungeons.run(game, i)
+				# Removed: Dungeons.run(game, i)
+				while Dungeons.left(game, i) > 0 and Dungeons.run(game, i):   # Modified: 루프 64회차 — 남은 횟수를 한 번에 소탕
+					pass
 			else:
 				Ads.watch(game, "dungeon", i)
 			_refresh()))
-	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
+	# Removed: _btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
+	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game); _refresh())   # Modified: 루프 64회차 — 누른 뒤 화면 갱신 누락
 	_refresh_dungeons()
 
 
@@ -3017,7 +3020,7 @@ func _refresh_dungeons() -> void:
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
 		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
 		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
-		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified
+		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회 모두)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified: 루프 64회차
 		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
 		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
 
