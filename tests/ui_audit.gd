@@ -19,6 +19,8 @@ var n_lbl := 0
 var small: Array = []
 var tiny: Array = []
 var clipped: Array = []
+var walls: Array = []   # Added: UI-6 — 글 덩어리 (장르 UI 는 긴 문단 대신 아이콘·숫자·짧은 줄)
+const WALL := 120   # 보이는 글 120자 넘는 한 칸
 
 
 func _initialize() -> void:
@@ -111,6 +113,8 @@ func _audit(nm: String) -> void:
 			if t.strip_edges() == "":
 				continue
 			n_lbl += 1
+			if t.length() > WALL:
+				walls.append("[%s] %d자 %s" % [nm, t.length(), _txt(ctl)])
 		if t.strip_edges() != "" and fs < MIN_FONT:
 			tiny.append("[%s] %dpx %s" % [nm, fs, _txt(ctl)])
 
@@ -120,9 +124,12 @@ func _report() -> void:
 	print("  작은 버튼(<%dpx) %d  (%.0f%%)" % [MIN_TAP, small.size(), 100.0 * small.size() / maxf(n_btn, 1)])
 	print("  작은 글자(<%dpx) %d" % [MIN_FONT, tiny.size()])
 	print("  잘린 글자 %d" % clipped.size())
+	print("  글 덩어리(>%d자) %d" % [WALL, walls.size()])
 	for x in small.slice(0, 40):
 		print("SMALL " + x)
 	for x in tiny.slice(0, 40):
 		print("TINY " + x)
+	for x in walls.slice(0, 60):
+		print("WALL " + x)
 	for x in clipped.slice(0, 40):
 		print("CLIP " + x)

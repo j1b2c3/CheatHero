@@ -79,6 +79,8 @@ var league_enter_btn: Button   # Added: 루프 34회차
 var btn_demon: Button
 var ticker_label: Label
 var ach_label: Label
+var ach_box: VBoxContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
+var ach_sig := ""
 var weekly_label: Label
 var wchest_buttons: Array = []
 var race_label: Label            # Added: 주간 처치 레이스
@@ -2736,10 +2738,16 @@ func _build_ach() -> void:
 	var sc := ScrollContainer.new()
 	sc.name = "업적"
 	tabs.add_child(sc)
+	var av := VBoxContainer.new()   # Added: UI-6 — 머리글 + 카드 목록
+	av.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(av)
 	ach_label = Label.new()
-	ach_label.custom_minimum_size = Vector2(1100, 0)
+	# ach_label.custom_minimum_size = Vector2(1100, 0)   # Removed: UI-6 — 가로 화면 시절 폭
 	ach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sc.add_child(ach_label)
+	# sc.add_child(ach_label)   # Removed: UI-6
+	av.add_child(ach_label)
+	ach_box = VBoxContainer.new()
+	av.add_child(ach_box)
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
@@ -4194,7 +4202,21 @@ func _refresh() -> void:
 			al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
 	var ach_total := Achievements.list(gm).size()   # Added: 루프 66회차 — 줄 수가 아니라 전체 업적 수
 	al.append_array(al_done)
-	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로
+	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
+	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
+	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
+		ach_sig = "\n".join(al)
+		for ch in ach_box.get_children():
+			ch.queue_free()
+		for ln in al:
+			var cl := Label.new()
+			cl.text = str(ln).substr(2)
+			cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var done := str(ln).begins_with("✔")
+			cl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if done else Color(1, 0.86, 0.4))
+			if done:
+				cl.text = "✔ " + cl.text
+			_card(ach_box).add_child(cl)
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
 	# btn_wheel.disabled = not Daily.wheel_ready(gm)   # Removed
