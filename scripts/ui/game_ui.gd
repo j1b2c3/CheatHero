@@ -3146,6 +3146,7 @@ func _wrap_tabs_scroll() -> void:
 
 # ── 정보 탭 (확률 공개·가상 화폐 고지) ──
 var info_label: Label
+var info_box: VBoxContainer   # Added: G-19
 
 
 func _build_info() -> void:
@@ -3155,7 +3156,12 @@ func _build_info() -> void:
 	info_label = Label.new()
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_label.custom_minimum_size = Vector2(1100, 0)
-	sc.add_child(info_label)
+	# sc.add_child(info_label)   # Removed: G-19
+	info_box = VBoxContainer.new()   # Added: G-19 — 글 덩어리 → "■ 제목"마다 카드 (장르 공통 도움말 형태). info_label 은 숨긴 원문 보관용
+	info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(info_box)
+	info_label.visible = false
+	info_box.add_child(info_label)
 
 
 # ── 훈련소 탭 (training.gd) ──
@@ -4241,8 +4247,27 @@ func _refresh() -> void:
 	line_label.visible = line_label.text != "" and not page_area.visible
 	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	if _cur() == info_label.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신
-		info_label.text = Info.text(gm)
+	if _cur() == info_box.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신   # Modified: G-19 — 글은 카드 상자 안
+		var itx := Info.text(gm)
+		if itx != info_label.text:   # Added: G-19 — 글이 바뀔 때만 카드 다시
+			info_label.text = itx
+			for c in info_box.get_children():
+				if c != info_label:
+					c.queue_free()
+			for blk in itx.split("\n\n", false):
+				var ln: PackedStringArray = blk.strip_edges().split("\n", true, 1)
+				var ic := _card(info_box)
+				var it := Label.new()
+				it.text = ln[0].trim_prefix("■").strip_edges()
+				it.add_theme_color_override("font_color", UiTheme.GOLD)
+				it.add_theme_font_size_override("font_size", 18)
+				ic.add_child(it)
+				if ln.size() > 1:
+					var ib := Label.new()
+					ib.text = ln[1]
+					ib.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					ib.custom_minimum_size.x = 600
+					ic.add_child(ib)
 	for si in range(Formulas.SYSTEM_COUNT):   # Added: 시스템 페이지 갱신
 		if _cur() == _find_page(PlayerGame.SYSTEM_NAMES[si]):   # Modified: G-1 — 묶음 안으로 옮겨진 페이지도 찾게   # (래핑 후 탭 노드는 스크롤 컨테이너)
 			_refresh_enhance()
