@@ -3147,8 +3147,8 @@ func _build_enhance() -> void:
 		_refresh())
 	# Removed: evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
 	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
-	# Removed: 루프 77회차 — 한 번에 골드 1 수준이라 의미 없음, 전투 화면 탭과 중복
-	# _btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동
+	# 루프 77회차에 "골드 1 수준·전투 탭과 중복"이라 보고 지웠으나 틀림 — 1회 = 최고 스테이지 수입 15판분, 전투 탭은 공격만(골드 없음)
+	_btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동 / 루프 80회차 — 되살림
 	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·배율·재화·4트랙 버튼)
 	var ecards := HBoxContainer.new()
 	ecards.add_theme_constant_override("separation", 8)
