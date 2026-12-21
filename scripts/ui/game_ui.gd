@@ -75,6 +75,8 @@ var shop_labels: Dictionary = {}
 var pass_label: Label
 var hero_btn: Button
 var league_label: Label
+var league_box: VBoxContainer   # Added: UI-7 — 순위표를 카드 줄로 (장르 리그 화면)
+var league_sig := ""
 var league_enter_btn: Button   # Added: 루프 34회차
 var btn_demon: Button
 var ticker_label: Label
@@ -2729,6 +2731,8 @@ func _build_league() -> void:
 	league_label = Label.new()
 	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(league_label)
+	league_box = VBoxContainer.new()   # Added: UI-7
+	v.add_child(league_box)
 	# Removed: _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
 	league_enter_btn = _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())   # Modified: 루프 34회차 — 입장 후엔 숨김
 
@@ -4179,7 +4183,32 @@ func _refresh() -> void:
 				lb_lines.append("   …")
 			lb_prev = lbr[0]
 			lb_lines.append("%s%d위  %s  전투력 %s" % ["▶ " if lbr[3] else "   ", lbr[0], lbr[1], NumFmt.korean(lbr[2])])
-		league_label.text += "\n" + "\n".join(lb_lines)
+		# league_label.text += "\n" + "\n".join(lb_lines)   # Removed: UI-7 — 글 덩어리
+		var lsig := str(League.board(gm))   # Added: UI-7 — 순위표 카드 (바뀔 때만 다시 그림)
+		if lsig != league_sig:
+			league_sig = lsig
+			for ch in league_box.get_children():
+				ch.queue_free()
+			var lprev := 0
+			for lbr in League.board(gm):
+				if lbr[0] - lprev > 1:
+					var gap := Label.new()
+					gap.text = "   …"
+					league_box.add_child(gap)
+				lprev = lbr[0]
+				var row := HBoxContainer.new()
+				_card(league_box).add_child(row)
+				for cell in [["%d위" % lbr[0], 72], [str(lbr[1]), 0], ["전투력 " + NumFmt.korean(lbr[2]), 0]]:
+					var cl := Label.new()
+					cl.text = cell[0]
+					cl.custom_minimum_size.x = cell[1]
+					if cell[1] == 0:
+						cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					if lbr[3]:
+						cl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+					elif lbr[0] <= 3:
+						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
+					row.add_child(cl)
 	var al: Array = []
 	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
 	var apr_seen := {}   # Added: 루프 40회차
