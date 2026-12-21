@@ -26,7 +26,8 @@ static func text(p) -> String:
 			lines.append("  %s: %.4f%%" % [Codex.rarities[r]["name"], rr[r] * 100.0])   # Modified: 루프 53회차 — 같은 문구 반복 대신 아래 한 줄
 	lines.append("  (같은 등급 안에서는 모든 종류가 같은 확률)")   # Added: 루프 53회차
 	lines.append("  같은 것을 또 얻으면 그 아이템의 조각 → 색 별 강화 (무제한, 단계가 오를수록 필요 조각 증가)")
-	lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시)")
+	# Removed: lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시)")
+	lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시, 확정 등급을 바꿔도 쌓인 횟수는 유지)")   # Modified: 루프 82회차 — 62회차 규칙 안내
 	lines.append("  소환 레벨: 조각으로 올리며, 레벨당 추가 소환 1.5%%, %d단계마다 다이아 보상" % Items.TICKET_EVERY)
 	lines.append("  마일리지: 소환 1회당 1, 1,000마다 등급 선택권 1장")
 	lines.append("")
