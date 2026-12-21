@@ -187,7 +187,8 @@ func _ready() -> void:
 		var wr := window_rect(DisplayServer.screen_get_usable_rect())
 		DisplayServer.window_set_size(wr.size)
 		DisplayServer.window_set_position(wr.position)
-	AudioServer.set_bus_mute(0, true)   # Added: 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
+	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
+	# AudioServer.set_bus_mute(0, true)   # Removed: R-4 — 아래 원래 줄 — 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
@@ -3737,6 +3738,26 @@ func _build_settings() -> void:
 			new_btn.text = "새 게임"
 			game = PlayerGame.new()
 			_refresh())
+	var about := _card(v)   # Added: R-3·R-5 — 버전·크레딧·고지 (출시 공통)
+	var ah := Label.new()
+	ah.text = "용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
+	ah.add_theme_font_size_override("font_size", 18)
+	ah.add_theme_color_override("font_color", UiTheme.GOLD)
+	about.add_child(ah)
+	var ab := Label.new()
+	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Galmuri (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
+	about.add_child(ab)
+	var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
+	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lic.visible = false
+	var lb := _btn(about, "라이선스 전문 보기", func():
+		if lic.text == "":
+			lic.text = "■ Godot Engine\n" + Engine.get_license_text() + "\n\n■ Galmuri\n" + FileAccess.get_file_as_string("res://assets/fonts/Galmuri_LICENSE.txt")
+		lic.visible = not lic.visible)
+	lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	about.add_child(lic)
 
 
 func _process(delta: float) -> void:

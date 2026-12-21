@@ -1,3 +1,6 @@
 .godot/
 *.import
 *.translation
+
+# Added: 출시 R-6 — 데이터 CSV 는 번역으로 변환하지 않고 원본 그대로 내보냄 (importer="keep"). 이 설정이 없으면 출시 빌드에 CSV 가 빠짐
+!data/*.csv.import

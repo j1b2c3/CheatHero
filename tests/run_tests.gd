@@ -179,6 +179,11 @@ func _test_player() -> void:
 	sc.stats[0] = 0
 	var scr: Array = sc.stat_cost_n(0, 10)
 	_check("stat cost x10", absf(float(scr[0]) - sc1) < 0.01 and int(scr[1]) == 10 and sc.stats[0] == 0, str(scr))
+	var bad_csv: Array = []   # Added: 출시 R-6 — 데이터 CSV 가 번역으로 변환되면 출시 빌드에서 FileAccess 가 null (실제로 났던 오류)
+	for fn in DirAccess.get_files_at("res://data"):
+		if fn.ends_with(".csv") and not FileAccess.get_file_as_string("res://data/%s.import" % fn).contains('importer="keep"'):
+			bad_csv.append(fn)
+	_check("data csv kept raw for export", bad_csv.is_empty(), str(bad_csv))
 	# 7) 특성 트리: 포인트·선행 조건·출발 지점·반복 노드·무료 재배치
 	var tp := PlayerGame.new(5)
 	tp.trait_points_earned = 6
