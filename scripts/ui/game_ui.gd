@@ -57,6 +57,9 @@ var shop_info: Label
 var shop_buttons: Dictionary = {}
 var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
 var pkg_heads: Dictionary = {}   # Added: 분류 제목
+var shop_tab := ""   # Added: G-18 — 상점 분류 탭 ("" = 전체)
+var shop_tab_btns: Array = []
+var pkg_cat: Dictionary = {}   # Added: G-18 — 패키지 id → 분류
 var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
 var _offered := {}   # Added: 이미 띄운 한정 제안 (id + 기간 키) — 같은 제안을 두 번 띄우지 않음
 var cheat_info: Label
@@ -2474,6 +2477,22 @@ func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
 	tabs.add_child(v)
+	var stb := HBoxContainer.new()   # Added: G-18 — 장르 공통: 상점 맨 위 분류 탭 (누르면 그 분류만)
+	stb.add_theme_constant_override("separation", 2)
+	v.add_child(stb)
+	for tn in ["전체", "일일"] + Packages.CATS:
+		var tk: String = "" if tn == "전체" else tn
+		var tbn := _btn(stb, tn, func():
+			shop_tab = tk
+			for b in shop_tab_btns:
+				b.button_pressed = b.get_meta("k") == shop_tab
+			_refresh())
+		tbn.toggle_mode = true
+		tbn.button_pressed = tk == ""
+		tbn.set_meta("k", tk)
+		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbn.add_theme_font_size_override("font_size", 14)
+		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # Added: 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "■ 일일 상점  (매일 초기화)"
 	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -2521,6 +2540,7 @@ func _build_shop() -> void:
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
 			pb.custom_minimum_size = Vector2(150, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
+			pkg_cat[id] = cat   # Added: G-18
 	for id in []:   # Modified: 옛 다이아 줄 → 위 패키지 목록으로 이동 (반복 대상 비움)
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 상품 줄을 카드로
@@ -4777,10 +4797,15 @@ func _refresh() -> void:
 		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
+	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
+		pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
+	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
+	dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
-		row[0].visible = Packages.shown(gm, id)
+		# row[0].visible = Packages.shown(gm, id)   # Removed: G-18
+		row[0].visible = Packages.shown(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: G-18 — 분류 탭
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[2].disabled = not Packages.can_buy(gm, id)
