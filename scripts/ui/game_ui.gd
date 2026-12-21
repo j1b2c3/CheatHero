@@ -26,6 +26,7 @@ var quest_btn: Button
 var quest_prog: ProgressBar   # Added: 퀘스트 진행 막대
 var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
+var comp_sk_btns: Array = []   # Added: 편성 동료 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
 var side_dots: Dictionary = {}   # Added: 전투 화면 왼쪽 빠른 아이콘의 빨간 점 (페이지 이름 → 점)
 var speed_btn: Button
 var btn_prestige: Button
@@ -812,6 +813,7 @@ func _build_battle(root: Node) -> void:
 			# battle_view.flash(...)   # Removed: 스킬 연출(skill_fx)로 교체
 			_refresh())
 		sb.custom_minimum_size = Vector2(96, 56)
+		sb.add_theme_font_size_override("font_size", 15)   # Added: "회오리"가 잘리지 않게
 		sb.clip_text = true   # Added: 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
 		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # Added: 키보드 단축키 안내
@@ -822,6 +824,24 @@ func _build_battle(root: Node) -> void:
 		if ResourceLoader.exists(ip):
 			sb.icon = load(ip)
 		skill_btns.append(sb)
+	var csk := HBoxContainer.new()   # Added: 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
+	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	csk.position += Vector2(8, -10)
+	csk.add_theme_constant_override("separation", 4)
+	battle_view.add_child(csk)
+	for ci in range(Companions.SLOTS):
+		var cb := _btn(csk, "", func():
+			var pid: Array = Companions.party(game)
+			if ci < pid.size():
+				Companions.cast(game, pid[ci])
+			_refresh())
+		cb.custom_minimum_size = Vector2(88, 56)
+		cb.clip_text = true
+		cb.expand_icon = false
+		cb.add_theme_font_size_override("font_size", 14)
+		cb.visible = false
+		comp_sk_btns.append(cb)
 	bar = ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 22)
 	bar.visible = false   # Modified: 전투 화면 위 겹침 막대로 대체
@@ -4350,7 +4370,9 @@ func _refresh() -> void:
 		# Removed: var sn: String = PlayerGame.SKILLS[i][0]
 		var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름
 		if gm.active_skill(i) != "":   # Added: 루프 4회차 — 버튼엔 짧게 "SSR 베기" (긴 이름은 잘려 구분이 안 됨), 전체 이름은 툴팁
-			sn = "%s %s" % [Codex.rarity_name(gm.active_skill(i)), ["베기", "낙뢰", "회오리"][i]]
+			# sn = "%s %s" % [Codex.rarity_name(gm.active_skill(i)), ["베기", "낙뢰", "회오리"][i]]   # Removed: 버튼 폭에 "SR"만 남고 잘림
+			sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
+			skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
@@ -4364,6 +4386,25 @@ func _refresh() -> void:
 		_skill_on[i] = on
 		skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
 		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
+	var cpid: Array = Companions.party(gm) if gm.trial != "solo" else []   # Added: 편성 동료 스킬 버튼 갱신
+	for ci in range(comp_sk_btns.size()):
+		var cb: Button = comp_sk_btns[ci]
+		cb.visible = ci < cpid.size()
+		if not cb.visible:
+			continue
+		var cid: String = cpid[ci]
+		var cinf := Companions.info(cid)
+		if cb.get_meta("cid", "") != cid:
+			cb.set_meta("cid", cid)
+			var cimg: Image = load(Companions.sprite(gm, cid)).get_image()   # 도트(25x38)를 버튼 높이에 맞춰 키움 (최근접)
+			cimg.resize(cimg.get_width() * 40 / cimg.get_height(), 40, Image.INTERPOLATE_NEAREST)
+			cb.icon = ImageTexture.create_from_image(cimg)
+		var cleft := Companions.active_left(gm, cid)
+		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
+		cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
+		cb.disabled = ccd > 0.0
+		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
+		cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added

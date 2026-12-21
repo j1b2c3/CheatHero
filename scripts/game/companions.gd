@@ -250,14 +250,37 @@ static func tick(p, dt: float) -> void:
 	for b in p.comp_buffs:
 		b[2] -= dt
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[2] > 0.0)
-	for id in party(p):
-		var cd: float = float(p.comp_cd.get(id, 3.0)) - dt
-		if cd <= 0.0:
-			cd = skill_cd(id)
-			var c := info(id)
-			p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), SKILL_DUR, "%s · %s" % [c["name"], c["skill"]]])
-			p.comp_casts.append(p.comp_buffs[-1][3])
-		p.comp_cd[id] = cd
+	# Removed: 쿨타임이 끝나면 늘 자동 발동하던 옛 루프 (아래로 교체)
+	#for id in party(p):
+	#	var cd: float = float(p.comp_cd.get(id, 3.0)) - dt
+	#	if cd <= 0.0:
+	#		cd = skill_cd(id)
+	#		var c := info(id)
+	#		p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), SKILL_DUR, "%s · %s" % [c["name"], c["skill"]]])
+	#		p.comp_casts.append(p.comp_buffs[-1][3])
+	#	p.comp_cd[id] = cd
+	for id in party(p):   # Modified: 동료 스킬도 용사 스킬처럼 AUTO 면 자동, 아니면 전투 화면 버튼으로 직접 발동
+		p.comp_cd[id] = maxf(0.0, float(p.comp_cd.get(id, 3.0)) - dt)
+		if p.skill_auto:
+			cast(p, id)
+
+
+static func cast(p, id: String) -> bool:   # Added: 동료 스킬 발동 (손으로·AUTO 공통)
+	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0 or p.ended:
+		return false
+	var c := info(id)
+	p.comp_cd[id] = skill_cd(id)
+	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), SKILL_DUR, "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
+	p.comp_casts.append(p.comp_buffs[-1][3])
+	return true
+
+
+static func active_left(p, id: String) -> float:   # Added: 그 동료 스킬 버프 남은 초 (0 = 꺼짐)
+	var t := 0.0
+	for b in p.comp_buffs:
+		if b.size() > 4 and b[4] == id:
+			t = maxf(t, b[2])
+	return t
 
 
 static func skill_mult(p, t: int) -> float:

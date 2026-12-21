@@ -788,6 +788,18 @@ func _test_player() -> void:
 	for _t in range(200):
 		Companions.tick(cm, 0.25)
 	_check("comp skills cast", not cm.comp_casts.is_empty() and not cm.comp_buffs.is_empty(), str(cm.comp_casts.size()))
+	# Added: 동료 스킬 직접 사용 — AUTO 꺼짐이면 저절로 안 나가고, 버튼(cast)으로 한 번 발동 후 쿨타임 동안 다시 못 씀
+	var cmm := PlayerGame.new()
+	cmm.comp = cm.comp.duplicate(true)
+	cmm.comp_party = cm.comp_party.duplicate()
+	cmm.skill_auto = false
+	var cmm_id: String = Companions.party(cmm)[0]
+	for _t in range(40):
+		Companions.tick(cmm, 0.25)
+	var cmm_idle := cmm.comp_buffs.is_empty()
+	var cmm_c1 := Companions.cast(cmm, cmm_id)
+	var cmm_c2 := Companions.cast(cmm, cmm_id)
+	_check("comp skill manual", cmm_idle and cmm_c1 and not cmm_c2 and Companions.active_left(cmm, cmm_id) > 0.0, "%s %s %s" % [cmm_idle, cmm_c1, cmm_c2])
 	var cml := PlayerGame.new()
 	cml.from_dict(JSON.parse_string(JSON.stringify(cm.to_dict())))
 	_check("comp save", Companions.star(cml, cmi) == 5 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
