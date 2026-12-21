@@ -1019,15 +1019,19 @@ func _build_system_pages() -> void:
 		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		v.add_child(hl)
 		sys_hold.append(hl)
-		var qs := HBoxContainer.new()   # 빠른 소환 줄
-		v.add_child(qs)
-		for n in [1, 10, 100]:
-			# Removed: _btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
-			_btn(qs, "소환 %d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(si, n)))   # Modified: 루프 67회차 — 버튼에 비용
-		# Removed: _btn(qs, "소환 최대", func(): _show_summon_all_one(si))
-		_btn(qs, "소환 최대\n가진 다이아로", func(): _show_summon_all_one(si))   # Modified: 루프 68회차 — 옆 버튼과 같은 두 줄
-		var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)
+		# Removed: G-7/G-9 — 장르 공통: 소환은 [소환] 탭에서만 (각 화면 맨 위 소환 버튼 4개 중복)
+		# var qs := HBoxContainer.new()   # 빠른 소환 줄
+		# v.add_child(qs)
+		# for n in [1, 10, 100]:
+		# 	# Removed: _btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
+		# 	_btn(qs, "소환 %d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(si, n)))   # Modified: 루프 67회차 — 버튼에 비용
+		# # Removed: _btn(qs, "소환 최대", func(): _show_summon_all_one(si))
+		# _btn(qs, "소환 최대\n가진 다이아로", func(): _show_summon_all_one(si))   # Modified: 루프 68회차 — 옆 버튼과 같은 두 줄
+		# var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)   # Removed: G-9
+		var ex := HFlowContainer.new()   # Modified: G-9 — 소환 바로가기 버튼이 붙어 넘치면 다음 줄로
 		v.add_child(ex)
+		var go := _btn(ex, "⭐ 소환 ▶", func(): _open_page("소환"))   # Added: G-9 — 소환 탭으로 바로 가기
+		go.add_theme_color_override("font_color", UiTheme.GOLD)
 		# Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
 		sumlv_btns.append(_btn(ex, "", func():   # Modified: 단계 보상 권을 받으면 알림
 			var n0: int = game.item_tickets.size()
