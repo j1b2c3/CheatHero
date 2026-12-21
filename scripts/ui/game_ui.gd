@@ -138,6 +138,7 @@ var mail_btn: Button   # Added: 전투 화면 오른쪽 — 우편함
 var mail_dot: Panel
 var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
+var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
 var guild_ui := {}     # Added: 길드 화면
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
@@ -1230,6 +1231,9 @@ func _refresh_extras(gm) -> void:
 	mail_dot.visible = not gm.inbox.is_empty()
 	var qc := Daily.qh_cost(gm)
 	qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
+	if dshop_lbl:   # Added: 루프 63회차 — 미션 화면과 같은 UTC 날짜 경계
+		var dsl_left := 86400 - int(Time.get_unix_time_from_system()) % 86400
+		dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
 	for di in range(dshop_btns.size()):
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
@@ -2294,6 +2298,7 @@ func _build_shop() -> void:
 	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
 	dsl.add_theme_font_size_override("font_size", 18)
 	v.add_child(dsl)
+	dshop_lbl = dsl   # Added: 루프 63회차
 	var dsf := HFlowContainer.new()
 	dsf.add_theme_constant_override("h_separation", 6)
 	dsf.add_theme_constant_override("v_separation", 6)
