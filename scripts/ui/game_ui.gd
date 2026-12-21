@@ -4433,11 +4433,13 @@ func _refresh() -> void:
 			var bv := bp.split("_")
 			hint.text += "\n[펫] %s(보스 피해)를 편성하면 보스전이 쉬워집니다." % Items.name_of(3, int(bv[0]), int(bv[1]))
 	elif r >= CheatModel.DASH_RATIO:
-		hint.text = "질주 중!"
+		# hint.text = "질주 중!"   # Removed: G-2
+		hint.text = ""   # Modified: G-2 — 장르 메인 화면엔 상태 설명 글이 없음 (전투 화면이 보여 줌)
 	else:
-		hint.text = "자동 전투 중"
-	if gm.offline_msg != "":   # Added: 오프라인 보상 요약
-		hint.text += "\n" + gm.offline_msg
+		# hint.text = "자동 전투 중"   # Removed: G-2
+		hint.text = ""   # Modified: G-2
+	# if gm.offline_msg != "":   # Removed: G-2 — 오프라인 보상은 이미 팝업 카드로 보여 줌 (소식 칸에 계속 남던 줄)
+	# 	hint.text += "\n" + gm.offline_msg
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # Added: 업적 달성 알림 띠
 		for an in gm.last_ach:
 			battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
@@ -4498,7 +4500,7 @@ func _refresh() -> void:
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
-		hint.text += "\n" + tut
+		hint.text += ("\n" if hint.text != "" else "") + tut   # Modified: G-2 — 빈 첫 줄 없이
 	btn_prestige.disabled = not gm.can_prestige()
 	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
 	btn_promote.disabled = not gm.can_promote()
