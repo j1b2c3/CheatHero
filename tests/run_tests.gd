@@ -154,6 +154,23 @@ func _test_player() -> void:
 			w.upgrade_all()
 	print("player 15min no-cheat: stage %s, cp %s, ratio %s, blocked %s" % [Formulas.label(w.g), NumFmt.korean(w.cp()), NumFmt.korean(w.ratio()), w.blocked])
 	_check("15min reaches wall in world 1", w.g > 100 and w.g < 5000, str(w.g))
+	# Added: G-3 — 자동 도전 끔: 보스에 진 뒤엔 [보스 도전] 전까지 같은 자리 반복 사냥, 저장됨
+	var bw := PlayerGame.new()
+	bw.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	bw.boss_auto = false
+	var bw_t := 0.0
+	while not bw.farming and bw_t < 600.0:
+		bw.step(0.25)
+		bw_t += 0.25
+	var bw_g := bw.g
+	var bw_gold := bw.gold
+	for i in range(400):
+		bw.step(0.25)
+	var bw_hold := bw.farming and bw.g == bw_g and bw.gold > bw_gold and bw.blocked
+	bw.challenge_boss()
+	var bw2 := PlayerGame.new()
+	bw2.from_dict(JSON.parse_string(JSON.stringify(bw.to_dict())))
+	_check("boss challenge manual", bw_hold and not bw.farming and not bw2.boss_auto, "%s %s %s" % [bw.farming, bw_g, bw_hold])
 	# 7) 특성 트리: 포인트·선행 조건·출발 지점·반복 노드·무료 재배치
 	var tp := PlayerGame.new(5)
 	tp.trait_points_earned = 6

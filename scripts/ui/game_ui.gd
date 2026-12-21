@@ -13,6 +13,8 @@ var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var grow_btn: Button   # Added: 성장 가이드 버튼
+var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
+var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
 var _skill_on := {}
 var _last_ach_seen: Array = []   # Added: 알림 띠용 이전 상태
 var _mission_ready := false   # Added: 스킬 발동 상태 (연출 감지용)
@@ -808,6 +810,23 @@ func _build_battle(root: Node) -> void:
 	grow_btn.add_theme_font_size_override("font_size", 16)
 	grow_btn.add_theme_color_override("font_color", UiTheme.GOLD)
 	grow_btn.visible = false
+	var bbox := HBoxContainer.new()   # Added: G-3 — 장르 공통: 보스에 지면 [보스 도전] 버튼 + 자동 도전 토글
+	bbox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bbox.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bbox.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bbox.position.y -= 86
+	battle_view.add_child(bbox)
+	boss_btn = _btn(bbox, "⚔ 보스 도전", func():
+		game.challenge_boss()
+		_refresh())
+	boss_btn.add_theme_font_size_override("font_size", 18)
+	boss_btn.add_theme_color_override("font_color", Color(1, 0.5, 0.4))
+	boss_auto_btn = CheckButton.new()
+	boss_auto_btn.text = "자동 도전"
+	boss_auto_btn.custom_minimum_size.y = BTN_MIN_H
+	boss_auto_btn.toggled.connect(func(on: bool): game.boss_auto = on)
+	bbox.add_child(boss_auto_btn)
+	bbox.visible = false
 	var sk := HBoxContainer.new()   # Added: 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
 	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -4450,6 +4469,10 @@ func _refresh() -> void:
 		battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 	_mission_ready = mr
 	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
+	boss_btn.get_parent().visible = gm.blocked   # Added: G-3
+	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
+	boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"
+	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
 		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시

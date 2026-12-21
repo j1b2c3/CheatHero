@@ -247,6 +247,8 @@ const SKILLS := [["강타", 1.3, 5.0, 20.0], ["폭풍 베기", 2.0, 3.0, 30.0], 
 var skill_cd: Array = [0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
 var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 # var skill_auto := false   # Removed
+var boss_auto := true   # Added: G-3 — 장르 공통 [자동 도전]. 끄면 보스에 진 뒤 [보스 도전]을 누를 때까지 반복 사냥 (봇·새 게임은 켜짐)
+var farming := false   # Added: G-3 — 보스에 져서 반복 사냥 중 (저장 안 함)
 var skill_auto := true   # Modified: 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
 var speed_on := true   # Added: 2배속(구매 시) 켜짐 여부
 var stat_auto := false   # Added: 루프 57회차 — 능력치 자동 강화 (장르 공통 "자동 성장" 토글)
@@ -810,10 +812,16 @@ func step(dt: float) -> void:
 		var cost: float
 		if r >= CheatModel.DASH_RATIO and trial != "walk":   # Modified: 걸어서 시련 — 질주 없음
 			cost = 0.2 if is_boss() else 1.0 / dash_speed()   # Modified: 길 선택 반영
+		elif farming and not boss_auto and is_boss():   # Added: G-3 — 자동 도전 꺼짐: [보스 도전]을 누를 때까지 반복 사냥
+			blocked = true
+			_farm_gold(_carry)
+			_carry = 0.0
+			return
 		elif r >= 1.0 or not is_boss():
 			cost = CheatModel.stage_seconds(r, g, speed())
 		else:
 			blocked = true   # 보스 패배: 이전 스테이지를 반복하며 골드 사냥
+			farming = true   # Added: G-3
 			_farm_gold(_carry)
 			_carry = 0.0
 			return
@@ -821,8 +829,14 @@ func step(dt: float) -> void:
 			return
 		_carry -= cost
 		_clear()
+		farming = false   # Added: G-3 — 보스를 넘으면 반복 사냥 끝
 		if ended:
 			return
+
+
+# Added: G-3 — [보스 도전]: 반복 사냥을 멈추고 다음 틱에 보스에 다시 도전 (전투력이 모자라면 다시 짐)
+func challenge_boss() -> void:
+	farming = false
 
 
 # Added: 용사 레벨 — L레벨에서 다음까지 20*L 경험치. [레벨, 이번 레벨 진행 0~1]
@@ -1515,7 +1529,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 
