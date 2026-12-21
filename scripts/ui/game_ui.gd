@@ -682,11 +682,15 @@ func _start_bgm() -> void:
 	create_tween().tween_property(bgm, "volume_db", -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)   # Modified: 저장된 음량까지
 
 
+const BTN_MIN_H := 48.0   # Added: UI 평가 (tests/ui_audit.gd 기준)
+
+
 func _btn(parent: Node, text: String, fn: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.pressed.connect(fn)
 	b.pressed.connect(_sfx.bind("click"))   # Added: 클릭음
+	b.custom_minimum_size.y = BTN_MIN_H   # Added: UI 평가 — 기본 버튼 높이 34px(폰에서 약 17dp)이라 누르기 작음 → 48px. 따로 크기를 정한 버튼은 그 값이 덮어씀
 	parent.add_child(b)
 	return b
 
