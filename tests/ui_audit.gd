@@ -97,7 +97,7 @@ func _audit(nm: String) -> void:
 		if ctl is Button:
 			n_btn += 1
 			if minf(ctl.size.x, ctl.size.y) < MIN_TAP and not (ctl is CheckBox):
-				small.append("[%s] %dx%d %s" % [nm, int(ctl.size.x), int(ctl.size.y), _txt(ctl)])
+				small.append("[%s] %dx%d %s  (%s)" % [nm, int(ctl.size.x), int(ctl.size.y), _txt(ctl), ctl.get_parent().get_parent().name])   # Modified: UI-5 — 어느 칸인지 부모 이름도
 			if (ctl as Button).clip_text and t != "":
 				var font := ctl.get_theme_font("font")
 				var tw := 0.0

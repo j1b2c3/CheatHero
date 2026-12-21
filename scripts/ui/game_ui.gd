@@ -1963,6 +1963,7 @@ func _build_summon() -> void:
 	for k in Ads.SURFACES:
 		ad_buttons[k] = _btn(adrow2, "", func(): Ads.watch(game, k, ad_system); _refresh())
 	ad_sys_pick = OptionButton.new()
+	ad_sys_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
 	for nm in PlayerGame.SYSTEM_NAMES:
 		ad_sys_pick.add_item(nm)
 	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
@@ -2590,7 +2591,7 @@ func _build_traits() -> void:
 		var row := HBoxContainer.new()
 		v.add_child(row)
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
-		b.custom_minimum_size = Vector2(300, 0)
+		b.custom_minimum_size = Vector2(300, BTN_MIN_H)   # Modified: UI-5 — ui_audit 작은 버튼 → 48px
 		trait_buttons[id] = b
 		var d := Label.new()
 		d.text = PlayerGame.TRAITS[id]["desc"]
@@ -2603,6 +2604,7 @@ func _build_traits() -> void:
 	l.text = "길: "
 	row2.add_child(l)
 	path_pick = OptionButton.new()
+	path_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
 	path_pick.add_item("선택 안 함")
 	path_pick.add_item("방치의 길")
 	path_pick.add_item("손의 길")
@@ -2626,6 +2628,7 @@ func _build_traits() -> void:
 	l2.text = "자동 환생 기준 압도 비율 미만: "
 	row3.add_child(l2)
 	ratio_pick = OptionButton.new()
+	ratio_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
 	for r in [2, 4, 8]:
 		ratio_pick.add_item("%d" % r)
 	ratio_pick.select(1)
@@ -2748,7 +2751,7 @@ func _build_daily() -> void:
 		var got := Badges.claim_all(game)
 		battle_view.flash("보상 %d개 받음" % got if got > 0 else "받을 보상이 없습니다")
 		_refresh())
-	ca.custom_minimum_size = Vector2(0, 40)
+	ca.custom_minimum_size = Vector2(0, BTN_MIN_H)   # Modified: UI-5 — ui_audit 작은 버튼 → 48px
 	# btn_wheel = _btn(v, "", _wheel)   # Removed: F51 룰렛 걷어 냄 (주간 행운 룰렛 버튼이 _wheel 을 부름)
 	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
 	daily_label = Label.new()
@@ -2768,8 +2771,8 @@ func _build_daily() -> void:
 			elif pg != "":
 				_open_page(pg))
 		mb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		mr.custom_minimum_size.y = 40   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		mb.custom_minimum_size = Vector2(72, 40)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		mr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		mb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		mission_rows.append([ml, mb])
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
@@ -2792,8 +2795,8 @@ func _build_daily() -> void:
 			elif pg != "":
 				_open_page(pg))
 		wmb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		wr.custom_minimum_size.y = 40   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		wmb.custom_minimum_size = Vector2(72, 40)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		wr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		wmb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		wmission_rows.append([wml, wmb])
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
@@ -2812,6 +2815,7 @@ func _build_daily() -> void:
 	v.add_child(bgrid)
 	for i in range(25):
 		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): Daily.open_bingo(game, i); _refresh()))
+		bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
 	v.add_child(wopen_label)
 	for i in range(WorldOpen.MISSIONS.size()):
