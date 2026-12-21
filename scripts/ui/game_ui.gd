@@ -16,6 +16,8 @@ var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
 var grow_mult := 1   # Added: G-10 — 성장 배수 (x1/x10/x100/최대=1000000)
 var grow_mult_btns: Array = []
+const EQ_SLOTS := [["무기", ["sword", "axe", "bow", "spear", "staff"]], ["투구", ["helmet"]], ["갑옷", ["armor"]], ["장갑", ["gloves"]], ["신발", ["boots"]], ["방패", ["shield"]]]   # Added: G-14 — 장비 착용 칸 (칸마다 가진 것 중 가장 좋은 것)
+var eq_slots: Array = []   # Added: G-14 — [아이콘, 글]
 var sk_slots: Array = []   # Added: G-13 — 스킬 화면 맨 위 장착 스킬 3칸 [아이콘, 글]
 var side_btns := {}   # Added: G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
@@ -1022,6 +1024,26 @@ func _build_system_pages() -> void:
 		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		v.add_child(hl)
 		sys_hold.append(hl)
+		if si == 0:   # Added: G-14 — 장르 공통: 장비 화면 맨 위에 착용 칸 6개
+			var eqr := HBoxContainer.new()
+			eqr.add_theme_constant_override("separation", 4)
+			v.add_child(eqr)
+			for es in EQ_SLOTS:
+				var ep := PanelContainer.new()
+				ep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				ep.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
+				eqr.add_child(ep)
+				var ev := VBoxContainer.new()
+				ep.add_child(ev)
+				var ei := TextureRect.new()
+				ei.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ei.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				ei.custom_minimum_size.y = 34
+				ev.add_child(ei)
+				var el := Label.new()
+				el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				ev.add_child(el)
+				eq_slots.append([ei, el, es[0]])
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
 			var skr := HBoxContainer.new()
 			skr.add_theme_constant_override("separation", 6)
@@ -4582,6 +4604,15 @@ func _refresh() -> void:
 			sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
 			skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
+		if i == 0 and not eq_slots.is_empty() and eq_slots[0][1].is_visible_in_tree():   # Added: G-14 — 장비 착용 칸 (보일 때만)
+			for k in range(EQ_SLOTS.size()):
+				var eb := ""
+				for it in Codex.list(0):
+					if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(gm, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(gm, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(gm, eb)]):
+						eb = it["id"]
+				eq_slots[k][0].texture = load(Codex.icon(eb)) if eb != "" else null
+				eq_slots[k][1].text = "%s\n%s" % [EQ_SLOTS[k][0], Codex.rarity_name(eb) if eb != "" else "없음"]
+				eq_slots[k][1].add_theme_color_override("font_color", Codex.color(eb) if eb != "" else UiTheme.TEXT_DIM)
 		if i < sk_slots.size() and sk_slots[i][1].is_visible_in_tree():   # Added: G-13 — 장착 스킬 칸 (보일 때만)
 			sk_slots[i][0].texture = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
 			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
