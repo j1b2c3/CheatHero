@@ -1261,6 +1261,8 @@ func _refresh_extras(gm) -> void:
 		var bought := Daily.shop_bought(gm, di)
 		b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
 		b.disabled = bought or gm.gems < float(it[1])
+		# Removed: b.modulate = UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE   # Added: 루프 87회차 — 안 받은 무료 상자 강조 (장르 공통) (버튼 전체가 어둡게 보여서)
+		b.add_theme_color_override("font_color", UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE)   # Added: 루프 87회차 — 안 받은 무료 상자는 금색 글자
 	if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":
 		_refresh_guild()
 
