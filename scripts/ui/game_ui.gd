@@ -4201,6 +4201,8 @@ func _refresh() -> void:
 		("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
 		# Removed: gm.exp_clock, "열림" if ... else "2-1에서 열림"]   ("시계 0.2시간"은 뜻을 알 수 없음)
 		("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
+	if open_raids.is_empty() or Unlocks.tower_sections(gm) == 0 or gm.best < Unlocks.MINE_UNLOCK:   # Added: 루프 69회차 — 잠긴 콘텐츠가 있으면 지금 기록을 같이 (열림 조건과 비교용)
+		cont_info.text = "지금 최고 %s\n%s" % [Formulas.label(gm.best), cont_info.text]
 	btn_raid.disabled = open_raids.is_empty()
 	btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
 	var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
