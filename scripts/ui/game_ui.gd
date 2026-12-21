@@ -1420,9 +1420,10 @@ func _build_guild() -> void:
 	ml.text = "■ 길드원"
 	ml.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(ml)
-	var mem := Label.new()
+	# var mem := Label.new()   # Removed: UI-8 — 길드원 글 덩어리
+	var mem := VBoxContainer.new()   # Modified: UI-8 — 길드원 한 명씩 카드
 	v.add_child(mem)
-	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem}
+	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
 
 
 func _refresh_guild() -> void:
@@ -1445,7 +1446,17 @@ func _refresh_guild() -> void:
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
-	guild_ui["mem"].text = "\n".join(lines)
+	# guild_ui["mem"].text = "\n".join(lines)   # Removed: UI-8
+	if "\n".join(lines) != guild_ui["msig"]:   # Added: UI-8 — 바뀔 때만 카드 다시 그림
+		guild_ui["msig"] = "\n".join(lines)
+		for ch in guild_ui["mem"].get_children():
+			ch.queue_free()
+		for ln in lines:
+			var gl := Label.new()
+			gl.text = ln
+			if str(ln).begins_with("나 "):
+				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+			_card(guild_ui["mem"]).add_child(gl)
 
 
 # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
