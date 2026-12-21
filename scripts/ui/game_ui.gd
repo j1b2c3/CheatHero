@@ -3190,7 +3190,7 @@ func _refresh_enhance() -> void:
 	var gm := game
 	var cur := ["골드", "조각", "", ""]
 	# Removed: " | " 로 이어 붙인 한 줄
-	enh_info.text = "5종 합계 전투력 x%s\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로
+	enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
 	var ec := Enhance.evo_cost(gm)
 	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
 	evo_btn.disabled = not Enhance.evo_can(gm)
