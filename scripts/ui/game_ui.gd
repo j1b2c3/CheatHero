@@ -963,7 +963,8 @@ func _build_system_pages() -> void:
 		for n in [1, 10, 100]:
 			# Removed: _btn(qs, "소환 %d회" % n, func(): _show_summon(game.summon(si, n)))
 			_btn(qs, "소환 %d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(si, n)))   # Modified: 루프 67회차 — 버튼에 비용
-		_btn(qs, "소환 최대", func(): _show_summon_all_one(si))
+		# Removed: _btn(qs, "소환 최대", func(): _show_summon_all_one(si))
+		_btn(qs, "소환 최대\n가진 다이아로", func(): _show_summon_all_one(si))   # Modified: 루프 68회차 — 옆 버튼과 같은 두 줄
 		var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)
 		v.add_child(ex)
 		# Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
