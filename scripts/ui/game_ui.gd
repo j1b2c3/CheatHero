@@ -2357,6 +2357,16 @@ func _summon_text(r: Dictionary) -> String:
 
 
 # ── 성장 탭 ──
+# Added: G-11 — 줄 비용을 위쪽 배수(x10·x100·최대)만큼
+func _grow_cost_text(gm, i: int) -> String:
+	if grow_mult == 1:
+		return NumFmt.korean(gm.stat_cost(i))
+	var r: Array = gm.stat_cost_n(i, grow_mult)
+	if int(r[1]) == 0:
+		return NumFmt.korean(gm.stat_cost(i))
+	return "%s (%d회)" % [NumFmt.korean(float(r[0])), int(r[1])]
+
+
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
@@ -4646,7 +4656,7 @@ func _refresh() -> void:
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("다음 %s 골드 · %s" % [NumFmt.korean(gm.stat_cost(i)), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("다음 %s 골드 · %s" % [_grow_cost_text(gm, i), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에

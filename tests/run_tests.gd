@@ -171,6 +171,14 @@ func _test_player() -> void:
 	var bw2 := PlayerGame.new()
 	bw2.from_dict(JSON.parse_string(JSON.stringify(bw.to_dict())))
 	_check("boss challenge manual", bw_hold and not bw.farming and not bw2.boss_auto, "%s %s %s" % [bw.farming, bw_g, bw_hold])
+	var sc := PlayerGame.new(5)   # Added: G-11 — 배수 비용은 한 번씩 비용의 합, 능력치는 그대로
+	var sc1 := 0.0
+	for k in range(10):
+		sc.stats[0] = k
+		sc1 += sc.stat_cost(0)
+	sc.stats[0] = 0
+	var scr: Array = sc.stat_cost_n(0, 10)
+	_check("stat cost x10", absf(float(scr[0]) - sc1) < 0.01 and int(scr[1]) == 10 and sc.stats[0] == 0, str(scr))
 	# 7) 특성 트리: 포인트·선행 조건·출발 지점·반복 노드·무료 재배치
 	var tp := PlayerGame.new(5)
 	tp.trait_points_earned = 6

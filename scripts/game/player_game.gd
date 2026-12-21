@@ -1028,6 +1028,22 @@ func stat_cost(i: int) -> float:
 	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(STAT_OVER_R, maxi(0, stats[i] - old_cap(i)))   # Modified: 상한 초과분 비용 가중
 
 
+# Added: G-11 — 배수만큼 올릴 때 드는 골드와 횟수 ([비용, 횟수]). n 이 1000000(최대)이면 가진 골드 안에서
+func stat_cost_n(i: int, n: int) -> Array:
+	var s0: int = stats[i]
+	var c := 0.0
+	var k := 0
+	while k < n and stats[i] < level_cap(i):
+		var nc := stat_cost(i)
+		if n >= 1000000 and c + nc > gold:
+			break
+		c += nc
+		stats[i] += 1
+		k += 1
+	stats[i] = s0
+	return [c, k]
+
+
 func upgrade_stat(i: int, count: int = 1) -> int:
 	var done := 0
 	while done < count and stats[i] < level_cap(i) and gold >= stat_cost(i):
