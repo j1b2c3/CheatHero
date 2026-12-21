@@ -644,6 +644,15 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 60회차 — 일괄 승급 목표
+	var ptp := PlayerGame.new()
+	ptp.best = 3 * CheatModel.ZONE
+	ptp.stones = 1000000
+	var pt_t := ptp.promote_target()
+	var pt_n := 0
+	while ptp.promote():
+		pt_n += 1
+	_check("promote target matches", pt_t == 3 and pt_n == 3 and ptp.tier == 3, "%d %d" % [pt_t, pt_n])
 	# Added: 루프 57회차 — 자동 강화 토글
 	var sap := PlayerGame.new()
 	sap.gold = 1e6

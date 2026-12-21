@@ -902,7 +902,14 @@ func _build_battle(root: Node) -> void:
 	root.add_child(cut_box)
 	var row := HBoxContainer.new()
 	root.add_child(row)
-	btn_promote = _btn(row, "승급", func(): game.promote(); _refresh())
+	# Removed: btn_promote = _btn(row, "승급", func(): game.promote(); _refresh())
+	btn_promote = _btn(row, "승급", func():   # Modified: 루프 60회차 — 오를 수 있는 만큼 한 번에
+		var pn := 0
+		while game.promote():
+			pn += 1
+		if pn > 0:
+			battle_view.flash("승급 %d단계 → %d단" % [pn, game.tier])
+		_refresh())
 	btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
 	# Added: 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
 	# Modified: 1클릭 처리 → 종류별 조작 (event_act). 옵션 버튼은 _refresh 에서 구성
@@ -4287,7 +4294,8 @@ func _refresh() -> void:
 	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
 	btn_promote.disabled = not gm.can_promote()
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
-	btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
+	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
+	btn_promote.text = "승급 %d → %d단 (승급석 %s)" % [gm.tier, gm.promote_target(), NumFmt.korean(float(gm.stones))]   # Modified: 루프 60회차 — 한 번에 오를 수 있는 단계까지
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
 	btn_promote.visible = not btn_promote.disabled
 	btn_prestige.visible = not btn_prestige.disabled

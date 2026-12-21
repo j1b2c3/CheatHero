@@ -1064,6 +1064,16 @@ func can_promote() -> bool:
 	return tier < CheatModel.MAX_TIER and best >= (tier + 1) * CheatModel.ZONE and stones >= stone_need()
 
 
+# Added: 루프 60회차 — 지금 승급석·최고 기록으로 한 번에 오를 수 있는 단계 (일괄 승급)
+func promote_target() -> int:
+	var t := tier
+	var st := stones
+	while t < CheatModel.MAX_TIER and best >= (t + 1) * CheatModel.ZONE and st >= CheatModel.stone_per_tier(t):
+		st -= CheatModel.stone_per_tier(t)
+		t += 1
+	return t
+
+
 func promote() -> bool:
 	if not can_promote():
 		return false
