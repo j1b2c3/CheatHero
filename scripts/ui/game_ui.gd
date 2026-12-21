@@ -111,6 +111,7 @@ var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
+var pt_bars: Array = []   # Added: G-17 — 일일·주간 포인트 막대 (상자 줄 위)
 var card_msg: Label
 var cont_info: Label
 var cont_msg: Label
@@ -2922,6 +2923,14 @@ func _build_daily() -> void:
 		mission_rows.append([ml, mb, mlp])   # Modified: G-16 — 진행 막대
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
+	dcard.move_child(row, 1)   # Added: G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
+	var rowp := ProgressBar.new()   # Added: G-17 — 포인트 막대
+	rowp.show_percentage = false
+	rowp.custom_minimum_size = Vector2(0, 10)
+	rowp.max_value = Daily.CHEST_POINTS[-1]
+	dcard.add_child(rowp)
+	dcard.move_child(rowp, 1)
+	pt_bars.append(rowp)
 	for i in range(Daily.CHEST_POINTS.size()):
 		chest_buttons.append(_btn(row, "", func(): Daily.claim_chest(game, i); _refresh()))
 	weekly_label = Label.new()   # Added: 주간 미션
@@ -2954,6 +2963,14 @@ func _build_daily() -> void:
 		wmission_rows.append([wml, wmb, wmlp])   # Modified: G-16 — 진행 막대
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
+	wcard.move_child(wrow, 1)   # Added: G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
+	var wrowp := ProgressBar.new()   # Added: G-17 — 포인트 막대
+	wrowp.show_percentage = false
+	wrowp.custom_minimum_size = Vector2(0, 10)
+	wrowp.max_value = Daily.WCHEST_POINTS[-1]
+	wcard.add_child(wrowp)
+	wcard.move_child(wrowp, 1)
+	pt_bars.append(wrowp)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
 	var evp := VBoxContainer.new()   # Added: G-4 — 주간 이벤트(룰렛·주사위·빙고·월드 오픈·처치 레이스)는 장르 공통 [이벤트] 탭으로 (일일 탭엔 출석·미션만)
@@ -4512,6 +4529,8 @@ func _refresh() -> void:
 		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		chest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.CHEST_POINTS[i], " ✔" if gm.daily_chests.has(i) else "", Daily.CHEST_GEMS[i]]
 		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]
+	pt_bars[0].value = Daily.points(gm)   # Added: G-17
+	pt_bars[1].value = Daily.wpoints(gm)
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
 		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
