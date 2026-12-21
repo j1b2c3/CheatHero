@@ -644,6 +644,14 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	# Added: 루프 70회차 — 리그 순위표: 내 줄은 League.rank 와 같은 순위
+	var lbp := PlayerGame.new()
+	lbp.league_bots = [5e9, 4e9, 3e9, 2e9, 1e9, 1.0, 0.5]
+	var lb_me := 0
+	for lbr in League.board(lbp):
+		if lbr[3]:
+			lb_me = lbr[0]
+	_check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 6, "%d %d" % [lb_me, League.rank(lbp)])
 	# Added: 루프 60회차 — 일괄 승급 목표
 	var ptp := PlayerGame.new()
 	ptp.best = 3 * CheatModel.ZONE

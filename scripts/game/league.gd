@@ -97,6 +97,28 @@ static func rank(p) -> int:
 	return r
 
 
+# Added: 루프 70회차 — 순위표 (장르 공통): 1~3위 + 내 앞뒤 1명. [순위, 이름, 전투력, 나인지]
+const BOARD_NAMES := ["검은늑대", "달빛기사", "푸른용", "강철주먹", "별헤는밤", "붉은여우", "은빛날개", "폭풍검", "새벽별", "고요한숲"]
+
+
+static func board(p) -> Array:
+	var rows: Array = []
+	var mine := power(p)
+	var all: Array = []
+	for i in range(p.league_bots.size()):
+		all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
+	all.append([mine, "나 (용사)", true])
+	all.sort_custom(func(a, b): return a[0] > b[0])
+	var me := 0
+	for i in range(all.size()):
+		if all[i][2]:
+			me = i
+	for i in range(all.size()):
+		if i < 3 or absi(i - me) <= 1:
+			rows.append([i + 1, all[i][1], all[i][0], all[i][2]])
+	return rows
+
+
 # 바로 위 순위 봇의 전투력 (1위면 0)
 static func rival_power(p) -> float:
 	var mine := power(p)
