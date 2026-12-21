@@ -80,6 +80,8 @@ var save_label: Label
 var btn_event: Button
 var buff_label: Label
 var report_label: Label
+var report_head: Label   # Added: G-24 — 결과 큰 글
+var report_grid: GridContainer   # Added: G-24 — 항목 | 값 표
 var event_box: HBoxContainer
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
@@ -3605,7 +3607,18 @@ func _build_report() -> void:
 	tabs.add_child(v)
 	report_label = Label.new()
 	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(report_label)
+	# v.add_child(report_label)   # Removed: G-24 — 글 덩어리 → 머리 + 항목 표 (원문은 숨겨 보관)
+	var rpc := _card(v)   # Added: G-24 — 장르 공통 기록 화면: 큰 결과 + "항목 | 값" 표
+	report_head = Label.new()
+	report_head.add_theme_font_size_override("font_size", 22)
+	report_head.add_theme_color_override("font_color", UiTheme.GOLD)
+	rpc.add_child(report_head)
+	report_grid = GridContainer.new()
+	report_grid.columns = 2
+	report_grid.add_theme_constant_override("h_separation", 12)
+	rpc.add_child(report_grid)
+	report_label.visible = false
+	rpc.add_child(report_label)
 	var rb := HBoxContainer.new()
 	v.add_child(rb)
 	_btn(rb, "공유 이미지 저장 (1200x675)", func(): save_card())
@@ -4683,6 +4696,26 @@ func _refresh() -> void:
 		event_box.get_child(0).text = "%s (%d초)  " % [gm.event_prompt(), int(gm.event["left"])]
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
+	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
+		var rl: Array = gm.report_lines()
+		report_head.text = str(rl[1]).replace("결과: ", "원정 결과 · ")
+		var rows: Array = rl.slice(2)
+		if report_grid.get_child_count() != rows.size() * 2:
+			for c in report_grid.get_children():
+				c.queue_free()
+			for _r in rows:
+				var rk := Label.new()
+				rk.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+				report_grid.add_child(rk)
+				var rv := Label.new()
+				rv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				rv.custom_minimum_size.x = 360   # Modified: G-24 — 430 은 카드 오른쪽 밖으로 잘림
+				rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				report_grid.add_child(rv)
+		for k in range(rows.size()):
+			var kv: PackedStringArray = str(rows[k]).split(": ", true, 1)
+			report_grid.get_child(k * 2).text = kv[0] if kv.size() > 1 else ""
+			report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
 	if gm.ended:
 		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 	elif gm.blocked:
