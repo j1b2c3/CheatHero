@@ -4103,12 +4103,18 @@ func _refresh() -> void:
 			# Removed: al.append("· %s" % a[1])
 			var apr := Achievements.progress(gm, a[0])   # Modified: 루프 40회차 — 미달성 업적에 지금 진행 표시
 			var afam: String = str(a[0]).split("_")[0]   # 같은 종류(stage·world·tier…)는 첫 미달성 줄에만
-			if apr != "" and apr_seen.has(afam):
-				apr = ""
-			apr_seen[afam] = true
+			# Removed: if apr != "" and apr_seen.has(afam): apr = ""
+			if apr_seen.has(afam):   # Modified: 루프 66회차 — 같은 종류의 뒷단계는 줄로 쓰지 않고 개수만 (장르 공통 연속 업적)
+				apr_seen[afam][1] += 1
+				continue
+			apr_seen[afam] = [al.size(), 0]
 			al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
+	for af in apr_seen:   # Added: 루프 66회차
+		if apr_seen[af][1] > 0:
+			al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
+	var ach_total := Achievements.list(gm).size()   # Added: 루프 66회차 — 줄 수가 아니라 전체 업적 수
 	al.append_array(al_done)
-	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), al.size(), ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]
+	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
 	# btn_wheel.disabled = not Daily.wheel_ready(gm)   # Removed
