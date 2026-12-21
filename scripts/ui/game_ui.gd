@@ -4138,6 +4138,19 @@ func _refresh() -> void:
 		# dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])   # Removed: 줄마다 [이동] 버튼이 붙은 mission_rows 로
 		mission_rows[i][0].text = "%s %s (%d/%d)  +10점" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: 루프 36회차 — 미션마다 포인트 표시   # Added
 		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
+	if mission_rows.size() > 0:   # Added: 루프 71회차 — 끝난 미션은 아래로 (남은 미션이 먼저)
+		var mrs: Array = mission_rows.map(func(r): return r[0].get_parent())
+		var mbase: int = mrs.map(func(n): return n.get_index()).min()
+		var mord: Array = []
+		for i in range(mrs.size()):
+			if not Daily.slot_done(gm, i):
+				mord.append(mrs[i])
+		for i in range(mrs.size()):
+			if Daily.slot_done(gm, i):
+				mord.append(mrs[i])
+		for k in range(mord.size()):
+			if mord[k].get_index() != mbase + k:
+				mord[k].get_parent().move_child(mord[k], mbase + k)
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	daily_label.text = "\n".join(dl)
