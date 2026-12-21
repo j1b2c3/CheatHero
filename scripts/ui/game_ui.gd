@@ -1600,7 +1600,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
-	_btn(hb, "일괄 강화", func():
+	var upb := _btn(hb, "일괄 강화", func():   # Modified: 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
 		var un := Codex.upgrade_all(game, si)
 		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
 		if un > 0:
@@ -1629,16 +1629,21 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			b.add_theme_font_size_override("font_size", 11)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			cells.append([b, id])
-	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells}
+	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
 
 func _refresh_codex(si: int) -> void:
 	var ui: Dictionary = codex_ui[si]
 	var found := Codex.discovered(game, si)
 	var sums := {}   # 효과별 합 배율
+	var ups := 0   # Added: 루프 54회차 — 지금 별 강화 가능한 종 수
 	for it in Codex.list(si):
 		if Codex.copies(game, it["id"]) > 0:
 			sums[it["effect"]] = float(sums.get(it["effect"], 1.0)) * (1.0 + Codex.value(game, it["id"]))
+		if Codex.can_up(game, it["id"]):
+			ups += 1
+	ui["up"].text = "일괄 강화\n%d종 가능" % ups if ups > 0 else "일괄 강화"   # Added: 루프 54회차
+	ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
 	var parts: Array = []
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
