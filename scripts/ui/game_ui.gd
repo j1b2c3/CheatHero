@@ -1072,8 +1072,8 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			var b := _btn(flow, "", func(): _item_detail(si, kk, vv))
 			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
 			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
-			b.custom_minimum_size = Vector2(118, 40)
-			b.add_theme_font_size_override("font_size", 11)
+			b.custom_minimum_size = Vector2(150, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
+			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.append([b, k, iv])
 	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only, "auto": ab, "tk": tkb}
@@ -1109,11 +1109,11 @@ func _refresh_items(si: int) -> void:
 			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
 			# Removed: b.modulate = GRADE_COLORS[k].lightened(0.3)
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))   # Modified: 글자만 등급 색 (그림 테두리가 보이게)
-			b.add_theme_font_size_override("font_size", 11)
+			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 		else:
 			var e := _btn(slots, "빈 칸\n(아래 목록에서 선택)", func(): pass)
 			e.disabled = true
-			e.add_theme_font_size_override("font_size", 11)
+			e.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 	for it in ui["grid"]:
 		var b: Button = it[0]
 		var k: int = it[1]
@@ -1510,7 +1510,7 @@ func _build_comp(v: VBoxContainer) -> void:
 			var b := _btn(flow, "", func(): _comp_detail(id))
 			b.expand_icon = true
 			b.custom_minimum_size = Vector2(166, 52)
-			b.add_theme_font_size_override("font_size", 11)
+			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			cells.append([b, id])
 	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells, "up": cupb}   # Modified: 루프 55회차 — "up" 추가
@@ -1689,8 +1689,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			var b := _btn(flow, "", func(): _codex_detail(id))
 			b.icon = load(Codex.icon(id))
 			b.expand_icon = false
-			b.custom_minimum_size = Vector2(134, 44)
-			b.add_theme_font_size_override("font_size", 11)
+			b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
+			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
