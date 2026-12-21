@@ -3529,6 +3529,15 @@ func _build_codex() -> void:
 		# Removed: wbo.offset_left = 40
 		wbo.offset_left = 52   # Modified: 몬스터 3종(x 2~50)과 겹치지 않게 — 폭 넓은 보스(슬라임 킹 등)가 세 번째 몬스터를 가리던 것
 		wsk.add_child(wbo)
+		var wgl := Label.new()   # Added: G-20 — 칸 오른쪽 위에 그 월드의 소환 최고 등급 (글 목록 대신)
+		wgl.text = Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"]
+		wgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		wgl.position = Vector2(50, 0)
+		wgl.size = Vector2(50, 20)
+		wgl.add_theme_color_override("font_color", UiTheme.GOLD)
+		wgl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
+		wgl.add_theme_constant_override("outline_size", 5)
+		wsk.add_child(wgl)
 		var wnl := Label.new()
 		wnl.text = str(w)
 		wnl.position = Vector2(4, 0)
@@ -4326,12 +4335,13 @@ func _refresh() -> void:
 		for z in WorldData.codex(gm.best):
 			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
 		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
-		var wm: Array = ["■ 월드 지도"]   # Added: 월드 지도 (성공 방치형 공통 — 지나온 월드·지금 위치·잠긴 월드와 열리는 등급)
-		for w in range(1, Formulas.WORLDS + 1):
-			var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
-			# Removed: wm.append(... PlayerGame.GRADE_NAMES[Formulas.max_grade(w)] ...)   (옛 15등급 이름 "[LR+] 등급")
-			wm.append("  %s 월드 %d  %s  — 소환 %s 까지%s" % [mark, w, WorldData.world_name(w), Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"], "  (지금 여기)" if w == gm.pool_world() else ""])   # Modified: 루프 18회차 — 도감 등급 N~EX 로 통일
-		codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text
+		# var wm: Array = ["■ 월드 지도"]   # Added: 월드 지도 (성공 방치형 공통 — 지나온 월드·지금 위치·잠긴 월드와 열리는 등급)   # Removed: G-20 — 그림 칸으로 대체
+		# for w in range(1, Formulas.WORLDS + 1):
+		# 	var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
+		# 	# Removed: wm.append(... PlayerGame.GRADE_NAMES[Formulas.max_grade(w)] ...)   (옛 15등급 이름 "[LR+] 등급")
+		# 	wm.append("  %s 월드 %d  %s  — 소환 %s 까지%s" % [mark, w, WorldData.world_name(w), Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"], "  (지금 여기)" if w == gm.pool_world() else ""])   # Modified: 루프 18회차 — 도감 등급 N~EX 로 통일
+		# codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text   # Removed: G-20 — 월드 목록 글은 위 그림 칸과 겹침 (등급은 칸 안으로)
+		codex_label.text = "■ 처치한 구역 보스\n" + codex_label.text   # Modified: G-20
 		for wi in range(world_cells.size()):   # Added: 그림 칸 상태 — 지나온/지금/잠김
 			var wcp: PanelContainer = world_cells[wi]
 			var wst := StyleBoxFlat.new()
