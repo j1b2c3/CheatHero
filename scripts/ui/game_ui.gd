@@ -3677,6 +3677,7 @@ func _build_settings() -> void:
 	var tsg := ButtonGroup.new()   # Added: 지금 고른 배율 버튼이 눌린 채로 보이게 (하나만 선택)
 	for m in [1.0, 10.0, 100.0]:
 		var tb := _btn(row, "x%d" % int(m), func(): time_scale = m; _cfg_save("game", "time_scale", m))   # Modified: 버튼을 받아 선택 표시, 고른 배율은 설정 파일에 저장
+		tb.custom_minimum_size.x = 64   # Added: G-25 — ui_audit 작은 버튼 (x1 은 37px 폭)
 		tb.toggle_mode = true
 		tb.button_group = tsg
 		tb.button_pressed = is_equal_approx(time_scale, m)
