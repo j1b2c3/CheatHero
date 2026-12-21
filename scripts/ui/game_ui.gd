@@ -4333,7 +4333,8 @@ func _refresh() -> void:
 			txt = txt.replace(txt.get_slice("\n", 1), "%s 확정까지 %s회" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(wleft)]) if txt.contains("\n") else txt
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
-		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
+		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
+		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s/%s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: 루프 61회차 — 보유/필요
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
 			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
 			if nl <= gm.sumlv_cap():
