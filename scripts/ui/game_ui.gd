@@ -5229,7 +5229,7 @@ func _build_shop() -> void:
 		tbn.button_pressed = tk == ""
 		tbn.set_meta("k", tk)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbn.add_theme_font_size_override("font_size", 14)
+		tbn.add_theme_font_size_override("font_size", 16)   # Modified: C-131 — 14
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # Added: 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	# Removed: dsl.text = "■ 일일 상점  (매일 초기화)"
@@ -5269,10 +5269,12 @@ func _build_shop() -> void:
 		nl.add_theme_font_size_override("font_size", 18)
 		cv.add_child(nl)
 		var db := _btn(cv, "", func():
-			if Daily.shop_buy(game, di):
-				_sfx("click")
-				battle_view.flash(nl.text)
-			_refresh())
+			# Removed: if Daily.shop_buy(game, di):
+				# Removed: _sfx("click")
+				# Removed: battle_view.flash(nl.text)
+			# Removed: _refresh())
+			_sfx("click")
+			_claim("일일 상점", func(): Daily.shop_buy(game, di)))   # Modified: C-131 — 글 → 보상 창
 		db.custom_minimum_size.y = 48
 		db.icon = null if free else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		db.set_meta("pic", ic)
@@ -5288,9 +5290,10 @@ func _build_shop() -> void:
 		v.add_child(hl)
 		pkg_heads[cat] = hl
 		if cat == "다이아":   # Added: C-80 — 똑같은 줄 넷 → 그림이 큰 카드 넷
-			var gh := HBoxContainer.new()
-			gh.add_theme_constant_override("separation", 6)
-			v.add_child(gh)
+			# Removed: var gh := HBoxContainer.new()
+			# Removed: gh.add_theme_constant_override("separation", 6)
+			# Removed: v.add_child(gh)
+			var gh := _grid3(v)   # Modified: C-131 — 좁은 다섯 칸 → 세 칸씩 크게
 			for gid in Packages.ids(cat):
 				_gem_card(gh, gid)
 			continue
@@ -5303,6 +5306,14 @@ func _build_shop() -> void:
 				for sd in 4:
 					psb.set_content_margin(sd, 12 if sd % 2 == 0 else 8)
 				pc.get_parent().add_theme_stylebox_override("panel", psb)
+				var rc: Control = pc.get_parent()   # Added: C-131 — 추천 상품 뒤에 월드 그림
+				rc.draw.connect(func():
+					var bg := UiTheme.backdrop({"today_deal": 4, "pkg_tier": 2, "pkg_world": game.pool_world()}.get(id, 8))
+					rc.set_meta("bg", bg)
+					if bg != null:
+						var ts := bg.get_size()
+						var hh := ts.x * (rc.size.y - 6.0) / (rc.size.x - 6.0)
+						rc.draw_texture_rect_region(bg, Rect2(Vector2(3, 3), rc.size - Vector2(6, 6)), Rect2(0, ts.y * 0.42, ts.x, hh), Color(0.6, 0.5, 0.75, 0.75)))
 			# Removed: C-22 — 모든 상품이 같은 다이아 그림이던 것 → 구성품 그림 칸
 			# var pip := "res://assets/icons/cur_gem.png"   # Added: 패키지 아이콘 (메뉴 패키지는 종류 아이콘, 나머지는 다이아)
 			# var psys := {"sys_equip": 0, "sys_skill": 1, "sys_comp": 2, "sys_pet": 3, "sys_relic": 4}
@@ -5318,13 +5329,18 @@ func _build_shop() -> void:
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
 			prow.add_child(pl)
-			_pkg_value(prow, id)   # Added: C-70
+			var bdg := _pkg_value(prow, id)   # Added: C-70
+			prow.add_theme_constant_override("separation", 12)   # Added: C-131
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
 			pb.custom_minimum_size = Vector2(150, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 			if cat == "추천":   # Added: C-80
 				pb.custom_minimum_size = Vector2(160, 64)
 				pb.add_theme_font_size_override("font_size", 20)
 				pl.add_theme_font_size_override("font_size", 19)
+				pl.add_theme_constant_override("outline_size", 6)
+			pb.set_meta("badge", bdg)   # Added: C-131
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			prow.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
 			pkg_cat[id] = cat   # Added: G-18
 	for id in []:   # Modified: 옛 다이아 줄 → 위 패키지 목록으로 이동 (반복 대상 비움)
@@ -5499,17 +5515,34 @@ func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 
 # Added: C-22 — 패키지 구성품을 [그림 + 수량] 칸으로 (상점 줄·메뉴 패키지 창 공용)
 const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "cos_mount"}
 
-func _pkg_value(parent: Node, id: String) -> void:   # Added: C-70 — 어느 상품이 이득인지 (장르 공통 "효율 n%" 표시)
+func _pkg_value(parent: Node, id: String) -> Control:   # Added: C-70 — 어느 상품이 이득인지 (장르 공통 "효율 n%" 표시)
 	var n := Packages.value(game, id)
 	if n < 150:
-		return
-	var l := Label.new()
-	l.text = "효율\n%d%%" % n
-	l.custom_minimum_size.x = 64
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", UiTheme.GOLD if n >= 300 else Color("7dff8a"))
-	parent.add_child(l)
+		return null
+	# Removed: var l := Label.new()
+	# Removed: l.text = "효율\n%d%%" % n
+	# Removed: l.custom_minimum_size.x = 64
+	# Removed: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: l.add_theme_font_size_override("font_size", 16)
+	# Removed: l.add_theme_color_override("font_color", UiTheme.GOLD if n >= 300 else Color("7dff8a"))
+	# Removed: parent.add_child(l)
+	var pc := PanelContainer.new()   # Modified: C-131 — 초록 글 → 장르 공통 빨간 할인표
+	var sb := UiTheme.box(Color("d8342c") if n >= 300 else Color("e07a1f"), Color("ffe08a"), 10, 2)
+	sb.set_content_margin_all(5)
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.custom_minimum_size.x = 72
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -4)
+	pc.add_child(v)
+	for tx in [["효율", 14], ["%d%%" % n, 22]]:
+		var l := Label.new()
+		l.text = tx[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", tx[1])
+		v.add_child(l)
+	return pc
 
 
 func _grid3(parent: Node) -> GridContainer:   # Added: C-97 — 화면 폭을 똑같이 나누는 세 칸
@@ -5569,14 +5602,14 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 	for it in items:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
-		pc.custom_minimum_size = Vector2(110 if big else 66, 0)   # Modified: C-80
+		pc.custom_minimum_size = Vector2(110 if big else 80, 0)   # Modified: C-80
 		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		parent.add_child(pc)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
 		pc.add_child(cv)
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 66 if big else 36)   # Modified: C-80
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 66 if big else 50)   # Modified: C-131 — 36 / C-80
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -5644,7 +5677,9 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		l.custom_minimum_size.x = 200
 		l.text = _pkg_text(id)
 		row.add_child(l)
-		_pkg_value(row, id)   # Added: C-70
+		row.add_theme_constant_override("separation", 12)   # Added: C-131
+		if Packages.can_buy(game, id):   # Modified: C-131
+			_pkg_value(row, id)   # Added: C-70
 		var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
 			dlg.hide()
 			_buy_package(id))
@@ -9949,6 +9984,8 @@ func _refresh() -> void:
 		for b in shop_tab_btns:
 			if b.get_meta("k") == cat:
 				b.visible = has or shop_tab == cat
+		if shop_tab == cat:   # Added: C-131 — 고른 탭과 똑같은 제목이 바로 아래 또 나오던 것
+			pkg_heads[cat].visible = false
 	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
@@ -9968,6 +10005,9 @@ func _refresh() -> void:
 			row[0].visible = false
 		if pkg_cat[id] == "추천":
 			_hl(row[2], not row[2].disabled)
+			row[0].custom_minimum_size.y = 170 if page_big and shop_tab == "추천" else 0   # Added: C-131 — 세 줄뿐이라 크게 볼 때 아래가 비던 것
+		if row[2].has_meta("badge") and row[2].get_meta("badge") != null:   # Added: C-131 — 다 산 상품은 할인표를 뺌
+			row[2].get_meta("badge").visible = not row[2].disabled
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
