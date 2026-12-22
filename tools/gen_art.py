@@ -260,7 +260,7 @@ SK2 = {2: "fiery explosion, fireball burst, blast", 3: "lightning bolt, electric
 for _i in (3, 4, 8, 9, 18, 19, 23, 24):
     JOBS["s%02d" % _i] = (f"({SK2[(_i - 1) % 5]}:1.3), {SK_LOOK[(_i - 1) // 5]} energy, no humans, spell effect only, game vfx, clean lineart, vibrant colors, simple background, white background, centered, " + Q, NEG_CREATURE + "animal, sword, weapon, bottle, candle, torch, battery, object, ", 896, 896)
 
-for _n in ("cur_gold", "stat_1", "stat_3", "tab_설정", "tab_성장", "tab_특성", "tab_일일", "tab_패스"):   # 우편 봉투·날개도 gen_symbol.py
+for _n in ("tab_상점", "cur_gold", "stat_1", "stat_3", "tab_설정", "tab_성장", "tab_특성", "tab_일일", "tab_패스"):   # 우편 봉투·날개도 gen_symbol.py
     del JOBS[_n]   # 단순한 기호는 tools/gen_symbol.py 가 코드로 그림
 
 

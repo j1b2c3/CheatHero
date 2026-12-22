@@ -235,7 +235,25 @@ def dice(a):   # Added: C-29 — 이벤트 주사위
         paint(a, disc(x, y, 38), (240, 70, 90), (180, 24, 60), 0, False)
 
 
-SYMBOLS = {"ev_wheel": wheel, "ev_dice": dice, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def shop(a):   # Added: C-71 — 줄무늬 차양 가게 (금화 자루는 작게 보면 무엇인지 안 읽힘)
+    paint(a, rrect(76, 220, 436, 470, 24), (255, 236, 200), (226, 182, 128), gloss=False)
+    paint(a, rrect(112, 290, 232, 470, 14), (150, 98, 66), (104, 62, 44), 8, False)
+    paint(a, rrect(268, 290, 400, 400, 14), (170, 226, 255), (92, 168, 232), 8, False)
+    roof = poly([(92, 52), (420, 52), (484, 214), (28, 214)])
+    bumps = [disc(28 + 45.6 * (2 * i + 1), 214, 46) for i in range(5)]
+    whole = roof | bumps[0] | bumps[1] | bumps[2] | bumps[3] | bumps[4]
+    paint(a, whole, (255, 104, 96), (214, 44, 62), gloss=False)
+    for i in (1, 3):
+        x = lambda y, k: 92 + 328 * k / 5 + (28 + 456 * k / 5 - 92 - 328 * k / 5) * (y - 52) / 162
+        paint(a, (poly([(x(52, i), 52), (x(52, i + 1), 52), (x(214, i + 1), 214), (x(214, i), 214)]) | bumps[i]) & whole, (255, 255, 255), (226, 226, 240), 0, False)
+
+
+def more(a):   # Added: C-71 — 더보기: 네모 넷 (돋보기는 찾기로 읽힘)
+    for x, y, t, b in ((56, 56, (255, 226, 96), (240, 150, 24)), (276, 56, (150, 210, 255), (50, 120, 226)), (56, 276, (170, 240, 140), (48, 172, 84)), (276, 276, (255, 160, 170), (222, 60, 96))):
+        paint(a, rrect(x, y, x + 180, y + 180, 44), t, b)
+
+
+SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":

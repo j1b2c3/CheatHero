@@ -87,6 +87,7 @@ var trait_buttons: Dictionary = {}
 var btn_repeat: Button
 var btn_respec: Button
 # Removed: var path_pick: OptionButton
+var path_lbl: Label   # Added: C-71
 var path_btns := {}   # Modified: C-47 — 드롭다운 → 나란한 버튼
 # Removed: var ratio_pick: OptionButton
 var ratio_btns := {}   # Modified: C-47
@@ -4851,7 +4852,9 @@ func _build_traits() -> void:
 	rrow.add_theme_constant_override("separation", 8)
 	v.add_child(rrow)
 	btn_repeat = _btn(rrow, "", func(): game.buy_repeat(); _refresh())
+	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hold_repeat(btn_repeat)   # Added: C-71
 	# Removed: btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
 	# Removed: btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
 	btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
@@ -4918,7 +4921,9 @@ func _build_traits() -> void:
 		_flat(pb)
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return pb
+	# Removed: var ph: Label = hd.call("길")
 	var ph: Label = hd.call("길")
+	path_lbl = ph   # Added: C-71
 	var prow: HBoxContainer = hrow.call()
 	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
 		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
@@ -7006,7 +7011,8 @@ func _build_menu() -> void:
 		# Removed: var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
 		# Removed: mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
 		# Removed: more_btn.icon = ImageTexture.create_from_image(mi)
-		more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 46)   # Modified: 그래픽 개편
+		# Removed: more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 46)   # Modified: 그래픽 개편
+		more_btn.icon = UiTheme.icon("res://assets/art/tab_더보기.png", 46)   # Modified: C-71
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		more_grid.visible = not more_grid.visible
@@ -8575,12 +8581,15 @@ func _refresh() -> void:
 			w.visible = gm.traits.has(id)
 		tb.disabled = not gm.can_buy_trait(id)
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
-	btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
+	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
+	btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
+	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
 	# Removed: btn_respec.disabled = not gm.respec_free
 	btn_respec.visible = gm.respec_free   # Modified: C-29 — 할 수 있을 때만
 	trait_rows["giveup"].visible = gm.trial != ""
 	# Removed: path_pick.disabled = not gm.traits.has("path")
+	path_lbl.text = "길   하나를 고르세요" if gm.path == "" else "길"   # Added: C-71
 	for pth in path_btns:   # Modified: C-47
 		path_btns[pth].set_pressed_no_signal(gm.path == pth)
 	for rb in ratio_btns:

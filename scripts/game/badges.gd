@@ -22,6 +22,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):
 			out["특성"] = true
+	if p.repeat_available() or (p.traits.has("path") and p.path == ""):   # Added: C-71 — 남은 포인트·안 고른 길
+		out["특성"] = true
 	if Items.codex_ready(p) >= 0:   # Added: 도감 달성 보상을 받을 수 있으면 [기록]에 점
 		out["기록"] = true
 		out["도감"] = true   # Added: C-57

@@ -84,6 +84,11 @@ func _test_player() -> void:
 	var cg_say := Companions.gain(cg, cg_id, "lv")
 	var cg_a := Companions.passive(cg, cg_id)
 	var cg_ok := Companions.lv(cg, cg_id) == 0 and Companions.lv_up(cg, cg_id)
+	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-71 — 특성 점: 안 고른 길, 남은 포인트
+		cg.traits[tid] = true
+	var cg_dot: bool = Badges.menus(cg).has("특성")
+	cg.set_path("idle")
+	_check("trait badge", cg_dot and not cg.repeat_available() and not Badges.menus(cg).has("특성"), "%d" % cg.trait_points())
 	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 400 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))   # Added: C-70
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
