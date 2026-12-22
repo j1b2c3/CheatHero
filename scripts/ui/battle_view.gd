@@ -14,6 +14,7 @@ var info := {}            # update_state 로 받은 값
 var _t := 0.0
 var _banner_t := 0.0   # Added: 신규 등급 개방 배너 남은 시간
 var _banner_txt := ""
+var _banner_q: Array = []   # Added: C-53 — 연달아 온 개방 알림 (앞의 것이 덮이던 것)
 var _flash_t := 0.0   # Added: 강화 성공 번쩍임 남은 시간
 var _flash_txt := ""
 var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
@@ -85,7 +86,8 @@ var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (gam
 
 
 func _toast_on() -> bool:   # Added: 보스에 막힌 동안엔 알림 띠가 경고·실패 띠와 같은 높이 — 띠가 끝날 때까지 기다렸다 보여 줌
-	return not _toasts.is_empty() and not in_contest() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
+	# Removed: return not _toasts.is_empty() and not in_contest() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
+	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(_warn_t, _fail_t)) <= 0.0   # Modified: C-53 — 큰 띠(월드 이름·개방·경고·실패)가 떠 있으면 언제나 기다림
 
 
 func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
@@ -171,7 +173,8 @@ func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 �
 		# Removed: var ty := -44.0 + 96.0 * clampf(...)
 		# Removed: var ty := -44.0 + 136.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치 / Modified: 96 → 136
 		var ty := _toast_y()   # Modified: 그리기와 같은 위치
-		if Rect2(size.x * 0.5 - 230.0, ty, 460.0, 40.0).has_point(ev.position):
+		# Removed: if Rect2(size.x * 0.5 - 230.0, ty, 460.0, 40.0).has_point(ev.position):
+		if Rect2(size.x * 0.5 - _toast_w / 2.0, ty, _toast_w, 40.0).has_point(ev.position):   # Modified: C-53
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
 			return
@@ -203,6 +206,7 @@ func skill_fx(i: int, nm: String) -> void:
 
 
 # Added: 상단 알림 띠 — 위에서 내려와 2.2초 머문 뒤 올라감 (미션·업적 완료)
+var _toast_w := 460.0   # Added: C-53 — 지금 알림의 폭 (누르는 범위도 같게)
 var _toasts: Array = []   # [글, 남은 시간]
 
 
@@ -336,9 +340,15 @@ func cp_up(pct: float) -> void:
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
 func banner(txt: String) -> void:
+	if _banner_t > 0.0:   # Added: C-53
+		if _banner_q.size() < 3 and txt != _banner_txt and not _banner_q.has(txt):
+			_banner_q.append(txt)
+		return
 	# Removed: _banner_t = 4.0
 	_banner_t = 2.5   # Modified: C-34 — 짧게
 	_banner_txt = txt
+	# Removed: _flash_t = 1.2
+	_flash_txt = ""   # Added: C-53 — 배너가 뜰 때 옛 알림 글이 다시 번쩍이던 것
 	_flash_t = 1.2
 	for k in range(40):
 		_sparks.append([Vector2(randf_range(0, size.x), size.y * 0.3), Vector2(randf_range(-80, 80), randf_range(-260, -40)), 1.2])
@@ -427,7 +437,10 @@ func _process(dt: float) -> void:
 			_cp_shown = cpt
 	# Removed: _banner_t = maxf(_banner_t - dt, 0.0)
 	if _world_t <= 0.0:   # Modified: C-33 — 월드 이름 카드가 끝난 뒤에
+		# Removed: _banner_t = maxf(_banner_t - dt, 0.0)
 		_banner_t = maxf(_banner_t - dt, 0.0)
+		if _banner_t <= 0.0 and not _banner_q.is_empty():   # Added: C-53
+			banner(_banner_q.pop_front())
 	# _warn_t = maxf(_warn_t - dt, 0.0)   # Added / Removed
 	if _banner_t <= 0.0:   # Modified: 새 월드 띠(NEW UPDATE)가 떠 있는 동안 보스 경고는 기다렸다가 띠가 끝난 뒤 나옴 (두 띠 겹침 방지)
 		_warn_t = maxf(_warn_t - dt, 0.0)
@@ -804,7 +817,10 @@ func _draw() -> void:
 		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
 		var fs := 20 if _narrow() else 24
-		if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
+		# Removed: if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
+		if maxf(_banner_t, _fail_t) > 0.0:   # Added: C-53 — 개방·실패 띠 아래로
+			fy = size.y * 0.36 + 98.0
+		elif _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
 			fy = size.y * 0.3 + (92.0 if str(info.get("boss_kind", "")) != "" else 64.0)   # Modified: C-46 — 226 고정 → 띠 높이에 맞춤
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
@@ -814,10 +830,20 @@ func _draw() -> void:
 		# Removed: var ty := -44.0 + 96.0 * slide
 		# Removed: var ty := -44.0 + 136.0 * slide   # Modified: 96 → 136 — 맨 위 보스 진행 게이지·전투력 상승 글자를 가리던 것, 그 아래 빈 하늘로
 		var ty := _toast_y()   # Modified: 미끄러져 나오며 위쪽 게이지 글자와 겹치던 것 → 제자리에서 서서히
-		var tw := 460.0
-		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92 * slide))
-		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3, slide), false, 2.0)
-		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
+		# Removed: var tw := 460.0
+		var ttx := str(_toasts[0][0])   # Modified: C-53 — 네모 띠 460 고정 → 글 길이에 맞춘 둥근 알림
+		var tw := minf(font.get_string_size(ttx, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 48.0, 460.0)
+		_toast_w = tw
+		# Removed: draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92 * slide))
+		_bar.set_corner_radius_all(20)
+		_bar.bg_color = Color(1.0, 0.8, 0.3, slide)
+		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0 - 2.0, ty - 2.0, tw + 4.0, 44))
+		_bar.bg_color = Color(0.1, 0.12, 0.25, slide)
+		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0, ty, tw, 40))
+		# Removed: draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3, slide), false, 2.0)
+		
+		# Removed: draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
+		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), ttx, HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0:   # Added: 스킬 발동 연출
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)

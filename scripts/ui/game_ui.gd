@@ -7054,7 +7054,8 @@ func _refresh() -> void:
 			battle_view.toast("NEW [%s]  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])   # Modified: C-24 — 글 줄임
 		_seen_items[ns] = seen
 	if not auto_sys.is_empty():
-		battle_view.toast("도감 [%s] %s 자동 편성 완료" % [auto_sys[0], "·".join(auto_sys)])
+		# Removed: battle_view.toast("도감 [%s] %s 자동 편성 완료" % [auto_sys[0], "·".join(auto_sys)])
+		battle_view.toast("도감 [%s] 자동 편성" % auto_sys[0])   # Modified: C-53 — 글 줄임
 	_refresh_extras(gm)   # Added: 우편함·빠른 사냥·일일 상점·길드
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
@@ -7824,7 +7825,8 @@ func _refresh() -> void:
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
 	if mr and not _mission_ready and _ready_done:
-		battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
+		# Removed: battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
+		battle_view.toast("미션 완료")   # Modified: C-53 — 글 줄임 (누르면 미션 화면)
 	_mission_ready = mr
 	grow_btn.visible = _at_wall()   # Added: 막혔을 때만
 	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
