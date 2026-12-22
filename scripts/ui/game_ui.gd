@@ -82,6 +82,7 @@ var _tick := 0.0
 const SAVE_PATH := "user://save.json"   # Added: 저장 위치와 자동 저장 간격(실제 60초, 19 문서 2장)
 var _autosave := 0.0
 var trait_info: Label
+var trait_ban: Control   # Added: C-145
 var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
@@ -5971,7 +5972,62 @@ func _pic_btn(b: Button, id: String) -> void:   # Added: C-82 — 길·시련: �
 	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
+const PATH_ART := {"idle": ["bg_1", "cos_mount"], "hand": ["bg_6", "hero_atk"], "walk": ["bg_3", ""], "bare": ["bg_4", "hero"], "solo": ["bg_7", ""], "strong": ["bg_10", "boss_10"]}
+
+
+func _scene_btn(b: Button, id: String, small: int, big: int, on: Callable) -> void:   # Added: C-145 — 글자 단추 → 배경과 인물이 있는 그림 카드 (글은 단추의 text 를 그대로 그림)
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color", "font_outline_color"]:
+		b.add_theme_color_override(st, Color.TRANSPARENT)
+	b.icon = null
+	b.set_meta("small", small)
+	b.set_meta("big", big)
+	b.custom_minimum_size.y = small
+	banner_pics.append(b)
+	var bg: Texture2D = load("res://assets/art/%s.jpg" % PATH_ART[id][0])
+	var pic: Texture2D = UiTheme.sprite(PATH_ART[id][1]) if PATH_ART[id][1] != "" else UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 128)
+	var ov := Control.new()
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.clip_contents = true
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(ov)
+	b.draw.connect(ov.queue_redraw)
+	ov.draw.connect(func():
+		var sz := ov.size - Vector2(6, 6)
+		var dim := Color(0.5, 0.5, 0.58) if b.disabled else Color.WHITE
+		var bh := bg.get_width() * sz.y / sz.x
+		ov.draw_texture_rect_region(bg, Rect2(Vector2(3, 3), sz), Rect2(0, maxf(0.0, (bg.get_height() - bh) * 0.8), bg.get_width(), minf(bh, bg.get_height())), dim * Color(0.8, 0.8, 0.85))
+		var ph := sz.y - 12.0
+		var pw := ph * pic.get_width() / pic.get_height()
+		if pw > sz.x * 0.5:
+			ph *= sz.x * 0.5 / pw
+			pw = sz.x * 0.5
+		ov.draw_texture_rect(pic, Rect2(sz.x - pw - 8.0, sz.y - ph, pw, ph), false, dim)
+		var ln := b.text.split("\n")
+		_pic_text(ov, Vector2(16, sz.y - 36.0), ln[0], 22, UiTheme.GOLD if on.call() else Color("c3c8e6") if b.disabled else Color.WHITE)
+		if ln.size() > 1:
+			_pic_text(ov, Vector2(16, sz.y - 12.0), ln[1], 16, Color("a9afd4") if b.disabled else Color(0.88, 0.9, 1.0))
+		ov.draw_style_box(UiTheme.box(Color.TRANSPARENT, UiTheme.GOLD if on.call() else Color("5a66ad"), 10, 3), Rect2(Vector2.ZERO, ov.size)))
+
+
+func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — 배우는 동안: 별하늘 아래 용사와 남은 포인트
+	if sz.y < 40.0:
+		return
+	var bg: Texture2D = load("res://assets/art/season_1.jpg")
+	var hero := UiTheme.sprite("hero")
+	ci.set_meta("tex", [bg, hero])
+	var bh := bg.get_width() * sz.y / sz.x
+	ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2(0, (bg.get_height() - bh) * 0.6, bg.get_width(), bh))
+	var hh := sz.y - 16.0
+	var hw := hh * hero.get_width() / hero.get_height()
+	ci.draw_texture_rect(hero, Rect2(sz.x * 0.72, sz.y - hh, hw, hh), false)
+	_pic_text(ci, Vector2(20, 44), "특성 포인트", 20, Color.WHITE)
+	_pic_text(ci, Vector2(20, 100), str(game.trait_points()), 52, UiTheme.GOLD)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
 func _trait_lines(tg: Control) -> void:   # Added: C-136 — 특성 나무: 앞 특성을 배우면 이어진 선이 금색
+	if (tg as GridContainer).columns != 2:   # Added: C-145 — 다 배워 접은 모양에는 선 없음
+		return
 	for id in PlayerGame.TRAIT_ORDER:
 		var to: Rect2 = (trait_buttons[id].get_meta("card") as Control).get_rect()
 		for q in PlayerGame.TRAITS[id]["req"]:
@@ -5992,6 +6048,14 @@ func _build_traits() -> void:
 	trait_info.add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-47
 	trait_info.add_theme_font_size_override("font_size", 18)
 	v.add_child(trait_info)
+	trait_ban = Control.new()   # Added: C-145
+	trait_ban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trait_ban.set_meta("small", 0)
+	trait_ban.set_meta("big", 170)
+	trait_ban.draw.connect(func(): _trait_banner(trait_ban, trait_ban.size))
+	banner_pics.append(trait_ban)
+	v.add_child(trait_ban)
+	v.move_child(trait_ban, 0)
 	# Removed: for id in PlayerGame.TRAIT_ORDER:
 	var tg := GridContainer.new()   # Added: C-41 — 두 칸씩 (길·시련이 스크롤 아래로 밀리던 것)
 	tg.columns = 2
@@ -6034,6 +6098,8 @@ func _build_traits() -> void:
 			tlv.add_child(tl)
 			if tt[1] == 21:   # Added: C-136
 				tcv.get_parent().set_meta("nm", tl)
+			else:
+				tcv.get_parent().set_meta("ds", tl)   # Added: C-145
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
 		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
@@ -6129,7 +6195,8 @@ func _build_traits() -> void:
 	var prow: HBoxContainer = hrow.call()
 	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
 		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
-		_pic_btn(path_btns[p[0]], p[0])   # Added: C-82
+		# Removed: _pic_btn(path_btns[p[0]], p[0])   # Added: C-82
+		_scene_btn(path_btns[p[0]], p[0], 104, 180, func(): return game.path == p[0])   # Modified: C-145
 	var th: Label = hd.call("시련")
 	trait_th = th   # Added: C-58
 	var trow := GridContainer.new()
@@ -6140,7 +6207,8 @@ func _build_traits() -> void:
 	for tid in PlayerGame.TRIALS:
 		trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
 		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_pic_btn(trial_buttons[tid], tid)   # Added: C-82
+		# Removed: _pic_btn(trial_buttons[tid], tid)   # Added: C-82
+		_scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid)   # Modified: C-145
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
 	chk_auto = CheckBox.new()
@@ -10503,9 +10571,15 @@ func _refresh() -> void:
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
-	var tbox: Array = [trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
-	if tall != (trait_info.get_index() > 0):
-		for ti in range(3):
+	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
+	tgr.columns = 3 if tall else 2
+	tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
+	trait_ban.visible = not tall and page_big
+	trait_ban.queue_redraw()
+	trait_info.visible = not trait_ban.visible
+	var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
+	if tall != (trait_info.get_index() > 1):   # Modified: C-145
+		for ti in range(4):
 			trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
 	trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
 	for id in PlayerGame.TRAIT_ORDER:
@@ -10518,7 +10592,9 @@ func _refresh() -> void:
 		tb.disabled = not gm.can_buy_trait(id)
 		var tcd: Control = tb.get_meta("card")   # Added: C-116 — 다 배우기 전에는 크게, 앞 특성을 안 배운 칸은 흐리게
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 112.0
-		tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
+		# Removed: tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
+		tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
+		(tcd.get_meta("ds") as Label).visible = not tall
 		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
 		tb.visible = not learned
 		if tcd.get_meta("on", false) != learned:
