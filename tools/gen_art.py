@@ -1,0 +1,190 @@
+# Added: 도트 → 매끈한 일러스트 그림체. 이 컴퓨터의 ComfyUI(기본 http://127.0.0.1:8189)로 그리고, 배경을 지워 원본을 raw 폴더에 둔다.
+# 사용: python tools/gen_art.py <raw 폴더> [이름 일부 ...]   (이미 있는 그림은 건너뜀, 다시 그리려면 파일을 지우거나 SEED 를 바꿈)
+import io, json, os, subprocess, sys, time, urllib.parse, urllib.request, zlib
+from PIL import Image
+
+URL = os.environ.get("COMFY_URL", "http://127.0.0.1:8189")
+CKPT = "novaAnimeXL_ilV160.safetensors"
+Q = "masterpiece, best quality, amazing quality, very aesthetic, "
+STYLE = "mobile idle rpg game asset, casual fantasy, cel shading, thick clean outline, vibrant colors, soft rim light, "
+SOLO = "full body, from side, facing right, looking to the right, simple background, plain white background, centered, "
+NEG = "lowres, worst quality, bad quality, bad anatomy, bad hands, extra limbs, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, cropped, out of frame, nsfw, multiple views, reference sheet, shadow, drop shadow, ground, grass, floor, motion lines, sparkle, effects, emphasis lines, anger vein, "
+NEG_CREATURE = NEG + "1girl, 1boy, human, person, "
+NEG_BG = "lowres, worst quality, bad quality, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, nsfw, 1girl, 1boy, people, character, animal, monster, frame, border, large building in the foreground, "
+
+HERO = "solo, chibi, 1boy, young adult knight hero, spiky brown hair, gold headband, blue tunic, silver breastplate, red cape, "
+
+
+def mon(desc):
+    return (Q + STYLE + "no humans, chibi, cute monster, solo creature, " + desc + ", " + SOLO, NEG_CREATURE, 1024, 1024)
+
+
+def boss(desc):
+    return (Q + STYLE + "no humans, huge fearsome boss monster, big bulky body, solo creature, intimidating, " + desc + ", " + SOLO, NEG_CREATURE, 1024, 1024)
+
+
+def bg(desc):
+    return (Q + "mobile idle rpg battle background, side scrolling game background, scenery, no humans, casual fantasy, painterly, soft cel shading, vibrant colors, depth, " + desc + ", wide flat empty path across the bottom of the image, horizon in the middle, eye level view, very wide shot", NEG_BG, 1536, 640)
+
+
+JOBS = {
+    "hero": (Q + STYLE + HERO + "holding large sword and round shield, confident smile, standing, " + SOLO, NEG, 832, 1024),
+    "hero_atk": (Q + STYLE + HERO + "thrusting large sword forward to the right, lunge, dynamic attack pose, open mouth, " + SOLO, NEG, 1024, 1024),
+    # 월드별 일반 몬스터 (battle_view.gd world_mons 와 같은 조합)
+    "mon_bee_1": mon("round fat honey bee, flying, small transparent wings, big eyes, stinger, yellow and black stripes"),
+    "mon_goblin_1": mon("green goblin, pointy ears, wooden club, leather loincloth, mischievous grin"),
+    "mon_rabbit_1": mon("fluffy white horned rabbit, small golden horn, angry eyebrows, pink ears"),
+    "mon_goblin_2": mon("jungle goblin warrior, dark green skin, tribal feather headdress, bone necklace, stone spear"),
+    "mon_maneater_2": mon("carnivorous plant monster, venus flytrap head with teeth, leafy arms, purple and green, root feet"),
+    "mon_frog_2": mon("fat poison dart frog, orange belly, blue spots, puffed cheeks, big eyes"),
+    "mon_scarab_3": mon("golden scarab beetle, shiny shell with blue gem, egyptian ornament, six legs"),
+    "mon_cactus_3": mon("walking cactus monster, pink flower on head, spikes, grumpy face, arms raised"),
+    "mon_snake_3": mon("desert cobra snake, sand colored scales, wide hood with pattern, coiled body, forked tongue"),
+    "mon_snowman_4": mon("evil snowman, blue scarf, carrot nose, icicle arms, frosty"),
+    "mon_penguin_4": mon("chubby penguin warrior, tiny ice helmet, fish shaped sword, blue scarf"),
+    "mon_seal_4": mon("round white baby seal, ice crown, small tusks, icy blue markings"),
+    "mon_snake_5": mon("sea serpent, turquoise scales, fins on head, coiled body, bubbles pattern"),
+    "mon_jelly_5": mon("glowing pink jellyfish, translucent bell, frilly tentacles, big eyes, floating"),
+    "mon_fish_5": mon("angry anglerfish, deep sea blue, glowing lure, big teeth, round body"),
+    "mon_flame_6": mon("living flame spirit, orange and red fire body, cute angry face, floating"),
+    "mon_bat_6": mon("lava bat, dark red body, glowing orange cracks on wings, fangs, flying"),
+    "mon_salamander_6": mon("lava salamander lizard, black rocky skin with glowing magma cracks, flame on tail"),
+    "mon_bat_7": mon("sky bat, light blue and white fur, feathery wings, small lightning horn, flying"),
+    "mon_skybird_7": mon("round fluffy sky bird, white and gold feathers, small armor helmet, spread wings, flying"),
+    "mon_cloud_7": mon("living storm cloud, fluffy white and grey, angry face, small lightning bolts, floating"),
+    "mon_zombie_8": mon("cute zombie, green grey skin, torn clothes, stitches, arms stretched forward"),
+    "mon_flame_8": mon("ghost fire spirit, blue and purple will o wisp, spooky cute face, floating"),
+    "mon_skull_8": mon("skeleton soldier, big skull, rusty sword, tattered purple scarf, glowing blue eyes"),
+    "mon_imp_9": mon("red imp devil, small bat wings, horns, trident, mischievous grin"),
+    "mon_deye_9": mon("floating demon eyeball, big single red eye, small bat wings, tentacles, purple flesh"),
+    "mon_hellhound_9": mon("hellhound puppy, black fur, flaming mane, spiked collar, glowing red eyes"),
+    "mon_mimic_10": mon("treasure chest mimic, wooden chest with gold trim, sharp teeth, long purple tongue, eyes inside"),
+    "mon_gargoyle_10": mon("stone gargoyle, grey stone skin, bat wings, horns, glowing yellow eyes, crouching"),
+    "mon_dknight_10": mon("dark knight armor, empty black armor with purple glow, great sword, torn cape"),
+    # 구역·월드 보스
+    "boss_1": boss("giant king slime, big round green jelly body, golden crown with rubies, red royal cape, wide evil grin, big round eyes"),
+    "boss_2": boss("giant goblin chieftain, very muscular green body, bone crown, fur cape, huge spiked club, tusks, war paint"),
+    "boss_3": boss("sphinx, golden lion body, egyptian pharaoh headdress, blue and gold ornaments, wings, gem on forehead"),
+    "boss_4": boss("frost giant king, blue ice skin, white beard, crown of ice, huge ice hammer, fur armor"),
+    "boss_5": boss("kraken, giant purple octopus, many thick tentacles, glowing yellow eyes, barnacles, pirate anchor"),
+    "boss_6": boss("fire dragon king, red scales, huge wings, golden horns, magma chest, flames from mouth"),
+    "boss_7": boss("storm griffin, white and gold eagle head, lion body, huge spread wings, lightning crackling, golden armor"),
+    "boss_8": boss("lich emperor, skeletal sorcerer in purple and gold robes, golden crown, glowing green eyes, skull staff, floating"),
+    "boss_9": boss("demon archduke, dark red skin, large curved horns, black wings, spiked black armor, flaming great sword"),
+    "boss_10": boss("demon king, black and crimson armor, huge horns, golden crown, long torn cape, purple aura, giant demonic sword"),
+    # 배경 (좌우로 뒤집어 이어 붙임)
+    "bg_1": bg("green grassland kingdom, rolling hills, small distant white castle, blue sky, fluffy clouds, trees and flowers on the sides, dirt path"),
+    "bg_2": bg("dense tropical jungle, giant trees, vines, goblin totems and huts in the distance, sunbeams, mossy path"),
+    "bg_3": bg("golden desert empire, sand dunes, distant pyramids and palace, warm orange sky, palm trees, sandy path"),
+    "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
+    "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
+    "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
+    "bg_7": bg("sky city above the clouds, floating islands, white marble towers, golden light, bright blue sky, marble path"),
+    "bg_8": bg("land of the dead, graveyard, dead trees, purple fog, green ghost lights, distant ruined cathedral, full moon, muddy path"),
+    "bg_9": bg("demon realm gate, huge glowing red portal in the distance, jagged black spires, crimson sky, bone arches, cracked path"),
+    "bg_10": bg("demon king castle throne hall exterior, dark gothic castle, purple flames, red moon, black banners, obsidian path"),
+}
+
+
+# 동료 25명 (data/companions.csv). [성별, 생김새, 기본 옷, 무기, 코스튬] — 코스튬은 옷만 바꿈
+COMP = {
+    "c01": ["boy", "short brown hair", "leather armor, brown scarf", "wooden sword", "korean village festival clothes, straw hat"],
+    "c02": ["girl", "long blonde hair, purple ribbon", "green tunic, brown boots", "short bow", "long floral dress, flower crown"],
+    "c03": ["girl", "cream colored hair", "white hooded priest robe, prayer beads", "wooden staff", "white nun habit"],
+    "c04": ["boy", "black hair, green eyes", "dark grey thief clothes, green hood", "dagger", "black hat, black cloak"],
+    "c11": ["man", "auburn hair, sturdy", "steel armor, blue crest, open helmet", "lance and large shield", "silver ceremonial armor, white cape"],
+    "c12": ["girl", "red twintails", "red wizard robe, red witch hat", "ruby staff with flame", "red summer yukata, folding fan"],
+    "c13": ["man", "dark green hair", "brown fur hunter clothes, green hood", "oak longbow", "white winter fur coat"],
+    "c14": ["woman", "orange short hair, ribbon", "blacksmith leather apron, gloves", "large blacksmith hammer", "elegant orange long gown"],
+    "c21": ["man", "silver hair, silver circlet", "shining silver plate armor, blue cape", "silver longsword", "black knight armor, dark red cape"],
+    "c22": ["girl", "mint green long hair, gold circlet", "flowing green robe", "wind staff with swirling breeze", "blue sundress, straw hat"],
+    "c23": ["man", "dark navy hair", "black ninja outfit, scarf over mouth", "two daggers", "festival clothes, white fox mask on side of head"],
+    "c24": ["girl", "light pink hair, ribbon", "white healer robe, small angel wing ornament", "holy water staff", "modest long white nurse uniform with cape"],
+    "c25": ["man", "wild dark red hair, muscular, scar", "barbarian fur armor", "huge axe hammer", "pirate captain coat, tricorn hat"],
+    "c31": ["woman", "fiery orange long ponytail", "red and gold samurai armor", "flaming red sword", "red and white korean hanbok"],
+    "c32": ["man", "long purple hair, glasses", "starry indigo archmage robe, wizard hat", "star staff", "navy academy uniform with cape"],
+    "c33": ["woman", "golden long hair, circlet", "white and gold holy knight armor", "shining white lance", "white wedding dress, veil, long skirt"],
+    "c34": ["girl", "pale blue long hair, star ribbon", "blue and white archer outfit, moon earrings", "glowing starlight bow", "sparkling blue idol stage costume, long skirt"],
+    "c35": ["man", "golden hair, sly smile", "rich merchant coat, big hat, gold coin necklace", "golden dagger", "casino dealer vest, bow tie"],
+    "c41": ["woman", "bright yellow short hair, circlet", "dark blue armor with lightning patterns", "huge electric greatsword", "futuristic white and yellow battle suit armor"],
+    "c42": ["woman", "ice blue very long hair, ice crown", "light blue ice queen gown, fur collar", "ice scepter", "white winter ball gown"],
+    "c43": ["man", "dark red hair, dragon horn helmet", "crimson dragon scale armor", "dragon fang spear", "jet black dragon armor"],
+    "c44": ["woman", "pale gold hair, white veil", "white and gold high priestess robe", "golden goddess scepter", "angel robe, white feather wings, halo"],
+    "c51": ["woman", "lavender long hair, witch hat", "black and purple time witch dress, hourglass pendant", "clock staff", "black gothic lolita long dress"],
+    "c52": ["man", "radiant golden hair, sun crown", "golden sun king armor, white cape", "blazing sun sword", "royal white hawaiian shirt, gold ornaments, long pants"],
+    "c53": ["man", "white hair, black top hat", "black gambler suit, playing cards", "card shaped dagger", "white tuxedo, red bow tie"],
+}
+for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
+    for _suf, _w in (("", _wear), ("_cos", _cos)):
+        _tag = "1girl" if _who in ("girl", "woman") else "1boy"
+        JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE + f"solo, chibi, {_tag}, young adult {_who}, {_look}, {_w}, fully clothed, holding {_arm}, confident pose, standing, " + SOLO, NEG + "revealing clothes, cleavage, swimsuit, ", 832, 1024)
+# 용사 외형·보물상자
+JOBS["cos_crown"] = (Q + STYLE + "no humans, golden royal crown with red and blue gems, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+JOBS["cos_wings"] = (Q + STYLE + "no humans, single white and gold angel wing, feathers, wing pointing to the left, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+JOBS["cos_mount"] = (Q + STYLE + "no humans, chibi, big friendly grey wolf mount with red saddle, standing, solo creature, " + SOLO, NEG_CREATURE, 1024, 1024)
+JOBS["chest"] = (Q + STYLE + "no humans, closed wooden treasure chest with gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
+    JOBS[f"raid_boss_{_i}"] = boss(_d)
+
+
+def graph(pos, neg, w, h, seed):
+    return {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": CKPT}},
+        "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
+        "3": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["1", 1]}},
+        "4": {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
+        "5": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["4", 0], "seed": seed, "steps": 24, "cfg": 5.0, "sampler_name": "euler_ancestral", "scheduler": "normal", "denoise": 1.0}},
+        "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
+        "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "art"}},
+    }
+
+
+def post(path, data):
+    r = urllib.request.Request(URL + path, json.dumps(data).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(r) as a:
+        return json.loads(a.read() or b"{}")
+
+
+GAMES = ("LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe")
+
+
+def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼
+    if os.environ.get("GPU_SHARE"):
+        return False
+    t = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True).stdout.decode("cp949", "ignore").lower()
+    return any(g.lower() in t for g in GAMES)
+
+
+def main():
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    pick = sys.argv[2:]
+    salt = int(os.environ.get("SEED", "0"))
+    todo = [n for n in JOBS if (not pick or any(p in n for p in pick)) and not os.path.exists(f"{out}/{n}.png")]
+    t0 = time.time()
+    for n in todo:   # 한 장씩 보냄 (중간에 게임이 켜지면 모델을 내리고 기다림)
+        if game_running():
+            post("/free", {"unload_models": True, "free_memory": True})
+            print("게임 실행 중 — 대기", flush=True)
+            while game_running():
+                time.sleep(20)
+        pos, neg, w, h = JOBS[n]
+        pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt)})["prompt_id"]
+        hist = None
+        while not hist:
+            time.sleep(0.5)
+            with urllib.request.urlopen(f"{URL}/history/{pid}") as r:
+                hist = json.load(r).get(pid)
+        if hist["status"]["status_str"] != "success":
+            print("ERROR", n, str(hist["status"]["messages"])[-300:], flush=True)
+            continue
+        im = hist["outputs"]["7"]["images"][0]
+        with urllib.request.urlopen(f"{URL}/view?" + urllib.parse.urlencode(im)) as r:
+            Image.open(io.BytesIO(r.read())).convert("RGB").save(f"{out}/{n}.png")
+        print(f"{n} {time.time() - t0:.0f}s", flush=True)
+    print("DONE", len(todo), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -37,6 +37,28 @@ static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTextur
 	return s
 
 
+# Added: 그래픽 개편 — 새 그림(assets/art, tools/gen_art.py)이 있으면 그것, 없으면 옛 도트. battle = 전투 화면용(크기를 옛 도트 단위로: 10px = 1칸 → 배치 코드 그대로)
+const FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+static func sprite(name: String, battle := false) -> Texture2D:
+	var path := "res://assets/art/%s.png" % name
+	if not ResourceLoader.exists(path):
+		return load("res://assets/pixel/%s.png" % name)
+	if not battle:
+		return load(path)
+	var img: Image = (load(path) as Texture2D).get_image()
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	t.set_size_override(Vector2i(roundi(img.get_width() / 10.0), roundi(img.get_height() / 10.0)))
+	return t
+
+
+static func backdrop(world: int) -> Texture2D:   # 월드 배경 그림 (없으면 옛 하늘)
+	var path := "res://assets/art/bg_%d.jpg" % world
+	return load(path if ResourceLoader.exists(path) else "res://assets/pixel/sky_%d.png" % world)
+
+
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 16

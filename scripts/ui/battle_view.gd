@@ -52,7 +52,8 @@ var _boss_time := BOSS_TIME
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # Added: 픽셀 아트가 뭉개지지 않게
+	# Removed: texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편 — 매끈한 그림 /   # Added: 픽셀 아트가 뭉개지지 않게
 
 
 # Added: 강화 성공 연출 (화면 번쩍임 + 큰 글자 + 파편)
@@ -283,7 +284,8 @@ func _gold_icon() -> Texture2D:   # Added
 
 func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 	if not _cache.has(name):
-		_cache[name] = load("res://assets/pixel/%s.png" % name)
+		# Removed: _cache[name] = load("res://assets/pixel/%s.png" % name)
+		_cache[name] = UiTheme.sprite(name, true)   # Modified: 그래픽 개편
 	return _cache[name]
 
 
@@ -299,8 +301,16 @@ func _draw() -> void:
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		k = clampf(minf(k, w / 600.0), 1.0, 1.9)
-	draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
-	for layer in [["far", 4.0, 10.0], ["near", 4.0, 26.0]]:   # 시차 산: [이름, 배율, 속도]
+	# Removed: draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
+	# Added: 그래픽 개편 — 월드 배경 그림 한 장을 좌우로 뒤집어 이어 붙이며 흘림 (옛 하늘·산·땅·소품 도트 층 대신)
+	var bgt := UiTheme.backdrop(wd)
+	var bgw := bgt.get_width() * h / bgt.get_height()
+	var bgo := fmod(_t * (90.0 if dash else 30.0), bgw * 2.0)
+	for bi in range(ceili((w + bgo) / bgw)):
+		var bgx := bi * bgw - bgo
+		if bgx > -bgw:
+			draw_texture_rect(bgt, Rect2(bgx, 0, -bgw if bi % 2 == 1 else bgw, h), false)
+	for layer in []:   # Removed: [["far", 4.0, 10.0], ["near", 4.0, 26.0]]   # 시차 산: [이름, 배율, 속도]
 		var tx := _tex("%s_%d" % [layer[0], wd])
 		var tw: float = tx.get_width() * layer[1] * k
 		var th: float = tx.get_height() * layer[1] * k
@@ -336,14 +346,16 @@ func _draw() -> void:
 			else:
 				draw_rect(Rect2(px, py, 2.0 * k, 2.0 * k), Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.4 + 0.5 * absf(sin(_t * 3.0 + pi))))
 	var gt := _tex("ground_%d" % wd)
-	var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
+	# Removed: var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
+	var gx := w   # Modified: 땅은 배경 그림에 포함
 	while gx < w:
 		draw_texture_rect(gt, Rect2(gx, ground, 64, h - ground), false)
 		gx += 64.0
 	# Added: 배경 소품 층 (나무·바위·덤불, 월드별 색) — 산과 땅 사이 속도로 흘러감
 	var period := 560.0 * k
 	var poff := fmod(_t * (150.0 if dash else 50.0), period)
-	var px0 := -poff - period
+	# Removed: var px0 := -poff - period
+	var px0 := w   # Modified: 나무·바위도 배경 그림에 포함
 	while px0 < w:
 		for pr in [["tree", 0.0], ["bush", 150.0], ["rock", 280.0], ["tree", 380.0], ["bush", 470.0]]:
 			var pt := _tex("prop_%s_%d" % [pr[0], wd])
@@ -358,8 +370,10 @@ func _draw() -> void:
 	# var hx := w * 0.27 + lunge   # Removed
 	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
-	var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
-	var hsc := 5.0 * k * 16.0 / _tex("hero_px").get_height()   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
+	# Removed: var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))
+	var ht := _tex("hero_atk" if _atk_t > 0.0 else "hero")   # Modified: 그래픽 개편 —   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
+	# Removed: var hsc := 5.0 * k * 16.0 / _tex("hero_px").get_height()
+	var hsc := 5.0 * k * 21.0 / _tex("hero").get_height()   # Modified: 16 → 21 (조금 크게)   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
@@ -404,7 +418,8 @@ func _draw() -> void:
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
 	var lift := 34.0 * k if cos_.get("mount", false) else 0.0
 	# Removed: var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
-	var hr := Rect2(hx - 40 * k, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 새 스프라이트 배율
+	# Removed: var hr := Rect2(hx - 40 * k, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())
+	var hr := Rect2(hx - hsc * ht.get_width() / 2.0, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 가운데 맞춤 (공격 그림이 더 넓음)   # Modified: 새 스프라이트 배율
 	if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
 		var wt := _tex("cos_wings")
 		var fl := sin(_t * 9.0) * 6.0 * k
@@ -427,7 +442,7 @@ func _draw() -> void:
 				draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
 	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
 	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
-	for gi in range(gear.size()):
+	for gi in range(0):   # Removed: range(gear.size()) — 비판 평가 C-11, 떠다니는 장비가 용사를 가림
 		if not _cache.has(gear[gi]):
 			_cache[gear[gi]] = load(gear[gi])
 		var gtx: Texture2D = _cache[gear[gi]]
@@ -528,7 +543,8 @@ func _draw() -> void:
 				var b := (ph - 0.8) / 0.2
 				draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
 	for sp in _sparks:
-		draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
+		# Removed: draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
+		draw_circle(sp[0], 4.0, Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)), true, -1.0, true)   # Modified: 네모 도트 → 둥근 불티
 	var font := get_theme_default_font()   # Modified: 시스템 기본 글꼴 → 테마 글꼴(Galmuri)
 	# Removed: if blocked:
 	if blocked and _fail_t <= 0.0 and _warn_t <= 0.0:   # Modified: 비판 평가 C-6 — 실패·경고 띠와 같은 높이라 글자가 겹쳐 뭉개지던 것
@@ -636,6 +652,8 @@ func _draw() -> void:
 			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (14.0 + 40.0 * pt)
 			draw_circle(pf[0] + off + Vector2(0, -30.0 * pt), 16.0 + 14.0 * pt, Color(0.85, 0.85, 0.9, 0.7 * (1.0 - pt)))
 	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
+	# Added: 그래픽 개편 — 그림 배경 위에서도 상단 정보가 읽히게 위쪽을 어둡게 (아래로 갈수록 옅어짐)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # Added: 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
@@ -711,15 +729,24 @@ func _draw() -> void:
 		for ci in range(cms.size()):
 			var cmt := _tex("mon_%s_%d" % [cms[ci], cw])
 			var cs := 3.0
-			draw_texture_rect(cmt, Rect2(size.x * 0.5 - 150 + ci * 64 + cmt.get_width() * cs, cy + 54 - cmt.get_height() * cs, -cmt.get_width() * cs, cmt.get_height() * cs), false, Color(1, 1, 1, ta))
+			draw_texture_rect(cmt, Rect2(size.x * 0.5 - 150 + ci * 64, cy + 54 - cmt.get_height() * cs, -cmt.get_width() * cs, cmt.get_height() * cs), false, Color(1, 1, 1, ta))
 		var cbt := _tex("boss_%d" % cw)
-		draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60 + cbt.get_width() * 4.0, cy + 54 - cbt.get_height() * 4.0, -cbt.get_width() * 4.0, cbt.get_height() * 4.0), false, Color(1, 1, 1, ta))
+		# Modified: C-2 와 같은 좌표 오류(음수 폭은 그 자리에서 뒤집힘) — 폭만큼 더하던 것 뺌, 새 그림이 커서 4 → 3배
+		draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60, cy + 54 - cbt.get_height() * 3.0, -cbt.get_width() * 3.0, cbt.get_height() * 3.0), false, Color(1, 1, 1, ta))
+
+var _bar := StyleBoxFlat.new()   # Added: 둥근 막대
+
 
 func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
-	draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
-	draw_rect(r, Color(0.22, 0.18, 0.22))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), 2)), col.lightened(0.35))
+	# Removed: draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
+	# Removed: draw_rect(r, Color(0.22, 0.18, 0.22))
+	# Removed: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
+	# Removed: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), 2)), col.lightened(0.35))
+	_bar.set_corner_radius_all(int(r.size.y))   # Modified: 그래픽 개편 — 네모 막대 → 둥근 막대
+	for part in [[r.grow(2), Color(0.03, 0.03, 0.08, 0.9)], [r, Color(0.22, 0.18, 0.22)], [Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col]]:
+		if part[0].size.x >= 1.0:
+			_bar.bg_color = part[1]
+			draw_style_box(_bar, part[0])
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:

@@ -2158,15 +2158,17 @@ func _world_reveal(world: int) -> AcceptDialog:
 	var rvb := VBoxContainer.new()   # Added: 위에 월드 그림 띠(하늘 + 보스 + 이름), 아래에 등급 카드 줄
 	dlg.add_child(rvb)
 	var sky := TextureRect.new()
-	sky.texture = load("res://assets/pixel/sky_%d.png" % world)
-	sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Removed: sky.texture = load("res://assets/pixel/sky_%d.png" % world) / sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sky.texture = UiTheme.backdrop(world)   # Modified: 그래픽 개편 — 매끈한 그림
+	sky.texture_filter = UiTheme.FILTER
 	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sky.stretch_mode = TextureRect.STRETCH_SCALE
 	sky.custom_minimum_size = Vector2(0, 120)
 	rvb.add_child(sky)
 	var bimg := TextureRect.new()
-	bimg.texture = load("res://assets/pixel/boss_%d.png" % world)
-	bimg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Removed: bimg.texture = load("res://assets/pixel/boss_%d.png" % world) / bimg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bimg.texture = UiTheme.sprite("boss_%d" % world)   # Modified: 그래픽 개편 — 매끈한 그림
+	bimg.texture_filter = UiTheme.FILTER
 	bimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bimg.flip_h = true   # 전투 화면처럼 왼쪽(이름 쪽)을 봄
@@ -2190,8 +2192,9 @@ func _world_reveal(world: int) -> AcceptDialog:
 	sky.add_child(rmr)
 	for mn in BattleView.world_mons(world):
 		var rmt := TextureRect.new()
-		rmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, world])
-		rmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Removed: rmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, world]) / rmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, world])   # Modified: 그래픽 개편 — 매끈한 그림
+		rmt.texture_filter = UiTheme.FILTER
 		rmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rmt.flip_h = true
@@ -3067,8 +3070,9 @@ func _build_contents() -> void:
 		var rcv := _card(rbr)
 		rcv.custom_minimum_size = Vector2(150, 0)
 		var rim := TextureRect.new()
-		rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri)
-		rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Removed: rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri) / rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rim.texture = UiTheme.sprite("raid_boss_%d" % ri)   # Modified: 그래픽 개편 — 매끈한 그림
+		rim.texture_filter = UiTheme.FILTER
 		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rim.flip_h = true
@@ -3547,15 +3551,17 @@ func _build_codex() -> void:
 		wp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [w, WorldData.world_name(w), " · ".join(BattleView.world_mons(w).map(func(m): return BattleView.MON_NAMES.get(m, m)))]   # Modified: 그 월드 몬스터 3종 이름도
 		wsr.add_child(wp)
 		var wsk := TextureRect.new()
-		wsk.texture = load("res://assets/pixel/sky_%d.png" % w)
-		wsk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Removed: wsk.texture = load("res://assets/pixel/sky_%d.png" % w) / wsk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wsk.texture = UiTheme.backdrop(w)   # Modified: 그래픽 개편 — 매끈한 그림
+		wsk.texture_filter = UiTheme.FILTER
 		wsk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		wsk.stretch_mode = TextureRect.STRETCH_SCALE
 		wsk.custom_minimum_size = Vector2(104, 64)
 		wp.add_child(wsk)
 		var wbo := TextureRect.new()
-		wbo.texture = load("res://assets/pixel/boss_%d.png" % w)
-		wbo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Removed: wbo.texture = load("res://assets/pixel/boss_%d.png" % w) / wbo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wbo.texture = UiTheme.sprite("boss_%d" % w)   # Modified: 그래픽 개편 — 매끈한 그림
+		wbo.texture_filter = UiTheme.FILTER
 		wbo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		wbo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		wbo.flip_h = true
@@ -3585,8 +3591,9 @@ func _build_codex() -> void:
 		wsk.add_child(wmr)
 		for mn in BattleView.world_mons(w):
 			var wmt := TextureRect.new()
-			wmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, w])
-			wmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			# Removed: wmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, w]) / wmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			wmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, w])   # Modified: 그래픽 개편 — 매끈한 그림
+			wmt.texture_filter = UiTheme.FILTER
 			wmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			wmt.flip_h = true
@@ -5008,8 +5015,9 @@ func _refresh() -> void:
 				c.queue_free()
 			for mn in BattleView.world_mons(nw):
 				var nmt := TextureRect.new()
-				nmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, nw])
-				nmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				# Removed: nmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, nw]) / nmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				nmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, nw])   # Modified: 그래픽 개편 — 매끈한 그림
+				nmt.texture_filter = UiTheme.FILTER
 				nmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				nmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				nmt.flip_h = true
