@@ -103,7 +103,9 @@ var league_head: Label   # Added: G-21 — 리그 이름·내 순위 큰 글
 var league_box: VBoxContainer   # Added: UI-7 — 순위표를 카드 줄로 (장르 리그 화면)
 var league_sig := ""
 var league_enter_btn: Button   # Added: 루프 34회차
+# Removed: var btn_demon: Button
 var btn_demon: Button
+var gold_box_btn: Button   # Added: C-46
 var ticker_label: Label
 var ach_label: Label
 var ach_box: VBoxContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
@@ -3893,16 +3895,22 @@ func _build_shop() -> void:
 		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
 		shop_buttons[id] = b
 	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
-	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
+	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
+	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: C-46 — 효과 없음은 결제창에 적힘
 	# Removed: _btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
 	# Removed: _btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
-	_btn(v, "골드 상자 ₩1,100", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨   # Modified: C-24 — 글 줄임
+	# Removed: _btn(v, "골드 상자 ₩1,100", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨   # Modified: C-24 — 글 줄임
+	gold_box_btn = _btn(v, "", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: C-46 — 재고도 버튼 안에
+	gold_box_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 	shop_info = Label.new()
 	v.add_child(shop_info)
 	var note := Label.new()
 	# Removed: note.text = "표시 가격은 정가이며, 결제창에서는 0원으로 결제됩니다. (기간 한도는 게임 일차 기준)"   # Modified: 재설계
 	note.text = "모든 상품은 0원에 결제됩니다."   # Modified: 재설계   # Modified: C-24 — 글 줄임
+	# Removed: v.add_child(note)
 	v.add_child(note)
+	note.visible = false   # Modified: C-46 — 결제창에 0원이 보임
+	shop_info.visible = false   # Modified: C-46 — 골드 상자 버튼으로
 
 
 # Added: 재설계 — 공통 결제창. 정가를 보여 주고 결제 금액은 Packages.CHECKOUT_MULT 배(0원)
@@ -4047,13 +4055,20 @@ func _pkg_slots(parent: Node, id: String) -> void:
 		cv.add_child(l)
 
 
+func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
+	return id in PlayerGame.ONE_TIME and gm.owned[id]
+
+
 func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보여 주는 것
 	var note := ""
 	if id in PlayerGame.ONE_TIME or id == "lucky_box":
 		note = "\n" + Packages.contents(game, id)
 	elif game.is_diamond_product(id) and not game.pkg_buys.has(id):
 		note = "  ·  첫 구매 2배!"
-	return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
+	# Removed: return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
+	if Packages.CATALOG[id][2] == "once":   # Added: C-46 — 한 번 사는 상품은 "계정 한도 0/1" 이 필요 없음
+		return str(game.products[id]["name"]) + note
+	return "%s\n%s %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]   # Modified: C-46 — "한도" 뺌
 
 
 func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마다 구매 버튼 → 결제창
@@ -6704,7 +6719,8 @@ func _refresh() -> void:
 	if not _icons_done:
 		_icons_done = true
 		_apply_tab_icons()
-	btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
+	# Removed: btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
+	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == ""   # Modified: C-46 — 못 사는 동안은 숨김
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
 	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
@@ -7590,14 +7606,20 @@ func _refresh() -> void:
 	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
-		pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
+		# Removed: pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
+		var has: bool = Packages.ids(cat).any(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))   # Added: C-46 — 다 가진 분류는 제목·탭도 숨김
+		pkg_heads[cat].visible = has and (shop_tab == "" or shop_tab == cat)
+		for b in shop_tab_btns:
+			if b.get_meta("k") == cat:
+				b.visible = has or shop_tab == cat
 	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
 	dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
 		# row[0].visible = Packages.shown(gm, id)   # Removed: G-18
-		row[0].visible = Packages.shown(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: G-18 — 분류 탭
+		# Removed: row[0].visible = Packages.shown(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: G-18 — 분류 탭
+		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: C-46 — 이미 가진 영구 상품은 숨김
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
@@ -7612,7 +7634,10 @@ func _refresh() -> void:
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
-	shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
+	# Removed: shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
+	gold_box_btn.text = "골드 상자  ₩1,100   재고 %d" % gm.gold_box_stock   # Modified: C-46
+	gold_box_btn.disabled = gm.gold_box_stock <= 0
+	gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임

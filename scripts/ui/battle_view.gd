@@ -331,7 +331,7 @@ func cp_up(pct: float) -> void:
 	# Removed: _floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
 	# Removed: _floats.append(["▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-30 — 위쪽 막대와 겹치던 것 → 막대 아래
-	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-33 — 수천 % 는 몇 배로
+	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 74), Color(0.4, 1.0, 0.5), 20])   # Modified: C-33 — 수천 % 는 몇 배로   # Modified: C-46 — 86 → 74, 알림 띠에 가리던 것
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -805,7 +805,7 @@ func _draw() -> void:
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
 		var fs := 20 if _narrow() else 24
 		if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
-			fy = 226.0
+			fy = size.y * 0.3 + (92.0 if str(info.get("boss_kind", "")) != "" else 64.0)   # Modified: C-46 — 226 고정 → 띠 높이에 맞춤
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _toast_on():   # Added: 상단 알림 띠
@@ -890,14 +890,19 @@ func _draw() -> void:
 		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
+		# Removed: var wy := size.y * 0.3
 		var wy := size.y * 0.3
-		draw_rect(Rect2(0, wy, w, 64), Color(0.5, 0.0, 0.0, 0.75 * wa))
-		draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
+		var wbig: bool = str(info.get("boss_kind", "")) != ""   # Added: C-46 — 큰 경고는 구역·월드 보스만, 보통 보스는 얇은 한 줄
+		# Removed: draw_rect(Rect2(0, wy, w, 64), Color(0.5, 0.0, 0.0, 0.75 * wa))
+		draw_rect(Rect2(0, wy, w, 64 if wbig else 36), Color(0.5, 0.0, 0.0, 0.75 * wa))   # Modified: C-46
+		# Removed: draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
+		if wbig:   # Modified: C-46
+			draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
 		# Removed: draw_string(... "보스 등장: " + boss_name ...)
 		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
 		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
 		var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
+		draw_string(font, Vector2(wlx, wy + (54 if wbig else 26)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26 if wbig else 20, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0 and _world_t <= 0.0 and not in_contest():   # Modified: C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		# Removed: var bh := 90.0
