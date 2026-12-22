@@ -5608,20 +5608,34 @@ func _build_traits() -> void:
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# Removed: var tl := Label.new()
 		var tic := TextureRect.new()   # Added: C-47 — 특성 그림
-		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 44)
-		tic.custom_minimum_size = Vector2(48, 48)
+		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 44)
+		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 60)   # Modified: C-116 — 작은 글씨 칸 아래 화면 절반이 비어 있던 것 → 크게
+		tic.custom_minimum_size = Vector2(64, 64)   # Modified: C-116
 		tic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		row.add_child(tic)
-		var tl := Label.new()
-		tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(tl)
+		# Removed: var tl := Label.new()
+		# Removed: tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
+		# Removed: tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Removed: row.add_child(tl)
+		var tlv := VBoxContainer.new()   # Modified: C-116 — 이름은 크게, 설명은 흐리게
+		tlv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tlv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tlv.add_theme_constant_override("separation", 2)
+		row.add_child(tlv)
+		for tt in [[PlayerGame.TRAITS[id]["name"], 21, UiTheme.TEXT], [PlayerGame.TRAITS[id]["desc"], 16, UiTheme.TEXT_DIM]]:
+			var tl := Label.new()
+			tl.text = tt[0]
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.add_theme_font_size_override("font_size", tt[1])
+			tl.add_theme_color_override("font_color", tt[2])
+			tlv.add_child(tl)
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
 		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.set_meta("grid", tg)   # Added: C-58
+		b.set_meta("card", tcv.get_parent())   # Added: C-116
 		trait_buttons[id] = b
 		# Removed: var row := HBoxContainer.new()
 		# Removed: v.add_child(row)
@@ -8870,6 +8884,7 @@ func _refresh() -> void:
 		var nr: Dictionary = srows[done_lv]
 		# Removed: pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 		pass   # Modified: C-29 — 보상표가 보여 줌
+	league_box.visible = gm.league_tier >= 0   # Added: C-116 — 게임을 초기화하면 지난 시상대가 남던 것
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
 	league_enter_btn.disabled = not League.unlocked(gm)
@@ -9709,11 +9724,15 @@ func _refresh() -> void:
 		for w in trait_rows.get(id, []):
 			w.visible = gm.traits.has(id)
 		tb.disabled = not gm.can_buy_trait(id)
+		var tcd: Control = tb.get_meta("card")   # Added: C-116 — 다 배우기 전에는 크게, 앞 특성을 안 배운 칸은 흐리게
+		tcd.custom_minimum_size.y = 0.0 if tall else 112.0
+		tcd.modulate.a = 1.0 if gm.traits.has(id) or PlayerGame.TRAITS[id]["req"].all(func(q): return gm.traits.has(q)) else 0.55
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
+	btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
 	# Removed: btn_respec.disabled = not gm.respec_free
 	btn_respec.visible = gm.respec_free   # Modified: C-29 — 할 수 있을 때만
 	trait_rows["giveup"].visible = gm.trial != ""
