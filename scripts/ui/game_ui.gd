@@ -2197,6 +2197,41 @@ func _refresh_items(si: int) -> void:
 
 
 # Added: 장비·유물 소환 결과 — 도감 등급별 장수 + 새로 발견한 아이템 그림
+func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) -> void:   # Added: C-138 — 소환 결과: 화면 전체, 가장 높은 등급 색 빛살, 큰 제목
+	dlg.min_size = Vector2i(get_viewport_rect().size)
+	dlg.borderless = true
+	dlg.transparent = true
+	dlg.transparent_bg = true
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.03, 0.1, 0.94)
+	sb.set_content_margin_all(14)
+	sb.content_margin_bottom = 120
+	dlg.add_theme_stylebox_override("panel", sb)
+	var rays := Control.new()
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rays.draw.connect(func():
+		var m := rays.size * Vector2(0.5, 0.48)
+		var t := Time.get_ticks_msec() * 0.00012
+		for k in range(12):
+			var an := t + k * TAU / 12.0
+			rays.draw_colored_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * 1100.0, m + Vector2.from_angle(an + 0.22) * 1100.0]), Color(col, 0.07))
+		for k in range(8):
+			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025)))
+	rays.ready.connect(func(): rays.create_tween().set_loops().tween_callback(rays.queue_redraw).set_delay(0.03))
+	dlg.add_child(rays)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 14)
+	dlg.add_child(v)
+	var hd := Label.new()
+	hd.text = title
+	hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hd.add_theme_font_size_override("font_size", 34)
+	hd.add_theme_color_override("font_color", UiTheme.GOLD)
+	hd.add_theme_constant_override("outline_size", 10)
+	v.add_child(hd)
+	dlg.get_ok_button().custom_minimum_size = Vector2(200, 60)
+
+
 func _codex_summon_popup(r: Dictionary) -> void:
 	Codex._ensure()
 	var si := int(r["system"])
@@ -2221,8 +2256,10 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
 		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "확인"
+	# Removed: var vb := VBoxContainer.new()
+	# Removed: dlg.add_child(vb)
 	var vb := VBoxContainer.new()
-	dlg.add_child(vb)
+	_stage_dlg(dlg, vb, dlg.title, Codex.rarities[top]["color"])   # Modified: C-138 — 작은 창 → 화면 전체 결과
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -2252,10 +2289,20 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
 		var grow := HFlowContainer.new()
 		grow.alignment = FlowContainer.ALIGNMENT_CENTER
-		grow.custom_minimum_size = Vector2(560, 0)
+		# Removed: grow.custom_minimum_size = Vector2(560, 0)
+		grow.custom_minimum_size = Vector2(690, 0)   # Modified: C-138
 		vb.add_child(grow)
 		flow.visible = ids.size() > 10   # Added: C-36 — 몇 종 안 되면 아래 카드와 같은 말
-		for id in ids.slice(0, 20):
+		# Removed: for id in ids.slice(0, 20):
+		var shown: Array = ids.slice(0, 20)
+		var single := float(r["n"]) <= 10.0   # Added: C-138 — 10회까지는 "x4" 로 묶지 않고 뽑은 만큼 한 장씩
+		if single:
+			shown = []
+			for id in ids:
+				for _k in range(int(gain[id])):
+					shown.append(id)
+		var seen := {}
+		for id in shown:
 			var gb := _btn(grow, "x%s" % _cnt(gain[id]), func(): _comp_detail(id) if is_cg else _codex_detail(id))
 			if is_cg:
 				gb.icon = _comp_face(game, id)
@@ -2277,13 +2324,18 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			if not is_cg:
 				gb.icon = UiTheme.icon(Codex.icon(id), 60)
 			# Removed: _tile(gb, Vector2(104, 132), 72 if is_cg else 60)
-			var big := 200 if ids.size() == 1 else 120 if ids.size() <= 6 else 72 if is_cg else 60   # Modified: C-66 — 몇 장 안 될 때는 크게
-			_tile(gb, Vector2(104, 132) if big < 100 else Vector2(big + 40, big + 70), big)
+			# Removed: var big := 200 if ids.size() == 1 else 120 if ids.size() <= 6 else 72 if is_cg else 60   # Modified: C-66 — 몇 장 안 될 때는 크게
+			var big := 220 if shown.size() == 1 else 112 if single else 84   # Modified: C-66 — 몇 장 안 될 때는 크게. C-138: 한 줄에 다섯
+			# Removed: _tile(gb, Vector2(104, 132) if big < 100 else Vector2(big + 40, big + 70), big)
+			_tile(gb, Vector2(134, 142) if big < 100 else Vector2(134 if big == 112 else 260, big + 62), big)   # Modified: C-138
 			if big >= 100:
 				gb.icon = _comp_face(game, id) if is_cg else UiTheme.icon(Codex.icon(id), big)
 				gb.add_theme_font_size_override("font_size", 18)
 			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
-			_tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
+			# Removed: _tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
+			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)   # Modified: C-138
+			seen[id] = true
+			_tile_state(gb, ("NEW" if nw else "") if single else ("NEW x%s" if nw else "x%s") % _cnt(gain[id]), false, -1.0)
 			reveal.append([gb, rar.call(id)])   # Added: C-36
 		if ids.size() > 20:
 			var more := Label.new()
@@ -2337,10 +2389,13 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		# Removed: dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
 		var again := dlg.add_button("다시 소환  %s" % NumFmt.korean(minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS)) * PlayerGame.PULL_GEMS), true, "again")   # Modified: C-66 — 횟수는 제목에 있으니 값을
 		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		again.custom_minimum_size = Vector2(240, 60)   # Added: C-138
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			_show_summon(game.summon(si, int(r["n"]))))
-	dlg.popup_centered()
+	# Removed: dlg.popup_centered()
+	# Removed: _reveal(reveal)   # Added: C-36
+	dlg.popup(Rect2i(Vector2i.ZERO, dlg.min_size))   # Modified: C-138
 	_reveal(reveal)   # Added: C-36
 	if top >= 3:
 		_sfx("enhance")
@@ -4314,7 +4369,7 @@ var wish_btns: Array = []
 var sumlv_btns: Array = []
 var pull_btns: Array = []   # Added: C-30 — [버튼, 횟수]
 # Added: C-30 — 광고 칸 [이름, 그림]
-const AD_LOOK := {"gold": ["골드 x2 30분", "cur_gold"], "atk": ["공격 x1.5 30분", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
+const AD_LOOK := {"gold": ["골드 x2 · 30분", "cur_gold"], "atk": ["공격 x1.5 · 30분", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
 
 
 # Removed: var summon_faces: HBoxContainer   # Added: C-25
@@ -5057,7 +5112,8 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	dlg.title = "소환 %s회" % _cnt(rs.reduce(func(a, r): return a + float(r["n"]), 0.0))
 	dlg.ok_button_text = "확인"
 	var v := VBoxContainer.new()
-	dlg.add_child(v)
+	# Removed: dlg.add_child(v)
+	_stage_dlg(dlg, v, dlg.title, Color("ffd75e"))   # Modified: C-138
 	for r in rs:
 		var si := int(r["system"])
 		var is_c := si == Companions.SYS
@@ -5075,14 +5131,15 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 		for id in ids.slice(0, 5):
 			var b := _btn(hb, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
 			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60)
-			_tile(b, Vector2(96, 92), 60)
+			_tile(b, Vector2(116, 92), 60)   # Modified: C-138 — 화면 폭에 맞춤
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			_tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			b.text = Codex.rarities[rar.call(id)]["name"]
 			b.add_theme_color_override("font_color", Color.WHITE)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
-	dlg.popup_centered()
+	# Removed: dlg.popup_centered()
+	dlg.popup(Rect2i(Vector2i.ZERO, dlg.min_size))   # Modified: C-138
 
 
 func _odds_popup() -> void:   # Added: C-52
