@@ -81,6 +81,7 @@ var _tick := 0.0
 const SAVE_PATH := "user://save.json"   # Added: 저장 위치와 자동 저장 간격(실제 60초, 19 문서 2장)
 var _autosave := 0.0
 var trait_info: Label
+var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
 var btn_respec: Button
@@ -1997,12 +1998,31 @@ func _build_guild() -> void:
 	tabs.add_child(v)
 	var head := Label.new()
 	head.add_theme_color_override("font_color", UiTheme.GOLD)
-	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(head)
+	# Removed: head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_theme_font_size_override("font_size", 20)   # Modified: C-58
+	# Removed: v.add_child(head)
+	var hrow := HBoxContainer.new()   # Modified: C-58 — 이름 · 효과 · 코인을 한 줄에
+	hrow.add_theme_constant_override("separation", 14)
+	v.add_child(hrow)
+	hrow.add_child(head)
+	var buff := Label.new()
+	buff.add_theme_color_override("font_color", Color("7dff8a"))
+	buff.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(buff)
+	var coin := Label.new()
+	hrow.add_child(coin)
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(0, 18)
+	# Removed: bar.custom_minimum_size = Vector2(0, 18)
+	bar.custom_minimum_size = Vector2(0, 22)   # Modified: C-58
 	bar.show_percentage = false
 	v.add_child(bar)
+	var bt := Label.new()   # Added: C-58 — 막대 위 경험치 숫자
+	bt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bt.add_theme_font_size_override("font_size", 14)
+	bar.add_child(bt)
+	var bb := _banner(v, 8, UiTheme.sprite("boss_8"), "길드 보스")   # Added: C-58 — 글 버튼이던 보스를 다른 도전처럼 배너로
 	var acts := HFlowContainer.new()
 	acts.add_theme_constant_override("h_separation", 6)
 	acts.add_theme_constant_override("v_separation", 6)
@@ -2017,7 +2037,8 @@ func _build_guild() -> void:
 			battle_view.flash("길드 기부! 코인 +5 · 길드 경험치 +20")
 			_sfx("click")
 		_refresh())
-	var b_boss := _btn(acts, "", func():
+	# Removed: var b_boss := _btn(acts, "", func():
+	var b_boss := _btn(bb["side"], "도전", func():   # Modified: C-58
 		# Removed: var n := Guild.boss(game)
 		var n := 0 if battle_view.in_contest() else Guild.boss(game)   # Modified: C-35
 		if n > 0:
@@ -2025,7 +2046,9 @@ func _build_guild() -> void:
 			battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "코인 +%d" % n)   # Modified: C-35 — 전투 장면
 			_sfx("enhance")
 		_refresh())
-	for b in [b_check, b_don, b_boss]:
+	# Removed: for b in [b_check, b_don, b_boss]:
+	for b in [b_check, b_don]:   # Modified: C-58
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(216, 52)
 	var sl := Label.new()
 	# Removed: sl.text = "■ 길드 상점"
@@ -2057,7 +2080,8 @@ func _build_guild() -> void:
 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
 	var lk := _banner(v, 1, load("res://assets/icons/tab_길드.png"), "길드")   # Added: C-51 — 열리기 전엔 잠긴 배너 하나만
 	_lock(lk, Guild.OPEN_STAGE)
-	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
+	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
+	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
 
 
 func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
@@ -2099,17 +2123,26 @@ func _refresh_guild() -> void:
 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
 		ch.visible = op != (ch == guild_ui["lock"])
 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
-	guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
+	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
+	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
+	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
+	guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
+	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
 	guild_ui["bar"].max_value = Guild.exp_need(gm)
 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
 	var u := func(k): return int(gm.daily.get(k, 0))
 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
-	guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
+	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
+	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
-	guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
+	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
+	guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
-	guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
+	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
+	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
+	guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
+	guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
 		_hl(guild_ui[gk], not guild_ui[gk].disabled)
@@ -2133,10 +2166,16 @@ func _refresh_guild() -> void:
 # Removed: 			if str(ln).begins_with("나 "):
 # Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
 # Removed: 			_card(guild_ui["mem"]).add_child(gl)
-		var mi := 0
-		for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
-			_rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
-			mi += 1
+		# Removed: var mi := 0
+		# Removed: for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
+		# Removed: _rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
+		# Removed: mi += 1
+		var mr := Guild.member_rows(gm)   # Modified: C-58 — 오늘 기여가 많은 순서로 순위를 붙임
+		var ord := range(mr.size())
+		ord.sort_custom(func(x, y): return mr[x][2] > mr[y][2] or (mr[x][2] == mr[y][2] and x < y))
+		for k in range(ord.size()):
+			var r: Array = mr[ord[k]]
+			_rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], ord[k] == 0)
 
 
 
@@ -4593,6 +4632,7 @@ func _build_traits() -> void:
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
 		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.set_meta("grid", tg)   # Added: C-58
 		trait_buttons[id] = b
 		# Removed: var row := HBoxContainer.new()
 		# Removed: v.add_child(row)
@@ -4679,6 +4719,7 @@ func _build_traits() -> void:
 	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
 		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
 	var th: Label = hd.call("시련")
+	trait_th = th   # Added: C-58
 	var trow := GridContainer.new()
 	trow.columns = 2
 	trow.add_theme_constant_override("h_separation", 8)
@@ -8229,7 +8270,14 @@ func _refresh() -> void:
 	gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
+	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
+	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
+	var tbox: Array = [trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
+	if tall != (trait_info.get_index() > 0):
+		for ti in range(3):
+			trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
+	trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]

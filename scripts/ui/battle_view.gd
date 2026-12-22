@@ -259,6 +259,8 @@ func _glow(c: Vector2, r: float, col: Color) -> void:
 
 
 func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
+	if wid < 0.3 or a.distance_to(b) < 1.0:   # Added: C-58 — 넓이가 없으면 그리지 않음 (triangulation failed 오류)
+		return
 	var n := (b - a).orthogonal().normalized() * wid
 	var m := a.lerp(b, 0.6)
 	draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
