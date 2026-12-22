@@ -48,6 +48,9 @@ static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터
 	return out
 var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
+var _slash_t := 0.0   # Added: C-123 — 기본 공격 칼자국
+const SLASH_T := 0.22
+var _slash_up := false   # 내려베기·올려베기 번갈아
 var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
 var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
 const HIT_LIT := Color(1.55, 1.5, 1.45)   # Added: C-113 — 맞을 때 밝기. 2.5 배는 밝은 적이 통째로 하얗게 날아감
@@ -348,6 +351,24 @@ func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void
 		ci.draw_texture_rect(_tex("cos_crown"), Rect2(Vector2(foot.x - cs.x / 2.0, hp.y - cs.y * 0.7), cs), false)
 
 
+# Added: C-123 — 용사 앞을 가르는 초승달. 앞쪽 끝이 먼저 지나가고 꼬리가 따라 사라짐
+func _draw_slash(c: Vector2, r: float) -> void:
+	var p := 1.0 - _slash_t / SLASH_T
+	var a0 := lerpf(-1.5, 0.9, maxf(0.0, p * 1.5 - 0.5))
+	var a1 := lerpf(-1.5, 1.3, minf(1.0, p * 2.2))
+	if a1 - a0 < 0.1:
+		return
+	for lay in [[1.0, 0.46, Color(0.55, 0.85, 1.0, 0.5)], [0.97, 0.26, Color(1, 1, 1, 0.95)]]:
+		var pts := PackedVector2Array()
+		for side in [0, 1]:
+			for j in range(13):
+				var q := j / 12.0 if side == 0 else 1.0 - j / 12.0
+				var a := lerpf(a0, a1, q) * (-1.0 if _slash_up else 1.0)
+				var rr: float = r * lay[0] * (1.0 if side == 0 else 1.0 - lay[1] * sin(q * PI * 0.94 + 0.09))
+				pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))
+
+
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
@@ -547,6 +568,7 @@ func _process(dt: float) -> void:
 	# _warn_t = maxf(_warn_t - dt, 0.0)   # Added / Removed
 	if _banner_t <= 0.0:   # Modified: 새 월드 띠(NEW UPDATE)가 떠 있는 동안 보스 경고는 기다렸다가 띠가 끝난 뒤 나옴 (두 띠 겹침 방지)
 		_warn_t = maxf(_warn_t - dt, 0.0)
+	_slash_t = maxf(_slash_t - dt, 0.0)   # Added: C-123
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
 	if info.get("boss", false):
 		# Removed: _boss_time -= dt
@@ -566,6 +588,8 @@ func _process(dt: float) -> void:
 	_fails_seen = int(info.get("boss_fails", 0))
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
+		_slash_t = SLASH_T   # Added: C-123
+		_slash_up = not _slash_up
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
 		# Removed: var crit := randf() < 0.25
 		var cst: Array = info.get("stats", [0, 0, 0, 0])   # Modified: C-23 — 실제 치명 확률로, 100% 를 넘으면 2중·3중…
@@ -674,22 +698,33 @@ func _draw() -> void:
 			if px < 0.0:
 				px += w
 			if wd == 4:
-				draw_rect(Rect2(px - 1.0, py - 1.0, 3.0 * k + 2.0, 3.0 * k + 2.0), Color(0.45, 0.6, 0.85, 0.7))   # 옅은 하늘에서도 보이게 파란 테두리
-				draw_rect(Rect2(px, py, 3.0 * k, 3.0 * k), Color(1, 1, 1, 0.85))
+				# Removed: draw_rect(Rect2(px - 1.0, py - 1.0, 3.0 * k + 2.0, 3.0 * k + 2.0), Color(0.45, 0.6, 0.85, 0.7))   # 옅은 하늘에서도 보이게 파란 테두리
+				_glow(Vector2(px, py), (3.5 + float(pi % 3) * 1.5) * k, Color(1, 1, 1, 0.95))   # Modified: C-123 — 네모 눈 → 둥근 눈송이
+				# Removed: draw_rect(Rect2(px, py, 3.0 * k, 3.0 * k), Color(1, 1, 1, 0.85))
 			elif wd == 2:   # Added: 나뭇잎 — 흔들리며 떨어지는 초록 잎 (가로로 긴 사각형, 들쭉날쭉)
 				if pi % 2 == 0:
 					var lw := (4.0 + 2.0 * sin(_t * 2.0 + pi)) * k
-					draw_rect(Rect2(px - 1.0, py - 1.0, lw + 2.0, 2.5 * k + 2.0), Color(0.1, 0.2, 0.05, 0.8))   # Modified: 초록 하늘에서 보이게 어두운 테두리 + 연두 잎
-					draw_rect(Rect2(px, py, lw, 2.5 * k), Color(0.75, 0.95, 0.35, 0.95))
+					# Removed: draw_rect(Rect2(px - 1.0, py - 1.0, lw + 2.0, 2.5 * k + 2.0), Color(0.1, 0.2, 0.05, 0.8))   # Modified: 초록 하늘에서 보이게 어두운 테두리 + 연두 잎
+					var la := _t * 1.6 + pi   # Modified: C-123 — 네모 잎 → 돌며 떨어지는 잎 모양
+					var ld := Vector2(cos(la), sin(la) * 0.7) * lw
+					var ln_ := ld.orthogonal() * 0.42
+					var lp := Vector2(px, py)
+					draw_colored_polygon(PackedVector2Array([lp - ld, lp - ld * 0.3 + ln_, lp + ld * 0.4 + ln_ * 0.8, lp + ld, lp + ld * 0.4 - ln_ * 0.8, lp - ld * 0.3 - ln_]), Color(0.45 + 0.08 * (pi % 4), 0.72, 0.28, 0.9))
+					# Removed: draw_rect(Rect2(px, py, lw, 2.5 * k), Color(0.75, 0.95, 0.35, 0.95))
+					draw_line(lp - ld, lp + ld, Color(0.85, 0.95, 0.55, 0.7), 1.0, true)
 			elif wd in [8, 9]:   # Added: 혼불 — 희미하게 깜빡이며 떠오르는 보랏빛 점
 				if pi % 2 == 1:
 					var ga := 0.45 + 0.5 * absf(sin(_t * 1.5 + pi))   # Modified: 더 밝게
-					draw_circle(Vector2(px, py), 5.0 * k, Color(0.75, 0.5, 1.0, ga * 0.35))
-					draw_circle(Vector2(px, py), 2.2 * k, Color(0.95, 0.85, 1.0, ga))
+					# Removed: draw_circle(Vector2(px, py), 5.0 * k, Color(0.75, 0.5, 1.0, ga * 0.35))
+					_glow(Vector2(px, py), 9.0 * k, Color(0.75, 0.5, 1.0, ga * 0.6))   # Modified: C-123
+					# Removed: draw_circle(Vector2(px, py), 2.2 * k, Color(0.95, 0.85, 1.0, ga))
+					_glow(Vector2(px, py), 3.6 * k, Color(0.95, 0.85, 1.0, ga))
 			elif wd == 5:
-				draw_arc(Vector2(px, py), (2.0 + float(pi % 3)) * k, 0.0, TAU, 10, Color(0.7, 1.0, 1.0, 0.6), 1.5)
+				# Removed: draw_arc(Vector2(px, py), (2.0 + float(pi % 3)) * k, 0.0, TAU, 10, Color(0.7, 1.0, 1.0, 0.6), 1.5)
+				draw_arc(Vector2(px, py), (2.0 + float(pi % 3)) * k, 0.0, TAU, 20, Color(0.7, 1.0, 1.0, 0.6), 1.5, true)   # Modified: C-123
 			else:
-				draw_rect(Rect2(px, py, 2.0 * k, 2.0 * k), Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.4 + 0.5 * absf(sin(_t * 3.0 + pi))))
+				# Removed: draw_rect(Rect2(px, py, 2.0 * k, 2.0 * k), Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.4 + 0.5 * absf(sin(_t * 3.0 + pi))))
+				_glow(Vector2(px, py), 4.5 * k, Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.5 + 0.5 * absf(sin(_t * 3.0 + pi))))   # Modified: C-123 — 네모 불씨 → 빛 알갱이
 	var gt := _tex("ground_%d" % wd)
 	# Removed: var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
 	var gx := w   # Modified: 땅은 배경 그림에 포함
@@ -949,6 +984,8 @@ func _draw() -> void:
 		else:
 			# Removed: draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
+	if _slash_t > 0.0:   # Added: C-123
+		_draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
 	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
 	for f in _floats:
 		if ct_over and f.size() > 5:   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
