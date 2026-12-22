@@ -6088,7 +6088,8 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 
 # 버튼을 누르면 fn 을 하고, 늘어난 것을 보상 창으로 (장르 공통 — 예전에는 아무 표시가 없거나 화면 맨 아래에 글로만 나왔음)
 # Removed: func _claim(title: String, fn: Callable) -> void:
-func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modified: C-35 — show: 보상 창 전에 보여 줄 전투 장면
+# Removed: func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modified: C-35 — show: 보상 창 전에 보여 줄 전투 장면
+func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0) -> void:   # Modified: C-93 — paid: 입장료로 낸 다이아 (보상 창에서 빼고 보이던 것) / C-35 — show: 보상 창 전에 보여 줄 전투 장면
 	if battle_view.in_contest():
 		return
 	var b := _purse()
@@ -6096,7 +6097,7 @@ func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modifi
 	var a := _purse()
 	var got: Array = []
 	for i in range(a.size()):
-		var d: float = a[i][1] - b[i][1]
+		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
 		if d > 0.001:
 			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
 	_refresh()
@@ -6158,8 +6159,9 @@ func _build_contents() -> void:   # Modified: C-27
 		# (C-35: 신기록 여부는 run_raid 결과의 first 로 봄)
 		# Removed: _claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
 		var r := {}   # Modified: C-35 — 제목을 싸우기 전에 정해 "신기록!" 이 한 번도 안 나오던 것
+		var fee := maxf(Unlocks.raid_cost(game), 0.0)   # Added: C-93
 		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
-			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"])))
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0))   # Modified: C-93
 	ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
 	btn_tower = _btn(ct["tower"]["side"], "", func():
 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):

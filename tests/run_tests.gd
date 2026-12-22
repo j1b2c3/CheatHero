@@ -311,6 +311,14 @@ func _test_player() -> void:
 	var rk_was: int = up.best
 	up.best = rk_was + 3000
 	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
+	up.best = rk_was   # Added: C-93 — 깨기 전에 도달만 한 단계도 유지
+	up.raid_best = [0, 0, 0]
+	up.raid_peak = [0, 0]
+	var pk93: int = Unlocks.raid_lv(up)
+	up.best = rk_was + 500
+	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < pk93 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
+	up.raid_best = [rk_best, 0, 0]
+	up.best = rk_was + 3000
 	var bs77 := PlayerGame.new(3)   # Added: C-77 — 추천·일괄 강화는 살 수 있고 골드당 이득이 큰 것
 	bs77.stats = [500, 500, 300, 700]
 	bs77.gold = bs77.stat_cost(2)

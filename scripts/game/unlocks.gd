@@ -60,7 +60,15 @@ static func raid_damage_mult(p) -> float:
 
 static func raid_lv(p) -> int:   # Added: C-74 — 지금 받을 단계. 스테이지를 깰수록 단계가 떨어지던 것 → 한 번 깬 단계는 유지
 	var open := raid_unlocked(p)
-	return maxi(raid_level(raid_damage_mult(p)), 0 if open.is_empty() else int(p.raid_best[open[-1]]))
+	# Removed: return maxi(raid_level(raid_damage_mult(p)), 0 if open.is_empty() else int(p.raid_best[open[-1]]))
+	# Modified: C-93 — 깨기 전에도 한 번 도달한 단계는 유지 (스테이지가 오르는 동안 25 → 24단계로 내려가던 것)
+	var lv := maxi(raid_level(raid_damage_mult(p)), 0 if open.is_empty() else int(p.raid_best[open[-1]]))
+	if open.is_empty():
+		return lv
+	if int(p.raid_peak[0]) != open[-1]:   # 새 보스는 처음부터
+		p.raid_peak = [open[-1], 0]
+	p.raid_peak[1] = maxi(int(p.raid_peak[1]), lv)
+	return p.raid_peak[1]
 
 
 static func raid_cost(p) -> float:
