@@ -6512,6 +6512,9 @@ func _build_daily() -> void:
 
 
 # ── C-27: 모험 화면 공통 — 배경 그림이 깔린 배너 카드 + 보상 그림 칩 ──
+var banner_pics: Array = []   # Added: C-122 — [크게] 로 볼 때 그림 카드를 키워 빈 아래쪽을 채움
+
+
 func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary:   # {root, title, sub, chips, body, cnt, side}
 	var pc := PanelContainer.new()
 	var sb := UiTheme.box(UiTheme.PANEL, Color(0, 0, 0, 0), 12)
@@ -6548,6 +6551,8 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pt.custom_minimum_size = Vector2(100, 92)
+	pt.set_meta("big", 152 if parent == dg_box else 124)   # Added: C-122
+	banner_pics.append(pt)
 	row.add_child(pt)
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -8519,6 +8524,8 @@ func _layout_page(open: bool) -> void:
 	var full: bool = page_title.text == "소환"   # Added: C-119 — 소환은 언제나 화면 가득
 	var big := open and (page_big or full) and page_title.text != HOME_PAGE
 	main_area.visible = not big
+	for bp in banner_pics:   # Added: C-122
+		bp.custom_minimum_size.y = bp.get_meta("big") if big else 92
 	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
 	page_big_btn.visible = page_title.text != HOME_PAGE and not full   # Modified: C-119
 	page_big_btn.text = "작게" if page_big else "크게"
