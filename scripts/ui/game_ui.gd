@@ -1369,8 +1369,14 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			gb.add_theme_color_override("font_color", Codex.rarities[rar.call(id)]["color"])
 			gb.add_theme_color_override("icon_normal_color", Color.WHITE)
 			gb.tooltip_text = Companions.describe(game, id) if is_cg else Codex.describe(game, id)
-			if r.get("new_items", []).has(id):
-				gb.text = "NEW " + gb.text
+			# Removed: if r.get("new_items", []).has(id): gb.text = "NEW " + gb.text
+			var gnm: String = Companions.info(id)["name"] if is_cg else Codex.item(id)["name"]   # Added: C-18 — 소환 결과도 등급 색 카드 + 이름
+			gb.text = gnm.get_slice(" ", gnm.count(" ")) if is_cg else _two_line(gnm)
+			if not is_cg:
+				gb.icon = UiTheme.icon(Codex.icon(id), 60)
+			_tile(gb, Vector2(104, 132), 72 if is_cg else 60)
+			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
+			_tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 		if ids.size() > 20:
 			var more := Label.new()
 			more.text = "외 %d종" % (ids.size() - 20)
@@ -1633,6 +1639,71 @@ func _comp_face(p, id: String) -> Texture2D:   # Modified: 그래픽 개편 — 
 	return at
 
 
+# Added: 비판 평가 C-18 — 등급 색 카드 (위 그림, 아래 이름, 맨 아래 조각 막대, 왼쪽 위 딱지·오른쪽 위 ▲). 동료·도감·소환 결과 공용
+func _tile(b: Button, size: Vector2, icon_w: int) -> void:
+	b.custom_minimum_size = size
+	b.expand_icon = false
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", icon_w)
+	b.add_theme_font_size_override("font_size", 14)
+	var bar := ProgressBar.new()
+	bar.name = "bar"
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(bar)
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 8
+	bar.offset_right = -8
+	bar.offset_top = -13
+	bar.offset_bottom = -6
+	for t in [["tag", Control.PRESET_TOP_LEFT, UiTheme.GOLD], ["up", Control.PRESET_TOP_RIGHT, Color("6fe06f")]]:
+		var tl := Label.new()
+		tl.name = t[0]
+		tl.add_theme_font_size_override("font_size", 14)
+		tl.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
+		tl.add_theme_constant_override("outline_size", 0)
+		var sb := UiTheme.box(t[2], Color(0, 0, 0, 0), 5, 0)
+		sb.set_content_margin_all(1)
+		sb.content_margin_left = 5
+		sb.content_margin_right = 5
+		tl.add_theme_stylebox_override("normal", sb)
+		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tl)
+		tl.set_anchors_preset(t[1])
+		tl.grow_horizontal = Control.GROW_DIRECTION_BEGIN if t[0] == "up" else Control.GROW_DIRECTION_END
+		tl.position = Vector2(size.x - 4, 4) if t[0] == "up" else Vector2(4, 4)
+
+
+func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 긴 이름은 마지막 낱말을 다음 줄로
+	return nm if nm.length() <= 7 or not nm.contains(" ") else nm.substr(0, nm.rfind(" ")) + "\n" + nm.substr(nm.rfind(" ") + 1)
+
+
+func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕 + 테두리 (없으면 어두운 회색)
+	for st in ["normal", "hover", "pressed"]:
+		var bg := col.darkened(0.68) if own else Color("38416a")
+		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, col if own else Color("39406080"), 10, 2)
+		sb.content_margin_left = 4
+		sb.content_margin_right = 4
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 16 if b.has_node("bar") else 6
+		b.add_theme_stylebox_override(st, sb)
+
+
+func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # frac < 0 이면 막대 숨김
+	(b.get_node("tag") as Label).text = tag
+	(b.get_node("tag") as Label).visible = tag != ""
+	(b.get_node("up") as Label).text = "▲"
+	(b.get_node("up") as Label).visible = up
+	(b.get_node("bar") as ProgressBar).visible = frac >= 0.0
+	(b.get_node("bar") as ProgressBar).value = clampf(frac, 0.0, 1.0)
+
+
 func _build_comp(v: VBoxContainer) -> void:
 	Companions._ensure()
 	var hb := HBoxContainer.new()
@@ -1659,7 +1730,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	var slots: Array = []
 	for i in range(Companions.SLOTS):
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(210, 96)
+		b.custom_minimum_size = Vector2(204, 96)   # Modified: C-18 — 210 → 204, 셋째 칸 끝이 스크롤바에 가리던 것
 		b.expand_icon = true
 		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1686,10 +1757,11 @@ func _build_comp(v: VBoxContainer) -> void:
 				continue
 			var id: String = c["id"]
 			var b := _btn(flow, "", func(): _comp_detail(id))
-			b.expand_icon = true
-			b.custom_minimum_size = Vector2(166, 52)
-			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			# Removed: b.expand_icon = true
+			# Removed: b.custom_minimum_size = Vector2(166, 52)
+			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_tile(b, Vector2(124, 152), 84)   # Modified: C-18 — 가로로 긴 작은 칸 → 초상화 카드 (한 줄 5명)
 			cells.append([b, id])
 	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells, "up": cupb}   # Modified: 루프 55회차 — "up" 추가
 
@@ -1715,11 +1787,13 @@ func _refresh_comp() -> void:
 			b.icon = _comp_face(game, pt[i])
 			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]   # Modified: 색 별
 			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
+			_tile_look(b, Companions.color(pt[i]), true)   # Added: C-18
 			b.tooltip_text = Companions.describe(game, pt[i])
 		else:
 			b.icon = null
 			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
 			b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
+			_tile_look(b, Color.WHITE, false)   # Added: C-18
 			b.remove_theme_color_override("font_color")
 			b.tooltip_text = ""
 	for row in comp_ui["rows"]:
@@ -1740,14 +1814,19 @@ func _refresh_comp() -> void:
 		b.set_meta("sig", sig)
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
+		_tile_look(b, Companions.color(id), own)   # Added: C-18
 		if own:
-			b.text = "%s%s%s\n%s Lv%d · %s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), _shard_text(Companions.shards(game, id), Companions.star_need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			# Removed: b.text = "%s%s%s\n%s Lv%d · %s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), _shard_text(Companions.shards(game, id), Companions.star_need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			b.text = "%s\n%s Lv%d" % [Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" ")), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]   # Modified: C-18 — 카드엔 이름만, 편성·강화 가능·조각은 딱지와 막대로
+			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
 			# Removed: b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
-			b.text = "%s\n%s · 미보유" % [Companions.info(id)["name"], Companions.info(id)["class"]]   # Modified: C-17 — 장르 공통: 못 얻은 동료도 누구인지 보여 줘 뽑고 싶게
+			# Removed: b.text = "%s\n%s · 미보유" % [Companions.info(id)["name"], Companions.info(id)["class"]]   # Modified: C-17 — 장르 공통: 못 얻은 동료도 누구인지 보여 줘 뽑고 싶게
+			b.text = "%s\n미보유" % Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" "))   # Modified: C-18
+			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
 			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
 			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))   # Modified: C-17 — 검은 그림자 → 어둡게
@@ -1875,11 +1954,13 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 				continue
 			var id: String = it["id"]
 			var b := _btn(flow, "", func(): _codex_detail(id))
-			b.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
-			b.expand_icon = false
-			b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
-			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			# Removed: b.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
+			# Removed: b.expand_icon = false
+			# Removed: b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
+			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.icon = UiTheme.icon(Codex.icon(id), 60)   # Modified: C-18 — 그림 크게
+			_tile(b, Vector2(102, 134), 60)   # Modified: C-18 — 카드 (한 줄 6종)
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
@@ -1922,13 +2003,17 @@ func _refresh_codex(si: int) -> void:
 			continue
 		b.set_meta("sig", sig)
 		b.tooltip_text = Codex.describe(game, id)
+		_tile_look(b, Codex.color(id), own)   # Added: C-18
 		if own:
-			b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			# Removed: b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-18 — 별은 왼쪽 위 딱지로
+			_tile_state(b, Codex.star_text(Codex.lv(game, id)) if Codex.lv(game, id) > 0 else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
 			b.text = "???\n%s" % Codex.rarity_name(id)
+			_tile_state(b, "", false, -1.0)   # Added: C-18
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
 			b.modulate = Color(0.6, 0.6, 0.65)

@@ -106,6 +106,8 @@ func _audit(nm: String) -> void:
 				for ln in t.split("\n"):
 					tw = maxf(tw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 				var iw: float = float((ctl as Button).icon.get_width()) + 4.0 if (ctl as Button).icon != null else 0.0
+				if (ctl as Button).vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:   # Added: C-18 — 그림이 글 위에 있는 카드는 옆으로 자리를 나누지 않음
+					iw = 0.0
 				var pad := 16.0
 				if tw + iw + pad > ctl.size.x + 0.5:
 					clipped.append("[%s] 글 %d + 아이콘 %d > 버튼 %d  %s" % [nm, int(tw), int(iw), int(ctl.size.x), _txt(ctl)])

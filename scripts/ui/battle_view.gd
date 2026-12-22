@@ -82,12 +82,16 @@ var on_stage := func(): pass   # Added: 스테이지 글을 누르면 (game_ui �
 var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (game_ui 가 해당 화면을 엶)
 
 
+func _toast_on() -> bool:   # Added: 보스에 막힌 동안엔 알림 띠가 경고·실패 띠와 같은 높이 — 띠가 끝날 때까지 기다렸다 보여 줌
+	return not _toasts.is_empty() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
+
+
 func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
 	return 166.0 if info.get("blocked", false) else 92.0
 
 
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
-	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _toasts.is_empty():   # Added: 알림 띠 위를 누르면 바로 가기
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _toast_on():   # Added: 알림 띠 위를 누르면 바로 가기
 		# Removed: var tl: float = _toasts[0][1]
 		# Removed: var ty := -44.0 + 96.0 * clampf(...)
 		# Removed: var ty := -44.0 + 136.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치 / Modified: 96 → 136
@@ -208,7 +212,7 @@ func _process(dt: float) -> void:
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
-	if not _toasts.is_empty():   # Added: 알림 띠는 하나씩 차례로
+	if _toast_on():   # Added: 알림 띠는 하나씩 차례로
 		_toasts[0][1] -= dt
 		if _toasts[0][1] <= 0.0:
 			_toasts.pop_front()
@@ -590,7 +594,7 @@ func _draw() -> void:
 		var fs := 20 if _narrow() else 24
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
-	if not _toasts.is_empty():   # Added: 상단 알림 띠
+	if _toast_on():   # Added: 상단 알림 띠
 		var tl: float = _toasts[0][1]
 		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
 		# Removed: var ty := -44.0 + 96.0 * slide
