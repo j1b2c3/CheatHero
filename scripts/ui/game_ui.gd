@@ -798,7 +798,7 @@ func _attend_popup() -> void:
 # const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
 const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
-	 "기록": ["도감", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Modified: C-8 — "보유" 제거
+	 "기록": ["도감", "리포트"], "일괄": ["강화", "옵션", "정보"]}   # Modified: C-49 "정보" 를 숨김 묶음으로 — 거의 빈 정보 탭 숨김 (확률은 소환, 결제 안내는 설정에 있음)   # Modified: C-8 — "보유" 제거
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
@@ -1633,7 +1633,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			gb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			if not is_cg:
 				gb.custom_minimum_size = Vector2(96, 64)
-			gb.add_theme_color_override("font_color", Codex.rarities[rar.call(id)]["color"])
+			# Removed: gb.add_theme_color_override("font_color", Codex.rarities[rar.call(id)]["color"])
+			gb.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-49 — 등급 색 바탕에 등급 색 글자라 안 읽히던 것
 			gb.add_theme_color_override("icon_normal_color", Color.WHITE)
 			gb.tooltip_text = Companions.describe(game, id) if is_cg else Codex.describe(game, id)
 			# Removed: if r.get("new_items", []).has(id): gb.text = "NEW " + gb.text
@@ -1667,13 +1668,17 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	var nl := Label.new()
 	# Removed: nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
 	nl.text = ("NEW 동료 %d명" if si == Companions.SYS else "NEW %d종") % fresh.size() if not fresh.is_empty() else ""   # Modified: 동료 문구   # Modified: C-24 — 글 줄임
+	# Removed: nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.visible = not fresh.is_empty()   # Added: C-49 — 빈 줄이 자리를 차지하던 것
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
 	var irow := HFlowContainer.new()
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
 	irow.custom_minimum_size = Vector2(560, 0)
+	# Removed: vb.add_child(irow)
 	vb.add_child(irow)
+	irow.visible = gain.is_empty()   # Added: C-49
 	for id in ([] if not gain.is_empty() else fresh):   # Modified: 아이템 카드가 있으면 NEW 줄 중복 생략
 		var is_c: bool = si == Companions.SYS   # Added: 동료는 일러스트 얼굴
 		var b := _btn(irow, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
@@ -2771,7 +2776,8 @@ func _comp_detail(first: String) -> void:
 	dlg.set_meta("upd", upd)
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	add_child(dlg)
+	# Removed: add_child(dlg)
+	_top_win().add_child(dlg)   # Modified: C-49
 	dlg.popup_centered()
 
 
@@ -2920,6 +2926,14 @@ func _refresh_codex(si: int) -> void:
 			b.modulate = Color(0.6, 0.6, 0.65)
 
 
+func _top_win() -> Node:   # Added: C-49 — 지금 맨 위에 열린 창 (없으면 이 화면). 창 위에 창을 열 때 부모로 씀
+	var r: Node = self
+	for w in find_children("*", "AcceptDialog", true, false):
+		if w.visible and not w.is_queued_for_deletion():
+			r = w
+	return r
+
+
 func _codex_detail(id: String) -> void:
 	var it := Codex.item(id)
 	var dlg := AcceptDialog.new()
@@ -2984,8 +2998,10 @@ func _codex_detail(id: String) -> void:
 	bl.add_theme_constant_override("outline_size", 6)
 	bl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
 	bar.add_child(bl)
-	var up := dlg.add_button("강화", false, "up")
-	var upm := dlg.add_button("최대 강화", false, "max")
+	# Removed: var up := dlg.add_button("강화", false, "up")
+	pass   # Modified: C-49 — [강화]·[최대 강화] 둘 → [강화] 하나 (모은 조각만큼)
+	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
+	var upm := dlg.add_button("강화", false, "max")   # Modified: C-49
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
@@ -2996,13 +3012,19 @@ func _codex_detail(id: String) -> void:
 		ls[1].text = _star_str(sl)
 		ls[1].visible = sl > 0
 		ls[1].add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(sl)[0]])
+		# Removed: ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
 		ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
+		if own:   # Added: C-49 — 다음 강화 효과
+			ls[2].text += "  ▶  +%.1f%%" % (Codex.value(game, id, sl + 1) * 100.0)
 		bar.visible = own
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
-		up.disabled = not Codex.can_up(game, id)
-		upm.disabled = up.disabled
-		up.visible = own   # Added: C-17 — 못 얻은 아이템은 강화 대신 소환 안내
+		# Removed: up.disabled = not Codex.can_up(game, id)
+		upm.disabled = not Codex.can_up(game, id)   # Modified: C-49
+		# Removed: upm.disabled = up.disabled
+		pass
+		# Removed: up.visible = own   # Added: C-17 — 못 얻은 아이템은 강화 대신 소환 안내
+		pass
 		upm.visible = own
 		cgo.visible = not own
 		_hl(upm, own and not upm.disabled)   # Added: C-37
@@ -3015,7 +3037,8 @@ func _codex_detail(id: String) -> void:
 		var n := 0
 		while Codex.upgrade(game, id):
 			n += 1
-			if a == "up":
+			# Removed: if a == "up":
+			if false:   # Modified: C-49
 				break
 		if n > 0:
 			_sfx("enhance")
@@ -3025,7 +3048,20 @@ func _codex_detail(id: String) -> void:
 		_refresh())
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	add_child(dlg)
+	# Removed: add_child(dlg)
+	var nav := HBoxContainer.new()   # Added: C-49 — 동료 상세처럼 앞뒤 아이템으로 넘기기
+	nav.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav.add_theme_constant_override("separation", 12)
+	vb.add_child(nav)
+	var own0 := Codex.copies(game, id) > 0
+	var sibs: Array = Codex.list(it["system"]).filter(func(q): return (Codex.copies(game, q["id"]) > 0) == own0).map(func(q): return q["id"])
+	for d in [-1, 1]:
+		var nb := _btn(nav, "◀" if d < 0 else "▶", func():
+			dlg.hide()
+			_codex_detail(sibs[posmod(sibs.find(id) + d, sibs.size())]))
+		nb.custom_minimum_size = Vector2(80, 44)
+	nav.visible = sibs.size() > 1
+	_top_win().add_child(dlg)   # Modified: C-49 — 소환 결과 창 위에서도 열리게
 	dlg.popup_centered()
 
 
