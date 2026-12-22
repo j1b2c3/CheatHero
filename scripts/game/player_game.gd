@@ -52,11 +52,16 @@ var products := {}           # id → {name, price, diamonds}
 # Added: 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트 = 기록을 넘긴 환생 1회당 1점
 const TRAITS := {
 	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로"},   # Modified: 치트 문구 삭제
-	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
-	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
-	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
-	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
-	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종(걸어서·맨몸·홀로·강적): 새 회차 시작 때 고르고, 기록을 갱신하면 첫 완료마다 포인트 1 + 칭호"},
+	# Removed: "start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
+	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "최고 기록의 25%에서 시작"},   # Modified: C-24 — 글 줄임
+	# Removed: "auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
+	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "환생·승급 시험 자동"},   # Modified: C-24 — 글 줄임
+	# Removed: "start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
+	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "최고 기록의 50%에서 시작"},   # Modified: C-24 — 글 줄임
+	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
+	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길: 질주 x1.15 / 손의 길: 돌발 버프 2배"},   # Modified: C-24 — 글 줄임
+	# Removed: "trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종(걸어서·맨몸·홀로·강적): 새 회차 시작 때 고르고, 기록을 갱신하면 첫 완료마다 포인트 1 + 칭호"},
+	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종 개방"},   # Modified: C-24 — 글 줄임
 }
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
 const REPEAT_MAX := 20
@@ -349,14 +354,40 @@ func complete_mult(s: int) -> float:
 
 
 # Added: 능력치 강화 횟수 무제한 (사용자 요청 2026-12-20) — 비용이 지수로 늘어 그 스테이지의 골드 수입이 사실상 한도.
-#   치명 확률만 100%(1000단계)에서 멈춤. 치트(봇) 경로는 시뮬레이션 대조를 위해 예전 상한(old_cap).
+#   Removed: 치명 확률만 100%(1000단계)에서 멈춤 → C-23 다중 치명타로 100% 너머도 계속 오름. 치트(봇) 경로는 시뮬레이션 대조를 위해 예전 상한(old_cap).
 const STAT_UNLIMITED := 1 << 30
 
 
 func level_cap(i: int) -> int:
 	if batch_cheat:
 		return old_cap(i)
-	return 1000 if i == 2 else STAT_UNLIMITED
+	# Removed: return 1000 if i == 2 else STAT_UNLIMITED
+	return STAT_UNLIMITED   # Modified: C-23 — 치명 확률도 무제한 (다중 치명타)
+
+
+# Added: C-23 — 다중 치명타 (사용자 요청 2026-12-22). 확률 235% = 2중 치명 확정 + 35% 로 3중.
+#   k중 치명의 피해 = 기본 x (1 + k x 치명 피해) → 평균이 1 + 확률 x 치명 피해 라서 gold_part 가 100% 너머에서도 그대로 맞고, 버려지는 확률이 없다
+static func crit_hits(lv: int, roll: float) -> int:   # 이번 타격이 몇 중 치명인지 (roll: 0~1 난수)
+	return lv / 1000 + (1 if roll < (lv % 1000) / 1000.0 else 0)
+
+
+static func crit_hit_mult(lv: Array, k: int) -> float:   # k중 치명 한 방의 피해 / 평균 피해
+	return (1.0 + k * 0.01 * lv[3]) / (1.0 + 0.001 * lv[2] * 0.01 * lv[3])
+
+
+static func crit_name(k: int) -> String:
+	return "치명" if k <= 1 else "%d중 치명" % k
+
+
+# Removed: static func crit_text(lv: int) -> String:   # "28.0%" / "235.0% (2중 치명 확정 · 3중 35%)"
+# Removed: static func crit_text(lv: int) -> String:   # "28.0%" / "235.0% (2중 치명)"   # Modified: C-24 — 글 줄임
+static func crit_text(lv: int) -> String:   # "28.0%" / "235.0% (2중 치명)", 200% 아래는 숫자만   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
+	var t := "%.1f%%" % (0.1 * lv)
+	# Removed: if lv >= 1000:
+	if lv >= 2000:   # Modified: C-24 — 글 줄임
+		# Removed: t += " (%s 확정 · %d중 %.0f%%)" % [crit_name(lv / 1000), lv / 1000 + 1, floorf(0.1 * (lv % 1000))]
+		t += " (%s)" % crit_name(lv / 1000)   # Modified: C-24 — 글 줄임
+	return t
 
 
 func old_cap(i: int) -> int:   # Modified: 예전 level_cap (승급 단계 상한) — 골드 상자·치트 경로용
@@ -616,7 +647,8 @@ func finale_text() -> String:
 	match finale_phase:
 		1, 2, 3:
 			# return "마왕: 결제를 받아라! ..."   # Removed: 치트(V₩ 충전) 전제 연출
-			return "마왕: 받아라, 어둠의 일격! (%d/3) — [막기]로 막아 내세요." % finale_phase
+			# Removed: return "마왕: 받아라, 어둠의 일격! (%d/3) — [막기]로 막아 내세요." % finale_phase
+			return "마왕의 일격! (%d/3)" % finale_phase   # Modified: C-24 — 글 줄임
 		4:
 			# return "...충전했느냐? 그 버튼은 반칙이다!" ...   # Removed: 치트 전제 연출
 			return "마왕: 크윽... 이것이 용사의 힘인가!"
@@ -717,15 +749,19 @@ func event_prompt() -> String:
 		return ""
 	match event["id"]:
 		"goblin":
-			return "보물 고블린! 약점 3곳을 모두 누르세요 (%d/3)" % event["hit"].size()
+			# Removed: return "보물 고블린! 약점 3곳을 모두 누르세요 (%d/3)" % event["hit"].size()
+			return "보물 고블린! 약점을 누르세요 (%d/3)" % event["hit"].size()   # Modified: C-24 — 글 줄임
 		"intruder":
-			return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입! 도전하시겠습니까?"
+			# Removed: return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입! 도전하시겠습니까?"
+			return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입!"   # Modified: C-24 — 글 줄임
 		"rift":
 			return "결계 균열! 피하세요: %s (%d/3)" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]
 		"merchant":
-			return "떠돌이 상인의 특가! 무료 상품 하나를 고르세요"
+			# Removed: return "떠돌이 상인의 특가! 무료 상품 하나를 고르세요"
+			return "떠돌이 상인! 하나를 고르세요"   # Modified: C-24 — 글 줄임
 		"fairy":
-			return "상점 요정: 결제창이 고장 났어요. 가격표 %s 를 눌러 주세요" % FAIRY_PRICES[event["correct"]]
+			# Removed: return "상점 요정: 결제창이 고장 났어요. 가격표 %s 를 눌러 주세요" % FAIRY_PRICES[event["correct"]]
+			return "상점 요정! 가격표 %s 를 누르세요" % FAIRY_PRICES[event["correct"]]   # Modified: C-24 — 글 줄임
 	return ""
 
 
@@ -1037,10 +1073,12 @@ func summon_all_max() -> Array:
 # Removed: const STAT_OVER_R := 1.06
 const STAT_OVER_R := 1.15   # Modified: 1.06 은 너무 약함 (원인 분리 실험 2026-12-20: 도감·동료를 꺼도 무과금 197일) / Added: 옛 승급 상한을 넘은 레벨은 비용이 단계마다 x1.06 더 (무제한이지만 완만한 상한 — 무과금 엔딩 속도 보정 2026-12-20)
 
+const CRIT_OVER_R := 1.03   # Added: C-23 — 치명 확률은 완만하게 (1.15 로는 엔딩 무렵에야 100% 라 다중 치명이 안 보임)
+
 
 func stat_cost(i: int) -> float:
 	# Removed: return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
-	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(STAT_OVER_R, maxi(0, stats[i] - old_cap(i)))   # Modified: 상한 초과분 비용 가중
+	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(CRIT_OVER_R if i == 2 else STAT_OVER_R, maxi(0, stats[i] - old_cap(i)))   # Modified: 상한 초과분 비용 가중
 
 
 # Added: G-11 — 배수만큼 올릴 때 드는 골드와 횟수 ([비용, 횟수]). n 이 1000000(최대)이면 가진 골드 안에서
@@ -1550,7 +1588,8 @@ func report_lines() -> Array:
 	# Removed: 331일 문구는 알파 점검(치트 없이 841일에 전체의 약 70%)과 맞지 않아 교체
 	# L.append("무과금으로 매일 50분 플레이했다면: 331일(약 11개월) 뒤 엔딩 (시뮬레이션)")
 	# Removed: L.append("무과금으로 매일 30분 플레이했다면: 엔딩까지 약 1년 반 (알파 점검 기준, 확정치 아님)")   # Modified: 재설계 측정치(546~678일)
-	L.append("무과금으로 매일 30분 플레이하면: 엔딩까지 2년 넘게 (패키지 구매 시 약 2~3개월)")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제
+	# Removed: L.append("무과금으로 매일 30분 플레이하면: 엔딩까지 2년 넘게 (패키지 구매 시 약 2~3개월)")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제
+	L.append("무과금으로 매일 30분: 2년 이상")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제   # Modified: C-24 — 글 줄임
 	# Removed: "치트 117일" 비교 줄
 	return L
 

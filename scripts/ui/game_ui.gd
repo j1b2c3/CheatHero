@@ -295,7 +295,8 @@ func _ready() -> void:
 	var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
 	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hsp)
-	pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
+	# Removed: pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
+	pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
 	pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
 	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
@@ -351,7 +352,8 @@ func _offline_popup() -> ConfirmationDialog:
 		# Removed: var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 …"
 		var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
-			gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
+			# Removed: gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
+			gauge += "\n방치 한도 도달"   # Modified: C-24 — 글 줄임
 		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
 		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
 		dlg.add_child(ovb)
@@ -380,7 +382,8 @@ func _offline_popup() -> ConfirmationDialog:
 		obar.custom_minimum_size = Vector2(0, 18)
 		ovb.add_child(obar)
 		var otl := Label.new()
-		otl.text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
+		# Removed: otl.text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
+		otl.text = gauge   # Modified: C-24 — 글 줄임
 		otl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 루프 35회차 — 알림 줄이 길어져 팝업이 화면보다 넓어지던 것
 		otl.custom_minimum_size = Vector2(560, 0)
 		otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-15
@@ -553,34 +556,42 @@ func _prestige_popup() -> void:
 	dlg.ok_button_text = "환생하기"
 	dlg.cancel_button_text = "나중에"
 	var vb := VBoxContainer.new()
-	vb.custom_minimum_size = Vector2(500, 0)
+	vb.custom_minimum_size = Vector2(360, 0)
 	vb.add_theme_constant_override("separation", 6)
 	dlg.add_child(vb)
-	for r in [
-		["얻는 것", "증표 +%d  →  전투력 영구 x%.2f\n특성 포인트 +1" % [gain, pow(Formulas.MARK_MULT, gain)], UiTheme.GOLD],
-		["그대로인 것", "장비 · 스킬 · 동료 · 펫 · 유물 · 다이아 · 승급 · 최고 기록", Color("8fe388")],
-		["처음으로 돌아가는 것", "스테이지 %s → %s\n골드와 골드 강화 레벨" % [Formulas.label(game.g), Formulas.label(st)], Color("ff9a8a")],
-	]:
-		var cv := _card(vb)
-		var t := Label.new()
-		t.text = r[0]
-		t.add_theme_color_override("font_color", r[2])
-		t.add_theme_font_size_override("font_size", 20)
-		cv.add_child(t)
+	# Removed: for r in [
+	# Removed: ["얻는 것", "증표 +%d  →  전투력 영구 x%.2f\n특성 포인트 +1" % [gain, pow(Formulas.MARK_MULT, gain)], UiTheme.GOLD],
+	# Removed: ["그대로인 것", "장비 · 스킬 · 동료 · 펫 · 유물 · 다이아 · 승급 · 최고 기록", Color("8fe388")],
+	# Removed: ["처음으로 돌아가는 것", "스테이지 %s → %s\n골드와 골드 강화 레벨" % [Formulas.label(game.g), Formulas.label(st)], Color("ff9a8a")],
+	# Removed: ]:
+	# Removed: var cv := _card(vb)
+	# Removed: var t := Label.new()
+	# Removed: t.text = r[0]
+	# Removed: t.add_theme_color_override("font_color", r[2])
+	# Removed: t.add_theme_font_size_override("font_size", 20)
+	# Removed: cv.add_child(t)
+	# Removed: var l := Label.new()
+	# Removed: l.text = r[1]
+	# Removed: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Removed: l.custom_minimum_size.x = 470
+	# Removed: cv.add_child(l)
+	# Removed: var tip := Label.new()
+	# Removed: tip.text = "더 강해진 채로 시작해서 막혔던 곳까지 금방 돌아옵니다."
+	# Removed: tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: tip.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	# Removed: vb.add_child(tip)
+	for r in [["증표 +%d" % gain, 30, UiTheme.GOLD], ["전투력 x%.2f" % pow(Formulas.MARK_MULT, gain), 20, UiTheme.TEXT], ["%s부터 다시 시작" % Formulas.label(st), 16, UiTheme.TEXT_DIM]]:   # Modified: C-24 — 세 줄로
 		var l := Label.new()
-		l.text = r[1]
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 470
-		cv.add_child(l)
-	var tip := Label.new()
-	tip.text = "더 강해진 채로 시작해서 막혔던 곳까지 금방 돌아옵니다."
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	vb.add_child(tip)
+		l.text = r[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", r[1])
+		l.add_theme_color_override("font_color", r[2])
+		vb.add_child(l)
 	dlg.confirmed.connect(func():
 		if game.prestige():
 			_sfx("enhance")
-			battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
+			# Removed: battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
+			battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
@@ -608,21 +619,29 @@ func _grow_guide() -> void:
 	vb.custom_minimum_size = Vector2(460, 0)
 	dlg.add_child(vb)
 	var rows := [
-		[game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
+		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
+		[game.can_promote(), "승급 시험", "성장"],   # Modified: C-24 — 글 줄임
 		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
-		[game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
-		[game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
-		[game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
-		[false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
-		[false, "동료·펫 키우기", "동료"],
-		[false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
+		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
+		[game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
+		# Removed: [game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
+		[game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
+		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
+		[game.gold >= 1.0, "능력치 강화", "성장"],   # Modified: C-24 — 글 줄임
+		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
+		[false, "장비 강화", "장비"],   # 항상 가능한 것은 ★ 없이   # Modified: C-24 — 글 줄임
+		# Removed: [false, "동료·펫 키우기", "동료"],
+		[false, "동료 강화", "동료"],   # Modified: C-24 — 글 줄임
+		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
+		[false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
 	]
 	# Removed: rows.sort_custom(func(a, b): return a[0] and not b[0])
 	rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and a[2] != "환생")   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
 	var bp := Items.boss_pet(game)   # Added: 보스 피해 펫 바로 편성 (맨 위)
 	if bp != "":
 		var bv := bp.split("_")
-		var bb := _btn(vb, "★ 보스 피해 펫 편성 — %s (보스전 전투력 +%.1f%%)" % [Items.name_of(3, int(bv[0]), int(bv[1])), Items.value(game, 3, int(bv[0]), int(bv[1])) * 100.0], func():
+		# Removed: var bb := _btn(vb, "★ 보스 피해 펫 편성 — %s (보스전 전투력 +%.1f%%)" % [Items.name_of(3, int(bv[0]), int(bv[1])), Items.value(game, 3, int(bv[0]), int(bv[1])) * 100.0], func():
+		var bb := _btn(vb, "★ 보스 피해 펫 편성   %s +%.1f%%" % [Items.name_of(3, int(bv[0]), int(bv[1])), Items.value(game, 3, int(bv[0]), int(bv[1])) * 100.0], func():   # Modified: C-24 — 글 줄임
 			if not Items.toggle(game, 3, int(bv[0]), int(bv[1])):
 				Items.replace_weakest(game, 3, int(bv[0]), int(bv[1]))
 			battle_view.flash("보스 피해 펫 편성!")
@@ -632,7 +651,8 @@ func _grow_guide() -> void:
 		bb.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
 	for r in rows:
 		var page: String = r[2]
-		var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
+		# Removed: var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
+		var b := _btn(vb, ("★ " if r[0] else "") + r[1], func():   # Modified: C-24 — 글 줄임
 			dlg.hide()
 			if page == "환생":   # Added: C-21
 				_prestige_popup()
@@ -957,7 +977,8 @@ func _build_battle(root: Node) -> void:
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
 	cpb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
-	grow_btn = _btn(battle_view, "⚡ 강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)
+	# Removed: grow_btn = _btn(battle_view, "⚡ 강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)
+	grow_btn = _btn(battle_view, "강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)   # Modified: C-24 — 글 줄임
 	grow_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	grow_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_btn.position += Vector2(-12, 86)
@@ -971,7 +992,8 @@ func _build_battle(root: Node) -> void:
 	# Removed: bbox.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	# Removed: bbox.position.y -= 86
 	battle_view.add_child(bbox)
-	boss_btn = _btn(bbox, "⚔ 보스 도전", func():
+	# Removed: boss_btn = _btn(bbox, "⚔ 보스 도전", func():
+	boss_btn = _btn(bbox, "보스 도전", func():   # Modified: C-24 — 글 줄임
 		game.challenge_boss()
 		_refresh())
 	boss_btn.add_theme_font_size_override("font_size", 18)
@@ -1320,10 +1342,12 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 func _refresh_items(si: int) -> void:
 	var ui: Dictionary = item_ui[si]
 	var team := Items.team(game, si)
-	ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
+	# Removed: ui["head"].text = "편성 %d/%d칸 · 도감 %d/%d종 (전체 도감 전투력 x%s)" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS, NumFmt.korean(Items.codex_mult(game))]
+	ui["head"].text = "편성 %d/%d · 도감 %d/%d" % [team.size(), Items.SLOTS[si], Items.discovered(game, si), Formulas.GRADE_COUNT * Items.VARIANTS]   # Modified: C-24 — 글 줄임
 	ui["head"].text += " · 등급 세트 %d/%d" % [Items.sets(game, si), Formulas.GRADE_COUNT]   # Added
 	if si == 2:   # Added: 파티 시너지 안내
-		ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
+		# Removed: ui["head"].text += "\n%s 파티 시너지: 서로 다른 직업 3명 → 전투력 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]
+		ui["head"].text += "\n%s 직업 시너지 +%d%%" % ["✔" if Items.synergy(game) else "✘", int(Items.SYNERGY_PCT * 100.0)]   # Modified: C-24 — 글 줄임
 	var tks: Array = game.item_tickets.filter(func(t): return int(t[0]) == si)   # Added: 이 시스템의 선택권·랜덤권
 	ui["tk"].visible = not tks.is_empty()
 	ui["tk"].text = "%s 사용 (%d장)" % ["종류 선택권" if tks.any(func(t): return t[2]) else "종류 랜덤권", tks.size()]
@@ -1378,7 +1402,8 @@ func _refresh_items(si: int) -> void:
 			_set_icon(b, Items.icon(si, k, iv))   # Modified: 바뀔 때만 불러옴 (0.1초마다 75칸 load 가 무거움)
 		else:
 			b.text = "???\n%s" % PlayerGame.GRADE_NAMES[k]
-			b.tooltip_text = "아직 발견하지 못함 — [%s] 소환 또는 종류 선택권" % PlayerGame.GRADE_NAMES[k]   # Added
+			# Removed: b.tooltip_text = "아직 발견하지 못함 — [%s] 소환 또는 종류 선택권" % PlayerGame.GRADE_NAMES[k]   # Added
+			b.tooltip_text = "미보유 [%s]" % PlayerGame.GRADE_NAMES[k]   # Added   # Modified: C-24 — 글 줄임
 			b.modulate = Color(0.55, 0.55, 0.6)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
@@ -1398,9 +1423,11 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
 			top = maxi(top, cr)
 	var dlg := AcceptDialog.new()
-	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
+	# Removed: dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
+	dlg.title = "%s 소환 %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]   # Modified: C-24 — 글 줄임
 	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
-		dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
+		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
+		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "확인"
 	var vb := VBoxContainer.new()
 	dlg.add_child(vb)
@@ -1464,7 +1491,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			grow.add_child(more)
 	var fresh: Array = r.get("new_items", [])
 	var nl := Label.new()
-	nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
+	# Removed: nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
+	nl.text = ("NEW 동료 %d명" if si == Companions.SYS else "NEW %d종") % fresh.size() if not fresh.is_empty() else ""   # Modified: 동료 문구   # Modified: C-24 — 글 줄임
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
@@ -1523,7 +1551,8 @@ func _refresh_extras(gm) -> void:
 	qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
 	if dshop_lbl:   # Added: 루프 63회차 — 미션 화면과 같은 UTC 날짜 경계
 		var dsl_left := 86400 - int(Time.get_unix_time_from_system()) % 86400
-		dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
+		# Removed: dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
+		dshop_lbl.text = "일일 상점  %d:%02d" % [dsl_left / 3600, dsl_left % 3600 / 60]   # Modified: C-24 — 글 줄임
 	for di in range(dshop_btns.size()):
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
@@ -1548,7 +1577,8 @@ func _mail_popup() -> void:
 	sc.add_child(vb)
 	if game.inbox.is_empty():
 		var el := Label.new()
-		el.text = "받은 우편이 없습니다.\n매일 접속 선물, 새 월드 도달 축하, 길드 주간 보상이 우편으로 옵니다."
+		# Removed: el.text = "받은 우편이 없습니다.\n매일 접속 선물, 새 월드 도달 축하, 길드 주간 보상이 우편으로 옵니다."
+		el.text = "받은 우편이 없습니다."   # Modified: C-24 — 글 줄임
 		vb.add_child(el)
 	for i in range(game.inbox.size() - 1, -1, -1):   # 최근 우편 먼저
 		var m: Array = game.inbox[i]
@@ -1574,7 +1604,8 @@ func _mail_popup() -> void:
 			if a == "all":
 				var g0: float = game.gems
 				var n := Mailbox.claim_all(game)
-				battle_view.flash("우편 %d통 받기 — 다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])
+				# Removed: battle_view.flash("우편 %d통 받기 — 다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])
+				battle_view.flash("우편 %d통   다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])   # Modified: C-24 — 글 줄임
 				_sfx("click")
 				dlg.hide()
 				_refresh())
@@ -1586,11 +1617,13 @@ func _mail_popup() -> void:
 func _qh_popup() -> void:
 	var qc := Daily.qh_cost(game)
 	if qc < 0.0:
-		battle_view.flash("오늘 빠른 사냥을 모두 썼습니다 (하루 %d회)" % Daily.QH_MAX)
+		# Removed: battle_view.flash("오늘 빠른 사냥을 모두 썼습니다 (하루 %d회)" % Daily.QH_MAX)
+		battle_view.flash("오늘은 모두 사용했습니다")   # Modified: C-24 — 글 줄임
 		return
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "빠른 사냥"
-	dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n받을 골드: %s\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)
+	# Removed: dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n받을 골드: %s\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)
+	dlg.dialog_text = "2시간 사냥\n골드 +%s\n\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d\n%s" % [Daily.qh_used(game), Daily.QH_MAX, "무료" if qc == 0.0 else "다이아 %d" % int(qc)]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "사냥하기"
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func():
@@ -1641,7 +1674,8 @@ func _build_guild() -> void:
 	for b in [b_check, b_don, b_boss]:
 		b.custom_minimum_size = Vector2(216, 52)
 	var sl := Label.new()
-	sl.text = "■ 길드 상점"
+	# Removed: sl.text = "■ 길드 상점"
+	sl.text = "길드 상점"   # Modified: C-24 — 글 줄임
 	sl.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(sl)
 	var shop := HFlowContainer.new()
@@ -1659,7 +1693,8 @@ func _build_guild() -> void:
 		sb.custom_minimum_size = Vector2(216, 48)
 		sbtns.append(sb)
 	var ml := Label.new()
-	ml.text = "■ 길드원"
+	# Removed: ml.text = "■ 길드원"
+	ml.text = "길드원"   # Modified: C-24 — 글 줄임
 	ml.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(ml)
 	# var mem := Label.new()   # Removed: UI-8 — 길드원 글 덩어리
@@ -1671,13 +1706,16 @@ func _build_guild() -> void:
 func _refresh_guild() -> void:
 	var gm := game
 	var op := Guild.is_open(gm)
-	guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
+	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
+	guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
 	guild_ui["bar"].max_value = Guild.exp_need(gm)
 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
 	var u := func(k): return int(gm.daily.get(k, 0))
-	guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
+	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
+	guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
-	guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+	guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
@@ -1793,14 +1831,16 @@ func _build_comp(v: VBoxContainer) -> void:
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
-	_btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
+	# Removed: _btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
+	_btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
 	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(hb, "일괄 별 강화", func():   # Modified: 루프 55회차 — 가능 수 표시용으로 보관
 		var n := 0
 		for c in Companions.all:
 			while Companions.star_up(game, c["id"]):
 				n += 1
-		battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다 (같은 동료를 더 만나면 조각)")
+		# Removed: battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다 (같은 동료를 더 만나면 조각)")
+		battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
 		if n > 0:
 			_sfx("enhance")
 		_refresh())
@@ -1858,7 +1898,8 @@ func _refresh_comp() -> void:
 	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if cups > 0 else Color.WHITE
 	# Removed: comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
 	comp_ui["head"].text = "동료 %d/%d명 · 영혼석 %s\n%s" % [Companions.discovered(game), Companions.all.size(), NumFmt.korean(float(game.mats[Companions.SYS])),   # Modified: C-19 — 세 줄 설명 → 두 줄
-		"직업 시너지 달성! 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명을 편성하면 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]
+		# Removed: "직업 시너지 달성! 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명을 편성하면 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]
+		"직업 시너지 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명: 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]   # Modified: C-24 — 글 줄임
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i]
 		var sig := "%s|%s|%d" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else ""), Companions.discovered(game)]   # Modified: 루프 52회차 — 보유 수가 바뀌면 빈 칸 문구 갱신
@@ -1875,7 +1916,8 @@ func _refresh_comp() -> void:
 		else:
 			b.icon = null
 			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
-			b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
+			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
+			b.text = "빈 칸" if Companions.discovered(game) > pt.size() else "빈 칸"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내   # Modified: C-24 — 글 줄임
 			_tile_look(b, Color.WHITE, false)   # Added: C-18
 			b.remove_theme_color_override("font_color")
 			b.tooltip_text = ""
@@ -1886,7 +1928,8 @@ func _refresh_comp() -> void:
 			if c["rarity"] == row[1]:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
-		row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  🔒 더 높은 월드에서 소환에 등장"]
+		# Removed: row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  🔒 더 높은 월드에서 소환에 등장"]
+		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]   # Modified: C-24 — 글 줄임
 	for cell in comp_ui["cells"]:
 		var b: Button = cell[0]
 		var id: String = cell[1]
@@ -1919,7 +1962,8 @@ func _refresh_comp() -> void:
 func _comp_detail(id: String) -> void:
 	var c := Companions.info(id)
 	var dlg := AcceptDialog.new()
-	dlg.title = "동료 — %s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]
+	# Removed: dlg.title = "동료 — %s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]
+	dlg.title = "%s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "닫기"
 	var vb := VBoxContainer.new()
 	dlg.add_child(vb)
@@ -1988,7 +2032,8 @@ func _comp_detail(id: String) -> void:
 		acts["cos"].text = ("코스튬 %s: %s" % ["벗기" if Companions.wearing(game, id) else "입기", c["costume"]]) if Companions.has_costume(game, id) else "코스튬 구매: %s (다이아 %s)" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].disabled = not own or (not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id))
 		var on: bool = Companions.party(game).has(id)
-		acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "편성 (맨 뒤 동료와 교체)")
+		# Removed: acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "편성 (맨 뒤 동료와 교체)")
+		acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "교체")   # Modified: C-24 — 글 줄임
 		acts["form"].disabled = not own
 	dlg.set_meta("upd", upd)
 	upd.call()
@@ -2010,14 +2055,16 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
-	_btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
+	# Removed: _btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
+	_btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
 	var own_only := CheckButton.new()
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
 	var upb := _btn(hb, "일괄 강화", func():   # Modified: 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
 		var un := Codex.upgrade_all(game, si)
-		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
+		# Removed: battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
+		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
 		if un > 0:
 			_sfx("enhance")
 		_refresh())
@@ -2066,7 +2113,8 @@ func _refresh_codex(si: int) -> void:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
 	# Modified: 루프 29회차 — "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
 	# Modified: C-19 — "중복은 조각이 되어 강화 (무제한)" 설명 제거 (카드의 막대와 ▲ 가 보여 줌)
-	ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
+	# Removed: ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
+	ui["head"].text = "도감 %d/%d\n%s" % [found, Codex.list(si).size(), "  ".join(parts)]   # Modified: C-24 — 글 줄임
 	for row in ui["rows"]:
 		var r: int = row[1]
 		var n := 0
@@ -2075,7 +2123,8 @@ func _refresh_codex(si: int) -> void:
 			if it["rarity"] == r:
 				tot += 1
 				n += 1 if Codex.copies(game, it["id"]) > 0 else 0
-		row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  🔒 더 높은 월드에서 소환에 등장"]
+		# Removed: row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  🔒 더 높은 월드에서 소환에 등장"]
+		row[0].text = "%s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  잠김"]   # Modified: C-24 — 글 줄임
 		row[0].visible = not ui["own"].button_pressed or n > 0
 		row[2].visible = row[0].visible
 	for c in ui["cells"]:
@@ -2107,7 +2156,8 @@ func _refresh_codex(si: int) -> void:
 func _codex_detail(id: String) -> void:
 	var it := Codex.item(id)
 	var dlg := AcceptDialog.new()
-	dlg.title = "%s 도감 — %s 등급" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]
+	# Removed: dlg.title = "%s 도감 — %s 등급" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]
+	dlg.title = "%s 도감 (%s)" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "닫기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
@@ -2179,7 +2229,8 @@ func _use_item_ticket(si: int) -> void:
 		_refresh()
 		return
 	var dlg := AcceptDialog.new()
-	dlg.title = "종류 선택권 — [%s] %s 하나를 고르세요" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+	# Removed: dlg.title = "종류 선택권 — [%s] %s 하나를 고르세요" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+	dlg.title = "종류 선택권 [%s] %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "나중에"
 	var row := HBoxContainer.new()
 	dlg.add_child(row)
@@ -2234,8 +2285,10 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 		var lv := Items.lv(game, si, k, iv)
 		var en: String = Items.EFFECT_NAMES[Items.EFFECT[si][iv]]
 		if n == 0:
-			l.text = "???\n아직 발견하지 못했습니다.\n[%s] 등급 %s 소환에서 얻을 수 있습니다." % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
-			l.text += "\n종류 선택권으로 이 종류를 고를 수도 있습니다 (소환 레벨 %d단계 · 성장 패키지)." % Items.PICK_EVERY   # Added: 획득처 안내
+			# Removed: l.text = "???\n아직 발견하지 못했습니다.\n[%s] 등급 %s 소환에서 얻을 수 있습니다." % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]
+			l.text = "???\n[%s] %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[si]]   # Modified: C-24 — 글 줄임
+			# Removed: l.text += "\n종류 선택권으로 이 종류를 고를 수도 있습니다 (소환 레벨 %d단계 · 성장 패키지)." % Items.PICK_EVERY   # Added: 획득처 안내
+			pass   # Added: 획득처 안내   # Modified: C-24 — 글 줄임
 		else:
 			l.text = "%s\n보유 %s장 · Lv %d/%d\n효과: 편성 시 %s +%.1f%%%s\n강화 비용: %s 조각 %s (보유 %s)" % [Items.name_of(si, k, iv), NumFmt.count(n), lv, Items.MAX_LV, en, Items.value(game, si, k, iv) * 100.0, "" if lv >= Items.MAX_LV else "  → 다음 +%.1f%%" % (0.01 * (k + 1) * (1.0 + Items.LV_STEP * (lv + 1)) * 100.0), PlayerGame.SYSTEM_NAMES[si], NumFmt.korean(Items.cost(game, si, k, iv)), NumFmt.korean(float(game.frag[si]))]
 		up.disabled = not Items.can_up(game, si, k, iv)
@@ -2343,7 +2396,8 @@ func _build_summon() -> void:
 			var lv0: int = int(game.sumlv[s])
 			game.sumlv_up(s)
 			if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
-				battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
+				# Removed: battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
+				battle_view.flash("소환 Lv%d   다이아 +%s" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])   # Modified: C-24 — 글 줄임
 			if game.item_tickets.size() > n0:
 				var t: Array = game.item_tickets[-1]
 				battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[s], "선택권" if t[2] else "랜덤권"])
@@ -2385,7 +2439,8 @@ func _show_summon_all_one(s: int) -> void:   # Added: 카드의 최대 버튼
 		return
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "소환 확인"
-	dlg.dialog_text = "%s 소환 %s회 — 다이아 %s개를 모두 씁니다.\n계속할까요?" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
+	# Removed: dlg.dialog_text = "%s 소환 %s회 — 다이아 %s개를 모두 씁니다.\n계속할까요?" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
+	dlg.dialog_text = "%s 소환 %s회\n다이아 %s개를 모두 사용합니다." % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "소환"
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func(): _show_summon(game.summon_max(s)))
@@ -2407,7 +2462,8 @@ func _star5_all() -> void:
 		elif r.has("n"):
 			lines.append(_summon_text(r))
 	if short > 0.0:
-		lines.append("다이아가 %s개 부족합니다. 상점의 다이아 패키지를 확인하세요." % NumFmt.korean(short))   # Modified: V₩ 표기 삭제
+		# Removed: lines.append("다이아가 %s개 부족합니다. 상점의 다이아 패키지를 확인하세요." % NumFmt.korean(short))   # Modified: V₩ 표기 삭제
+		lines.append("다이아가 %s개 부족합니다." % NumFmt.korean(short))   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
 	summon_result.text = "\n".join(lines) if lines.size() > 0 else "이미 모두 ★5입니다."
 	_refresh()
 
@@ -2429,7 +2485,8 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 func _world_reveal(world: int) -> AcceptDialog:
 	var k := Formulas.max_grade(world)
 	var dlg := AcceptDialog.new()
-	dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
+	# Removed: dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
+	dlg.title = "월드 %d 개방!  [%s] 등급 등장" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "소환하러 가기 ▶"
 	var rvb := VBoxContainer.new()   # Added: 위에 월드 그림 띠(하늘 + 보스 + 이름), 아래에 등급 카드 줄
 	dlg.add_child(rvb)
@@ -2578,9 +2635,11 @@ func _summon_popup(r: Dictionary) -> void:
 		if got[k] > 0:
 			top = k
 	var dlg := AcceptDialog.new()
-	dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로
+	# Removed: dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로
+	dlg.title = "%s 소환 %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로   # Modified: C-24 — 글 줄임
 	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
-		dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[r["system"]]
+		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[r["system"]]
+		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[r["system"]]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "확인"
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
@@ -2782,7 +2841,8 @@ func _build_shop() -> void:
 		tbn.add_theme_font_size_override("font_size", 14)
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # Added: 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
-	dsl.text = "■ 일일 상점  (매일 초기화)"
+	# Removed: dsl.text = "■ 일일 상점  (매일 초기화)"
+	dsl.text = "일일 상점"   # Modified: C-24 — 글 줄임
 	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
 	dsl.add_theme_font_size_override("font_size", 18)
 	v.add_child(dsl)
@@ -2845,13 +2905,16 @@ func _build_shop() -> void:
 		var p2: Dictionary = game.products.get(id, {"name": id, "price": 0.0})
 		var b := _btn(v, "%s  V₩%s" % [p2["name"], NumFmt.korean(p2["price"])], func(): game.buy(id); _refresh())
 		shop_buttons[id] = b
-	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
+	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
+	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
 	# Removed: _btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
-	_btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
+	# Removed: _btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
+	_btn(v, "골드 상자 ₩1,100", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨   # Modified: C-24 — 글 줄임
 	shop_info = Label.new()
 	v.add_child(shop_info)
 	var note := Label.new()
-	note.text = "표시 가격은 정가이며, 결제창에서는 0원으로 결제됩니다. (기간 한도는 게임 일차 기준)"   # Modified: 재설계
+	# Removed: note.text = "표시 가격은 정가이며, 결제창에서는 0원으로 결제됩니다. (기간 한도는 게임 일차 기준)"   # Modified: 재설계
+	note.text = "모든 상품은 0원에 결제됩니다."   # Modified: 재설계   # Modified: C-24 — 글 줄임
 	v.add_child(note)
 
 
@@ -2886,7 +2949,8 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 
 
 # Added: 장르 공통 — 상황에 맞는 한정 패키지 팝업 (승급 직후·새 월드·같은 보스에 막힘)
-const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
+# Removed: const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
+const OFFERS := [["pkg_tier", "승급 축하 패키지"], ["pkg_world", "새 월드 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-24 — 글 줄임
 
 
 # Added: 지금 열려 있는 창이 있는지 (자동 팝업은 다른 창이 없을 때만)
@@ -2916,7 +2980,8 @@ func _check_offers(gm) -> void:
 			continue
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "한정 패키지"
-		dlg.dialog_text = "%s\n\n%s\n구성: %s\n정가 ₩%s" % [o[1], gm.products[id]["name"], Packages.contents(gm, id), _won(Packages.price(gm, id))]
+		# Removed: dlg.dialog_text = "%s\n\n%s\n구성: %s\n정가 ₩%s" % [o[1], gm.products[id]["name"], Packages.contents(gm, id), _won(Packages.price(gm, id))]
+		dlg.dialog_text = "%s\n%s" % [gm.products[id]["name"], Packages.contents(gm, id)]   # Modified: C-24 — 글 줄임
 		dlg.ok_button_text = "보러 가기"
 		dlg.cancel_button_text = "다음에"
 		add_child(dlg)
@@ -3189,8 +3254,10 @@ func _build_pass() -> void:
 	var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
 	v.add_child(r)
 	hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
-	_btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "시즌 패스 일반 보상 줄", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유
-	_btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "시즌 패스 슈퍼 보상 줄", func(): Passes.buy_season(game, true)))
+	# Removed: _btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "시즌 패스 일반 보상 줄", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유
+	_btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "일반 보상", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
+	# Removed: _btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "시즌 패스 슈퍼 보상 줄", func(): Passes.buy_season(game, true)))
+	_btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "슈퍼 보상", func(): Passes.buy_season(game, true)))   # Modified: C-24 — 글 줄임
 	_btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
 	var r2 := HBoxContainer.new()
 	v.add_child(r2)
@@ -3469,7 +3536,8 @@ func _build_contents() -> void:
 
 func _cont_msg(r: Dictionary, what: String) -> void:
 	if r.is_empty():
-		cont_msg.text = "%s: 지금은 도전할 수 없습니다 (미해금, 횟수 소진, 또는 다이아 부족)." % what
+		# Removed: cont_msg.text = "%s: 지금은 도전할 수 없습니다 (미해금, 횟수 소진, 또는 다이아 부족)." % what
+		cont_msg.text = "%s: 지금은 도전할 수 없습니다." % what   # Modified: C-24 — 글 줄임
 	elif what == "레이드":
 		cont_msg.text = "%s %d단계 · 소환권 %.1f장%s" % [Unlocks.RAID_NAMES[r["boss"]], r["level"], r["tickets"], " · 첫 돌파 다이아 %d" % (r["first"] * 100) if r["first"] > 0 else ""]
 	else:
@@ -3557,7 +3625,8 @@ func _build_training() -> void:
 
 func _refresh_training() -> void:
 	var gm := game
-	tr_info.text = "골드 %s (스테이지 클리어당 %s)   |   훈련 비용은 현재 진행도의 골드 수입에 비례해 오르므로 골드는 늘 모자랍니다. 위로 갈수록 한 번에 받는 골드가 훨씬 커집니다." % [NumFmt.korean(gm.gold), NumFmt.korean(Training.income(gm.g) * gm.gold_mult())]
+	# Removed: tr_info.text = "골드 %s (스테이지 클리어당 %s)   |   훈련 비용은 현재 진행도의 골드 수입에 비례해 오르므로 골드는 늘 모자랍니다. 위로 갈수록 한 번에 받는 골드가 훨씬 커집니다." % [NumFmt.korean(gm.gold), NumFmt.korean(Training.income(gm.g) * gm.gold_mult())]
+	tr_info.text = "골드 %s (스테이지 클리어당 %s)" % [NumFmt.korean(gm.gold), NumFmt.korean(Training.income(gm.g) * gm.gold_mult())]   # Modified: C-24 — 글 줄임
 	for i in range(Training.NODES.size()):
 		var n: Array = Training.NODES[i]
 		var shown: String = ("%.1f시간" % (n[2] * Training.lv(gm, i))) if n[1] == 3 else "+%.1f%%" % (n[2] * Training.lv(gm, i) * 100.0)
@@ -3627,7 +3696,8 @@ func _build_dungeons() -> void:
 		dn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dh.add_child(dn)
 		var dd := Label.new()
-		dd.text = Dungeons.DESC[i]
+		# Removed: dd.text = Dungeons.DESC[i]
+		dd.visible = false   # Modified: C-24 — 글 줄임
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		dc.add_child(dd)
@@ -3651,16 +3721,19 @@ func _build_dungeons() -> void:
 
 func _refresh_dungeons() -> void:
 	var gm := game
-	dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
+	# Removed: dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
+	dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm)   # Modified: C-24 — 글 줄임
 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
 		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
 		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
 		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회 모두)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified: 루프 64회차
 		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
-		dg_keys[i].text = "🔑 %d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12
+		# Removed: dg_keys[i].text = "🔑 %d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12
+		dg_keys[i].text = "%d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12   # Modified: C-24 — 글 줄임
 		dg_keys[i].add_theme_color_override("font_color", UiTheme.GOLD if Dungeons.left(gm, i) > 0 else UiTheme.TEXT_DIM)
 		dg_btns[i].text = ("광고 1회 ▶\n오늘 %d번" % Ads.left(gm, "dungeon")) if dg_ad else ("소탕 Lv.%d" % Dungeons.max_level(gm))   # Modified: G-12 — 좁은 오른쪽 칸에 맞게 (남은 횟수는 열쇠 글로)
-		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
+		# Removed: dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
+		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "1-100부터"   # Added   # Modified: C-24 — 글 줄임
 
 
 # ── 옵션 탭 (options.gd) ──
@@ -3708,7 +3781,8 @@ func _build_options() -> void:
 func _refresh_options() -> void:
 	var gm := game
 	# Removed: " | " 로 이어 붙인 한 줄 (P61)
-	opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
+	# Removed: opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
+	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
@@ -3820,10 +3894,13 @@ func _refresh_enhance() -> void:
 	var cur := ["골드", "조각", "", ""]
 	# Removed: " | " 로 이어 붙인 한 줄
 	if tapgold_btn:   # Added: 루프 81회차
-		tapgold_btn.text = "골드 모으기 +%s (1.5초마다)" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())
-	enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
+		# Removed: tapgold_btn.text = "골드 모으기 +%s (1.5초마다)" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())
+		tapgold_btn.text = "골드 모으기 +%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-24 — 글 줄임
+	# Removed: enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
+	enh_info.text = "강화 전투력 x%s" % NumFmt.korean(Enhance.total_mult(gm))   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내   # Modified: C-24 — 글 줄임
 	var ec := Enhance.evo_cost(gm)
-	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):
 		enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
@@ -4006,12 +4083,14 @@ func _build_settings() -> void:
 	tabs.add_child(v)
 	_btn(v, "쿠폰 입력", _coupon)   # Added
 	var cb := CheckBox.new()
-	cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
+	# Removed: cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
+	cb.text = "승급 던전 입장권 자동 구매"   # Modified: 하루 종료(치트) 문구 삭제   # Modified: C-24 — 글 줄임
 	cb.button_pressed = game.auto_tickets
 	cb.toggled.connect(func(on): game.auto_tickets = on)
 	v.add_child(cb)
 	var ce := CheckBox.new()
-	ce.text = "돌발 이벤트 제한 시간 2배 (접근성)"
+	# Removed: ce.text = "돌발 이벤트 제한 시간 2배 (접근성)"
+	ce.text = "돌발 이벤트 제한 시간 2배"   # Modified: C-24 — 글 줄임
 	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
 	v.add_child(ce)
 	var row := HBoxContainer.new()
@@ -4087,7 +4166,8 @@ func _build_settings() -> void:
 	_btn(v, "새 게임", func():   # Added: 출시 폴리싱 3 — 진행을 모두 지우는 동작은 확인 창으로 (장르 공통)
 		var nd := ConfirmationDialog.new()
 		nd.title = "새 게임"
-		nd.dialog_text = "지금까지의 진행이 모두 지워지고 처음부터 시작합니다.\n되돌릴 수 없습니다. 정말 새로 시작할까요?"
+		# Removed: nd.dialog_text = "지금까지의 진행이 모두 지워지고 처음부터 시작합니다.\n되돌릴 수 없습니다. 정말 새로 시작할까요?"
+		nd.dialog_text = "모든 진행이 지워지고 되돌릴 수 없습니다.\n새로 시작할까요?"   # Modified: C-24 — 글 줄임
 		nd.ok_button_text = "새로 시작"
 		nd.cancel_button_text = "취소"
 		nd.confirmed.connect(func():
@@ -4107,7 +4187,8 @@ func _build_settings() -> void:
 	var ab := Label.new()
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
+	# Removed: ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
+	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"   # Modified: C-24 — 글 줄임
 	about.add_child(ab)
 	var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
 	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4418,7 +4499,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	rql.text = "이 스테이지 권장 %s" % NumFmt.korean(game.req())
 	rql.add_theme_color_override("font_color", Color("7be07b") if game.ratio() >= 1.0 else Color("ff7a7a"))
 	sv.add_child(rql)
-	var stv: Array = ["공격력  Lv %s" % NumFmt.korean(game.stats[0]), "체력  Lv %s" % NumFmt.korean(game.stats[1]), "치명 확률  %.1f%%" % (0.1 * float(game.stats[2])), "치명 피해  +%s%%" % NumFmt.korean(float(game.stats[3]))]
+	var stv: Array = ["공격력  Lv %s" % NumFmt.korean(game.stats[0]), "체력  Lv %s" % NumFmt.korean(game.stats[1]), "치명 확률  %s" % PlayerGame.crit_text(game.stats[2]), "치명 피해  +%s%%" % NumFmt.korean(float(game.stats[3]))]
 	for sti in range(4):
 		var srw := HBoxContainer.new()
 		srw.add_theme_constant_override("separation", 8)
@@ -4465,7 +4546,8 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		cv.add_child(sl)
 		slots.add_child(pc)
 	var ft := Label.new()   # Added: 편성 요약 — 시스템별 편성 아이템 그림 + 효과 합계 (누르면 그 시스템 화면)
-	ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), (" · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else "") + (" · 오프라인 x%s" % NumFmt.korean(Items.offline_mult(game)) if Items.offline_mult(game) > 1.0 else "") + (" · 보스 피해 x%s" % NumFmt.korean(Items.boss_mult(game)) if Items.boss_mult(game) > 1.0 else "")]   # Modified: 시너지·오프라인
+	# Removed: ft.text = "편성  (전투력 x%s · 골드 획득 x%s · 도감 x%s%s)" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), (" · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else "") + (" · 오프라인 x%s" % NumFmt.korean(Items.offline_mult(game)) if Items.offline_mult(game) > 1.0 else "") + (" · 보스 피해 x%s" % NumFmt.korean(Items.boss_mult(game)) if Items.boss_mult(game) > 1.0 else "")]   # Modified: 시너지·오프라인
+	ft.text = "편성  전투력 x%s · 골드 x%s · 도감 x%s%s" % [NumFmt.korean(Items._mult(game, 0)), NumFmt.korean(Items._mult(game, 1)), NumFmt.korean(Items.codex_mult(game)), (" · 파티 시너지 +%d%%" % int(Items.SYNERGY_PCT * 100.0) if Items.synergy(game) else "") + (" · 오프라인 x%s" % NumFmt.korean(Items.offline_mult(game)) if Items.offline_mult(game) > 1.0 else "") + (" · 보스 피해 x%s" % NumFmt.korean(Items.boss_mult(game)) if Items.boss_mult(game) > 1.0 else "")]   # Modified: 시너지·오프라인   # Modified: C-24 — 글 줄임
 	ft.add_theme_color_override("font_color", UiTheme.GOLD)
 	ft.visible = not Items.SYS.is_empty()   # Added: 개별 아이템 편성이 없으면 숨김 (펫까지 도감으로)
 	vb.add_child(ft)
@@ -4502,14 +4584,16 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		if esum.has(e):
 			eparts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], float(esum[e]) * 100.0])
 	# Removed: stl.text = "전투력 %s\n공격력 Lv%s · 체력 Lv%s · 치명 확률 %.1f%% · 치명 피해 +%s%%\n도감 효과: %s" % [NumFmt.korean(game.cp()), NumFmt.korean(st[0]), NumFmt.korean(st[1]), 0.1 * float(st[2]), NumFmt.korean(float(st[3])), ", ".join(eparts) if not eparts.is_empty() else "없음"]
-	stl.text = "도감 효과: " + (", ".join(eparts) if not eparts.is_empty() else "없음")   # Modified: C-16 — 전투력·능력치는 위 요약으로
+	# Removed: stl.text = "도감 효과: " + (", ".join(eparts) if not eparts.is_empty() else "없음")   # Modified: C-16 — 전투력·능력치는 위 요약으로
+	stl.text = "  ".join(eparts)   # Modified: C-16 — 전투력·능력치는 위 요약으로   # Modified: C-24 — 글 줄임
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stl.custom_minimum_size = Vector2(564, 0)   # Added: C-15 — 폭이 없으면 한 글자씩 줄바꿈한 높이로 창이 커져 [닫기]가 화면 밖으로 나가던 버그
 	stl.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(stl)
 	var dh := Label.new()
 	# Removed: dh.text = "전투력 계산 (곱하는 배율)"
-	dh.text = "어디서 강해졌나 (모두 곱한 값이 전투력)"   # Modified: C-16
+	# Removed: dh.text = "어디서 강해졌나 (모두 곱한 값이 전투력)"   # Modified: C-16
+	dh.text = "전투력 구성"   # Modified: C-16   # Modified: C-24 — 글 줄임
 	dh.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	vb.add_child(dh)
 	# Removed: var dl := Label.new() / dl.text = "\n".join(lines) / vb.add_child(dl)
@@ -4544,7 +4628,8 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		rb.value = log(float(r[1]))
 		rv.add_child(rb)
 	var bfl := Label.new()
-	bfl.text = "지금 걸린 버프: 광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]
+	# Removed: bfl.text = "지금 걸린 버프: 광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]
+	bfl.text = "버프  광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]   # Modified: C-24 — 글 줄임
 	bfl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	vb.add_child(bfl)
 	add_child(dlg)
@@ -4670,14 +4755,17 @@ func _refresh() -> void:
 		if gm.max_g >= o:
 			dg_open += 1
 	if _seen_dg >= 0 and dg_open > _seen_dg:   # Added: 새 던전 개방 배너
-		battle_view.banner("새 던전 개방!  [%s]  — [모험] 메뉴의 던전에서 소탕하세요" % Dungeons.NAMES[dg_open - 1])
+		# Removed: battle_view.banner("새 던전 개방!  [%s]  — [모험] 메뉴의 던전에서 소탕하세요" % Dungeons.NAMES[dg_open - 1])
+		battle_view.banner("새 던전 개방!  %s" % Dungeons.NAMES[dg_open - 1])   # Modified: C-24 — 글 줄임
 	_seen_dg = dg_open
 	if _seen_world < 0:
 		_seen_world = gm.pool_world()
 	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림
 		_seen_world = gm.pool_world()
 		_sfx("world")   # Added
-		battle_view.banner("월드 %d 개방!  소환 최고 [%s] 등급 · 소환 레벨 상한 %d" % [_seen_world, _gname(gm.pool_top()), gm.sumlv_cap()])   # Modified: 루프 18회차 — N~EX 이름
+		# Removed: battle_view.banner("월드 %d 개방!  소환 최고 [%s] 등급 · 소환 레벨 상한 %d" % [_seen_world, _gname(gm.pool_top()), gm.sumlv_cap()])   # Modified: 루프 18회차 — N~EX 이름
+		# Removed: battle_view.banner("월드 %d 개방!  [%s] 등급 등장" % [_seen_world, _gname(gm.pool_top())])   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
+		pass   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		if _ready_done:   # Added: 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
 			# Removed: _world_reveal(_seen_world)
 			_pending_reveal = _seen_world   # Modified: 다른 창이 열려 있으면 닫힌 뒤에 띄움
@@ -4702,7 +4790,8 @@ func _refresh() -> void:
 			Items.auto_form(gm, ns)
 			auto_sys.append(PlayerGame.SYSTEM_NAMES[ns])
 		if _seen_items.has(ns) and not newl.is_empty():
-			battle_view.toast("도감 [%s] 새로 발견!  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])
+			# Removed: battle_view.toast("도감 [%s] 새로 발견!  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])
+			battle_view.toast("NEW [%s]  %s%s" % [PlayerGame.SYSTEM_NAMES[ns], newl[-1], " 외 %d종" % (newl.size() - 1) if newl.size() > 1 else ""])   # Modified: C-24 — 글 줄임
 		_seen_items[ns] = seen
 	if not auto_sys.is_empty():
 		battle_view.toast("도감 [%s] %s 자동 편성 완료" % [auto_sys[0], "·".join(auto_sys)])
@@ -4765,8 +4854,10 @@ func _refresh() -> void:
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
 	# Removed: world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), ...]
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), WorldData.boss_name(mini(next_boss, Formulas.TOTAL)), Formulas.label(mini(next_boss, Formulas.TOTAL))]   # Modified: 엔딩 뒤 월드 11·"11-50" 대신 마지막 월드
-	line_label.text = gm.last_boss_line
-	ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
+	# Removed: line_label.text = gm.last_boss_line
+	line_label.text = ""   # Modified: C-24 — 글 줄임
+	# Removed: ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
+	ticker_label.text = ""   # Modified: C-24 — 글 줄임
 	ticker_label.visible = ticker_label.text != "" and not page_area.visible   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)   # Modified: 아래 패널이 열려 있으면 숨김
 	line_label.visible = line_label.text != "" and not page_area.visible
 	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
@@ -4839,24 +4930,30 @@ func _refresh() -> void:
 		for ci in range(Items.CODEX_GOALS.size()):
 			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
 				cgsum += Items.CODEX_GEMS[ci]
-		codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
+		# Removed: codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
+		codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
-		item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
+		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
+		item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
 		# Removed: item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
 		_codex_world = gm.pool_world()   # Added
 		var cl: Array = []
 		for z in WorldData.codex(gm.best):
-			cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
-		codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
+			# Removed: cl.append("%s %d구역 · %s%s: %s" % [z["world_name"], z["zone"], z["name"], " (월드 보스)" if z["kind"] == "월드 보스" else "", z["line"]])
+			cl.append(z["name"])   # Modified: C-24 — 글 줄임
+		# Removed: codex_label.text = "\n".join(cl) if cl.size() > 0 else "아직 구역 보스를 처치하지 못했습니다."
+		codex_label.text = "처치한 보스 %d" % cl.size()   # Modified: C-24 — 글 줄임
 		# var wm: Array = ["■ 월드 지도"]   # Added: 월드 지도 (성공 방치형 공통 — 지나온 월드·지금 위치·잠긴 월드와 열리는 등급)   # Removed: G-20 — 그림 칸으로 대체
 		# for w in range(1, Formulas.WORLDS + 1):
 		# 	var mark := "✅" if w < gm.pool_world() else ("▶" if w == gm.pool_world() else "🔒")
 		# 	# Removed: wm.append(... PlayerGame.GRADE_NAMES[Formulas.max_grade(w)] ...)   (옛 15등급 이름 "[LR+] 등급")
 		# 	wm.append("  %s 월드 %d  %s  — 소환 %s 까지%s" % [mark, w, WorldData.world_name(w), Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"], "  (지금 여기)" if w == gm.pool_world() else ""])   # Modified: 루프 18회차 — 도감 등급 N~EX 로 통일
 		# codex_label.text = "\n".join(wm) + "\n\n■ 처치한 구역 보스\n" + codex_label.text   # Removed: G-20 — 월드 목록 글은 위 그림 칸과 겹침 (등급은 칸 안으로)
-		codex_label.text = "■ 처치한 구역 보스\n" + codex_label.text   # Modified: G-20
+		# Removed: codex_label.text = "■ 처치한 구역 보스\n" + codex_label.text   # Modified: G-20
+		# Removed: codex_label.text = "처치한 구역 보스\n" + codex_label.text   # Modified: G-20   # Modified: C-24 — 글 줄임
+		pass   # Modified: G-20   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		for wi in range(world_cells.size()):   # Added: 그림 칸 상태 — 지나온/지금/잠김
 			var wcp: PanelContainer = world_cells[wi]
 			var wst := StyleBoxFlat.new()
@@ -4917,7 +5014,7 @@ func _refresh() -> void:
 			"ts": time_scale,   # Added: 시간 배율 표시용
 			"ended": gm.ended,   # Added: 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # Added: 구역/월드 보스 구분 연출용
-			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 + 1.0)})   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
+			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
 	var sp := Passes.season_points(gm)
@@ -4929,9 +5026,11 @@ func _refresh() -> void:
 	for lv in range(1, 21):
 		if Passes.growth_level_open(gm, lv):
 			gl += 1
-	hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
+	# Removed: hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
+	hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
 	hero_btn.disabled = not Passes.hero_ready(gm)
-	pass_label.text = ("시즌 %d [%s] (종료까지 %d일)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)") % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: 시즌 테마·전환 글   # Modified: 루프 49회차 — "28일 주기" 대신 남은 날, 끝 빈 줄 제거
+	# Removed: pass_label.text = ("시즌 %d [%s] (종료까지 %d일)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)") % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: 시즌 테마·전환 글   # Modified: 루프 49회차 — "28일 주기" 대신 남은 날, 끝 빈 줄 제거
+	pass_label.text = "시즌 %d [%s]  %d일 남음 · %d / 2700 · 패스 %s" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, ["없음", "일반", "슈퍼"][gm.season_owned]] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: C-24 — 글 줄임
 	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # Added: G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
 	pass_head.text = psp[0]
 	pass_label.text = psp[1] if psp.size() > 1 else ""
@@ -4939,22 +5038,26 @@ func _refresh() -> void:
 	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
 		var nr: Dictionary = srows[done_lv]
-		pass_label.text += "\n다음 %d단계 (포인트 %d): 무료 다이아 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
+		pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
-		league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
+		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
+		league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
 		league_head.text = "리그 입장 전"   # Added: G-21
 	else:
 		var rk := League.rank(gm)
 		var rv := League.rival_power(gm)
 		# Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
-		league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
+		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
+		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
+		league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
 		var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
 		league_head.text = lgp[0]
 		league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
-		var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
+		# Removed: var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
+		var lb_lines: Array = ["\n순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤   # Modified: C-24 — 글 줄임
 		var lb_prev := 0
 		for lbr in League.board(gm):
 			if lbr[0] - lb_prev > 1:
@@ -5003,14 +5106,17 @@ func _refresh() -> void:
 				apr_seen[afam][1] += 1
 				continue
 			apr_seen[afam] = [al.size(), 0]
-			al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
+			# Removed: al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
+			al.append("· %s%s" % [a[1], "   %s" % apr if apr != "" else ""])   # Modified: C-24 — 글 줄임
 	for af in apr_seen:   # Added: 루프 66회차
 		if apr_seen[af][1] > 0:
-			al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
+			# Removed: al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
+			pass   # Modified: C-24 — 글 줄임
 	var ach_total := Achievements.list(gm).size()   # Added: 루프 66회차 — 줄 수가 아니라 전체 업적 수
 	al.append_array(al_done)
 	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
-	ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
+	# Removed: ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
+	ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
 	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
@@ -5027,7 +5133,8 @@ func _refresh() -> void:
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
 	# btn_wheel.disabled = not Daily.wheel_ready(gm)   # Removed
-	btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
+	# Removed: btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
+	btn_attend.text = "출석 %d일째   %s %s" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "출석 완료 (%d일)" % gm.attend_count   # Modified: C-24 — 글 줄임
 	btn_attend.disabled = not Daily.attend_ready(gm)
 	var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
 	for i in range(Daily.SLOTS.size()):
@@ -5052,10 +5159,12 @@ func _refresh() -> void:
 	# Removed: mord[k].get_parent().move_child(mord[k], mbase + k)
 	_sink_done(mission_rows, func(i): return Daily.slot_done(gm, i))   # Modified: 루프 72회차 — 일일·주간 공용 함수로
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
-	dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
+	# Removed: dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
+	dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
 	daily_label.text = "\n".join(dl)
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
-	var wl: Array = ["주간 미션 %d/120 포인트 (초기화까지 %d일)" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시
+	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (초기화까지 %d일)" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시
+	var wl: Array = ["주간 미션 %d/120   %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시   # Modified: C-24 — 글 줄임
 	for i in range(Daily.WSLOTS.size()):
 		var wi := Daily.wslot_info(gm, i)
 		# wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])   # Removed: 줄마다 [이동] 붙은 wmission_rows 로
@@ -5069,29 +5178,35 @@ func _refresh() -> void:
 		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		wchest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.WCHEST_POINTS[i], " ✔" if gm.weekly_chests.has(i) else "", Daily.WCHEST_GEMS[i]]
 		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
-	roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
+	# Removed: roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
+	roulette_btn.text = "룰렛 돌리기 (%d)%s" % [Daily.roulette_left(gm), roulette_msg]   # Modified: C-24 — 글 줄임
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
-	dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
+	# Removed: dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
+	dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
 	dice_btn.disabled = Daily.dice_left(gm) <= 0
-	bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
+	# Removed: bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
+	bingo_label.text = "빙고 (%d)   %d/12줄" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]   # Modified: C-24 — 글 줄임
 	for i in range(25):
 		# Removed: bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
 		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else ""   # Modified: 비판 평가 C-8 — 숫자 격자 → 선물 상자 그림 칸
 		bingo_buttons[i].icon = null if Daily.bingo_cells(gm).has(i) else UiTheme.icon("res://assets/icons/tab_이벤트.png", 34)
 		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
-	wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
+	# Removed: wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
+	wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
 	for i in range(WorldOpen.MISSIONS.size()):
 		wopen_buttons[i].visible = WorldOpen.active(gm)
 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
-	ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
+	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
+	ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.disabled = gm.grade_tickets() <= 0
 	for k in Ads.SURFACES:
 		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
-	gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
+	# Removed: gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
+	gift_btn.text = "받기" if gw == 0.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]   # Modified: C-24 — 글 줄임
 	gift_btn.modulate = Color(1.3, 1.2, 0.6) if gw == 0.0 else Color(0.8, 0.8, 0.8)
 	for bk in buff_btns:   # Added: 버프 칩 갱신
 		var left_s: float = gm.ad_gold_left if bk == "gold" else gm.ad_atk_left
@@ -5119,28 +5234,35 @@ func _refresh() -> void:
 		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
 	for id in Exchange.ITEMS:
 		var it: Array = Exchange.ITEMS[id]
-		shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
+		# Removed: shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
+		shop_labels[id].text = "[%s 코인 %s] %s   %d코인 (%d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]   # Modified: C-24 — 글 줄임
 	var open_raids := Unlocks.raid_unlocked(gm)
 	for rci in range(raid_cards.size()):   # Added: 열린 레이드만 밝게
 		raid_cards[rci].modulate = Color.WHITE if open_raids.has(rci) else Color(0.3, 0.3, 0.35)
 	# Removed: 한 줄에 " | " 로 이어 붙인 안내문
 	cont_info.text = "[레이드] %s\n[탑] %s\n[원정] 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
 		# Removed: "/".join(...) if open_raids.size() > 0 else "1-1000에서 열림", NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(...), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
-		("%s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000에서 열림",   # Modified: 루프 44회차 — 잠김이면 수치 숨김
+		# Removed: ("%s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000에서 열림",   # Modified: 루프 44회차 — 잠김이면 수치 숨김
+		("%s   %d단계 · %d/%d" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000부터",   # Modified: 루프 44회차 — 잠김이면 수치 숨김   # Modified: C-24 — 글 줄임
 		# Removed: Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS,
-		("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
+		# Removed: ("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
+		("%d층 · %d/%d" % [gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000부터",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시   # Modified: C-24 — 글 줄임
 		# Removed: gm.exp_clock, "열림" if ... else "2-1에서 열림"]   ("시계 0.2시간"은 뜻을 알 수 없음)
-		("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
+		# Removed: ("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
+		("보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1부터"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분   # Modified: C-24 — 글 줄임
 	if open_raids.is_empty() or Unlocks.tower_sections(gm) == 0 or gm.best < Unlocks.MINE_UNLOCK:   # Added: 루프 69회차 — 잠긴 콘텐츠가 있으면 지금 기록을 같이 (열림 조건과 비교용)
 		cont_info.text = "지금 최고 %s\n%s" % [Formulas.label(gm.best), cont_info.text]
 	btn_raid.disabled = open_raids.is_empty()
-	btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
+	# Removed: btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
+	btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000부터)"   # Added: 루프 44회차 — 잠김 표시   # Modified: C-24 — 글 줄임
 	var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
-	btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (남은 %d회)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000에서 열림)")   # Added / Modified: 루프 43회차 — 잠김 표시
+	# Removed: btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (남은 %d회)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000에서 열림)")   # Added / Modified: 루프 43회차 — 잠김 표시
+	btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (%d)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000부터)")   # Added / Modified: 루프 43회차 — 잠김 표시   # Modified: C-24 — 글 줄임
 	btn_tower.disabled = Unlocks.tower_sections(gm) == 0 or (gm.tower_runs >= Unlocks.TOWER_RUNS and not tw_ad)   # Modified: 횟수·광고 모두 없으면 끔
 	for id in Unlocks.TEAMS:
 		var t: Array = Unlocks.TEAMS[id]
-		var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
+		# Removed: var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
+		var st := "8시간   소환권 %.1f장" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "%s부터" % Formulas.label(t[1])   # Modified: C-24 — 글 줄임
 		if gm.exp_teams.has(id):
 			st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
 		# team_labels[id].text = "%s: %s" % [t[0], st]   # Removed
@@ -5193,13 +5315,16 @@ func _refresh() -> void:
 			report_grid.get_child(k * 2).text = kv[0] if kv.size() > 1 else ""
 			report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
 	if gm.ended:
-		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
+		# Removed: hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
+		hint.text = "마왕 처치!"   # Modified: 리포트 연결   # Modified: C-24 — 글 줄임
 	elif _at_wall():   # Modified: C-21 — gm.blocked 는 스킬이 켜질 때마다 꺼져 화면이 오르내렸음
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
 		# Modified: 배수를 %.1f 로 찍어 격차가 크면 수십 자리가 되어 화면 폭을 밀어내던 것 → 다른 숫자처럼 줄여 씀
-		hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%s 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), NumFmt.korean(gm.req() / maxf(gm.cp(), 1.0))]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
+		# Removed: hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%s 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), NumFmt.korean(gm.req() / maxf(gm.cp(), 1.0))]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
+		hint.text = "필요 전투력 %s" % NumFmt.korean(gm.req())   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천   # Modified: C-24 — 글 줄임
 		if gm.ratio() >= 1.0:   # Added: C-21 — 스킬 버프까지 넣은 값
-			hint.text = "보스 도전 중 — 스킬이 켜져 있는 동안 필요 전투력을 넘었습니다"
+			# Removed: hint.text = "보스 도전 중 — 스킬이 켜져 있는 동안 필요 전투력을 넘었습니다"
+			hint.text = "보스 도전 중"   # Modified: C-24 — 글 줄임
 		var todo: Array = []
 		if gm.gold >= gm.stat_cost(0):
 			todo.append("[성장] 능력치 강화")
@@ -5212,11 +5337,13 @@ func _refresh() -> void:
 			todo.append("[빠른 사냥] 무료")
 		if not gm.inbox.is_empty():
 			todo.append("[우편] 받기")
-		hint.text += "\n추천: " + (" · ".join(todo.slice(0, 4)) if not todo.is_empty() else "환생해 증표로 영구 강화")
+		# Removed: hint.text += "\n추천: " + (" · ".join(todo.slice(0, 4)) if not todo.is_empty() else "환생해 증표로 영구 강화")
+		pass   # Modified: C-24 — 글 줄임
 		var bp := Items.boss_pet(gm)   # Added: 보스 피해 펫 추천
 		if bp != "":
 			var bv := bp.split("_")
-			hint.text += "\n[펫] %s(보스 피해)를 편성하면 보스전이 쉬워집니다." % Items.name_of(3, int(bv[0]), int(bv[1]))
+			# Removed: hint.text += "\n[펫] %s(보스 피해)를 편성하면 보스전이 쉬워집니다." % Items.name_of(3, int(bv[0]), int(bv[1]))
+			pass   # Modified: C-24 — 글 줄임
 	elif r >= CheatModel.DASH_RATIO:
 		# hint.text = "질주 중!"   # Removed: G-2
 		hint.text = ""   # Modified: G-2 — 장르 메인 화면엔 상태 설명 글이 없음 (전투 화면이 보여 줌)
@@ -5227,7 +5354,8 @@ func _refresh() -> void:
 	# 	hint.text += "\n" + gm.offline_msg
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # Added: 업적 달성 알림 띠
 		for an in gm.last_ach:
-			battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
+			# Removed: battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
+			battle_view.toast("%s   다이아 +%d" % [an, Achievements.REWARD])   # Modified: C-24 — 글 줄임
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
@@ -5241,7 +5369,8 @@ func _refresh() -> void:
 	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준   # Modified: C-12 — 172 → 98, 키 큰 보스의 이름·체력 막대 위로
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
-	boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"
+	# Removed: boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"
+	boss_btn.text = "자동 도전 중" if gm.boss_auto else "보스 도전"   # Modified: C-24 — 글 줄임
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
 		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
@@ -5270,7 +5399,8 @@ func _refresh() -> void:
 			skill_btns[i].set_meta("sid", sid)
 			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
-		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
+		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
+		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]   # Modified: C-24 — 글 줄임
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			battle_view.skill_fx(i, sn)
@@ -5297,7 +5427,8 @@ func _refresh() -> void:
 		cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
 		cb.disabled = ccd > 0.0
 		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
-		cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
+		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
+		cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
@@ -5308,7 +5439,8 @@ func _refresh() -> void:
 	if tut != "":
 		hint.text += ("\n" if hint.text != "" else "") + tut   # Modified: G-2 — 빈 첫 줄 없이
 	btn_prestige.disabled = not gm.can_prestige()
-	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
+	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
+	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생"   # Modified: C-24 — 글 줄임
 	btn_promote.disabled = not gm.can_promote()
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
@@ -5331,7 +5463,8 @@ func _refresh() -> void:
 			var n: int = gm.holdings[s][best_k]
 			txt = "%s  ★%d  (%s장)\n배율 x%s" % [PlayerGame.GRADE_NAMES[best_k], mini(4, PlayerGame._floor_log2(n)) + 1, NumFmt.count(n), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s))]   # Modified: 카드형 두 줄
 		if gm.pool_world() >= 2 and gm.holdings[s][gm.pool_top()] == 0:   # Added: 월드 개방으로 새로 열린 최고 등급을 아직 못 뽑았으면 NEW (첫 소환 전까지)
-			txt += "\n🆕 NEW [%s] 등장!" % PlayerGame.GRADE_NAMES[gm.pool_top()]
+			# Removed: txt += "\n🆕 NEW [%s] 등장!" % PlayerGame.GRADE_NAMES[gm.pool_top()]
+			txt += "\nNEW [%s]" % PlayerGame.GRADE_NAMES[gm.pool_top()]   # Modified: C-24 — 글 줄임
 		if Codex.SYS.has(s):   # Added: 장비·유물은 도감 등급(N~EX)으로
 			var cbest := -1
 			for cit in Codex.list(s):
@@ -5341,7 +5474,8 @@ func _refresh() -> void:
 			txt = "아직 없음" if cbest < 0 else "최고 %s · %d/%d종\n배율 x%s" % [Codex.rarities[cbest]["name"], Codex.discovered(gm, s), Codex.list(s).size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Codex.cp_mult(gm) if s == 0 else gm.system_mult(s) * gm.complete_mult(s))]
 			var top_r := Codex.rarity_of_grade(gm.pool_top())
 			if gm.pool_world() >= 2 and int(Codex.rarities[top_r]["min_grade"]) == gm.pool_top() and gm.holdings[s][gm.pool_top()] == 0:
-				txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
+				# Removed: txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
+				txt += "\nNEW [%s]" % Codex.rarities[top_r]["name"]   # Modified: C-24 — 글 줄임
 		if s == Companions.SYS:   # Added: 동료 — 최고 등급·보유 수
 			var cb := -1
 			for cc in Companions.all:
@@ -5382,7 +5516,10 @@ func _refresh() -> void:
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		# Removed: stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1%" if i == 2 else "치명 피해 +1%"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임
+		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
+			stat_rows[i].text += "  ·  " + PlayerGame.crit_text(gm.stats[2])
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
@@ -5391,7 +5528,8 @@ func _refresh() -> void:
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
-	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
 		pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
@@ -5411,14 +5549,17 @@ func _refresh() -> void:
 			row[2].text = "보유 중"
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
-	shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
+	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
+	shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
-	trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
+	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
+	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
 		tb.disabled = not gm.can_buy_trait(id)
-	btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
+	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
+	btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	btn_repeat.disabled = not gm.repeat_available()
 	btn_respec.disabled = not gm.respec_free
 	path_pick.disabled = not gm.traits.has("path")
@@ -5427,7 +5568,8 @@ func _refresh() -> void:
 	var rt := Formulas.grade_rates(gm.pool_world())
 	var ps: Array = []
 	for k in range(rt.size()):
-		ps.append("%s%s %.4f%%" % ["🆕" if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])   # Modified: 이번 월드에서 새로 열린 등급 표시
+		# Removed: ps.append("%s%s %.4f%%" % ["🆕" if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])   # Modified: 이번 월드에서 새로 열린 등급 표시
+		ps.append("%s%s %.4f%%" % ["NEW " if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])   # Modified: 이번 월드에서 새로 열린 등급 표시   # Modified: C-24 — 글 줄임
 	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
 	var rr := Info.rarity_rates(gm.pool_world())   # Modified: 루프 19회차 — N~EX 등급별로 묶어 표시 (위 15단계 목록 대체)
 	ps = []
@@ -5438,8 +5580,10 @@ func _refresh() -> void:
 	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var nk := Formulas.max_grade(nw)
-		next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n소환 최고 등급 → [%s] (장비·스킬·동료·펫·유물 모두)" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률
-		next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
+		# Removed: next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n소환 최고 등급 → [%s] (장비·스킬·동료·펫·유물 모두)" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률
+		next_world_label.text = "월드 %d  %s\n[%s] 등급 등장" % [nw, WorldData.world_name(nw), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률   # Modified: C-24 — 글 줄임
+		# Removed: next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
+		pass   # Added: 다음 월드에서 만날 몬스터 예고   # Modified: C-24 — 글 줄임
 		if next_world_mons_w != nw:   # Added: 몬스터 그림 (월드가 바뀔 때만 다시 만듦)
 			next_world_mons_w = nw
 			for c in next_world_mons.get_children():

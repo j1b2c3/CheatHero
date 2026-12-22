@@ -1,4 +1,17 @@
 extends SceneTree
+
+
+# Added: C-24 — 엔진 오류(글 서식 어긋남 등)도 실패로 셈. 화면은 멀쩡해 보여도 오류가 매 프레임 찍히던 것을 놓쳤음
+class ErrLog extends Logger:
+	var n := 0
+	func _log_error(_fn: String, _file: String, _line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			n += 1
+			if n <= 3:
+				print("FAIL 엔진 오류: %s %s" % [code, why])
+
+
+var _err := ErrLog.new()
 # 팝업 창 점검: 창마다 열어 화면(720x1280) 안에 들어오는지 확인
 # 실행: godot --headless --path . --script tests/ui_popup.gd
 var _s: Node
@@ -9,6 +22,7 @@ var _q: Array = []
 
 
 func _initialize() -> void:
+	OS.add_logger(_err)
 	_s = load("res://scenes/game.tscn").instantiate()
 	root.add_child(_s)
 	root.size = Vector2i(720, 1280)
@@ -48,6 +62,7 @@ func _process(_dt: float) -> bool:
 	if t == 0:
 		_clear()
 		if _i >= _q.size():
+			_bad += _err.n
 			print("ui_popup: %d popups, %d fail" % [_q.size(), _bad])
 			quit(1 if _bad > 0 else 0)
 	elif t == 1 and _i < _q.size():

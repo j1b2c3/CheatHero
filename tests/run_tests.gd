@@ -860,12 +860,22 @@ func _test_player() -> void:
 	var cmu: String = Companions.all.filter(func(x): return not Companions.owned(cm, x["id"]))[0]["id"]   # Added: C-17 — 못 얻은 동료도 이름·스킬을 미리 보여 줌
 	_check("comp preview", Companions.describe(cm, cmu).contains(Companions.info(cmu)["name"]) and Companions.describe(cm, cmu).contains(Companions.info(cmu)["skill"]), "")
 	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
-	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
+	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (Modified: C-23 치명 확률도), 치트 경로는 예전 상한
 	stu.gold = 1e60   # Modified: 상한 초과분 비용 가중 (x1.15)
 	stu.upgrade_stat(0, 500)
 	var stu_cheat := PlayerGame.new()
 	stu_cheat.batch_cheat = true
-	_check("stats unlimited", stu.stats[0] == 500 and stu.level_cap(2) == 1000 and stu_cheat.level_cap(0) == Formulas.stat_cap(0), "%d" % stu.stats[0])
+	_check("stats unlimited", stu.stats[0] == 500 and stu.level_cap(2) == PlayerGame.STAT_UNLIMITED and stu_cheat.level_cap(0) == Formulas.stat_cap(0), "%d" % stu.stats[0])
+	# Added: C-23 다중 치명타 — 235% 는 2중 확정 + 35% 3중, 한 방 피해의 평균이 전투력 공식과 같다(버려지는 확률 없음)
+	var crs := [0, 0, 2350, 80]
+	var crn := {}
+	var crsum := 0.0
+	for cri in range(1000):
+		var crk := PlayerGame.crit_hits(2350, (cri + 0.5) / 1000.0)
+		crn[crk] = int(crn.get(crk, 0)) + 1
+		crsum += PlayerGame.crit_hit_mult(crs, crk)
+	_check("multi crit", crn == {3: 350, 2: 650} and absf(crsum / 1000.0 - 1.0) < 1e-9 and PlayerGame.crit_hits(1000, 0.999) == 1 and PlayerGame.crit_hits(0, 0.0) == 0, str(crn))
+	_check("crit over 100% raises power", is_equal_approx(PlayerGame.gold_part([0, 0, 2000, 100]), 3.0) and is_equal_approx(PlayerGame.gold_part([0, 0, 1000, 100]), 2.0), "")
 	# Removed: F51 룰렛 테스트 (룰렛 걷어 냄)
 #	var whg := PlayerGame.new()   # Added: 행운 룰렛 — 하루 1회, 보상 지급, 다음 날 초기화, 가중치 합 100
 #	var wh_g0 := whg.gems

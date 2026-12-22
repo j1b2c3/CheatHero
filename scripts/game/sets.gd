@@ -47,7 +47,9 @@ static func text(p) -> String:
 	for s in range(Formulas.SYSTEM_COUNT):
 		var k := kinds(p, s)
 		var nxt := (k / STEP + 1) * STEP
-		out.append("%s 세트 %d단계 (%d종, %s)" % [PlayerGame.SYSTEM_NAMES[s], tier(p, s), k, "최대" if tier(p, s) >= Formulas.GRADE_COUNT / STEP else "%d종 → 다음 단계" % nxt])
-	out.append("동료 시너지 %d단계 (3성 이상 동료 등급 %d종마다 +1)" % [synergy_tier(p), SYN_STEP])
+		# Removed: out.append("%s 세트 %d단계 (%d종, %s)" % [PlayerGame.SYSTEM_NAMES[s], tier(p, s), k, "최대" if tier(p, s) >= Formulas.GRADE_COUNT / STEP else "%d종 → 다음 단계" % nxt])
+		out.append("%s 세트 %d단계  %s" % [PlayerGame.SYSTEM_NAMES[s], tier(p, s), "최대" if tier(p, s) >= Formulas.GRADE_COUNT / STEP else "%d/%d" % [k, nxt]])   # Modified: C-24 — 글 줄임
+	# Removed: out.append("동료 시너지 %d단계 (3성 이상 동료 등급 %d종마다 +1)" % [synergy_tier(p), SYN_STEP])
+	out.append("동료 시너지 %d단계" % synergy_tier(p))   # Modified: C-24 — 글 줄임
 	# return "   ".join(out)   # Removed
 	return "\n".join(out)   # Modified: 시스템별 한 줄씩 (세로 화면에서 한 문단으로 아무 데서나 끊기던 것)

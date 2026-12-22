@@ -102,4 +102,5 @@ func _run(seed_v: int) -> int:
 			p._day_pass(false)
 			p.run_batch()
 	print(("[pkg] " if pkg else "") + "seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])
+	print("  능력치 %s, 치명 확률 %s" % [p.stats, PlayerGame.crit_text(p.stats[2])])   # Added: C-23
 	return p.g

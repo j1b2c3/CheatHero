@@ -2,6 +2,19 @@
 # 실행: godot --headless --path . --script tests/ui_portrait.gd   (저장은 game_ui 가 점검 스크립트 실행 때 거부함)
 extends SceneTree
 
+
+# Added: C-24 — 엔진 오류(글 서식 어긋남 등)도 실패로 셈. 화면은 멀쩡해 보여도 오류가 매 프레임 찍히던 것을 놓쳤음
+class ErrLog extends Logger:
+	var n := 0
+	func _log_error(_fn: String, _file: String, _line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			n += 1
+			if n <= 3:
+				print("FAIL 엔진 오류: %s %s" % [code, why])
+
+
+var _err := ErrLog.new()
+
 var _s: Node
 var _f := 0
 var _pages: Array = []
@@ -12,6 +25,7 @@ var _wide_pops: Array = []   # Added: 같은 팝업은 한 번만 보고
 
 
 func _initialize() -> void:
+	OS.add_logger(_err)
 	_s = load("res://scenes/game.tscn").instantiate()
 	root.add_child(_s)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP   # Added: P185 expand 이후 헤드리스 창이 가로라 화면이 1280 폭으로 늘어남 — 검사는 720x1280 기준으로 고정
@@ -52,6 +66,7 @@ func _process(_dt: float) -> bool:
 	_i += 1
 	if _i >= _pages.size():
 		_check_outside()   # Added: 메뉴 칸 바깥(엔딩 컷신 줄처럼 평소 숨겨진 것 포함) — 세로 배치가 잡힌 뒤 마지막에
+		fails += _err.n
 		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])   # Modified: 기준 폭도 출력 (720 화면이면 696)
 		quit(1 if fails > 0 else 0)
 		return false

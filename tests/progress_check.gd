@@ -92,6 +92,7 @@ func _run(seed_v: int) -> void:
 	print("== seed %d: 끝 %s, 일차 %d, 막힘 비율 %.0f%%" % [seed_v, Formulas.label(p.g), p.day, 100.0 * blocked_steps / maxf(steps, 1)])
 	print("  강화 배수 x%s, 단계 %s, 재화 %s" % [NumFmt.korean(Enhance.total_mult(p)), p.enh, p.mats])   # Added
 	print("  전용 %s, 옵션 전투력 +%d%% 골드 +%d%% 룬 %d" % [p.excl, int(Options._sum(p, 0) * 100.0), int(Options._sum(p, 1) * 100.0), int(p.runes)])   # Added
+	print("  능력치 %s, 치명 확률 %s" % [p.stats, PlayerGame.crit_text(p.stats[2])])   # Added: C-23
 	for c in CHECKS:
 		print("  %-20s %s" % [c[0], ("%d일차" % got[c[1]]) if got.has(c[1]) else "못 감"])
 	for d in snap:

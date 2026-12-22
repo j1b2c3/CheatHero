@@ -57,7 +57,9 @@ static func on_world(p, w: int) -> void:
 		return
 	if p.inbox_world == 0:
 		# Modified: 루프 15회차 — 치트 표기 삭제 (Removed: "치트용사 키우기에 …")
-		send(p, "환영합니다, 용사님!", "용사 키우기에 오신 것을 환영합니다.\n받을 보상은 우편함으로 옵니다.", 500.0)
+		# Removed: send(p, "환영합니다, 용사님!", "용사 키우기에 오신 것을 환영합니다.\n받을 보상은 우편함으로 옵니다.", 500.0)
+		send(p, "환영합니다, 용사님!", "시작 선물을 보내 드려요.", 500.0)   # Modified: C-24 — 글 줄임
 	for x in range(maxi(p.inbox_world, 1) + 1, w + 1):
-		send(p, "월드 %d 도달 축하" % x, "새 월드가 열렸습니다. 새 등급이 소환에 등장해요.", WORLD_GEMS * x)
+		# Removed: send(p, "월드 %d 도달 축하" % x, "새 월드가 열렸습니다. 새 등급이 소환에 등장해요.", WORLD_GEMS * x)
+		send(p, "월드 %d 도달 축하" % x, "새 월드 도착을 축하합니다.", WORLD_GEMS * x)   # Modified: C-24 — 글 줄임
 	p.inbox_world = maxi(p.inbox_world, w)

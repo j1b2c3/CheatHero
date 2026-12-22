@@ -18,24 +18,32 @@ static func text(p) -> String:
 	# lines.append("  편성 효과: 전투력 · 골드 획득 · 오프라인 시간(자리 비움 보상 한도) · 보스 피해(보스전에서만 전투력)")   # Added: 효과 종류 안내
 	# lines.append("  도감: 1종당 전투력 +%.1f%%, 등급 세트(같은 등급 5종) 1개당 +%.1f%%" % [Items.CODEX_PCT * 100.0, Items.SET_PCT * 100.0])
 	# Modified: 루프 19회차 — 지금 시스템(N~EX 도감·조각 색 별·천장·소환 레벨 보상)에 맞춘 확률 공개
-	var lines: Array = ["■ 소환 확률 (현재 월드 %d, 장비·스킬·동료·펫·유물 모두 같음)" % w]
+	# Removed: var lines: Array = ["■ 소환 확률 (현재 월드 %d, 장비·스킬·동료·펫·유물 모두 같음)" % w]
+	var lines: Array = ["■ 소환 확률 (월드 %d)" % w]   # Modified: C-24 — 글 줄임
 	var rr := rarity_rates(w)
 	for r in range(rr.size()):
 		if rr[r] > 0.0:
 			# Removed: lines.append("  %s: %.4f%%  (그 등급 안에서는 모든 종류가 같은 확률)" % [Codex.rarities[r]["name"], rr[r] * 100.0])
 			lines.append("  %s: %.4f%%" % [Codex.rarities[r]["name"], rr[r] * 100.0])   # Modified: 루프 53회차 — 같은 문구 반복 대신 아래 한 줄
-	lines.append("  (같은 등급 안에서는 모든 종류가 같은 확률)")   # Added: 루프 53회차
-	lines.append("  같은 것을 또 얻으면 그 아이템의 조각 → 색 별 강화 (무제한, 단계가 오를수록 필요 조각 증가)")
+	# Removed: lines.append("  (같은 등급 안에서는 모든 종류가 같은 확률)")   # Added: 루프 53회차
+	lines.append("  같은 등급 안에서는 확률이 같습니다.")   # Added: 루프 53회차   # Modified: C-24 — 글 줄임
+	# Removed: lines.append("  같은 것을 또 얻으면 그 아이템의 조각 → 색 별 강화 (무제한, 단계가 오를수록 필요 조각 증가)")
+	pass   # Modified: C-24 — 글 줄임
 	# Removed: lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시)")
-	lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시, 확정 등급을 바꿔도 쌓인 횟수는 유지)")   # Modified: 루프 82회차 — 62회차 규칙 안내
-	lines.append("  소환 레벨: 조각으로 올리며, 레벨당 추가 소환 1.5%%, %d단계마다 다이아 보상" % Items.TICKET_EVERY)
-	lines.append("  마일리지: 소환 1회당 1, 1,000마다 등급 선택권 1장")
+	# Removed: lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시, 확정 등급을 바꿔도 쌓인 횟수는 유지)")   # Modified: 루프 82회차 — 62회차 규칙 안내
+	lines.append("  천장: 정해진 횟수 안에 고른 등급 1장 확정")   # Modified: 루프 82회차 — 62회차 규칙 안내   # Modified: C-24 — 글 줄임
+	# Removed: lines.append("  소환 레벨: 조각으로 올리며, 레벨당 추가 소환 1.5%%, %d단계마다 다이아 보상" % Items.TICKET_EVERY)
+	pass   # Modified: C-24 — 글 줄임
+	# Removed: lines.append("  마일리지: 소환 1회당 1, 1,000마다 등급 선택권 1장")
+	lines.append("  마일리지: 1,000마다 등급 선택권 1장")   # Modified: C-24 — 글 줄임
 	lines.append("")
 	lines.append("■ 가상 화폐 안내")
-	lines.append("  상품의 정가는 표시용이며 결제창에서는 0원으로 결제됩니다. 실제 결제는 일어나지 않습니다. 모든 광고는 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제
+	# Removed: lines.append("  상품의 정가는 표시용이며 결제창에서는 0원으로 결제됩니다. 실제 결제는 일어나지 않습니다. 모든 광고는 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제
+	lines.append("  실제 결제는 일어나지 않습니다. 광고는 모두 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제   # Modified: C-24 — 글 줄임
 	lines.append("")
 	lines.append("■ 저장")
-	lines.append("  60초마다 자동 저장되고, 저장 파일은 이전 저장을 .bak 으로 보관합니다. 게임을 끄고 며칠 뒤에 켜면 지난 날짜만큼 하루가 지나고 오프라인 보상을 받습니다.")
+	# Removed: lines.append("  60초마다 자동 저장되고, 저장 파일은 이전 저장을 .bak 으로 보관합니다. 게임을 끄고 며칠 뒤에 켜면 지난 날짜만큼 하루가 지나고 오프라인 보상을 받습니다.")
+	lines.append("  60초마다 자동 저장됩니다.")   # Modified: C-24 — 글 줄임
 	return "\n".join(lines)
 
 

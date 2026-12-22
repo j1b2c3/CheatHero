@@ -71,12 +71,17 @@ static func gold_reward(p) -> float:
 static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1회 보상
 	var lv := max_level(p)
 	match i:
-		0: return "1회: 골드 %s" % NumFmt.korean(gold_reward(p))
-		1: return "1회: 5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]
+		# Removed: 0: return "1회: 골드 %s" % NumFmt.korean(gold_reward(p))
+		0: return "골드 %s" % NumFmt.korean(gold_reward(p))   # Modified: C-24 — 글 줄임
+		# Removed: 1: return "1회: 5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]
+		1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
 		# Removed: 2: return "1회: 영구 전투력 +0.05%% ..."
-		2: return "1회: 영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차
-		3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
-		4: return "1회: 유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]
+		# Removed: 2: return "1회: 영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차
+		2: return "영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차   # Modified: C-24 — 글 줄임
+		# Removed: 3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
+		3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]   # Modified: C-24 — 글 줄임
+		# Removed: 4: return "1회: 유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]
+		4: return "유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
 	return ""
 
 

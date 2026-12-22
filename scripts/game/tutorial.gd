@@ -7,15 +7,20 @@ static func next_step(p) -> String:
 	if p.ended:
 		return ""
 	if p.total_pulls < 10.0:
-		return "다음: [장비] 또는 [소환] 메뉴에서 장비를 10연 소환해 보세요."
+		# Removed: return "다음: [장비] 또는 [소환] 메뉴에서 장비를 10연 소환해 보세요."
+		return "장비 10회 소환"   # Modified: C-24 — 글 줄임
 	if int(p.stats[0]) + int(p.stats[1]) + int(p.stats[2]) + int(p.stats[3]) == 0:
-		return "다음: 골드 능력치를 올려 보세요."
+		# Removed: return "다음: 골드 능력치를 올려 보세요."
+		return "능력치 강화"   # Modified: C-24 — 글 줄임
 	if p.blocked and p.can_promote():
-		return "다음: 승급 시험을 볼 수 있어요. 승급으로 전투력을 올리세요."
+		# Removed: return "다음: 승급 시험을 볼 수 있어요. 승급으로 전투력을 올리세요."
+		return "승급 시험 도전"   # Modified: C-24 — 글 줄임
 	if p.blocked and p.can_prestige():
-		return "다음: 기록을 넘겼어요. 환생하면 증표로 더 강해집니다."
+		# Removed: return "다음: 기록을 넘겼어요. 환생하면 증표로 더 강해집니다."
+		return "환생 가능"   # Modified: C-24 — 글 줄임
 	if p.blocked and p.stones < p.stone_need():
-		return "다음: 승급석이 모자라면 [모험]의 승급 던전이나 [성장]의 승급석 패키지로 채울 수 있어요."   # Modified: 치트 메뉴 안내 삭제
+		# Removed: return "다음: 승급석이 모자라면 [모험]의 승급 던전이나 [성장]의 승급석 패키지로 채울 수 있어요."   # Modified: 치트 메뉴 안내 삭제
+		return "승급석 모으기"   # Modified: 치트 메뉴 안내 삭제   # Modified: C-24 — 글 줄임
 	return next_unlock(p)   # Modified: 할 일이 없을 땐 다음 해금 콘텐츠를 알려 줌
 
 
@@ -84,5 +89,6 @@ static func claim_quest(p) -> bool:
 static func next_unlock(p) -> String:
 	for u in UNLOCKS:
 		if p.max_g < u[0]:
-			return "다음 해금: %s (%s, %s 스테이지 남음)" % [u[1], Formulas.label(u[0]), NumFmt.korean(u[0] - p.max_g)]
+			# Removed: return "다음 해금: %s (%s, %s 스테이지 남음)" % [u[1], Formulas.label(u[0]), NumFmt.korean(u[0] - p.max_g)]
+			return "%s   %s" % [u[1], Formulas.label(u[0])]   # Modified: C-24 — 글 줄임
 	return ""

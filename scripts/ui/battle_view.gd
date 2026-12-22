@@ -253,11 +253,16 @@ func _process(dt: float) -> void:
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
-		var crit := randf() < 0.25
+		# Removed: var crit := randf() < 0.25
+		var cst: Array = info.get("stats", [0, 0, 0, 0])   # Modified: C-23 — 실제 치명 확률로, 100% 를 넘으면 2중·3중…
+		var ck := PlayerGame.crit_hits(cst[2], randf())
+		var crit := ck > 0
+		var hit := NumFmt.korean(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
+		var ccol: Color = [Color(1, 1, 1), Color(1, 0.4, 0.2), Color(1, 0.35, 0.75), Color(1, 0.85, 0.25)][mini(ck, 3)]   # 흰색 → 주황 → 분홍 → 금색
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
 			sfx.call("hit")
 		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
-		_floats.append([("치명! " if crit else "") + info.get("dmg", "1"), 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), Color(1, 0.4, 0.2) if crit else Color(1, 1, 1), 30 if crit else 18])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
+		_floats.append([(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 18 if ck == 0 else 28 + 2 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		if info.get("boss", false):
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
@@ -568,7 +573,8 @@ func _draw() -> void:
 			# Removed: draw_string(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, Color(1, 0.4, 0.4))
 			pass   # Modified: 비판 평가 C-12 — 보스 이름과 겹침. 바로 아래 소식 칸이 "보스에 막혔습니다 — 필요 전투력 …" 을 이미 알려 줌
 		else:
-			draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
+			# Removed: draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
+			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
 	for f in _floats:
 		if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
 			continue
@@ -585,8 +591,10 @@ func _draw() -> void:
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
 		var thp := Vector2(size.x * 0.36, 196)   # Modified: C-3 — 맨 아래는 AUTO·스킬 버튼에 가려 "👆 화" 만 보였음 → 하늘 쪽 빈 자리
-		draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
-		draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
+		# Removed: draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
+		draw_string_outline(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))   # Modified: C-24 — 글 줄임
+		# Removed: draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
+		draw_string(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))   # Modified: C-24 — 글 줄임
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
@@ -645,7 +653,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
 		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
-		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
+		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
+		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wy := size.y * 0.3

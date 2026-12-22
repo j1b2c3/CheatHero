@@ -47,5 +47,6 @@ static func owned_text(p) -> String:
 			var lw: int = p.pool_world() + 1
 			while Formulas.max_grade(lw) < lk:
 				lw += 1
-			out.append("  🔒 %s %s: ??? · ??? · ???  (월드 %d 개방 시 공개)" % [PlayerGame.GRADE_NAMES[lk], PlayerGame.SYSTEM_NAMES[s], lw])
+			# Removed: out.append("  🔒 %s %s: ??? · ??? · ???  (월드 %d 개방 시 공개)" % [PlayerGame.GRADE_NAMES[lk], PlayerGame.SYSTEM_NAMES[s], lw])
+			out.append("  %s %s: ???  (월드 %d)" % [PlayerGame.GRADE_NAMES[lk], PlayerGame.SYSTEM_NAMES[s], lw])   # Modified: C-24 — 글 줄임
 	return "\n".join(out)
