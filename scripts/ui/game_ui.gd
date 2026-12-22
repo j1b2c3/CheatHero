@@ -4500,6 +4500,13 @@ func _build_shop() -> void:
 		hl.add_theme_font_size_override("font_size", 18)
 		v.add_child(hl)
 		pkg_heads[cat] = hl
+		if cat == "다이아":   # Added: C-80 — 똑같은 줄 넷 → 그림이 큰 카드 넷
+			var gh := HBoxContainer.new()
+			gh.add_theme_constant_override("separation", 6)
+			v.add_child(gh)
+			for gid in Packages.ids(cat):
+				_gem_card(gh, gid)
+			continue
 		for id in Packages.ids(cat):
 			var prow := HBoxContainer.new()
 			var pc := _card(v)
@@ -4519,7 +4526,7 @@ func _build_shop() -> void:
 				# pic.texture = UiTheme.icon(pip)   # Modified: 그래픽 개편
 				# pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 				# prow.add_child(pic)
-			_pkg_slots(prow, id)   # Modified: C-22
+			_pkg_slots(prow, id, cat == "추천")   # Modified: C-80 — 추천은 크게   # Modified: C-22
 			var pl := Label.new()
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
@@ -4527,6 +4534,10 @@ func _build_shop() -> void:
 			_pkg_value(prow, id)   # Added: C-70
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
 			pb.custom_minimum_size = Vector2(150, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+			if cat == "추천":   # Added: C-80
+				pb.custom_minimum_size = Vector2(160, 64)
+				pb.add_theme_font_size_override("font_size", 20)
+				pl.add_theme_font_size_override("font_size", 19)
 			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
 			pkg_cat[id] = cat   # Added: G-18
 	for id in []:   # Modified: 옛 다이아 줄 → 위 패키지 목록으로 이동 (반복 대상 비움)
@@ -4711,13 +4722,43 @@ func _pkg_value(parent: Node, id: String) -> void:   # Added: C-70 — 어느 �
 	parent.add_child(l)
 
 
-func _pkg_slots(parent: Node, id: String) -> void:
+func _gem_art(n: float) -> String:   # Added: C-80 — 다이아 양에 맞는 그림 (tools/gen_gem_packs.py)
+	return "gem_pack_%d" % (1 + [1000.0, 5000.0, 20000.0, 100000.0].filter(func(x): return n >= x).size())
+
+
+func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, 양, 값
+	var cv := _card(parent)
+	var box: Control = cv.get_parent()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var n: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+	var ic := TextureRect.new()
+	ic.texture = UiTheme.icon("res://assets/icons/%s.png" % _gem_art(n), 84)
+	ic.custom_minimum_size.y = 90
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	cv.add_child(ic)
+	var al := Label.new()
+	al.text = NumFmt.korean(n)
+	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	al.add_theme_font_size_override("font_size", 22)
+	cv.add_child(al)
+	var pl := Label.new()   # 첫 구매 2배
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.add_theme_font_size_override("font_size", 14)
+	pl.add_theme_color_override("font_color", UiTheme.GOLD)
+	cv.add_child(pl)
+	var pb := _btn(cv, "", func(): _buy_package(id))
+	pb.custom_minimum_size.y = 48
+	pkg_rows[id] = [box, pl, pb]
+	pkg_cat[id] = "다이아"
+
+
+func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C-80 — big: 추천 상품은 그림을 크게
 	var items := []
 	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
 	if id in PlayerGame.ONE_TIME:
 		items.append([PKG_ART[id], "영구"])
 	elif dia > 0.0:
-		items.append(["cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
+		items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	if ex.has("gold_h"):
 		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
@@ -4728,14 +4769,14 @@ func _pkg_slots(parent: Node, id: String) -> void:
 	for it in items:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
-		pc.custom_minimum_size = Vector2(66, 0)
+		pc.custom_minimum_size = Vector2(110 if big else 66, 0)   # Modified: C-80
 		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		parent.add_child(pc)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
 		pc.add_child(cv)
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 36)
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 66 if big else 36)   # Modified: C-80
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -8742,6 +8783,8 @@ func _refresh() -> void:
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
+		if pkg_cat[id] == "다이아":   # Added: C-80
+			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
 		if shop_tab == "" and row[2].disabled:   # Added: C-59 — [전체]에는 살 수 있는 것만 (다 산 줄이 절반이던 것)
 			row[0].visible = false
