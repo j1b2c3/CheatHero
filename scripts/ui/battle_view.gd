@@ -261,7 +261,8 @@ func comp_fx(role: String, face: Texture2D, skill: String) -> void:
 		_cfx.append([role, face, skill, 0.0])
 
 
-func _glow(c: Vector2, r: float, col: Color) -> void:
+# Removed: func _glow(c: Vector2, r: float, col: Color) -> void:
+func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C-107 — sq: 세로로 눌러 바닥 그림자·발밑 빛으로
 	if _soft == null:
 		_soft = GradientTexture2D.new()
 		_soft.fill = GradientTexture2D.FILL_RADIAL
@@ -270,7 +271,8 @@ func _glow(c: Vector2, r: float, col: Color) -> void:
 		_soft.gradient = Gradient.new()
 		_soft.gradient.set_color(0, Color.WHITE)
 		_soft.gradient.set_color(1, Color(1, 1, 1, 0))
-	draw_texture_rect(_soft, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+	# Removed: draw_texture_rect(_soft, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+	draw_texture_rect(_soft, Rect2(c - Vector2(r, r * sq), Vector2(r, r * sq) * 2.0), false, col)   # Modified: C-107
 
 
 func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
@@ -448,6 +450,8 @@ func update_state(d: Dictionary) -> void:
 		_boss_time = BOSS_TIME
 		if not d.get("dash", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8   # Modified: 월드 보스는 경고 더 길게
+	if info.get("boss", false) and not d.get("boss", false):   # Added: C-107 — 이미 쓰러진 보스의 등장 띠가 남던 것
+		_warn_t = minf(_warn_t, 0.2) if _banner_t <= 0.0 else 0.0
 	_last_g = g
 	info = d
 
@@ -690,11 +694,14 @@ func _draw() -> void:
 		var tx: float = hx + tpos[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
 		var ty: float = ground + tpos[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
 		var tcol: Color = tm[1]
-		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
+		# Removed: draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
+		_glow(Vector2(tx, ty + 8), 24.0 * k, Color(tcol, 0.7 + 0.2 * absf(sin(_t * 3.0))), 0.35)   # Modified: C-107 — 발밑에 삐져나온 단색 동그라미 → 바닥 빛
 		if tm.size() > 4 and tm[4] != null:   # Added: C-25 — 스킬 쓰는 동안 역할 색으로 빛남
 			var gc := Vector2(tx, ty - tsz * tt.get_height() * 0.45)
 			for gi in range(4):
-				draw_circle(gc, (34.0 - gi * 7.0 + 3.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.13))
+				# Removed: draw_circle(gc, (34.0 - gi * 7.0 + 3.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.13))
+				if gi == 0:   # Modified: C-107 — 겹친 동그라미 → 번지는 빛 하나
+					_glow(gc, (50.0 + 4.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.55))
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
@@ -743,11 +750,14 @@ func _draw() -> void:
 		var ctr := hr.get_center()
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		for ring in range(3):
-			draw_circle(ctr, (34.0 + ring * 12.0 + pulse * 6.0) * k, Color(gc, 0.16 - ring * 0.04))
+			# Removed: draw_circle(ctr, (34.0 + ring * 12.0 + pulse * 6.0) * k, Color(gc, 0.16 - ring * 0.04))
+			if ring == 0:   # Modified: C-107
+				_glow(ctr, (72.0 + pulse * 8.0) * k, Color(gc, 0.5))
 		if gk >= 4:
 			for sp in range(6):
 				var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
-				draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
+				# Removed: draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
+				_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
 	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
 	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):   # Removed: range(gear.size()) — 비판 평가 C-11, 떠다니는 장비가 용사를 가림
@@ -792,7 +802,9 @@ func _draw() -> void:
 			var gcol := Color(1.0, 0.25, 0.2) if bkind == "월드 보스" else Color(1.0, 0.8, 0.25)
 			var pulse := 0.5 + 0.5 * sin(_t * 3.0)
 			for gi in range(3):
-				draw_circle(Vector2(bx, ground - bh * 0.45), bh * (0.42 + 0.08 * gi + 0.03 * pulse), Color(gcol, 0.10 - 0.025 * gi))
+				# Removed: draw_circle(Vector2(bx, ground - bh * 0.45), bh * (0.42 + 0.08 * gi + 0.03 * pulse), Color(gcol, 0.10 - 0.025 * gi))
+				if gi == 0:   # Modified: C-107
+					_glow(Vector2(bx, ground - bh * 0.45), bh * (0.8 + 0.05 * pulse), Color(gcol, 0.55))
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
 		# Modified: 비판 평가 C-2 — + bw/2 → - bw/2. Godot 는 음수 폭을 "그 자리에서 뒤집기"로 그려서(왼쪽으로 뻗지 않음) 보스·몬스터가 폭만큼 오른쪽으로 밀려 화면 밖으로 잘리고 체력 막대·그림자와 어긋났음
 		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
@@ -843,19 +855,26 @@ func _draw() -> void:
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
 	if not blocked:   # Added: 편성 동료가 적에게 탄을 쏨 (등급 색, 포물선, 맞으면 작은 폭발)
-		var tgt := Vector2(w * 0.55, ground - 30.0 * k)
+		# Removed: var tgt := Vector2(w * 0.55, ground - 30.0 * k)
+		var tgt := Vector2(w * 0.64, ground - 36.0 * k)   # Modified: C-107 — 적에 못 미치고 용사 앞에서 터지던 것
 		for sh in shots:
 			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 			var sc: Color = sh[1]
 			if ph < 0.8:
 				var q := ph / 0.8
 				var sp0: Vector2 = sh[0]
-				var pos := sp0.lerp(tgt, q) + Vector2(0, -sin(q * PI) * 60.0 * k)
-				draw_circle(pos, 13.0 * k, Color(sc, 0.35))
-				draw_circle(pos, 7.0 * k, sc.lightened(0.6))
+				# Removed: var pos := sp0.lerp(tgt, q) + Vector2(0, -sin(q * PI) * 60.0 * k)
+				var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * 60.0 * k)   # Modified: C-107 — 분홍 공 → 꼬리 달린 빛
+				var pos: Vector2 = arc.call(q)
+				_blade(arc.call(maxf(0.0, q - 0.14)), pos, 3.5 * k, Color(sc.lightened(0.3), 0.7))
+				# Removed: draw_circle(pos, 13.0 * k, Color(sc, 0.35))
+				_glow(pos, 13.0 * k, Color(sc, 0.9))   # Modified: C-107
+				# Removed: draw_circle(pos, 7.0 * k, sc.lightened(0.6))
+				_glow(pos, 6.0 * k, Color.WHITE)   # Modified: C-107
 			else:
 				var b := (ph - 0.8) / 0.2
-				draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
+				# Removed: draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
+				_glow(tgt, (14.0 + 26.0 * b) * k, Color(sc.lightened(0.4), 1.0 - b))   # Modified: C-107
 	for sp in _sparks:
 		# Removed: draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 		draw_circle(sp[0], 4.0, Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)), true, -1.0, true)   # Modified: 네모 도트 → 둥근 불티
@@ -1205,4 +1224,5 @@ func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테�
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-rx, 0), c + Vector2(-rx * 0.5, -5), c + Vector2(rx * 0.5, -5), c + Vector2(rx, 0), c + Vector2(rx * 0.5, 5), c + Vector2(-rx * 0.5, 5)]), Color(0, 0, 0, 0.3))
+	# Removed: draw_colored_polygon(PackedVector2Array([c + Vector2(-rx, 0), c + Vector2(-rx * 0.5, -5), c + Vector2(rx * 0.5, -5), c + Vector2(rx, 0), c + Vector2(rx * 0.5, 5), c + Vector2(-rx * 0.5, 5)]), Color(0, 0, 0, 0.3))
+	_glow(c, rx * 1.5, Color(0, 0, 0, 0.6), 0.28)   # Modified: C-107 — 각진 육각형 그림자 → 부드러운 타원
