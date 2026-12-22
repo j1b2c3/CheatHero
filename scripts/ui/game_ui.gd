@@ -4204,8 +4204,10 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	var is_c := s == Companions.SYS
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
-	pn.custom_minimum_size = Vector2(0, 208)
+	# Removed: pn.custom_minimum_size = Vector2(0, 208)
+	pn.custom_minimum_size = Vector2(0, 372)   # Modified: C-119 — 208 → 372
 	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pn.clip_contents = true   # Added: C-119
 	box.add_child(pn)
 	var bg := TextureRect.new()
 	bg.texture = UiTheme.backdrop(game.pool_world())
@@ -4229,7 +4231,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		var x: Dictionary = picks[k]
 		var id: String = x["id"]
 		var at: int = [2, 1, 3, 0, 4][k]
-		var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
+		# Removed: var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
+		var h: float = (344.0 if k == 0 else 292.0) if is_c else (200.0 if k == 0 else 150.0)   # Modified: C-119
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
 		var glow := TextureRect.new()
 		var gg := Gradient.new()
@@ -4248,16 +4251,23 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		tb.pressed.connect(func(): _comp_detail(id) if is_c else _codex_detail(id))
 		var nm := Label.new()
-		nm.text = _comp_short(id) if is_c else str(x["name"])
+		# Removed: nm.text = _comp_short(id) if is_c else str(x["name"])
+		nm.text = _comp_short(id) if is_c else _two_line(x["name"])   # Modified: C-119 — 긴 스킬 이름이 서로 붙던 것
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.add_theme_font_size_override("font_size", 14)
+		# Removed: nm.add_theme_font_size_override("font_size", 14)
+		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nm.add_theme_font_size_override("font_size", 17)   # Modified: C-119
 		nm.add_theme_constant_override("outline_size", 6)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var bottom := 200.0 if is_c else 172.0
-		for q in [[glow, bottom - h * 0.5 - 80.0, bottom - h * 0.5 + 80.0, 16.0], [tb, bottom - h, bottom, 8.0], [nm, 180.0, 204.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+		# Removed: var bottom := 200.0 if is_c else 172.0
+		var bottom := (362.0 if k == 0 else 350.0) if is_c else (300.0 if k == 0 else 275.0)   # Modified: C-119
+		# Removed: for q in [[glow, bottom - h * 0.5 - 80.0, bottom - h * 0.5 + 80.0, 16.0], [tb, bottom - h, bottom, 8.0], [nm, 180.0, 204.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 40.0], [nm, 338.0 if is_c else 316.0, 364.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭] (Modified: C-119)
 			pn.add_child(q[0])
-			q[0].anchor_left = at / 5.0
-			q[0].anchor_right = (at + 1) / 5.0
+			# Removed: q[0].anchor_left = at / 5.0
+			q[0].anchor_left = 0.03 + at * 0.188   # Modified: C-119 — 양끝이 액자에 잘리지 않게
+			# Removed: q[0].anchor_right = (at + 1) / 5.0
+			q[0].anchor_right = 0.03 + (at + 1) * 0.188
 			q[0].offset_left = -q[3]
 			q[0].offset_right = q[3]
 			q[0].offset_top = q[1]
@@ -8425,9 +8435,12 @@ func _layout_page(open: bool) -> void:
 	# Modified: 세로 화면 장르 표준 — 전투 화면은 열림·닫힘과 상관없이 같은 높이(BATTLE_H_PORTRAIT), 그 아래를 메뉴 패널(열림) 또는 퀘스트·소식(닫힘)이 채움
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
-	var big := open and page_big and page_title.text != HOME_PAGE   # Added: C-78
+	# Removed: var big := open and page_big and page_title.text != HOME_PAGE   # Added: C-78
+	var full: bool = page_title.text == "소환"   # Added: C-119 — 소환은 언제나 화면 가득
+	var big := open and (page_big or full) and page_title.text != HOME_PAGE
 	main_area.visible = not big
-	page_big_btn.visible = page_title.text != HOME_PAGE
+	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
+	page_big_btn.visible = page_title.text != HOME_PAGE and not full   # Modified: C-119
 	page_big_btn.text = "작게" if page_big else "크게"
 	# Removed: battle_view.size_flags_vertical = Control.SIZE_FILL
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Modified: C-43 — 메뉴를 닫으면 아래 절반이 빈 상자이던 것 → 전투를 크게
