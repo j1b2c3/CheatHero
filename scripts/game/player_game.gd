@@ -557,9 +557,11 @@ func skill_name(i: int) -> String:
 	return SKILLS[i][0] if id == "" else str(Codex.item(id)["name"])
 
 
-func skill_power(i: int) -> float:   # 발동 배율 — 등급(N→EX)마다 +50%, 색 별 단계마다 +10% (기본 스킬 대비 증가분에 곱)
+# Removed: func skill_power(i: int) -> float:   # 발동 배율 — 등급(N→EX)마다 +50%, 색 별 단계마다 +10% (기본 스킬 대비 증가분에 곱)
+func skill_power(i: int, of := "") -> float:   # Modified: C-60 — of: 그 도감 스킬을 쓸 때의 배율 / 발동 배율 — 등급(N→EX)마다 +50%, 색 별 단계마다 +10% (기본 스킬 대비 증가분에 곱)
 	var base: float = SKILLS[i][1]
-	var id := "" if batch_cheat else active_skill(i)
+	# Removed: var id := "" if batch_cheat else active_skill(i)
+	var id := "" if batch_cheat else of if of != "" else active_skill(i)   # Modified: C-60
 	if id == "":
 		return base
 	return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))

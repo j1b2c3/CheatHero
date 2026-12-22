@@ -1486,42 +1486,52 @@ func _build_system_pages() -> void:
 			var eqr := HBoxContainer.new()
 			eqr.add_theme_constant_override("separation", 4)
 			v.add_child(eqr)
-			for es in EQ_SLOTS:
-				var ep := PanelContainer.new()
-				ep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				ep.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
-				eqr.add_child(ep)
-				var ev := VBoxContainer.new()
-				ep.add_child(ev)
-				var ei := TextureRect.new()
-				ei.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-				ei.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-				ei.custom_minimum_size.y = 34
-				ev.add_child(ei)
-				var el := Label.new()
-				el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				ev.add_child(el)
-				eq_slots.append([ei, el, es[0]])
+			# Removed: for es in EQ_SLOTS:
+				# Removed: var ep := PanelContainer.new()
+				# Removed: ep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				# Removed: ep.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
+				# Removed: eqr.add_child(ep)
+				# Removed: var ev := VBoxContainer.new()
+				# Removed: ep.add_child(ev)
+				# Removed: var ei := TextureRect.new()
+				# Removed: ei.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+				# Removed: ei.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				# Removed: ei.custom_minimum_size.y = 34
+				# Removed: ev.add_child(ei)
+				# Removed: var el := Label.new()
+				# Removed: el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				# Removed: ev.add_child(el)
+				# Removed: eq_slots.append([ei, el, es[0]])
+			for k in range(EQ_SLOTS.size()):   # Modified: C-60 — 글자만 등급 색이던 칸 → 등급 색 카드, 누르면 상세 창
+				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)))
+				_tile(eb, Vector2(0, 104), 52)
+				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
 			var skr := HBoxContainer.new()
 			skr.add_theme_constant_override("separation", 6)
 			v.add_child(skr)
-			for k in range(PlayerGame.SKILLS.size()):
-				var skp := PanelContainer.new()
-				skp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				skp.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
-				skr.add_child(skp)
-				var skh := HBoxContainer.new()
-				skp.add_child(skh)
-				var ski := TextureRect.new()
-				ski.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-				ski.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-				skh.add_child(ski)
-				var skl := Label.new()
-				skl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				skl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				skh.add_child(skl)
-				sk_slots.append([ski, skl])
+			# Removed: for k in range(PlayerGame.SKILLS.size()):
+				# Removed: var skp := PanelContainer.new()
+				# Removed: skp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				# Removed: skp.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
+				# Removed: skr.add_child(skp)
+				# Removed: var skh := HBoxContainer.new()
+				# Removed: skp.add_child(skh)
+				# Removed: var ski := TextureRect.new()
+				# Removed: ski.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+				# Removed: ski.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				# Removed: skh.add_child(ski)
+				# Removed: var skl := Label.new()
+				# Removed: skl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				# Removed: skl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				# Removed: skh.add_child(skl)
+				# Removed: sk_slots.append([ski, skl])
+			for k in range(PlayerGame.SKILLS.size()):   # Modified: C-60 — 장비 칸과 같은 등급 색 카드
+				var kb := _btn(skr, "", func(): if _eq_id(1, k) != "": _codex_detail(_eq_id(1, k)))
+				_tile(kb, Vector2(0, 124), 56)
+				kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				sk_slots.append(kb)
 		# Removed: G-7/G-9 — 장르 공통: 소환은 [소환] 탭에서만 (각 화면 맨 위 소환 버튼 4개 중복)
 		# var qs := HBoxContainer.new()   # 빠른 소환 줄
 		# v.add_child(qs)
@@ -3023,6 +3033,38 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 var codex_ui := {}   # 시스템 → {"head": Label, "own": CheckButton, "rows": [[등급 Label, 등급 번호]], "cells": [[버튼, id]]}
 
 
+func _eq_id(si: int, k: int) -> String:   # Added: C-60 — k번째 칸에 장착된 도감 아이템 (가진 것 중 등급·별이 가장 높은 것)
+	if si == 1:
+		return game.active_skill(k)
+	var eb := ""
+	for it in Codex.list(0):
+		if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(game, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(game, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(game, eb)]):
+			eb = it["id"]
+	return eb
+
+
+func _eq_ids(si: int) -> Array:   # Added: C-60 — 장착 중인 것 모두 (유물·펫은 칸이 없음)
+	return range(EQ_SLOTS.size() if si == 0 else PlayerGame.SKILLS.size() if si == 1 else 0).map(func(k): return _eq_id(si, k))
+
+
+func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
+	var sig := "%s|%s|%d" % [id, t, Codex.lv(game, id) if id != "" else 0]
+	if b.get_meta("sig", "") == sig:
+		return
+	b.set_meta("sig", sig)
+	b.text = t
+	b.icon = UiTheme.icon(Codex.icon(id), 56) if id != "" else null
+	_tile_look(b, Codex.color(id) if id != "" else UiTheme.BORDER, id != "")
+	_tile_state(b, "", false, -1.0)
+	_stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 48, 0, 22))
+	var sl: Label = b.get_node("stars")   # 칸 폭이 화면에 맞춰 늘어나므로 폭을 칸에 묶음
+	sl.anchor_right = 1.0
+	sl.offset_left = 0.0
+	sl.offset_right = 0.0
+	b.add_theme_color_override("font_color", Color.WHITE if id != "" else UiTheme.TEXT_DIM)
+	b.add_theme_color_override("icon_normal_color", Color.WHITE)
+
+
 func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	Codex._ensure()   # 등급 표를 먼저 읽음 (없으면 줄이 0개)
 	var hb := HBoxContainer.new()
@@ -3033,7 +3075,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
 	# Removed: _btn(hb, "⭐ 소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
-	_btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
+	# Removed: _btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
+	_btn(hb, "소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Modified: C-60 — 그 종류의 소환으로
 	var own_only := CheckButton.new()
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
@@ -3138,12 +3181,14 @@ func _refresh_codex(si: int) -> void:
 			if o[0] == want:
 				ws.append_array([o[1][0], o[1][2]])
 	_pack(ws)
+	var eqs := _eq_ids(si)   # Added: C-60
 	for c in ui["cells"]:
 		var b: Button = c[0]
 		var id: String = c[1]
 		var own := Codex.copies(game, id) > 0
 		b.visible = own or not ui["own"].button_pressed
-		var sig := "%s|%d|%d" % [own, Codex.lv(game, id), Codex.shards(game, id)]
+		# Removed: var sig := "%s|%d|%d" % [own, Codex.lv(game, id), Codex.shards(game, id)]
+		var sig := "%s|%d|%d|%s" % [own, Codex.lv(game, id), Codex.shards(game, id), eqs.has(id)]   # Modified: C-60
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
@@ -3153,8 +3198,10 @@ func _refresh_codex(si: int) -> void:
 			# Removed: b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
 			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-18 — 별은 왼쪽 위 딱지로
 			# Removed: _tile_state(b, Codex.star_text(Codex.lv(game, id)) if Codex.lv(game, id) > 0 else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
-			_tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
-			_stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
+			# Removed: _tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
+			_tile_state(b, "장착" if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지
+			# Removed: _stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
+			_stars(b, Codex.lv(game, id), Rect2(0, 54, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
 			# Removed: b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -3224,7 +3271,15 @@ func _codex_detail(id: String) -> void:
 		l.add_theme_font_size_override("font_size", z)
 		vb.add_child(l)
 		ls.append(l)
-	ls[0].text = Codex.rarity_name(id)
+	# Removed: ls[0].text = Codex.rarity_name(id)
+	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
+	var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
+	var skl := Label.new()
+	skl.add_theme_font_size_override("font_size", 20)
+	skl.add_theme_color_override("font_color", Color("8fd0ff"))
+	skl.visible = ski >= 0
+	vb.add_child(skl)
+	vb.move_child(skl, 2)
 	ls[0].add_theme_color_override("font_color", Codex.color(id).lightened(0.2))
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size.y = 28
@@ -3257,6 +3312,8 @@ func _codex_detail(id: String) -> void:
 		ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
 		if own:   # Added: C-49 — 다음 강화 효과
 			ls[2].text += "  ▶  +%.1f%%" % (Codex.value(game, id, sl + 1) * 100.0)
+		if ski >= 0:   # Added: C-60
+			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), int(PlayerGame.SKILLS[ski][3])]
 		bar.visible = own
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
@@ -8077,18 +8134,25 @@ func _refresh() -> void:
 			sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
 			skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
-		if i == 0 and not eq_slots.is_empty() and eq_slots[0][1].is_visible_in_tree():   # Added: G-14 — 장비 착용 칸 (보일 때만)
+		# Removed: if i == 0 and not eq_slots.is_empty() and eq_slots[0][1].is_visible_in_tree():   # Added: G-14 — 장비 착용 칸 (보일 때만)
+			# Removed: for k in range(EQ_SLOTS.size()):
+				# Removed: var eb := ""
+				# Removed: for it in Codex.list(0):
+					# Removed: if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(gm, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(gm, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(gm, eb)]):
+						# Removed: eb = it["id"]
+				# Removed: eq_slots[k][0].texture = UiTheme.icon(Codex.icon(eb)) if eb != "" else null   # Modified: 그래픽 개편
+				# Removed: eq_slots[k][1].text = "%s\n%s" % [EQ_SLOTS[k][0], Codex.rarity_name(eb) if eb != "" else "없음"]
+				# Removed: eq_slots[k][1].add_theme_color_override("font_color", Codex.color(eb) if eb != "" else UiTheme.TEXT_DIM)
+		# Removed: if i < sk_slots.size() and sk_slots[i][1].is_visible_in_tree():   # Added: G-13 — 장착 스킬 칸 (보일 때만)
+			# Removed: sk_slots[i][0].texture = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
+			# Removed: sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
+		if i == 0 and eq_slots[0].is_visible_in_tree():   # Modified: C-60
 			for k in range(EQ_SLOTS.size()):
-				var eb := ""
-				for it in Codex.list(0):
-					if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(gm, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(gm, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(gm, eb)]):
-						eb = it["id"]
-				eq_slots[k][0].texture = UiTheme.icon(Codex.icon(eb)) if eb != "" else null   # Modified: 그래픽 개편
-				eq_slots[k][1].text = "%s\n%s" % [EQ_SLOTS[k][0], Codex.rarity_name(eb) if eb != "" else "없음"]
-				eq_slots[k][1].add_theme_color_override("font_color", Codex.color(eb) if eb != "" else UiTheme.TEXT_DIM)
-		if i < sk_slots.size() and sk_slots[i][1].is_visible_in_tree():   # Added: G-13 — 장착 스킬 칸 (보일 때만)
-			sk_slots[i][0].texture = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
-			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
+				_eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
+		if sk_slots[i].is_visible_in_tree():
+			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])])
+			if sid == "":
+				sk_slots[i].icon = UiTheme.icon("res://assets/icons/skill_%d.png" % i)
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
