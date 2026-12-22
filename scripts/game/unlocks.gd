@@ -143,6 +143,42 @@ static func run_tower(p) -> Dictionary:
 	return {"floors": gained, "floor": f}
 
 
+# Added: C-27 — 다음 층을 이길 수 있을 때만 도전 (못 이길 도전으로 횟수만 쓰지 않게)
+static func tower_can(p) -> bool:
+	return tower_sections(p) > 0 and p.tower_floor < tower_max_floor(p) and p.cp() * p.ad_buff() * p.event_cp_mult() >= tower_floor_req(p.tower_floor + 1)
+
+
+static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요한 전투력
+	return 0.1 * Formulas.boss_hp(maxi(p.best, 1)) / Formulas.T_BOSS
+
+
+static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)
+	return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_level(raid_damage_mult(p)) > 0
+
+
+static func idle_teams(p) -> Array:   # Added: C-27 — 지금 보낼 수 있는 원정 팀
+	return TEAMS.keys().filter(func(id): return team_open(p, id) and not p.exp_teams.has(id))
+
+
+static func rewards(p, kind: String) -> Array:   # Added: C-27 — 카드에 그림으로 보여 줄 1회 보상 (탑은 한 층, 원정은 쉬는 팀 모두 8시간)
+	var mg := Options.mat_gain(p)
+	match kind:
+		"raid":
+			var open := raid_unlocked(p)
+			var boss: int = open[-1] if not open.is_empty() else 0
+			var lv := maxi(raid_level(raid_damage_mult(p)), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
+		"tower":
+			return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
+		"mine":
+			return [[["cur_gem"], 100.0], [["mat_4"], 10.0 * mg]]
+	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
+	var gem := 0.0
+	for id in ids:
+		gem += exp_reward(p, id, 8) * TICKET_GEMS
+	return [[["cur_gem"], gem], [["mat_2"], 3.0 * ids.size() * mg], [["coin_exp"], Exchange.EXP_COIN * ids.size()]]
+
+
 static func team_open(p, id: String) -> bool:
 	return p.best >= TEAMS[id][1]
 

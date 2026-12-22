@@ -46,7 +46,7 @@ func _build() -> void:
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
 		["월드 개방", func(): _s._world_reveal(3)], ["패키지", func(): _s._menu_packages()], ["결제", func(): _s._buy_package("daily")],
 		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()],
-		["환생", func(): g.record_start = 0; _s._prestige_popup()]]   # Added: C-21
+		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()]]   # Added: C-21
 
 
 func _process(_dt: float) -> bool:

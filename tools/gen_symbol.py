@@ -186,7 +186,39 @@ def jewel(a):   # 보석
     paint(a, poly([(180, 206), (332, 206), (256, 420)]), (255, 214, 226), (250, 110, 150), 0, False)
 
 
-SYMBOLS = {"role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+# Added: C-27 — 모험 보상 그림: 펫 먹이·룬·조각·레이드/원정 코인
+def bone(a):
+    k = math.sqrt(0.5)
+    ends = [(256 + x * k - y * k, 256 + x * k + y * k) for x, y in ((-150, -52), (-150, 52), (150, -52), (150, 52))]
+    bar = poly([(256 + x * k - y * k, 256 + x * k + y * k) for x, y in ((-160, -44), (160, -44), (160, 44), (-160, 44))])
+    paint(a, soft(bar | disc(*ends[0], 70) | disc(*ends[1], 70) | disc(*ends[2], 70) | disc(*ends[3], 70), 6), (255, 250, 232), (232, 196, 140))
+
+
+def rune(a):
+    paint(a, soft(rrect(96, 36, 416, 476, 110), 6), (150, 164, 190), (70, 80, 112))
+    m = mask(lambda d: d.line([(200, 392), (200, 130), (316, 220), (200, 300), (322, 392)], fill=255, width=40, joint="curve"))
+    paint(a, soft(m, 4), (170, 250, 255), (40, 190, 240), 8, False)
+
+
+def frag(a):
+    paint(a, soft(poly([(60, 250), (190, 60), (300, 190), (220, 330)]), 4), (180, 240, 255), (60, 140, 230))
+    paint(a, soft(poly([(290, 330), (400, 130), (470, 290), (380, 420)]), 4), (180, 240, 255), (60, 140, 230))
+    paint(a, soft(poly([(130, 420), (230, 350), (320, 440), (200, 486)]), 4), (180, 240, 255), (60, 140, 230))
+
+
+def medal(top, bot, mark):
+    def f(a):
+        paint(a, disc(256, 256, 226), top, bot)
+        paint(a, disc(256, 256, 166), bot, top, 6, False)
+        paint(a, mark, (255, 250, 236), (236, 214, 190), 8, False)
+    return f
+
+
+coin_raid = medal((255, 140, 110), (176, 36, 44), soft(star(256, 256, 120, 4, 0.34), 4))
+coin_exp = medal((130, 226, 160), (24, 128, 96), soft(poly([(256, 130), (370, 370), (256, 310), (142, 370)]), 6))
+
+
+SYMBOLS = {"mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":

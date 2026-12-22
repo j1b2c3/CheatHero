@@ -85,6 +85,17 @@ static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1�
 	return ""
 
 
+static func rewards(p, i: int) -> Array:   # Added: C-27 — 카드에 그림으로 보여 줄 1회 보상 [[그림들], 양 또는 글]
+	var lv := float(max_level(p))
+	var mg := Options.mat_gain(p)
+	match i:
+		0: return [[["cur_gold"], gold_reward(p)]]
+		1: return [[["frag"], lv], [["rune"], lv * 0.1], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], lv * 0.2 * mg]]
+		2: return [[["stat_0"], "+1%"]]
+		3: return [[["sys_3"], lv * 4.0], [["mat_3"], lv * 0.6 * mg]]
+	return [[["sys_4"], lv * 4.0], [["mat_4"], lv * 0.4 * mg], [["rune"], lv * 0.1]]
+
+
 static func cp_mult(p) -> float:
 	# Removed: return 1.0 + 0.0005 * int(p.dg_stat)   (최대 +2% — 체감 없음)
 	return 1.0 + 0.01 * int(p.dg_stat)   # Modified: 루프 31회차 — 1회 +1%, 최대 +40% (장르 스탯 던전처럼 체감되게)

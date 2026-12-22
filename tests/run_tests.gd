@@ -842,6 +842,22 @@ func _test_player() -> void:
 	var cm_sv0 := Companions.skill_value(cm_r, "c31")
 	var cm_w := cm_nogear and Companions.up(cm_r, "c31", "w") and Companions.up(cm_r, "c31", "a") and Companions.up(cm, cmi, "skill") and Companions.up(cm, cmi, "pas")
 	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and Companions.up_cap(cm_r, "c31", "w") == 20 and Companions.skill_value(cm_r, "c31") > cm_sv0, "")
+	var rwp := PlayerGame.new()   # Added: C-27 — 카드에 적힌 보상 = 실제로 받는 것
+	rwp.best = 6000; rwp.stats = [20000, 20000, 3000, 1000]; rwp.tier = 60
+	rwp.max_g = 20000
+	var rw_ok := true
+	for ri in [3, 4]:
+		var rq: Array = Dungeons.rewards(rwp, ri)
+		var f0: float = rwp.frag[ri]
+		var m0: float = rwp.mats[ri]
+		Dungeons.run(rwp, ri)
+		rw_ok = rw_ok and absf(rwp.frag[ri] - f0 - rq[0][1]) < 0.01 and absf(rwp.mats[ri] - m0 - rq[1][1]) < 0.01
+	var rr0: Array = Unlocks.rewards(rwp, "raid")
+	var rc0: float = rwp.raid_coins
+	var rwg0: float = rwp.gems
+	var rrr := Unlocks.run_raid(rwp)
+	rw_ok = rw_ok and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rrr["first"] * 100.0 - rr0[0][1]) < 0.01
+	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], "")
 	_check("damage units", NumFmt.short(950.0) == "950" and NumFmt.short(1234.0) == "1.23k" and NumFmt.short(45.6e6) == "45.6m" and NumFmt.short(7.89e9) == "7.89b" and NumFmt.short(1e12) == "1t" and NumFmt.short(2.5e15) == "2.50aa" and NumFmt.short(999999.0) == "1m", "")
 	var cm_old := PlayerGame.new()   # 옛 저장(8칸) — 읽고 강화해도 문제 없음, 이미 강화한 전용 장비는 유지
 	cm_old.comp = {"c31": [5, 0, 0, 0, 12, 0, 0, 0]}

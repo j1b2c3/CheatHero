@@ -115,7 +115,7 @@ var bingo_buttons: Array = []
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
 # Removed: const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠", "dshop": "상점", "qh": "@qh", "promo": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동]
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동]
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var btn_wheel: Button   # Added: 행운 룰렛
@@ -729,7 +729,7 @@ func _attend_popup() -> void:
 # const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Removed: G-1
 # const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
-const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
+const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
 	 "기록": ["도감", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Modified: C-8 — "보유" 제거
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
@@ -3695,24 +3695,40 @@ func _claim_all_growth() -> void:
 
 
 # ── 리그 탭 (22 문서 3.3) ──
-func _build_league() -> void:
+# Removed: C-27
+# func _build_league() -> void:
+# 	var v := VBoxContainer.new()
+# 	v.name = "리그"
+# 	tabs.add_child(v)
+# 	league_label = Label.new()
+# 	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	# v.add_child(league_label)   # Removed: G-21
+# 	var lgc := _card(v)   # Added: G-21 — 장르 공통 리그 머리 카드: 큰 금색 "리그 · 내 순위" + 아래 작은 설명
+# 	league_head = Label.new()
+# 	league_head.add_theme_font_size_override("font_size", 22)
+# 	league_head.add_theme_color_override("font_color", UiTheme.GOLD)
+# 	league_head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	lgc.add_child(league_head)
+# 	lgc.add_child(league_label)
+# 	league_box = VBoxContainer.new()   # Added: UI-7
+# 	v.add_child(league_box)
+# 	# Removed: _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
+# 	league_enter_btn = _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())   # Modified: 루프 34회차 — 입장 후엔 숨김
+
+
+var lg_ui := {}
+
+
+func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	var v := VBoxContainer.new()
 	v.name = "리그"
 	tabs.add_child(v)
-	league_label = Label.new()
-	league_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# v.add_child(league_label)   # Removed: G-21
-	var lgc := _card(v)   # Added: G-21 — 장르 공통 리그 머리 카드: 큰 금색 "리그 · 내 순위" + 아래 작은 설명
-	league_head = Label.new()
-	league_head.add_theme_font_size_override("font_size", 22)
-	league_head.add_theme_color_override("font_color", UiTheme.GOLD)
-	league_head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lgc.add_child(league_head)
-	lgc.add_child(league_label)
-	league_box = VBoxContainer.new()   # Added: UI-7
+	lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
+	league_head = lg_ui["title"]
+	league_label = lg_ui["sub"]
+	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
+	league_box = VBoxContainer.new()
 	v.add_child(league_box)
-	# Removed: _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())
-	league_enter_btn = _btn(v, "리그 입장 (1-300 이후)", func(): League.start(game); _refresh())   # Modified: 루프 34회차 — 입장 후엔 숨김
 
 
 # ── 업적 탭 ──
@@ -3860,90 +3876,423 @@ func _build_daily() -> void:
 
 
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
-func _build_contents() -> void:
+# Removed: C-27 — 글과 버튼만 있던 옛 콘텐츠 화면
+# func _build_contents() -> void:
+# 	var v := VBoxContainer.new()
+# 	v.name = "콘텐츠"
+# 	tabs.add_child(v)
+# 	cont_info = Label.new()
+# 	cont_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	v.add_child(cont_info)
+# 	var rbr := HBoxContainer.new()   # Added: 레이드 보스 그림 카드 3장 (열리지 않은 레이드는 어둡게)
+# 	rbr.add_theme_constant_override("separation", 8)
+# 	v.add_child(rbr)
+# 	for ri in range(Unlocks.RAID_NAMES.size()):
+# 		var rcv := _card(rbr)
+# 		rcv.custom_minimum_size = Vector2(150, 0)
+# 		var rim := TextureRect.new()
+# 		# Removed: rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri) / rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+# 		rim.texture = UiTheme.sprite("raid_boss_%d" % ri)   # Modified: 그래픽 개편 — 매끈한 그림
+# 		rim.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+# 		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# 		rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+# 		rim.flip_h = true
+# 		rim.custom_minimum_size = Vector2(0, 72)
+# 		rcv.add_child(rim)
+# 		var rnl := Label.new()
+# 		rnl.text = Unlocks.RAID_NAMES[ri]
+# 		rnl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 		rcv.add_child(rnl)
+# 		raid_cards.append(rcv.get_parent())
+# 	var r1 := HBoxContainer.new()
+# 	_card(v).add_child(r1)   # Modified: 카드
+# 	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
+# 	btn_tower = _btn(r1, "무한의 탑 도전", func():   # Modified: 오늘 횟수를 다 썼으면 광고 보고 1회 더
+# 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
+# 			return
+# 		_cont_msg(Unlocks.run_tower(game), "탑"))
+# 	for pr in [[btn_raid, "raid"], [btn_tower, "tower"]]:   # Added: 레이드·탑 버튼 아이콘
+# 		var cip := "res://assets/icons/ct_%s.png" % pr[1]
+# 		if ResourceLoader.exists(cip):
+# 			pr[0].icon = UiTheme.icon(cip)   # Modified: 그래픽 개편
+# 	for id in Unlocks.TEAMS:
+# 		var row := HBoxContainer.new()
+# 		_card(v).add_child(row)   # Modified: 카드
+# 		if ResourceLoader.exists("res://assets/icons/ct_expe.png"):   # Added: 원정 아이콘
+# 			var eic := TextureRect.new()
+# 			eic.texture = UiTheme.icon("res://assets/icons/ct_expe.png")   # Modified: 그래픽 개편
+# 			eic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# 			row.add_child(eic)
+# 		var l := Label.new()
+# 		l.custom_minimum_size = Vector2(420, 0)
+# 		row.add_child(l)
+# 		team_labels[id] = l
+# 		team_hour_btns[id] = []   # Added: 루프 32회차
+# 		for h in Unlocks.HOUR_OPTIONS:
+# 			# Removed: _btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
+# 			team_hour_btns[id].append(_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh()))
+# 		var ti: int = Unlocks.TEAMS.keys().find(id)   # Added: 광고 보고 즉시 완료 (파견 중일 때만 보임)
+# 		team_ad_btns[id] = _btn(row, "광고 즉시 완료 ▶", func():
+# 			var g0: float = game.gems
+# 			if Ads.watch(game, "exp", ti):
+# 				battle_view.flash("원정 귀환!  다이아 +%s" % NumFmt.korean(game.gems - g0))
+# 			_refresh())
+# 	for id in Exchange.ITEMS:   # Added: 교환 상점 (주 한도)
+# 		var it: Array = Exchange.ITEMS[id]
+# 		var erow := HBoxContainer.new()
+# 		_card(v).add_child(erow)   # Modified: 카드
+# 		var el := Label.new()
+# 		el.custom_minimum_size = Vector2(520, 0)
+# 		erow.add_child(el)
+# 		shop_labels[id] = el
+# 		_btn(erow, "교환 1회", func(): Exchange.buy(game, id, 1); _refresh())
+# 		_btn(erow, "최대", func(): Exchange.buy(game, id, 100000); _refresh())
+# 	cont_msg = Label.new()
+# 	cont_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	v.add_child(cont_msg)
+
+
+# ── C-27: 모험 화면 공통 — 배경 그림이 깔린 배너 카드 + 보상 그림 칩 ──
+func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary:   # {root, title, sub, chips, body, cnt, side}
+	var pc := PanelContainer.new()
+	var sb := UiTheme.box(UiTheme.PANEL, Color(0, 0, 0, 0), 12)
+	sb.set_content_margin_all(0)
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW   # 배경 그림도 둥근 모서리로
+	parent.add_child(pc)
+	var im := TextureRect.new()
+	im.texture = UiTheme.backdrop(bg)
+	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pc.add_child(im)
+	var gr := Gradient.new()   # 오른쪽(글·버튼)으로 갈수록 어둡게
+	gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.2), Color(0.05, 0.06, 0.14, 0.8)])
+	gr.offsets = PackedFloat32Array([0.0, 0.24])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	var sh := TextureRect.new()
+	sh.texture = gt
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pc.add_child(sh)
+	var mg := MarginContainer.new()
+	for k in ["left", "right", "top", "bottom"]:
+		mg.add_theme_constant_override("margin_" + k, 10)
+	pc.add_child(mg)
+	var body := VBoxContainer.new()
+	mg.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	var pt := TextureRect.new()
+	pt.texture = pic
+	pt.texture_filter = UiTheme.FILTER
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.custom_minimum_size = Vector2(100, 92)
+	row.add_child(pt)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(mid)
+	var tl := Label.new()
+	tl.text = title
+	tl.add_theme_font_size_override("font_size", 20)
+	tl.add_theme_color_override("font_color", UiTheme.GOLD)
+	mid.add_child(tl)
+	var sl := Label.new()
+	mid.add_child(sl)
+	var ch := HFlowContainer.new()
+	ch.add_theme_constant_override("h_separation", 12)
+	mid.add_child(ch)
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 150
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(side)
+	var cl := Label.new()
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(cl)
+	var fr := Panel.new()
+	fr.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), UiTheme.BORDER, 12, 2))
+	fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(fr)
+	return {"root": pc, "pic": pt, "title": tl, "sub": sl, "chips": ch, "body": body, "cnt": cl, "side": side}
+
+
+func _amt(v: Variant) -> String:   # 보상 양 — 10 미만의 소수만 한 자리까지
+	if v is String:
+		return v
+	return NumFmt.korean(float(v)) if v >= 10.0 or is_equal_approx(v, roundf(v)) else "%.1f" % v
+
+
+func _chips(box: Container, items: Array, px := 26) -> void:   # [[그림 이름들], 양] 목록을 그림+숫자로 (바뀔 때만 다시 만듦)
+	var sig := str(items.map(func(it): return [it[0], _amt(it[1])]))
+	if box.get_meta("sig", "") == sig:
+		return
+	box.set_meta("sig", sig)
+	for c in box.get_children():
+		c.queue_free()
+	for it in items:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 3)
+		box.add_child(hb)
+		for n in it[0]:
+			var ic := TextureRect.new()
+			ic.texture = UiTheme.icon("res://assets/icons/%s.png" % n, px if it[0].size() == 1 else px * 4 / 5)
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			hb.add_child(ic)
+		var l := Label.new()
+		l.text = _amt(it[1])
+		hb.add_child(l)
+
+
+func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어둡게, 여는 곳만 적음
+	b["pic"].modulate = Color(0.15, 0.15, 0.2)
+	b["sub"].text = "%s 개방" % Formulas.label(stage)
+	b["chips"].visible = false
+	b["side"].visible = false
+
+
+func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
+	var a := [[["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["stat_0"], float(game.dg_stat)]]
+	for i in range(Formulas.SYSTEM_COUNT):
+		a.append([["mat_%d" % i], float(game.mats[i])])
+	for i in range(Formulas.SYSTEM_COUNT):
+		a.append([["sys_%d" % i], float(game.frag[i])])
+	return a
+
+
+# 버튼을 누르면 fn 을 하고, 늘어난 것을 보상 창으로 (장르 공통 — 예전에는 아무 표시가 없거나 화면 맨 아래에 글로만 나왔음)
+func _claim(title: String, fn: Callable) -> void:
+	var b := _purse()
+	fn.call()
+	var a := _purse()
+	var got: Array = []
+	for i in range(a.size()):
+		var d: float = a[i][1] - b[i][1]
+		if d > 0.001:
+			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
+	_refresh()
+	if not got.is_empty():
+		_gain_popup(title, got)
+
+
+func _gain_popup(title: String, items: Array) -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = title
+	dlg.ok_button_text = "확인"
+	var g := GridContainer.new()
+	g.columns = mini(items.size(), 4)
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	dlg.add_child(g)
+	for it in items:
+		var cv := _card(g)
+		cv.custom_minimum_size = Vector2(104, 0)
+		var ic := TextureRect.new()
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], 52)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		cv.add_child(ic)
+		var l := Label.new()
+		l.text = _amt(it[1])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 18)
+		cv.add_child(l)
+	add_child(dlg)
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+
+
+# ── 도전 탭 (레이드·탑·원정·채굴·교환소) — C-27 ──
+var ct := {}   # 배너와 버튼
+const EX_ICON := {"raid_tickets": "cur_gem", "raid_gold": "cur_gold", "exp_tickets": "cur_gem", "exp_petrelic": "cur_gem"}
+const EX_GEMS := {"raid_tickets": 300.0, "exp_tickets": 200.0, "exp_petrelic": 500.0}   # Exchange.buy 와 같은 양
+
+
+func _build_contents() -> void:   # Modified: C-27
 	var v := VBoxContainer.new()
-	v.name = "콘텐츠"
+	v.name = "도전"
 	tabs.add_child(v)
-	cont_info = Label.new()
-	cont_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(cont_info)
-	var rbr := HBoxContainer.new()   # Added: 레이드 보스 그림 카드 3장 (열리지 않은 레이드는 어둡게)
-	rbr.add_theme_constant_override("separation", 8)
-	v.add_child(rbr)
-	for ri in range(Unlocks.RAID_NAMES.size()):
-		var rcv := _card(rbr)
-		rcv.custom_minimum_size = Vector2(150, 0)
-		var rim := TextureRect.new()
-		# Removed: rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri) / rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		rim.texture = UiTheme.sprite("raid_boss_%d" % ri)   # Modified: 그래픽 개편 — 매끈한 그림
-		rim.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rim.flip_h = true
-		rim.custom_minimum_size = Vector2(0, 72)
-		rcv.add_child(rim)
-		var rnl := Label.new()
-		rnl.text = Unlocks.RAID_NAMES[ri]
-		rnl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rcv.add_child(rnl)
-		raid_cards.append(rcv.get_parent())
-	var r1 := HBoxContainer.new()
-	_card(v).add_child(r1)   # Modified: 카드
-	btn_raid = _btn(r1, "레이드 도전", func(): _cont_msg(Unlocks.run_raid(game), "레이드"))
-	btn_tower = _btn(r1, "무한의 탑 도전", func():   # Modified: 오늘 횟수를 다 썼으면 광고 보고 1회 더
+	ct["raid"] = _banner(v, 9, UiTheme.sprite("raid_boss_0"), "")
+	ct["raid"]["pic"].flip_h = true
+	btn_raid = _btn(ct["raid"]["side"], "", func():
+		var lv0: Array = game.raid_best.duplicate()
+		_claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
+	ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
+	btn_tower = _btn(ct["tower"]["side"], "", func():
 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
 			return
-		_cont_msg(Unlocks.run_tower(game), "탑"))
-	for pr in [[btn_raid, "raid"], [btn_tower, "tower"]]:   # Added: 레이드·탑 버튼 아이콘
-		var cip := "res://assets/icons/ct_%s.png" % pr[1]
-		if ResourceLoader.exists(cip):
-			pr[0].icon = UiTheme.icon(cip)   # Modified: 그래픽 개편
+		_claim("무한의 탑", func(): Unlocks.run_tower(game)))
+	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
+	ct["exp"] = e
+	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func(): Ads.watch(game, "exp", -1)))
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 6)
+	e["body"].add_child(slots)
+	e["slots"] = slots
 	for id in Unlocks.TEAMS:
-		var row := HBoxContainer.new()
-		_card(v).add_child(row)   # Modified: 카드
-		if ResourceLoader.exists("res://assets/icons/ct_expe.png"):   # Added: 원정 아이콘
-			var eic := TextureRect.new()
-			eic.texture = UiTheme.icon("res://assets/icons/ct_expe.png")   # Modified: 그래픽 개편
-			eic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			row.add_child(eic)
+		var cv := _card(slots)
+		cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(420, 0)
-		row.add_child(l)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(l)
 		team_labels[id] = l
-		team_hour_btns[id] = []   # Added: 루프 32회차
-		for h in Unlocks.HOUR_OPTIONS:
-			# Removed: _btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh())
-			team_hour_btns[id].append(_btn(row, "%d시간 파견" % h, func(): Unlocks.dispatch(game, id, h); _refresh()))
-		var ti: int = Unlocks.TEAMS.keys().find(id)   # Added: 광고 보고 즉시 완료 (파견 중일 때만 보임)
-		team_ad_btns[id] = _btn(row, "광고 즉시 완료 ▶", func():
-			var g0: float = game.gems
-			if Ads.watch(game, "exp", ti):
-				battle_view.flash("원정 귀환!  다이아 +%s" % NumFmt.korean(game.gems - g0))
+		var pb := ProgressBar.new()
+		pb.show_percentage = false
+		pb.custom_minimum_size.y = 10
+		pb.max_value = 1.0
+		cv.add_child(pb)
+		e[id] = pb
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 6)
+	e["body"].add_child(hrow)
+	e["hrow"] = hrow
+	for h in Unlocks.HOUR_OPTIONS:   # 게임 시계 1시간 = 실제 1분
+		var hb := _btn(hrow, "%d분 파견" % h, func():
+			for id in Unlocks.idle_teams(game):
+				Unlocks.dispatch(game, id, h)
 			_refresh())
-	for id in Exchange.ITEMS:   # Added: 교환 상점 (주 한도)
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/mat_4.png", 128), "채굴장")
+	var mb := ProgressBar.new()
+	mb.show_percentage = false
+	mb.custom_minimum_size.y = 12
+	mb.max_value = 8.0
+	ct["mine"]["side"].add_child(mb)
+	ct["mine"]["bar"] = mb
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 16)
+	v.add_child(sh)
+	ct["shop_head"] = sh
+	var sl := Label.new()
+	sl.text = "교환소"
+	sl.add_theme_font_size_override("font_size", 20)
+	sl.add_theme_color_override("font_color", UiTheme.GOLD)
+	sh.add_child(sl)
+	ct["coins"] = HBoxContainer.new()
+	ct["coins"].add_theme_constant_override("separation", 14)
+	sh.add_child(ct["coins"])
+	var grid := GridContainer.new()
+	grid.columns = 2
+	v.add_child(grid)
+	ct["shop"] = grid
+	for id in Exchange.ITEMS:
 		var it: Array = Exchange.ITEMS[id]
-		var erow := HBoxContainer.new()
-		_card(v).add_child(erow)   # Modified: 카드
+		var cv := _card(grid)
+		cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var top := HBoxContainer.new()
+		cv.add_child(top)
+		var cb := HBoxContainer.new()
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(cb)
 		var el := Label.new()
-		el.custom_minimum_size = Vector2(520, 0)
-		erow.add_child(el)
+		el.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		top.add_child(el)
 		shop_labels[id] = el
-		_btn(erow, "교환 1회", func(): Exchange.buy(game, id, 1); _refresh())
-		_btn(erow, "최대", func(): Exchange.buy(game, id, 100000); _refresh())
-	cont_msg = Label.new()
-	cont_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(cont_msg)
+		var br := HBoxContainer.new()
+		cv.add_child(br)
+		var b1 := _btn(br, NumFmt.korean(it[2]), func(): _claim("교환", func(): Exchange.buy(game, id, 1)))
+		b1.icon = UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)
+		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b2 := _btn(br, "최대", func(): _claim("교환", func(): Exchange.buy(game, id, 100000)))
+		ct["ex_" + id] = [cb, b1, b2, cv.get_parent()]
 
 
-func _cont_msg(r: Dictionary, what: String) -> void:
-	if r.is_empty():
-		# Removed: cont_msg.text = "%s: 지금은 도전할 수 없습니다 (미해금, 횟수 소진, 또는 다이아 부족)." % what
-		cont_msg.text = "%s: 지금은 도전할 수 없습니다." % what   # Modified: C-24 — 글 줄임
-	elif what == "레이드":
-		cont_msg.text = "%s %d단계 · 소환권 %.1f장%s" % [Unlocks.RAID_NAMES[r["boss"]], r["level"], r["tickets"], " · 첫 돌파 다이아 %d" % (r["first"] * 100) if r["first"] > 0 else ""]
-	else:
-		cont_msg.text = "탑 %d층 도달 (+%d층)" % [r["floor"], r["floors"]]
-	_refresh()
+func _refresh_contents() -> void:   # Added: C-27
+	var gm := game
+	var kinds := {"raid": Unlocks.RAID_UNLOCK[0], "exp": Unlocks.TEAMS["t1"][1], "tower": Unlocks.TOWER_UNLOCK[0], "mine": Unlocks.MINE_UNLOCK}
+	var locked_seen := false
+	for k in kinds:   # 여는 순서대로 — 잠긴 것은 바로 다음 것 하나만 보임
+		var b: Dictionary = ct[k]
+		b["open"] = gm.best >= kinds[k]
+		b["root"].visible = b["open"] or not locked_seen
+		if b["open"]:
+			b["pic"].modulate = Color.WHITE
+			b["chips"].visible = true
+			b["side"].visible = true
+			_chips(b["chips"], Unlocks.rewards(gm, k))
+		else:
+			locked_seen = true
+			_lock(b, kinds[k])
+	var rs := Unlocks.raid_unlocked(gm)
+	var boss: int = rs[-1] if not rs.is_empty() else 0
+	ct["raid"]["title"].text = Unlocks.RAID_NAMES[boss]
+	ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
+	if ct["raid"]["open"]:
+		var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
+		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.korean(Unlocks.raid_req(gm))
+		var cost := Unlocks.raid_cost(gm)
+		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
+		btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
+		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
+		btn_raid.disabled = cost < 0.0 or gm.gems < cost or rlv == 0
+		_set_tab_on(btn_raid, Unlocks.raid_ready(gm))
+	if ct["tower"]["open"]:
+		var can := Unlocks.tower_can(gm)
+		var ad: bool = Ads.left(gm, "tower") > 0
+		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "%d층   다음 전투력 %s" % [gm.tower_floor, NumFmt.korean(Unlocks.tower_floor_req(gm.tower_floor + 1))]
+		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
+		btn_tower.text = "광고 ▶" if ad and can else "도전"
+		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
+		_set_tab_on(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
+	var e: Dictionary = ct["exp"]
+	e["slots"].visible = e["open"]
+	e["hrow"].visible = e["open"]
+	if e["open"]:
+		e["sub"].text = ""
+		e["ad"].visible = Ads.left(gm, "exp") > 0
+		var idle := Unlocks.idle_teams(gm)
+		for hb in e["hrow"].get_children():
+			hb.disabled = idle.is_empty()
+		var next_seen := false
+		for id in Unlocks.TEAMS:
+			var t: Array = Unlocks.TEAMS[id]
+			var op := Unlocks.team_open(gm, id)
+			team_labels[id].get_parent().get_parent().visible = op or not next_seen
+			next_seen = next_seen or not op
+			var nm: String = str(t[0]).replace("원정대 ", "")
+			var left := 0.0
+			if gm.exp_teams.has(id):
+				left = gm.exp_teams[id]["left"]
+				e[id].value = 1.0 - left / float(gm.exp_teams[id]["hours"])
+				team_labels[id].text = "%s\n%d분" % [nm, ceili(left)]
+			else:
+				e[id].value = 0.0
+				team_labels[id].text = "%s\n%s" % [nm, "대기" if op else Formulas.label(t[1]) + " 개방"]
+			team_labels[id].modulate.a = 1.0 if op else 0.5
+	if ct["mine"]["open"]:
+		ct["mine"]["sub"].text = ""
+		ct["mine"]["bar"].value = fmod(gm.exp_clock, 8.0)
+		ct["mine"]["cnt"].text = "%d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))
+	var coins: Array = []
+	for k in [["raid", "raid"], ["exp", "exp"]]:
+		if ct[k[0]]["open"]:
+			coins.append([["coin_" + k[1]], floorf(Exchange.coins(gm, k[1]))])
+	_chips(ct["coins"], coins)
+	ct["shop_head"].visible = not coins.is_empty()
+	for k in kinds:
+		ct[k]["sub"].visible = ct[k]["sub"].text != ""
+	for id in Exchange.ITEMS:
+		var it: Array = Exchange.ITEMS[id]
+		var x: Array = ct["ex_" + id]
+		x[3].visible = ct[it[0]]["open"]
+		_chips(x[0], [[[EX_ICON[id]], EX_GEMS[id] if EX_GEMS.has(id) else Daily.gold_hours(gm, 1.0)]], 30)
+		shop_labels[id].text = "%d / %d" % [Exchange.left(gm, id), it[3]]
+		var no: bool = Exchange.left(gm, id) <= 0 or Exchange.coins(gm, it[0]) < it[2]
+		x[1].disabled = no
+		x[2].disabled = no
+
+
+# Removed: C-27 — 결과는 보상 창(_claim)으로
+# func _cont_msg(r: Dictionary, what: String) -> void:
+# 	if r.is_empty():
+# 		# Removed: cont_msg.text = "%s: 지금은 도전할 수 없습니다 (미해금, 횟수 소진, 또는 다이아 부족)." % what
+# 		cont_msg.text = "%s: 지금은 도전할 수 없습니다." % what   # Modified: C-24 — 글 줄임
+# 	elif what == "레이드":
+# 		cont_msg.text = "%s %d단계 · 소환권 %.1f장%s" % [Unlocks.RAID_NAMES[r["boss"]], r["level"], r["tickets"], " · 첫 돌파 다이아 %d" % (r["first"] * 100) if r["first"] > 0 else ""]
+# 	else:
+# 		cont_msg.text = "탑 %d층 도달 (+%d층)" % [r["floor"], r["floors"]]
+# 	_refresh()
 
 
 # Added: VBox 탭을 같은 이름·같은 위치의 스크롤 컨테이너로 감쌈 (탭 이름·순서 유지)
@@ -4055,86 +4404,142 @@ var dg_rewards: Array = []   # Added: 던전 1회 보상 글
 var dg_cards: Array = []
 
 
+var dg_all: Button   # Added: C-27
 var dg_keys: Array = []   # Added: G-12 — 던전 열쇠 n/3
-func _build_dungeons() -> void:
+# Removed: C-27
+# func _build_dungeons() -> void:
+# 	dg_box = VBoxContainer.new()
+# 	dg_box.name = "던전"
+# 	tabs.add_child(dg_box)
+# 	dg_info = Label.new()
+# 	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	dg_box.add_child(dg_info)
+# 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
+# 		# var dc := _card(dg_box)   # Modified: 던전마다 카드 (이름 / 설명 / 소탕 버튼)   # Removed: G-12
+# 		var dcv := _card(dg_box)   # Modified: G-12 — 장르 공통 던전 카드: 왼쪽 정보 | 오른쪽 열쇠 n/3 + [소탕]
+# 		dg_cards.append(dcv.get_parent())
+# 		var drow := HBoxContainer.new()
+# 		dcv.add_child(drow)
+# 		var dc := VBoxContainer.new()
+# 		dc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 		drow.add_child(dc)
+# 		var dr := VBoxContainer.new()
+# 		dr.custom_minimum_size.x = 190
+# 		dr.alignment = BoxContainer.ALIGNMENT_CENTER
+# 		drow.add_child(dr)
+# 		var dk := Label.new()
+# 		dk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 		dk.add_theme_font_size_override("font_size", 18)
+# 		dr.add_child(dk)
+# 		dg_keys.append(dk)
+# 		var dn := Label.new()
+# 		dn.text = Dungeons.NAMES[i]
+# 		dn.add_theme_font_size_override("font_size", 18)
+# 		dn.add_theme_color_override("font_color", UiTheme.GOLD)
+# 		# Removed: dc.add_child(dn)
+# 		var dh := HBoxContainer.new()   # Added: 던전 아이콘 + 이름
+# 		dc.add_child(dh)
+# 		var dip := "res://assets/icons/dg_%d.png" % i
+# 		if ResourceLoader.exists(dip):
+# 			var dic := TextureRect.new()
+# 			dic.texture = UiTheme.icon(dip)   # Modified: 그래픽 개편
+# 			dic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# 			dh.add_child(dic)
+# 		dn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+# 		dh.add_child(dn)
+# 		var dd := Label.new()
+# 		# Removed: dd.text = Dungeons.DESC[i]
+# 		dd.visible = false   # Modified: C-24 — 글 줄임
+# 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+# 		dc.add_child(dd)
+# 		var drw := Label.new()   # Added: 루프 4회차 — 1회 보상 미리 보기
+# 		drw.add_theme_color_override("font_color", UiTheme.GOLD)
+# 		drw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 		dc.add_child(drw)
+# 		dg_rewards.append(drw)
+# 		dg_btns.append(_btn(dr, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더   # Modified: G-12 — 오른쪽 칸
+# 			if Dungeons.left(game, i) > 0:
+# 				# Removed: Dungeons.run(game, i)
+# 				while Dungeons.left(game, i) > 0 and Dungeons.run(game, i):   # Modified: 루프 64회차 — 남은 횟수를 한 번에 소탕
+# 					pass
+# 			else:
+# 				Ads.watch(game, "dungeon", i)
+# 			_refresh()))
+# 	# Removed: _btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
+# 	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game); _refresh())   # Modified: 루프 64회차 — 누른 뒤 화면 갱신 누락
+# 	_refresh_dungeons()
+
+
+const DG_BG := [3, 6, 7, 2, 8]   # 던전마다 어울리는 월드 배경 (황금 사막·화산 대장간·신전·숲·묘지)
+var dg_ui: Array = []
+
+
+func _build_dungeons() -> void:   # Modified: C-27 — 배경 그림 배너 카드
 	dg_box = VBoxContainer.new()
 	dg_box.name = "던전"
 	tabs.add_child(dg_box)
+	var hd := HBoxContainer.new()
+	dg_box.add_child(hd)
 	dg_info = Label.new()
-	dg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dg_box.add_child(dg_info)
-	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
-		# var dc := _card(dg_box)   # Modified: 던전마다 카드 (이름 / 설명 / 소탕 버튼)   # Removed: G-12
-		var dcv := _card(dg_box)   # Modified: G-12 — 장르 공통 던전 카드: 왼쪽 정보 | 오른쪽 열쇠 n/3 + [소탕]
-		dg_cards.append(dcv.get_parent())
-		var drow := HBoxContainer.new()
-		dcv.add_child(drow)
-		var dc := VBoxContainer.new()
-		dc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		drow.add_child(dc)
-		var dr := VBoxContainer.new()
-		dr.custom_minimum_size.x = 190
-		dr.alignment = BoxContainer.ALIGNMENT_CENTER
-		drow.add_child(dr)
-		var dk := Label.new()
-		dk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dk.add_theme_font_size_override("font_size", 18)
-		dr.add_child(dk)
-		dg_keys.append(dk)
-		var dn := Label.new()
-		dn.text = Dungeons.NAMES[i]
-		dn.add_theme_font_size_override("font_size", 18)
-		dn.add_theme_color_override("font_color", UiTheme.GOLD)
-		# Removed: dc.add_child(dn)
-		var dh := HBoxContainer.new()   # Added: 던전 아이콘 + 이름
-		dc.add_child(dh)
-		var dip := "res://assets/icons/dg_%d.png" % i
-		if ResourceLoader.exists(dip):
-			var dic := TextureRect.new()
-			dic.texture = UiTheme.icon(dip)   # Modified: 그래픽 개편
-			dic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			dh.add_child(dic)
-		dn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dh.add_child(dn)
-		var dd := Label.new()
-		# Removed: dd.text = Dungeons.DESC[i]
-		dd.visible = false   # Modified: C-24 — 글 줄임
-		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dd.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-		dc.add_child(dd)
-		var drw := Label.new()   # Added: 루프 4회차 — 1회 보상 미리 보기
-		drw.add_theme_color_override("font_color", UiTheme.GOLD)
-		drw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dc.add_child(drw)
-		dg_rewards.append(drw)
-		dg_btns.append(_btn(dr, "", func():   # Modified: 횟수를 다 썼으면 광고 보고 1회 더   # Modified: G-12 — 오른쪽 칸
+	dg_info.add_theme_font_size_override("font_size", 20)
+	dg_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hd.add_child(dg_info)
+	dg_all = _btn(hd, "모두 소탕", func(): _claim("소탕 완료", func(): Dungeons.sweep_all(game)))
+	dg_all.custom_minimum_size.x = 150
+	for i in range(Dungeons.NAMES.size()):
+		var b := _banner(dg_box, DG_BG[i], UiTheme.icon("res://assets/icons/dg_%d.png" % i, 128), Dungeons.NAMES[i])
+		dg_ui.append(b)
+		dg_btns.append(_btn(b["side"], "", func(): _claim(Dungeons.NAMES[i], func():
 			if Dungeons.left(game, i) > 0:
-				# Removed: Dungeons.run(game, i)
-				while Dungeons.left(game, i) > 0 and Dungeons.run(game, i):   # Modified: 루프 64회차 — 남은 횟수를 한 번에 소탕
+				while Dungeons.run(game, i):
 					pass
 			else:
-				Ads.watch(game, "dungeon", i)
-			_refresh()))
-	# Removed: _btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game))
-	_btn(dg_box, "전부 소탕", func(): Dungeons.sweep_all(game); _refresh())   # Modified: 루프 64회차 — 누른 뒤 화면 갱신 누락
+				Ads.watch(game, "dungeon", i))))
 	_refresh_dungeons()
 
 
-func _refresh_dungeons() -> void:
+# Removed: C-27
+# func _refresh_dungeons() -> void:
+# 	var gm := game
+# 	# Removed: dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
+# 	dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm)   # Modified: C-24 — 글 줄임
+# 	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
+# 		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
+# 		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
+# 		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회 모두)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified: 루프 64회차
+# 		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
+# 		# Removed: dg_keys[i].text = "🔑 %d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12
+# 		dg_keys[i].text = "%d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12   # Modified: C-24 — 글 줄임
+# 		dg_keys[i].add_theme_color_override("font_color", UiTheme.GOLD if Dungeons.left(gm, i) > 0 else UiTheme.TEXT_DIM)
+# 		dg_btns[i].text = ("광고 1회 ▶\n오늘 %d번" % Ads.left(gm, "dungeon")) if dg_ad else ("소탕 Lv.%d" % Dungeons.max_level(gm))   # Modified: G-12 — 좁은 오른쪽 칸에 맞게 (남은 횟수는 열쇠 글로)
+# 		# Removed: dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
+# 		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "1-100부터"   # Added   # Modified: C-24 — 글 줄임
+
+
+func _refresh_dungeons() -> void:   # Modified: C-27
 	var gm := game
-	# Removed: dg_info.text = "소탕 레벨 %d (일반 진행 최고 스테이지 / 100). 하루 %d회씩, 하루가 지나면 초기화·자동 소탕. 스탯 던전 누적 %d / %d" % [Dungeons.max_level(gm), Dungeons.DAILY, gm.dg_stat, Dungeons.STAT_CAP]
-	dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm)   # Modified: C-24 — 글 줄임
-	for i in range(Dungeons.NAMES.size()):   # Modified: 3 → 전체 던전
-		dg_cards[i].visible = gm.max_g >= Dungeons.OPEN[i]   # Added: 개방 전에는 숨김 (카드째)
-		var dg_ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0   # Added: 광고 추가 소탕 가능
-		dg_btns[i].text = ("광고 보고 1회 더 ▶ (오늘 %d번 남음)" % Ads.left(gm, "dungeon")) if dg_ad else "소탕 Lv.%d  (남은 %d회 모두)" % [Dungeons.max_level(gm), Dungeons.left(gm, i)]   # Modified: 루프 64회차
-		dg_btns[i].disabled = not (Dungeons.can_run(gm, i) or dg_ad)   # Modified
-		# Removed: dg_keys[i].text = "🔑 %d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12
-		dg_keys[i].text = "%d / %d" % [Dungeons.left(gm, i), Dungeons.DAILY]   # Added: G-12   # Modified: C-24 — 글 줄임
-		dg_keys[i].add_theme_color_override("font_color", UiTheme.GOLD if Dungeons.left(gm, i) > 0 else UiTheme.TEXT_DIM)
-		dg_btns[i].text = ("광고 1회 ▶\n오늘 %d번" % Ads.left(gm, "dungeon")) if dg_ad else ("소탕 Lv.%d" % Dungeons.max_level(gm))   # Modified: G-12 — 좁은 오른쪽 칸에 맞게 (남은 횟수는 열쇠 글로)
-		# Removed: dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "소탕은 스테이지 100 돌파 후"   # Added
-		dg_rewards[i].text = Dungeons.reward_text(gm, i) if Dungeons.max_level(gm) >= 1 else "1-100부터"   # Added   # Modified: C-24 — 글 줄임
+	var ok := Dungeons.max_level(gm) >= 1
+	dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm) if ok else "1-100 개방"
+	var any := false
+	for i in range(Dungeons.NAMES.size()):
+		var b: Dictionary = dg_ui[i]
+		var left := Dungeons.left(gm, i)
+		var can := Dungeons.can_run(gm, i)
+		any = any or can
+		b["root"].visible = gm.max_g >= Dungeons.OPEN[i]
+		b["sub"].visible = i == 2
+		if i == 2:
+			b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
+		b["chips"].visible = ok
+		_chips(b["chips"], Dungeons.rewards(gm, i))
+		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
+		b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
+		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
+		dg_btns[i].disabled = not (can or ad)
+		_set_tab_on(dg_btns[i], can)
+	dg_all.disabled = not any
+	_set_tab_on(dg_all, any)
 
 
 # ── 옵션 탭 (options.gd) ──
@@ -4638,7 +5043,7 @@ func _process(delta: float) -> void:
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
 # const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]   # Removed: G-5
 # Modified: G-5 — 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·길드·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
-const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["길드", 300, 0], ["유물", 500, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["길드", 300, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
 
 
 # Added: 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
@@ -4785,7 +5190,7 @@ func _open_page(nm: String) -> void:
 		if m == nm or GROUPS.get(m, []).has(nm):
 			page_icon.texture = menu_btns[m].icon
 	var own_ic := PlayerGame.SYSTEM_NAMES.find(nm)   # Added: 그래픽 개편 — 묶음 그림 대신 그 화면 자기 그림 (유물·이벤트·업적·패스 등)
-	var own_path := "res://assets/icons/sys_%d.png" % own_ic if own_ic >= 0 else "res://assets/icons/tab_%s.png" % nm
+	var own_path := "res://assets/icons/sys_%d.png" % own_ic if own_ic >= 0 else "res://assets/icons/tab_%s.png" % ("콘텐츠" if nm == "도전" else nm)   # Modified: C-27 — 화면 이름만 바꾸고 그림 파일 이름은 그대로
 	if ResourceLoader.exists(own_path):
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
@@ -5448,19 +5853,27 @@ func _refresh() -> void:
 	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
 		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
-		league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
-		league_head.text = "리그 입장 전"   # Added: G-21
+		# Removed: league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
+		# Removed: league_head.text = "리그 입장 전"   # Added: G-21
+		league_head.text = "리그"   # Modified: C-27
+		league_label.text = "" if League.unlocked(gm) else "1-300 개방"
+		lg_ui["cnt"].text = ""
 	else:
 		var rk := League.rank(gm)
 		var rv := League.rival_power(gm)
 		# Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
-		league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
-		var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
-		var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
-		league_head.text = lgp[0]
-		league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
+		var lrw := League.reward_for(rk, gm.league_tier)   # Modified: C-27 — 보상은 그림으로 (소환권은 정산 때 다이아 100씩으로 들어옴)
+		_chips(lg_ui["chips"], [[["cur_gem"], float(lrw[0]) * Unlocks.TICKET_GEMS + float(lrw[1])]])
+		league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
+		league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
+		lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
+		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
+		# Removed: var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
+		# Removed: var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
+		# Removed: league_head.text = lgp[0]
+		# Removed: league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
 		# Removed: var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
 		var lb_lines: Array = ["\n순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤   # Modified: C-24 — 글 줄임
 		var lb_prev := 0
@@ -5637,44 +6050,47 @@ func _refresh() -> void:
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
 		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
-	for id in Exchange.ITEMS:
-		var it: Array = Exchange.ITEMS[id]
-		# Removed: shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
-		shop_labels[id].text = "[%s 코인 %s] %s   %d코인 (%d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]   # Modified: C-24 — 글 줄임
-	var open_raids := Unlocks.raid_unlocked(gm)
-	for rci in range(raid_cards.size()):   # Added: 열린 레이드만 밝게
-		raid_cards[rci].modulate = Color.WHITE if open_raids.has(rci) else Color(0.3, 0.3, 0.35)
-	# Removed: 한 줄에 " | " 로 이어 붙인 안내문
-	cont_info.text = "[레이드] %s\n[탑] %s\n[원정] 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
-		# Removed: "/".join(...) if open_raids.size() > 0 else "1-1000에서 열림", NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(...), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
-		# Removed: ("%s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000에서 열림",   # Modified: 루프 44회차 — 잠김이면 수치 숨김
-		("%s   %d단계 · %d/%d" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000부터",   # Modified: 루프 44회차 — 잠김이면 수치 숨김   # Modified: C-24 — 글 줄임
-		# Removed: Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS,
-		# Removed: ("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
-		("%d층 · %d/%d" % [gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000부터",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시   # Modified: C-24 — 글 줄임
-		# Removed: gm.exp_clock, "열림" if ... else "2-1에서 열림"]   ("시계 0.2시간"은 뜻을 알 수 없음)
-		# Removed: ("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
-		("보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1부터"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분   # Modified: C-24 — 글 줄임
-	if open_raids.is_empty() or Unlocks.tower_sections(gm) == 0 or gm.best < Unlocks.MINE_UNLOCK:   # Added: 루프 69회차 — 잠긴 콘텐츠가 있으면 지금 기록을 같이 (열림 조건과 비교용)
-		cont_info.text = "지금 최고 %s\n%s" % [Formulas.label(gm.best), cont_info.text]
-	btn_raid.disabled = open_raids.is_empty()
-	# Removed: btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
-	btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000부터)"   # Added: 루프 44회차 — 잠김 표시   # Modified: C-24 — 글 줄임
-	var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
-	# Removed: btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (남은 %d회)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000에서 열림)")   # Added / Modified: 루프 43회차 — 잠김 표시
-	btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (%d)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000부터)")   # Added / Modified: 루프 43회차 — 잠김 표시   # Modified: C-24 — 글 줄임
-	btn_tower.disabled = Unlocks.tower_sections(gm) == 0 or (gm.tower_runs >= Unlocks.TOWER_RUNS and not tw_ad)   # Modified: 횟수·광고 모두 없으면 끔
-	for id in Unlocks.TEAMS:
-		var t: Array = Unlocks.TEAMS[id]
-		# Removed: var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
-		var st := "8시간   소환권 %.1f장" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "%s부터" % Formulas.label(t[1])   # Modified: C-24 — 글 줄임
-		if gm.exp_teams.has(id):
-			st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
-		# team_labels[id].text = "%s: %s" % [t[0], st]   # Removed
-		team_labels[id].text = "%s\n%s" % [t[0], st]   # Modified: 1줄 팀 이름, 2줄 상태 (세로 화면에서 "열 / 림" 처럼 끊기던 것)
-		team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
-		for hb in team_hour_btns[id]:   # Added: 루프 32회차 — 잠긴 팀·파견 중인 팀은 파견 버튼 숨김
-			hb.visible = Unlocks.team_open(gm, id) and not gm.exp_teams.has(id)
+	if _cur() == ct["raid"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
+		_refresh_contents()
+	# Removed: C-27
+	# for id in Exchange.ITEMS:
+	# var it: Array = Exchange.ITEMS[id]
+	# # Removed: shop_labels[id].text = "[%s 코인 %s] %s = %d코인 (이번 주 남은 %d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]
+	# shop_labels[id].text = "[%s 코인 %s] %s   %d코인 (%d회)" % ["레이드" if it[0] == "raid" else "원정", NumFmt.korean(Exchange.coins(gm, it[0])), it[1], it[2], Exchange.left(gm, id)]   # Modified: C-24 — 글 줄임
+	# var open_raids := Unlocks.raid_unlocked(gm)
+	# for rci in range(raid_cards.size()):   # Added: 열린 레이드만 밝게
+	# raid_cards[rci].modulate = Color.WHITE if open_raids.has(rci) else Color(0.3, 0.3, 0.35)
+	# # Removed: 한 줄에 " | " 로 이어 붙인 안내문
+	# cont_info.text = "[레이드] %s\n[탑] %s\n[원정] 채굴 %s" % [   # Modified: 콘텐츠마다 한 줄씩
+	# # Removed: "/".join(...) if open_raids.size() > 0 else "1-1000에서 열림", NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(...), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID,
+	# # Removed: ("%s   이번 피해 배수 x%s → %d단계 · 입장 %d/%d회 (3회째부터 다이아 500)" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), NumFmt.korean(Unlocks.raid_damage_mult(gm)), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000에서 열림",   # Modified: 루프 44회차 — 잠김이면 수치 숨김
+	# ("%s   %d단계 · %d/%d" % ["/".join(open_raids.map(func(i): return Unlocks.RAID_NAMES[i])), Unlocks.raid_level(Unlocks.raid_damage_mult(gm)), gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]) if open_raids.size() > 0 else "1-1000부터",   # Modified: 루프 44회차 — 잠김이면 수치 숨김   # Modified: C-24 — 글 줄임
+	# # Removed: Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS,
+	# # Removed: ("%d구간 열림, 현재 %d층 · 도전 %d/%d회" % [Unlocks.tower_sections(gm), gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000에서 열림",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시
+	# ("%d층 · %d/%d" % [gm.tower_floor, gm.tower_runs, Unlocks.TOWER_RUNS]) if Unlocks.tower_sections(gm) > 0 else "1-3000부터",   # Modified: 루프 43회차 — 잠김이면 여는 곳 표시   # Modified: C-24 — 글 줄임
+	# # Removed: gm.exp_clock, "열림" if ... else "2-1에서 열림"]   ("시계 0.2시간"은 뜻을 알 수 없음)
+	# # Removed: ("열림 · 다음 보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1에서 열림"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분
+	# ("보석 100까지 %d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))) if gm.best >= Unlocks.MINE_UNLOCK else "2-1부터"]   # Modified: 루프 45회차 — 게임 시계 1시간 = 실제 1분   # Modified: C-24 — 글 줄임
+	# if open_raids.is_empty() or Unlocks.tower_sections(gm) == 0 or gm.best < Unlocks.MINE_UNLOCK:   # Added: 루프 69회차 — 잠긴 콘텐츠가 있으면 지금 기록을 같이 (열림 조건과 비교용)
+	# cont_info.text = "지금 최고 %s\n%s" % [Formulas.label(gm.best), cont_info.text]
+	# btn_raid.disabled = open_raids.is_empty()
+	# # Removed: btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000에서 열림)"   # Added: 루프 44회차 — 잠김 표시
+	# btn_raid.text = "레이드 도전" if not open_raids.is_empty() else "레이드 (1-1000부터)"   # Added: 루프 44회차 — 잠김 표시   # Modified: C-24 — 글 줄임
+	# var tw_ad := Ads.left(gm, "tower") > 0   # Added: 광고 추가 도전 가능
+	# # Removed: btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (남은 %d회)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000에서 열림)")   # Added / Modified: 루프 43회차 — 잠김 표시
+	# btn_tower.text = ("탑 광고 보고 1회 더 ▶ (%d)" % Ads.left(gm, "tower")) if tw_ad else ("무한의 탑 도전 (%d)" % maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0) if Unlocks.tower_sections(gm) > 0 else "무한의 탑 (1-3000부터)")   # Added / Modified: 루프 43회차 — 잠김 표시   # Modified: C-24 — 글 줄임
+	# btn_tower.disabled = Unlocks.tower_sections(gm) == 0 or (gm.tower_runs >= Unlocks.TOWER_RUNS and not tw_ad)   # Modified: 횟수·광고 모두 없으면 끔
+	# for id in Unlocks.TEAMS:
+	# var t: Array = Unlocks.TEAMS[id]
+	# # Removed: var st := "대기 (8시간 기준 소환권 %.1f장)" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "잠김 (%s에서 열림)" % Formulas.label(t[1])
+	# var st := "8시간   소환권 %.1f장" % Unlocks.exp_reward(gm, id, 8) if Unlocks.team_open(gm, id) else "%s부터" % Formulas.label(t[1])   # Modified: C-24 — 글 줄임
+	# if gm.exp_teams.has(id):
+	# st = "파견 중 (남은 %.1f시간)" % gm.exp_teams[id]["left"]
+	# # team_labels[id].text = "%s: %s" % [t[0], st]   # Removed
+	# team_labels[id].text = "%s\n%s" % [t[0], st]   # Modified: 1줄 팀 이름, 2줄 상태 (세로 화면에서 "열 / 림" 처럼 끊기던 것)
+	# team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
+	# for hb in team_hour_btns[id]:   # Added: 루프 32회차 — 잠긴 팀·파견 중인 팀은 파견 버튼 숨김
+	# hb.visible = Unlocks.team_open(gm, id) and not gm.exp_teams.has(id)
 	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
 	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
 	finale_box.get_child(1).visible = gm.finale_phase <= 3
