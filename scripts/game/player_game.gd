@@ -1321,6 +1321,7 @@ func prestige() -> bool:
 	gold_box_stock += 1
 	loops += 1
 	blocked = false
+	farming = false   # Added: C-21 — 환생 직후 "막힘" 표시가 남지 않게
 	_carry = 0.0
 	_cp = -1.0
 	if traits.has("batch"):

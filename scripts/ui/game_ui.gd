@@ -534,6 +534,71 @@ func _rename() -> void:
 	le.select_all()
 
 
+# Added: C-21 — 지금 보스를 못 넘고 있는지. game.blocked 는 스킬 버프가 켜질 때마다 꺼지므로 보스를 넘을 때까지 유지되는 farming 도 본다
+func _at_wall() -> bool:
+	return game.blocked or game.farming
+
+
+# Added: C-21 — 환생 창: 얻는 것 / 그대로인 것 / 처음으로 돌아가는 것 (장르 공통)
+func _prestige_popup() -> void:
+	if not game.can_prestige():
+		return
+	var gain := game.marks_preview()
+	var rs := game.record_start   # 환생 뒤 시작 스테이지 (출발 지점 특성 반영)
+	game.record_start = game.best
+	var st := game.start_stage()
+	game.record_start = rs
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "환생"
+	dlg.ok_button_text = "환생하기"
+	dlg.cancel_button_text = "나중에"
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(500, 0)
+	vb.add_theme_constant_override("separation", 6)
+	dlg.add_child(vb)
+	for r in [
+		["얻는 것", "증표 +%d  →  전투력 영구 x%.2f\n특성 포인트 +1" % [gain, pow(Formulas.MARK_MULT, gain)], UiTheme.GOLD],
+		["그대로인 것", "장비 · 스킬 · 동료 · 펫 · 유물 · 다이아 · 승급 · 최고 기록", Color("8fe388")],
+		["처음으로 돌아가는 것", "스테이지 %s → %s\n골드와 골드 강화 레벨" % [Formulas.label(game.g), Formulas.label(st)], Color("ff9a8a")],
+	]:
+		var cv := _card(vb)
+		var t := Label.new()
+		t.text = r[0]
+		t.add_theme_color_override("font_color", r[2])
+		t.add_theme_font_size_override("font_size", 20)
+		cv.add_child(t)
+		var l := Label.new()
+		l.text = r[1]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 470
+		cv.add_child(l)
+	var tip := Label.new()
+	tip.text = "더 강해진 채로 시작해서 막혔던 곳까지 금방 돌아옵니다."
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	vb.add_child(tip)
+	dlg.confirmed.connect(func():
+		if game.prestige():
+			_sfx("enhance")
+			battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
+		_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+# Added: C-21 — 첫 환생 안내: 소환할 다이아도 다 쓰고 1분 넘게 막혀 있으면 환생 창을 한 번 띄움 (환생을 해 본 적 없는 플레이어만)
+var _wall_t := 0.0
+
+func _first_prestige_tick(dt: float) -> void:
+	if game.loops > 0 or _wall_t < 0.0 or not _at_wall() or game.marks_preview() < 3 or game.gems >= 1000.0:
+		return
+	_wall_t += dt
+	if _wall_t >= 60.0 and not _modal_open():
+		_wall_t = -1.0   # 이번 실행에서는 다시 띄우지 않음
+		_prestige_popup()
+
+
 # Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
 func _grow_guide() -> void:
 	var dlg := AcceptDialog.new()
@@ -544,14 +609,16 @@ func _grow_guide() -> void:
 	dlg.add_child(vb)
 	var rows := [
 		[game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
-		[game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
+		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
 		[game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
+		[game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
 		[game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
 		[false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
 		[false, "동료·펫 키우기", "동료"],
 		[false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 	]
-	rows.sort_custom(func(a, b): return a[0] and not b[0])
+	# Removed: rows.sort_custom(func(a, b): return a[0] and not b[0])
+	rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and a[2] != "환생")   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
 	var bp := Items.boss_pet(game)   # Added: 보스 피해 펫 바로 편성 (맨 위)
 	if bp != "":
 		var bv := bp.split("_")
@@ -565,7 +632,12 @@ func _grow_guide() -> void:
 		bb.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
 	for r in rows:
 		var page: String = r[2]
-		var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func(): dlg.hide(); _open_page(page))
+		var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
+			dlg.hide()
+			if page == "환생":   # Added: C-21
+				_prestige_popup()
+			else:
+				_open_page(page))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if r[0]:
 			b.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -991,7 +1063,7 @@ func _build_battle(root: Node) -> void:
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
-			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] == "stage" and game.blocked:   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
+			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] == "stage" and _at_wall():   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
 				_grow_guide()
 			else:
 				_open_page(Tutorial.quest_page(game))
@@ -1054,7 +1126,8 @@ func _build_battle(root: Node) -> void:
 		if pn > 0:
 			battle_view.flash("승급 %d단계 → %d단" % [pn, game.tier])
 		_refresh())
-	btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
+	# Removed: btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
+	btn_prestige = _btn(row, "환생", func(): _prestige_popup())   # Modified: C-21 — 누르면 바로 초기화되던 것 → 얻는 것·처음으로 돌아가는 것을 보여 주고 확인
 	# Added: 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
 	# Modified: 1클릭 처리 → 종류별 조작 (event_act). 옵션 버튼은 _refresh 에서 구성
 	event_box = HBoxContainer.new()
@@ -4001,6 +4074,7 @@ func _process(delta: float) -> void:
 	_autosave += delta
 	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
+		_first_prestige_tick(delta)   # Added: C-21
 	if quest_btn != null:   # Added: 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
 		quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE   # Modified: 비활성 대신 받을 수 있을 때만
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
@@ -5062,10 +5136,12 @@ func _refresh() -> void:
 			report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
 	if gm.ended:
 		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
-	elif gm.blocked:
+	elif _at_wall():   # Modified: C-21 — gm.blocked 는 스킬이 켜질 때마다 꺼져 화면이 오르내렸음
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
 		# Modified: 배수를 %.1f 로 찍어 격차가 크면 수십 자리가 되어 화면 폭을 밀어내던 것 → 다른 숫자처럼 줄여 씀
 		hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%s 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), NumFmt.korean(gm.req() / maxf(gm.cp(), 1.0))]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
+		if gm.ratio() >= 1.0:   # Added: C-21 — 스킬 버프까지 넣은 값
+			hint.text = "보스 도전 중 — 스킬이 켜져 있는 동안 필요 전투력을 넘었습니다"
 		var todo: Array = []
 		if gm.gold >= gm.stat_cost(0):
 			todo.append("[성장] 능력치 강화")
@@ -5100,10 +5176,10 @@ func _refresh() -> void:
 	if mr and not _mission_ready and _ready_done:
 		battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 	_mission_ready = mr
-	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
+	grow_btn.visible = _at_wall()   # Added: 막혔을 때만
 	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
 	var bb: Control = boss_btn.get_parent()
-	bb.visible = gm.blocked and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
+	bb.visible = _at_wall() and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
 	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준   # Modified: C-12 — 172 → 98, 키 큰 보스의 이름·체력 막대 위로
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
@@ -5182,9 +5258,9 @@ func _refresh() -> void:
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # Added: G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home   # Modified: G-8
-	promo_row.visible = btn_promote.visible or (gm.blocked or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or not gm.event.is_empty() or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김
+	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or not gm.event.is_empty() or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
-	btn_prestige.visible = not btn_prestige.disabled and (gm.blocked or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
+	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
 	btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
 	for s in range(Formulas.SYSTEM_COUNT):
