@@ -8,8 +8,8 @@ from scipy import ndimage as nd
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
 # 화면에 그릴 높이(논리 px, 720 폭 기준)의 2배로 저장 — 고해상도 폰에서도 또렷하게. battle_view 는 높이 / 10 을 옛 도트 높이처럼 씀
-HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mon_": 180, "boss_": 250, "raid_": 250, "zone_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
-FLIP = {"zone_boss_1", "zone_boss_2", "zone_boss_5", "zone_boss_7", "mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
+HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mon_": 180, "boss_": 250, "raid_": 250, "zone_": 250, "npc_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
+FLIP = {"raid_boss_1", "zone_boss_1", "zone_boss_2", "zone_boss_5", "zone_boss_7", "mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
         "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount", "p24",
         "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos",
         "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}   # Modified: C-99 — 둘째 줄부터 왼쪽을 보던 동료 18장

@@ -5345,10 +5345,54 @@ func _build_growth() -> void:
 const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
 
 
+var shop_ban: Control   # Added: C-143
+
+
+func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
+	if sz.y < 40.0:
+		return
+	var bg := UiTheme.backdrop(1)
+	var npc := UiTheme.sprite("npc_shop")
+	ci.set_meta("tex", [bg, npc])
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.75, 0.7, 0.85))
+	for i in range(int(sz.x / 40.0) + 1):   # 가게 차양
+		var col := Color("d9483b") if i % 2 == 0 else Color("fff1dc")
+		ci.draw_rect(Rect2(i * 40.0, 0, 40, 18), col)
+		ci.draw_circle(Vector2(i * 40.0 + 20.0, 18.0), 20.0, col)
+	var nh := sz.y - 14.0
+	var nw := nh * npc.get_width() / npc.get_height()
+	ci.draw_texture_rect(npc, Rect2(26.0, sz.y - nh, nw, nh), false)
+	var lv := game.vip_level()
+	var r := Rect2(sz.x * 0.42, sz.y - 98.0, sz.x * 0.55, 84)
+	ci.draw_style_box(UiTheme.box(Color(0.07, 0.07, 0.18, 0.85), UiTheme.GOLD, 12, 2), r)
+	_pic_text(ci, r.position + Vector2(16, 36), "VIP %d" % lv, 28, UiTheme.GOLD)
+	if lv < 15:
+		var a := PlayerGame.vip_threshold(lv) if lv > 0 else 0.0
+		var b := PlayerGame.vip_threshold(lv + 1)
+		var bar := Rect2(r.position + Vector2(16, 50), Vector2(r.size.x - 32, 18))
+		ci.draw_style_box(UiTheme.box(Color(0.02, 0.02, 0.08), Color(0, 0, 0, 0), 9), bar)
+		bar.size.x = maxf(18.0, bar.size.x * clampf((game.spent_total - a) / (b - a), 0.0, 1.0))
+		ci.draw_style_box(UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 9), bar)
+		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
+		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
 func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
 	tabs.add_child(v)
+	var sban := Control.new()   # Added: C-143 — 상점 주인과 VIP 진행도 (크게 볼 때만)
+	sban.name = "ShopBanner"
+	sban.clip_contents = true
+	sban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sban.set_meta("small", 0)
+	sban.set_meta("big", 180)
+	sban.draw.connect(func(): _shop_draw(sban, sban.size))
+	banner_pics.append(sban)
+	v.add_child(sban)
+	shop_ban = sban
 	var stb := HBoxContainer.new()   # Added: G-18 — 장르 공통: 상점 맨 위 분류 탭 (누르면 그 분류만)
 	stb.add_theme_constant_override("separation", 2)
 	v.add_child(stb)
@@ -5395,9 +5439,13 @@ func _build_shop() -> void:
 		(cv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var free: bool = it[2] is String
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("gem_pack_2" if free else "mat_%d" % it[2]), 72)
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("gem_pack_2" if free else "mat_%d" % it[2]), 110)   # Modified: C-143 — 크게 볼 때 그림도 크게
 		ic.custom_minimum_size.y = 78
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.set_meta("small", 78)
+		ic.set_meta("big", 104)
+		banner_pics.append(ic)
 		cv.add_child(ic)
 		var nl := Label.new()
 		nl.text = "다이아 %d" % int(it[3]) if free else str(it[0])
@@ -5701,9 +5749,13 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var n: float = game.products[id]["diamonds"] * Packages.GEM_MULT
 	var ic := TextureRect.new()
-	ic.texture = UiTheme.icon("res://assets/icons/%s.png" % _gem_art(n), 84)
+	ic.texture = UiTheme.icon("res://assets/icons/%s.png" % _gem_art(n), 124)   # Modified: C-143 — 크게 볼 때 그림도 크게
 	ic.custom_minimum_size.y = 90
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.set_meta("small", 90)
+	ic.set_meta("big", 124)
+	banner_pics.append(ic)
 	cv.add_child(ic)
 	var al := Label.new()
 	al.text = NumFmt.korean(n)
@@ -10359,6 +10411,7 @@ func _refresh() -> void:
 	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
+	shop_ban.queue_redraw()   # Added: C-143
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]

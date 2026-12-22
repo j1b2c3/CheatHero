@@ -155,6 +155,7 @@ JOBS["chest"] = ("(closed wooden trunk with rounded lid, closed lid, latch, padl
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)
+JOBS["npc_shop"] = mon("fox merchant shopkeeper, orange fur, standing upright on two legs, green apron over brown vest, small round glasses, waving one hand, huge backpack full of potions and scrolls and gems, happy smile")   # Added: C-143 — 상점 주인
 # Added: C-141 — 구역 보스 9종 (zone_bosses.csv 의 구역 1~9 순서). 월드마다 색을 입히므로 은색·회색 위주
 for _i, _d in enumerate([
         "gargoyle warrior guard, grey skin, bat wings, silver armor, holding big tower shield and spear, walking, glowing eyes",

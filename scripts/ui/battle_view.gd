@@ -194,7 +194,8 @@ func _draw_ct(ground: float, k: float) -> void:
 		_b_rect = Rect2(bx - mw / 2.0, ground - mh + 10.0, mw, mh)
 		var cdx := pow(1.0 - _bin, 2.0) * size.x * 0.5 - (maxf(0.0, sin(_t * 5.0)) * 26.0 * k if _bin >= 1.0 and not over else 0.0)
 		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)
-		_hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
+		# Removed: C-143 — 위쪽 큰 막대와 같은 내용
+		# _hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
 	# Removed: var txt := str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
