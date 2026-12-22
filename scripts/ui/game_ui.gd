@@ -832,10 +832,11 @@ func _build_battle(root: Node) -> void:
 	grow_btn.add_theme_color_override("font_color", UiTheme.GOLD)
 	grow_btn.visible = false
 	var bbox := HBoxContainer.new()   # Added: G-3 — 장르 공통: 보스에 지면 [보스 도전] 버튼 + 자동 도전 토글
-	bbox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	# Removed: bbox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bbox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)   # Modified: 비판 평가 C-4 — 아래쪽이라 싸우는 캐릭터를 덮던 것 → 이름표 위 하늘 (높이는 _refresh 에서)
 	bbox.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bbox.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bbox.position.y -= 86
+	# Removed: bbox.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# Removed: bbox.position.y -= 86
 	battle_view.add_child(bbox)
 	boss_btn = _btn(bbox, "⚔ 보스 도전", func():
 		game.challenge_boss()
@@ -4805,7 +4806,11 @@ func _refresh() -> void:
 		battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 	_mission_ready = mr
 	grow_btn.visible = gm.blocked   # Added: 막혔을 때만
-	boss_btn.get_parent().visible = gm.blocked   # Added: G-3
+	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
+	var bb: Control = boss_btn.get_parent()
+	bb.visible = gm.blocked and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
+	bb.offset_top = minf(172.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준
+	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
