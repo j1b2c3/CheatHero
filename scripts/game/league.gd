@@ -83,6 +83,7 @@ static func make_bots(p) -> Array:
 			out.append(maxf(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0), maxf(p.cp_best, p.cp()) * pow(10.0, rng.randf_range(-2.0, 0.4))))
 	out.sort()
 	out.reverse()
+	p.league_cp0 = p.cp()   # Added: C-79
 	return out
 
 
@@ -93,11 +94,17 @@ static func start(p) -> void:
 		p.say("league_1", true)
 
 
+# Added: C-79 — 상대도 한 주 동안 함께 강해짐 (내 성장의 90%). 봇이 멈춰 있어 며칠 뒤면 2위와 10^18 배 벌어지던 것
+static func pace(p) -> float:
+	return pow(maxf(1.0, p.cp() / p.league_cp0), 0.9) if p.league_cp0 > 0.0 else 1.0
+
+
 static func rank(p) -> int:
 	var mine := power(p)
 	var r := 1
+	var pc := pace(p)   # Added: C-79
 	for b in p.league_bots:
-		if b > mine:
+		if b * pc > mine:   # Modified: C-79
 			r += 1
 	return r
 
@@ -110,9 +117,10 @@ static func board(p) -> Array:
 	var rows: Array = []
 	var mine := power(p)
 	var all: Array = []
+	var pc := pace(p)   # Added: C-79
 	for i in range(p.league_bots.size()):
 		# Removed: all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
-		all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
+		all.append([float(p.league_bots[i]) * pc, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
 	all.append([mine, "나 (용사)", true])
 	all.sort_custom(func(a, b): return a[0] > b[0])
 	var me := 0
@@ -130,7 +138,9 @@ static func board(p) -> Array:
 static func rival_power(p) -> float:
 	var mine := power(p)
 	var lowest_above := INF
-	for b in p.league_bots:
+	var pc := pace(p)   # Added: C-79
+	for b0 in p.league_bots:   # Modified: C-79
+		var b: float = b0 * pc
 		if b > mine and b < lowest_above:
 			lowest_above = b
 	return 0.0 if lowest_above == INF else lowest_above

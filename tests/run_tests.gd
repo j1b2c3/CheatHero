@@ -97,6 +97,12 @@ func _test_player() -> void:
 	lgr._cp = 1e60
 	lgr.league_bots = League.make_bots(lgr)
 	_check("league has rivals late", League.rank(lgr) > 1 and League.rank(lgr) <= 40, str(League.rank(lgr)))
+	var lg_r0 := League.rank(lgr)   # Added: C-79 — 한 주 동안 100배 강해지면 순위는 오르지만 상대도 따라옴
+	lgr._cp = 1e62
+	var lg_r1 := League.rank(lgr)
+	lgr._cp = 1e80
+	_check("league rivals keep pace", lg_r1 <= lg_r0 and League.rank(lgr) == 1 and float(League.board(lgr)[1][2]) > 1e76, "%d %d %s" % [lg_r0, lg_r1, str(League.board(lgr)[1])])
+	lgr._cp = 1e60
 	var gpm := PlayerGame.new(5)   # Added: C-63 — 보스 다음 스테이지에서도 분당 골드가 크게 떨어지지 않음
 	gpm.g = CheatModel.BOSS_EVERY
 	var gpm0 := gpm.gold_per_min()
