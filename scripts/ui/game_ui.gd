@@ -6824,7 +6824,7 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pt.custom_minimum_size = Vector2(100, 92)
-	pt.set_meta("big", 138 if parent == dg_box else 108)   # Added: C-122
+	pt.set_meta("big", 138 if parent == dg_box else 92)   # Added: C-122
 	banner_pics.append(pt)
 	row.add_child(pt)
 	var mid := VBoxContainer.new()
@@ -6881,6 +6881,76 @@ func _chips(box: Container, items: Array, px := 26) -> void:   # [[그림 이름
 		var l := Label.new()
 		l.text = _amt(it[1])
 		hb.add_child(l)
+
+
+func _tall(b: Dictionary, draw: Callable) -> Dictionary:   # Added: C-142 — 가로 배너를 세로 카드로: 제목·횟수, 큰 그림, 글, 보상, 버튼
+	var body: VBoxContainer = b["body"]
+	var row: Node = b["pic"].get_parent()
+	banner_pics.erase(b["pic"])
+	b["root"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b["root"].custom_minimum_size.x = 300
+	var gt: GradientTexture2D = (b["root"].get_child(1) as TextureRect).texture
+	gt.fill_to = Vector2(0, 1)
+	gt.gradient.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.1), Color(0.05, 0.06, 0.14, 0.85)])
+	gt.gradient.offsets = PackedFloat32Array([0.4, 0.75])
+	var pic := Control.new()
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.custom_minimum_size.y = 110
+	pic.set_meta("small", 110)
+	pic.set_meta("big", 126)
+	pic.draw.connect(func(): draw.call(pic, pic.size))
+	banner_pics.append(pic)
+	var top := HBoxContainer.new()
+	body.add_child(top)
+	for n in [b["title"], b["cnt"]]:
+		n.reparent(top)
+		n.add_theme_constant_override("outline_size", 8)
+		n.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.1))
+	b["title"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(pic)
+	body.move_child(pic, 0)
+	body.move_child(top, 1)
+	for n in [b["sub"], b["chips"], b["side"]]:
+		n.reparent(body)
+	b["pic"] = pic
+	row.queue_free()
+	return b
+
+
+func _raid_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142
+	var t := UiTheme.sprite("raid_boss_%d" % int(ci.get_meta("boss", 0)))
+	ci.set_meta("tex", t)
+	var h := minf(sz.y + 6.0, sz.x * t.get_height() / t.get_width())
+	var w := h * t.get_width() / t.get_height()
+	ci.draw_set_transform(Vector2(sz.x / 2.0, sz.y - 4.0), 0.0, Vector2(1.0, 0.2))
+	ci.draw_circle(Vector2.ZERO, w * 0.45, Color(0, 0, 0, 0.45))
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_texture_rect(t, Rect2((sz.x - w) / 2.0, sz.y - h, -w, h), false)
+
+
+func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142 — 층층이 쌓인 탑: 아래는 용사가 선 층, 위는 다음 상대
+	var f := game.tower_floor
+	var fh := sz.y * 0.5
+	var x0 := sz.x * 0.12
+	var w := sz.x * 0.76
+	for i in range(3):
+		var base := sz.y - 2.0 - fh * i
+		var r := Rect2(x0, base - fh, w, fh)
+		ci.draw_rect(r, Color(0.2, 0.16, 0.34, 0.92) if i != 1 else Color(0.36, 0.14, 0.24, 0.92))
+		for px: float in [x0 - 8.0, x0 + w - 4.0]:
+			ci.draw_rect(Rect2(px, base - fh, 12, fh), Color(0.36, 0.32, 0.48))
+		ci.draw_rect(Rect2(x0 - 14.0, base - 6.0, w + 28.0, 7), Color(0.56, 0.5, 0.7))
+		if i == 1:
+			var tw := (f / 10) % 10 + 1
+			var m := UiTheme.sprite("boss_%d" % tw if (f + 1) % 10 == 0 else "mon_%s_%d" % [BattleView.world_mons(tw)[f % 3], tw])
+			ci.set_meta("tex", m)
+			var mh := (fh - 8.0) * 0.95
+			var mw := mh * m.get_width() / m.get_height()
+			ci.draw_texture_rect(m, Rect2(x0 + w * 0.62 - mw / 2.0, base - 5.0 - mh, -mw, mh), false, Color.WHITE if f < Unlocks.tower_max_floor(game) else Color(0.12, 0.08, 0.18))   # 아직 못 가는 층은 그림자만
+		elif i == 0:
+			battle_view.draw_hero(ci, Vector2(x0 + w * 0.6, base - 5.0), fh * 0.95 / 105.0, {})
+		if i < 2:
+			_pic_text(ci, Vector2(x0 + 14.0, base - fh * 0.5 + 6.0), "%d층" % (f + i), 18, UiTheme.GOLD if i == 0 else Color.WHITE)
 
 
 func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어둡게, 여는 곳만 적음
@@ -7054,8 +7124,12 @@ func _build_contents() -> void:   # Modified: C-27
 	var v := VBoxContainer.new()
 	v.name = "도전"
 	tabs.add_child(v)
-	ct["raid"] = _banner(v, 9, UiTheme.sprite("raid_boss_0"), "")
-	ct["raid"]["pic"].flip_h = true
+	# Removed: ct["raid"] = _banner(v, 9, UiTheme.sprite("raid_boss_0"), "")
+	# Removed: ct["raid"]["pic"].flip_h = true
+	var duo := HBoxContainer.new()   # Added: C-142 — 레이드와 탑은 세로 그림 카드 둘로 나란히
+	duo.add_theme_constant_override("separation", 8)
+	v.add_child(duo)
+	ct["raid"] = _tall(_banner(duo, 9, null, ""), _raid_draw)
 	btn_raid = _btn(ct["raid"]["side"], "", func():
 		# Removed: var lv0: Array = game.raid_best.duplicate()
 		# (C-35: 신기록 여부는 run_raid 결과의 first 로 봄)
@@ -7064,7 +7138,8 @@ func _build_contents() -> void:   # Modified: C-27
 		var fee := maxf(Unlocks.raid_cost(game), 0.0)   # Added: C-93
 		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
 			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0))   # Modified: C-93
-	ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
+	# Removed: ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
+	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)   # Modified: C-142
 	btn_tower = _btn(ct["tower"]["side"], "", func():
 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
 			return
@@ -7169,7 +7244,10 @@ func _refresh_contents() -> void:   # Added: C-27
 	var rs := Unlocks.raid_unlocked(gm)
 	var boss: int = rs[-1] if not rs.is_empty() else 0
 	ct["raid"]["title"].text = Unlocks.RAID_NAMES[boss]
-	ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
+	# Removed: ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
+	ct["raid"]["pic"].set_meta("boss", boss)   # Modified: C-142
+	ct["raid"]["pic"].queue_redraw()
+	ct["tower"]["pic"].queue_redraw()
 	if ct["raid"]["open"]:
 		# Removed: var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
 		var rlv := Unlocks.raid_lv(gm)   # Modified: C-74
@@ -9831,7 +9909,7 @@ func _refresh() -> void:
 		_hl(trial_buttons[tid], gm.trial == tid)   # Added: C-82
 		# Removed: trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
 		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
-	if _cur() == ct["raid"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
+	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
 		_refresh_contents()
 	# Removed: C-27
 	# for id in Exchange.ITEMS:
