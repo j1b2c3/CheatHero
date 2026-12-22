@@ -46,6 +46,7 @@ func _process(_dt: float) -> bool:
 	if _pages.is_empty():
 		_check_contest()   # Added: C-118
 		_check_quest()   # Added: C-124
+		_check_mon()   # Added: C-126
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
@@ -145,6 +146,19 @@ func _check_window() -> void:
 
 
 # Added: C-118 — 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
+func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 다음 몬스터로 넘어가는지
+	var b = _s.battle_view
+	b._mons = [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
+	b._mon_mid = [Vector2.ONE, Vector2.ONE, Vector2.ONE]
+	b._aim = 0
+	b._hit_mon(); b._hit_mon()
+	var alive: bool = b._mons[0][3] <= 0.0 and b._aim == 0
+	b._hit_mon()
+	if not alive or b._mons[0][3] <= 0.0 or b._aim != 1:
+		fails += 1
+		print("FAIL monster hit")
+
+
 func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지
 	_s._open_page("성장")
 	var at: int = _s.quest_card.get_index()

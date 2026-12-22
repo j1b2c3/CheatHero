@@ -472,6 +472,43 @@ func banner(txt: String) -> void:
 		_sparks.append([Vector2(randf_range(0, size.x), size.y * 0.3), Vector2(randf_range(-80, 80), randf_range(-260, -40)), 1.2])
 
 
+# Added: C-126 — 몬스터 셋의 연출 상태 [체력, 보이는 체력, 등장 0→1, 쓰러짐 남은 시간]. 게임 진행과 무관한 그림일 뿐
+const DIE_T := 0.35
+var _mons := [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
+var _aim := 0   # 지금 노리는 몬스터
+var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+
+
+func _hit_mon() -> void:   # 세 대면 쓰러짐
+	_hit_i = _aim
+	_mons[_aim][0] -= 0.34
+	if _mons[_aim][0] <= 0.0:
+		_kill_mon()
+
+
+func _kill_mon() -> void:
+	var m: Array = _mons[_aim]
+	if m[3] > 0.0 or _mon_mid[_aim] == Vector2.ZERO:   # 모두 쓰러지는 중 (질주)
+		return
+	m[0] = 0.0
+	m[3] = DIE_T
+	_drop(_mon_mid[_aim])
+	for n in range(1, 3):   # 다음은 서 있는 몬스터
+		var j := (_aim + n) % 3
+		if _mons[j][3] <= 0.0:
+			_aim = j
+			return
+
+
+func _drop(at: Vector2) -> void:   # 동전·연기·파편
+	for k in range(3 if _coins.size() < 40 else 0):
+		_coins.append([at, Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
+	if _poofs.size() < 6:
+		_poofs.append([at, 0.0])
+	for k in range(10):
+		_sparks.append([at, Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
+
+
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
@@ -493,14 +530,20 @@ func update_state(d: Dictionary) -> void:
 			_shake_t = 0.25   # Added: 보스 처치 흔들림 (질주 중엔 생략)
 			_stop_t = 0.09   # Added: 히트 스톱 — 처치 순간 화면 움직임을 잠깐 멈춤 (타격감, 상용 액션 공통)
 			sfx.call("boss_kill")   # Added: 보스 처치음
-		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
+		if info.get("boss", false):   # Modified: C-126 — 한 자리에서만 나던 동전·연기·파편 → 쓰러진 몬스터 자리에서
+			_drop(Vector2(size.x * 0.7, _ground() - 95.0))
+			for m in _mons:   # 보스 뒤에는 새 무리가 걸어 들어옴
+				m[0] = 1.0; m[1] = 1.0; m[2] = 0.0; m[3] = 0.0
+		else:
+			_kill_mon()
+# Removed: 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
 			# Removed: _coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
-			_coins.append([Vector2(size.x * 0.7, _ground() - 100.0), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])   # Modified: C-54
-		if _poofs.size() < 6:   # Added: 처치 연기 (질주 중 과다 방지로 최대 6개)
+# Removed: 			_coins.append([Vector2(size.x * 0.7, _ground() - 100.0), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])   # Modified: C-54
+# Removed: 		if _poofs.size() < 6:   # Added: 처치 연기 (질주 중 과다 방지로 최대 6개)
 			# Removed: _poofs.append([Vector2(size.x * 0.7, size.y * 0.62), 0.0])
-			_poofs.append([Vector2(size.x * 0.7, _ground() - 90.0), 0.0])   # Modified: C-54
-		for k in range(10):   # Added: 처치 파편(픽셀 네모)
-			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
+# Removed: 			_poofs.append([Vector2(size.x * 0.7, _ground() - 90.0), 0.0])   # Modified: C-54
+# Removed: 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
+# Removed: 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
 		_world_t = 2.2
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
@@ -530,6 +573,14 @@ func _process(dt: float) -> void:
 		cx[3] += dt
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	for m in _mons:   # Added: C-126
+		m[1] = lerpf(m[1], m[0], minf(1.0, dt * 14.0))
+		if m[3] > 0.0:
+			m[3] -= dt
+			if m[3] <= 0.0:
+				m[0] = 1.0; m[1] = 1.0; m[2] = 0.0; m[3] = 0.0
+		else:
+			m[2] = minf(m[2] + dt * 4.0, 1.0)
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
@@ -608,11 +659,17 @@ func _process(dt: float) -> void:
 		# Removed: [(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), … 크기 18 / 28 + 2 * ck
 		# Removed: _floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		# Removed: _floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
-		_hit_i = (_hit_i + 1) % 3   # Added: C-125 — 숫자를 한 자리에 쌓지 않고 맞은 몬스터마다 그 머리 위로
+		# Removed: _hit_i = (_hit_i + 1) % 3   # Added: C-125 — 숫자를 한 자리에 쌓지 않고 맞은 몬스터마다 그 머리 위로
+		var normal: bool = not info.get("boss", false) and not in_contest()   # Modified: C-126
+		if normal:
+			_hit_i = _aim
 		var dpos := Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5))
-		if not info.get("boss", false) and not in_contest() and _mon_top[_hit_i] != Vector2.ZERO:
+		# Removed: if not info.get("boss", false) and not in_contest() and _mon_top[_hit_i] != Vector2.ZERO:
+		if normal and _mon_top[_hit_i] != Vector2.ZERO:
 			dpos = _mon_top[_hit_i]
 		_floats.append([hit, DMG_T, dpos, ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])
+		if normal:   # Added: C-126
+			_hit_mon()
 		# Removed: C-115 — 실제 체력을 보여 주므로 필요 없음
 		# if info.get("boss", false):
 		# 	_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
@@ -940,12 +997,23 @@ func _draw() -> void:
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
 			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
-			draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
-			var hit := _atk_t > 0.0 and i == _hit_i   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
-			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - j - fly, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
+			var ms: Array = _mons[i]   # Added: C-126 — 오른쪽에서 걸어 들어오고, 쓰러지면 뒤로 튕기며 사라짐
+			var dq: float = 1.0 - ms[3] / DIE_T if ms[3] > 0.0 else 0.0
+			_mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)
+			_mon_mid[i] = Vector2(mx, mg - mh * 0.5 - fly)
+			mx += (1.0 - ms[2]) * 90.0 * k + dq * 40.0 * k
+			fly += sin(dq * PI) * 26.0 * k
+			var mal: float = (1.0 - dq * dq) * minf(1.0, ms[2] * 2.0)
+			if mal > 0.5:
+				draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
+			var hit := _atk_t > 0.0 and i == _hit_i and dq < 0.35   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
+			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - j - fly, -mw, mh), false, Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal))   # Modified: C-113   # Modified: C-126
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
-			_mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)   # Added: C-125
-			_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
+			# Removed: _mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)   # Added: C-125
+			pass
+			# Removed: _hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
+			if dq == 0.0 and ms[2] >= 0.5:   # Modified: C-126 — 시간으로 줄었다 차던 막대 → 맞은 만큼
+				_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), ms[1], Color(0.9, 0.25, 0.25))
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
