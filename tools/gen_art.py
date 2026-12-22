@@ -58,7 +58,7 @@ JOBS = {
     "mon_imp_9": mon("red imp devil, small bat wings, horns, trident, mischievous grin"),
     "mon_deye_9": mon("floating demon eyeball, big single red eye, small bat wings, tentacles, purple flesh"),
     "mon_hellhound_9": mon("hellhound puppy, black fur, flaming mane, spiked collar, glowing red eyes"),
-    "mon_mimic_10": mon("treasure chest mimic, wooden chest with gold trim, sharp teeth, long purple tongue, eyes inside"),
+    "mon_mimic_10": mon("mimic, living treasure chest monster, the wooden chest itself is the monster, gold trim, two glowing yellow eyes inside the dark open lid, sharp teeth on the rim, long purple tongue, single chest, no dinosaur"),
     "mon_gargoyle_10": mon("stone gargoyle, grey stone skin, bat wings, horns, glowing yellow eyes, crouching"),
     "mon_dknight_10": mon("dark knight armor, empty black armor with purple glow, great sword, torn cape"),
     # 구역·월드 보스
@@ -111,8 +111,8 @@ COMP = {
     "c43": ["man", "dark red hair, dragon horn helmet", "crimson dragon scale armor", "dragon fang spear", "jet black dragon armor"],
     "c44": ["woman", "pale gold hair, white veil", "white and gold high priestess robe", "golden goddess scepter", "angel robe, white feather wings, halo"],
     "c51": ["woman", "lavender long hair, witch hat", "black and purple time witch dress, hourglass pendant", "clock staff", "black gothic lolita long dress"],
-    "c52": ["man", "radiant golden hair, sun crown", "golden sun king armor, white cape", "blazing sun sword", "royal white hawaiian shirt, gold ornaments, long pants"],
-    "c53": ["man", "white hair, black top hat", "black gambler suit, playing cards", "card shaped dagger", "white tuxedo, red bow tie"],
+    "c52": ["man", "radiant short golden hair, sun crown", "golden sun king armor, red cape, plain white background", "blazing sun sword", "royal white hawaiian shirt, gold ornaments, long pants"],
+    "c53": ["man", "white hair, black top hat", "black gambler suit, solo, one person", "card shaped dagger", "white tuxedo, red bow tie"],
 }
 for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
     for _suf, _w in (("", _wear), ("_cos", _cos)):
@@ -120,9 +120,9 @@ for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
         JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE + f"solo, chibi, {_tag}, young adult {_who}, {_look}, {_w}, fully clothed, holding {_arm}, confident pose, standing, " + SOLO, NEG + "revealing clothes, cleavage, swimsuit, ", 832, 1024)
 # 용사 외형·보물상자
 JOBS["cos_crown"] = (Q + STYLE + "no humans, golden royal crown with red and blue gems, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
-JOBS["cos_wings"] = (Q + STYLE + "no humans, single white and gold angel wing, feathers, wing pointing to the left, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+JOBS["cos_wings"] = (Q + STYLE + "no humans, pair of light blue and gold angel wings, wings only, spread symmetrical wings, thick dark outline, costume accessory, equipment item, simple background, plain white background, centered", NEG_CREATURE + "bird, eagle, animal, head, body, legs, ", 1024, 1024)
 JOBS["cos_mount"] = (Q + STYLE + "no humans, chibi, big friendly grey wolf mount with red saddle, standing, solo creature, " + SOLO, NEG_CREATURE, 1024, 1024)
-JOBS["chest"] = (Q + STYLE + "no humans, closed wooden treasure chest with gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
+JOBS["chest"] = (Q + STYLE + "no humans, closed treasure chest, lid shut, locked, wooden with gold trim and padlock, front view, single object, item, simple background, plain white background, centered", NEG_CREATURE + "open chest, open lid, gold coins, gems, treasure, pavement, ", 1024, 1024)
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)

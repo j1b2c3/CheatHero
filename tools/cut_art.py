@@ -8,15 +8,17 @@ from scipy import ndimage as nd
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
 # 화면에 그릴 높이(논리 px, 720 폭 기준)의 2배로 저장 — 고해상도 폰에서도 또렷하게. battle_view 는 높이 / 10 을 옛 도트 높이처럼 씀
-HEIGHT = {"mon_": 180, "boss_": 250, "raid_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
+HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mon_": 180, "boss_": 250, "raid_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
 FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
-        "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
+        "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount",
+        "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
 KEEP_WHITE = ("rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
 def cut(im, keep_white=False):
     a = np.asarray(im.convert("RGB")).astype(np.int16)
-    white = 255 - a.min(axis=2)          # 0 = 완전한 흰색
+    rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
     near = white < 14
     lab, n = nd.label(near)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))

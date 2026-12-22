@@ -423,11 +423,14 @@ func _draw() -> void:
 	if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
 		var wt := _tex("cos_wings")
 		var fl := sin(_t * 9.0) * 6.0 * k
-		draw_texture_rect(wt, Rect2(hr.position + Vector2(-38 * k, 6 * k + fl), Vector2(5.0 * k * wt.get_width(), 5.0 * k * wt.get_height())), false)
+		# Removed: draw_texture_rect(wt, Rect2(hr.position + Vector2(-38 * k, 6 * k + fl), Vector2(5.0 * k * wt.get_width(), 5.0 * k * wt.get_height())), false)
+		var wsz := 5.0 * k * wt.get_size()
+		draw_texture_rect(wt, Rect2(Vector2(hx - 10 * k - wsz.x / 2.0, hr.position.y + hr.size.y * 0.52 - wsz.y / 2.0 + fl), wsz), false)   # Modified: 그래픽 개편 — 좌우 한 쌍 날개, 등 가운데
 	if cos_.get("mount", false):   # 탈것: 늑대 (달릴 때 살짝 들썩)
 		var mt := _tex("cos_mount")
 		var mh := 5.0 * k * mt.get_height()
-		draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
+		# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
+		draw_texture_rect(mt, Rect2(Vector2(hx - 34 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)   # Modified: 그래픽 개편 — 늑대 등(그림 왼쪽 1/3)이 용사 발밑에 오게
 	# Added: 장비 오라 — 장비 최고 등급 색으로 용사 뒤가 빛남 (희귀 이상), 전설 이상은 빛 알갱이가 피어오름
 	if allies.size() > 2 and int(allies[2][0]) >= 2:
 		var gk := int(allies[2][0])
@@ -452,7 +455,9 @@ func _draw() -> void:
 		draw_texture_rect(gtx, Rect2(gp - Vector2(gsz, gsz) / 2.0, Vector2(gsz, gsz)), false, Color(1, 1, 1, 0.9))
 	if cos_.get("costume", false):   # 코스튬: 왕관
 		var ct := _tex("cos_crown")
-		draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
+		# Removed: draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
+		var csz := 5.0 * k * ct.get_size()
+		draw_texture_rect(ct, Rect2(Vector2(hx - csz.x / 2.0, hr.position.y - csz.y * 0.7), csz), false)   # Modified: 그래픽 개편 — 머리 가운데에 살짝 걸침
 	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
 	var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
 	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
