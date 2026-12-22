@@ -894,6 +894,23 @@ const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
+func _tab_dots(badge: Dictionary) -> void:   # Added: C-57 — 묶음 안쪽 탭의 빨간 점 (메뉴에는 점이 있는데 어느 탭인지 알 수 없던 것)
+	for g in GROUPS:
+		var gc := tabs.get_node_or_null(g) as TabContainer
+		if gc == null or not gc.is_visible_in_tree():
+			continue
+		var bar := gc.get_tab_bar()
+		for i in range(gc.get_tab_count()):
+			var d := bar.get_node_or_null("dot%d" % i) as Panel
+			if d == null:
+				d = mail_dot.duplicate()
+				d.name = "dot%d" % i
+				bar.add_child(d)
+			var r := bar.get_tab_rect(i)
+			d.position = Vector2(r.end.x - 11.0, r.position.y + 1.0)
+			d.visible = badge.has(String(gc.get_tab_control(i).name)) and not gc.is_tab_hidden(i)
+
+
 func _build_groups() -> void:
 	for g in GROUPS:
 		var sub := TabContainer.new()
@@ -5318,7 +5335,8 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 func _amt(v: Variant) -> String:   # 보상 양 — 10 미만의 소수만 한 자리까지
 	if v is String:
 		return v
-	return NumFmt.korean(float(v)) if v >= 10.0 or is_equal_approx(v, roundf(v)) else "%.1f" % v
+	# Removed: return NumFmt.korean(float(v)) if v >= 10.0 or is_equal_approx(v, roundf(v)) else "%.1f" % v
+	return NumFmt.korean(roundf(float(v)) if v >= 1.0 and v < 10000.0 else float(v)) if v >= 1.0 else "%.1f" % v   # Modified: C-57 — "27.5개" → 정수 (1 미만만 소수)
 
 
 func _chips(box: Container, items: Array, px := 26) -> void:   # [[그림 이름들], 양] 목록을 그림+숫자로 (바뀔 때만 다시 만듦)
@@ -7205,10 +7223,14 @@ func _refresh() -> void:
 	for m in MENU_MORE:
 		md = md or badge.has(m)
 	more_dot.visible = md
-	side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
-	side_dots["패스"].visible = Passes.hero_ready(gm)
+	# Removed: side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
+	side_dots["일일"].visible = badge.has("일일")   # Modified: C-57 — 그 화면에 받을 것이 있을 때만
+	_tab_dots(badge)
+	# Removed: side_dots["패스"].visible = Passes.hero_ready(gm)
+	side_dots["패스"].visible = badge.has("패스")   # Modified: C-57 — 영웅 보상만 보던 것
 	# side_dots["업적"].visible = false
-	side_dots["이벤트"].visible = false   # Modified: G-4
+	# Removed: side_dots["이벤트"].visible = false   # Modified: G-4
+	side_dots["이벤트"].visible = badge.has("이벤트")   # Modified: C-57 — 늘 꺼져 있던 것
 	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "x2 구매"   # Modified: "▶ x1 (x2 구매)" 는 오른쪽 줄에 너무 김
 	if not _icons_done:
 		_icons_done = true

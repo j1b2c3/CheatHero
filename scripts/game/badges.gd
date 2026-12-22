@@ -7,11 +7,14 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	var out := {}
 	if mission(p):   # Modified: C-29 — [모두 받기] 버튼과 같은 판정을 씀
 		out["미션"] = true
+		out.merge(mission_tabs(p))   # Added: C-57
 	for i in range(Dungeons.OPEN.size()):
 		if Dungeons.can_run(p, i):
 			out["모험"] = true
+			out["던전"] = true   # Added: C-57 — 안쪽 탭 점
 	if Unlocks.raid_ready(p) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty():   # Added: C-27 — 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		out["모험"] = true
+		out["도전"] = true   # Added: C-57
 	for s in range(Formulas.SYSTEM_COUNT):
 		if Ads.free_pull_ready(p, s):
 			# Removed: out[PlayerGame.SYSTEM_NAMES[s]] = true
@@ -21,6 +24,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out["특성"] = true
 	if Items.codex_ready(p) >= 0:   # Added: 도감 달성 보상을 받을 수 있으면 [기록]에 점
 		out["기록"] = true
+		out["도감"] = true   # Added: C-57
 	for s in Items.SYS:   # Added: 편성 칸이 비어 있는데 넣을 아이템이 있으면 그 시스템 메뉴에 점
 		if Items.team(p, s).size() < mini(Items.SLOTS[s], Items.discovered(p, s)):
 			out[PlayerGame.SYSTEM_NAMES[s]] = true
@@ -54,18 +58,41 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	return out
 
 
+# Removed: static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 있는지
+# Removed: 	var m: bool = Daily.attend_ready(p) or Passes.hero_ready(p)   # Modified: F51 룰렛 걷어 냄 (옛: ... or Daily.wheel_ready(p))
+# Removed: 	for i in range(Daily.CHEST_POINTS.size()):
+# Removed: 		m = m or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
+# Removed: 	for i in range(Daily.WCHEST_POINTS.size()):
+# Removed: 		m = m or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
+# Removed: 	for i in range(Daily.RACE_KILLS.size()):
+# Removed: 		m = m or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+# Removed: 	for i in range(WorldOpen.MISSIONS.size()):   # Added: C-42 — 월드 미션은 다 해도 점이 안 뜨고 [모두 받기]에서도 빠지던 것
+# Removed: 		m = m or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
+# Removed: 	m = m or Passes.ready(p, "시즌") or Passes.ready(p, "성장")   # Added: C-29 — 받을 패스 보상이 있어도 점이 안 뜨던 것
+# Removed: 	return m
 static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 있는지
-	var m: bool = Daily.attend_ready(p) or Passes.hero_ready(p)   # Modified: F51 룰렛 걷어 냄 (옛: ... or Daily.wheel_ready(p))
+	return not mission_tabs(p).is_empty()   # Modified: C-57 — 화면별 판정을 합침
+
+
+static func mission_tabs(p) -> Dictionary:   # Added: C-57 — 받을 것이 있는 미션 화면 이름 → true (안쪽 탭·왼쪽 아이콘 점)
+	var d: bool = Daily.attend_ready(p)
 	for i in range(Daily.CHEST_POINTS.size()):
-		m = m or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
+		d = d or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
 	for i in range(Daily.WCHEST_POINTS.size()):
-		m = m or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
+		d = d or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
+	var e := false
 	for i in range(Daily.RACE_KILLS.size()):
-		m = m or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
-	for i in range(WorldOpen.MISSIONS.size()):   # Added: C-42 — 월드 미션은 다 해도 점이 안 뜨고 [모두 받기]에서도 빠지던 것
-		m = m or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
-	m = m or Passes.ready(p, "시즌") or Passes.ready(p, "성장")   # Added: C-29 — 받을 패스 보상이 있어도 점이 안 뜨던 것
-	return m
+		e = e or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+	for i in range(WorldOpen.MISSIONS.size()):   # C-42 — 월드 미션
+		e = e or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
+	var out := {}
+	if d:
+		out["일일"] = true
+	if e:
+		out["이벤트"] = true
+	if Passes.hero_ready(p) or Passes.ready(p, "시즌") or Passes.ready(p, "성장"):
+		out["패스"] = true
+	return out
 
 
 # Added: 모두 받기 — 출석·일일/주간 상자·처치 레이스·시즌/성장 패스·이벤트 영웅을 한 번에. 받은 항목 수를 돌려줌

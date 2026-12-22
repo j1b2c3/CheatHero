@@ -72,6 +72,7 @@ func _test_player() -> void:
 	var bd_form: bool = Badges.menus(bd).has("동료")   # Modified: 얻은 동료를 편성 안 했으면 점 (편성 빈 칸 알림)
 	# Removed: Items.auto_form(bd, 2)   # Modified: 편성하면 꺼짐
 	Companions.auto_form(bd)   # Modified: C-19
+	_check("badge names the tab", Badges.mission_tabs(PlayerGame.new(1)).has("일일") and Badges.menus(PlayerGame.new(1)).has("일일") and not Badges.mission_tabs(bd).has("일일"), str(Badges.mission_tabs(bd)))   # Added: C-57
 	_check("badge empty formation", bd_form and not Badges.menus(bd).has("동료"), str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
