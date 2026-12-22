@@ -1061,9 +1061,10 @@ func _draw() -> void:
 	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # Added: 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
 	if tsv > 1.0:
-		var tsx := 14.0 + font.get_string_size(str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 10.0
-		draw_string_outline(font, Vector2(tsx, 32), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
-		draw_string(font, Vector2(tsx, 32), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
+		# Removed: var tsx := 14.0 + font.get_string_size(str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 10.0
+		var tsx := 14.0 + font.get_string_size(str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0   # Modified: C-84 — 보스 막대에 가리던 것 → 월드 이름 옆
+		draw_string_outline(font, Vector2(tsx, 58), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
+		draw_string(font, Vector2(tsx, 58), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: C-43 — 누르면 월드 지도

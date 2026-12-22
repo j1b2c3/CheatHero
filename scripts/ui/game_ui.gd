@@ -862,21 +862,31 @@ func _grow_guide() -> void:
 			_refresh())
 		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bb.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
+	if rows.size() % 3 == 1:   # Added: C-84 — 마지막 [패키지] 하나만 셋째 줄에 남지 않게 (화면 머리에도 있음)
+		rows.pop_back()
+	var gg := GridContainer.new()   # Added: C-84 — 긴 버튼 여섯 줄 → 그림 칸, 금색은 먼저 할 것 하나만
+	gg.columns = 3
+	gg.add_theme_constant_override("h_separation", 6)
+	gg.add_theme_constant_override("v_separation", 6)
+	vb.add_child(gg)
 	for r in rows:
 		var page: String = r[2]
 		# Removed: var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
-		var b := _btn(vb, r[1], func():   # Modified: C-24 — 글 줄임
+		var b := _btn(gg, str(r[1]).replace("   ", "\n"), func():   # Modified: C-24 — 글 줄임
 			dlg.hide()
 			if page == "환생":   # Added: C-21
 				_prestige_popup()
 			else:
 				_open_page(page))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
+		# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_tile(b, Vector2(154, 126), 60)   # Modified: C-84
+		# Removed: _hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
+		_hl(b, r[0] and b.get_index() == 0)   # Modified: C-84
+		_tile_state(b, "추천" if r[0] and b.get_index() == 0 else "", r[0] and b.get_index() > 0, -1.0)
 		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic):
 			# Removed: b.icon = UiTheme.icon(gic, 30)
-			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if r[1] == "승급 시험" else gic, 30)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
+			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if r[1] == "승급 시험" else gic, 60)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
 		b.expand_icon = false
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
@@ -2325,7 +2335,11 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 		b.add_child(tl)
 		tl.set_anchors_preset(t[1])
 		tl.grow_horizontal = Control.GROW_DIRECTION_BEGIN if t[0] == "up" else Control.GROW_DIRECTION_END
-		tl.position = Vector2(size.x - 4, 4) if t[0] == "up" else Vector2(4, 4)
+		# Removed: tl.position = Vector2(size.x - 4, 4) if t[0] == "up" else Vector2(4, 4)
+		tl.offset_left = -4.0 if t[0] == "up" else 4.0   # Modified: C-84 — 칸 크기가 정해지기 전에 자리를 잡아 ▲ 가 칸 밖으로 나가던 것
+		tl.offset_right = tl.offset_left
+		tl.offset_top = 4.0
+		tl.offset_bottom = 4.0
 
 
 # Added: C-36 — "노랑★2" 글자 대신 색 별을 그림 위에 겹쳐 보여 줌
@@ -8783,7 +8797,8 @@ func _refresh() -> void:
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
-	growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
+	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
+	growth_info.visible = gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
