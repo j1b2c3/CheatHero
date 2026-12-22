@@ -132,6 +132,7 @@ func _ct_step(dt: float) -> void:
 			_sparks.append([Vector2(size.x * 0.74, size.y * 0.55), Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
 	if _ct["t"] >= CT_T:
 		_ct = {}
+		_floats.clear()   # Added: C-67 — 장면 동안 쌓인 "보스 처치!" 가 끝난 뒤 겹쳐 뜨던 것
 		contest_done.emit()
 
 
@@ -150,12 +151,14 @@ func _draw_ct(ground: float, k: float) -> void:
 		_hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
-	var txt := str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
-	var fs := 26
-	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0
-	draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 92, tw, 42), Color(0.04, 0.05, 0.14, 0.85))
-	draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 131, tw, 3), UiTheme.GOLD)
-	draw_string(font, Vector2(size.x * 0.5 - tw / 2.0, 122), txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color.WHITE)
+	# Removed: var txt := str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
+	# Removed: var fs := 26
+	# Removed: var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0
+	# Removed: draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 92, tw, 42), Color(0.04, 0.05, 0.14, 0.85))
+	# Removed: draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 131, tw, 3), UiTheme.GOLD)
+	# Removed: draw_string(font, Vector2(size.x * 0.5 - tw / 2.0, 122), txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color.WHITE)
+	_ct["head"] = str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")   # Modified: C-67 — 제목 띠 → 위쪽 보스 막대
+	_ct["hp"] = 0.0 if over else 1.0 - fmod(p, 1.0)
 	if over:
 		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
 		var es := int(lerpf(72.0, 48.0, a))
@@ -1030,12 +1033,14 @@ func _draw() -> void:
 		draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % ..., 13, Color.WHITE)
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 처치 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료" (금색 막대 위라 어두운 글씨)   # Modified: 루프 76회차 — "보스 0%"는 남은 체력인지 진행인지 헷갈림
-	if boss and not ended:   # Added: C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+	# Removed: if boss and not ended:   # Added: C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+	if in_contest() or (boss and not ended):   # Modified: C-67 — 레이드·탑·승급 장면에서는 그 상대 / C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+		var ctm := in_contest()
 		var bk: String = str(info.get("boss_kind", ""))
 		draw_rect(Rect2(bx0 - 2, 10, bw + 4, 32), Color(0.05, 0.03, 0.08))
-		draw_rect(Rect2(bx0, 12, bw * clampf(_boss_hp, 0.0, 1.0), 23), Color(0.85, 0.2, 0.2))
-		draw_rect(Rect2(bx0, 36, bw * _boss_time / BOSS_TIME, 4), UiTheme.GOLD)
-		for bs in [[_boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color.WHITE]]:
+		draw_rect(Rect2(bx0, 12, bw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 23), Color(0.85, 0.2, 0.2))
+		draw_rect(Rect2(bx0, 36, bw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 4), UiTheme.GOLD)
+		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color.WHITE]]:
 			draw_string_outline(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, 5, Color(0.03, 0.03, 0.08))
 			draw_string(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, bs[2])
 	else:

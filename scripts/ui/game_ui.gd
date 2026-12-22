@@ -5769,6 +5769,8 @@ func _refresh_contents() -> void:   # Added: C-27
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "%d층   다음 전투력 %s" % [gm.tower_floor, NumFmt.korean(Unlocks.tower_floor_req(gm.tower_floor + 1))]
+		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-67 — 도전 버튼이 왜 꺼졌는지
+			ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
 		btn_tower.text = "광고 ▶" if ad and can else "도전"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
