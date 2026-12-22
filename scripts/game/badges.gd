@@ -19,7 +19,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out["모험"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
 		if Ads.free_pull_ready(p, s):
-			out[PlayerGame.SYSTEM_NAMES[s]] = true
+			# Removed: out[PlayerGame.SYSTEM_NAMES[s]] = true
+			out["소환"] = true   # Modified: C-19 — 무료 1연 버튼이 [소환] 화면으로 모임
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):
 			out["특성"] = true

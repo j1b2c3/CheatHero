@@ -1092,11 +1092,13 @@ func _build_system_pages() -> void:
 		il.add_theme_font_size_override("font_size", 18)
 		head.add_child(il)
 		sys_info.append(il)
+		head.visible = false   # Added: 비판 평가 C-19 — 소환 정보(최고 등급·확정까지)는 [소환] 화면에 같은 글이 있음
 		var hl := Label.new()   # Added: 등급별 보유 장수 (비어 있는 초반에도 페이지에 내용이 있게)
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		v.add_child(hl)
 		sys_hold.append(hl)
+		hl.visible = false   # Added: C-19
 		if si == 0:   # Added: G-14 — 장르 공통: 장비 화면 맨 위에 착용 칸 6개
 			var eqr := HBoxContainer.new()
 			eqr.add_theme_constant_override("separation", 4)
@@ -1146,23 +1148,24 @@ func _build_system_pages() -> void:
 		# # Removed: _btn(qs, "소환 최대", func(): _show_summon_all_one(si))
 		# _btn(qs, "소환 최대\n가진 다이아로", func(): _show_summon_all_one(si))   # Modified: 루프 68회차 — 옆 버튼과 같은 두 줄
 		# var ex := HBoxContainer.new()   # Added: 소환 레벨 · 소원 · 무료 1연 (소환 페이지에서 이동)   # Removed: G-9
-		var ex := HFlowContainer.new()   # Modified: G-9 — 소환 바로가기 버튼이 붙어 넘치면 다음 줄로
-		v.add_child(ex)
-		var go := _btn(ex, "⭐ 소환 ▶", func(): _open_page("소환"))   # Added: G-9 — 소환 탭으로 바로 가기
-		go.add_theme_color_override("font_color", UiTheme.GOLD)
-		# Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
-		sumlv_btns.append(_btn(ex, "", func():   # Modified: 단계 보상 권을 받으면 알림
-			var n0: int = game.item_tickets.size()
-			var lv0: int = int(game.sumlv[si])   # Added: 루프 9회차 — 다이아 단계 보상 알림
-			game.sumlv_up(si)
-			if int(game.sumlv[si]) > lv0 and int(game.sumlv[si]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(si):
-				battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[si]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[si])))])
-			if game.item_tickets.size() > n0:
-				var t: Array = game.item_tickets[-1]
-				battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[si], "선택권" if t[2] else "랜덤권"])
-			_refresh()))
-		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
-		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
+		# Removed: C-19 — 소환 레벨·확정·무료 1연 줄은 [소환] 화면 카드로 옮김 (_build_summon)
+		# var ex := HFlowContainer.new()   # Modified: G-9 — 소환 바로가기 버튼이 붙어 넘치면 다음 줄로
+		# v.add_child(ex)
+		# var go := _btn(ex, "⭐ 소환 ▶", func(): _open_page("소환"))   # Added: G-9 — 소환 탭으로 바로 가기
+		# go.add_theme_color_override("font_color", UiTheme.GOLD)
+		# # Removed: sumlv_btns.append(_btn(ex, "", func(): game.sumlv_up(si); _refresh()))
+		# sumlv_btns.append(_btn(ex, "", func():   # Modified: 단계 보상 권을 받으면 알림
+			# var n0: int = game.item_tickets.size()
+			# var lv0: int = int(game.sumlv[si])   # Added: 루프 9회차 — 다이아 단계 보상 알림
+			# game.sumlv_up(si)
+			# if int(game.sumlv[si]) > lv0 and int(game.sumlv[si]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(si):
+				# battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[si]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[si])))])
+			# if game.item_tickets.size() > n0:
+				# var t: Array = game.item_tickets[-1]
+				# battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[si], "선택권" if t[2] else "랜덤권"])
+			# _refresh()))
+		# wish_btns.append(_btn(ex, "", func(): game.wish_cycle(si); _refresh()))
+		# ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, si))))
 		# Removed: if Items.SLOTS.has(si):   # Added: 개별 아이템 — 편성 칸 + 종류별 목록(도감 겸용, 안 가진 것은 ???)
 		if Items.SYS.has(si):   # Modified: 동료·펫만 개별 아이템 편성
 			_build_items(v, si)
@@ -1713,6 +1716,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
+	_btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
 	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(hb, "일괄 별 강화", func():   # Modified: 루프 55회차 — 가능 수 표시용으로 보관
 		var n := 0
@@ -1775,7 +1779,9 @@ func _refresh_comp() -> void:
 			cups += 1
 	comp_ui["up"].text = "일괄 별 강화\n%d명 가능" % cups if cups > 0 else "일괄 별 강화"
 	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if cups > 0 else Color.WHITE
-	comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
+	# Removed: comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
+	comp_ui["head"].text = "동료 %d/%d명 · 영혼석 %s\n%s" % [Companions.discovered(game), Companions.all.size(), NumFmt.korean(float(game.mats[Companions.SYS])),   # Modified: C-19 — 세 줄 설명 → 두 줄
+		"직업 시너지 달성! 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명을 편성하면 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i]
 		var sig := "%s|%s|%d" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else ""), Companions.discovered(game)]   # Modified: 루프 52회차 — 보유 수가 바뀌면 빈 칸 문구 갱신
@@ -1927,6 +1933,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
+	_btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
 	var own_only := CheckButton.new()
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
@@ -1981,7 +1988,8 @@ func _refresh_codex(si: int) -> void:
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
 	# Modified: 루프 29회차 — "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
-	ui["head"].text = "도감 %d/%d종 · 중복은 조각이 되어 강화 (무제한)\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
+	# Modified: C-19 — "중복은 조각이 되어 강화 (무제한)" 설명 제거 (카드의 막대와 ▲ 가 보여 줌)
+	ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
 	for row in ui["rows"]:
 		var r: int = row[1]
 		var n := 0
@@ -2214,7 +2222,10 @@ func _build_summon() -> void:
 		var cv := VBoxContainer.new()
 		# card.add_child(cv)   # Removed: G-7
 		var chb := HBoxContainer.new()   # Added: G-7 — 왼쪽 정보 | 오른쪽 버튼
-		card.add_child(chb)
+		# Removed: card.add_child(chb)
+		var cout := VBoxContainer.new()   # Modified: C-19 — 위: 정보+소환 버튼, 아래: 무료 1연·소환 레벨·확정
+		card.add_child(cout)
+		cout.add_child(chb)
 		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chb.add_child(cv)
 		var head := HBoxContainer.new()
@@ -2246,8 +2257,24 @@ func _build_summon() -> void:
 		# Removed: var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
 		var mb := _btn(grid, "최대\n가진 다이아로", func(): _show_summon_all_one(s))   # Modified: 루프 67회차
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Modified: 소원·소환 레벨·무료 1연 버튼은 시스템 페이지(_build_system_pages)로 이동
+		# Removed: 소원·소환 레벨·무료 1연 버튼은 시스템 페이지(_build_system_pages)로 이동
+		var ex := HBoxContainer.new()   # Added: C-19 — 시스템 화면에서 옮겨 옴 (소환에 관한 것은 소환 화면 한 곳에)
+		cout.add_child(ex)
+		ad_free_buttons.append(_btn(ex, "무료 1연", func(): _show_summon(Ads.free_pull(game, s))))
+		sumlv_btns.append(_btn(ex, "", func():
+			var n0: int = game.item_tickets.size()
+			var lv0: int = int(game.sumlv[s])
+			game.sumlv_up(s)
+			if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
+				battle_view.flash("소환 Lv%d 보상 — 다이아 %s!" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
+			if game.item_tickets.size() > n0:
+				var t: Array = game.item_tickets[-1]
+				battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[s], "선택권" if t[2] else "랜덤권"])
+			_refresh()))
+		sumlv_btns[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(s); _refresh()))
 	# Removed(보존): 이전 시스템별 줄 / 소원 줄 / 소환 레벨 줄 / 무료 1연 줄 레이아웃 → 위 카드로 대체
+	v.move_child(nwc.get_parent(), cards.get_index())   # Added: C-19 — 다음 월드 예고가 소환 카드를 밀어내던 것 → 카드 아래로
 	var adrow2 := HFlowContainer.new()
 	v.add_child(adrow2)
 	for k in Ads.SURFACES:
@@ -4070,7 +4097,8 @@ func _build_menu() -> void:
 		dot.visible = false
 		b.add_child(dot)
 		menu_dots[nm] = dot
-		if nm in PlayerGame.SYSTEM_NAMES or nm == "소환" or GROUP_ICON.get(nm, "") in PlayerGame.SYSTEM_NAMES:   # Modified: G-1 — 묶음도 FREE   # Added: 무료 소환 FREE 딱지 (왼쪽 위, 노란 바탕)
+		# Removed: if nm in PlayerGame.SYSTEM_NAMES or nm == "소환" or GROUP_ICON.get(nm, "") in PlayerGame.SYSTEM_NAMES:   # Modified: G-1 — 묶음도 FREE   # Added: 무료 소환 FREE 딱지 (왼쪽 위, 노란 바탕)
+		if nm == "소환":   # Modified: C-19 — 하단 메뉴 5곳에 붙던 FREE 를 소환 하나로 (무료 1연이 소환 화면에 모임)
 			var ft := Label.new()
 			ft.text = "FREE"
 			ft.add_theme_font_size_override("font_size", 11)
@@ -4936,7 +4964,9 @@ func _refresh() -> void:
 		buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
 		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
 	for s in range(ad_free_buttons.size()):
-		ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
+		# Removed: ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
+		ad_free_buttons[s].text = "무료 1회" if Ads.free_pull_ready(gm, s) else "무료 받음"   # Modified: C-19 — 카드에 이름이 이미 있음
+		_set_tab_on(ad_free_buttons[s], Ads.free_pull_ready(gm, s))   # Added: C-19 — 받을 수 있으면 금색
 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
 	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	for i in range(Daily.RACE_KILLS.size()):
@@ -5194,7 +5224,8 @@ func _refresh() -> void:
 				sumlv_btns[s].text += " · Lv%d %s" % [nl, ("선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권") if Items.SYS.has(s) else "다이아 %s" % NumFmt.korean(Items.sumlv_gems(nl))]   # Modified: 루프 9회차 — 옛 편성 은퇴 → 다이아
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
-			wish_btns[s].text = "확정 %s (%s/%s)" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(gm.wish_gauge[s]), NumFmt.korean(gm.wish_need(s))]
+			# Removed: wish_btns[s].text = "확정 %s (%s/%s)" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(gm.wish_gauge[s]), NumFmt.korean(gm.wish_need(s))]
+			wish_btns[s].text = "확정 등급 %s ▶" % Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"]   # Modified: C-19 — 남은 횟수는 같은 카드 왼쪽에 있음, 누르면 등급이 바뀐다는 표시
 	var sbest := -1   # Added: 일괄 강화가 먼저 고를 능력치(1레벨에 전투력이 가장 많이 오름)를 추천 표시
 	var sbg := 0.0
 	for si in range(4):

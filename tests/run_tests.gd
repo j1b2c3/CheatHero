@@ -61,15 +61,18 @@ func _test_player() -> void:
 	var p := PlayerGame.new(7)
 	# Added: 메뉴 빨간 점 — 새 게임은 출석·무료 1연이 있고, 받으면 꺼짐
 	var bd := PlayerGame.new(3)
-	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
+	_check("badge on new game", Badges.menus(bd).has("미션") and Badges.menus(bd).has("소환"), str(Badges.menus(bd)))   # Modified: C-19 — 무료 1연 점은 [소환]
 	Daily.claim_attend(bd)
 	# Daily.spin(bd)   # Removed: F51 룰렛 걷어 냄
 	# Removed: Ads.free_pull(bd, 0) — 장비는 도감(편성 없음)으로 바뀌어 동료로 검사
 	Ads.free_pull(bd, 0)   # 장비 무료 1연 사용 (점 꺼짐 검사용)
 	bd.holdings[2][0] = 1   # Modified
+	Companions._ensure()   # Added: C-19 — 예전엔 동료 무료 1연 점 덕분에 통과했음(편성은 안 봄) → 실제 동료로 검사
+	bd.comp[Companions.all[0]["id"]] = [1, 0, 0, 0, 0, 0, 0, 0]
 	var bd_form: bool = Badges.menus(bd).has("동료")   # Modified: 얻은 동료를 편성 안 했으면 점 (편성 빈 칸 알림)
-	Items.auto_form(bd, 2)   # Modified: 편성하면 꺼짐
-	_check("badge empty formation", bd_form, str(Badges.menus(bd)))
+	# Removed: Items.auto_form(bd, 2)   # Modified: 편성하면 꺼짐
+	Companions.auto_form(bd)   # Modified: C-19
+	_check("badge empty formation", bd_form and not Badges.menus(bd).has("동료"), str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
 	var cb := PlayerGame.new(4)
@@ -556,7 +559,8 @@ func _test_player() -> void:
 	irw.formation = {"0": ["0_0", "3_0"]}
 	_check("items is upgrade", Items.is_upgrade(irw, 0, 3, 1) and not Items.is_upgrade(irw, 0, 0, 1) and not Items.is_upgrade(irw, 0, 3, 0), "")   # Added: 더 좋은 아이템 ▲
 	var irw_out := Items.replace_weakest(irw, 0, 3, 1)
-	_check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
+	# Removed: C-19 — 장비의 옛 편성은 쓰지 않음(Items.SYS = []), 무료 1연 점 덕분에 통과하던 검사
+	# _check("badge better formation", Badges.menus(irw).has("장비"), str(Badges.menus(irw)))   # Added: 더 좋은 편성이 있으면 메뉴 점
 	_check("items replace weakest", irw_out == "0_0" and Items.team(irw, 0) == ["3_1", "3_0"], "%s %s" % [irw_out, Items.team(irw, 0)])
 	# Removed: var ist := PlayerGame.new()   # Added: 등급 세트 — 5장이면 5종 다 모여 세트 1개, 4장이면 0개
 	# Removed: ist.holdings[3][0] = 4   # Modified: 장비 → 동료 → 펫
