@@ -898,7 +898,9 @@ func _attend_popup() -> void:
 		pc.custom_minimum_size = Vector2(84, 96)
 		var l := Label.new()
 		# Removed: l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
-		l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
+		# Removed: l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
+		l.text = "%d" % int(r[1])   # Modified: C-73 — 모두 다이아라 이름 뺌
+		l.add_theme_font_size_override("font_size", 22 if i < n - 1 else 26)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_color", Color.WHITE)
@@ -5094,6 +5096,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 	ui["tab"].text = "%s 패스%s" % [kind, " ▲" if rdy else ""]
 	ui["all"].disabled = not rdy
 	_hl(ui["all"], rdy)
+	ui["all"].visible = rdy   # Added: C-73 — 받을 것이 없으면 회색 줄 대신 숨김
 	var n := 0   # 살 수 있는 성장 구간 수
 	var top := 0   # 마지막으로 도달한 단계
 	for lv in range(1, ui["rows"].size() + 1):
@@ -5114,6 +5117,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
+			_wait_look(cb, st[k] != 1 and st[k] != 2)   # Added: C-73
 
 
 
@@ -5216,10 +5220,25 @@ func _reward_tile(b: Button, h: int) -> void:   # Added: C-29 — 다이아 그�
 	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
+func _wait_look(b: Button, on: bool) -> void:   # Added: C-73 — 아직 못 받는 보상 칸은 밝은 그림과 글자로 (받은 칸과 똑같은 회색이던 것)
+	if b.get_meta("wait", false) == on:
+		return
+	b.set_meta("wait", on)
+	if on:
+		b.add_theme_stylebox_override("disabled", UiTheme.tex("tab_off"))
+		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT)
+		b.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	else:
+		b.remove_theme_stylebox_override("disabled")
+		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+		b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+
+
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0) -> void:   # Added: C-29
 	b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	b.disabled = not can
 	_hl(b, can)
+	_wait_look(b, not got and not can)
 	_tile_state(b, "✔" if got else "", false, -1.0 if got else frac)
 
 
@@ -7961,6 +7980,7 @@ func _refresh() -> void:
 	var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
+	claim_all_btn.visible = any_r   # Added: C-73
 	claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")   # Added: C-62
 	_hl(claim_ev_btn, claim_ev_btn.visible)
 	# Removed: btn_attend.disabled = not Daily.attend_ready(gm)
@@ -8101,7 +8121,7 @@ func _refresh() -> void:
 	race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
 	for i in range(Daily.RACE_KILLS.size()):
 		# Removed: race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
-		_reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]), gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
+		_reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]) + "킬", gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
 		# Removed: race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
 		pass
 	for i in range(Daily.CHEST_POINTS.size()):
