@@ -662,29 +662,84 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	var dlg := AcceptDialog.new()
 	dlg.title = "행운 룰렛"
 	dlg.ok_button_text = "확인"
-	var grid := GridContainer.new()
-	grid.columns = 4
-	dlg.add_child(grid)
-	var cells: Array = []
-	for w in Daily.ROULETTE_GEMS:   # Modified: WHEEL → ROULETTE_GEMS
-		var c := Button.new()
-		# Removed: c.text = "💎\n%s" % NumFmt.korean(w)
-		c.text = NumFmt.korean(w)   # Modified: C-15 — 작은 이모지 → 다이아 그림
-		c.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
-		c.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		c.custom_minimum_size = Vector2(110, 84)   # Modified: C-15 — 90x64
-		c.focus_mode = Control.FOCUS_NONE
-		grid.add_child(c)
-		cells.append(c)
-	var steps: int = Daily.ROULETTE_GEMS.size() * 3 + hit
+	# Removed: 	var grid := GridContainer.new()
+	# Removed: 	grid.columns = 4
+	# Removed: 	dlg.add_child(grid)
+	# Removed: 	var cells: Array = []
+	# Removed: 	for w in Daily.ROULETTE_GEMS:   # Modified: WHEEL → ROULETTE_GEMS
+	# Removed: 		var c := Button.new()
+	# Removed: 		# Removed: c.text = "💎\n%s" % NumFmt.korean(w)
+	# Removed: 		c.text = NumFmt.korean(w)   # Modified: C-15 — 작은 이모지 → 다이아 그림
+	# Removed: 		c.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
+	# Removed: 		c.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: 		c.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	# Removed: 		c.custom_minimum_size = Vector2(110, 84)   # Modified: C-15 — 90x64
+	# Removed: 		c.focus_mode = Control.FOCUS_NONE
+	# Removed: 		grid.add_child(c)
+	# Removed: 		cells.append(c)
+	# Removed: 	var steps: int = Daily.ROULETTE_GEMS.size() * 3 + hit
+	# Removed: 	var tw := dlg.create_tween()
+	# Removed: 	tw.tween_method(func(x: float):
+	# Removed: 		for k in range(cells.size()):
+	# Removed: 			cells[k].modulate = UiTheme.GOLD if k == int(x) % cells.size() else Color(0.6, 0.6, 0.6), 0.0, float(steps), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	# Removed: 	tw.tween_callback(func():
+	# Removed: 		_sfx("enhance")
+	# Removed: 		battle_view.flash(("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)) + ("  (완주 상자 포함)" if got > base else "")))
+	# Added: C-90 — 4+3 칸짜리 표 → 돌아가는 돌림판
+	var n := Daily.ROULETTE_GEMS.size()
+	var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음
+	var kinds: Array = []
+	for w in Daily.ROULETTE_GEMS:
+		if not kinds.has(w):
+			kinds.append(w)
+	var pal := [Color("3f6fd8"), Color("7a4fd0"), Color("2f9e8f"), Color("d9682f"), Color("e0a91f"), Color("d04f8a")]
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	dlg.add_child(vb)
+	var wh := Control.new()
+	wh.custom_minimum_size = Vector2(420, 430)
+	vb.add_child(wh)
+	var res := Label.new()
+	res.text = " "
+	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	res.add_theme_font_size_override("font_size", 30)
+	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	vb.add_child(res)
+	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 52)
+	var arc := TAU / n
+	var rot := [0.0]
+	wh.draw.connect(func():
+		var m := Vector2(wh.size.x / 2.0, 222.0)
+		wh.draw_circle(m, 200.0, Color("6b4312"))
+		wh.draw_circle(m, 194.0, UiTheme.GOLD)
+		for k in range(n):
+			var a0: float = rot[0] - PI / 2.0 + arc * k
+			var pts := PackedVector2Array([m])
+			for q in range(13):
+				pts.append(m + Vector2.from_angle(a0 + arc * q / 12.0) * 180.0)
+			var v: float = Daily.ROULETTE_GEMS[ord[k]]
+			wh.draw_colored_polygon(pts, pal[kinds.find(v) % pal.size()])
+			wh.draw_line(m, pts[1], Color(1, 0.93, 0.7), 3.0, true)
+			wh.draw_set_transform(m, a0 + arc / 2.0 + PI / 2.0)
+			wh.draw_texture_rect(gem, Rect2(-24, -164, 48, 48), false)
+			var fnt := wh.get_theme_default_font()
+			wh.draw_string_outline(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 26, 8, Color(0.05, 0.05, 0.15))
+			wh.draw_string(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 26, Color.WHITE)
+			wh.draw_set_transform(Vector2.ZERO)
+		for k in range(n * 3):   # 테두리 전구
+			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
+		wh.draw_circle(m, 34.0, Color("6b4312"))
+		wh.draw_circle(m, 29.0, UiTheme.GOLD)
+		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-24, -218), m + Vector2(24, -218), m + Vector2(0, -166)]), Color("6b4312"))
+		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-17, -214), m + Vector2(17, -214), m + Vector2(0, -175)]), Color("ff5648")))
 	var tw := dlg.create_tween()
 	tw.tween_method(func(x: float):
-		for k in range(cells.size()):
-			cells[k].modulate = UiTheme.GOLD if k == int(x) % cells.size() else Color(0.6, 0.6, 0.6), 0.0, float(steps), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		rot[0] = x
+		wh.queue_redraw(), 0.0, TAU * 5.0 - arc * (ord.find(hit) + 0.5), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(func():
 		_sfx("enhance")
-		battle_view.flash(("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)) + ("  (완주 상자 포함)" if got > base else "")))
+		res.text = "다이아 +%s" % NumFmt.korean(got)
+		battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -1237,7 +1292,11 @@ func _build_battle(root: Node) -> void:
 		rb.add_theme_font_size_override("font_size", 14)
 		var rart := "tab_우편" if rb == mail_btn else "tab_사냥"   # Added: C-5 — 왼쪽 열과 같은 그림 버튼
 		if ResourceLoader.exists("res://assets/art/%s.png" % rart):
-			rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart, 40)
+			# Removed: rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart, 40)
+			rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart)   # Modified: C-90 — 왼쪽 열과 같은 크기·간격 (그림과 글자가 떨어져 있던 것)
+			rb.expand_icon = true
+			rb.custom_minimum_size = Vector2(66, 60)
+			rb.add_theme_constant_override("icon_max_width", 40)
 			rb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			rb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			UiTheme.overlay(rb, true)
