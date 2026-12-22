@@ -416,6 +416,11 @@ func _offline_popup() -> ConfirmationDialog:
 		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
 		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
 		dlg.add_child(ovb)
+		var opic := Control.new()   # Added: C-105 — 매번 처음 보는 창이 허전하던 것: 기다린 동료·용사·펫 (보상 칸 위)
+		opic.custom_minimum_size = Vector2(560, 210)
+		opic.clip_contents = true
+		opic.draw.connect(func(): _team_draw(opic, opic.size))
+		ovb.add_child(opic)
 		# Removed: var ocv := _card(ovb)
 		# Removed: ocv.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		# Removed: ocv.custom_minimum_size = Vector2(160, 0)
@@ -6200,6 +6205,9 @@ func _build_daily() -> void:
 	# Removed: 	bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
 	# Removed: 	bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
+	wopen_label.custom_minimum_size.y = 170   # Added: C-105 — 작은 글 한 줄 → 월드 그림 띠 (글 위에 덮어 그림)
+	wopen_label.clip_contents = true
+	wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size))
 	v.add_child(wopen_label)
 # Removed: 	for i in range(WorldOpen.MISSIONS.size()):
 # Removed: 		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
@@ -7515,6 +7523,23 @@ func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> v
 	var ft := get_theme_default_font()
 	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1))
 	ci.draw_string(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월드 오픈 이벤트 띠: 배경 앞 몬스터와 보스, 이름, 남은 날
+	var w := clampi(game.wopen_world, 1, Formulas.WORLDS)
+	var bg := UiTheme.backdrop(w)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.85, 0.85, 0.92))
+	var x := sz.x - 8.0
+	for m in ["boss_%d" % w] + BattleView.world_mons(w).map(func(q): return "mon_%s_%d" % [q, w]):
+		var t := UiTheme.sprite(m)
+		var h := 150.0 if m.begins_with("boss") else 76.0
+		var mw := h * t.get_width() / t.get_height()
+		x -= mw
+		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
+	_pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
+	_pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
 
 
 func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배경 앞에 선 동료·용사·펫 (리포트, 공유 이미지)
