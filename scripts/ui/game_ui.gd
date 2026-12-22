@@ -821,6 +821,16 @@ func _first_prestige_tick(dt: float) -> void:
 
 
 # Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
+func _weak_system() -> int:   # Added: C-85 — 공짜 소환이 남은 종류, 없으면 가장 적게 뽑은 종류
+	var o := range(Formulas.SYSTEM_COUNT)
+	for s in o:
+		if Ads.free_pull_ready(game, s):
+			return s
+	var sum := func(s): return game.holdings[s].reduce(func(a, b): return a + b, 0.0)
+	o.sort_custom(func(a, b): return sum.call(a) < sum.call(b))
+	return o[0]
+
+
 func _grow_guide() -> void:
 	var dlg := AcceptDialog.new()
 	dlg.title = "강해지는 방법"
@@ -876,6 +886,8 @@ func _grow_guide() -> void:
 			dlg.hide()
 			if page == "환생":   # Added: C-21
 				_prestige_popup()
+			elif page == "소환":   # Added: C-85 — 늘 동료 소환만 열려 나머지 네 종류가 놀던 것
+				_open_summon(_weak_system())
 			else:
 				_open_page(page))
 		# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1154,6 +1166,11 @@ func _build_battle(root: Node) -> void:
 		get_tree().create_timer(2.0).timeout.connect(func():
 			if page_toast.text == "  " + txt:
 				page_toast.text = "")
+	battle_view.on_fail = func():   # Added: C-85 — 초반에 다이아를 쥔 채 막히면 보스마다 한 번 강해지는 방법을 띄움
+		var gk := "guide%d" % game.g
+		if game.best < 1000 and game.gems >= 1000.0 and not _offered.has(gk) and not _modal_open():
+			_offered[gk] = true
+			_grow_guide()
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
@@ -1396,7 +1413,7 @@ func _build_battle(root: Node) -> void:
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
-			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] == "stage" and _at_wall():   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
+			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] in ["stage", "kill"] and _at_wall():   # Modified: C-85 — 처치 퀘스트도   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
 				_grow_guide()
 			else:
 				_open_page(Tutorial.quest_page(game))
@@ -2376,6 +2393,7 @@ func _comp_cut(id: String) -> void:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.z_index = 100
+	c.set_meta("cut", true)   # Added: C-85
 	add_child(c)
 	var t0 := Time.get_ticks_msec()
 	c.draw.connect(func():
@@ -4667,6 +4685,8 @@ var _pending_reveal := 0   # Added: 띄우지 못한 월드 개방 공개 창
 
 func _modal_open() -> bool:
 	for w in get_children():
+		if w.has_meta("cut"):   # Added: C-85 — 새 동료 등장 장면 도중에 자동 창이 끼어들던 것
+			return true
 		if w is Window and w.visible:
 			return true
 	return false
@@ -5847,7 +5867,8 @@ func _gain_popup(title: String, items: Array) -> void:
 	dlg.title = title
 	dlg.ok_button_text = "확인"
 	_gain_cards(dlg, items)   # Modified: C-32 — 접속 보상·빠른 사냥 창과 같이 씀
-	add_child(dlg)
+	# Removed: add_child(dlg)
+	_top_win().add_child(dlg)   # Modified: C-85 — 던전이 끝날 때 다른 창이 떠 있으면 겹침 오류가 나던 것
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	dlg.popup_centered()

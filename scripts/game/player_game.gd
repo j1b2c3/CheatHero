@@ -1123,16 +1123,23 @@ func upgrade_stat(i: int, count: int = 1) -> int:
 
 
 # Added: C-77 — 지금 살 수 있는 것 가운데 같은 골드로 전투력이 가장 많이 오르는 능력치 (없으면 -1). [일괄 강화]와 화면의 추천이 함께 씀
+const CRIT_PAIR := 50   # Added: C-85
+
 func best_stat() -> int:
 	var pick := -1
 	var top := 0.0
-	var base := gold_part(stats)
+	# Removed: var base := gold_part(stats)   # C-85
 	for i in range(4):
 		if stats[i] >= level_cap(i) or gold < stat_cost(i):
 			continue
-		var t := stats.duplicate()
+		var a := stats.duplicate()   # Modified: C-85 — 치명 확률·피해는 곱이라 한쪽이 0 이면 이득도 0 → 둘 다 영영 안 올리던 것
+		var k := 1.0
+		if i >= 2 and stats[5 - i] < CRIT_PAIR:   # ponytail: 짝을 50레벨까지 함께 올린다고 보고 평균 이득(절반)으로 침, 더 정확히 하려면 묶음 비용까지 계산
+			a[5 - i] = CRIT_PAIR
+			k = 0.5
+		var t := a.duplicate()
 		t[i] += 1
-		var gn := (gold_part(t) / base - 1.0) / stat_cost(i)
+		var gn := (gold_part(t) / gold_part(a) - 1.0) * k / stat_cost(i)
 		if gn > top:
 			top = gn
 			pick = i

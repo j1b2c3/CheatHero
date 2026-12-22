@@ -317,6 +317,11 @@ func _test_player() -> void:
 	_check("best stat affordable", bs77.best_stat() == 2, str(bs77.best_stat()))
 	bs77.gold = 0.0
 	_check("best stat none", bs77.best_stat() == -1, str(bs77.best_stat()))
+	bs77.stats = [115, 115, 0, 0]   # Added: C-85 — 치명 둘 다 0 이어도 함께 오름
+	bs77.gold = 40000.0
+	var cp85 := PlayerGame.gold_part(bs77.stats)
+	bs77.upgrade_all()
+	_check("crit pair rises", mini(bs77.stats[2], bs77.stats[3]) >= 40 and PlayerGame.gold_part(bs77.stats) > cp85 * 1.015, str(bs77.stats))
 	up.best = rk_was
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불

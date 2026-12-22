@@ -85,6 +85,7 @@ var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
 var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 연결)
+var on_fail := Callable()   # Added: C-85 — 보스 제한 시간 실패
 var _hint_ms := 0   # Added: C-83 — 탭 안내가 처음 보인 때
 var tap_hint := false   # Added: 처음 탭하기 전까지 "화면을 눌러 공격!" 안내
 
@@ -511,6 +512,8 @@ func _process(dt: float) -> void:
 			_boss_time = BOSS_TIME
 			if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
 				_fail_t = 2.0
+				if on_fail.is_valid():   # Added: C-85
+					on_fail.call()
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
