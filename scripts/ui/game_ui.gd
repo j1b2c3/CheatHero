@@ -123,7 +123,7 @@ var gold_box_btn: Button   # Added: C-46
 var ticker_label: Label
 var ach_label: Label
 var ach_bar: ProgressBar   # Added: C-132
-var ach_box: VBoxContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
+var ach_box: GridContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
 var ach_sig := ""
 var weekly_label: Label
 var wchest_buttons: Array = []
@@ -6426,6 +6426,55 @@ const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tie
 	"fast": "art/boss_10", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
 
 
+func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 한 칸: 메달(같은 종류를 깬 만큼 동·은·금), 이름, 진행, 보상
+	var fam: String = str(a[0]).split("_")[0]
+	var n := 0
+	for k in gm.ach_done:
+		if str(k).split("_")[0] == fam:
+			n += 1
+	var v := _card(ach_box)
+	(v.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var md := PanelContainer.new()
+	var rim: Color = [Color("4b4f7d"), Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3)]
+	md.add_theme_stylebox_override("panel", UiTheme.box(rim.darkened(0.72), rim, 39, 4))
+	md.custom_minimum_size = Vector2(78, 78)
+	md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	md.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(md)
+	var ic := TextureRect.new()
+	ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), 52)
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	md.add_child(ic)
+	var nl := Label.new()
+	nl.text = a[1]
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.add_theme_font_size_override("font_size", 16)
+	nl.clip_text = true
+	v.add_child(nl)
+	var pb := ProgressBar.new()
+	pb.show_percentage = false
+	pb.max_value = 1.0
+	pb.step = 0.001
+	pb.value = maxf(Achievements.ratio(gm, a[0]), 0.0)
+	pb.custom_minimum_size.y = 20
+	v.add_child(pb)
+	var pl := Label.new()
+	pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
+	pl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pl.add_theme_font_size_override("font_size", 15)
+	pl.add_theme_color_override("font_outline_color", Color("14142b"))
+	pl.add_theme_constant_override("outline_size", 6)
+	pb.add_child(pl)
+	pb.modulate.a = 1.0 if Achievements.ratio(gm, a[0]) >= 0.0 else 0.0   # 잴 수 없는 업적은 막대 자리만
+	var gc := HBoxContainer.new()
+	gc.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(gc)
+	_chips(gc, [[["cur_gem"], Achievements.REWARD]], 26)
+
+
 func _build_ach() -> void:
 	var sc := ScrollContainer.new()
 	sc.name = "업적"
@@ -6458,8 +6507,9 @@ func _build_ach() -> void:
 	ach_bar.show_percentage = false
 	ach_bar.custom_minimum_size.y = 18
 	amv.add_child(ach_bar)
-	ach_box = VBoxContainer.new()
-	av.add_child(ach_box)
+	# Removed: ach_box = VBoxContainer.new()
+	# Removed: av.add_child(ach_box)
+	ach_box = _grid3(av)   # Modified: C-144
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
@@ -9731,42 +9781,43 @@ func _refresh() -> void:
 			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
 				continue
 			apr_seen.erase(str(a[0]).split("_")[0])
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 12)
-			_card(ach_box).add_child(h)
-			var ai := TextureRect.new()
-			# Removed: ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
-			ai.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(str(a[0]).split("_")[0], "icons/tab_업적"), 44)   # Modified: C-48 — 모두 같은 트로피 → 종류별 그림
-			ai.custom_minimum_size.x = 52
-			ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			h.add_child(ai)
-			var mid := VBoxContainer.new()
-			mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			mid.alignment = BoxContainer.ALIGNMENT_CENTER
-			h.add_child(mid)
-			var top := HBoxContainer.new()
-			mid.add_child(top)
-			var nl := Label.new()
-			nl.text = a[1]
-			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			top.add_child(nl)
-			var pl := Label.new()
-			pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
-			pl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-			top.add_child(pl)
-			var rt := Achievements.ratio(gm, a[0])
-			if rt >= 0.0:
-				var pb := ProgressBar.new()
-				pb.show_percentage = false
-				pb.max_value = 1.0
-				pb.step = 0.001
-				pb.value = rt
-				pb.custom_minimum_size.y = 10
-				mid.add_child(pb)
-			var gc := HBoxContainer.new()
-			gc.custom_minimum_size.x = 76
-			h.add_child(gc)
-			_chips(gc, [[["cur_gem"], Achievements.REWARD]], 30)
+			_ach_tile(gm, a)   # Modified: C-144 — 얇은 줄 → 메달 카드
+			# Removed: var h := HBoxContainer.new()
+			# Removed: h.add_theme_constant_override("separation", 12)
+			# Removed: _card(ach_box).add_child(h)
+			# Removed: var ai := TextureRect.new()
+			# Removed: # Removed: ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
+			# Removed: ai.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(str(a[0]).split("_")[0], "icons/tab_업적"), 44)   # Modified: C-48 — 모두 같은 트로피 → 종류별 그림
+			# Removed: ai.custom_minimum_size.x = 52
+			# Removed: ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			# Removed: h.add_child(ai)
+			# Removed: var mid := VBoxContainer.new()
+			# Removed: mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			# Removed: mid.alignment = BoxContainer.ALIGNMENT_CENTER
+			# Removed: h.add_child(mid)
+			# Removed: var top := HBoxContainer.new()
+			# Removed: mid.add_child(top)
+			# Removed: var nl := Label.new()
+			# Removed: nl.text = a[1]
+			# Removed: nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			# Removed: top.add_child(nl)
+			# Removed: var pl := Label.new()
+			# Removed: pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
+			# Removed: pl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+			# Removed: top.add_child(pl)
+			# Removed: var rt := Achievements.ratio(gm, a[0])
+			# Removed: if rt >= 0.0:
+			# Removed: var pb := ProgressBar.new()
+			# Removed: pb.show_percentage = false
+			# Removed: pb.max_value = 1.0
+			# Removed: pb.step = 0.001
+			# Removed: pb.value = rt
+			# Removed: pb.custom_minimum_size.y = 10
+			# Removed: mid.add_child(pb)
+			# Removed: var gc := HBoxContainer.new()
+			# Removed: gc.custom_minimum_size.x = 76
+			# Removed: h.add_child(gc)
+			# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 30)
 		# Removed: for ln in al:
 		# Removed: var cl := Label.new()
 		# Removed: cl.text = str(ln).substr(2)

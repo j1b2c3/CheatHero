@@ -18,10 +18,11 @@ BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53
 KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
+FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|comp_(c01_cos|c14|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
 ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
-def cut(im, keep_white=False, hole=700, part=0.12):   # hole = 이보다 큰 흰 빈틈만 뚫음
+def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이보다 큰 흰 빈틈만 뚫음
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
@@ -36,6 +37,12 @@ def cut(im, keep_white=False, hole=700, part=0.12):   # hole = 이보다 큰 흰
         flat = nd.standard_deviation(white, lab, idx)
         base = white[back].mean() if back.any() else 0.0        # 배경과 같은 색이고 고르게 평평한 곳만 (수염·털 같은 흰 몸은 음영이 있음)
         back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
+    if floor:   # Added: C-144 — 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
+        ys = np.where((~back).any(axis=1))[0]
+        low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.72
+        gray = low & (a.max(axis=2) - a.min(axis=2) < 34) & (a.min(axis=2) > 135)
+        lab, n = nd.label(back | gray)
+        back = back | (gray & np.isin(lab, np.unique(lab[back])))
     fg = nd.binary_opening(~back, iterations=1)
     lab, n = nd.label(fg)
     if n > 1:                            # 떨어져 나온 잎·반짝이 버리고 몸통만
@@ -83,7 +90,7 @@ def one(job):
     if name.startswith(("bg_", "season_")):   # Modified: C-111
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
-    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12)   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
     if name in FLIP:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
