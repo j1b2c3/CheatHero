@@ -70,7 +70,8 @@ var shop_info: Label
 var shop_buttons: Dictionary = {}
 var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
 var pkg_heads: Dictionary = {}   # Added: 분류 제목
-var shop_tab := ""   # Added: G-18 — 상점 분류 탭 ("" = 전체)
+# Removed: var shop_tab := ""   # Added: G-18 — 상점 분류 탭 ("" = 전체)
+var shop_tab := "추천"   # Modified: C-156 — [전체]는 없앰
 var shop_tab_btns: Array = []
 var pkg_cat: Dictionary = {}   # Added: G-18 — 패키지 id → 분류
 var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
@@ -1647,6 +1648,7 @@ func _build_battle(root: Node) -> void:
 			game.speed_on = not game.speed_on
 		else:
 			_open_page("상점")
+			_shop_go("영구")   # Added: C-156 — 배속 상품이 있는 칸으로 바로
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
@@ -5602,6 +5604,7 @@ func _build_growth() -> void:
 
 
 # ── 상점 탭 ──
+const SHOP_TABS := {"추천": ["일일", "추천"], "재화": ["메뉴"], "다이아": ["다이아", "정기"], "성장": ["성장"], "영구": ["영구"]}   # Added: C-156 — 탭 여덟 → 다섯 (반쯤 빈 칸끼리 합침)
 const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
 
 
@@ -5656,18 +5659,22 @@ func _build_shop() -> void:
 	var stb := HBoxContainer.new()   # Added: G-18 — 장르 공통: 상점 맨 위 분류 탭 (누르면 그 분류만)
 	stb.add_theme_constant_override("separation", 2)
 	v.add_child(stb)
-	for tn in ["전체", "일일"] + Packages.CATS:
-		var tk: String = "" if tn == "전체" else tn
-		# Removed: var tbn := _btn(stb, tn, func():
-		var tbn := _btn(stb, SHOP_NAME.get(tn, tn), func():   # Modified: C-59
-			shop_tab = tk
-			for b in shop_tab_btns:
-				b.button_pressed = b.get_meta("k") == shop_tab
-			_refresh())
+	# Removed: for tn in ["전체", "일일"] + Packages.CATS:
+		# Removed: var tk: String = "" if tn == "전체" else tn
+		# Removed: # Removed: var tbn := _btn(stb, tn, func():
+		# Removed: var tbn := _btn(stb, SHOP_NAME.get(tn, tn), func():   # Modified: C-59
+			# Removed: shop_tab = tk
+			# Removed: for b in shop_tab_btns:
+				# Removed: b.button_pressed = b.get_meta("k") == shop_tab
+			# Removed: _refresh())
+	for tn in SHOP_TABS:   # Modified: C-156
+		var tbn := _btn(stb, tn, func(): _shop_go(tn))
 		tbn.toggle_mode = true
 		_flat(tbn)   # Added: C-39
-		tbn.button_pressed = tk == ""
-		tbn.set_meta("k", tk)
+		# Removed: tbn.button_pressed = tk == ""
+		# Removed: tbn.set_meta("k", tk)
+		tbn.button_pressed = tn == shop_tab
+		tbn.set_meta("k", tn)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbn.add_theme_font_size_override("font_size", 16)   # Modified: C-131 — 14
 		shop_tab_btns.append(tbn)
@@ -5704,7 +5711,9 @@ func _build_shop() -> void:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.set_meta("small", 78)
-		ic.set_meta("big", 104)
+		# Removed: ic.set_meta("big", 104)
+		# Removed: banner_pics.append(ic)
+		ic.set_meta("big", 84)   # Modified: C-156 — 아래 추천 상품까지 한 화면에
 		banner_pics.append(ic)
 		cv.add_child(ic)
 		var nl := Label.new()
@@ -5737,9 +5746,23 @@ func _build_shop() -> void:
 			# Removed: var gh := HBoxContainer.new()
 			# Removed: gh.add_theme_constant_override("separation", 6)
 			# Removed: v.add_child(gh)
-			var gh := _grid3(v)   # Modified: C-131 — 좁은 다섯 칸 → 세 칸씩 크게
-			for gid in Packages.ids(cat):
-				_gem_card(gh, gid)
+			# Removed: var gh := _grid3(v)   # Modified: C-131 — 좁은 다섯 칸 → 세 칸씩 크게
+			# Removed: for gid in Packages.ids(cat):
+				# Removed: _gem_card(gh, gid)
+			# Removed: continue
+			var gids := Packages.ids(cat)   # Modified: C-156 — 셋, 둘로 나눠 빈칸이 없게
+			for part in [gids.slice(0, 3), gids.slice(3)]:
+				var gh := HBoxContainer.new()
+				gh.add_theme_constant_override("separation", 6)
+				v.add_child(gh)
+				for gid in part:
+					_gem_card(gh, gid)
+			continue
+		if cat != "추천":   # Added: C-156 — 똑같은 줄 → 그림이 큰 두 칸 카드
+			var g2 := _grid3(v)
+			g2.columns = 2
+			for id in Packages.ids(cat):
+				_pkg_tile(g2, id, cat)
 			continue
 		for id in Packages.ids(cat):
 			var prow := HBoxContainer.new()
@@ -6069,6 +6092,48 @@ func _gem_art(n: float) -> String:   # Added: C-80 — 다이아 양에 맞는 �
 	return "gem_pack_%d" % (1 + [1000.0, 5000.0, 20000.0, 100000.0].filter(func(x): return n >= x).size())
 
 
+func _shop_go(tab: String) -> void:   # Added: C-156 — 상점 탭 고르기
+	shop_tab = tab
+	for b in shop_tab_btns:
+		b.button_pressed = b.get_meta("k") == tab
+	_refresh()
+
+
+func _pkg_tile(parent: Node, id: String, cat: String) -> void:   # Added: C-156 — 배경 위 구성품, 이름·한도, 값
+	var cv := _card(parent)
+	var box: Control = cv.get_parent()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var world := 1 + Packages.ids(cat).find(id) % 10
+	var pics := HBoxContainer.new()
+	pics.alignment = BoxContainer.ALIGNMENT_CENTER
+	pics.custom_minimum_size.y = 104
+	cv.add_child(pics)
+	_pkg_slots(pics, id, Packages.EXTRA.get(id, {}).size() < 2)
+	box.draw.connect(func():
+		var bg := UiTheme.backdrop(world)
+		box.set_meta("bg", bg)
+		var r := Rect2(4, 4, box.size.x - 8, pics.position.y + pics.size.y + 8)
+		var ts := bg.get_size()
+		var hh := ts.x * r.size.y / r.size.x
+		box.draw_texture_rect_region(bg, r, Rect2(0, minf(ts.y * 0.45, ts.y - hh), ts.x, hh), Color(0.7, 0.65, 0.85)))
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cv.add_child(l)
+	var pb := _btn(cv, "", func(): _buy_package(id))
+	pb.custom_minimum_size.y = 48
+	var bdg := _pkg_value(box, id)
+	if bdg != null:
+		bdg.size_flags_horizontal = Control.SIZE_SHRINK_END
+		bdg.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		bdg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pb.set_meta("badge", bdg)
+	pkg_rows[id] = [box, l, pb]
+	pkg_cat[id] = cat
+
+
 func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, 양, 값
 	var cv := _card(parent)
 	var box: Control = cv.get_parent()
@@ -6156,7 +6221,9 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 	if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
 		note = "\n10% 확률로 3배"
 	elif id in PlayerGame.ONE_TIME:   # Modified: C-70
-		note = "\n" + Packages.contents(game, id)
+		# Removed: note = "\n" + Packages.contents(game, id)
+		note = Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")   # Modified: C-156 — "2배속 / 2배속 영구" 처럼 이름이 두 번
+		note = "" if note == "영구" else "\n" + note
 	elif game.is_diamond_product(id) and not game.pkg_buys.has(id):
 		note = "  ·  첫 구매 2배!"
 	# Removed: return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
@@ -9343,6 +9410,8 @@ func _build_menu() -> void:
 
 
 func _open_page(nm: String) -> void:
+	if nm == "상점" and shop_tab != "추천" and shop_ban != null:   # Added: C-156 — 열 때는 늘 첫 탭부터 (무료 상자)
+		_shop_go("추천")
 	var c := _find_page(nm)
 	if c == null:
 		return
@@ -9958,7 +10027,7 @@ func _refresh() -> void:
 		_icons_done = true
 		_apply_tab_icons()
 	# Removed: btn_demon.disabled = gm.demon_bought or gm.max_g <= 9 * Formulas.STAGES
-	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == ""   # Modified: C-46 — 못 사는 동안은 숨김
+	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == "추천"   # Modified: C-46 — 못 사는 동안은 숨김
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
 	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
@@ -11019,13 +11088,19 @@ func _refresh() -> void:
 		# Removed: pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
 		var has: bool = Packages.ids(cat).any(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))   # Added: C-46 — 다 가진 분류는 제목·탭도 숨김
 		# Removed: pkg_heads[cat].visible = has and (shop_tab == "" or shop_tab == cat)
-		pkg_heads[cat].visible = has and (shop_tab == cat or (shop_tab == "" and Packages.ids(cat).any(func(id): return Packages.can_buy(gm, id))))   # Modified: C-59
+		# Removed: pkg_heads[cat].visible = has and (shop_tab == cat or (shop_tab == "" and Packages.ids(cat).any(func(id): return Packages.can_buy(gm, id))))   # Modified: C-59
+		# Removed: for b in shop_tab_btns:
+			# Removed: if b.get_meta("k") == cat:
+				# Removed: b.visible = has or shop_tab == cat
+		# Removed: if shop_tab == cat:   # Added: C-131 — 고른 탭과 똑같은 제목이 바로 아래 또 나오던 것
+			# Removed: pkg_heads[cat].visible = false
+	# Removed: dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
+		var secs: Array = SHOP_TABS[shop_tab]   # Modified: C-156 — 두 분류가 한 탭에 있을 때만 제목
+		pkg_heads[cat].visible = has and cat in secs and secs.size() > 1
 		for b in shop_tab_btns:
-			if b.get_meta("k") == cat:
-				b.visible = has or shop_tab == cat
-		if shop_tab == cat:   # Added: C-131 — 고른 탭과 똑같은 제목이 바로 아래 또 나오던 것
-			pkg_heads[cat].visible = false
-	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
+			if cat == SHOP_TABS[b.get_meta("k")][-1]:
+				b.visible = has or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")
+	dshop_lbl.visible = shop_tab == "추천"
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
@@ -11034,18 +11109,22 @@ func _refresh() -> void:
 		var row: Array = pkg_rows[id]
 		# row[0].visible = Packages.shown(gm, id)   # Removed: G-18
 		# Removed: row[0].visible = Packages.shown(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: G-18 — 분류 탭
-		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: C-46 — 이미 가진 영구 상품은 숨김
+		# Removed: row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: C-46 — 이미 가진 영구 상품은 숨김
+		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and pkg_cat[id] in SHOP_TABS[shop_tab]   # Modified: C-156
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
 		if pkg_cat[id] == "다이아":   # Added: C-80
 			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
-		if shop_tab == "" and row[2].disabled:   # Added: C-59 — [전체]에는 살 수 있는 것만 (다 산 줄이 절반이던 것)
-			row[0].visible = false
+		# Removed: if shop_tab == "" and row[2].disabled:   # Added: C-59 — [전체]에는 살 수 있는 것만 (다 산 줄이 절반이던 것)
+			# Removed: row[0].visible = false
+		row[0].modulate = Color(0.75, 0.75, 0.82) if row[2].disabled and Packages.left(gm, id) <= 0 else Color.WHITE   # Added: C-156 — 다 산 상품은 어둡게
+		if pkg_cat[id] != "추천":
+			row[0].get_parent().visible = pkg_cat[id] in SHOP_TABS[shop_tab]   # Added: C-156 — 빈 상자가 벌려 놓던 틈
 		if pkg_cat[id] == "추천":
 			_hl(row[2], not row[2].disabled)
-			row[0].custom_minimum_size.y = 170 if page_big and shop_tab == "추천" else 0   # Added: C-131 — 세 줄뿐이라 크게 볼 때 아래가 비던 것
+			# Removed: row[0].custom_minimum_size.y = 170 if page_big and shop_tab == "추천" else 0   # Added: C-131 — 세 줄뿐이라 크게 볼 때 아래가 비던 것
 		if row[2].has_meta("badge") and row[2].get_meta("badge") != null:   # Added: C-131 — 다 산 상품은 할인표를 뺌
 			row[2].get_meta("badge").visible = not row[2].disabled
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
@@ -11053,7 +11132,8 @@ func _refresh() -> void:
 			row[2].text = "보유 중"
 	for cat in pkg_heads:   # Added: C-38 — 다 산 상품은 분류 맨 아래로 (살 수 있는 것이 사이에 묻히던 것)
 		var pks := Packages.ids(cat)
-		if not pks.is_empty():
+		# Removed: if not pks.is_empty():
+		if not pks.is_empty() and cat != "다이아":   # Modified: C-156 — 다이아는 늘 양 순서
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
@@ -11063,7 +11143,8 @@ func _refresh() -> void:
 	(gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 충전  %d개" % gm.gold_box_stock   # Modified: C-70
 	gold_box_btn.disabled = gm.gold_box_stock <= 0
 	# Removed: gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
-	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
+	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
+	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장"   # Modified: C-156
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
