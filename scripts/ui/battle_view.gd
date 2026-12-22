@@ -573,7 +573,8 @@ func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 
 
 func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
-	return size.y - 64.0 - maxf(size.y - 600.0, 0.0) * 0.4
+	# Removed: return size.y - 64.0 - maxf(size.y - 600.0, 0.0) * 0.4
+	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.4)   # Modified: C-100 — 작은 화면에서 발과 펫이 스킬 단추에 가리던 것
 
 
 func _draw() -> void:
@@ -667,18 +668,24 @@ func _draw() -> void:
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
-	const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
+	# Removed: const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
+	var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
+	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
+		tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
+	var order := range(team.size())   # Added: C-100 — 뒤에 선 동료부터 그림 (뒤쪽 동료가 앞사람을 덮던 것)
+	var slot_of := func(i: int) -> int: return 3 if team[i][2] else mini(i, 2)
+	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
 	var shots: Array = []   # Added: 동료 공격 탄 [출발점, 등급 색, 순번] — 몬스터 위에 그림
-	for ti in range(team.size()):
+	for ti: int in order:   # Modified: C-100
 		var tm: Array = team[ti]
 		var slot: int = 3 if tm[2] else mini(ti, 2)
 		if not _cache.has(tm[0]):
 			_cache[tm[0]] = UiTheme.icon(tm[0], 30 if tm[2] else 48)   # Modified: 그래픽 개편 — 펫 30, 동료 48 (논리 높이)
 		var tt: Texture2D = _cache[tm[0]]
 		# Removed: var tsz := 1.9 * k
-		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
-		var tx: float = hx + TPOS[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
-		var ty: float = ground + TPOS[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
+		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
+		var tx: float = hx + tpos[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
+		var ty: float = ground + tpos[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
 		var tcol: Color = tm[1]
 		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		if tm.size() > 4 and tm[4] != null:   # Added: C-25 — 스킬 쓰는 동안 역할 색으로 빛남
