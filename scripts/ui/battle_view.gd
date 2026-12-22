@@ -278,7 +278,7 @@ func _process(dt: float) -> void:
 
 func _gold_icon() -> Texture2D:   # Added
 	if not _cache.has("_gold"):
-		_cache["_gold"] = load("res://assets/icons/cur_gold.png")
+		_cache["_gold"] = UiTheme.icon("res://assets/icons/cur_gold.png")   # Modified: 그래픽 개편
 	return _cache["_gold"]
 
 
@@ -383,7 +383,7 @@ func _draw() -> void:
 		var tm: Array = team[ti]
 		var slot: int = 3 if tm[2] else mini(ti, 2)
 		if not _cache.has(tm[0]):
-			_cache[tm[0]] = load(tm[0])
+			_cache[tm[0]] = UiTheme.icon(tm[0], 30 if tm[2] else 48)   # Modified: 그래픽 개편 — 펫 30, 동료 48 (논리 높이)
 		var tt: Texture2D = _cache[tm[0]]
 		# Removed: var tsz := 1.9 * k
 		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
@@ -608,7 +608,7 @@ func _draw() -> void:
 		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
 		if ResourceLoader.exists(sip):
-			var st: Texture2D = load(sip)
+			var st: Texture2D = UiTheme.icon(sip)   # Modified: 그래픽 개편
 			var sz := 56.0 * (1.0 + prog * 0.3)
 			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
 			draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, sy - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))

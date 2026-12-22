@@ -214,7 +214,10 @@ func _ready() -> void:
 	# Removed: at.region = Rect2(1, 0, 12, 9)   # 얼굴 부분
 	at.atlas = load("res://assets/hero/hero_illust.png")   # Modified: 용사 일러스트 얼굴 (tools/gen_hero_illust.py, 교체 가능)
 	at.region = Rect2(104, 40, 176, 132)
-	ft.texture = at
+	# Removed: ft.texture = at
+	ft.texture = load("res://assets/art/face_hero.png")   # Modified: 그래픽 개편 — 새 용사 얼굴
+	ft.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+	ft.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ft.custom_minimum_size = Vector2(48, 36)
 	face.add_child(ft)
@@ -345,7 +348,7 @@ func _offline_popup() -> ConfirmationDialog:
 		ocv.custom_minimum_size = Vector2(160, 0)
 		if ResourceLoader.exists("res://assets/icons/cur_gold.png"):
 			var oic := TextureRect.new()
-			oic.texture = load("res://assets/icons/cur_gold.png")
+			oic.texture = UiTheme.icon("res://assets/icons/cur_gold.png")   # Modified: 그래픽 개편
 			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			oic.custom_minimum_size = Vector2(0, 36)
 			ocv.add_child(oic)
@@ -760,7 +763,7 @@ func _build_battle(root: Node) -> void:
 		qb.add_theme_constant_override("icon_max_width", 26)
 		var ip := "res://assets/icons/tab_%s.png" % it[0]
 		if ResourceLoader.exists(ip):
-			qb.icon = load(ip)
+			qb.icon = UiTheme.icon(ip)   # Modified: 그래픽 개편
 		var dt := Panel.new()
 		var dsb := StyleBoxFlat.new()
 		dsb.bg_color = Color(0.95, 0.2, 0.2)
@@ -878,7 +881,7 @@ func _build_battle(root: Node) -> void:
 		if not ResourceLoader.exists(ip):
 			ip = "res://assets/icons/sys_1.png"
 		if ResourceLoader.exists(ip):
-			sb.icon = load(ip)
+			sb.icon = UiTheme.icon(ip)   # Modified: 그래픽 개편
 		skill_btns.append(sb)
 	var csk := HBoxContainer.new()   # Added: 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1023,8 +1026,8 @@ func _build_system_pages() -> void:
 		var head := HBoxContainer.new()
 		v.add_child(head)
 		var ic := TextureRect.new()
-		ic.texture = load("res://assets/icons/sys_%d.png" % si)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si)   # Modified: 그래픽 개편
+		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		head.add_child(ic)
 		var il := Label.new()
@@ -1048,7 +1051,7 @@ func _build_system_pages() -> void:
 				var ev := VBoxContainer.new()
 				ep.add_child(ev)
 				var ei := TextureRect.new()
-				ei.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ei.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 				ei.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 				ei.custom_minimum_size.y = 34
 				ev.add_child(ei)
@@ -1068,7 +1071,7 @@ func _build_system_pages() -> void:
 				var skh := HBoxContainer.new()
 				skp.add_child(skh)
 				var ski := TextureRect.new()
-				ski.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ski.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 				ski.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 				skh.add_child(ski)
 				var skl := Label.new()
@@ -1168,7 +1171,7 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			var vv := iv
 			var b := _btn(flow, "", func(): _item_detail(si, kk, vv))
 			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
-			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
+			b.icon = UiTheme.icon(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림   # Modified: 그래픽 개편
 			b.custom_minimum_size = Vector2(150, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
 			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1203,7 +1206,7 @@ func _refresh_items(si: int) -> void:
 			var iv := int(kv[1])
 			var b := _btn(slots, "%s\n%s +%.1f%%" % [Items.name_of(si, k, iv), Items.EFFECT_NAMES[Items.EFFECT[si][iv]], Items.value(game, si, k, iv) * 100.0], func(): _item_detail(si, k, iv))
 			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
-			b.icon = load(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림
+			b.icon = UiTheme.icon(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림   # Modified: 그래픽 개편
 			# Removed: b.modulate = GRADE_COLORS[k].lightened(0.3)
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))   # Modified: 글자만 등급 색 (그림 테두리가 보이게)
 			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
@@ -1300,7 +1303,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				gb.expand_icon = true
 				gb.custom_minimum_size = Vector2(96, 96)
 			else:
-				gb.icon = load(Codex.icon(id))
+				gb.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
 			gb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			gb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			if not is_cg:
@@ -1334,7 +1337,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			b.custom_minimum_size = Vector2(72, 64)
 			b.tooltip_text = Companions.describe(game, id)
 		else:
-			b.icon = load(Codex.icon(id))
+			b.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
 			b.tooltip_text = Codex.describe(game, id)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	add_child(dlg)
@@ -1557,7 +1560,10 @@ func _refresh_guild() -> void:
 var comp_ui := {}
 
 
-func _comp_face(p, id: String) -> AtlasTexture:   # 일러스트 얼굴 부분
+# Removed: func _comp_face(p, id: String) -> AtlasTexture:   # 일러스트 얼굴 부분
+func _comp_face(p, id: String) -> Texture2D:   # Modified: 그래픽 개편 — 새 초상화가 있으면 그것
+	if Companions.face(p, id).begins_with("res://assets/art/"):
+		return UiTheme.icon(Companions.face(p, id), 150)   # Modified: 그래픽 개편
 	var at := AtlasTexture.new()
 	at.atlas = load(Companions.illust(p, id))
 	at.region = Rect2(104, 30, 176, 150)
@@ -1733,6 +1739,7 @@ func _comp_detail(id: String) -> void:
 	var upd := func():
 		var own := Companions.owned(game, id)
 		ill.texture = load(Companions.illust(game, id))
+		ill.texture_filter = UiTheme.FILTER   # Added: 그래픽 개편
 		ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
 		l.text = Companions.describe(game, id)
 		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45) if own else UiTheme.TEXT_DIM)
@@ -1796,7 +1803,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 				continue
 			var id: String = it["id"]
 			var b := _btn(flow, "", func(): _codex_detail(id))
-			b.icon = load(Codex.icon(id))
+			b.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
 			b.expand_icon = false
 			b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
 			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
@@ -1864,8 +1871,8 @@ func _codex_detail(id: String) -> void:
 	hb.add_theme_constant_override("separation", 12)
 	dlg.add_child(hb)
 	var ic := TextureRect.new()
-	ic.texture = load(Codex.icon(id))
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.texture = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
+	ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	ic.custom_minimum_size = Vector2(96, 96)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1933,7 +1940,7 @@ func _use_item_ticket(si: int) -> void:
 			battle_view.flash("선택권: %s!" % Items.name_of(si, k, vv))
 			dlg.hide()
 			_refresh())
-		b.icon = load(Items.icon(si, k, v))
+		b.icon = UiTheme.icon(Items.icon(si, k, v))   # Modified: 그래픽 개편
 		b.expand_icon = false
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1949,7 +1956,7 @@ func _use_item_ticket(si: int) -> void:
 
 func _set_icon(b: Button, path: String) -> void:   # Added: 같은 그림이면 다시 불러오지 않음
 	if b.get_meta("ip", "") != path:
-		b.icon = load(path)
+		b.icon = UiTheme.icon(path)   # Modified: 그래픽 개편
 		b.set_meta("ip", path)
 
 
@@ -1961,8 +1968,8 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 	dlg.add_child(hb)
 	var ic := TextureRect.new()
 	# Removed: ic.texture = load("res://assets/icons/item_%d_%d.png" % [si, iv])
-	ic.texture = load(Items.icon(si, k if Items.count(game, si, k, iv) > 0 else 0, iv))   # Modified: 등급 단계별 그림 (안 가졌으면 기본 그림 그림자)
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.texture = UiTheme.icon(Items.icon(si, k if Items.count(game, si, k, iv) > 0 else 0, iv))   # Modified: 등급 단계별 그림 (안 가졌으면 기본 그림 그림자)   # Modified: 그래픽 개편
+	ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	ic.custom_minimum_size = Vector2(72, 72)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2048,8 +2055,8 @@ func _build_summon() -> void:
 		var head := HBoxContainer.new()
 		cv.add_child(head)
 		var ic := TextureRect.new()   # 시스템 아이콘 (sys_<번호>.png)
-		ic.texture = load("res://assets/icons/sys_%d.png" % s)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % s)   # Modified: 그래픽 개편
+		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		head.add_child(ic)
 		var nm := Label.new()
@@ -2160,7 +2167,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 	var sky := TextureRect.new()
 	# Removed: sky.texture = load("res://assets/pixel/sky_%d.png" % world) / sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sky.texture = UiTheme.backdrop(world)   # Modified: 그래픽 개편 — 매끈한 그림
-	sky.texture_filter = UiTheme.FILTER
+	sky.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sky.stretch_mode = TextureRect.STRETCH_SCALE
 	sky.custom_minimum_size = Vector2(0, 120)
@@ -2168,7 +2175,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 	var bimg := TextureRect.new()
 	# Removed: bimg.texture = load("res://assets/pixel/boss_%d.png" % world) / bimg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bimg.texture = UiTheme.sprite("boss_%d" % world)   # Modified: 그래픽 개편 — 매끈한 그림
-	bimg.texture_filter = UiTheme.FILTER
+	bimg.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	bimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bimg.flip_h = true   # 전투 화면처럼 왼쪽(이름 쪽)을 봄
@@ -2194,7 +2201,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 		var rmt := TextureRect.new()
 		# Removed: rmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, world]) / rmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, world])   # Modified: 그래픽 개편 — 매끈한 그림
-		rmt.texture_filter = UiTheme.FILTER
+		rmt.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		rmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rmt.flip_h = true
@@ -2219,8 +2226,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 		var cv := VBoxContainer.new()
 		pc.add_child(cv)
 		var ic := TextureRect.new()
-		ic.texture = load("res://assets/icons/sys_%d.png" % s)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % s)   # Modified: 그래픽 개편
+		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var cr := Codex.rarity_of_grade(k)   # Added: 장비·유물은 도감 등급 — 새 등급이 열릴 때만 그 아이템들
@@ -2244,8 +2251,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 			for cit in Codex.list(s):
 				if cit["rarity"] == cr:
 					var ct := TextureRect.new()
-					ct.texture = load(Codex.icon(cit["id"]))
-					ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					ct.texture = UiTheme.icon(Codex.icon(cit["id"]))   # Modified: 그래픽 개편
+					ct.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 					ct.tooltip_text = cit["name"]
 					ct.mouse_filter = Control.MOUSE_FILTER_PASS
 					irow2.add_child(ct)
@@ -2257,8 +2264,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 			cv.add_child(irow)
 			for v in range(Items.VARIANTS):
 				var it := TextureRect.new()
-				it.texture = load(Items.icon(s, k, v))
-				it.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				it.texture = UiTheme.icon(Items.icon(s, k, v))   # Modified: 그래픽 개편
+				it.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 				it.tooltip_text = Items.name_of(s, k, v)
 				irow.add_child(it)
 		var l := Label.new()
@@ -2343,8 +2350,8 @@ func _summon_popup(r: Dictionary) -> void:
 			for v in range(Items.VARIANTS):
 				var own := Items.count(game, si2, k, v) > 0
 				var it := TextureRect.new()
-				it.texture = load(Items.icon(si2, k if own else 0, v))
-				it.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				it.texture = UiTheme.icon(Items.icon(si2, k if own else 0, v))   # Modified: 그래픽 개편
+				it.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 				it.modulate = Color.WHITE if own else Color(0, 0, 0, 0.7)
 				it.tooltip_text = Items.name_of(si2, k, v) if own else "???"
 				irow.add_child(it)
@@ -2450,7 +2457,7 @@ func _build_growth() -> void:
 		var sip := "res://assets/icons/stat_%d.png" % i   # Added: 능력치 아이콘
 		if ResourceLoader.exists(sip):
 			var sic := TextureRect.new()
-			sic.texture = load(sip)
+			sic.texture = UiTheme.icon(sip)   # Modified: 그래픽 개편
 			sic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			row.add_child(sic)
 		var l := Label.new()
@@ -2541,7 +2548,7 @@ func _build_shop() -> void:
 				pip = "res://assets/icons/sys_%d.png" % psys[id]
 			if ResourceLoader.exists(pip):
 				var pic := TextureRect.new()
-				pic.texture = load(pip)
+				pic.texture = UiTheme.icon(pip)   # Modified: 그래픽 개편
 				pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 				prow.add_child(pic)
 			var pl := Label.new()
@@ -2727,7 +2734,7 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 		cv.custom_minimum_size = Vector2(130, 0)
 		if it[0] != "" and ResourceLoader.exists(it[0]):
 			var ic := TextureRect.new()
-			ic.texture = load(it[0])
+			ic.texture = UiTheme.icon(it[0])   # Modified: 그래픽 개편
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			ic.custom_minimum_size = Vector2(0, 36)
 			cv.add_child(ic)
@@ -3072,7 +3079,7 @@ func _build_contents() -> void:
 		var rim := TextureRect.new()
 		# Removed: rim.texture = load("res://assets/pixel/raid_boss_%d.png" % ri) / rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rim.texture = UiTheme.sprite("raid_boss_%d" % ri)   # Modified: 그래픽 개편 — 매끈한 그림
-		rim.texture_filter = UiTheme.FILTER
+		rim.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rim.flip_h = true
@@ -3093,13 +3100,13 @@ func _build_contents() -> void:
 	for pr in [[btn_raid, "raid"], [btn_tower, "tower"]]:   # Added: 레이드·탑 버튼 아이콘
 		var cip := "res://assets/icons/ct_%s.png" % pr[1]
 		if ResourceLoader.exists(cip):
-			pr[0].icon = load(cip)
+			pr[0].icon = UiTheme.icon(cip)   # Modified: 그래픽 개편
 	for id in Unlocks.TEAMS:
 		var row := HBoxContainer.new()
 		_card(v).add_child(row)   # Modified: 카드
 		if ResourceLoader.exists("res://assets/icons/ct_expe.png"):   # Added: 원정 아이콘
 			var eic := TextureRect.new()
-			eic.texture = load("res://assets/icons/ct_expe.png")
+			eic.texture = UiTheme.icon("res://assets/icons/ct_expe.png")   # Modified: 그래픽 개편
 			eic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			row.add_child(eic)
 		var l := Label.new()
@@ -3285,7 +3292,7 @@ func _build_dungeons() -> void:
 		var dip := "res://assets/icons/dg_%d.png" % i
 		if ResourceLoader.exists(dip):
 			var dic := TextureRect.new()
-			dic.texture = load(dip)
+			dic.texture = UiTheme.icon(dip)   # Modified: 그래픽 개편
 			dic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			dh.add_child(dic)
 		dn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3457,8 +3464,8 @@ func _build_enhance() -> void:
 		var head := HBoxContainer.new()
 		cv.add_child(head)
 		var ic := TextureRect.new()
-		ic.texture = load("res://assets/icons/sys_%d.png" % si)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si)   # Modified: 그래픽 개편
+		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		head.add_child(ic)
 		var nm := Label.new()
@@ -3539,7 +3546,7 @@ func _build_codex() -> void:
 		# Removed: _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
 		var gb := _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
 		if ResourceLoader.exists("res://assets/icons/sys_%d.png" % gs):   # Added: 종류 아이콘
-			gb.icon = load("res://assets/icons/sys_%d.png" % gs)
+			gb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % gs)   # Modified: 그래픽 개편
 	# var wsr := HBoxContainer.new()   # Removed
 	var wsr := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로) /   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
 	wsr.add_theme_constant_override("h_separation", 4)   # Modified: HFlow 는 h_separation·v_separation
@@ -3553,7 +3560,7 @@ func _build_codex() -> void:
 		var wsk := TextureRect.new()
 		# Removed: wsk.texture = load("res://assets/pixel/sky_%d.png" % w) / wsk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		wsk.texture = UiTheme.backdrop(w)   # Modified: 그래픽 개편 — 매끈한 그림
-		wsk.texture_filter = UiTheme.FILTER
+		wsk.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		wsk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		wsk.stretch_mode = TextureRect.STRETCH_SCALE
 		wsk.custom_minimum_size = Vector2(104, 64)
@@ -3561,7 +3568,7 @@ func _build_codex() -> void:
 		var wbo := TextureRect.new()
 		# Removed: wbo.texture = load("res://assets/pixel/boss_%d.png" % w) / wbo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		wbo.texture = UiTheme.sprite("boss_%d" % w)   # Modified: 그래픽 개편 — 매끈한 그림
-		wbo.texture_filter = UiTheme.FILTER
+		wbo.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		wbo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		wbo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		wbo.flip_h = true
@@ -3593,7 +3600,7 @@ func _build_codex() -> void:
 			var wmt := TextureRect.new()
 			# Removed: wmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, w]) / wmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			wmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, w])   # Modified: 그래픽 개편 — 매끈한 그림
-			wmt.texture_filter = UiTheme.FILTER
+			wmt.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 			wmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			wmt.flip_h = true
@@ -3827,7 +3834,7 @@ func _apply_tab_icons() -> void:
 		var nm: String = tabs.get_tab_title(i)
 		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)
 		if ResourceLoader.exists(path):
-			tabs.set_tab_icon(i, load(path))
+			tabs.set_tab_icon(i, UiTheme.icon(path))   # Modified: 그래픽 개편
 
 
 # Added: 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
@@ -3874,9 +3881,10 @@ func _build_menu() -> void:
 		if sidx >= 0:
 			path = "res://assets/icons/sys_%d.png" % sidx   # Added: 시스템 페이지는 시스템 아이콘
 		if ResourceLoader.exists(path):
-			var img: Image = (load(path) as Texture2D).get_image()
-			img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
-			b.icon = ImageTexture.create_from_image(img)
+			# Removed: var img: Image = (load(path) as Texture2D).get_image()
+			# Removed: img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
+			# Removed: b.icon = ImageTexture.create_from_image(img)
+			b.icon = UiTheme.icon(path, 38)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
 		b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		(more_grid if in_more else grid).add_child(b)   # Modified: 더보기 메뉴는 위쪽 격자로
 		if in_more:
@@ -3922,9 +3930,10 @@ func _build_menu() -> void:
 	more_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	more_btn.add_theme_font_size_override("font_size", 14)
 	if ResourceLoader.exists("res://assets/icons/tab_정보.png"):
-		var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
-		mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
-		more_btn.icon = ImageTexture.create_from_image(mi)
+		# Removed: var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
+		# Removed: mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
+		# Removed: more_btn.icon = ImageTexture.create_from_image(mi)
+		more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 38)   # Modified: 그래픽 개편
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		more_grid.visible = not more_grid.visible
@@ -4048,7 +4057,9 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	var vb := VBoxContainer.new()   # Added: 장착 슬롯 5칸 — 시스템별 최고 등급을 등급 색 카드로 (상용 캐릭터 창)
 	dlg.add_child(vb)
 	var ill := TextureRect.new()   # Added: 용사 일러스트 (assets/hero/hero_illust.png — 진짜 그림으로 교체 가능)
-	ill.texture = load("res://assets/hero/hero_illust.png")
+	# Removed: ill.texture = load("res://assets/hero/hero_illust.png")
+	ill.texture = UiTheme.sprite("hero")   # Modified: 그래픽 개편
+	ill.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	ill.custom_minimum_size = Vector2(0, 220)
 	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -4072,7 +4083,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		var ipath := "res://assets/icons/sys_%d.png" % si
 		if ResourceLoader.exists(ipath):
 			var ic := TextureRect.new()
-			ic.texture = load(ipath)
+			ic.texture = UiTheme.icon(ipath)   # Modified: 그래픽 개편
 			ic.custom_minimum_size = Vector2(32, 32)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -4103,7 +4114,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			if fi < team.size():
 				var fkv: PackedStringArray = str(team[fi]).split("_")
 				# Removed: fb.icon = load("res://assets/icons/item_%d_%s.png" % [fs, fkv[1]])
-				fb.icon = load(Items.icon(fs, int(fkv[0]), int(fkv[1])))   # Modified: 등급 단계별 그림
+				fb.icon = UiTheme.icon(Items.icon(fs, int(fkv[0]), int(fkv[1])))   # Modified: 등급 단계별 그림   # Modified: 그래픽 개편
 				fb.expand_icon = true
 				fb.modulate = GRADE_COLORS[int(fkv[0])].lightened(0.7)   # 그림이 어두워지지 않게 연하게
 				fb.tooltip_text = "%s · %s" % [fsn, Items.name_of(fs, int(fkv[0]), int(fkv[1]))]
@@ -4777,7 +4788,8 @@ func _refresh() -> void:
 		hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 	elif gm.blocked:
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
-		hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%.1f 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), gm.req() / maxf(gm.cp(), 1.0)]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
+		# Modified: 배수를 %.1f 로 찍어 격차가 크면 수십 자리가 되어 화면 폭을 밀어내던 것 → 다른 숫자처럼 줄여 씀
+		hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%s 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), NumFmt.korean(gm.req() / maxf(gm.cp(), 1.0))]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
 		var todo: Array = []
 		if gm.gold >= gm.stat_cost(0):
 			todo.append("[성장] 능력치 강화")
@@ -4838,15 +4850,15 @@ func _refresh() -> void:
 				for it in Codex.list(0):
 					if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(gm, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(gm, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(gm, eb)]):
 						eb = it["id"]
-				eq_slots[k][0].texture = load(Codex.icon(eb)) if eb != "" else null
+				eq_slots[k][0].texture = UiTheme.icon(Codex.icon(eb)) if eb != "" else null   # Modified: 그래픽 개편
 				eq_slots[k][1].text = "%s\n%s" % [EQ_SLOTS[k][0], Codex.rarity_name(eb) if eb != "" else "없음"]
 				eq_slots[k][1].add_theme_color_override("font_color", Codex.color(eb) if eb != "" else UiTheme.TEXT_DIM)
 		if i < sk_slots.size() and sk_slots[i][1].is_visible_in_tree():   # Added: G-13 — 장착 스킬 칸 (보일 때만)
-			sk_slots[i][0].texture = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
+			sk_slots[i][0].texture = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
 			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
-			skill_btns[i].icon = load(Codex.icon(sid)) if sid != "" else load("res://assets/icons/skill_%d.png" % i)
+			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
@@ -4866,9 +4878,10 @@ func _refresh() -> void:
 		var cinf := Companions.info(cid)
 		if cb.get_meta("cid", "") != cid:
 			cb.set_meta("cid", cid)
-			var cimg: Image = load(Companions.sprite(gm, cid)).get_image()   # 도트(25x38)를 버튼 높이에 맞춰 키움 (최근접)
-			cimg.resize(cimg.get_width() * 40 / cimg.get_height(), 40, Image.INTERPOLATE_NEAREST)
-			cb.icon = ImageTexture.create_from_image(cimg)
+			# Removed: var cimg: Image = load(Companions.sprite(gm, cid)).get_image()   # 도트(25x38)를 버튼 높이에 맞춰 키움 (최근접)
+			# Removed: cimg.resize(cimg.get_width() * 40 / cimg.get_height(), 40, Image.INTERPOLATE_NEAREST)
+			# Removed: cb.icon = ImageTexture.create_from_image(cimg)
+			cb.icon = UiTheme.icon(Companions.face(gm, cid), 40)   # Modified: 그래픽 개편 — 얼굴 초상화
 		var cleft := Companions.active_left(gm, cid)
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
 		cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
@@ -5017,7 +5030,7 @@ func _refresh() -> void:
 				var nmt := TextureRect.new()
 				# Removed: nmt.texture = load("res://assets/pixel/mon_%s_%d.png" % [mn, nw]) / nmt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				nmt.texture = UiTheme.sprite("mon_%s_%d" % [mn, nw])   # Modified: 그래픽 개편 — 매끈한 그림
-				nmt.texture_filter = UiTheme.FILTER
+				nmt.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 				nmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				nmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				nmt.flip_h = true

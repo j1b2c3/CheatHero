@@ -330,11 +330,25 @@ static func sync(p) -> Array:
 
 
 # ── 그림 ──
+static func _art(p, id: String, pre: String) -> String:   # Added: 그래픽 개편 — 새 그림 경로 (없으면 "")
+	var a := "res://assets/art/%scomp_%s%s.png" % [pre, id, "_cos" if wearing(p, id) else ""]
+	return a if ResourceLoader.exists(a) else ""
+
+
+static func face(p, id: String) -> String:   # Added: 초상화
+	var a := _art(p, id, "face_")
+	return a if a != "" else sprite(p, id)
+
+
 static func illust(p, id: String) -> String:
+	if _art(p, id, "") != "":   # Added: 그래픽 개편
+		return _art(p, id, "")
 	return "res://assets/comp/%s%s.png" % [id, "_cos" if wearing(p, id) else ""]
 
 
 static func sprite(p, id: String) -> String:
+	if _art(p, id, "") != "":   # Added: 그래픽 개편 — 전투에서도 같은 그림
+		return _art(p, id, "")
 	return "res://assets/comp/%s%s_px.png" % [id, "_cos" if wearing(p, id) else ""]
 
 

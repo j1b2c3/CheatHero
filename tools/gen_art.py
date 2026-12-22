@@ -8,7 +8,7 @@ CKPT = "novaAnimeXL_ilV160.safetensors"
 Q = "masterpiece, best quality, amazing quality, very aesthetic, "
 STYLE = "mobile idle rpg game asset, casual fantasy, cel shading, thick clean outline, vibrant colors, soft rim light, "
 SOLO = "full body, from side, facing right, looking to the right, simple background, plain white background, centered, "
-NEG = "lowres, worst quality, bad quality, bad anatomy, bad hands, extra limbs, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, cropped, out of frame, nsfw, multiple views, reference sheet, shadow, drop shadow, ground, grass, floor, motion lines, sparkle, effects, emphasis lines, anger vein, "
+NEG = "black background, dark background, gun, rifle, lowres, worst quality, bad quality, bad anatomy, bad hands, extra limbs, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, cropped, out of frame, nsfw, multiple views, reference sheet, shadow, drop shadow, ground, grass, floor, motion lines, sparkle, effects, emphasis lines, anger vein, "
 NEG_CREATURE = NEG + "1girl, 1boy, human, person, "
 NEG_BG = "lowres, worst quality, bad quality, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, nsfw, 1girl, 1boy, people, character, animal, monster, frame, border, large building in the foreground, "
 
@@ -79,7 +79,7 @@ JOBS = {
     "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
     "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
     "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
-    "bg_7": bg("sky city above the clouds, floating islands, white marble towers, golden light, bright blue sky, marble path"),
+    "bg_7": bg("sky city, wide white marble plaza floor in the foreground, golden railings, white marble towers and floating islands in the distance, sea of clouds, bright blue sky"),
     "bg_8": bg("land of the dead, graveyard, dead trees, purple fog, green ghost lights, distant ruined cathedral, full moon, muddy path"),
     "bg_9": bg("demon realm gate, huge glowing red portal in the distance, jagged black spires, crimson sky, bone arches, cracked path"),
     "bg_10": bg("demon king castle throne hall exterior, dark gothic castle, purple flames, red moon, black banners, obsidian path"),
@@ -94,7 +94,7 @@ COMP = {
     "c04": ["boy", "black hair, green eyes", "dark grey thief clothes, green hood", "dagger", "black hat, black cloak"],
     "c11": ["man", "auburn hair, sturdy", "steel armor, blue crest, open helmet", "lance and large shield", "silver ceremonial armor, white cape"],
     "c12": ["girl", "red twintails", "red wizard robe, red witch hat", "ruby staff with flame", "red summer yukata, folding fan"],
-    "c13": ["man", "dark green hair", "brown fur hunter clothes, green hood", "oak longbow", "white winter fur coat"],
+    "c13": ["man", "dark green hair", "brown fur hunter clothes, green hood", "large wooden bow and arrow, archery", "white winter fur coat"],
     "c14": ["woman", "orange short hair, ribbon", "blacksmith leather apron, gloves", "large blacksmith hammer", "elegant orange long gown"],
     "c21": ["man", "silver hair, silver circlet", "shining silver plate armor, blue cape", "silver longsword", "black knight armor, dark red cape"],
     "c22": ["girl", "mint green long hair, gold circlet", "flowing green robe", "wind staff with swirling breeze", "blue sundress, straw hat"],
@@ -126,6 +126,47 @@ JOBS["chest"] = (Q + STYLE + "no humans, closed wooden treasure chest with gold 
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)
+
+
+# 아이콘 (도감 장비 e·유물 r·펫 p·스킬 s, 메뉴 tab_ 등). 배경을 지워 정사각형으로 저장
+def item(desc):
+    return (Q + "mobile rpg item icon, game asset, casual fantasy, cel shading, thick clean outline, vibrant colors, glossy, no humans, no animals, single object, " + desc + ", simple background, plain white background, centered", NEG_CREATURE + "animal, creature, character, face, hand, many objects, ", 896, 896)
+
+
+ITEMS = {
+    "e01": "rusty old iron sword, diagonal", "e02": "round wooden shield with iron rim", "e03": "simple brown leather cap", "e04": "worn old hand axe, diagonal", "e05": "plain beige cloth gloves, pair", "e06": "straw sandals, pair",
+    "e11": "polished steel longsword, diagonal", "e12": "iron kite shield", "e13": "steel knight helmet with visor", "e14": "wooden hunter bow with arrow", "e15": "chainmail armor torso", "e16": "brown leather traveler boots, pair",
+    "e21": "silver spear with blue ribbon, diagonal", "e22": "heraldic shield with golden lion crest", "e23": "wizard staff with blue crystal, diagonal", "e24": "double bladed battle axe, diagonal", "e25": "shining mithril chest armor, light blue", "e26": "black leather thief gloves, pair",
+    "e31": "flaming sword, burning red blade, diagonal", "e32": "ice staff with frozen crystal, diagonal", "e33": "red dragon scale chest armor", "e34": "storm bow with lightning string, blue", "e35": "golden guardian helmet with wings",
+    "e41": "thunder spear with yellow lightning, diagonal", "e42": "holy paladin shield, white and gold, glowing cross", "e43": "shadow dagger, purple dark aura, diagonal", "e44": "giant stone gauntlets, pair, glowing runes", "e45": "winged green wind boots, pair",
+    "e51": "legendary cosmic sword, blade made of starry galaxy, diagonal", "e52": "radiant sun armor, golden chest armor with sun emblem", "e53": "world tree staff, living branch with glowing green leaves, diagonal", "e54": "dragon king helmet, black and gold with dragon horns",
+    "r01": "simple copper ring", "r02": "pebble stone amulet on string", "r03": "old worn brass compass", "r04": "small wooden hourglass", "r05": "white feather ornament with bead", "r06": "clear glass marble orb",
+    "r11": "silver ring with small gem", "r12": "traveler brass compass with leather strap", "r13": "crystal ball on stand", "r14": "white prayer book with gold cross", "r15": "bronze chalice", "r16": "lucky gold coin with four leaf clover",
+    "r21": "golden royal crown", "r22": "ruby necklace", "r23": "purple magic grimoire book with lock", "r24": "silver ornate hourglass with blue sand", "r25": "big blue sapphire gem", "r26": "brown owl feather with gold tip",
+    "r31": "philosopher stone, glowing red crystal", "r32": "holy grail, shining golden chalice with light", "r33": "golden ornate compass with jewels", "r34": "burning phoenix feather, orange flames", "r35": "dragon eye orb, yellow slit pupil gem in gold claw",
+    "r41": "magical time hourglass, golden frame, glowing purple sand", "r42": "crown of stars, silver crown with glowing star gems", "r43": "golden coin with key emblem", "r44": "abyss orb, dark blue swirling sphere, tentacle stand", "r45": "ancient grimoire, glowing runes, dark leather and gold",
+    "r51": "gem of creation, rainbow glowing diamond", "r52": "eternal grail, platinum chalice with blue flame", "r53": "ring of fate, golden ring with glowing red eye gem", "r54": "golden king coin, large ornate gold medallion with crown",
+    "tab_강화": "blacksmith hammer striking glowing anvil", "tab_길드": "blue guild banner flag with golden lion crest", "tab_던전": "stone dungeon gate with glowing purple portal", "tab_도감": "open magic encyclopedia book", "tab_리그": "winner podium with golden laurel wreath",
+    "tab_리포트": "parchment scroll with quill pen", "tab_보유": "brown leather adventurer backpack", "tab_상점": "shopping bag overflowing with gold coins", "tab_설정": "silver gear cog", "tab_성장": "glowing green upward arrow, thick 3d arrow", "tab_소환": "glowing golden summoning star crystal",
+    "tab_업적": "golden trophy cup", "tab_옵션": "three colorful magic rune stones", "tab_이벤트": "red gift box with golden ribbon", "tab_일일": "calendar page with red header and check mark", "tab_정보": "magnifying glass with golden handle", "tab_콘텐츠": "treasure map with red cross mark",
+    "tab_특성": "yellow lightning bolt emblem", "tab_패스": "golden ticket with star", "tab_훈련소": "wooden training dummy with target",
+    "cur_gem": "big light blue diamond gem", "cur_gold": "single shiny gold coin with crown", "cur_stone": "purple magic upgrade stone crystal", "cur_won": "stack of green banknotes",
+    "dg_0": "pile of gold coins", "dg_1": "blacksmith anvil with sparks", "dg_2": "red potion in round flask", "dg_3": "spotted monster egg in a nest", "dg_4": "ancient coffin with golden cross",
+    "stat_0": "steel sword with red glow, diagonal", "stat_1": "glossy red heart", "stat_2": "red and white target with arrow in the center", "stat_3": "orange explosion burst star",
+    "sys_0": "crossed sword and shield", "sys_1": "flaming fireball", "sys_2": "knight helmet with blue plume", "sys_3": "golden paw print emblem", "sys_4": "ancient golden crown with red gem",
+    "ct_expe": "pickaxe with blue ore crystal", "ct_raid": "two crossed swords with red gem", "ct_tower": "tall stone wizard tower",
+    "skill_0": "heavy hammer smashing with yellow impact shockwave", "skill_1": "sword slash with blue wind arc", "skill_2": "glowing golden magic barrier shield",
+}
+for _n, _d in ITEMS.items():
+    JOBS[_n] = item(_d)
+PET = ["fox", "owl", "wolf puppy", "baby dragon", "cat"]
+PET_LOOK = ["natural brown fur, green scarf, grassland", "blue water themed, water droplet markings, aqua", "yellow electric themed, lightning markings, small sparks", "dark purple shadow themed, glowing eyes, smoky tail", "sunset orange and pink gradient, golden ornaments, glowing", "legendary storm themed, white and cyan, swirling wind, golden crown"]
+for _i in range(30):
+    JOBS["p%02d" % (_i + 1)] = mon("baby " + PET[_i % 5] + " pet, adorable, sitting, " + PET_LOOK[_i // 5])
+SK = ["one curved sword slash arc", "piercing spear thrust of light", "round fiery explosion", "big lightning bolt strike", "spinning whirlwind tornado"]
+SK_LOOK = ["simple white and grey", "blue steel", "red and orange heroic", "green poison jungle", "icy light blue frost", "golden and violet storm, divine"]
+for _i in range(30):
+    JOBS["s%02d" % (_i + 1)] = item("skill effect, " + SK[_i % 5] + ", " + SK_LOOK[_i // 5] + " energy, magic effect")
 
 
 def graph(pos, neg, w, h, seed):

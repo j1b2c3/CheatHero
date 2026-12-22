@@ -54,6 +54,26 @@ static func sprite(name: String, battle := false) -> Texture2D:
 	return t
 
 
+static var _icons := {}
+
+
+# Added: 그래픽 개편 — 아이콘·동료 그림. 같은 이름의 새 그림(assets/art)이 있으면 크게 저장된 그것을, 화면에서는 height(없으면 옛 그림 높이) 크기로
+static func icon(path: String, height := 0) -> Texture2D:
+	var key := "%s@%d" % [path, height]
+	if not _icons.has(key):
+		var art := "res://assets/art/" + path.get_file()
+		var t: Texture2D = load(art if ResourceLoader.exists(art) else path)
+		var h := height if height > 0 else (load(path) as Texture2D).get_height()
+		if h != t.get_height():
+			var img := t.get_image()
+			img.generate_mipmaps()
+			var it := ImageTexture.create_from_image(img)
+			it.set_size_override(Vector2i(roundi(float(h) * img.get_width() / img.get_height()), h))
+			t = it
+		_icons[key] = t
+	return _icons[key]
+
+
 static func backdrop(world: int) -> Texture2D:   # 월드 배경 그림 (없으면 옛 하늘)
 	var path := "res://assets/art/bg_%d.jpg" % world
 	return load(path if ResourceLoader.exists(path) else "res://assets/pixel/sky_%d.png" % world)
@@ -131,8 +151,9 @@ static func chip(parent: Node, icon_path: String) -> Label:
 	pc.add_child(h)
 	if icon_path != "":
 		var ic := TextureRect.new()
-		ic.texture = load(icon_path)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Removed: ic.texture = load(icon_path) / NEAREST
+		ic.texture = icon(icon_path)   # Modified: 그래픽 개편
+		ic.texture_filter = FILTER
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		h.add_child(ic)
 	var l := Label.new()

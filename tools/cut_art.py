@@ -1,6 +1,6 @@
 # Added: gen_art.py 가 그린 원본(흰 배경) → 배경을 지우고 크기를 맞춰 assets/art/<이름>.png 로 저장
 # 사용: python tools/cut_art.py <raw 폴더> [이름 일부 ...]
-import os, sys
+import os, re, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
@@ -9,7 +9,8 @@ from scipy import ndimage as nd
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
 # 화면에 그릴 높이(논리 px, 720 폭 기준)의 2배로 저장 — 고해상도 폰에서도 또렷하게. battle_view 는 높이 / 10 을 옛 도트 높이처럼 씀
 HEIGHT = {"mon_": 180, "boss_": 250, "raid_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
-FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
+FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
+        "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
 KEEP_WHITE = ("rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
@@ -23,18 +24,30 @@ def cut(im, keep_white=False):
     if not keep_white and n:             # 팔·다리 사이에 갇힌 흰 배경
         idx = np.arange(1, n + 1)
         size = nd.sum(near, lab, idx)
-        worst = nd.mean(white, lab, idx)
-        back |= np.isin(lab, idx[(size > 1500) & (worst < 2.5)])
+        tone = nd.mean(white, lab, idx)
+        flat = nd.standard_deviation(white, lab, idx)
+        base = white[back].mean() if back.any() else 0.0        # 배경과 같은 색이고 고르게 평평한 곳만 (수염·털 같은 흰 몸은 음영이 있음)
+        back |= np.isin(lab, idx[(size > 700) & (abs(tone - base) < 2.0) & (flat < 2.2)])
     fg = nd.binary_opening(~back, iterations=1)
     lab, n = nd.label(fg)
     if n > 1:                            # 떨어져 나온 잎·반짝이 버리고 몸통만
         size = nd.sum(fg, lab, np.arange(1, n + 1))
-        fg = np.isin(lab, np.arange(1, n + 1)[size >= size.max() * 0.04])
+        fg = np.isin(lab, np.arange(1, n + 1)[size >= size.max() * 0.12])
     fg = nd.binary_erosion(fg, iterations=2)   # 흰 테두리 제거
     al = np.clip(nd.gaussian_filter(fg.astype(np.float32), 0.8), 0, 1)
     rgba = np.dstack([a.astype(np.uint8), (al * 255).astype(np.uint8)])
     ys, xs = np.where(al > 0.05)
     return Image.fromarray(rgba, "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+def face(im):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 절반에서 가장 두꺼운 세로줄이 머리
+    al = np.asarray(im)[..., 3] > 128
+    h, w = al.shape
+    col = np.convolve(al[: h * 55 // 100].sum(axis=0), np.ones(w // 8) / (w // 8), "same")
+    cx = int(col.argmax())
+    top = int(np.argmax(al[:, max(0, cx - w // 20): cx + w // 20 + 1].any(axis=1)))
+    side = round(h * 0.46)
+    return im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side))
 
 
 def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱해 줄임
@@ -55,6 +68,15 @@ def one(job):
     im = cut(im, any(k in name for k in KEEP_WHITE))
     if name in FLIP:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if re.match(r"([erps]\d\d$|tab_|cur_|dg_|stat_|sys_|ct_|skill_)", name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
+        k = 124 / max(im.size)
+        im = shrink(im, max(1, round(im.height * k)))
+        sq = Image.new("RGBA", (128, 128))
+        sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
+        sq.save(f"{OUT}/{name}.png", optimize=True)
+        return name
+    if name.startswith("comp_") or name == "hero":
+        shrink(face(im), 160).save(f"{OUT}/face_{name}.png", optimize=True)
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))
     if im.width > im.height * 1.3:   # 옆으로 긴 그림은 폭 기준으로 (너무 커지지 않게)
         h = round(h * 1.3 * im.height / im.width)
