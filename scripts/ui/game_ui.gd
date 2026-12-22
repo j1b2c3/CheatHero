@@ -4579,6 +4579,10 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 
 
 # ── 업적 탭 ──
+const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tier": "icons/cur_stone", "prestige": "icons/tab_특성", "pull": "icons/tab_소환", "normal": "art/face_hero", "ending": "art/boss_10",
+	"fast": "art/boss_10", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
+
+
 func _build_ach() -> void:
 	var sc := ScrollContainer.new()
 	sc.name = "업적"
@@ -4590,6 +4594,9 @@ func _build_ach() -> void:
 	# ach_label.custom_minimum_size = Vector2(1100, 0)   # Removed: UI-6 — 가로 화면 시절 폭
 	ach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# sc.add_child(ach_label)   # Removed: UI-6
+	# Removed: av.add_child(ach_label)
+	ach_label.add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-48
+	ach_label.add_theme_font_size_override("font_size", 18)
 	av.add_child(ach_label)
 	ach_box = VBoxContainer.new()
 	av.add_child(ach_box)
@@ -5962,14 +5969,18 @@ func _build_report() -> void:
 	report_head.add_theme_color_override("font_color", UiTheme.GOLD)
 	rpc.add_child(report_head)
 	report_grid = GridContainer.new()
-	report_grid.columns = 2
-	report_grid.add_theme_constant_override("h_separation", 12)
+	# Removed: report_grid.columns = 2
+	report_grid.columns = 3   # Modified: C-48 — 표 열한 줄 → 그림 칸
+	# Removed: report_grid.add_theme_constant_override("h_separation", 12)
+	report_grid.add_theme_constant_override("h_separation", 8)
+	report_grid.add_theme_constant_override("v_separation", 8)
 	rpc.add_child(report_grid)
 	report_label.visible = false
 	rpc.add_child(report_label)
 	var rb := HBoxContainer.new()
 	v.add_child(rb)
-	_btn(rb, "공유 이미지 저장 (1200x675)", func(): save_card())
+	# Removed: _btn(rb, "공유 이미지 저장 (1200x675)", func(): save_card())
+	_btn(rb, "공유 이미지 저장", func(): save_card())   # Modified: C-48
 	card_msg = Label.new()
 	rb.add_child(card_msg)
 
@@ -7158,7 +7169,9 @@ func _refresh() -> void:
 			h.add_theme_constant_override("separation", 12)
 			_card(ach_box).add_child(h)
 			var ai := TextureRect.new()
-			ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
+			# Removed: ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
+			ai.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(str(a[0]).split("_")[0], "icons/tab_업적"), 44)   # Modified: C-48 — 모두 같은 트로피 → 종류별 그림
+			ai.custom_minimum_size.x = 52
 			ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			h.add_child(ai)
 			var mid := VBoxContainer.new()
@@ -7425,25 +7438,55 @@ func _refresh() -> void:
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
-		var rl: Array = gm.report_lines()
-		report_head.text = str(rl[1]).replace("결과: ", "원정 결과 · ")
-		var rows: Array = rl.slice(2)
-		if report_grid.get_child_count() != rows.size() * 2:
+		# Removed: var rl: Array = gm.report_lines()
+		# Removed: report_head.text = str(rl[1]).replace("결과: ", "원정 결과 · ")
+		# Removed: var rows: Array = rl.slice(2)
+		# Removed: if report_grid.get_child_count() != rows.size() * 2:
+		# Removed: for c in report_grid.get_children():
+		# Removed: c.queue_free()
+		# Removed: for _r in rows:
+		# Removed: var rk := Label.new()
+		# Removed: rk.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		# Removed: report_grid.add_child(rk)
+		# Removed: var rv := Label.new()
+		# Removed: rv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: rv.custom_minimum_size.x = 360   # Modified: G-24 — 430 은 카드 오른쪽 밖으로 잘림
+		# Removed: rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Removed: report_grid.add_child(rv)
+		# Removed: for k in range(rows.size()):
+		# Removed: var kv: PackedStringArray = str(rows[k]).split(": ", true, 1)
+		# Removed: report_grid.get_child(k * 2).text = kv[0] if kv.size() > 1 else ""
+		# Removed: report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
+		report_label.visible = gm.ended   # Modified: C-48 — 긴 기록 글은 엔딩 뒤에만
+		report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
+		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
+			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
+			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/ct_expe", "원정", "%d회" % gm.exp_total],
+			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
+		if report_grid.get_meta("sig", "") != str(tiles):
+			report_grid.set_meta("sig", str(tiles))
 			for c in report_grid.get_children():
 				c.queue_free()
-			for _r in rows:
-				var rk := Label.new()
-				rk.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-				report_grid.add_child(rk)
-				var rv := Label.new()
-				rv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				rv.custom_minimum_size.x = 360   # Modified: G-24 — 430 은 카드 오른쪽 밖으로 잘림
-				rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				report_grid.add_child(rv)
-		for k in range(rows.size()):
-			var kv: PackedStringArray = str(rows[k]).split(": ", true, 1)
-			report_grid.get_child(k * 2).text = kv[0] if kv.size() > 1 else ""
-			report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
+			for t in tiles:
+				var th := HBoxContainer.new()
+				th.add_theme_constant_override("separation", 8)
+				var tc := _card(report_grid)
+				tc.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tc.add_child(th)
+				var ti := TextureRect.new()
+				ti.texture = UiTheme.icon("res://assets/%s.png" % t[0], 38)
+				ti.custom_minimum_size = Vector2(44, 44)
+				ti.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				th.add_child(ti)
+				var tv := VBoxContainer.new()
+				tv.add_theme_constant_override("separation", 0)
+				th.add_child(tv)
+				for q in range(2):
+					var tl := Label.new()
+					tl.text = t[1 + q]
+					tl.add_theme_font_size_override("font_size", 14 if q == 0 else 18)
+					tl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if q == 0 else UiTheme.TEXT)
+					tv.add_child(tl)
 	if gm.ended:
 		# Removed: hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 		hint.text = "마왕 처치!"   # Modified: 리포트 연결   # Modified: C-24 — 글 줄임
