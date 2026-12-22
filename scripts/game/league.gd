@@ -109,7 +109,8 @@ static func board(p) -> Array:
 	var mine := power(p)
 	var all: Array = []
 	for i in range(p.league_bots.size()):
-		all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
+		# Removed: all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
+		all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
 	all.append([mine, "나 (용사)", true])
 	all.sort_custom(func(a, b): return a[0] > b[0])
 	var me := 0

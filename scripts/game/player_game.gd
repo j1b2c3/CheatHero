@@ -51,15 +51,17 @@ var products := {}           # id → {name, price, diamonds}
 
 # Added: 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트 = 기록을 넘긴 환생 1회당 1점
 const TRAITS := {
-	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로"},   # Modified: 치트 문구 삭제
+	# Removed: "batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로"},   # Modified: 치트 문구 삭제
+	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·강화 자동"},   # Modified: C-47
 	# Removed: "start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
-	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "최고 기록의 25%에서 시작"},   # Modified: C-24 — 글 줄임
+	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "기록의 25%에서 시작"},   # Modified: C-47 — 글 줄임
 	# Removed: "auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "기록을 넘긴 뒤 보스 압도 비율이 기준 미만이면 환생, 승급 시험 자동"},
 	"auto": {"name": "자동 환생", "cost": 3, "req": ["batch"], "desc": "환생·승급 시험 자동"},   # Modified: C-24 — 글 줄임
 	# Removed: "start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "이전 최고 기록의 50% 지점에서 시작"},
-	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "최고 기록의 50%에서 시작"},   # Modified: C-24 — 글 줄임
+	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "기록의 50%에서 시작"},   # Modified: C-47 — 글 줄임
 	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
-	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길: 질주 x1.15 / 손의 길: 돌발 버프 2배"},   # Modified: C-24 — 글 줄임
+	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길: 질주 x1.15 / 손의 길: 돌발 버프 2배"},   # Modified: C-24 — 글 줄임
+	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길·손의 길"},   # Modified: C-47 — 효과는 아래 버튼에
 	# Removed: "trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종(걸어서·맨몸·홀로·강적): 새 회차 시작 때 고르고, 기록을 갱신하면 첫 완료마다 포인트 1 + 칭호"},
 	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종 개방"},   # Modified: C-24 — 글 줄임
 }

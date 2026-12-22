@@ -78,8 +78,10 @@ var trait_info: Label
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
 var btn_respec: Button
-var path_pick: OptionButton
-var ratio_pick: OptionButton
+# Removed: var path_pick: OptionButton
+var path_btns := {}   # Modified: C-47 — 드롭다운 → 나란한 버튼
+# Removed: var ratio_pick: OptionButton
+var ratio_btns := {}   # Modified: C-47
 var chk_auto: CheckBox
 var chk_batch_cheat: CheckBox
 var save_label: Label
@@ -1911,6 +1913,38 @@ func _build_guild() -> void:
 	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
 
 
+func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_card(box).add_child(row)
+	var col := Color(1, 0.86, 0.4) if me else UiTheme.TEXT
+	if rank != "":
+		var rl := Label.new()
+		rl.text = rank
+		rl.custom_minimum_size.x = 40
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rl.add_theme_font_size_override("font_size", 22)
+		rl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][int(rank) - 1] if int(rank) <= 3 else UiTheme.TEXT_DIM)
+		row.add_child(rl)
+	var fc := TextureRect.new()
+	fc.texture = UiTheme.icon("res://assets/art/face_%s.png" % ("hero" if me else "comp_" + str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])), 44)
+	fc.custom_minimum_size = Vector2(48, 44)
+	fc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	row.add_child(fc)
+	for cell in [[nm, col, true], [sub, UiTheme.TEXT_DIM, false], [val, col, false]]:
+		if cell[0] == "":
+			continue
+		var l := Label.new()
+		l.text = cell[0]
+		l.add_theme_color_override("font_color", cell[1])
+		if cell[2]:
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			l.custom_minimum_size.x = 110
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(l)
+
+
 func _refresh_guild() -> void:
 	var gm := game
 	var op := Guild.is_open(gm)
@@ -1943,12 +1977,17 @@ func _refresh_guild() -> void:
 		guild_ui["msig"] = "\n".join(lines)
 		for ch in guild_ui["mem"].get_children():
 			ch.queue_free()
-		for ln in lines:
-			var gl := Label.new()
-			gl.text = ln
-			if str(ln).begins_with("나 "):
-				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
-			_card(guild_ui["mem"]).add_child(gl)
+# Removed: 		for ln in lines:
+# Removed: 			var gl := Label.new()
+# Removed: 			gl.text = ln
+# Removed: 			if str(ln).begins_with("나 "):
+# Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+# Removed: 			_card(guild_ui["mem"]).add_child(gl)
+		var mi := 0
+		for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
+			_rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
+			mi += 1
+
 
 
 # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
@@ -4168,11 +4207,17 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 
 
 # ── 특성 탭 ──
+const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장", "path": "tab_던전", "trial": "tab_업적"}   # Added: C-47
+
+
 func _build_traits() -> void:
 	var v := VBoxContainer.new()
 	v.name = "특성"
 	tabs.add_child(v)
+	# Removed: trait_info = Label.new()
 	trait_info = Label.new()
+	trait_info.add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-47
+	trait_info.add_theme_font_size_override("font_size", 18)
 	v.add_child(trait_info)
 	# Removed: for id in PlayerGame.TRAIT_ORDER:
 	var tg := GridContainer.new()   # Added: C-41 — 두 칸씩 (길·시련이 스크롤 아래로 밀리던 것)
@@ -4187,6 +4232,12 @@ func _build_traits() -> void:
 		tcv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tcv.add_child(row)
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		# Removed: var tl := Label.new()
+		var tic := TextureRect.new()   # Added: C-47 — 특성 그림
+		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 44)
+		tic.custom_minimum_size = Vector2(48, 48)
+		tic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(tic)
 		var tl := Label.new()
 		tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4215,59 +4266,103 @@ func _build_traits() -> void:
 	# Removed: btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
 	btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
 	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row2 := HBoxContainer.new()
-	v.add_child(row2)
-	var l := Label.new()
-	l.text = "길: "
-	row2.add_child(l)
-	path_pick = OptionButton.new()
-	path_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
-	path_pick.add_item("선택 안 함")
-	path_pick.add_item("방치의 길")
-	path_pick.add_item("손의 길")
-	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
-	row2.add_child(path_pick)
+# Removed: 	var row2 := HBoxContainer.new()
+# Removed: 	v.add_child(row2)
+# Removed: 	var l := Label.new()
+# Removed: 	l.text = "길: "
+# Removed: 	row2.add_child(l)
+# Removed: 	path_pick = OptionButton.new()
+# Removed: 	path_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
+# Removed: 	path_pick.add_item("선택 안 함")
+# Removed: 	path_pick.add_item("방치의 길")
+# Removed: 	path_pick.add_item("손의 길")
+# Removed: 	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
+# Removed: 	row2.add_child(path_pick)
 	# var trow := HBoxContainer.new()   # Added: 시련 선택 / Removed
 	# Removed: var trow := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
-	var trow := GridContainer.new()   # Modified: C-41 — 크기가 제각각이던 시련 버튼 → 두 칸 격자
+# Removed: 	var trow := GridContainer.new()   # Modified: C-41 — 크기가 제각각이던 시련 버튼 → 두 칸 격자
+# Removed: 	trow.columns = 2
+# Removed: 	trow.add_theme_constant_override("h_separation", 8)
+# Removed: 	v.add_child(trow)
+# Removed: 	for tid in PlayerGame.TRIALS:
+# Removed: 		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
+		# Removed: trial_buttons[tid] = tb
+# Removed: 		trial_buttons[tid] = tb
+# Removed: 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-41
+	# Removed: _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+# Removed: 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+# Removed: 	chk_auto = CheckBox.new()
+# Removed: 	chk_auto.text = "자동 환생·승급 켜기"
+# Removed: 	chk_auto.button_pressed = true
+# Removed: 	chk_auto.toggled.connect(func(on): game.auto_on = on)
+# Removed: 	v.add_child(chk_auto)
+# Removed: 	var row3 := HBoxContainer.new()
+# Removed: 	v.add_child(row3)
+# Removed: 	var l2 := Label.new()
+	# Removed: l2.text = "자동 환생 기준 압도 비율 미만: "
+# Removed: 	l2.text = "자동 환생 압도 비율  "
+# Removed: 	row3.add_child(l2)
+# Removed: 	ratio_pick = OptionButton.new()
+# Removed: 	ratio_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
+# Removed: 	for r in [2, 4, 8]:
+# Removed: 		ratio_pick.add_item("%d" % r)
+# Removed: 	ratio_pick.select(1)
+# Removed: 	ratio_pick.item_selected.connect(func(i): game.auto_ratio = [2.0, 4.0, 8.0][i])
+# Removed: 	row3.add_child(ratio_pick)
+	# Modified: C-47 — 설정 창 같던 드롭다운·체크박스 → 제목 + 나란한 버튼
+	var hd := func(t: String) -> Label:
+		var h := Label.new()
+		h.text = t
+		h.add_theme_color_override("font_color", UiTheme.GOLD)
+		h.add_theme_font_size_override("font_size", 18)
+		v.add_child(h)
+		return h
+	var hrow := func() -> HBoxContainer:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		v.add_child(r)
+		return r
+	var pick := func(r: Node, t: String, cb: Callable) -> Button:
+		var pb := _btn(r, t, cb)
+		pb.toggle_mode = true
+		_flat(pb)
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return pb
+	var ph: Label = hd.call("길")
+	var prow: HBoxContainer = hrow.call()
+	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
+		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
+	var th: Label = hd.call("시련")
+	var trow := GridContainer.new()
 	trow.columns = 2
 	trow.add_theme_constant_override("h_separation", 8)
+	trow.add_theme_constant_override("v_separation", 8)
 	v.add_child(trow)
 	for tid in PlayerGame.TRIALS:
-		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
-		# Removed: trial_buttons[tid] = tb
-		trial_buttons[tid] = tb
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-41
-	# Removed: _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+		trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
+		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+	var ah: Label = hd.call("자동 환생")
 	chk_auto = CheckBox.new()
-	chk_auto.text = "자동 환생·승급 켜기"
-	chk_auto.button_pressed = true
+	chk_auto.text = "자동 환생·승급"
 	chk_auto.toggled.connect(func(on): game.auto_on = on)
 	v.add_child(chk_auto)
-	var row3 := HBoxContainer.new()
-	v.add_child(row3)
-	var l2 := Label.new()
-	# Removed: l2.text = "자동 환생 기준 압도 비율 미만: "
-	l2.text = "자동 환생 압도 비율  "
-	row3.add_child(l2)
-	ratio_pick = OptionButton.new()
-	ratio_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
-	for r in [2, 4, 8]:
-		ratio_pick.add_item("%d" % r)
-	ratio_pick.select(1)
-	ratio_pick.item_selected.connect(func(i): game.auto_ratio = [2.0, 4.0, 8.0][i])
-	row3.add_child(ratio_pick)
+	var arow: HBoxContainer = hrow.call()
+	for r in [[2.0, "늦게"], [4.0, "보통"], [8.0, "빨리"]]:   # 보스를 이만큼 압도하지 못하면 환생: 값이 클수록 일찍
+		ratio_btns[r[0]] = pick.call(arow, r[1], func(): game.auto_ratio = r[0]; _refresh())
 	chk_batch_cheat = CheckBox.new()
 	chk_batch_cheat.text = "일괄 처리가 치트도 사용 (V₩ 충전·★5까지 구매·골드 상자·영구 상품)"
 	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
 	v.add_child(chk_batch_cheat)
 	chk_batch_cheat.visible = false   # Added: 재설계 — 치트 없음
 	# Removed: _btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
-	trait_rows["batch"] = [_btn(v, "일괄 처리", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
-	trait_rows["path"] = [row2]
-	trait_rows["trial"] = [trow]
-	trait_rows["auto"] = [chk_auto, row3]
+	trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
+	# Removed: trait_rows["path"] = [row2]
+	trait_rows["path"] = [ph, prow]   # Modified: C-47
+	# Removed: trait_rows["trial"] = [trow]
+	trait_rows["trial"] = [th, trow]   # Modified: C-47
+	# Removed: trait_rows["auto"] = [chk_auto, row3]
+	trait_rows["auto"] = [ah, chk_auto, arow]   # Modified: C-47
 
 
 # ── 치트 탭 ──
@@ -7010,19 +7105,20 @@ func _refresh() -> void:
 					gap.text = "   …"
 					league_box.add_child(gap)
 				lprev = lbr[0]
-				var row := HBoxContainer.new()
-				_card(league_box).add_child(row)
-				for cell in [["%d위" % lbr[0], 72], [str(lbr[1]), 0], ["전투력 " + NumFmt.korean(lbr[2]), 0]]:
-					var cl := Label.new()
-					cl.text = cell[0]
-					cl.custom_minimum_size.x = cell[1]
-					if cell[1] == 0:
-						cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-					if lbr[3]:
-						cl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
-					elif lbr[0] <= 3:
-						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
-					row.add_child(cl)
+# Removed: 				var row := HBoxContainer.new()
+# Removed: 				_card(league_box).add_child(row)
+# Removed: 				for cell in [["%d위" % lbr[0], 72], [str(lbr[1]), 0], ["전투력 " + NumFmt.korean(lbr[2]), 0]]:
+# Removed: 					var cl := Label.new()
+# Removed: 					cl.text = cell[0]
+# Removed: 					cl.custom_minimum_size.x = cell[1]
+# Removed: 					if cell[1] == 0:
+# Removed: 						cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 					if lbr[3]:
+# Removed: 						cl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+# Removed: 					elif lbr[0] <= 3:
+# Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
+# Removed: 					row.add_child(cl)
+				_rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.korean(lbr[2]), lbr[3])   # Modified: C-47
 	var al: Array = []
 	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
 	var apr_seen := {}   # Added: 루프 40회차
@@ -7253,7 +7349,8 @@ func _refresh() -> void:
 	pt_bars[1].value = Daily.wpoints(gm)
 	for tid in trial_buttons:
 		trial_buttons[tid].disabled = not gm.can_start_trial()
-		trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
+		# Removed: trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
+		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
 	if _cur() == ct["raid"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
 		_refresh_contents()
 	# Removed: C-27
@@ -7655,8 +7752,14 @@ func _refresh() -> void:
 	# Removed: btn_respec.disabled = not gm.respec_free
 	btn_respec.visible = gm.respec_free   # Modified: C-29 — 할 수 있을 때만
 	trait_rows["giveup"].visible = gm.trial != ""
-	path_pick.disabled = not gm.traits.has("path")
-	path_pick.select(["", "idle", "hand"].find(gm.path))
+	# Removed: path_pick.disabled = not gm.traits.has("path")
+	for pth in path_btns:   # Modified: C-47
+		path_btns[pth].set_pressed_no_signal(gm.path == pth)
+	for rb in ratio_btns:
+		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
+	chk_auto.set_pressed_no_signal(gm.auto_on)   # 불러온 값이 화면에 안 맞던 것
+	# Removed: path_pick.select(["", "idle", "hand"].find(gm.path))
+	pass
 	var rates := tabs.get_node("소환/소환/rates") as Label
 	var rt := Formulas.grade_rates(gm.pool_world())
 	var ps: Array = []
