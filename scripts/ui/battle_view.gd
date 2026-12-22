@@ -286,6 +286,24 @@ func _strip(y: float, h: float, col: Color, edge := Color(0, 0, 0, 0)) -> void: 
 			draw_polygon(PackedVector2Array([Vector2(q[0], r[0]), Vector2(q[1], r[0]), Vector2(q[1], r[0] + r[1]), Vector2(q[0], r[0] + r[1])]), PackedColorArray([q[2], q[3], q[3], q[2]]))
 
 
+func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void:   # Added: C-77 — 메뉴에서 쓰는 용사 그림 (산 날개·탈것·왕관을 전투 화면처럼 입힘)
+	var ht := _tex("hero")
+	var hh := 105.0 * k
+	var hw := hh * ht.get_width() / ht.get_height()
+	var lift := 34.0 * k if own.get("mount", false) else 0.0
+	var hp := foot - Vector2(hw / 2.0, hh + lift)
+	if own.get("wings", false):
+		var ws := 5.0 * k * _tex("cos_wings").get_size()
+		ci.draw_texture_rect(_tex("cos_wings"), Rect2(Vector2(foot.x - 10.0 * k - ws.x / 2.0, hp.y + hh * 0.52 - ws.y / 2.0), ws), false)
+	if own.get("mount", false):
+		var ms := 5.0 * k * _tex("cos_mount").get_size()
+		ci.draw_texture_rect(_tex("cos_mount"), Rect2(Vector2(foot.x - 34.0 * k, foot.y - ms.y + 2.0), ms), false)
+	ci.draw_texture_rect(ht, Rect2(hp, Vector2(hw, hh)), false)
+	if own.get("costume", false):
+		var cs := 5.0 * k * _tex("cos_crown").get_size()
+		ci.draw_texture_rect(_tex("cos_crown"), Rect2(Vector2(foot.x - cs.x / 2.0, hp.y - cs.y * 0.7), cs), false)
+
+
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]

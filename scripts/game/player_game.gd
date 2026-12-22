@@ -1121,27 +1121,55 @@ func upgrade_stat(i: int, count: int = 1) -> int:
 	return done
 
 
-# 일괄 강화: 전투력이 가장 많이 오르는 능력치부터 살 수 있는 만큼
+# Added: C-77 — 지금 살 수 있는 것 가운데 같은 골드로 전투력이 가장 많이 오르는 능력치 (없으면 -1). [일괄 강화]와 화면의 추천이 함께 씀
+func best_stat() -> int:
+	var pick := -1
+	var top := 0.0
+	var base := gold_part(stats)
+	for i in range(4):
+		if stats[i] >= level_cap(i) or gold < stat_cost(i):
+			continue
+		var t := stats.duplicate()
+		t[i] += 1
+		var gn := (gold_part(t) / base - 1.0) / stat_cost(i)
+		if gn > top:
+			top = gn
+			pick = i
+	return pick
+
+
+# 일괄 강화   # Modified: C-77 — 1레벨 증가폭 순서(비싼 것부터 사서 손해) → 골드당 증가폭 순서
 func upgrade_all() -> int:
 	var total := 0
 	while true:
-		var pick := -1
-		var gain := 0.0
-		var base := gold_part(stats)
-		for i in range(4):
-			if stats[i] >= level_cap(i) or gold < stat_cost(i):
-				continue
-			var t := stats.duplicate()
-			t[i] += 1
-			var gn := gold_part(t) / base
-			if gn > gain:
-				gain = gn
-				pick = i
+		var pick := best_stat()
 		if pick < 0:
 			break
 		upgrade_stat(pick)
 		total += 1
 	return total
+
+
+# Removed: func upgrade_all() -> int:
+# Removed: 	var total := 0
+# Removed: 	while true:
+# Removed: 		var pick := -1
+# Removed: 		var gain := 0.0
+# Removed: 		var base := gold_part(stats)
+# Removed: 		for i in range(4):
+# Removed: 			if stats[i] >= level_cap(i) or gold < stat_cost(i):
+# Removed: 				continue
+# Removed: 			var t := stats.duplicate()
+# Removed: 			t[i] += 1
+# Removed: 			var gn := gold_part(t) / base
+# Removed: 			if gn > gain:
+# Removed: 				gain = gn
+# Removed: 				pick = i
+# Removed: 		if pick < 0:
+# Removed: 			break
+# Removed: 		upgrade_stat(pick)
+# Removed: 		total += 1
+# Removed: 	return total
 
 
 # 골드 상자: V₩1,100 "상한까지 채우기" (환생마다 재입고)

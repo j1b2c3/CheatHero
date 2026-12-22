@@ -305,6 +305,12 @@ func _test_player() -> void:
 	var rk_was: int = up.best
 	up.best = rk_was + 3000
 	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
+	var bs77 := PlayerGame.new(3)   # Added: C-77 — 추천·일괄 강화는 살 수 있고 골드당 이득이 큰 것
+	bs77.stats = [500, 500, 300, 700]
+	bs77.gold = bs77.stat_cost(2)
+	_check("best stat affordable", bs77.best_stat() == 2, str(bs77.best_stat()))
+	bs77.gold = 0.0
+	_check("best stat none", bs77.best_stat() == -1, str(bs77.best_stat()))
 	up.best = rk_was
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불
