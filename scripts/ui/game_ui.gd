@@ -2812,15 +2812,17 @@ func _build_shop() -> void:
 			var prow := HBoxContainer.new()
 			var pc := _card(v)
 			pc.add_child(prow)
-			var pip := "res://assets/icons/cur_gem.png"   # Added: 패키지 아이콘 (메뉴 패키지는 종류 아이콘, 나머지는 다이아)
-			var psys := {"sys_equip": 0, "sys_skill": 1, "sys_comp": 2, "sys_pet": 3, "sys_relic": 4}
-			if psys.has(id):
-				pip = "res://assets/icons/sys_%d.png" % psys[id]
-			if ResourceLoader.exists(pip):
-				var pic := TextureRect.new()
-				pic.texture = UiTheme.icon(pip)   # Modified: 그래픽 개편
-				pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-				prow.add_child(pic)
+			# Removed: C-22 — 모든 상품이 같은 다이아 그림이던 것 → 구성품 그림 칸
+			# var pip := "res://assets/icons/cur_gem.png"   # Added: 패키지 아이콘 (메뉴 패키지는 종류 아이콘, 나머지는 다이아)
+			# var psys := {"sys_equip": 0, "sys_skill": 1, "sys_comp": 2, "sys_pet": 3, "sys_relic": 4}
+			# if psys.has(id):
+				# pip = "res://assets/icons/sys_%d.png" % psys[id]
+			# if ResourceLoader.exists(pip):
+				# var pic := TextureRect.new()
+				# pic.texture = UiTheme.icon(pip)   # Modified: 그래픽 개편
+				# pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				# prow.add_child(pic)
+			_pkg_slots(prow, id)   # Modified: C-22
 			var pl := Label.new()
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
@@ -2933,6 +2935,52 @@ func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 
 	return ""
 
 
+# Added: C-22 — 패키지 구성품을 [그림 + 수량] 칸으로 (상점 줄·메뉴 패키지 창 공용)
+const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "cos_mount"}
+
+func _pkg_slots(parent: Node, id: String) -> void:
+	var items := []
+	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+	if id in PlayerGame.ONE_TIME:
+		items.append([PKG_ART[id], "영구"])
+	elif dia > 0.0:
+		items.append(["cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
+	var ex: Dictionary = Packages.EXTRA.get(id, {})
+	if ex.has("gold_h"):
+		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
+	if ex.has("stone_days"):
+		items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
+	if ex.has("pick"):
+		items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
+	for it in items:
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
+		pc.custom_minimum_size = Vector2(66, 0)
+		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		parent.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 0)
+		pc.add_child(cv)
+		var ic := TextureRect.new()
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 36)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		cv.add_child(ic)
+		var l := Label.new()
+		l.text = it[1]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 14)
+		cv.add_child(l)
+
+
+func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보여 주는 것
+	var note := ""
+	if id in PlayerGame.ONE_TIME or id == "lucky_box":
+		note = "\n" + Packages.contents(game, id)
+	elif game.is_diamond_product(id) and not game.pkg_buys.has(id):
+		note = "  ·  첫 구매 2배!"
+	return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
+
+
 func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마다 구매 버튼 → 결제창
 	var key := _menu_key(page_title.text)
 	var dlg := AcceptDialog.new()
@@ -2944,18 +2992,28 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 	for id in Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]):
 		if not Packages.shown(game, id):
 			continue
-		var row := HBoxContainer.new()
-		vb.add_child(row)
+		# var row := HBoxContainer.new()
+		# vb.add_child(row)
+		# var l := Label.new()
+		# l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# l.text = "%s\n%s · %s %d/%d" % [game.products[id]["name"], Packages.contents(game, id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1]]
+		var row := HBoxContainer.new()   # Modified: C-22 — 글만 있던 줄 → 구성품 그림 칸이 있는 카드 (상점 줄과 같은 모양)
+		row.add_theme_constant_override("separation", 8)
+		_card(vb).add_child(row)
+		_pkg_slots(row, id)
 		var l := Label.new()
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.text = "%s\n%s · %s %d/%d" % [game.products[id]["name"], Packages.contents(game, id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1]]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 200
+		l.text = _pkg_text(id)
 		row.add_child(l)
 		var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
 			dlg.hide()
 			_buy_package(id))
+		b.custom_minimum_size = Vector2(150, 48)   # Added: C-22
 		b.disabled = not Packages.can_buy(game, id)
 		if b.disabled:
-			b.text = "구매 완료"
+			b.text = "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"   # Modified: C-22
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
@@ -5345,9 +5403,12 @@ func _refresh() -> void:
 		# row[0].visible = Packages.shown(gm, id)   # Removed: G-18
 		row[0].visible = Packages.shown(gm, id) and (shop_tab == "" or shop_tab == pkg_cat[id])   # Modified: G-18 — 분류 탭
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
-		row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
+		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
+		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
 		row[2].disabled = not Packages.can_buy(gm, id)
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
+		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
+			row[2].text = "보유 중"
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제

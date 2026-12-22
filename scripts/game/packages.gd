@@ -102,7 +102,8 @@ static func shown(p, id: String) -> bool:
 		"pkg_newbie":
 			return p.day <= 7
 		"wall_support":
-			return p.blocked
+			# Removed: return p.blocked
+			return p.blocked or p.farming   # Modified: C-22 — 스킬이 켜질 때마다 상점에서 사라지던 것 → 보스를 넘을 때까지
 		"pkg_tier":
 			return p.tier >= 1
 	return true
