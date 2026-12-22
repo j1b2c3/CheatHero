@@ -1022,7 +1022,16 @@ func _test_player() -> void:
 	WorldOpen.start(om, 2)
 	_check("wopen starts", WorldOpen.active(om), "")
 	Daily.add(om, "boss", 10)
+	# Removed: _check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
 	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
+	var opg := WorldOpen.prog(om, 5)   # Added: C-42 — 승급 1회면 탑을 안 올라도 완료
+	om.wprog["promo"] = 1
+	_check("wopen promo or tower", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [1, 6], str(opg))
+	var wca := PlayerGame.new()   # Added: C-42 — 월드 미션도 점이 뜨고 [모두 받기]로 받음
+	Badges.claim_all(wca)
+	WorldOpen.start(wca, 2)
+	wca.wprog = {"kill": 50, "raid": 1, "boss": 10, "pulls": 100, "dungeon": 3, "tower": 5}
+	_check("wopen badge and claim all", Badges.mission(wca) and Badges.claim_all(wca) == 7 and not Badges.mission(wca), str(wca.wopen_claimed))
 	om.day += 7
 	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
 	# Added: 장비·유물 이름 목록

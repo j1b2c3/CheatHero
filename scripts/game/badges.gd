@@ -62,6 +62,8 @@ static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 
 		m = m or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
 	for i in range(Daily.RACE_KILLS.size()):
 		m = m or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+	for i in range(WorldOpen.MISSIONS.size()):   # Added: C-42 — 월드 미션은 다 해도 점이 안 뜨고 [모두 받기]에서도 빠지던 것
+		m = m or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
 	m = m or Passes.ready(p, "시즌") or Passes.ready(p, "성장")   # Added: C-29 — 받을 패스 보상이 있어도 점이 안 뜨던 것
 	return m
 
@@ -87,6 +89,9 @@ static func claim_all(p) -> int:
 			n += 1
 	for lv in range(1, Passes.rows("성장").size() + 1):
 		if Passes.claim_growth(p, lv) > 0.0:
+			n += 1
+	for i in range(WorldOpen.MISSIONS.size()):   # Added: C-42 — 마지막 줄(모두 완료)까지 차례로
+		if WorldOpen.claim(p, i):
 			n += 1
 	if Passes.claim_hero(p):
 		n += 1

@@ -114,7 +114,10 @@ var roulette_btn: Button         # Added: 주간 행운 룰렛
 var roulette_msg := ""
 var dice_btn: Button             # Added: 주간 주사위 보드
 var wopen_label: Label           # Added: 월드 오픈 이벤트
+# Removed: var wopen_buttons: Array = []
 var wopen_buttons: Array = []
+var wopen_box: VBoxContainer   # Added: C-42
+var wopen_bars: Array = []   # Added: C-42 — [막대, 글]
 var bingo_label: Label           # Added: 주간 빙고
 var bingo_buttons: Array = []
 var daily_label: Label
@@ -3692,7 +3695,11 @@ func _build_growth() -> void:
 	var uab := _btn(uah, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	uab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	uab.custom_minimum_size.y = 56   # Added: C-39
+	# Removed: grow_all_btn = uab
 	grow_all_btn = uab
+	tapgold_btn = _btn(uah, "", func(): Training.tap(game); _refresh())   # Modified: C-42 — 일괄 메뉴에서 옮김
+	tapgold_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+	tapgold_btn.custom_minimum_size = Vector2(200, 56)
 	var uat := CheckButton.new()
 	uat.text = "자동 강화"
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:   # Added: C-39
@@ -4525,11 +4532,32 @@ func _build_daily() -> void:
 		bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
 	v.add_child(wopen_label)
+# Removed: 	for i in range(WorldOpen.MISSIONS.size()):
+# Removed: 		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
+	wopen_box = VBoxContainer.new()   # Modified: C-42 — 긴 글 버튼 7개 → 글 + 막대 + 보상 버튼
+	v.add_child(wopen_box)
 	for i in range(WorldOpen.MISSIONS.size()):
-		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
+		var wr := HBoxContainer.new()
+		wr.add_theme_constant_override("separation", 12)
+		_card(wopen_box).add_child(wr)
+		var wv := VBoxContainer.new()
+		wv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wr.add_child(wv)
+		var wl := Label.new()
+		wl.text = WorldOpen.MISSIONS[i][0]
+		wv.add_child(wl)
+		wopen_bars.append(_bar(wv))
+		wopen_bars[-1][0].custom_minimum_size.y = 24
+		var wb := _btn(wr, "", func(): _claim("월드 미션", func(): WorldOpen.claim(game, i)))
+		wb.custom_minimum_size = Vector2(150, 56)
+		if WorldOpen.MISSIONS[i][1] > 0.0:
+			wb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
+		wopen_buttons.append(wb)
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	var rcard := _card(v)   # Modified: 카드
 	v.move_child(rcard.get_parent(), 1)   # Added: C-29 — 날마다 보는 레이스를 빙고 위로
+	v.move_child(wopen_label, 1)   # Added: C-42 — 7일 한정 미션을 빙고 아래에서 위로
+	v.move_child(wopen_box, 2)
 	rcard.add_child(race_label)
 	var rrow := HBoxContainer.new()
 	rcard.add_child(rrow)
@@ -5390,7 +5418,9 @@ var enh_btns: Array = []
 var enh_chips: Array = []   # Added: C-28
 var enh_all: Array = []
 var enh_info: Label
+# Removed: var evo_btn: Button
 var evo_btn: Button
+var enh_spare: Array = []   # Added: C-42 — [합성, 분해]
 
 
 func _build_enhance() -> void:
@@ -5403,26 +5433,28 @@ func _build_enhance() -> void:
 	var act := HFlowContainer.new()   # Modified: 상단 동작 버튼을 한 줄로 모음
 	enh_box.add_child(act)
 	# Removed: _btn(act, "잉여 분해 (5종)", func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.melt(game, si))
-	_btn(act, "잉여 분해 (5종)", func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
-		var mg := 0
-		for si in range(Formulas.SYSTEM_COUNT):
-			mg += Enhance.melt(game, si)
+# Removed: 	_btn(act, "잉여 분해 (5종)", func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
+# Removed: 		var mg := 0
+# Removed: 		for si in range(Formulas.SYSTEM_COUNT):
+# Removed: 			mg += Enhance.melt(game, si)
 		# Removed: battle_view.flash("잉여 분해: 재화 +%d" % mg if mg > 0 else "분해할 잉여가 없습니다")
-		battle_view.flash("잉여 분해: 재화 +%s" % NumFmt.korean(float(mg)) if mg > 0 else "분해할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
-		_refresh())
+# Removed: 		battle_view.flash("잉여 분해: 재화 +%s" % NumFmt.korean(float(mg)) if mg > 0 else "분해할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
+# Removed: 		_refresh())
 	# Removed: _btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func(): for si in range(Formulas.SYSTEM_COUNT): Enhance.synth(game, si))   # Added
-	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
-		var sm := 0
-		for si in range(Formulas.SYSTEM_COUNT):
-			sm += Enhance.synth(game, si)
+# Removed: 	_btn(act, "합성 (%d장→상위 1장, 5종)" % Enhance.SYNTH_N, func():   # Modified: 루프 77회차 — 결과 알림 + 화면 갱신 (누락)
+# Removed: 		var sm := 0
+# Removed: 		for si in range(Formulas.SYSTEM_COUNT):
+# Removed: 			sm += Enhance.synth(game, si)
 		# Removed: battle_view.flash("합성: 상위 %d장" % sm if sm > 0 else "합성할 잉여가 없습니다")
-		battle_view.flash("합성: 상위 %s장" % NumFmt.korean(float(sm)) if sm > 0 else "합성할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
-		_refresh())
+# Removed: 		battle_view.flash("합성: 상위 %s장" % NumFmt.korean(float(sm)) if sm > 0 else "합성할 잉여가 없습니다")   # Modified: 루프 85회차 — 큰 수 만·억·조
+# Removed: 		_refresh())
 	# Removed: evo_btn = _btn(act, "", func(): Enhance.evo_buy(game))   # Added: 펫 진화
-	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
+# Removed: 	evo_btn = _btn(act, "", func(): Enhance.evo_buy(game); _refresh())   # Modified: 루프 77회차 — 화면 갱신 누락
+	# Modified: C-42 — 분해·합성·펫 진화는 종류마다 [강화] 화면 안으로
 	# 루프 77회차에 "골드 1 수준·전투 탭과 중복"이라 보고 지웠으나 틀림 — 1회 = 최고 스테이지 수입 15판분, 전투 탭은 공격만(골드 없음)
 	# Removed: _btn(act, "골드 모으기 (탭)", func(): Training.tap(game))   # Modified: 탭 골드는 강화 탭으로 이동 / 루프 80회차 — 되살림
-	tapgold_btn = _btn(act, "골드 모으기", func(): Training.tap(game))   # Modified: 루프 81회차 — 받는 양을 글자에 (아래 갱신)
+	# Removed: tapgold_btn = _btn(act, "골드 모으기", func(): Training.tap(game))   # Modified: 루프 81회차 — 받는 양을 글자에 (아래 갱신)
+	# Modified: C-42 — 성장 화면으로
 	# Modified: 시스템별 줄 → 카드형 (아이콘·이름·배율·재화·4트랙 버튼)
 	var ecards := HBoxContainer.new()
 	ecards.add_theme_constant_override("separation", 8)
@@ -5468,10 +5500,29 @@ func _build_enhance() -> void:
 			_hold_repeat(tb)
 			bl.append(tb)
 		enh_btns.append(bl)
+		# Removed: enh_all.append(_btn(cv, "모두 강화", func():
+		var mrow := HBoxContainer.new()   # Added: C-42 — 남는 장수 쓰는 버튼
+		mrow.add_theme_constant_override("separation", 8)
 		enh_all.append(_btn(cv, "모두 강화", func():
 			if Enhance.all(game, si) > 0:
 				_sfx("enhance")
 			_refresh()))
+		cv.add_child(mrow)
+		var syb := _btn(mrow, "합성", func():
+			var sm := Enhance.synth(game, si)
+			battle_view.flash("합성  상위 %s장" % NumFmt.korean(float(sm)))
+			_sfx("enhance")
+			_refresh())
+		var mlb := _btn(mrow, "분해", func():
+			var mg := Enhance.melt(game, si)
+			battle_view.flash("분해  조각 +%s" % NumFmt.korean(float(mg)))
+			_refresh())
+		if si == 3:
+			evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
+		for mb in mrow.get_children():
+			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mb.custom_minimum_size.y = 56
+		enh_spare.append([syb, mlb])
 		# Removed: var head := HBoxContainer.new()
 		# Removed: cv.add_child(head)
 		# Removed: var ic := TextureRect.new()
@@ -5511,14 +5562,17 @@ func _refresh_enhance() -> void:
 	var gm := game
 	var cur := ["골드", "조각", "", ""]
 	# Removed: " | " 로 이어 붙인 한 줄
-	if tapgold_btn:   # Added: 루프 81회차
+	# Removed: if tapgold_btn:   # Added: 루프 81회차
 		# Removed: tapgold_btn.text = "골드 모으기 +%s (1.5초마다)" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())
-		tapgold_btn.text = "골드 모으기 +%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-24 — 글 줄임
+		# Removed: tapgold_btn.text = "골드 모으기 +%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-24 — 글 줄임
 	# Removed: enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
 	enh_info.text = "강화 전투력 x%s" % NumFmt.korean(Enhance.total_mult(gm))   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내   # Modified: C-24 — 글 줄임
 	var ec := Enhance.evo_cost(gm)
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
-	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
+	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
+	var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
+	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	_hl(evo_btn, Enhance.evo_can(gm))
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
@@ -5532,7 +5586,15 @@ func _refresh_enhance() -> void:
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
 				b.disabled = not can
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
+			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
 			enh_all[si].disabled = not Enhance.any(gm, si)
+			var spare := [0, 0]   # Added: C-42 — [합성할 수 있는지, 분해할 수 있는지]
+			for k in range(Formulas.GRADE_COUNT):
+				var ex: int = int(gm.holdings[si][k]) - Formulas.STAR_COPIES[-1]
+				spare[0] += int(ex >= Enhance.SYNTH_N and k < gm.pool_top())
+				spare[1] += int(ex > 0)
+			for q in range(2):
+				enh_spare[si][q].disabled = spare[q] == 0
 			_hl(enh_all[si], Enhance.any(gm, si))
 		_seg_dot(enh_titles, si, Enhance.any(gm, si))
 	# Removed: for si in range(Formulas.SYSTEM_COUNT):
@@ -5931,12 +5993,14 @@ func _apply_tab_icons() -> void:
 # const MENU_ORDER := ["장비", "스킬", "동료", "펫", "유물", "소환", "성장", "상점", "특성", "모험", "미션", "기록", "일괄", "설정"]   # Removed
 # Removed: const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "일괄", "설정"]
 # const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Removed: G-1
-const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: G-1 — 하단 10칸 → 8칸   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
+# Removed: const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: G-1 — 하단 10칸 → 8칸   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
+const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "설정"]   # Modified: C-42 — 거의 빈 "일괄" 메뉴 제거 (버튼은 쓰는 화면으로)
 
 
 # const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
 # Removed: const MENU_MORE := ["특성", "미션", "기록", "일괄", "설정"]
-const MENU_MORE := ["특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
+# Removed: const MENU_MORE := ["특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
+const MENU_MORE := ["특성", "미션", "기록", "길드", "설정"]   # Modified: C-42
 var more_grid: GridContainer   # Added: 더보기 격자 (하단 바 바로 위, 평소 숨김)
 var more_btn: Button
 var more_dot: Panel
@@ -6569,7 +6633,25 @@ func _refresh() -> void:
 				it.add_theme_color_override("font_color", UiTheme.GOLD)
 				it.add_theme_font_size_override("font_size", 18)
 				ic.add_child(it)
+				# Removed: if ln.size() > 1:
 				if ln.size() > 1:
+					var rates := HBoxContainer.new()   # Added: C-42 — "N: 91%" 글 줄 → 등급 색 칸
+					rates.add_theme_constant_override("separation", 8)
+					ic.add_child(rates)
+					var rest: Array = []
+					for one in ln[1].split("\n"):
+						var kv: PackedStringArray = one.strip_edges().split(": ")
+						var rk: Array = Codex.rarities.filter(func(r): return r["name"] == kv[0])
+						if kv.size() < 2 or rk.is_empty():
+							rest.append(one.strip_edges())
+							continue
+						var rl := Label.new()
+						rl.text = "%s\n%s" % [kv[0], kv[1]]
+						rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+						rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						rl.add_theme_stylebox_override("normal", UiTheme.box(Color(rk[0]["color"]).darkened(0.68), rk[0]["color"], 8, 2))
+						rates.add_child(rl)
+					ln[1] = "\n".join(rest)
 					var ib := Label.new()
 					ib.text = ln[1]
 					ib.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -6975,12 +7057,21 @@ func _refresh() -> void:
 		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
 	# Removed: wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
-	wopen_label.visible = WorldOpen.active(gm)   # Modified: C-29 — 없는 이벤트는 글도 숨김
+	# Removed: wopen_label.visible = WorldOpen.active(gm)   # Modified: C-29 — 없는 이벤트는 글도 숨김
+	wopen_label.visible = WorldOpen.active(gm)
+	wopen_box.visible = wopen_label.visible   # Modified: C-42
 	wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
 	for i in range(WorldOpen.MISSIONS.size()):
-		wopen_buttons[i].visible = WorldOpen.active(gm)
-		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
-		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
+# Removed: 		wopen_buttons[i].visible = WorldOpen.active(gm)
+# Removed: 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
+# Removed: 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
+		var wp: Array = WorldOpen.prog(gm, i)   # Modified: C-42
+		var got: bool = gm.wopen_claimed.has(i)
+		wopen_bars[i][0].value = float(wp[0]) / wp[1]
+		wopen_bars[i][1].text = "%d / %d" % wp
+		wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
+		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
+		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
 	ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.disabled = gm.grade_tickets() <= 0
@@ -7370,7 +7461,9 @@ func _refresh() -> void:
 	growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
-	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))   # Added: C-39 — 올릴 것이 있으면 금색
+	# Removed: _hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))   # Added: C-39 — 올릴 것이 있으면 금색
+	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
+	tapgold_btn.text = "골드 모으기\n+%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-42
 	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만

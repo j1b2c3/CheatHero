@@ -6,13 +6,16 @@ extends RefCounted
 const DAYS := 7
 # [글, 보상 다이아]
 const MISSIONS := [
-	["새 월드 50스테이지 돌파 (등급 선택권 1장)", 0.0],
-	["해금 콘텐츠 1회 이용 (레이드·탑·원정)", 2000.0],
+	# Removed: ["새 월드 50스테이지 돌파 (등급 선택권 1장)", 0.0],
+	["새 월드 50스테이지 돌파", 0.0],   # Modified: C-42 — 글 줄임
+	# Removed: ["해금 콘텐츠 1회 이용 (레이드·탑·원정)", 2000.0],
+	["레이드·탑·원정 1회", 2000.0],   # Modified: C-42 — 글 줄임
 	["보스 10마리 처치", 500.0],
 	["소환 100회", 2000.0],
 	["던전 소탕 3회", 500.0],
 	["승급 1회 또는 탑 5층", 2000.0],
-	["1~6 모두 완료 → 월드 테마 스킨", 0.0],
+	# Removed: ["1~6 모두 완료 → 월드 테마 스킨", 0.0],
+	["월드 미션 모두 완료", 0.0],   # Modified: C-42 — 글 줄임
 ]
 
 
@@ -33,20 +36,39 @@ static func _n(p, key: String) -> int:
 	return int(p.wprog.get(key, 0))
 
 
-static func done(p, i: int) -> bool:
+# Removed: static func done(p, i: int) -> bool:
+# Removed: 	match i:
+# Removed: 		0: return _n(p, "kill") >= 50
+# Removed: 		1: return _n(p, "raid") + _n(p, "tower") + _n(p, "exp") >= 1
+# Removed: 		2: return _n(p, "boss") >= 10
+# Removed: 		3: return _n(p, "pulls") >= 100
+# Removed: 		4: return _n(p, "dungeon") >= 3
+# Removed: 		5: return _n(p, "promo") >= 1 or _n(p, "tower") >= 5
+# Removed: 		6:
+# Removed: 			for k in range(6):
+# Removed: 				if not p.wopen_claimed.has(k):
+# Removed: 					return false
+# Removed: 			return true
+# Removed: 	return false
+static func prog(p, i: int) -> Array:   # Added: C-42 — [지금, 목표] (화면 막대와 완료 판정이 같은 수를 쓰게)
+	var c := 0
+	var m := 1
 	match i:
-		0: return _n(p, "kill") >= 50
-		1: return _n(p, "raid") + _n(p, "tower") + _n(p, "exp") >= 1
-		2: return _n(p, "boss") >= 10
-		3: return _n(p, "pulls") >= 100
-		4: return _n(p, "dungeon") >= 3
-		5: return _n(p, "promo") >= 1 or _n(p, "tower") >= 5
-		6:
-			for k in range(6):
-				if not p.wopen_claimed.has(k):
-					return false
-			return true
-	return false
+		0: c = _n(p, "kill"); m = 50
+		1: c = _n(p, "raid") + _n(p, "tower") + _n(p, "exp")
+		2: c = _n(p, "boss"); m = 10
+		3: c = _n(p, "pulls"); m = 100
+		4: c = _n(p, "dungeon"); m = 3
+		5:
+			m = 5   # 승급 1회면 바로 완료
+			c = 5 if _n(p, "promo") >= 1 else _n(p, "tower")
+		6: c = range(6).filter(func(k): return p.wopen_claimed.has(k)).size(); m = 6
+	return [mini(c, m), m]
+
+
+static func done(p, i: int) -> bool:   # Modified: C-42
+	var a := prog(p, i)
+	return i >= 0 and i < MISSIONS.size() and a[0] >= a[1]
 
 
 static func claim(p, i: int) -> bool:
