@@ -77,9 +77,21 @@ func _process(_dt: float) -> bool:
 				if w is AcceptDialog and not (w.ok_button_text in ["닫기", "나중에"]) and not w.find_children("*", "Button", true, false).any(func(b): return b.get_meta("hl", false)) and not w.get_ok_button().get_meta("hl", false) and not w.get_ok_button().get_parent().get_children().any(func(b): return b.get_meta("hl", false)):   # Added: C-32 — 눌러야 할 버튼이 금색인지
 					_bad += 1
 					print("FAIL %s: 강조 버튼 없음" % _q[_i][0])
-				if w.size.x > 720 or w.size.y > 1240:   # 제목 줄 40 만큼 여유
+				if w.size.x > 720 or w.size.y > (1280 if w.borderless else 1240):   # 제목 줄 40 만큼 여유
 					_bad += 1
 					print("FAIL %s: 창 %s 이 화면보다 큼" % [_q[_i][0], w.size])
+		if _q[_i][0] == "보상":   # Added: C-129 — 화면을 다 덮고, 누르면 닫히는지 (창 없는 실행은 입력이 팝업에 안 가서 신호로)
+			var gw: Window = root.find_children("*", "AcceptDialog", true, false).filter(func(x): return x.visible)[-1]
+			OS.delay_msec(260)
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = true
+			ev.position = Vector2(360, 1270)
+			var full: bool = Rect2i(gw.position, gw.size).encloses(Rect2i(0, 0, 720, 1280))
+			gw.window_input.emit(ev)
+			if not full or not gw.is_queued_for_deletion():
+				_bad += 1
+				print("FAIL 보상: 화면을 안 덮거나 눌러도 안 닫힘 ", gw.position, gw.size)
 		if shown == 0:
 			_bad += 1
 			print("FAIL %s: 창이 안 뜸" % _q[_i][0])

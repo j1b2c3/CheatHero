@@ -6660,7 +6660,8 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0) -> voi
 		_gain_popup(title, got)
 
 
-func _gain_cards(box: Node, items: Array) -> void:   # Added: C-32 — _gain_popup 에서 떼어 냄
+func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
+#   # Added: C-32 — _gain_popup 에서 떼어 냄
 	var g := GridContainer.new()
 	g.columns = mini(items.size(), 4)
 	g.add_theme_constant_override("h_separation", 8)
@@ -6669,28 +6670,110 @@ func _gain_cards(box: Node, items: Array) -> void:   # Added: C-32 — _gain_pop
 	box.add_child(g)
 	for it in items:
 		var cv := _card(g)
-		cv.custom_minimum_size = Vector2(104, 0)
+		cv.custom_minimum_size = Vector2(h * 2, 0)
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], 52)
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], h)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
 		l.text = _amt(it[1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 18)
+		l.add_theme_font_size_override("font_size", 18 if h < 60 else 22)
 		cv.add_child(l)
 
 
-func _gain_popup(title: String, items: Array) -> void:
+func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
 	var dlg := AcceptDialog.new()
-	dlg.title = title
-	dlg.ok_button_text = "확인"
-	_gain_cards(dlg, items)   # Modified: C-32 — 접속 보상·빠른 사냥 창과 같이 씀
-	# Removed: add_child(dlg)
-	_top_win().add_child(dlg)   # Modified: C-85 — 던전이 끝날 때 다른 창이 떠 있으면 겹침 오류가 나던 것
+	dlg.ok_button_text = "닫기"
+	dlg.get_ok_button().get_parent().hide()
+	dlg.borderless = true
+	var full := Vector2i(get_viewport_rect().size)   # 긴 화면에서도 전체
+	dlg.min_size = full
+	dlg.transparent = true
+	dlg.transparent_bg = true
+	dlg.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var area := Control.new()
+	area.custom_minimum_size = Vector2(716, 1130)
+	dlg.add_child(area)
+	var band := TextureRect.new()   # 양 끝이 흐려지는 띠
+	var gt := GradientTexture2D.new()
+	gt.gradient = Gradient.new()
+	gt.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.88, 1.0])
+	gt.gradient.colors = PackedColorArray([Color(0.1, 0.13, 0.32, 0.0), Color(0.1, 0.13, 0.32, 0.96), Color(0.1, 0.13, 0.32, 0.96), Color(0.1, 0.13, 0.32, 0.0)])
+	band.texture = gt
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	area.add_child(band)
+	var gl := gt.duplicate()   # 띠 위아래 금색 선
+	gl.gradient = Gradient.new()
+	gl.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	gl.gradient.colors = PackedColorArray([Color(UiTheme.GOLD, 0.0), UiTheme.GOLD, Color(UiTheme.GOLD, 0.0)])
+	var lines: Array = []
+	for i in range(2):
+		var ln := TextureRect.new()
+		ln.texture = gl
+		ln.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		area.add_child(ln)
+		lines.append(ln)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	area.add_child(v)
+	var hd := Label.new()
+	hd.text = title
+	hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hd.add_theme_font_size_override("font_size", 34)
+	hd.add_theme_color_override("font_color", UiTheme.GOLD)
+	hd.add_theme_constant_override("outline_size", 10)
+	v.add_child(hd)
+	_gain_cards(v, items, 76 if items.size() < 4 else 60)
+	var hint := Label.new()
+	hint.text = "화면을 눌러 닫기"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	v.add_child(hint)
+	for n in area.find_children("*", "Control", true, false):
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var born := Time.get_ticks_msec()
+	dlg.window_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - born > 250:   # 연타로 보기도 전에 닫히지 않게
+			dlg.queue_free())
+	_top_win().add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered()
+	dlg.popup(Rect2i(Vector2i.ZERO, full))   # 위아래 끝까지 덮어 어디를 눌러도 닫힘
+	v.size = Vector2(716, v.get_combined_minimum_size().y)
+	v.position = Vector2(0, full.y / 2.0 - 55.0 - v.size.y / 2.0)
+	band.position = Vector2(0, v.position.y - 22.0)
+	band.size = Vector2(716, v.size.y + 40.0)
+	for i in range(2):
+		lines[i].position = band.position + Vector2(0, i * band.size.y - 1.0)
+		lines[i].size = Vector2(716, 3)
+	var cards: Array = v.get_child(1).get_children()
+	for cd in cards:
+		cd.modulate.a = 0.0
+	await get_tree().process_frame   # 칸 자리가 잡힌 뒤 (상자가 배율을 되돌림)
+	if not is_instance_valid(dlg):
+		return
+	for i in range(cards.size()):
+		var cd: Control = cards[i]
+		cd.pivot_offset = cd.size / 2.0
+		cd.scale = Vector2(0.4, 0.4)
+		var tw := cd.create_tween()
+		tw.tween_interval(i * 0.06)
+		tw.tween_property(cd, "modulate:a", 1.0, 0.08)
+		tw.parallel().tween_property(cd, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# Removed: func _gain_popup(title: String, items: Array) -> void:
+# Removed: 	var dlg := AcceptDialog.new()
+# Removed: 	dlg.title = title
+# Removed: 	dlg.ok_button_text = "확인"
+# Removed: 	_gain_cards(dlg, items)   # Modified: C-32 — 접속 보상·빠른 사냥 창과 같이 씀
+	# Removed: add_child(dlg)
+# Removed: 	_top_win().add_child(dlg)   # Modified: C-85 — 던전이 끝날 때 다른 창이 떠 있으면 겹침 오류가 나던 것
+# Removed: 	dlg.confirmed.connect(dlg.queue_free)
+# Removed: 	dlg.canceled.connect(dlg.queue_free)
+# Removed: 	dlg.popup_centered()
 
 
 # ── 도전 탭 (레이드·탑·원정·채굴·교환소) — C-27 ──
