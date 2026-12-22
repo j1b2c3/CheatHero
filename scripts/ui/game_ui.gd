@@ -6777,6 +6777,16 @@ func _build_pass() -> void:
 	v.remove_child(pcd)
 	seg[1][0].add_child(pcd)
 	_pass_table(seg[1][0], "시즌", seg[0][0])
+	var gp := Control.new()   # Added: C-158 — 숫자표만 있던 성장 패스에 머리 배너
+	gp.custom_minimum_size.y = 180
+	gp.clip_contents = true
+	gp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gp.set_meta("big", 180)
+	gp.set_meta("small", 104)
+	gp.draw.connect(func(): _growth_draw(gp, gp.size))
+	gp.visibility_changed.connect(gp.queue_redraw)
+	banner_pics.append(gp)
+	seg[1][1].add_child(gp)
 	_pass_table(seg[1][1], "성장", seg[0][1])
 	# Removed: var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
 	# Removed: v.add_child(r)
@@ -7314,31 +7324,48 @@ func _build_daily() -> void:
 	dice_btn = _btn(ev2, "", _dice)   # Modified: C-91 — "다이아 50" 창만 뜨던 것 → 말판
 	# Removed: for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"]]:
 	bingo_btn = _btn(ev2, "", _bingo)   # Added: C-92
-	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"], [bingo_btn, "ev_bingo"]]:
-		# Removed: _tile(it[0], Vector2(300, 88), 60)
-		_tile(it[0], Vector2(200, 88), 60)
-		it[0].icon = UiTheme.icon("res://assets/art/%s.png" % it[1], 56)
+	# Removed: for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"], [bingo_btn, "ev_bingo"]]:
+		# Removed: # Removed: _tile(it[0], Vector2(300, 88), 60)
+		# Removed: _tile(it[0], Vector2(200, 88), 60)
+		# Removed: it[0].icon = UiTheme.icon("res://assets/art/%s.png" % it[1], 56)
+		# Removed: it[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Removed: it[0].add_theme_font_size_override("font_size", 18)
+		# Removed: it[0].alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Removed: it[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Removed: it[0].vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Removed: # Removed: bingo_label = Label.new()   # Added: 주간 빙고 5x5
+	# Removed: # Removed: v.add_child(bingo_label)
+	# Removed: # Removed: var bcard := _card(v)
+	# Removed: # Removed: bcard.add_child(bingo_label)
+	# Removed: # Removed: var bgrid := GridContainer.new()
+	# Removed: # Removed: bgrid.columns = 5
+	# Removed: # Removed: v.add_child(bgrid)
+	# Removed: # Removed: bcard.add_child(bgrid)
+	# Removed: # Removed: for i in range(25):
+	# Removed: # Removed: 	bingo_buttons.append(_btn(bgrid, str(i + 1), func(): _claim("빙고", func(): Daily.open_bingo(game, i))))
+	# Removed: # Removed: 	bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
+	# Removed: # Removed: 	bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
+	ev2.add_theme_constant_override("separation", 6)
+	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"], [bingo_btn, "ev_bingo"]]:   # Modified: C-158 — 작은 단추 → 움직이는 그림 카드 (이름과 횟수도 그림 위에)
+		_tile(it[0], Vector2(200, 104), 60)
 		it[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		it[0].add_theme_font_size_override("font_size", 18)
-		it[0].alignment = HORIZONTAL_ALIGNMENT_LEFT
-		it[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		it[0].vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	# Removed: bingo_label = Label.new()   # Added: 주간 빙고 5x5
-	# Removed: v.add_child(bingo_label)
-	# Removed: var bcard := _card(v)
-	# Removed: bcard.add_child(bingo_label)
-	# Removed: var bgrid := GridContainer.new()
-	# Removed: bgrid.columns = 5
-	# Removed: v.add_child(bgrid)
-	# Removed: bcard.add_child(bgrid)
-	# Removed: for i in range(25):
-	# Removed: 	bingo_buttons.append(_btn(bgrid, str(i + 1), func(): _claim("빙고", func(): Daily.open_bingo(game, i))))
-	# Removed: 	bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
-	# Removed: 	bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
+		it[0].set_meta("big", 190)
+		it[0].set_meta("small", 104)
+		banner_pics.append(it[0])
+		var pic := Control.new()
+		pic.clip_contents = true
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		it[0].add_child(pic)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		pic.draw.connect(func(): _ev_draw(pic, pic.size, it[1]))
+		pic.create_tween().set_loops().tween_callback(func():
+			if pic.is_visible_in_tree():
+				pic.queue_redraw()).set_delay(0.05)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
 	wopen_label.custom_minimum_size.y = 170   # Added: C-105 — 작은 글 한 줄 → 월드 그림 띠 (글 위에 덮어 그림)
 	wopen_label.clip_contents = true
-	wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size))
+	# Removed: wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size))
+	wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size) if WorldOpen.active(game) else _next_draw(wopen_label, wopen_label.size))   # Modified: C-158
 	v.add_child(wopen_label)
 	wopen_label.set_meta("big", 170)   # Added: C-132
 	wopen_label.set_meta("small", 104)
@@ -8913,6 +8940,83 @@ func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> v
 	ci.draw_string(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
+func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # Added: C-158 — 룰렛은 돌고, 주사위는 튀고, 빙고는 흔들림
+	var k := ["ev_wheel", "ev_dice", "ev_bingo"].find(art)
+	var left: int = [Daily.roulette_left(game), Daily.dice_left(game), Daily.bingo_left(game)][k]
+	var bg := UiTheme.backdrop([4, 7, 1][k])
+	var tex: Texture2D = load("res://assets/art/%s.png" % art)
+	ci.set_meta("kept", [bg, tex])
+	var dim := 1.0 if left > 0 else 0.5
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.7), bs), false, Color(0.6, 0.6, 0.75) * Color(dim, dim, dim, 1.0))
+	var t := Time.get_ticks_msec() / 1000.0 if left > 0 else 0.0
+	var h := sz.y - 36.0
+	var at := Vector2(sz.x / 2.0, h / 2.0 + 2.0)
+	if left > 0:
+		UiTheme.rays(ci, at, sz.x * 0.6, Color(1.0, 0.88, 0.45, 0.45), t)
+	var hop := absf(sin(t * 2.6)) * h * 0.1 if k == 1 else 0.0
+	ci.draw_set_transform(at - Vector2(0, hop - h * 0.04), t * 0.9 if k == 0 else 0.08 * sin(t * 2.0) if k == 2 else 0.12 * sin(t * 2.6), Vector2.ONE)
+	var d := h * 0.84
+	ci.draw_texture_rect(tex, Rect2(-d / 2.0, -d / 2.0, d, d), false, Color(dim, dim, dim))
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.05, 0.05, 0.16, 0.82))
+	_mid_text(ci, sz.y - 10.0, sz.x, "%s  %d회" % [["룰렛", "주사위", "빙고"][k], left], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
+
+
+func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 월드 이벤트가 없을 때: 다음 월드 예고 (그림자 몬스터, 미션 보상 합, 남은 길)
+	var w := clampi(maxi(game.wopen_world, 1) + 1, 2, Formulas.WORLDS)
+	var bg := UiTheme.backdrop(w)
+	var kept := [bg]
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.45, 0.45, 0.62))
+	var x := sz.x - 8.0
+	for m in ["boss_%d" % w] + BattleView.world_mons(w).map(func(q): return "mon_%s_%d" % [q, w]):
+		var tx := UiTheme.sprite(m)
+		kept.append(tx)
+		var h := (0.72 if m.begins_with("boss") else 0.36) * sz.y
+		var mw := h * tx.get_width() / tx.get_height()
+		x -= mw
+		if x > sz.x * 0.2:
+			ci.draw_texture_rect(tx, Rect2(x, sz.y - h - 40.0, -mw, h), false, Color(0.04, 0.04, 0.12, 0.92))
+	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 30)
+	kept.append(gem)
+	ci.set_meta("kept", kept)
+	var big := sz.y > 140.0   # 반쪽 화면에서는 글을 당겨 막대와 겹치지 않게
+	_pic_text(ci, Vector2(16, 34 if big else 26), "%d-1에서 열림" % w, 20 if big else 17, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 76 if big else 58), WorldData.world_name(w), 32 if big else 25, UiTheme.GOLD)
+	if big:
+		var sum := 0.0
+		for m in WorldOpen.MISSIONS:
+			sum += m[1]
+		ci.draw_texture_rect(gem, Rect2(Vector2(16, 92), gem.get_size()), false)
+		_pic_text(ci, Vector2(22 + gem.get_width(), 116), NumFmt.korean(sum), 22, Color.WHITE)
+	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.max_g, (w - 1) * Formulas.STAGES)
+
+
+func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float) -> void:   # Added: C-158 — 배너 위 진행 막대
+	ci.draw_style_box(UiTheme.box(Color(0.03, 0.03, 0.1, 0.9), Color(0, 0, 0, 0), 9), r)
+	var f := r
+	f.size.x = maxf(r.size.y, r.size.x * clampf(a / b, 0.0, 1.0))
+	ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
+	var t := "%d / %d" % [int(a), int(b)]
+	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
+
+
+func _growth_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 성장 패스 배너: 승급 단, 용사, 다음 보상까지
+	var bg := UiTheme.backdrop(2)
+	ci.set_meta("bg", bg)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false, Color(0.8, 0.75, 0.95))
+	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 38.0), minf(0.95, sz.y / 190.0), game.owned)
+	var big := sz.y > 140.0
+	_pic_text(ci, Vector2(16, 34 if big else 26), "성장 패스", 20 if big else 17, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 74 if big else 58), "승급 %d단" % game.tier, 34 if big else 25, UiTheme.GOLD)
+	for rw in Passes.rows("성장"):
+		if game.tier < rw["req"]:
+			_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.tier, rw["req"])
+			break
+
+
 func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월드 오픈 이벤트 띠: 배경 앞 몬스터와 보스, 이름, 남은 날
 	var w := clampi(game.wopen_world, 1, Formulas.WORLDS)
 	var bg := UiTheme.backdrop(w)
@@ -9038,7 +9142,16 @@ func _dot_on(b: Control, on: bool) -> void:   # Added: C-111 — 단추 오른�
 		d = mail_dot.duplicate()
 		d.name = "dot"
 		b.add_child(d)
-	d.position = Vector2(b.size.x - 13.0, 1.0)
+	# Removed: d.position = Vector2(b.size.x - 13.0, 1.0)
+	var ds := mail_dot.size   # Modified: C-158 — 단추 크기가 정해지기 전에 재면 가운데로 밀림 → 오른쪽 위에 고정
+	d.anchor_left = 1.0
+	d.anchor_right = 1.0
+	d.anchor_top = 0.0
+	d.anchor_bottom = 0.0
+	d.offset_left = -13.0
+	d.offset_right = ds.x - 13.0
+	d.offset_top = 1.0
+	d.offset_bottom = 1.0 + ds.y
 	d.visible = on
 
 
@@ -10618,18 +10731,18 @@ func _refresh() -> void:
 		pass
 	# Removed: roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
 	# Removed: roulette_btn.text = "룰렛 돌리기 (%d)%s" % [Daily.roulette_left(gm), roulette_msg]   # Modified: C-24 — 글 줄임
-	roulette_btn.text = "룰렛\n%d회" % Daily.roulette_left(gm)   # Modified: C-29
+	# Removed: roulette_btn.text = "룰렛\n%d회" % Daily.roulette_left(gm)   # Modified: C-29
 	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
 	_tile_state(roulette_btn, "", false, -1.0)
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
 	# Removed: dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
 	# Removed: dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
 	# Removed: dice_btn.text = "주사위  %d/%d칸\n%d회" % [Daily.dice_pos(gm), Daily.DICE_TILES, Daily.dice_left(gm)]   # Modified: C-29
-	dice_btn.text = "주사위\n%d회" % Daily.dice_left(gm)   # Modified: C-92 — 칸 수는 말판에서
+	# Removed: dice_btn.text = "주사위\n%d회" % Daily.dice_left(gm)   # Modified: C-92 — 칸 수는 말판에서
 	_hl(dice_btn, Daily.dice_left(gm) > 0)
 	_tile_state(dice_btn, "", false, -1.0)
 	# Removed: dice_btn.disabled = Daily.dice_left(gm) <= 0
-	bingo_btn.text = "빙고\n%d회" % Daily.bingo_left(gm)   # Modified: C-92 — 다 써도 판은 열어 볼 수 있게 (주사위도)
+	# Removed: bingo_btn.text = "빙고\n%d회" % Daily.bingo_left(gm)   # Modified: C-92 — 다 써도 판은 열어 볼 수 있게 (주사위도)
 	_hl(bingo_btn, Daily.bingo_left(gm) > 0)
 	_tile_state(bingo_btn, "", false, -1.0)
 	# Removed: bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
@@ -10643,9 +10756,14 @@ func _refresh() -> void:
 	# Removed: wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
 	# Removed: wopen_label.visible = WorldOpen.active(gm)   # Modified: C-29 — 없는 이벤트는 글도 숨김
-	wopen_label.visible = WorldOpen.active(gm)
-	wopen_box.visible = wopen_label.visible   # Modified: C-42
-	wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
+	# Removed: wopen_label.visible = WorldOpen.active(gm)
+	# Removed: wopen_box.visible = wopen_label.visible   # Modified: C-42
+	wopen_box.visible = WorldOpen.active(gm)   # Modified: C-158 — 없을 때는 다음 월드 예고
+	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
+	wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
+	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
+	wopen_label.queue_redraw()
+	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
 	for i in range(WorldOpen.MISSIONS.size()):
 # Removed: 		wopen_buttons[i].visible = WorldOpen.active(gm)
 # Removed: 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
