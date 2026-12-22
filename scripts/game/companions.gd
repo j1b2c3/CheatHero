@@ -308,6 +308,17 @@ static func passive(p, id: String) -> float:   # Modified: C-25 — 패시브 �
 		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
 
 
+static func gain(p, id: String, key: String) -> float:   # Added: C-68 — 한 단계 올리면 늘어나는 패시브(스킬·장신구는 스킬) 수치 (화면 표시용)
+	var i: int = {"lv": LV, "star": STAR}.get(key, _IDX.get(key, LV))
+	var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else passive(p, id)
+	var old := _g(p, id, i)
+	var a: float = val.call()
+	_s(p, id, i, old + 1)
+	var b: float = val.call()
+	_s(p, id, i, old)
+	return b - a
+
+
 static func second_open(p, id: String) -> bool:
 	return star(p, id) >= SECOND_STAR
 

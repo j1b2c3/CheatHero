@@ -77,6 +77,14 @@ func _test_player() -> void:
 	var eg_say := Enhance.gain(eg, 0, 0)
 	var eg_cp := eg.cp()
 	var eg_ok := Enhance.buy(eg, 0, 0)
+	var cg := PlayerGame.new(6)   # Added: C-68 — 동료 창의 +% 가 실제로 오른 수치와 같음
+	var cg_id: String = Companions.all[0]["id"]
+	cg.comp[cg_id] = [1, 0, 0, 0, 0, 0, 0, 0]
+	cg.gold = 1e12
+	var cg_say := Companions.gain(cg, cg_id, "lv")
+	var cg_a := Companions.passive(cg, cg_id)
+	var cg_ok := Companions.lv(cg, cg_id) == 0 and Companions.lv_up(cg, cg_id)
+	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음
 	lgr.league_tier = 3

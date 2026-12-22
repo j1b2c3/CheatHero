@@ -2706,14 +2706,16 @@ func _build_comp(v: VBoxContainer) -> void:
 			else:
 				_open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 		# Removed: _tile(b, Vector2(200, 180), 118)
-		_tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
+		# Removed: _tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
+		_tile(b, Vector2(200, 142), 96)   # Modified: C-68 — 열자마자 목록이 보이게
 		b.add_theme_font_size_override("font_size", 16)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
 		slots[-1][1].position = Vector2(6, 6)
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
-	pc.add_child(acts)
+	# Removed: pc.add_child(acts)
+	# (C-68: 역할 고르기 줄 오른쪽에 붙임)
 	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	_btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
@@ -2735,7 +2737,13 @@ func _build_comp(v: VBoxContainer) -> void:
 			b.icon = _role_icon(r, 24)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if r >= 0:   # Added: C-68 — 그림만
+			b.text = ""
+			b.tooltip_text = Companions.ROLES[r]
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fb.append(b)
+	acts.add_theme_constant_override("separation", 4)   # Added: C-68
+	frow.add_child(acts)
 	var rows: Array = []
 	var cells: Array = []
 	for r in range(Codex.rarities.size() - 1, -1, -1):   # 높은 등급부터
@@ -2783,13 +2791,13 @@ func _refresh_comp() -> void:
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
-		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 108, 200, 24))   # Added: C-36
+		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 86, 200, 24))   # Added: C-36
 		if id == "":
 			b.icon = null
 			b.text = "빈 칸"
 			b.remove_theme_color_override("font_color")
 			continue
-		b.icon = UiTheme.icon(Companions.illust(game, id), 116)
+		b.icon = UiTheme.icon(Companions.illust(game, id), 94)
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		# Removed: b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 		b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
@@ -2939,6 +2947,11 @@ func _comp_detail(first: String) -> void:
 		b.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
 		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)   # Added: C-28
 		_tile_state(b, "", false, -1.0)
+		var gl: Label = enh_btns[0][0].get_node("gain").duplicate()   # Added: C-68 — 올리면 얼마나 세지는지 (강화 탭과 같은 표시)
+		gl.name = "gain"
+		gl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		gl.offset_bottom = -18.0
+		b.add_child(gl)
 		_hold_repeat(b)   # 꾹 누르면 연속 강화
 		acts[key] = b
 	acts["form"] = _btn(foot, "", func():
@@ -3037,6 +3050,8 @@ func _comp_detail(first: String) -> void:
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
 					_tile_look(b, col, tier > 0)
 			b.disabled = not can
+			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
+			(b.get_node("gain") as Label).text = "" if capped else "+%.1f%%" % (Companions.gain(game, id, key) * 100.0)
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)
 		var pt := Companions.party(game)
