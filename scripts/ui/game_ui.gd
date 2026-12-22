@@ -195,6 +195,9 @@ func _ready() -> void:
 		var wr := window_rect(DisplayServer.screen_get_usable_rect())
 		DisplayServer.window_set_size(wr.size)
 		DisplayServer.window_set_position(wr.position)
+	child_entered_tree.connect(func(n: Node):   # Added: C-32 — 창마다 눌러야 할 버튼 하나를 금색으로
+		if n is AcceptDialog:
+			_gold_ok.call_deferred(n))   # 나중에 붙는 버튼까지 본 뒤
 	get_tree().quit_on_go_back = false   # Added: 출시 폴리싱 — 뒤로 가기는 _notification 에서 처리 (기본값은 곧바로 종료)
 	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
 	# AudioServer.set_bus_mute(0, true)   # Removed: R-4 — 아래 원래 줄 — 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
@@ -364,23 +367,27 @@ func _offline_popup() -> ConfirmationDialog:
 		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
 		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
 		dlg.add_child(ovb)
-		var ocv := _card(ovb)
-		ocv.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		ocv.custom_minimum_size = Vector2(160, 0)
-		if ResourceLoader.exists("res://assets/icons/cur_gold.png"):
-			var oic := TextureRect.new()
-			oic.texture = UiTheme.icon("res://assets/icons/cur_gold.png")   # Modified: 그래픽 개편
-			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			oic.custom_minimum_size = Vector2(0, 36)
-			ocv.add_child(oic)
-		var ogl := Label.new()
-		ogl.text = "골드 +%s" % NumFmt.korean(game.offline_gold)
-		if game.offline_gems > 0.0:   # Added: 루프 13회차 — 다이아도
-			ogl.text += "\n다이아 +%s" % NumFmt.korean(game.offline_gems)
-		ogl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ogl.add_theme_color_override("font_color", UiTheme.GOLD)
-		ogl.add_theme_font_size_override("font_size", 20)
-		ocv.add_child(ogl)
+		# Removed: var ocv := _card(ovb)
+		# Removed: ocv.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		# Removed: ocv.custom_minimum_size = Vector2(160, 0)
+		# Removed: if ResourceLoader.exists("res://assets/icons/cur_gold.png"):
+			# Removed: var oic := TextureRect.new()
+			# Removed: oic.texture = UiTheme.icon("res://assets/icons/cur_gold.png")   # Modified: 그래픽 개편
+			# Removed: oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			# Removed: oic.custom_minimum_size = Vector2(0, 36)
+			# Removed: ocv.add_child(oic)
+		# Removed: var ogl := Label.new()
+		# Removed: ogl.text = "골드 +%s" % NumFmt.korean(game.offline_gold)
+		# Removed: if game.offline_gems > 0.0:   # Added: 루프 13회차 — 다이아도
+			# Removed: ogl.text += "\n다이아 +%s" % NumFmt.korean(game.offline_gems)
+		# Removed: ogl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Removed: ogl.add_theme_color_override("font_color", UiTheme.GOLD)
+		# Removed: ogl.add_theme_font_size_override("font_size", 20)
+		# Removed: ocv.add_child(ogl)
+		var oit := [[["cur_gold"], game.offline_gold]]   # Modified: C-32 — 보상 칸 공용
+		if game.offline_gems > 0.0:
+			oit.append([["cur_gem"], game.offline_gems])
+		_gain_cards(ovb, oit)
 		var obar := ProgressBar.new()   # Added: C-15 — 네모 글자 게이지 → 막대
 		obar.max_value = 1.0
 		obar.step = 0.001
@@ -418,6 +425,17 @@ func _flash_if(c: CanvasItem, n: int) -> void:
 
 # Added: 꾹 누르기 연속 실행 — 0.4초 누르고 있으면 0.08초마다 다시 누름 (상용 공통 "꾹 눌러 연속 강화")
 # Added: C-28 — 지금 누를 만한 버튼은 금색 버튼으로 (파란 버튼에 금색을 곱해 탁한 녹색이 되던 것 대신)
+func _gold_ok(d: AcceptDialog) -> void:   # Added: C-32 — [닫기]·[확인]뿐인 창은 그대로, 덧붙인 버튼(다시 소환·모두 받기 …)이 있으면 그 버튼
+	var pick := d.get_ok_button()
+	if d.ok_button_text in ["닫기", "확인", "나중에"]:
+		var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not (d is ConfirmationDialog and x == d.get_cancel_button()))
+		if more.is_empty() and d.ok_button_text != "확인":
+			return
+		if not more.is_empty():
+			pick = more[-1]
+	_hl(pick, true)
+
+
 func _hl(b: Button, on: bool) -> void:
 	if b.get_meta("hl", false) == on:
 		return
@@ -675,15 +693,18 @@ func _grow_guide() -> void:
 	for r in rows:
 		var page: String = r[2]
 		# Removed: var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
-		var b := _btn(vb, ("★ " if r[0] else "") + r[1], func():   # Modified: C-24 — 글 줄임
+		var b := _btn(vb, r[1], func():   # Modified: C-24 — 글 줄임
 			dlg.hide()
 			if page == "환생":   # Added: C-21
 				_prestige_popup()
 			else:
 				_open_page(page))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if r[0]:
-			b.add_theme_color_override("font_color", UiTheme.GOLD)
+		_hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
+		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2"}.get(page, "tab_" + page)
+		if ResourceLoader.exists(gic):
+			b.icon = UiTheme.icon(gic, 30)
+		b.expand_icon = false
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)
@@ -1646,7 +1667,7 @@ func _mail_popup() -> void:
 	dlg.title = "우편함 (%d통)" % game.inbox.size()
 	dlg.ok_button_text = "닫기"
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(560, 420)
+	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
 	dlg.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1660,9 +1681,19 @@ func _mail_popup() -> void:
 		var m: Array = game.inbox[i]
 		var row := HBoxContainer.new()
 		vb.add_child(row)
-		var l := Label.new()
+		# Removed: var l := Label.new()
 		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
-		l.text = "%s\n%s\n보상: %s" % [m[0], str(m[1]).replace("치트용사", "용사"), Mailbox.reward_text(game, i)]   # Modified: 예전 세이브에 저장된 옛 제목
+		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], str(m[1]).replace("치트용사", "용사"), Mailbox.reward_text(game, i)]   # Modified: 예전 세이브에 저장된 옛 제목
+		var mit := []   # Modified: C-32 — 인사말 대신 보상 그림
+		for mk in [[2, "cur_gem"], [3, "cur_gold"]]:
+			if float(m[mk[0]]) > 0.0:
+				mit.append([[mk[1]], float(m[mk[0]])])
+		var mch := VBoxContainer.new()
+		mch.custom_minimum_size.x = 120
+		row.add_child(mch)
+		_chips(mch, mit, 34)
+		var l := Label.new()
+		l.text = str(m[0] if not mit.is_empty() else m[1]).replace("치트용사", "용사")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
@@ -1679,9 +1710,11 @@ func _mail_popup() -> void:
 		dlg.custom_action.connect(func(a):
 			if a == "all":
 				var g0: float = game.gems
+				var o0: float = game.gold
 				var n := Mailbox.claim_all(game)
 				# Removed: battle_view.flash("우편 %d통 받기 — 다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])
-				battle_view.flash("우편 %d통   다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])   # Modified: C-24 — 글 줄임
+				# Removed: battle_view.flash("우편 %d통   다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])   # Modified: C-24 — 글 줄임
+				_gain_popup.call_deferred("우편 %d통" % n, [[["cur_gem"], game.gems - g0], [["cur_gold"], game.gold - o0]].filter(func(x): return x[1] > 0.0))   # Modified: C-32 — 보상 창
 				_sfx("click")
 				dlg.hide()
 				_refresh())
@@ -1699,15 +1732,24 @@ func _qh_popup() -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "빠른 사냥"
 	# Removed: dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n받을 골드: %s\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)
-	dlg.dialog_text = "2시간 사냥\n골드 +%s\n\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d\n%s" % [Daily.qh_used(game), Daily.QH_MAX, "무료" if qc == 0.0 else "다이아 %d" % int(qc)]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)   # Modified: C-24 — 글 줄임
-	dlg.ok_button_text = "사냥하기"
+	# Removed: dlg.dialog_text = "2시간 사냥\n골드 +%s\n\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d\n%s" % [Daily.qh_used(game), Daily.QH_MAX, "무료" if qc == 0.0 else "다이아 %d" % int(qc)]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)   # Modified: C-24 — 글 줄임
+	var qv := VBoxContainer.new()   # Modified: C-32 — 글 → 보상 칸
+	dlg.add_child(qv)
+	_gain_cards(qv, [[["cur_gold"], game.farm_preview(Daily.QH_SEC)]])
+	var ql := Label.new()
+	ql.text = "2시간치   오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
+	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ql.custom_minimum_size.x = 340
+	qv.add_child(ql)
+	dlg.ok_button_text = "무료" if qc == 0.0 else "다이아 %d" % int(qc)   # Modified: C-32 — 값을 버튼에
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func():
 		var got := Daily.quick_hunt(game)
 		if got < 0.0:
 			battle_view.flash("다이아가 부족합니다")
 		else:
-			battle_view.flash("빠른 사냥: 골드 +%s" % NumFmt.korean(got))
+			# Removed: battle_view.flash("빠른 사냥: 골드 +%s" % NumFmt.korean(got))
+			_gain_popup.call_deferred("빠른 사냥", [[["cur_gold"], got]])   # Modified: C-32 — 보상 창
 			_sfx("click")
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -3100,7 +3142,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 		var l := Label.new()
 		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 장비·유물·동료 — 도감 등급 안내
-			l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
+			# Removed: l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
+			l.text = PlayerGame.SYSTEM_NAMES[s]   # Modified: C-32 — 등급은 창 제목에 있음 (같은 글이 다섯 번 나오던 것)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 13 → 14
 		l.add_theme_color_override("font_color", Color.WHITE)
@@ -4325,15 +4368,13 @@ func _claim(title: String, fn: Callable) -> void:
 		_gain_popup(title, got)
 
 
-func _gain_popup(title: String, items: Array) -> void:
-	var dlg := AcceptDialog.new()
-	dlg.title = title
-	dlg.ok_button_text = "확인"
+func _gain_cards(box: Node, items: Array) -> void:   # Added: C-32 — _gain_popup 에서 떼어 냄
 	var g := GridContainer.new()
 	g.columns = mini(items.size(), 4)
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
-	dlg.add_child(g)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(g)
 	for it in items:
 		var cv := _card(g)
 		cv.custom_minimum_size = Vector2(104, 0)
@@ -4346,6 +4387,13 @@ func _gain_popup(title: String, items: Array) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 18)
 		cv.add_child(l)
+
+
+func _gain_popup(title: String, items: Array) -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = title
+	dlg.ok_button_text = "확인"
+	_gain_cards(dlg, items)   # Modified: C-32 — 접속 보상·빠른 사냥 창과 같이 씀
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
