@@ -5855,6 +5855,18 @@ func _pic_btn(b: Button, id: String) -> void:   # Added: C-82 — 길·시련: �
 	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
+func _trait_lines(tg: Control) -> void:   # Added: C-136 — 특성 나무: 앞 특성을 배우면 이어진 선이 금색
+	for id in PlayerGame.TRAIT_ORDER:
+		var to: Rect2 = (trait_buttons[id].get_meta("card") as Control).get_rect()
+		for q in PlayerGame.TRAITS[id]["req"]:
+			var fr: Rect2 = (trait_buttons[q].get_meta("card") as Control).get_rect()
+			var a := Vector2(fr.get_center().x, fr.end.y)
+			var b := Vector2(to.get_center().x, to.position.y)
+			var my := (a.y + b.y) / 2.0
+			var on: bool = game.traits.has(q)
+			tg.draw_polyline(PackedVector2Array([a, Vector2(a.x, my), Vector2(b.x, my), b]), UiTheme.GOLD if on else Color("4a5590"), 6.0 if on else 4.0)
+
+
 func _build_traits() -> void:
 	var v := VBoxContainer.new()
 	v.name = "특성"
@@ -5868,7 +5880,10 @@ func _build_traits() -> void:
 	var tg := GridContainer.new()   # Added: C-41 — 두 칸씩 (길·시련이 스크롤 아래로 밀리던 것)
 	tg.columns = 2
 	tg.add_theme_constant_override("h_separation", 8)
-	tg.add_theme_constant_override("v_separation", 8)
+	# Removed: tg.add_theme_constant_override("v_separation", 8)
+	tg.add_theme_constant_override("v_separation", 30)   # Modified: C-136 — 앞 특성에서 다음 특성으로 이어지는 선 자리
+	tg.draw.connect(func(): _trait_lines(tg))
+	tg.sort_children.connect(tg.queue_redraw)
 	v.add_child(tg)
 	for id in PlayerGame.TRAIT_ORDER:
 		var row := HBoxContainer.new()   # Modified: C-29 — 버튼+설명 글 → 이름·설명 카드 + 점수 버튼
@@ -5901,6 +5916,8 @@ func _build_traits() -> void:
 			tl.add_theme_font_size_override("font_size", tt[1])
 			tl.add_theme_color_override("font_color", tt[2])
 			tlv.add_child(tl)
+			if tt[1] == 21:   # Added: C-136
+				tcv.get_parent().set_meta("nm", tl)
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
 		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
@@ -10242,7 +10259,19 @@ func _refresh() -> void:
 			w.visible = gm.traits.has(id)
 		tb.disabled = not gm.can_buy_trait(id)
 		var tcd: Control = tb.get_meta("card")   # Added: C-116 — 다 배우기 전에는 크게, 앞 특성을 안 배운 칸은 흐리게
-		tcd.custom_minimum_size.y = 0.0 if tall else 112.0
+		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 112.0
+		tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
+		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
+		tb.visible = not learned
+		if tcd.get_meta("on", false) != learned:
+			tcd.set_meta("on", learned)
+			(tcd.get_meta("nm") as Label).add_theme_color_override("font_color", UiTheme.GOLD if learned else UiTheme.TEXT)
+			tcd.remove_theme_stylebox_override("panel")
+			if learned:
+				var lsb := UiTheme.box(Color("4a3f1c"), UiTheme.GOLD, 10, 2)
+				lsb.set_content_margin_all(8)
+				tcd.add_theme_stylebox_override("panel", lsb)
+			(tb.get_meta("grid") as Control).queue_redraw()
 		tcd.modulate.a = 1.0 if gm.traits.has(id) or PlayerGame.TRAITS[id]["req"].all(func(q): return gm.traits.has(q)) else 0.55
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
@@ -10251,7 +10280,7 @@ func _refresh() -> void:
 	btn_repeat.disabled = not gm.repeat_available()
 	btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
 	# Removed: btn_respec.disabled = not gm.respec_free
-	btn_respec.visible = gm.respec_free   # Modified: C-29 — 할 수 있을 때만
+	btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
 	trait_rows["giveup"].visible = gm.trial != ""
 	# Removed: path_pick.disabled = not gm.traits.has("path")
 	path_lbl.text = "길   하나를 고르세요" if gm.path == "" else "길"   # Added: C-71
