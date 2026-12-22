@@ -764,6 +764,10 @@ func _test_player() -> void:
 	sks.skill_pick[1] = "s16"
 	var sks2 := PlayerGame.new()
 	sks2.from_dict(JSON.parse_string(JSON.stringify(sks.to_dict())))
+	var bhp := 1.0   # Added: C-108 — 막힌 보스의 남은 체력
+	for bi in range(300):
+		bhp = BattleView.boss_left(bhp, 0.4, BattleView.BOSS_TIME / 300.0)
+	_check("blocked boss hp", is_equal_approx(snappedf(bhp, 0.001), 0.6) and BattleView.boss_left(0.05, 5.0, 10.0) == 0.03, str(bhp))
 	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * (1.0 + 0.5 * int(Codex.item("s16")["rarity"])) * 1.2), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
 	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
 	var slg := PlayerGame.new()

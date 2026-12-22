@@ -112,6 +112,10 @@ const CT_END := 0.8
 var _ct := {}   # bg 배경 월드, mons 적 그림들, title, from→to 층·단계, unit, end 결과 글, t
 
 
+static func boss_left(hp: float, ratio: float, dt: float) -> float:   # Added: C-108 — 제한 시간이 끝날 때 남는 체력 = 1 - (전투력 / 필요 전투력)
+	return maxf(0.03, hp - clampf(ratio, 0.0, 0.97) * dt / BOSS_TIME)
+
+
 func in_contest() -> bool:
 	return not _ct.is_empty()
 
@@ -421,12 +425,12 @@ func update_state(d: Dictionary) -> void:
 			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))   # Added: C-76 — 연달아 잡으면 같은 글이 겹쳐 쌓이던 것
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
-				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if _narrow() else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
 				# Removed: _floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.1 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
@@ -514,11 +518,15 @@ func _process(dt: float) -> void:
 		_warn_t = maxf(_warn_t - dt, 0.0)
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
 	if info.get("boss", false):
+		# Removed: _boss_time -= dt
 		_boss_time -= dt
+		if info.get("blocked", false):   # Added: C-108 — 막힌 보스도 때린 만큼 줄어, 얼마나 모자란지 보임
+			_boss_hp = boss_left(_boss_hp, float(info.get("ratio", 0.0)), dt)
 		if _boss_time <= 0.0:
 			_boss_time = BOSS_TIME
 			if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
 				_fail_t = 2.0
+				_boss_hp = 1.0   # Added: C-108
 				if on_fail.is_valid():   # Added: C-85
 					on_fail.call()
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
@@ -540,7 +548,9 @@ func _process(dt: float) -> void:
 		# Removed: _floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		_floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
 		if info.get("boss", false):
-			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
+			# Removed: _boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
+			if not info.get("blocked", false):   # Modified: C-108
+				_boss_hp -= 0.08
 			if _boss_hp <= 0.02:
 				_boss_hp = 1.0
 	for sp in _sparks:
@@ -664,7 +674,8 @@ func _draw() -> void:
 		px0 += period
 	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
 	var blocked: bool = info.get("blocked", false) and not in_contest()   # Modified: C-35
-	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
+	# Removed: var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
+	var lunge := maxf(0.0, sin(_t * 3.0)) * 22.0   # Modified: C-108 — 막힌 보스전에서도 싸움
 	# var hx := w * 0.27 + lunge   # Removed
 	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
@@ -691,7 +702,7 @@ func _draw() -> void:
 		var tt: Texture2D = _cache[tm[0]]
 		# Removed: var tsz := 1.9 * k
 		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
-		var tx: float = hx + tpos[slot][0] * k + (0.0 if blocked else maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0)
+		var tx: float = hx + tpos[slot][0] * k + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0
 		var ty: float = ground + tpos[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
 		var tcol: Color = tm[1]
 		# Removed: draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
@@ -774,7 +785,8 @@ func _draw() -> void:
 		var csz := 5.0 * k * ct.get_size()
 		draw_texture_rect(ct, Rect2(Vector2(hx - csz.x / 2.0, hr.position.y - csz.y * 0.7), csz), false)   # Modified: 그래픽 개편 — 머리 가운데에 살짝 걸침
 	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
-	var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
+	# Removed: var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
+	var hp := 0.15 + 0.85 * _boss_time / BOSS_TIME if blocked and info.get("boss", false) else 1.0   # Modified: C-108 — 오르내리던 것 → 제한 시간에 맞춰 줄어듦
 	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
@@ -854,7 +866,8 @@ func _draw() -> void:
 		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
-	if not blocked:   # Added: 편성 동료가 적에게 탄을 쏨 (등급 색, 포물선, 맞으면 작은 폭발)
+	# Removed: if not blocked:   # Added: 편성 동료가 적에게 탄을 쏨 (등급 색, 포물선, 맞으면 작은 폭발)
+	if true:   # Modified: C-108 — 막힌 동안 동료가 서 있기만 하던 것 / Added: 편성 동료가 적에게 탄을 쏨
 		# Removed: var tgt := Vector2(w * 0.55, ground - 30.0 * k)
 		var tgt := Vector2(w * 0.64, ground - 36.0 * k)   # Modified: C-107 — 적에 못 미치고 용사 앞에서 터지던 것
 		for sh in shots:
