@@ -462,9 +462,12 @@ func _offline_popup() -> ConfirmationDialog:
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
 		dlg.confirmed.connect(func():
-			var ogems: float = game.offline_gems   # Added: 다이아도 2배 알림
-			var add := game.double_offline()
-			battle_view.flash("골드 +%s%s (2배!)" % [NumFmt.korean(add), " · 다이아 +%s" % NumFmt.korean(ogems) if ogems > 0.0 else ""])
+			# Removed: var ogems: float = game.offline_gems   # Added: 다이아도 2배 알림
+			# Removed: var add := game.double_offline()
+			# Removed: battle_view.flash("골드 +%s%s (2배!)" % [NumFmt.korean(add), " · 다이아 +%s" % NumFmt.korean(ogems) if ogems > 0.0 else ""])
+			var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창
+			game.double_offline()
+			_gain_popup.call_deferred("2배 보상", o2)
 			_sfx("enhance")
 			_refresh())
 		add_child(dlg)
@@ -750,7 +753,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	tw.tween_callback(func():
 		_sfx("enhance")
 		res.text = "다이아 +%s" % NumFmt.korean(got)
-		battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)))
+		# Removed: battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)))
+		_gain_popup("룰렛", [[["cur_gem"], got]]))   # Modified: C-130 — 창 뒤에 가려 안 보이던 글
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -1206,20 +1210,26 @@ func _attend_popup() -> void:
 		pc.modulate.a = 0.55 if i < today else 1.0
 		hb.add_child(pc)
 	dlg.confirmed.connect(func():
-		var r2: Array = Daily.attend_reward(game)
-		if Daily.claim_attend(game):
-			battle_view.flash("출석 %d일째!  %s +%d" % [game.attend_count, r2[0], int(r2[1])])
-			_sfx("enhance")
-		_refresh())
+		# Removed: var r2: Array = Daily.attend_reward(game)
+		# Removed: if Daily.claim_attend(game):
+			# Removed: battle_view.flash("출석 %d일째!  %s +%d" % [game.attend_count, r2[0], int(r2[1])])
+			# Removed: _sfx("enhance")
+		# Removed: _refresh())
+		_sfx("enhance")
+		_claim("출석 %d일째" % (game.attend_count + 1), func(): Daily.claim_attend(game)))   # Modified: C-130 — 글 → 보상 창
 	if Ads.left(game, "attend") > 0:   # Added: [광고 보고 2배] — 출석 전에만
 		dlg.add_button("광고 보고 2배 ▶", true, "x2")
 		dlg.custom_action.connect(func(_a):
-			var r3: Array = Daily.attend_reward(game)
-			if Ads.watch(game, "attend"):
-				battle_view.flash("출석 %d일째!  %s +%d (2배)" % [game.attend_count, r3[0], int(r3[1]) * 2])
-				_sfx("enhance")
+			# Removed: var r3: Array = Daily.attend_reward(game)
+			# Removed: if Ads.watch(game, "attend"):
+				# Removed: battle_view.flash("출석 %d일째!  %s +%d (2배)" % [game.attend_count, r3[0], int(r3[1]) * 2])
+				# Removed: _sfx("enhance")
+			# Removed: dlg.queue_free()
+			# Removed: _refresh())
+			dlg.hide()   # Modified: C-130 — 글 → 보상 창
 			dlg.queue_free()
-			_refresh())
+			_sfx("enhance")
+			_claim("출석 %d일째" % (game.attend_count + 1), func(): Ads.watch(game, "attend")))
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)
@@ -1574,11 +1584,12 @@ func _build_battle(root: Node) -> void:
 	UiTheme.overlay(speed_btn, false)   # Added: C-5
 	UiTheme.overlay(sleep_btn, false)
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
-		var gg := Daily.claim_gift(game)
-		if gg > 0.0:
-			battle_view.flash("접속 선물  다이아 +%s" % NumFmt.korean(gg))
-			_sfx("enhance")
-		_refresh())
+		# Removed: var gg := Daily.claim_gift(game)
+		# Removed: if gg > 0.0:
+			# Removed: battle_view.flash("접속 선물  다이아 +%s" % NumFmt.korean(gg))
+			# Removed: _sfx("enhance")
+		# Removed: _refresh())
+		_claim("접속 선물", func(): Daily.claim_gift(game)))   # Modified: C-130 — 글 → 보상 창
 	gift_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	# Removed: UiTheme.overlay(gift_btn, false)   # Added: C-5
@@ -2408,11 +2419,21 @@ func _mail_popup() -> void:
 		var ix := i
 		# Removed: _btn(row, "받기", func():
 		var gbt := _btn(row, "받기", func():
-			battle_view.flash("우편 보상: %s" % Mailbox.claim(game, ix))
+			# Removed: battle_view.flash("우편 보상: %s" % Mailbox.claim(game, ix))
+			# Removed: _sfx("click")
+			# Removed: dlg.hide()
+			# Removed: _refresh()
+			# Removed: _mail_popup.call_deferred())
+			var mg: Array = [[["cur_gem"], float(m[2])], [["cur_gold"], float(m[3])]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창, 남은 우편이 있을 때만 우편함을 다시 엶
+			var mt: String = m[0]
+			Mailbox.claim(game, ix)
 			_sfx("click")
 			dlg.hide()
 			_refresh()
-			_mail_popup.call_deferred())
+			if not game.inbox.is_empty():
+				_mail_popup.call_deferred()
+			if not mg.is_empty():
+				_gain_popup.call_deferred(mt, mg))
 		# Removed: vb.add_child(HSeparator.new())
 		gbt.custom_minimum_size = Vector2(96, 48)   # Modified: C-45
 	if not game.inbox.is_empty():
@@ -4523,11 +4544,15 @@ func _build_summon() -> void:
 				var n0: int = game.item_tickets.size()
 				var lv0: int = int(game.sumlv[s])
 				game.sumlv_up(s)
-				if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
-					battle_view.flash("소환 Lv%d   다이아 +%s" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
+				# Removed: if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
+					# Removed: battle_view.flash("소환 Lv%d   다이아 +%s" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
+				# Removed: if game.item_tickets.size() > n0:
+					# Removed: var tk: Array = game.item_tickets[-1]
+					# Removed: battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[s], "선택권" if tk[2] else "랜덤권"])
+				if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):   # Modified: C-130 — 글 → 보상 창
+					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["cur_gem"], Items.sumlv_gems(int(game.sumlv[s]))]])
 				if game.item_tickets.size() > n0:
-					var tk: Array = game.item_tickets[-1]
-					battle_view.flash("%s 종류 %s 획득!" % [PlayerGame.SYSTEM_NAMES[s], "선택권" if tk[2] else "랜덤권"])
+					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["sys_%d" % s], "선택권" if game.item_tickets[-1][2] else "랜덤권"]])
 				_refresh()) if k == 0 else (func(): game.wish_cycle(s); _refresh()))
 			b.custom_minimum_size = Vector2(120, 48)
 			(sumlv_btns if k == 0 else wish_btns).append(b)
@@ -5646,49 +5671,65 @@ func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → �
 			_reward_popup(nm, got, game.gold - g0, game.stones - s0, id), id)   # Modified: 구매 완료 보상 창
 
 
-func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Added: 구매 완료 — 받은 것을 아이콘 카드로 (장르 공통 보상 창)
-	var dlg := AcceptDialog.new()
-	dlg.title = "구매 완료!"
-	dlg.ok_button_text = "확인"
-	var vb := VBoxContainer.new()
-	dlg.add_child(vb)
-	var t := Label.new()
-	t.text = nm
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_color_override("font_color", UiTheme.GOLD)
-	t.add_theme_font_size_override("font_size", 20)
-	vb.add_child(t)
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 10)
-	vb.add_child(hb)
+func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Modified: C-130 — 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
 	var items := []
 	if gems > 0.0:
-		items.append(["res://assets/icons/cur_gem.png", "다이아", NumFmt.korean(gems)])
+		items.append([["cur_gem"], gems])
 	if gold > 0.0:
-		items.append(["res://assets/icons/cur_gold.png", "골드", NumFmt.korean(gold)])
+		items.append([["cur_gold"], gold])
 	if stones > 0:
-		items.append(["res://assets/icons/cur_stone.png", "승급석", str(stones)])
-	if items.is_empty():
-		items.append(["", Packages.contents(game, id), "영구 적용"])
-	for it in items:
-		var cv := _card(hb)
-		cv.custom_minimum_size = Vector2(130, 0)
-		if it[0] != "" and ResourceLoader.exists(it[0]):
-			var ic := TextureRect.new()
-			ic.texture = UiTheme.icon(it[0])   # Modified: 그래픽 개편
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			ic.custom_minimum_size = Vector2(0, 36)
-			cv.add_child(ic)
-		for line in [it[1], it[2]]:
-			var l := Label.new()
-			l.text = line
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cv.add_child(l)
-	add_child(dlg)
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered()
+		items.append([["cur_stone"], float(stones)])
+	var ex: Dictionary = Packages.EXTRA.get(id, {})
+	if ex.has("pick"):
+		items.append([["sys_%d" % int(ex["pick"][0])], "확정 %d" % int(ex["pick"][1])])
+	if id in PlayerGame.ONE_TIME:
+		items.append([[PKG_ART[id]], "영구"])
+	_gain_popup(nm, items)
+
+
+# Removed: func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Added: 구매 완료 — 받은 것을 아이콘 카드로 (장르 공통 보상 창)
+# Removed: 	var dlg := AcceptDialog.new()
+# Removed: 	dlg.title = "구매 완료!"
+# Removed: 	dlg.ok_button_text = "확인"
+# Removed: 	var vb := VBoxContainer.new()
+# Removed: 	dlg.add_child(vb)
+# Removed: 	var t := Label.new()
+# Removed: 	t.text = nm
+# Removed: 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# Removed: 	t.add_theme_color_override("font_color", UiTheme.GOLD)
+# Removed: 	t.add_theme_font_size_override("font_size", 20)
+# Removed: 	vb.add_child(t)
+# Removed: 	var hb := HBoxContainer.new()
+# Removed: 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+# Removed: 	hb.add_theme_constant_override("separation", 10)
+# Removed: 	vb.add_child(hb)
+# Removed: 	var items := []
+# Removed: 	if gems > 0.0:
+# Removed: 		items.append(["res://assets/icons/cur_gem.png", "다이아", NumFmt.korean(gems)])
+# Removed: 	if gold > 0.0:
+# Removed: 		items.append(["res://assets/icons/cur_gold.png", "골드", NumFmt.korean(gold)])
+# Removed: 	if stones > 0:
+# Removed: 		items.append(["res://assets/icons/cur_stone.png", "승급석", str(stones)])
+# Removed: 	if items.is_empty():
+# Removed: 		items.append(["", Packages.contents(game, id), "영구 적용"])
+# Removed: 	for it in items:
+# Removed: 		var cv := _card(hb)
+# Removed: 		cv.custom_minimum_size = Vector2(130, 0)
+# Removed: 		if it[0] != "" and ResourceLoader.exists(it[0]):
+# Removed: 			var ic := TextureRect.new()
+# Removed: 			ic.texture = UiTheme.icon(it[0])   # Modified: 그래픽 개편
+# Removed: 			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# Removed: 			ic.custom_minimum_size = Vector2(0, 36)
+# Removed: 			cv.add_child(ic)
+# Removed: 		for line in [it[1], it[2]]:
+# Removed: 			var l := Label.new()
+# Removed: 			l.text = line
+# Removed: 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# Removed: 			cv.add_child(l)
+# Removed: 	add_child(dlg)
+# Removed: 	dlg.confirmed.connect(dlg.queue_free)
+# Removed: 	dlg.canceled.connect(dlg.queue_free)
+# Removed: 	dlg.popup_centered()
 
 
 # ── 특성 탭 ──
@@ -6695,6 +6736,12 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 	var area := Control.new()
 	area.custom_minimum_size = Vector2(716, 1130)
 	dlg.add_child(area)
+	if _top_win() != self:   # Added: C-130 — 우편함·룰렛 위에 뜰 때 뒤 창이 비치던 것
+		var bk := ColorRect.new()
+		bk.color = Color(0, 0, 0, 0.75)
+		bk.position = Vector2(-20, -20)
+		bk.size = Vector2(full) + Vector2(40, 40)
+		area.add_child(bk)
 	var band := TextureRect.new()   # 양 끝이 흐려지는 띠
 	var gt := GradientTexture2D.new()
 	gt.gradient = Gradient.new()
@@ -7529,9 +7576,12 @@ func _build_enhance() -> void:
 			_sfx("enhance")
 			_refresh())
 		var mlb := _btn(mrow, "분해", func():
-			var mg := Enhance.melt(game, si)
-			battle_view.flash("분해  조각 +%s" % NumFmt.korean(float(mg)))
-			_refresh())
+			# Removed: var mg := Enhance.melt(game, si)
+			# Removed: battle_view.flash("분해  조각 +%s" % NumFmt.korean(float(mg)))
+			# Removed: _refresh())
+			_claim("분해", func():
+				if Enhance.melt(game, si) == 0:
+					battle_view.flash("분해할 것이 없습니다")))   # Modified: C-130 — 글 → 보상 창
 		if si == 3:
 			evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
 		for mb in mrow.get_children():
@@ -7667,11 +7717,12 @@ func _build_codex() -> void:
 	var cgo := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 — 도감 바로 가기 버튼 6개가 화면 밖으로 잘리던 것)
 	cvb.add_child(cgo)
 	codex_btn = _btn(cgo, "", func():   # Added: 도감 달성 보상
-		var cg := Items.codex_claim(game)
-		if cg > 0.0:
-			battle_view.flash("도감 달성 보상  다이아 +%s" % NumFmt.korean(cg))
-			_sfx("enhance")
-		_refresh())
+		# Removed: var cg := Items.codex_claim(game)
+		# Removed: if cg > 0.0:
+			# Removed: battle_view.flash("도감 달성 보상  다이아 +%s" % NumFmt.korean(cg))
+			# Removed: _sfx("enhance")
+		# Removed: _refresh())
+		_claim("도감 보상", func(): Items.codex_claim(game)))   # Modified: C-130 — 글 → 보상 창
 	# Removed: codex_btn.custom_minimum_size = Vector2(300, 52)   # Added: C-81
 	codex_btn.custom_minimum_size = Vector2(300, 52)   # Added: C-81
 	codex_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-104 — 왼쪽에 치우쳐 있던 것
