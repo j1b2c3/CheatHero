@@ -215,6 +215,8 @@ def medal(top, bot, mark):
 
 
 coin_raid = medal((255, 140, 110), (176, 36, 44), soft(star(256, 256, 120, 4, 0.34), 4))
+# Added: C-133 — 길드 코인 (방패)
+coin_guild = medal((150, 190, 255), (44, 72, 190), soft(poly([(150, 160), (256, 130), (362, 160), (354, 280), (256, 384), (158, 280)]), 6))
 coin_exp = medal((130, 226, 160), (24, 128, 96), soft(poly([(256, 130), (370, 370), (256, 310), (142, 370)]), 6))
 
 
@@ -261,7 +263,7 @@ def bingo(a):   # Added: C-92 — 빙고 판: 흰 판에 3x3 칸, 대각선이 �
             paint(a, rrect(x, y, x + 100, y + 100, 20), *(((255, 214, 80), (240, 140, 24)) if r == k else ((130, 176, 255), (64, 104, 220))), 8, False)
 
 
-SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
