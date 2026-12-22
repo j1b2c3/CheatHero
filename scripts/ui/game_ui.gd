@@ -2079,6 +2079,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			var cr := Codex.rarity_of_grade(k)
 			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
 			top = maxi(top, cr)
+	if summon_cut and not r.has("ticket") and _top_win() == self:   # Added: C-96
+		await _summon_burst(Codex.rarities[top]["color"])
 	if si == Companions.SYS and summon_cut and not r.has("ticket"):   # Added: C-36 — 새 SR 이상 동료 등장 장면 (높은 등급 셋까지)
 		var news: Array = r.get("new_items", []).filter(func(id): return int(Companions.info(id).get("rarity", 0)) >= 2)
 		news.sort_custom(func(a, b): return Companions.info(a)["rarity"] > Companions.info(b)["rarity"])
@@ -2640,6 +2642,41 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 
 # Added: C-36 — 처음 만난 SR 이상 동료의 등장 장면 (빛줄기 + 전신 그림). 누르거나 2.5초 뒤 다음
 var summon_cut := true
+
+
+func _summon_burst(col: Color) -> void:   # Added: C-96 — 결과 창 앞 0.7초 소환진: 푸른빛으로 돌다가 이번 최고 등급 색으로 터짐 (누르면 건너뜀)
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.z_index = 100
+	c.set_meta("cut", true)
+	add_child(c)
+	var t0 := Time.get_ticks_msec()
+	c.draw.connect(func():
+		var t := (Time.get_ticks_msec() - t0) / 700.0
+		var m := c.size * Vector2(0.5, 0.44)
+		var q := Color("6fb4ff").lerp(col.lightened(0.25), smoothstep(0.35, 0.6, t))
+		var r := 190.0 * smoothstep(0.0, 0.35, t)
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.85 * minf(t * 6.0, 1.0)))
+		for k in range(10):   # 번지는 빛
+			c.draw_circle(m, r * (1.5 - k * 0.13), Color(q, 0.05))
+		for w in [[1.0, 6.0], [0.86, 2.0], [0.5, 3.0]]:
+			c.draw_arc(m, r * w[0], 0.0, TAU, 72, q, w[1], true)
+		for g in range(2):   # 엇갈려 도는 세모 둘
+			var tri := PackedVector2Array()
+			for k in range(4):
+				tri.append(m + Vector2.from_angle(t * 2.5 + g * PI + k * TAU / 3.0) * r * 0.86)
+			c.draw_polyline(tri, q, 3.0, true)
+		for k in range(24):   # 가운데로 모이는 빛알
+			var far := fposmod(k * 0.37 - t * 1.6, 1.0)
+			c.draw_circle(m + Vector2.from_angle(k * 2.4 + t) * (r * 0.3 + 330.0 * far), 2.0 + 4.0 * (1.0 - far), Color(q.lightened(0.5), 1.0 - far))
+		c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(t * 22.0)), Color(q.lightened(0.7), 0.9))
+		var bang := smoothstep(0.72, 1.0, t)
+		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
+	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
+	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: c.queue_free())
+	c.create_tween().tween_callback(c.queue_free).set_delay(0.7)
+	await c.tree_exited
 
 
 func _comp_cut(id: String) -> void:
@@ -5034,9 +5071,10 @@ const OFFERS := [["pkg_tier", "승급 축하 패키지"], ["pkg_world", "새 월
 var _pending_reveal := 0   # Added: 띄우지 못한 월드 개방 공개 창
 
 
-func _modal_open() -> bool:
+# Removed: func _modal_open() -> bool:
+func _modal_open(cuts := true) -> bool:   # Modified: C-96 — cuts: 등장 장면도 셈
 	for w in get_children():
-		if w.has_meta("cut"):   # Added: C-85 — 새 동료 등장 장면 도중에 자동 창이 끼어들던 것
+		if cuts and w.has_meta("cut"):   # Added: C-85 — 새 동료 등장 장면 도중에 자동 창이 끼어들던 것
 			return true
 		if w is Window and w.visible:
 			return true
@@ -7427,7 +7465,8 @@ func _build_settings() -> void:
 
 
 func _process(delta: float) -> void:
-	dim.visible = _modal_open()   # Added: C-15
+	# Removed: dim.visible = _modal_open()   # Added: C-15
+	dim.visible = _modal_open(false)   # Modified: C-96 — 동료 등장 장면 위까지 어두운 막이 덮이던 것   # Added: C-15
 	var left := delta * time_scale
 	var n := 0
 	while left > 0.0 and n < 4000:
