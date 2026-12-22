@@ -440,6 +440,13 @@ func _test_player() -> void:
 	var dd := [League.duel(lg), League.duel(lg), League.duel(lg), League.duel(lg)]
 	var dw := dd.filter(func(d): return d.get("win", false)).size()
 	_check("league duel", dd[3].is_empty() and not dd[2].is_empty() and League.duel_left(lg) == 0 and is_equal_approx(lg.gems - dg0, 30.0 + 20.0 * dw), str(dd))
+	lg.daily["duel"] = 0   # Added: C-155 — 상대 고르기: 보인 상대와 겨루고, 다음엔 다른 셋
+	for dk in range(3):
+		var fo := League.foes(lg)
+		var fg: float = lg.gems
+		var fd := League.duel(lg, dk)
+		_check("league foe %d" % dk, fo.size() == 3 and fo[0][2] >= fo[1][2] and fo[1][2] >= fo[2][2] and fd["bot"] == int(fo[dk][0]) % League.BOARD_NAMES.size() and is_equal_approx(lg.gems - fg, fo[dk][3] if fd["win"] else 10.0) and (dk == 2 or League.foes(lg)[0][0] != fo[0][0]), str(fo))
+	_check("league foe none left", League.duel(lg, 0).is_empty(), "")
 	_check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
 	_check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
 	lg._cp = 1e300

@@ -121,7 +121,8 @@ static func board(p) -> Array:
 	for i in range(p.league_bots.size()):
 		# Removed: all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
 		all.append([float(p.league_bots[i]) * pc, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
-	all.append([mine, "나 (용사)", true])
+	# Removed: all.append([mine, "나 (용사)", true])
+	all.append([mine, p.nick, true])   # Modified: C-155 — 정한 이름으로
 	all.sort_custom(func(a, b): return a[0] > b[0])
 	var me := 0
 	for i in range(all.size()):
@@ -155,14 +156,33 @@ static func duel_left(p) -> int:
 	return 0 if p.league_tier < 0 or p.league_bots.is_empty() else maxi(0, DUEL_N - int(p.daily.get("duel", 0)))
 
 
-static func duel(p) -> Dictionary:
+# Added: C-155 — 대전 상대 셋: 위쪽·비슷한·아래쪽 순위에서 하나씩, 한 번 겨룰 때마다 다음 사람 [상대 번호, 이름, 전투력, 이기면 받는 다이아]
+const FOE_GEMS := [50.0, 30.0, 20.0]
+
+
+static func foes(p) -> Array:
+	var n: int = p.league_bots.size()
+	if p.league_tier < 0 or n < 9:
+		return []
+	var from := clampi(rank(p) - 5, 0, n - 9)
+	var d := mini(int(p.daily.get("duel", 0)), 2)
+	return range(3).map(func(k):
+		var i: int = from + k * 3 + d
+		return [i, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), float(p.league_bots[i]) * pace(p), FOE_GEMS[k]])
+
+
+static func duel(p, pick := -1) -> Dictionary:   # Modified: C-155 — pick: foes 가운데 고른 상대 (-1 은 예전처럼 아무나)
 	if duel_left(p) <= 0:
 		return {}
+	var foe: Array = foes(p)[pick] if pick >= 0 else []   # Added: C-155 — 횟수를 세기 전에 골라야 화면에 보인 상대와 같음
 	p.daily["duel"] = int(p.daily.get("duel", 0)) + 1
 	var n: int = p.league_bots.size()
 	var i := clampi(rank(p) - 1 + p._rng.randi_range(-3, 2), 0, n - 1)
+	if not foe.is_empty():
+		i = foe[0]
 	var win: bool = power(p) * p._rng.randf_range(0.7, 1.6) >= float(p.league_bots[i]) * pace(p)
-	p.gems += DUEL_GEMS[int(win)]
+	# Removed: p.gems += DUEL_GEMS[int(win)]
+	p.gems += foe[3] if win and not foe.is_empty() else DUEL_GEMS[int(win)]   # Modified: C-155
 	return {"bot": i % BOARD_NAMES.size(), "name": BOARD_NAMES[i % BOARD_NAMES.size()], "win": win}
 
 

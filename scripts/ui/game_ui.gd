@@ -6798,6 +6798,27 @@ func _claim_all_growth() -> void:
 var lg_ui := {}
 
 
+func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — 대전 상대: 나를 마주 보는 모습, 이름, 나보다 세면 빨간 전투력
+	var foes := League.foes(game)
+	if foes.is_empty():
+		return
+	var f: Array = foes[k]
+	var bg := UiTheme.backdrop(7)
+	var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
+	ci.set_meta("kept", [bg, tex])
+	var bw := sz.y * bg.get_width() / bg.get_height()
+	ci.draw_texture_rect(bg, Rect2((sz.x - bw) * (0.2 + 0.3 * k), 0, bw, sz.y), false, Color(0.5, 0.5, 0.68))
+	var ts := tex.get_size()
+	ci.draw_texture_rect(tex, Rect2((sz.x - ts.x) / 2.0, 0, -ts.x, ts.y), false)
+	ci.draw_polygon(PackedVector2Array([Vector2(0, sz.y - 62), Vector2(sz.x, sz.y - 62), sz, Vector2(0, sz.y)]), PackedColorArray([Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0.95), Color(0.04, 0.05, 0.14, 0.95)]))
+	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
+	ci.set_meta("gem", gem)
+	ci.draw_texture_rect(gem, Rect2(Vector2(4, 4), gem.get_size()), false)
+	_pic_text(ci, Vector2(6.0 + gem.get_width(), 23), "+%d" % int(f[3]), 17, UiTheme.GOLD)
+	_mid_text(ci, sz.y - 28.0, sz.x, str(f[1]).rstrip("0123456789"), 18, Color.WHITE)
+	_mid_text(ci, sz.y - 8.0, sz.x, NumFmt.cp(f[2]), 17, Color("ff8a7a") if f[2] > League.power(game) else Color("8fe58a"))
+
+
 func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	var v := VBoxContainer.new()
 	v.name = "리그"
@@ -6806,11 +6827,30 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
 	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
-	lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
-		var r := {}
-		_claim("대전 보상", func(): r.merge(League.duel(game)), func():
-			var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
-			battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
+	# Removed: lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
+	# Removed: 	var r := {}
+	# Removed: 	_claim("대전 보상", func(): r.merge(League.duel(game)), func():
+	# Removed: 		var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+	# Removed: 		battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
+	var fr := HBoxContainer.new()   # Modified: C-155 — 상대를 모르고 누르던 [대전] → 상대 셋 가운데 고름
+	fr.add_theme_constant_override("separation", 8)
+	v.add_child(fr)
+	lg_ui["foes"] = fr
+	for k in range(3):
+		var fc := _card(fr)
+		fc.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pic := Control.new()
+		pic.custom_minimum_size.y = 128
+		pic.clip_contents = true
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.draw.connect(func(): _foe_draw(pic, pic.size, k))
+		fc.add_child(pic)
+		var fb := _btn(fc, "", func():
+			var r := {}
+			_claim("대전 보상", func(): r.merge(League.duel(game, k)), func():
+				var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+				battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
+		fb.set_meta("pic", pic)
 	league_box = VBoxContainer.new()
 	v.add_child(league_box)
 
@@ -10181,9 +10221,17 @@ func _refresh() -> void:
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
 	league_enter_btn.disabled = not League.unlocked(gm)
-	lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
-	lg_ui["duel"].disabled = League.duel_left(gm) <= 0
-	_hl(lg_ui["duel"], League.duel_left(gm) > 0)
+	# Removed: lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
+	# Removed: lg_ui["duel"].disabled = League.duel_left(gm) <= 0
+	# Removed: _hl(lg_ui["duel"], League.duel_left(gm) > 0)
+	var foes := League.foes(gm)   # Modified: C-155
+	lg_ui["foes"].visible = not foes.is_empty()
+	for k in range(foes.size()):
+		var fb: Button = lg_ui["foes"].get_child(k).find_children("*", "Button", true, false)[0]
+		fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
+		fb.disabled = League.duel_left(gm) <= 0
+		_hl(fb, not fb.disabled)
+		(fb.get_meta("pic") as Control).queue_redraw()
 	if gm.league_tier < 0:
 		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 		# Removed: league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
