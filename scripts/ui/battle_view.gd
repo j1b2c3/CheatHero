@@ -452,12 +452,12 @@ func update_state(d: Dictionary) -> void:
 			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))   # Added: C-76 — 연달아 잡으면 같은 글이 겹쳐 쌓이던 것
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
-				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것
+				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
 				# Removed: _floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.1 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
@@ -640,7 +640,8 @@ func _draw() -> void:
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		# Removed: k = clampf(minf(k, w / 600.0), 1.0, 1.9)
-		k = clampf(minf(k, w / (600.0 if h < 700.0 else 480.0)), 1.0, 1.9)   # Modified: C-43 — 크게 볼 때 캐릭터도 크게
+		# Removed: k = clampf(minf(k, w / (600.0 if h < 700.0 else 480.0)), 1.0, 1.9)   # Modified: C-43 — 크게 볼 때 캐릭터도 크게
+		k = clampf(w / 356.0, 1.0, 1.95) if h >= 700.0 else clampf(minf(k, w / 600.0), 1.0, 1.9)   # Modified: C-117 — 크게 볼 때 하늘만 넓고 캐릭터가 작던 것 → 1.35배
 	# Removed: draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	# Added: 그래픽 개편 — 월드 배경 그림 한 장을 좌우로 뒤집어 이어 붙이며 흘림 (옛 하늘·산·땅·소품 도트 층 대신)
 	var bgt := UiTheme.backdrop(wd)
@@ -712,6 +713,8 @@ func _draw() -> void:
 	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Removed: var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))
+	if h >= 700.0:   # Added: C-117
+		hx = w * 0.375 + lunge
 	var ht := _tex("hero_atk" if _atk_t > 0.0 else "hero")   # Modified: 그래픽 개편 —   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
 	# Removed: var hsc := 5.0 * k * 16.0 / _tex("hero_px").get_height()
 	var hsc := 5.0 * k * 21.0 / _tex("hero").get_height()   # Modified: 16 → 21 (조금 크게)   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
@@ -721,7 +724,8 @@ func _draw() -> void:
 	# Removed: const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
 	var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
-		tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
+		# Removed: tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
+		tpos = [[-58.0, 30.0], [-98.0, 6.0], [-66.0, -36.0], [-14.0, 50.0]]   # Modified: C-117 — 커진 만큼 앞뒤로 겹쳐 섬
 	var order := range(team.size())   # Added: C-100 — 뒤에 선 동료부터 그림 (뒤쪽 동료가 앞사람을 덮던 것)
 	var slot_of := func(i: int) -> int: return 3 if team[i][2] else mini(i, 2)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
@@ -839,6 +843,8 @@ func _draw() -> void:
 			var wbm := world_mons(wd)   # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
 			bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
 			bsc = 9.0
+		if h >= 700.0:   # Added: C-117 — 옆으로 넓은 보스(개구리 등)가 화면 밖으로 잘리지 않게
+			bsc = minf(bsc, w * 0.5 / (k * bt.get_width()))
 		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
 		var bh := bsc * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
@@ -870,7 +876,8 @@ func _draw() -> void:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]
 		var wmons := world_mons(wd)   # Modified: 도감·개방 창과 같은 목록 (MON_SHAPES + MON_SWAP)
-		for i in range(3):
+		# Removed: for i in range(3):
+		for i: int in ([1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림)
 			# Removed: var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])
 			# Removed: var mnm: String = shapes[(wd + i) % shapes.size()]
 			# Removed: if mnm == "bat" and wd == 5: mnm = "fish"
@@ -878,16 +885,20 @@ func _draw() -> void:
 			var mnm: String = wmons[i]
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * ((0.55 if not _narrow() else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+			var mg := ground   # Added: C-117 — 몬스터마다 다른 바닥 높이
+			if h >= 700.0:
+				mx = w * [0.64, 0.8, 0.87][i]
+				mg += [12.0, -34.0, 40.0][i] * k
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
 			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
-			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
+			draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
-			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
+			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - j - fly, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
-			_hp_bar(Rect2(mx - 18 * k, ground - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
+			_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")

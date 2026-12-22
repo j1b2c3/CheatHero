@@ -8639,7 +8639,7 @@ func _refresh() -> void:
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
-	chip_gem.text = NumFmt.korean(gm.gems)
+	chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
 	chip_stone.text = NumFmt.korean(gm.stones)
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
