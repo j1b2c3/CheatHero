@@ -218,7 +218,24 @@ coin_raid = medal((255, 140, 110), (176, 36, 44), soft(star(256, 256, 120, 4, 0.
 coin_exp = medal((130, 226, 160), (24, 128, 96), soft(poly([(256, 130), (370, 370), (256, 310), (142, 370)]), 6))
 
 
-SYMBOLS = {"mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def wheel(a):   # Added: C-29 — 이벤트 룰렛
+    paint(a, disc(256, 270, 214), (255, 214, 90), (214, 130, 24))
+    yy, xx = np.mgrid[0:N, 0:N]
+    ang = np.floor((np.arctan2(yy - 270, xx - 256) + math.pi) / (math.pi / 4)).astype(int) % 2
+    inner = disc(256, 270, 172)
+    paint(a, inner & (ang == 0), (255, 120, 120), (206, 44, 70), 0, False)
+    paint(a, inner & (ang == 1), (250, 250, 255), (206, 214, 240), 0, False)
+    paint(a, disc(256, 270, 46), (255, 236, 150), (236, 160, 30), 10)
+    paint(a, soft(poly([(206, 22), (306, 22), (256, 128)]), 4), (120, 200, 255), (30, 100, 220))
+
+
+def dice(a):   # Added: C-29 — 이벤트 주사위
+    paint(a, soft(rrect(62, 62, 450, 450, 74), 6), (255, 255, 255), (196, 208, 236))
+    for x, y in ((160, 160), (352, 160), (256, 256), (160, 352), (352, 352)):
+        paint(a, disc(x, y, 38), (240, 70, 90), (180, 24, 60), 0, False)
+
+
+SYMBOLS = {"ev_wheel": wheel, "ev_dice": dice, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":

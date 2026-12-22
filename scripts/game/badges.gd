@@ -5,14 +5,7 @@ extends RefCounted
 
 static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	var out := {}
-	var mission: bool = Daily.attend_ready(p) or Passes.hero_ready(p)   # Modified: F51 룰렛 걷어 냄 (옛: ... or Daily.wheel_ready(p))
-	for i in range(Daily.CHEST_POINTS.size()):
-		mission = mission or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
-	for i in range(Daily.WCHEST_POINTS.size()):
-		mission = mission or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
-	for i in range(Daily.RACE_KILLS.size()):
-		mission = mission or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
-	if mission:
+	if mission(p):   # Modified: C-29 — [모두 받기] 버튼과 같은 판정을 씀
 		out["미션"] = true
 	for i in range(Dungeons.OPEN.size()):
 		if Dungeons.can_run(p, i):
@@ -59,6 +52,18 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Packages.can_buy(p, id):
 			out["상점"] = true
 	return out
+
+
+static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 있는지
+	var m: bool = Daily.attend_ready(p) or Passes.hero_ready(p)   # Modified: F51 룰렛 걷어 냄 (옛: ... or Daily.wheel_ready(p))
+	for i in range(Daily.CHEST_POINTS.size()):
+		m = m or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
+	for i in range(Daily.WCHEST_POINTS.size()):
+		m = m or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
+	for i in range(Daily.RACE_KILLS.size()):
+		m = m or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+	m = m or Passes.ready(p, "시즌") or Passes.ready(p, "성장")   # Added: C-29 — 받을 패스 보상이 있어도 점이 안 뜨던 것
+	return m
 
 
 # Added: 모두 받기 — 출석·일일/주간 상자·처치 레이스·시즌/성장 패스·이벤트 영웅을 한 번에. 받은 항목 수를 돌려줌

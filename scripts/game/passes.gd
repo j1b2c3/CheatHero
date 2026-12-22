@@ -149,3 +149,20 @@ static func buy_growth(p, level: int) -> bool:
 	p.spent_total += GROWTH_WON
 	p.growth_bought["%d" % level] = true
 	return true
+
+
+# Added: C-29 — 패스 보상표 한 칸의 상태: 0 잠김, 1 받을 수 있음, 2 받음 (key: f 무료, n 일반, s 슈퍼)
+static func cell(p, kind: String, level: int, key: String) -> int:
+	var season := kind == "시즌"
+	if (p.season_claimed if season else p.growth_claimed).has("%s%d" % [key, level]):
+		return 2
+	var own: bool = key == "f" or (p.season_owned >= (1 if key == "n" else 2) if season else p.growth_bought.has("%d" % level))
+	return 1 if own and reached(p, kind, level) else 0
+
+
+static func reached(p, kind: String, level: int) -> bool:
+	return season_points(p) >= rows("시즌")[level - 1]["req"] if kind == "시즌" else growth_level_open(p, level)
+
+
+static func ready(p, kind: String) -> bool:
+	return range(1, rows(kind).size() + 1).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))

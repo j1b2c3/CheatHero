@@ -848,6 +848,18 @@ func _test_player() -> void:
 	eap.frag[0] = 1000.0
 	var ean := Enhance.all(eap, 0)
 	_check("enhance all", ean > 0 and not Enhance.can_buy(eap, 0, 1) and eap.gold >= 5e8 and Enhance.lvl(eap, 0, 1) > 0, str(eap.enh[0]))
+	var msp := PlayerGame.new()   # Added: C-29 — 업적 막대는 달성 여부와 같고, [모두 받기] 뒤에는 받을 것이 없음
+	msp.best = 26000
+	msp.max_g = 26000
+	msp.tier = 30
+	msp.total_pulls = 2e6
+	msp.season_banked = 600
+	msp.season_owned = 1
+	var arb: Array = Achievements.list(msp).filter(func(a): return Achievements.ratio(msp, a[0]) >= 0.0 and (Achievements.ratio(msp, a[0]) >= 1.0) != a[2])
+	_check("achievement ratio", arb.is_empty(), str(arb))
+	var mrb := [Badges.mission(msp), Passes.cell(msp, "시즌", 6, "n"), Passes.cell(msp, "시즌", 6, "s"), Passes.cell(msp, "시즌", 7, "f")]
+	Badges.claim_all(msp)
+	_check("claim all clears badge", mrb == [true, 1, 0, 0] and not Badges.mission(msp) and Passes.cell(msp, "시즌", 6, "n") == 2, str(mrb))
 	var rwp := PlayerGame.new()   # Added: C-27 — 카드에 적힌 보상 = 실제로 받는 것
 	rwp.best = 6000; rwp.stats = [20000, 20000, 3000, 1000]; rwp.tier = 60
 	rwp.max_g = 20000

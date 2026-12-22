@@ -41,9 +41,11 @@ static func text(p) -> String:
 	# Removed: lines.append("  상품의 정가는 표시용이며 결제창에서는 0원으로 결제됩니다. 실제 결제는 일어나지 않습니다. 모든 광고는 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제
 	lines.append("  실제 결제는 일어나지 않습니다. 광고는 모두 연출입니다.")   # Modified: V₩(치트 화폐) 문구 삭제   # Modified: C-24 — 글 줄임
 	lines.append("")
-	lines.append("■ 저장")
+	# Removed: lines.append("■ 저장")
+	pass   # C-29
 	# Removed: lines.append("  60초마다 자동 저장되고, 저장 파일은 이전 저장을 .bak 으로 보관합니다. 게임을 끄고 며칠 뒤에 켜면 지난 날짜만큼 하루가 지나고 오프라인 보상을 받습니다.")
-	lines.append("  60초마다 자동 저장됩니다.")   # Modified: C-24 — 글 줄임
+	# Removed: lines.append("  60초마다 자동 저장됩니다.")   # Modified: C-24 — 글 줄임
+	pass
 	return "\n".join(lines)
 
 

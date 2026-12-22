@@ -72,9 +72,32 @@ static func progress(p, id: String) -> String:
 		return "지금 " + NumFmt.korean(p.total_pulls)
 	if id == "event_1000":
 		return "지금 %d" % p.ev_done
+	if id == "raid_20":   # Added: C-29
+		return "지금 %d단계" % p.raid_best.max()
+	if id == "trial_all":
+		return "지금 %d/4" % p.trials_done.size()
+	if id == "vip15":
+		return "지금 VIP %d" % p.vip_level()
 	if id == "tower_200":
 		return "지금 %d층" % p.tower_floor
 	if id == "attend_7":
 		return "지금 %d일" % p.attend_count
 	return ""
 
+
+# Added: C-29 — 업적 진행 막대 (0~1, 잴 수 없으면 -1)
+static func ratio(p, id: String) -> float:
+	var n := float(id.get_slice("_", 1))
+	match id.get_slice("_", 0):
+		"stage": return minf(p.best / [1000.0, 5000.0, 10000.0, 25000.0, 50000.0][int(n)], 1.0)
+		"world": return minf(p.max_g / ((n - 1.0) * Formulas.STAGES + 1.0), 1.0)
+		"tier": return minf(p.tier / n, 1.0)
+		"prestige": return minf(p.loops / n, 1.0)
+		"pull": return minf(p.total_pulls / {"1만": 1e4, "100만": 1e6, "1억": 1e8, "10억": 1e9}[id.get_slice("_", 1)], 1.0)
+		"event": return minf(p.ev_done / 1000.0, 1.0)
+		"raid": return minf(p.raid_best.max() / 20.0, 1.0)
+		"tower": return minf(p.tower_floor / 200.0, 1.0)
+		"trial": return minf(p.trials_done.size() / 4.0, 1.0)
+		"vip15": return minf(p.vip_level() / 15.0, 1.0)
+		"attend": return minf(p.attend_count / 7.0, 1.0)
+	return -1.0

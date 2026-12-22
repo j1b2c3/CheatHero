@@ -118,6 +118,10 @@ var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
 const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동]
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
+var claim_all_btn: Button      # Added: C-29
+var attend_tiles: Array = []   # Added: C-29 — 출석 7칸
+var pass_ui := {}              # Added: C-29 — 종류(시즌·성장) → 보상표
+var trait_rows := {}           # Added: C-29 — 특성이 있어야 보이는 줄
 var btn_wheel: Button   # Added: 행운 룰렛
 var chest_buttons: Array = []
 var pt_bars: Array = []   # Added: G-17 — 일일·주간 포인트 막대 (상자 줄 위)
@@ -1782,10 +1786,14 @@ func _refresh_guild() -> void:
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
+	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
+		_hl(guild_ui[gk], not guild_ui[gk].disabled)
 	for i in range(Guild.SHOP.size()):
 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
+		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
+		guild_ui["shop"][i].icon = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 34)
 		guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
- "오늘 구매 완료" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
+ "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
@@ -3611,16 +3619,28 @@ func _build_traits() -> void:
 	trait_info = Label.new()
 	v.add_child(trait_info)
 	for id in PlayerGame.TRAIT_ORDER:
-		var row := HBoxContainer.new()
-		v.add_child(row)
+		var row := HBoxContainer.new()   # Modified: C-29 — 버튼+설명 글 → 이름·설명 카드 + 점수 버튼
+		_card(v).add_child(row)
+		var tl := Label.new()
+		tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tl)
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
-		b.custom_minimum_size = Vector2(300, BTN_MIN_H)   # Modified: UI-5 — ui_audit 작은 버튼 → 48px
+		b.custom_minimum_size = Vector2(96, BTN_MIN_H)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		trait_buttons[id] = b
-		var d := Label.new()
-		d.text = PlayerGame.TRAITS[id]["desc"]
-		row.add_child(d)
+		# Removed: var row := HBoxContainer.new()
+		# Removed: v.add_child(row)
+		# Removed: var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
+		# Removed: b.custom_minimum_size = Vector2(300, BTN_MIN_H)   # Modified: UI-5 — ui_audit 작은 버튼 → 48px
+		# Removed: trait_buttons[id] = b
+		# Removed: var d := Label.new()
+		# Removed: d.text = PlayerGame.TRAITS[id]["desc"]
+		# Removed: row.add_child(d)
 	btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
-	btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
+	# Removed: btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
+	btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
 	var l := Label.new()
@@ -3639,7 +3659,8 @@ func _build_traits() -> void:
 	for tid in PlayerGame.TRIALS:
 		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
 		trial_buttons[tid] = tb
-	_btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+	# Removed: _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	chk_auto = CheckBox.new()
 	chk_auto.text = "자동 환생·승급 켜기"
 	chk_auto.button_pressed = true
@@ -3648,7 +3669,8 @@ func _build_traits() -> void:
 	var row3 := HBoxContainer.new()
 	v.add_child(row3)
 	var l2 := Label.new()
-	l2.text = "자동 환생 기준 압도 비율 미만: "
+	# Removed: l2.text = "자동 환생 기준 압도 비율 미만: "
+	l2.text = "자동 환생 압도 비율  "
 	row3.add_child(l2)
 	ratio_pick = OptionButton.new()
 	ratio_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
@@ -3662,7 +3684,11 @@ func _build_traits() -> void:
 	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
 	v.add_child(chk_batch_cheat)
 	chk_batch_cheat.visible = false   # Added: 재설계 — 치트 없음
-	_btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
+	# Removed: _btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
+	trait_rows["batch"] = [_btn(v, "일괄 처리", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
+	trait_rows["path"] = [row2]
+	trait_rows["trial"] = [trow]
+	trait_rows["auto"] = [chk_auto, row3]
 
 
 # ── 치트 탭 ──
@@ -3708,22 +3734,109 @@ func _build_pass() -> void:
 	psc.add_child(pass_head)
 	pass_bar = ProgressBar.new()
 	pass_bar.custom_minimum_size = Vector2(0, 14)
+	pass_bar.show_percentage = false   # Added: C-29
 	pass_bar.max_value = 2700
 	psc.add_child(pass_bar)
 	psc.add_child(pass_label)
 	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
-	var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
-	v.add_child(r)
-	hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
+	hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
+	hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
+	var seg := _segments(v, ["시즌 패스", "성장 패스"])
+	_pass_table(seg[1][0], "시즌", seg[0][0])
+	_pass_table(seg[1][1], "성장", seg[0][1])
+	# Removed: var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
+	# Removed: v.add_child(r)
+	# Removed: hero_btn = _btn(r, "", func(): Passes.claim_hero(game); _refresh())   # Added: 시즌 이벤트 영웅
 	# Removed: _btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "시즌 패스 일반 보상 줄", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유
-	_btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "일반 보상", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
+	# Removed: _btn(r, "시즌 패스 일반 (₩33,000)", func(): _checkout("시즌 패스 (일반)", 33000.0, "일반 보상", func(): Passes.buy_season(game, false)))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
 	# Removed: _btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "시즌 패스 슈퍼 보상 줄", func(): Passes.buy_season(game, true)))
-	_btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "슈퍼 보상", func(): Passes.buy_season(game, true)))   # Modified: C-24 — 글 줄임
-	_btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
-	var r2 := HBoxContainer.new()
-	v.add_child(r2)
-	_btn(r2, "열린 성장 구간 모두 구매 (구간당 ₩16,500)", func(): _buy_all_growth())
-	_btn(r2, "열린 성장 보상 모두 받기", func(): _claim_all_growth())
+	# Removed: _btn(r, "슈퍼로 올리기 (+₩66,000)", func(): _checkout("시즌 패스 (슈퍼)", 66000.0, "슈퍼 보상", func(): Passes.buy_season(game, true)))   # Modified: C-24 — 글 줄임
+	# Removed: _btn(r, "열린 시즌 보상 모두 받기", func(): _claim_all_season())
+	# Removed: var r2 := HBoxContainer.new()
+	# Removed: v.add_child(r2)
+	# Removed: _btn(r2, "열린 성장 구간 모두 구매 (구간당 ₩16,500)", func(): _buy_all_growth())
+	# Removed: _btn(r2, "열린 성장 보상 모두 받기", func(): _claim_all_growth())
+	pass
+
+
+func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added: C-29 — [단계 | 무료 | 일반 | 슈퍼] 보상표 (장르 공통 패스 화면)
+	var season := kind == "시즌"
+	var bar := HBoxContainer.new()
+	v.add_child(bar)
+	var all_b := _btn(bar, "모두 받기", func(): _claim("%s 패스" % kind, _claim_all_season if season else _claim_all_growth))
+	var buy_b := _btn(bar, "", func():
+		if not season:
+			_buy_all_growth()
+		elif game.season_owned == 0:
+			_checkout("시즌 패스 (일반)", Passes.SEASON_NORMAL_WON, "일반 보상", func(): Passes.buy_season(game, false))
+		else:
+			_checkout("시즌 패스 (슈퍼)", Passes.SEASON_SUPER_WON, "슈퍼 보상", func(): Passes.buy_season(game, true)))
+	for b in [all_b, buy_b]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var keys: Array = ["f", "n", "s"] if season else ["f", "n"]
+	var hd := HBoxContainer.new()
+	v.add_child(hd)
+	for t in ["단계" if season else "승급"] + (["무료", "일반", "슈퍼"] if season else ["무료", "구매"]):
+		var hl := Label.new()
+		hl.text = t
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		if hd.get_child_count() == 0:
+			hl.custom_minimum_size.x = 76
+		else:
+			hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hd.add_child(hl)
+	var rows: Array = []
+	for i in range(Passes.rows(kind).size()):
+		var rw: Dictionary = Passes.rows(kind)[i]
+		var h := HBoxContainer.new()
+		v.add_child(h)
+		var nl := Label.new()
+		nl.text = str(rw["level"] if season else rw["req"])
+		nl.custom_minimum_size.x = 76
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.add_theme_font_size_override("font_size", 22)
+		h.add_child(nl)
+		var cells: Array = []
+		for k in keys:
+			var cb := _btn(h, "", func(): _claim("%s 패스" % kind, func(): Passes.claim_season(game, i + 1) if season else Passes.claim_growth(game, i + 1)))
+			cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
+			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cb.custom_minimum_size.y = 56
+			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+			cb.set_meta("amt", NumFmt.korean(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
+			cells.append(cb)
+		rows.append([h, nl, cells])
+	pass_ui[kind] = {"all": all_b, "buy": buy_b, "rows": rows, "keys": keys, "tab": tab}
+
+
+func _refresh_pass(kind: String) -> void:   # Added: C-29
+	var gm := game
+	var ui: Dictionary = pass_ui[kind]
+	var rdy := Passes.ready(gm, kind)
+	ui["tab"].text = "%s 패스%s" % [kind, " ▲" if rdy else ""]
+	ui["all"].disabled = not rdy
+	_hl(ui["all"], rdy)
+	var n := 0   # 살 수 있는 성장 구간 수
+	var top := 0   # 마지막으로 도달한 단계
+	for lv in range(1, ui["rows"].size() + 1):
+		if Passes.reached(gm, kind, lv):
+			top = lv
+			if kind == "성장" and not gm.growth_bought.has("%d" % lv):
+				n += 1
+	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
+	ui["buy"].text = ("일반 ₩33,000" if gm.season_owned == 0 else "슈퍼 ₩66,000") if kind == "시즌" else "%d구간 ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
+	for i in range(ui["rows"].size()):
+		var r: Array = ui["rows"][i]
+		var st: Array = ui["keys"].map(func(k): return Passes.cell(gm, kind, i + 1, k))
+		r[0].visible = i >= top - 3 or st.has(1)   # 다 받은 옛 단계는 접음
+		r[1].add_theme_color_override("font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)
+		for k in range(st.size()):
+			var cb: Button = r[2][k]
+			cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
+			cb.disabled = st[k] != 1
+			_hl(cb, st[k] == 1)
+
 
 
 func _claim_all_season() -> void:
@@ -3809,17 +3922,41 @@ func _build_ach() -> void:
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
+func _reward_tile(b: Button, h: int) -> void:   # Added: C-29 — 다이아 그림 + 양 + 조건 칸
+	_tile(b, Vector2(0, h), 34)
+	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+
+
+func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0) -> void:   # Added: C-29
+	b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
+	b.disabled = not can
+	_hl(b, can)
+	_tile_state(b, "✔" if got else "", false, -1.0 if got else frac)
+
+
 func _build_daily() -> void:
 	var v := VBoxContainer.new()
 	v.name = "일일"
 	tabs.add_child(v)
-	var ca := _btn(v, "모두 받기", func():   # Added: 출석·미션 상자·레이스·패스·이벤트 영웅 일괄 수령
-		var got := Badges.claim_all(game)
-		battle_view.flash("보상 %d개 받음" % got if got > 0 else "받을 보상이 없습니다")
-		_refresh())
+	var ca := _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # Modified: C-29 — 글 알림 → 받은 것 창
+	claim_all_btn = ca
+	# Removed: var ca := _btn(v, "모두 받기", func():   # Added: 출석·미션 상자·레이스·패스·이벤트 영웅 일괄 수령
+	# Removed: var got := Badges.claim_all(game)
+	# Removed: battle_view.flash("보상 %d개 받음" % got if got > 0 else "받을 보상이 없습니다")
+	# Removed: _refresh())
 	ca.custom_minimum_size = Vector2(0, BTN_MIN_H)   # Modified: UI-5 — ui_audit 작은 버튼 → 48px
 	# btn_wheel = _btn(v, "", _wheel)   # Removed: F51 룰렛 걷어 냄 (주간 행운 룰렛 버튼이 _wheel 을 부름)
-	btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
+	# Removed: btn_attend = _btn(v, "", func(): Daily.claim_attend(game); _refresh())
+	var arow := HBoxContainer.new()   # Modified: C-29 — 출석 버튼 → 7일 칸 (장르 공통 출석판)
+	_card(v).add_child(arow)
+	for i in range(Daily.ATTEND_CYCLE.size()):
+		var at := _btn(arow, "", func(): _claim("출석 보상", func(): Daily.claim_attend(game)))
+		_reward_tile(at, 92)
+		attend_tiles.append(at)
 	daily_label = Label.new()
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var dcard := _card(v)   # Modified: 일일 미션 카드
@@ -3859,7 +3996,7 @@ func _build_daily() -> void:
 	dcard.move_child(rowp, 1)
 	pt_bars.append(rowp)
 	for i in range(Daily.CHEST_POINTS.size()):
-		chest_buttons.append(_btn(row, "", func(): Daily.claim_chest(game, i); _refresh()))
+		chest_buttons.append(_btn(row, "", func(): _claim("일일 상자", func(): Daily.claim_chest(game, i))))
 	weekly_label = Label.new()   # Added: 주간 미션
 	weekly_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var wcard := _card(v)   # Modified: 주간 미션 카드
@@ -3899,24 +4036,39 @@ func _build_daily() -> void:
 	wcard.move_child(wrowp, 1)
 	pt_bars.append(wrowp)
 	for i in range(Daily.WCHEST_POINTS.size()):
-		wchest_buttons.append(_btn(wrow, "", func(): Daily.claim_wchest(game, i); _refresh()))
+		wchest_buttons.append(_btn(wrow, "", func(): _claim("주간 상자", func(): Daily.claim_wchest(game, i))))
 	var evp := VBoxContainer.new()   # Added: G-4 — 주간 이벤트(룰렛·주사위·빙고·월드 오픈·처치 레이스)는 장르 공통 [이벤트] 탭으로 (일일 탭엔 출석·미션만)
 	evp.name = "이벤트"
 	tabs.add_child(evp)
 	v = evp
-	roulette_btn = _btn(v, "", _wheel)   # Modified: 칸 돌림 연출 창으로
+	# Removed: roulette_btn = _btn(v, "", _wheel)   # Modified: 칸 돌림 연출 창으로
+	var ev2 := HBoxContainer.new()   # Added: C-29 — 룰렛·주사위를 그림 칸 둘로
+	v.add_child(ev2)
+	roulette_btn = _btn(ev2, "", _wheel)
 	# roulette_btn = _btn(v, "", func():   # Removed: 결과 글만 바뀌던 방식
 	# 	var r := Daily.spin_roulette(game)
 	# 	roulette_msg = "" if r < 0.0 else "  → 다이아 +%d" % r
 	# 	_refresh())   # Added: 주간 행운 룰렛
-	dice_btn = _btn(v, "", func(): Daily.roll_dice(game); _refresh())   # Added: 주간 주사위 보드
+	# Removed: dice_btn = _btn(v, "", func(): Daily.roll_dice(game); _refresh())   # Added: 주간 주사위 보드
+	dice_btn = _btn(ev2, "", func(): _claim("주사위", func(): Daily.roll_dice(game)))
+	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"]]:
+		_tile(it[0], Vector2(300, 88), 60)
+		it[0].icon = UiTheme.icon("res://assets/art/%s.png" % it[1], 56)
+		it[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		it[0].add_theme_font_size_override("font_size", 18)
+		it[0].alignment = HORIZONTAL_ALIGNMENT_LEFT
+		it[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		it[0].vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	bingo_label = Label.new()   # Added: 주간 빙고 5x5
-	v.add_child(bingo_label)
+	# Removed: v.add_child(bingo_label)
+	var bcard := _card(v)
+	bcard.add_child(bingo_label)
 	var bgrid := GridContainer.new()
 	bgrid.columns = 5
-	v.add_child(bgrid)
+	# Removed: v.add_child(bgrid)
+	bcard.add_child(bgrid)
 	for i in range(25):
-		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): Daily.open_bingo(game, i); _refresh()))
+		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): _claim("빙고", func(): Daily.open_bingo(game, i))))
 		bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
 		bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
@@ -3925,13 +4077,15 @@ func _build_daily() -> void:
 		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	var rcard := _card(v)   # Modified: 카드
+	v.move_child(rcard.get_parent(), 1)   # Added: C-29 — 날마다 보는 레이스를 빙고 위로
 	rcard.add_child(race_label)
 	var rrow := HBoxContainer.new()
 	rcard.add_child(rrow)
 	for i in range(Daily.RACE_KILLS.size()):
-		race_buttons.append(_btn(rrow, "", func(): Daily.claim_race(game, i); _refresh()))
+		race_buttons.append(_btn(rrow, "", func(): _claim("처치 레이스", func(): Daily.claim_race(game, i))))
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # Added: 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
-		cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_reward_tile(cb, 84)   # Modified: C-29
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -6040,10 +6194,16 @@ func _refresh() -> void:
 		if Passes.growth_level_open(gm, lv):
 			gl += 1
 	# Removed: hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
-	hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
+	# Removed: hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
+	hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
+	_hl(hero_btn, Passes.hero_ready(gm))
+	if hero_btn.is_visible_in_tree():
+		_refresh_pass("시즌")
+		_refresh_pass("성장")
 	hero_btn.disabled = not Passes.hero_ready(gm)
 	# Removed: pass_label.text = ("시즌 %d [%s] (종료까지 %d일)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)") % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: 시즌 테마·전환 글   # Modified: 루프 49회차 — "28일 주기" 대신 남은 날, 끝 빈 줄 제거
-	pass_label.text = "시즌 %d [%s]  %d일 남음 · %d / 2700 · 패스 %s" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, ["없음", "일반", "슈퍼"][gm.season_owned]] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: C-24 — 글 줄임
+	# Removed: pass_label.text = "시즌 %d [%s]  %d일 남음 · %d / 2700 · 패스 %s" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, ["없음", "일반", "슈퍼"][gm.season_owned]] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: C-24 — 글 줄임
+	pass_label.text = "시즌 %d %s  %d일 남음 · %d / 2700점" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp]   # Modified: C-29
 	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # Added: G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
 	pass_head.text = psp[0]
 	pass_label.text = psp[1] if psp.size() > 1 else ""
@@ -6051,7 +6211,8 @@ func _refresh() -> void:
 	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
 		var nr: Dictionary = srows[done_lv]
-		pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
+		# Removed: pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
+		pass   # Modified: C-29 — 보상표가 보여 줌
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	league_enter_btn.disabled = not League.unlocked(gm)
 	if gm.league_tier < 0:
@@ -6142,26 +6303,75 @@ func _refresh() -> void:
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
 			ch.queue_free()
-		for ln in al:
-			var cl := Label.new()
-			cl.text = str(ln).substr(2)
-			cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var done := str(ln).begins_with("✔")
-			cl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if done else Color(1, 0.86, 0.4))
-			if done:
-				cl.text = "✔ " + cl.text
-			_card(ach_box).add_child(cl)
+		for a in Achievements.list(gm):   # Modified: C-29 — 글 줄 → 이름·진행 막대·보상 그림 (끝난 것은 접고 머리글 개수로)
+			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
+				continue
+			apr_seen.erase(str(a[0]).split("_")[0])
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 12)
+			_card(ach_box).add_child(h)
+			var ai := TextureRect.new()
+			ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
+			ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			h.add_child(ai)
+			var mid := VBoxContainer.new()
+			mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mid.alignment = BoxContainer.ALIGNMENT_CENTER
+			h.add_child(mid)
+			var top := HBoxContainer.new()
+			mid.add_child(top)
+			var nl := Label.new()
+			nl.text = a[1]
+			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			top.add_child(nl)
+			var pl := Label.new()
+			pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
+			pl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+			top.add_child(pl)
+			var rt := Achievements.ratio(gm, a[0])
+			if rt >= 0.0:
+				var pb := ProgressBar.new()
+				pb.show_percentage = false
+				pb.max_value = 1.0
+				pb.step = 0.001
+				pb.value = rt
+				pb.custom_minimum_size.y = 10
+				mid.add_child(pb)
+			var gc := HBoxContainer.new()
+			gc.custom_minimum_size.x = 76
+			h.add_child(gc)
+			_chips(gc, [[["cur_gem"], Achievements.REWARD]], 30)
+		# Removed: for ln in al:
+		# Removed: var cl := Label.new()
+		# Removed: cl.text = str(ln).substr(2)
+		# Removed: cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: var done := str(ln).begins_with("✔")
+		# Removed: cl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if done else Color(1, 0.86, 0.4))
+		# Removed: if done:
+		# Removed: cl.text = "✔ " + cl.text
+		# Removed: _card(ach_box).add_child(cl)
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
 	# btn_wheel.disabled = not Daily.wheel_ready(gm)   # Removed
 	# Removed: btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
-	btn_attend.text = "출석 %d일째   %s %s" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "출석 완료 (%d일)" % gm.attend_count   # Modified: C-24 — 글 줄임
-	btn_attend.disabled = not Daily.attend_ready(gm)
-	var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
+	# Removed: btn_attend.text = "출석 %d일째   %s %s" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "출석 완료 (%d일)" % gm.attend_count   # Modified: C-24 — 글 줄임
+	var a_in := gm.attend_count % 7 if Daily.attend_ready(gm) else (gm.attend_count - 1) % 7 + 1   # Modified: C-29 — 이번 7일 중 받은 칸 수
+	for i in range(attend_tiles.size()):
+		var ac: Array = Daily.ATTEND_CYCLE[i]
+		_reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
+	var any_r := Badges.mission(gm)
+	claim_all_btn.disabled = not any_r
+	_hl(claim_all_btn, any_r)
+	# Removed: btn_attend.disabled = not Daily.attend_ready(gm)
+	pass
+	# Removed: var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
+	var dl: Array = ["일일 미션  %d / 100" % Daily.points(gm)]   # Modified: C-29
 	for i in range(Daily.SLOTS.size()):
 		var si := Daily.slot_info(gm, i)
 		# dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])   # Removed: 줄마다 [이동] 버튼이 붙은 mission_rows 로
-		mission_rows[i][0].text = "%s %s (%d/%d)  +10점" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: 루프 36회차 — 미션마다 포인트 표시   # Added
+		# Removed: mission_rows[i][0].text = "%s %s (%d/%d)  +10점" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: 루프 36회차 — 미션마다 포인트 표시   # Added
+		mission_rows[i][0].text = "%s   %d/%d" % [si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: C-29
+		mission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.slot_done(gm, i) else UiTheme.TEXT)
 		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
 		mission_rows[i][2].max_value = si[2]   # Added: G-16
 		mission_rows[i][2].value = mini(Daily.count(gm, si[1]), si[2])
@@ -6181,15 +6391,19 @@ func _refresh() -> void:
 	_sink_done(mission_rows, func(i): return Daily.slot_done(gm, i))   # Modified: 루프 72회차 — 일일·주간 공용 함수로
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	# Removed: dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
-	dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
+	# Removed: dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
+	dl[0] += "    %d:%02d 뒤 초기화" % [left_day / 3600, left_day % 3600 / 60]   # Modified: C-29
 	daily_label.text = "\n".join(dl)
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (초기화까지 %d일)" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시
-	var wl: Array = ["주간 미션 %d/120   %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시   # Modified: C-24 — 글 줄임
+	# Removed: var wl: Array = ["주간 미션 %d/120   %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시   # Modified: C-24 — 글 줄임
+	var wl: Array = ["주간 미션  %d / 120    %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: C-29
 	for i in range(Daily.WSLOTS.size()):
 		var wi := Daily.wslot_info(gm, i)
 		# wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])   # Removed: 줄마다 [이동] 붙은 wmission_rows 로
-		wmission_rows[i][0].text = "%s %s (%d/%d)  +15점" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: 루프 36회차   # Added
+		# Removed: wmission_rows[i][0].text = "%s %s (%d/%d)  +15점" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: 루프 36회차   # Added
+		wmission_rows[i][0].text = "%s   %d/%d" % [wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: C-29
+		wmission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.wslot_done(gm, i) else UiTheme.TEXT)
 		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
 		wmission_rows[i][2].max_value = wi[2]   # Added: G-16
 		wmission_rows[i][2].value = mini(Daily.wcount(gm, wi[1]), wi[2])
@@ -6197,23 +6411,34 @@ func _refresh() -> void:
 	weekly_label.text = "\n".join(wl)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
-		wchest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.WCHEST_POINTS[i], " ✔" if gm.weekly_chests.has(i) else "", Daily.WCHEST_GEMS[i]]
-		wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
+		# Removed: wchest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.WCHEST_POINTS[i], " ✔" if gm.weekly_chests.has(i) else "", Daily.WCHEST_GEMS[i]]
+		_reward_state(wchest_buttons[i], Daily.WCHEST_GEMS[i], "%d점" % Daily.WCHEST_POINTS[i], gm.weekly_chests.has(i), not gm.weekly_chests.has(i) and Daily.wpoints(gm) >= Daily.WCHEST_POINTS[i])   # Modified: C-29
+		# Removed: wchest_buttons[i].disabled = gm.weekly_chests.has(i) or Daily.wpoints(gm) < Daily.WCHEST_POINTS[i]
+		pass
 	# Removed: roulette_btn.text = "행운 룰렛 돌리기 (오늘 %d회 남음, 이번 주 %d/%d)%s" % [Daily.roulette_left(gm), Daily.wcount(gm, "spin"), Daily.ROULETTE_GOAL, roulette_msg]
-	roulette_btn.text = "룰렛 돌리기 (%d)%s" % [Daily.roulette_left(gm), roulette_msg]   # Modified: C-24 — 글 줄임
+	# Removed: roulette_btn.text = "룰렛 돌리기 (%d)%s" % [Daily.roulette_left(gm), roulette_msg]   # Modified: C-24 — 글 줄임
+	roulette_btn.text = "룰렛\n%d회" % Daily.roulette_left(gm)   # Modified: C-29
+	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
+	_tile_state(roulette_btn, "", false, -1.0)
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
 	# Removed: dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
-	dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
+	# Removed: dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
+	dice_btn.text = "주사위  %d/%d칸\n%d회" % [Daily.dice_pos(gm), Daily.DICE_TILES, Daily.dice_left(gm)]   # Modified: C-29
+	_hl(dice_btn, Daily.dice_left(gm) > 0)
+	_tile_state(dice_btn, "", false, -1.0)
 	dice_btn.disabled = Daily.dice_left(gm) <= 0
 	# Removed: bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
-	bingo_label.text = "빙고 (%d)   %d/12줄" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]   # Modified: C-24 — 글 줄임
+	# Removed: bingo_label.text = "빙고 (%d)   %d/12줄" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]   # Modified: C-24 — 글 줄임
+	bingo_label.text = "빙고  %d/12줄    %d회" % [Daily.bingo_lines(Daily.bingo_cells(gm)), Daily.bingo_left(gm)]   # Modified: C-29
 	for i in range(25):
 		# Removed: bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
 		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else ""   # Modified: 비판 평가 C-8 — 숫자 격자 → 선물 상자 그림 칸
 		bingo_buttons[i].icon = null if Daily.bingo_cells(gm).has(i) else UiTheme.icon("res://assets/icons/tab_이벤트.png", 34)
 		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
 	# Removed: wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
-	wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
+	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
+	wopen_label.visible = WorldOpen.active(gm)   # Modified: C-29 — 없는 이벤트는 글도 숨김
+	wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
 	for i in range(WorldOpen.MISSIONS.size()):
 		wopen_buttons[i].visible = WorldOpen.active(gm)
 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
@@ -6240,14 +6465,19 @@ func _refresh() -> void:
 		ad_free_buttons[s].text = "무료 1회" if Ads.free_pull_ready(gm, s) else "무료 받음"   # Modified: C-19 — 카드에 이름이 이미 있음
 		_hl(ad_free_buttons[s], Ads.free_pull_ready(gm, s))   # Added: C-19 — 받을 수 있으면 금색
 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
-	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
+	# Removed: race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
+	race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
 	for i in range(Daily.RACE_KILLS.size()):
-		race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
-		race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
+		# Removed: race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
+		_reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]), gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
+		# Removed: race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
+		pass
 	for i in range(Daily.CHEST_POINTS.size()):
 		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
-		chest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.CHEST_POINTS[i], " ✔" if gm.daily_chests.has(i) else "", Daily.CHEST_GEMS[i]]
-		chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]
+		# Removed: chest_buttons[i].text = "%d점 상자%s\n다이아 %d" % [Daily.CHEST_POINTS[i], " ✔" if gm.daily_chests.has(i) else "", Daily.CHEST_GEMS[i]]
+		_reward_state(chest_buttons[i], Daily.CHEST_GEMS[i], "%d점" % Daily.CHEST_POINTS[i], gm.daily_chests.has(i), not gm.daily_chests.has(i) and Daily.points(gm) >= Daily.CHEST_POINTS[i])   # Modified: C-29
+		# Removed: chest_buttons[i].disabled = gm.daily_chests.has(i) or Daily.points(gm) < Daily.CHEST_POINTS[i]
+		pass
 	pt_bars[0].value = Daily.points(gm)   # Added: G-17
 	pt_bars[1].value = Daily.wpoints(gm)
 	for tid in trial_buttons:
@@ -6584,12 +6814,18 @@ func _refresh() -> void:
 	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
-		tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
+		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
+		tb.text = "✔" if gm.traits.has(id) else "%d점" % PlayerGame.TRAITS[id]["cost"]   # Modified: C-29
+		_hl(tb, gm.can_buy_trait(id))
+		for w in trait_rows.get(id, []):
+			w.visible = gm.traits.has(id)
 		tb.disabled = not gm.can_buy_trait(id)
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
 	btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	btn_repeat.disabled = not gm.repeat_available()
-	btn_respec.disabled = not gm.respec_free
+	# Removed: btn_respec.disabled = not gm.respec_free
+	btn_respec.visible = gm.respec_free   # Modified: C-29 — 할 수 있을 때만
+	trait_rows["giveup"].visible = gm.trial != ""
 	path_pick.disabled = not gm.traits.has("path")
 	path_pick.select(["", "idle", "hand"].find(gm.path))
 	var rates := tabs.get_node("소환/소환/rates") as Label

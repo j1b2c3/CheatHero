@@ -124,7 +124,8 @@ static func make() -> Theme:
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color("5c648c"))
+	# Removed: t.set_color("font_disabled_color", "Button", Color("5c648c"))
+	t.set_color("font_disabled_color", "Button", Color("8f98c0"))   # Modified: C-29 — 어두운 칸 위에서 안 읽히던 비활성 글자
 	# 탭 (아래쪽 메뉴)
 	# Removed: t.set_stylebox("tab_selected", "TabContainer", tex("tab_on")) / tab_off / btn_hover (여백 10, 6)
 	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on", 22, 10))   # Modified: 비판 평가 C-7 — 하위 탭이 작아 눈에 안 띄던 것 → 크게
