@@ -163,7 +163,11 @@ func _draw_ct(ground: float, k: float) -> void:
 	var mt := _tex(mn)
 	# Removed: var mh := 118.0 * k
 	var mh := (175.0 if mn.begins_with("raid") else 145.0 if mn.begins_with("boss") else 135.0 if mn.begins_with("comp") else 118.0) * k   # Modified: C-109 — 레이드 보스가 몬스터만 하던 것
+	# Removed: var mw := mh * mt.get_width() / mt.get_height()
 	var mw := mh * mt.get_width() / mt.get_height()
+	if size.y >= 700.0 and mw > size.x * 0.52:   # Added: C-118 — 큰 화면에서 넓은 적이 용사를 덮지 않게
+		mh *= size.x * 0.52 / mw
+		mw = size.x * 0.52
 	# Removed: var bx := size.x * 0.74
 	var bx := size.x * (0.72 if mh > 118.0 * k else 0.74)   # Modified: C-109
 	# Removed: if not over:
@@ -402,7 +406,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	var cc: Color = ROLE_COLORS[ct[0]]
 	var cw := 96.0 + font.get_string_size(ct[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var x := lerpf(-cw, 80.0 if _narrow() else 20.0, 1.0 - pow(1.0 - minf(1.0, cp * 6.0), 3.0))
-	var y := maxf(96.0, ground - 180.0 * k - 40.0)   # 용사 체력 막대 위
+	var y := maxf(96.0, ground - 180.0 * k - (90.0 if size.y >= 700.0 else 40.0))   # 용사 체력 막대 위 (Modified: C-118 — 큰 화면에서 이름을 가리던 것)
 	draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + cw + 14.0, y), Vector2(x + cw - 8.0, y + 58.0), Vector2(x, y + 58.0)]), Color(0.04, 0.05, 0.14, 0.88 * ca))
 	draw_line(Vector2(x, y + 58.0), Vector2(x + cw - 8.0, y + 58.0), Color(cc, ca), 4.0)
 	if ct[1] != null:
@@ -1168,7 +1172,8 @@ func _draw() -> void:
 	# Added: 그래픽 개편 — 그림 배경 위에서도 상단 정보가 읽히게 위쪽을 어둡게 (아래로 갈수록 옅어짐)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
-	draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
+	if not in_contest():   # Added: C-118 — 레이드·탑에서 사냥터 이름은 숨김
+		draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # Added: 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
 	if tsv > 1.0:
 		# Removed: var tsx := 14.0 + font.get_string_size(str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 10.0
@@ -1177,7 +1182,8 @@ func _draw() -> void:
 		draw_string(font, Vector2(tsx, 58), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
-	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: C-43 — 누르면 월드 지도
+	if not in_contest():   # Added: C-118 — 레이드·탑에서 사냥터 이름은 숨김
+		draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: C-43 — 누르면 월드 지도
 	var zrem := ceili(int(info.get("g", 0)) / 500.0) * 500 - int(info.get("g", 0))   # Added: 다음 구역 보스(전역 500마다, zone_bosses.csv)까지 남은 스테이지
 	# Removed: if zrem > 0 and int(info.get("g", 0)) <= Formulas.TOTAL:   # Modified: 엔딩 뒤엔 다음 보스 없음
 	if false:   # Modified: C-30 — 위쪽 글이 너무 많음 (구역 보스까지·마왕성 %·보스 피해 뺌, 막대는 그대로)

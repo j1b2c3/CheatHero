@@ -44,6 +44,7 @@ func _process(_dt: float) -> bool:
 	if _f < 30:
 		return false
 	if _pages.is_empty():
+		_check_contest()   # Added: C-118
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
@@ -140,3 +141,15 @@ func _check_window() -> void:
 	if got != Rect2i(926, 70, 708, 1260):
 		fails += 1
 		print("FAIL window_rect %s" % got)
+
+
+# Added: C-118 — 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
+func _check_contest() -> void:
+	_s._open_page("도전")
+	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
+	var hid: bool = not _s.page_area.visible
+	_s.battle_view._ct = {}
+	_s.battle_view.contest_done.emit()
+	if not hid or not _s.page_area.visible or _s.page_title.text != "도전":
+		fails += 1
+		print("FAIL contest page")

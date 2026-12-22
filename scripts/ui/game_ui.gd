@@ -1428,14 +1428,36 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 	b.disabled = cd > 0.0
 
 
+var _side_cols: Array[Control] = []   # Added: C-118 — 전투 화면 양옆 버튼 열
+var _ct_page := false   # Added: C-118 — 싸움이 끝나면 보던 메뉴로 돌아갈지
+
+
+func _contest_open() -> void:
+	for c in _side_cols:   # 싸움과 상관없는 버튼은 접음
+		c.visible = false
+	_ct_page = _ct_page or page_area.visible
+	page_area.visible = false
+	_layout_page(false)
+
+
+func _contest_close() -> void:
+	for c in _side_cols:
+		c.visible = true
+	page_area.visible = page_area.visible or _ct_page
+	_ct_page = false
+	_layout_page(page_area.visible)
+
+
 func _build_battle(root: Node) -> void:
 	battle = Label.new()
 	battle.add_theme_font_size_override("font_size", 26)
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
-	battle_view.contest_start.connect(func(): main_area.visible = true)   # Added: C-78 — 메뉴를 크게 펼쳤어도 싸우는 장면은 보이게
-	battle_view.contest_done.connect(func(): _layout_page(page_area.visible))
+	# Removed: battle_view.contest_start.connect(func(): main_area.visible = true)   # Added: C-78 — 메뉴를 크게 펼쳤어도 싸우는 장면은 보이게
+	battle_view.contest_start.connect(_contest_open)   # Modified: C-118 — 싸우는 동안 전투를 화면 가득
+	# Removed: battle_view.contest_done.connect(func(): _layout_page(page_area.visible))
+	battle_view.contest_done.connect(_contest_close)   # Modified: C-118
 	battle_view.on_hidden_flash = func(txt: String):   # Added: C-78
 		if txt.begins_with("LEVEL UP"):
 			return
@@ -1495,6 +1517,7 @@ func _build_battle(root: Node) -> void:
 		side_dots[it[0]] = dt
 		side_btns[it[0]] = qb   # Added: G-6
 	var rside := VBoxContainer.new()   # Added: 전투 화면 오른쪽 열 — 우편함·빠른 사냥 (방치형 공통)
+	_side_cols = [side, rside]   # Added: C-118
 	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rside.offset_left = -76
 	rside.offset_right = -4   # Added: 새 게임의 긴 글이 화면 밖으로 밀려 잘리던 것 — 넓어지면 왼쪽으로
