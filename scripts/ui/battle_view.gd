@@ -497,6 +497,16 @@ const BDIE_T := 0.7   # Added: C-127 — 쓰러지는 보스
 var _bdie := 0.0
 var _bin := 1.0   # 보스 등장 0→1
 var _b_pic: Texture2D
+var _b_tint := Color.WHITE   # Added: C-141
+# Added: C-141 — 구역 보스 9종(은색 그림)에 입히는 월드 색
+const ZONE_TINT := [Color("d9ffb8"), Color("a9e08a"), Color("ffe09a"), Color("b5e6ff"), Color("8fb8ff"), Color("ff9c80"), Color("fff3c4"), Color("cfa8ff"), Color("ff8a9c"), Color("b58fe0")]
+
+
+static func boss_pic(g: int) -> String:   # Added: C-141 — 월드 보스는 월드 그림, 구역 보스는 구역 1~9 그림
+	var z := posmod(g / 500, 10)
+	return "boss_%d" % Formulas.world_of(clampi(g, 1, Formulas.TOTAL)) if z == 0 else "zone_boss_%d" % (z - 1)
+
+
 var _b_rect := Rect2()
 # Removed: var _mons := [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
 var _mons := range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])   # Modified: C-139 — 3 → 5 (크게 볼 때 뒷줄 둘)
@@ -997,7 +1007,8 @@ func _draw() -> void:
 	if in_contest():   # Added: C-35
 		_draw_ct(ground, k)
 	elif boss:
-		var bt := _tex("boss_%d" % wd)
+		# Removed: var bt := _tex("boss_%d" % wd)
+		var bt := _tex(boss_pic(int(info.get("g", 0))))   # Modified: C-141 — 구역 보스는 제 그림
 		var bx := w * 0.74
 		var bkind: String = str(info.get("boss_kind", ""))   # Added: 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0   # Modified: 8.4 → 7.6 (이름이 화면 위로 잘림)
@@ -1027,7 +1038,9 @@ func _draw() -> void:
 		_b_pic = bt   # Added: C-127 — 오른쪽에서 밀고 들어옴
 		_b_rect = Rect2(bx - bw / 2.0, ground - bh + 10, bw, bh)
 		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
-		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)
+		# Removed: draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)
+		_b_tint = ZONE_TINT[wd - 1] if bkind == "구역 보스" else Color.WHITE   # Added: C-141
+		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT * _b_tint if hit else _b_tint)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -1093,7 +1106,7 @@ func _draw() -> void:
 		var foot := Vector2(_b_rect.get_center().x + bq * 30.0 * k, _b_rect.end.y)
 		draw_set_transform(shk + foot, bq * bq * 1.1)
 		var bl := lerpf(2.2, 1.0, minf(1.0, bq * 4.0))
-		draw_texture_rect(_b_pic, Rect2(-_b_rect.size.x / 2.0, -_b_rect.size.y, -_b_rect.size.x, _b_rect.size.y), false, Color(bl, bl, bl, 1.0 - bq * bq))
+		draw_texture_rect(_b_pic, Rect2(-_b_rect.size.x / 2.0, -_b_rect.size.y, -_b_rect.size.x, _b_rect.size.y), false, Color(bl, bl, bl, 1.0 - bq * bq) * _b_tint)   # Modified: C-141
 		draw_set_transform(shk)
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
@@ -1451,7 +1464,7 @@ func _draw() -> void:
 			var ps := minf(48.0 / _b_pic.get_width(), 44.0 / _b_pic.get_height()) * _b_pic.get_size()
 			draw_rect(Rect2(bx0 - 2, 4, 52, 52), fr)
 			draw_rect(Rect2(bx0, 6, 48, 48), Color(0.16, 0.1, 0.2))
-			draw_texture_rect(_b_pic, Rect2(Vector2(bx0 + 24, 30) - ps / 2.0, Vector2(-ps.x, ps.y)), false)
+			draw_texture_rect(_b_pic, Rect2(Vector2(bx0 + 24, 30) - ps / 2.0, Vector2(-ps.x, ps.y)), false, _b_tint)
 		var hx0 := bx0 + pw
 		var hw := bw - pw
 		var late: bool = not ctm and _boss_time <= 10.0   # 시간이 얼마 안 남으면 붉게 깜빡임

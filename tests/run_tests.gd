@@ -1137,6 +1137,13 @@ func _test_player() -> void:
 			if not BattleView.MON_NAMES.has(mn) or not ResourceLoader.exists("res://assets/pixel/mon_%s_%d.png" % [mn, mw]):
 				wmiss.append("%s_%d" % [mn, mw])
 	_check("world monsters named and drawn", wmiss.is_empty(), str(wmiss))
+	# Added: C-141 — 구역·월드 보스 100마리가 모두 그림이 있고, 월드 보스만 월드 그림을 씀
+	var zmiss: Array = []
+	for zg in range(500, Formulas.TOTAL + 1, 500):
+		var zp := BattleView.boss_pic(zg)
+		if not ResourceLoader.exists("res://assets/art/%s.png" % zp) or zp.begins_with("zone_") != (str(WorldData.zone_info(zg)["kind"]) == "구역 보스"):
+			zmiss.append(zg)
+	_check("zone bosses drawn", zmiss.is_empty(), str(zmiss))
 	# Added: 엔딩 뒤(max_g·g = TOTAL+1)에도 월드 판정·강화 상한·월드 패키지 키가 마지막 월드에 머묾 (P107·P108 회귀)
 	var edm := PlayerGame.new()
 	edm.max_g = Formulas.TOTAL

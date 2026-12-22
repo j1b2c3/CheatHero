@@ -155,6 +155,18 @@ JOBS["chest"] = ("(closed wooden trunk with rounded lid, closed lid, latch, padl
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)
+# Added: C-141 — 구역 보스 9종 (zone_bosses.csv 의 구역 1~9 순서). 월드마다 색을 입히므로 은색·회색 위주
+for _i, _d in enumerate([
+        "gargoyle warrior guard, grey skin, bat wings, silver armor, holding big tower shield and spear, walking, glowing eyes",
+        "werewolf hunter, grey fur, leather hood, holding big crossbow, sharp claws",
+        "giant armored rhinoceros behemoth, silver grey hide, huge horn, spiked back",
+        "ghost sorcerer, floating hooded white robe, empty black face with glowing eyes, big staff with crystal orb",
+        "living armor knight commander, empty silver plate armor, plumed helmet, long lance and shield, cape",
+        "executioner, hulking masked ogre, dark grey hood, giant guillotine axe, chains",
+        "guardian dragon, silver white scales, ivory horns, wide wings, standing",
+        "minotaur war general, steel armor, big curved horns, giant double axe, tattered banner on back",
+        "skeleton king lord, standing, tall silver crown, fur trimmed white cloak, huge sword"]):
+    JOBS[f"zone_boss_{_i}"] = boss(_d)
 
 
 # 아이콘 (도감 장비 e·유물 r·펫 p·스킬 s, 메뉴 tab_ 등). 배경을 지워 정사각형으로 저장
@@ -295,7 +307,7 @@ def post(path, data):
         return json.loads(a.read() or b"{}")
 
 
-GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe")
+GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe")   # Modified: C-141
 
 
 def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼
