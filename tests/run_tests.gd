@@ -184,6 +184,11 @@ func _test_player() -> void:
 	pk.real_days_passed(1)
 	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
 	_check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
+	for sd in range(5):   # Added: C-152 — 첫 동료 10회는 SR 이상 1명 이상, 장수는 그대로 10장
+		var f10 := PlayerGame.new(sd)
+		f10.gems = 2000.0
+		var g10: Array = f10.summon(2, 10)["got"]
+		_check("first ten SR %d" % sd, g10.slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0) and int(g10.reduce(func(a, b): return a + b, 0)) == 10 and not f10.first_ten(2), str(g10))
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
 	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
 	pk.real_days_passed(1)

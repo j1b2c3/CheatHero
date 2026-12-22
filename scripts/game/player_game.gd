@@ -999,6 +999,11 @@ func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접
 
 
 # ── 소환 ────────────────────────────────────────────────────────
+func first_ten(s: int) -> bool:   # Added: C-152 — 아직 동료 10회 소환을 안 한 새 게임
+	Codex._ensure()
+	return s == Companions.SYS and not batch_cheat and holdings[s].reduce(func(a, b): return a + b, 0.0) < 10.0
+
+
 func summon(s: int, n: int) -> Dictionary:
 	n = mini(n, int(gems / PULL_GEMS))
 	if n <= 0:
@@ -1015,6 +1020,14 @@ func summon(s: int, n: int) -> Dictionary:
 			for k in range(got.size()):
 				got[k] += eg[k]
 		frag[s] = float(frag[s]) + n * 0.05 * int(sumlv[s])
+	if n >= 10 and first_ten(s):   # Added: C-152 — 첫 동료 10회: SR 1명 확정 (가장 낮은 등급 한 장과 바꿈)
+		var sr := int(Codex.rarities[2]["min_grade"])
+		if got.slice(sr).all(func(x): return x == 0):
+			for k in range(sr):
+				if got[k] > 0:
+					got[k] -= 1
+					break
+			got[sr] += 1
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # Added: 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)

@@ -2264,8 +2264,13 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	dlg.borderless = true
 	dlg.transparent = true
 	dlg.transparent_bg = true
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.1, 0.94)
+	# Removed: var sb := StyleBoxFlat.new()
+	# Removed: sb.bg_color = Color(0.03, 0.03, 0.1, 0.94)
+	var sb := StyleBoxTexture.new()   # Modified: C-152 — 거의 검은 바탕 → 어둡게 물들인 월드 배경
+	sb.texture = UiTheme.backdrop(game.pool_world())
+	var bw := sb.texture.get_height() * float(dlg.min_size.x) / dlg.min_size.y
+	sb.region_rect = Rect2((sb.texture.get_width() - bw) / 2.0, 0, bw, sb.texture.get_height())
+	sb.modulate_color = Color(0.2, 0.18, 0.36)
 	sb.set_content_margin_all(14)
 	sb.content_margin_bottom = 120
 	dlg.add_theme_stylebox_override("panel", sb)
@@ -2274,9 +2279,10 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	rays.draw.connect(func():
 		var m := rays.size * Vector2(0.5, 0.48)
 		var t := Time.get_ticks_msec() * 0.00012
-		for k in range(12):
-			var an := t + k * TAU / 12.0
-			rays.draw_colored_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * 1100.0, m + Vector2.from_angle(an + 0.22) * 1100.0]), Color(col, 0.07))
+		# Removed: for k in range(12):
+		# Removed: var an := t + k * TAU / 12.0
+		# Removed: rays.draw_colored_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * 1100.0, m + Vector2.from_angle(an + 0.22) * 1100.0]), Color(col, 0.07))
+		UiTheme.rays(rays, m, 900.0, Color(col.lightened(0.2), 0.3), t * 8.0)   # Modified: C-152
 		for k in range(8):
 			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025)))
 	rays.ready.connect(func(): rays.create_tween().set_loops().tween_callback(rays.queue_redraw).set_delay(0.03))
@@ -2284,12 +2290,18 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 14)
 	dlg.add_child(v)
-	var hd := Label.new()
-	hd.text = title
-	hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hd.add_theme_font_size_override("font_size", 34)
-	hd.add_theme_color_override("font_color", UiTheme.GOLD)
-	hd.add_theme_constant_override("outline_size", 10)
+	# Removed: var hd := Label.new()
+	# Removed: hd.text = title
+	# Removed: hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: hd.add_theme_font_size_override("font_size", 34)
+	# Removed: hd.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: hd.add_theme_constant_override("outline_size", 10)
+	# Removed: v.add_child(hd)
+	var hd := Control.new()   # Modified: C-152 — 노란 글자 → 등급 색 리본
+	hd.custom_minimum_size.y = 84
+	hd.draw.connect(func():
+		UiTheme.ribbon(hd, Vector2(hd.size.x / 2.0, 36.0), 380.0, 58.0, col.darkened(0.35) if col.s > 0.1 else Color("4a5a8c"))
+		_mid_text(hd, 47.0, hd.size.x, title, 32, Color(1.0, 0.95, 0.75)))
 	v.add_child(hd)
 	dlg.get_ok_button().custom_minimum_size = Vector2(200, 60)
 
@@ -2393,6 +2405,22 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			if big >= 100:
 				gb.icon = _comp_face(game, id) if is_cg else UiTheme.icon(Codex.icon(id), big)
 				gb.add_theme_font_size_override("font_size", 18)
+				if is_cg:   # Added: C-152 — 얼굴 대신 전신이 보이는 긴 카드
+					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * 1.5))
+					gb.add_theme_constant_override("icon_max_width", 126 if big == 112 else 252)
+					gb.custom_minimum_size.y = big * 1.5 + 56.0
+			if rar.call(id) == top and top >= 2:   # Added: C-152 — 이번에 가장 좋은 것 뒤에 빛
+				var glow := Control.new()
+				glow.show_behind_parent = true
+				glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+				glow.draw.connect(func():
+					var gt := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.005)
+					for g in range(1, 8):
+						glow.draw_style_box(UiTheme.box(Color(Codex.rarities[top]["color"].lightened(0.3), 0.13 * gt), Color(0, 0, 0, 0), 10 + g * 3), Rect2(Vector2.ZERO, glow.size).grow(g * 3.0)))
+				glow.ready.connect(func(): glow.create_tween().set_loops().tween_callback(glow.queue_redraw).set_delay(0.03))
+				gb.add_child(glow)
+				gb.z_index = 1
 			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
 			# Removed: _tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)   # Modified: C-138
@@ -3164,7 +3192,8 @@ func _reveal(cards: Array) -> void:   # Added: C-36 — 낮은 등급부터 한 
 	for i in range(cards.size() - 1, -1, -1):
 		var b: Control = cards[i][0]
 		tw.tween_callback(func(): if is_instance_valid(b): b.pivot_offset = b.size / 2.0)
-		if cards[i][1] >= 3:
+		# Removed: if cards[i][1] >= 3:
+		if cards[i][1] >= clampi(cards[0][1], 2, 3):   # Modified: C-152 — 첫 월드에서는 SR 이 가장 좋은 것
 			tw.tween_interval(0.18)
 			tw.tween_callback(func():
 				if is_instance_valid(b):
@@ -5875,6 +5904,8 @@ func _check_offers(gm) -> void:
 		return
 	# Removed: for w in get_children(): if w is Window and w.visible: return
 	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
+		return
+	if page_area.visible and page_title.text != HOME_PAGE:   # Added: C-152 — 소환·장비 화면을 보는 중에 출석·패키지 창이 덮던 것
 		return
 	if _attend_wait and gm.quest_idx > 1:   # Added: C-151 — 첫 소환까지 마친 뒤
 		_attend_wait = false
@@ -10735,6 +10766,10 @@ func _refresh() -> void:
 			summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)
 			var wrr: Dictionary = Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]
 			summon_bars[s][5].text = "%s%s 확정" % [wrr["name"], "+".repeat(gm.wish_grade(s) - int(wrr["min_grade"]))]   # Modified: C-89 — 이름은 같은 SR 인데 확정 횟수만 세 배로 늘어 보이던 것 → 더 센 SR 은 SR+
+			if gm.first_ten(s):   # Added: C-152
+				summon_bars[s][3].value = 1.0
+				summon_bars[s][4].text = "SR 1명 확정"
+				summon_bars[s][5].text = "첫 10회"
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
