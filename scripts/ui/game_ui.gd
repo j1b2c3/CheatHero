@@ -2721,6 +2721,14 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
 
+func _pack(ws: Array) -> void:   # Added: C-38 — 한 부모 안의 노드들을 주어진 순서로 붙여 놓음
+	var at: int = ws.map(func(w): return w.get_index()).min()
+	for w in ws:
+		if w.get_index() != at:
+			w.get_parent().move_child(w, at)
+		at += 1
+
+
 func _refresh_codex(si: int) -> void:
 	var ui: Dictionary = codex_ui[si]
 	var found := Codex.discovered(game, si)
@@ -2757,14 +2765,20 @@ func _refresh_codex(si: int) -> void:
 		row[0].visible = not ui["own"].button_pressed or n > 0
 		row[2].visible = row[0].visible
 		order.append([0 if n > 0 else 1, row])   # Added: C-37
-	var at: int = ui["rows"].map(func(rw): return rw[0].get_index()).min()   # Added: C-37 — 하나도 없는 등급은 아래로
+# Removed: 	var at: int = ui["rows"].map(func(rw): return rw[0].get_index()).min()   # Added: C-37 — 하나도 없는 등급은 아래로
+# Removed: 	for want in [0, 1]:
+# Removed: 		for o in order:
+# Removed: 			if o[0] == want:
+# Removed: 				for w in [o[1][0], o[1][2]]:
+# Removed: 					if w.get_index() != at:
+# Removed: 						w.get_parent().move_child(w, at)
+# Removed: 					at += 1
+	var ws: Array = []   # Modified: C-38 — 상점과 같은 정렬 함수로
 	for want in [0, 1]:
 		for o in order:
 			if o[0] == want:
-				for w in [o[1][0], o[1][2]]:
-					if w.get_index() != at:
-						w.get_parent().move_child(w, at)
-					at += 1
+				ws.append_array([o[1][0], o[1][2]])
+	_pack(ws)
 	for c in ui["cells"]:
 		var b: Button = c[0]
 		var id: String = c[1]
@@ -7147,6 +7161,10 @@ func _refresh() -> void:
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
+	for cat in pkg_heads:   # Added: C-38 — 다 산 상품은 분류 맨 아래로 (살 수 있는 것이 사이에 묻히던 것)
+		var pks := Packages.ids(cat)
+		if not pks.is_empty():
+			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
