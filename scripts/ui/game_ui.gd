@@ -1470,7 +1470,7 @@ func _build_battle(root: Node) -> void:
 				page_toast.text = "")
 	battle_view.on_fail = func():   # Added: C-85 — 초반에 다이아를 쥔 채 막히면 보스마다 한 번 강해지는 방법을 띄움
 		var gk := "guide%d" % game.g
-		if game.best < 1000 and game.gems >= 1000.0 and not _offered.has(gk) and not _modal_open():
+		if game.best < 1000 and game.gems >= 1000.0 and not _offered.has(gk) and not _modal_open() and (not page_area.visible or page_title.text == HOME_PAGE):   # Modified: C-124 — 소환하는 중에 끼어들던 것
 			_offered[gk] = true
 			_grow_guide()
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
@@ -4285,7 +4285,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
 	# Removed: pn.custom_minimum_size = Vector2(0, 208)
-	pn.custom_minimum_size = Vector2(0, 372)   # Modified: C-119 — 208 → 372
+	pn.custom_minimum_size = Vector2(0, 344)   # Modified: C-119 — 208 → 372   # Modified: C-124 — 퀘스트 줄 자리만큼 344
 	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pn.clip_contents = true   # Added: C-119
 	box.add_child(pn)
@@ -4312,7 +4312,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		var id: String = x["id"]
 		var at: int = [2, 1, 3, 0, 4][k]
 		# Removed: var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
-		var h: float = (344.0 if k == 0 else 292.0) if is_c else (200.0 if k == 0 else 150.0)   # Modified: C-119
+		var h: float = (318.0 if k == 0 else 270.0) if is_c else (190.0 if k == 0 else 145.0)   # Modified: C-119   # Modified: C-124 — 낮아진 배너에 맞춤
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
 		var glow := TextureRect.new()
 		var gg := Gradient.new()
@@ -4340,9 +4340,9 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		nm.add_theme_constant_override("outline_size", 6)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# Removed: var bottom := 200.0 if is_c else 172.0
-		var bottom := (362.0 if k == 0 else 350.0) if is_c else (300.0 if k == 0 else 275.0)   # Modified: C-119
+		var bottom := (334.0 if k == 0 else 322.0) if is_c else (272.0 if k == 0 else 249.0)   # Modified: C-119   # Modified: C-124
 		# Removed: for q in [[glow, bottom - h * 0.5 - 80.0, bottom - h * 0.5 + 80.0, 16.0], [tb, bottom - h, bottom, 8.0], [nm, 180.0, 204.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
-		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 40.0], [nm, 338.0 if is_c else 316.0, 364.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭] (Modified: C-119)
+		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭] (Modified: C-119)
 			pn.add_child(q[0])
 			# Removed: q[0].anchor_left = at / 5.0
 			q[0].anchor_left = 0.03 + at * 0.188   # Modified: C-119 — 양끝이 액자에 잘리지 않게
@@ -4390,10 +4390,15 @@ func _build_summon() -> void:
 	next_world_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	# Removed: _card(v).add_child(next_world_label)
 	var nwc := _card(v)   # Modified: 같은 카드에 몬스터 그림 줄도 넣으려고 변수로
-	nwc.add_child(next_world_label)
+	# Removed: nwc.add_child(next_world_label)
+	var nwr := HBoxContainer.new()   # Modified: C-124 — 글과 몬스터 그림을 한 줄로
+	nwc.add_child(nwr)
+	next_world_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nwr.add_child(next_world_label)
 	next_world_mons = HBoxContainer.new()
 	next_world_mons.add_theme_constant_override("separation", 6)
-	nwc.add_child(next_world_mons)
+	# Removed: nwc.add_child(next_world_mons)
+	nwr.add_child(next_world_mons)
 	# var cards := HBoxContainer.new()   # Removed
 	# var cards := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)   # Removed: G-7
 	# cards.alignment = FlowContainer.ALIGNMENT_CENTER   # Removed: G-7
@@ -6512,6 +6517,7 @@ func _build_daily() -> void:
 
 
 # ── C-27: 모험 화면 공통 — 배경 그림이 깔린 배너 카드 + 보상 그림 칩 ──
+var quest_at := -1   # Added: C-124 — 전투 화면 쪽 퀘스트 줄의 원래 자리
 var banner_pics: Array = []   # Added: C-122 — [크게] 로 볼 때 그림 카드를 키워 빈 아래쪽을 채움
 
 
@@ -6551,7 +6557,7 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pt.custom_minimum_size = Vector2(100, 92)
-	pt.set_meta("big", 152 if parent == dg_box else 124)   # Added: C-122
+	pt.set_meta("big", 138 if parent == dg_box else 108)   # Added: C-122
 	banner_pics.append(pt)
 	row.add_child(pt)
 	var mid := VBoxContainer.new()
@@ -8524,6 +8530,14 @@ func _layout_page(open: bool) -> void:
 	var full: bool = page_title.text == "소환"   # Added: C-119 — 소환은 언제나 화면 가득
 	var big := open and (page_big or full) and page_title.text != HOME_PAGE
 	main_area.visible = not big
+	if quest_card != null and (quest_card.get_parent() == page_area) != big:   # Added: C-124 — 크게 볼 때도 퀘스트 진행도와 [받기] 는 탭 바 위에 남김
+		if quest_at < 0:
+			quest_at = quest_card.get_index()
+		for qc in [quest_card, event_card]:
+			qc.reparent(page_area if big else main_area)
+		if not big:
+			main_area.move_child(quest_card, quest_at)
+			main_area.move_child(event_card, quest_at + 1)
 	for bp in banner_pics:   # Added: C-122
 		bp.custom_minimum_size.y = bp.get_meta("big") if big else 92
 	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
@@ -9641,6 +9655,7 @@ func _refresh() -> void:
 	# Removed: quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
 	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
+	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # Added: C-124 — 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
@@ -9909,4 +9924,4 @@ func _refresh() -> void:
 		# Removed: next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
 		pass   # Modified: C-52 — 다 열리면 카드째 숨김
 		next_world_mons.visible = false   # Added: 다 열리면 그림 줄 숨김
-	next_world_label.get_parent().get_parent().visible = next_world_mons.visible   # Added: C-52
+	next_world_label.get_parent().get_parent().get_parent().visible = next_world_mons.visible   # Added: C-52

@@ -45,6 +45,7 @@ func _process(_dt: float) -> bool:
 		return false
 	if _pages.is_empty():
 		_check_contest()   # Added: C-118
+		_check_quest()   # Added: C-124
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
@@ -144,6 +145,17 @@ func _check_window() -> void:
 
 
 # Added: C-118 — 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
+func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지
+	_s._open_page("성장")
+	var at: int = _s.quest_card.get_index()
+	_s._open_page("소환")
+	var up: bool = _s.quest_card.is_visible_in_tree() and _s.quest_card.get_parent() == _s.page_area
+	_s._open_page("성장")
+	if not up or _s.quest_card.get_parent() != _s.main_area or _s.quest_card.get_index() != at:
+		fails += 1
+		print("FAIL quest row")
+
+
 func _check_contest() -> void:
 	_s._open_page("도전")
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
