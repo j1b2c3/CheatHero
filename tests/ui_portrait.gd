@@ -77,6 +77,9 @@ func _process(_dt: float) -> bool:
 			_check_outside()
 		_s.game.event = {}
 		fails += _err.n
+		if _s._find_page("치트") != null:   # Added: C-72 — 치트 화면은 메뉴에서 열릴 수 없어야 함
+			fails += 1
+			print("FAIL 치트 화면이 메뉴 화면 묶음에 있음")
 		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])   # Modified: 기준 폭도 출력 (720 화면이면 696)
 		quit(1 if fails > 0 else 0)
 		return false

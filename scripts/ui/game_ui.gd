@@ -784,7 +784,8 @@ func _prestige_popup() -> void:
 	big.add_theme_font_size_override("font_size", 38)
 	big.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(big)
-	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
+	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
+	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
 		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
 		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]])
 	dlg.confirmed.connect(func():
@@ -792,6 +793,9 @@ func _prestige_popup() -> void:
 			_sfx("enhance")
 			# Removed: battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
 			battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
+			if game.loops == 1:   # Added: C-72 — 첫 환생 뒤에는 받은 포인트를 쓸 곳으로
+				_refresh()   # 특성 메뉴가 먼저 열려야 함
+				_open_page("특성")
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
@@ -877,7 +881,8 @@ func _grow_guide() -> void:
 # Added: 출석판 창 (상용 공통) — 7일 주기 칸, 받은 날은 ✔, 오늘 칸은 금색 테두리. [출석 받기]
 func _attend_popup() -> void:
 	var dlg := AcceptDialog.new()
-	dlg.title = "출석 보상 (누적 %d일)" % game.attend_count
+	# Removed: dlg.title = "출석 보상 (누적 %d일)" % game.attend_count
+	dlg.title = "출석 보상" + ("   누적 %d일" % game.attend_count if game.attend_count > 0 else "")   # Modified: C-72 — 첫날 "누적 0일" 뺌
 	dlg.ok_button_text = "출석 받기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
@@ -4965,7 +4970,9 @@ func _build_traits() -> void:
 func _build_cheat() -> void:
 	var v := VBoxContainer.new()
 	v.name = "치트"
-	tabs.add_child(v)
+	# Removed: tabs.add_child(v)
+	v.visible = false   # Modified: C-72 — 보던 화면이 잠기면 엔진이 아무 탭으로나 넘어가 치트 화면이 보이던 것 → 메뉴 화면 묶음에서 뺌
+	add_child(v)
 	var row := HBoxContainer.new()
 	v.add_child(row)
 	for a in [[1e4, "1만"], [1e6, "100만"], [1e8, "1억"], [1e12, "1조"], [1e16, "1경"]]:
@@ -7412,7 +7419,10 @@ func _apply_tab_open(gm) -> void:
 			# Removed: battle_view.banner("새 메뉴 개방!  [%s]%s" % [t[0], nxt])
 			battle_view.banner("%s 개방" % t[0])   # Modified: C-31 — 글 줄임
 			_sfx("enhance")
+		var was: bool = _tab_hidden.get(t[0], true)
 		_tab_hidden[t[0]] = hide
+		if hide and not was and page_area.visible and page_title.text == t[0]:   # Added: C-72 — 보던 메뉴가 잠기면(새 게임·불러오기) 닫음
+			_close_page.call_deferred()
 		if t[0] == "강화":
 			for si in range(enh_cards.size()):
 				enh_cards[si].visible = not hide
@@ -8383,7 +8393,9 @@ func _refresh() -> void:
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
 	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
-	quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
+	# Removed: quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
+	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
+	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
