@@ -1670,6 +1670,7 @@ func _build_system_pages() -> void:
 var item_ui := {}
 var _seen_items := {}   # Added: 시스템별 이미 본 아이템 (새 발견 알림용)
 var codex_btn: Button   # Added: 도감 달성 보상 버튼
+var codex_tiles := {}   # Added: C-81 — 시스템 → 도감 요약 칸
 var item_codex_label: Label   # Added: 도감 탭 아이템 도감 요약
 
 
@@ -6697,6 +6698,18 @@ func _build_codex() -> void:
 	item_codex_label.custom_minimum_size = Vector2(1100, 0)
 	item_codex_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	cvb.add_child(item_codex_label)
+	cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-81 — 월드 카드 오른쪽이 비던 것
+	var ctr := HBoxContainer.new()   # Added: C-81 — 작은 숫자 줄 → 종류별 칸 (막대는 모은 비율, 누르면 그 화면)
+	ctr.add_theme_constant_override("separation", 4)
+	cvb.add_child(ctr)
+	for cs in Codex.SYS + [Companions.SYS]:
+		var csn: String = PlayerGame.SYSTEM_NAMES[cs]
+		var ctb := _btn(ctr, "", func(): _open_page(csn))
+		ctb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % cs, 56)
+		_tile(ctb, Vector2(100, 130), 56)
+		_tile_look(ctb, UiTheme.GOLD, false)
+		ctb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		codex_tiles[cs] = ctb
 	# var cgo := HBoxContainer.new()   # Added: 시스템별 아이템 목록(도감)으로 바로 가기 / Removed
 	var cgo := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 — 도감 바로 가기 버튼 6개가 화면 밖으로 잘리던 것)
 	cvb.add_child(cgo)
@@ -6706,6 +6719,7 @@ func _build_codex() -> void:
 			battle_view.flash("도감 달성 보상  다이아 +%s" % NumFmt.korean(cg))
 			_sfx("enhance")
 		_refresh())
+	codex_btn.custom_minimum_size = Vector2(300, 52)   # Added: C-81
 	for gs in Items.SYS:
 		var gname: String = PlayerGame.SYSTEM_NAMES[gs]
 		# Removed: _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
@@ -6733,7 +6747,7 @@ func _build_codex() -> void:
 		wsk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # Modified: C-41
 		wsk.clip_contents = true
 		# Removed: wsk.custom_minimum_size = Vector2(104, 64)
-		wsk.custom_minimum_size = Vector2(0, 92)   # Modified: C-41
+		wsk.custom_minimum_size = Vector2(0, 118)   # Modified: C-81   # Modified: C-41
 		wp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wp.add_child(wsk)
 		var wbo := TextureRect.new()
@@ -6773,7 +6787,7 @@ func _build_codex() -> void:
 		var wmr := HBoxContainer.new()   # Added: 그 월드 몬스터 3종 (하늘 칸 왼쪽 아래, 용사 쪽을 보게 좌우 반전)
 		wmr.add_theme_constant_override("separation", 0)
 		# Removed: wmr.position = Vector2(2, 38)
-		wmr.position = Vector2(8, 38)   # Modified: C-41
+		wmr.position = Vector2(6, 58)   # Modified: C-81   # Modified: C-41
 		wsk.add_child(wmr)
 		for mn in BattleView.world_mons(w):
 			var wmt := TextureRect.new()
@@ -6784,7 +6798,7 @@ func _build_codex() -> void:
 			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			wmt.flip_h = true
 			# Removed: wmt.custom_minimum_size = Vector2(16, 22)
-			wmt.custom_minimum_size = Vector2(48, 48)   # Modified: C-41
+			wmt.custom_minimum_size = Vector2(54, 54)   # Modified: C-81   # Modified: C-41
 			wmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
 			wmt.set_meta("mon", mn)   # Added: 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
@@ -7201,7 +7215,8 @@ func _open_page(nm: String) -> void:
 	if ResourceLoader.exists(own_path):
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
-	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
+	# Removed: pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
+	pkg_head_btn.visible = not nm in ["상점", "설정", "기록", "도감", "리포트"]   # Modified: C-81 — 살 것과 상관없는 화면에서는 숨김
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
 	# main_area.visible = false   # Removed: 전체 화면 전환(P148) — 세로 화면 장르 표준(사용자 결정 2026-12-20)에서는 전투 화면이 위에 늘 보이고 메뉴는 아래 패널
 	page_area.visible = true
@@ -7894,12 +7909,18 @@ func _refresh() -> void:
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
 		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
 		item_codex_label.text = "도감 %d/%d" % [tot, Codex.items.size() + Companions.all.size()]   # Modified: C-30 — 글 나열 → 그림 + 수
-		if not item_codex_label.has_meta("chips"):
-			var chb := HBoxContainer.new()
-			chb.add_theme_constant_override("separation", 16)
-			item_codex_label.add_sibling(chb)
-			item_codex_label.set_meta("chips", chb)
-		_chips(item_codex_label.get_meta("chips"), Codex.SYS.map(func(x): return [["sys_%d" % x], "%d/%d" % [Codex.discovered(gm, x), Codex.list(x).size()]]) + [[["sys_%d" % Companions.SYS], "%d/%d" % [Companions.discovered(gm), Companions.all.size()]]])
+		for cs in codex_tiles:   # Added: C-81
+			var cf: int = Companions.discovered(gm) if cs == Companions.SYS else Codex.discovered(gm, cs)
+			var ca: int = Companions.all.size() if cs == Companions.SYS else Codex.list(cs).size()
+			codex_tiles[cs].text = "%s\n%d/%d" % [PlayerGame.SYSTEM_NAMES[cs], cf, ca]
+			_tile_state(codex_tiles[cs], "", false, float(cf) / ca)
+		# Removed: C-81 — 위 칸으로
+		# if not item_codex_label.has_meta("chips"):
+		# 	var chb := HBoxContainer.new()
+		# 	chb.add_theme_constant_override("separation", 16)
+		# 	item_codex_label.add_sibling(chb)
+		# 	item_codex_label.set_meta("chips", chb)
+		# _chips(item_codex_label.get_meta("chips"), Codex.SYS.map(func(x): return [["sys_%d" % x], "%d/%d" % [Codex.discovered(gm, x), Codex.list(x).size()]]) + [[["sys_%d" % Companions.SYS], "%d/%d" % [Companions.discovered(gm), Companions.all.size()]]])
 		# Removed: item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
