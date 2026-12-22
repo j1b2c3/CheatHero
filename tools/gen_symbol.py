@@ -263,7 +263,18 @@ def bingo(a):   # Added: C-92 — 빙고 판: 흰 판에 3x3 칸, 대각선이 �
             paint(a, rrect(x, y, x + 100, y + 100, 20), *(((255, 214, 80), (240, 140, 24)) if r == k else ((130, 176, 255), (64, 104, 220))), 8, False)
 
 
-SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def hand(a):   # Added: C-151 — 누를 곳을 가리키는 흰 장갑 (손가락 끝 = 위쪽 가운데 왼쪽)
+    w = ((255, 255, 255), (214, 220, 244))
+    paint(a, soft(poly([(150, 330), (70, 250), (100, 210), (190, 270), (230, 380), (180, 400)]), 10), *w, 14, False)   # 엄지
+    for x, y in ((372, 236), (312, 214), (252, 200)):
+        paint(a, rrect(x, y, x + 74, 380, 36), *w, 14, False)
+    paint(a, rrect(176, 30, 254, 330, 39), *w, 14, False)      # 검지
+    body = rrect(176, 290, 446, 430, 50)
+    paint(a, body, (240, 243, 255), (206, 212, 240), 0, False)
+    paint(a, rrect(196, 414, 426, 484, 24), (120, 170, 255), (52, 96, 214))   # 소매
+
+
+SYMBOLS = {"hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":

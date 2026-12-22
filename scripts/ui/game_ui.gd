@@ -397,7 +397,11 @@ func _ready() -> void:
 				# Removed: od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
 				od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)   # Modified: 닫히는 중인 창이 아직 독점 창이라 한 프레임 뒤에 띄움
 		elif Daily.attend_ready(game):
-			_attend_popup()   # Added: 하루 첫 접속 출석판
+			# Removed: _attend_popup()   # Added: 하루 첫 접속 출석판
+			if game.quest_idx > 1 or game.loops > 0:
+				_attend_popup()
+			else:
+				_attend_wait = true   # Modified: C-151 — 새 게임은 첫 소환까지 마친 뒤에 (3초 만에 화면을 가리던 것)
 	game.batch_cheat = false   # Added: 치트는 게임 밖 요소 — 예전 세이브에 켜져 있어도 게임 안에서는 치트 자동(충전·하루 종료)을 끔
 	game.auto_cheat_days = false
 	_start_bgm()   # Added: 배경 음악
@@ -3555,7 +3559,7 @@ func _build_comp(v: VBoxContainer) -> void:
 			_tile(b, Vector2(120, 152), 84)   # Modified: C-120 — 한 줄에 다섯
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 74)
 			cells.append([b, id])
-	comp_ui = {"bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
+	comp_ui = {"go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
 
 
 func _refresh_comp() -> void:
@@ -5863,11 +5867,21 @@ func _modal_open(cuts := true) -> bool:   # Modified: C-96 — cuts: 등장 장�
 	return false
 
 
+var _attend_wait := false   # Added: C-151
+
+
 func _check_offers(gm) -> void:
 	if not _ready_done or gm.ended:
 		return
 	# Removed: for w in get_children(): if w is Window and w.visible: return
 	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
+		return
+	if _attend_wait and gm.quest_idx > 1:   # Added: C-151 — 첫 소환까지 마친 뒤
+		_attend_wait = false
+		if Daily.attend_ready(gm):
+			_attend_popup()
+			return
+	if gm.quest_idx < 5 and gm.loops == 0:   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 		return
 	for o in OFFERS:
 		var id: String = o[0]
@@ -5891,7 +5905,9 @@ func _check_offers(gm) -> void:
 		ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ol.add_theme_font_size_override("font_size", 22)
 		ol.add_theme_color_override("font_color", UiTheme.GOLD)
-		ov.add_child(ol)
+		# Removed: ov.add_child(ol)
+		ol.free()
+		_pop_scene(ov, Vector2(540, 250), func(ci, sz): _offer_draw(ci, sz, gm.products[id]["name"]))   # Modified: C-151 — 이름 한 줄 → 상점 주인이 있는 장면
 		_pkg_pics(ov, id)
 		# Removed: dlg.ok_button_text = "보러 가기"
 		dlg.ok_button_text = "₩" + _won(Packages.price(gm, id))   # Modified: C-59
@@ -5901,6 +5917,58 @@ func _check_offers(gm) -> void:
 		dlg.canceled.connect(dlg.queue_free)
 		dlg.popup_centered()
 		return   # 한 번에 하나만
+
+
+func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String) -> void:   # Added: C-151 — 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
+	var bg := UiTheme.backdrop(game.pool_world())
+	var tex := UiTheme.sprite("npc_shop")
+	ci.set_meta("kept", [bg, tex])
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
+	var t := Time.get_ticks_msec() / 1000.0
+	UiTheme.rays(ci, Vector2(sz.x / 2.0, sz.y * 0.42), sz.x * 0.62, Color(1.0, 0.85, 0.4, 0.7), t)
+	var ts := tex.get_size() * minf(sz.x * 0.8 / tex.get_width(), (sz.y - 24.0) / tex.get_height()) * Vector2(1.0, 1.0 + 0.008 * sin(t * 2.2))
+	ci.draw_texture_rect(tex, Rect2(sz.x / 2.0 - ts.x / 2.0, sz.y - 16.0 - ts.y, ts.x, ts.y), false)
+	var w := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 40.0), maxf(260.0, w + 70.0), 48.0, Color("b8322c"))
+	_mid_text(ci, sz.y - 31.0, sz.x, nm, 26, Color(1.0, 0.92, 0.6))
+
+
+var guide_hand: TextureRect   # Added: C-151 — 첫 퀘스트 다섯 개 동안 누를 곳을 가리키는 손
+
+
+func _hand_target() -> Button:
+	if game.quest_idx >= 5 or game.loops > 0 or battle_view.in_contest() or _modal_open():
+		return null
+	if Tutorial.quest_ready(game):
+		return quest_btn
+	var k: String = Tutorial.quest_def(game)[0]
+	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
+		return quest_btn if _at_wall() else null
+	if quest_btn.visible and not (k == "upg" and page_area.visible):
+		return quest_btn
+	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
+		for pb in pull_btns:
+			if pb[1] == 10 and pb[0].is_visible_in_tree():
+				return pb[0]
+	return {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+
+
+func _hand_tick() -> void:
+	var b: Button = _hand_target()
+	if guide_hand == null:
+		if b == null:
+			return
+		guide_hand = TextureRect.new()
+		guide_hand.texture = UiTheme.icon("res://assets/art/hand.png", 84)
+		guide_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		guide_hand.z_index = 30
+		guide_hand.rotation = -0.35
+		add_child(guide_hand)
+	guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree()
+	if guide_hand.visible:
+		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
+		guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
 
 
 func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
@@ -8934,6 +9002,7 @@ func _process(delta: float) -> void:
 		left -= d
 		n += 1
 	_autosave += delta
+	_hand_tick()   # Added: C-151
 	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
 		_first_prestige_tick(delta)   # Added: C-21
