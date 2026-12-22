@@ -159,7 +159,9 @@ var mail_label: Label
 var btn_block: Button
 # var cut_box: HBoxContainer   # Removed
 var cut_box: HFlowContainer   # Modified: 세로 화면 — 건너뛰기 버튼이 다음 줄로
+# Removed: var cut_label: Label
 var cut_label: Label
+var ending_layer: Control   # Added: C-51
 var world_label: Label
 var line_label: Label
 var codex_label: Label
@@ -480,6 +482,71 @@ func _hold_repeat(b: Button) -> void:
 		if t.wait_time > 0.1:
 			t.start(0.08)
 		b.pressed.emit())
+
+
+func _ending_on() -> void:   # Added: C-51 — 엔딩: 평화를 되찾은 초원에 용사와 함께 싸운 동료, 기록 셋
+	ending_layer = TextureRect.new()
+	ending_layer.texture = UiTheme.backdrop(1)
+	ending_layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ending_layer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	ending_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ending_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(ending_layer)
+	var gt := GradientTexture2D.new()   # 위아래를 어둡게 (글이 읽히게)
+	gt.gradient = Gradient.new()
+	gt.gradient.colors = PackedColorArray([Color(0.04, 0.05, 0.14, 0.75), Color(0.04, 0.05, 0.14, 0.0), Color(0.04, 0.05, 0.14, 0.0), Color(0.04, 0.05, 0.14, 0.9)])
+	gt.gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.6, 0.85])
+	gt.fill_to = Vector2(0, 1)
+	var sh := TextureRect.new()
+	sh.texture = gt
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ending_layer.add_child(sh)
+	var cast: Array = Companions.party(game).map(func(id): return load(Companions.illust(game, id)))
+	cast.insert(cast.size() / 2, UiTheme.sprite("hero"))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.anchor_right = 1.0
+	row.anchor_top = 0.46
+	row.anchor_bottom = 0.68
+	ending_layer.add_child(row)
+	for t in cast:
+		var p := TextureRect.new()
+		p.texture = t
+		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p.custom_minimum_size.x = 165
+		row.add_child(p)
+	var v := VBoxContainer.new()
+	v.anchor_right = 1.0
+	v.anchor_top = 0.14
+	ending_layer.add_child(v)
+	var b := VBoxContainer.new()
+	b.anchor_right = 1.0
+	b.anchor_top = 0.74
+	b.add_theme_constant_override("separation", 28)
+	ending_layer.add_child(b)
+	for t in [[v, "마왕 처치", 64, UiTheme.GOLD], [v, "루멘 대륙에 평화가 찾아왔습니다", 24, Color.WHITE],
+			[b, "%d일   환생 %d회   플레이 %s" % [game.day, game.loops, PlayerGame.fmt_time(game.play_sec)], 24, Color.WHITE]]:
+		var l := Label.new()
+		l.text = t[1]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", t[2])
+		l.add_theme_color_override("font_color", t[3])
+		l.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.12))
+		l.add_theme_constant_override("outline_size", 10)
+		t[0].add_child(l)
+	var ok := _btn(b, "모험 계속하기", func():
+		game.cutscene_seen = true
+		ending_layer.queue_free()
+		ending_layer = null
+		_open_page("리포트"))
+	ok.custom_minimum_size = Vector2(320, 72)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hl(ok, true)
+	ending_layer.modulate.a = 0.0
+	create_tween().tween_property(ending_layer, "modulate:a", 1.0, 1.0)
+	_sfx("world")
 
 
 # Added: 절전(방치) 모드 — 검은 화면에 경과 시간·획득 골드·스테이지. 아무 데나 누르면 해제 (상용 공통)
@@ -1915,7 +1982,10 @@ func _build_guild() -> void:
 	# var mem := Label.new()   # Removed: UI-8 — 길드원 글 덩어리
 	var mem := VBoxContainer.new()   # Modified: UI-8 — 길드원 한 명씩 카드
 	v.add_child(mem)
-	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
+	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
+	var lk := _banner(v, 1, load("res://assets/icons/tab_길드.png"), "길드")   # Added: C-51 — 열리기 전엔 잠긴 배너 하나만
+	_lock(lk, Guild.OPEN_STAGE)
+	guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
 
 
 func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
@@ -1952,7 +2022,10 @@ func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: 
 
 func _refresh_guild() -> void:
 	var gm := game
+	# Removed: var op := Guild.is_open(gm)
 	var op := Guild.is_open(gm)
+	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
+		ch.visible = op != (ch == guild_ui["lock"])
 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
 	guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
 	guild_ui["bar"].max_value = Guild.exp_need(gm)
@@ -2556,9 +2629,11 @@ func _refresh_comp() -> void:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
 		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]
-		order.append([0 if n > 0 else 1, row[2]])
+		# Removed: order.append([0 if n > 0 else 1, row[2]])
+		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])   # Modified: C-51
 	var at: int = comp_ui["at"]
-	for want in [0, 1]:
+	# Removed: for want in [0, 1]:
+	for want in [0, 1, 2]:   # Modified: C-51
 		for o in order:
 			if o[0] == want:
 				if o[1].get_index() != at:
@@ -2882,7 +2957,8 @@ func _refresh_codex(si: int) -> void:
 		row[0].text = "%s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  잠김"]   # Modified: C-24 — 글 줄임
 		row[0].visible = not ui["own"].button_pressed or n > 0
 		row[2].visible = row[0].visible
-		order.append([0 if n > 0 else 1, row])   # Added: C-37
+		# Removed: order.append([0 if n > 0 else 1, row])   # Added: C-37
+		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, r) else 2, row])   # Modified: C-51 — 지금 뽑을 수 있는 등급 먼저, 잠긴 등급은 맨 아래
 # Removed: 	var at: int = ui["rows"].map(func(rw): return rw[0].get_index()).min()   # Added: C-37 — 하나도 없는 등급은 아래로
 # Removed: 	for want in [0, 1]:
 # Removed: 		for o in order:
@@ -2892,7 +2968,8 @@ func _refresh_codex(si: int) -> void:
 # Removed: 						w.get_parent().move_child(w, at)
 # Removed: 					at += 1
 	var ws: Array = []   # Modified: C-38 — 상점과 같은 정렬 함수로
-	for want in [0, 1]:
+	# Removed: for want in [0, 1]:
+	for want in [0, 1, 2]:   # Modified: C-51
 		for o in order:
 			if o[0] == want:
 				ws.append_array([o[1][0], o[1][2]])
@@ -6812,11 +6889,17 @@ func _apply_tab_open(gm) -> void:
 	for g in GROUPS:   # Added: 묶음 버튼은 안의 페이지가 하나라도 열리면 보임
 		var gc := tabs.get_node_or_null(g) as TabContainer
 		if gc != null and menu_btns.has(g):
-			var any_open := false
+			# Removed: var any_open := false
+			var open_n := 0   # Modified: C-51
 			for i in range(gc.get_tab_count()):
 				if not gc.is_tab_hidden(i):
-					any_open = true
-			menu_btns[g].visible = any_open
+					# Removed: any_open = true
+					open_n += 1
+			# Removed: menu_btns[g].visible = any_open
+			menu_btns[g].visible = open_n > 0
+			gc.tabs_visible = open_n > 1   # Added: C-51 — 하나뿐인 탭 줄은 숨김
+	for si in range(enh_titles.size()):   # Added: C-51 — [도감] 하나만 남은 나누기 줄도 숨김
+		enh_titles[si].get_parent().visible = enh_titles[si].visible or opt_titles[si].visible
 	for mg: GridContainer in [more_btn.get_parent(), more_grid]:   # Added: 비판 평가 C-13 — 아직 안 열린 메뉴만큼 오른쪽이 비던 것 (격자는 빈 열도 자리를 차지함)
 		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
@@ -7505,7 +7588,10 @@ func _refresh() -> void:
 	mail_box.visible = false   # Modified: 운영팀 메일(치트 충전 해명)은 게임 밖 요소 — 표시 안 함 (옛 조건: gm.mail_pending())
 	mail_label.text = gm.mail_text() + "  "
 	btn_block.visible = gm.mails_seen >= 3
-	cut_box.visible = gm.ended and not gm.cutscene_seen
+	# Removed: cut_box.visible = gm.ended and not gm.cutscene_seen
+	cut_box.visible = false   # Modified: C-51 — 성장 화면 위 글 네 줄 → 전용 엔딩 화면
+	if gm.ended and not gm.cutscene_seen and ending_layer == null:
+		_ending_on()
 	cut_label.text = "\n".join(gm.cutscene_lines())
 	var sig := "%s|%s|%s" % [gm.event.get("id", ""), gm.event_prompt(), str(gm.event_options())]
 	if sig != _event_sig:   # 내용이 바뀔 때만 버튼을 다시 만든다 (클릭이 씹히지 않게)
@@ -7551,7 +7637,8 @@ func _refresh() -> void:
 		# Removed: var kv: PackedStringArray = str(rows[k]).split(": ", true, 1)
 		# Removed: report_grid.get_child(k * 2).text = kv[0] if kv.size() > 1 else ""
 		# Removed: report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
-		report_label.visible = gm.ended   # Modified: C-48 — 긴 기록 글은 엔딩 뒤에만
+		# Removed: report_label.visible = gm.ended   # Modified: C-48 — 긴 기록 글은 엔딩 뒤에만
+		report_label.visible = false   # Modified: C-51 — 칸과 같은 내용이라 뺌
 		report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
 		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
 			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
