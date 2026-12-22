@@ -98,6 +98,7 @@ var btn_event: Button
 var buff_label: Label
 var report_label: Label
 var report_head: Label   # Added: G-24 — 결과 큰 글
+var report_pic: Control   # Added: C-104
 var report_grid: GridContainer   # Added: G-24 — 항목 | 값 표
 var event_box: HBoxContainer
 var event_card: Control   # Added: C-30
@@ -7378,7 +7379,9 @@ func _build_codex() -> void:
 			battle_view.flash("도감 달성 보상  다이아 +%s" % NumFmt.korean(cg))
 			_sfx("enhance")
 		_refresh())
+	# Removed: codex_btn.custom_minimum_size = Vector2(300, 52)   # Added: C-81
 	codex_btn.custom_minimum_size = Vector2(300, 52)   # Added: C-81
+	codex_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-104 — 왼쪽에 치우쳐 있던 것
 	for gs in Items.SYS:
 		var gname: String = PlayerGame.SYSTEM_NAMES[gs]
 		# Removed: _btn(cgo, "%s 도감 ▶" % gname, func(): _open_page(gname))
@@ -7478,6 +7481,14 @@ func _build_report() -> void:
 	report_label = Label.new()
 	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# v.add_child(report_label)   # Removed: G-24 — 글 덩어리 → 머리 + 항목 표 (원문은 숨겨 보관)
+	report_pic = Control.new()   # Added: C-104 — 숫자뿐이던 기록 화면에 내 용사와 동료·펫
+	report_pic.custom_minimum_size.y = 260
+	report_pic.clip_contents = true
+	report_pic.draw.connect(func():
+		_team_draw(report_pic, report_pic.size)
+		_pic_text(report_pic, Vector2(16, 36), Formulas.label(game.g), 28, UiTheme.GOLD)
+		_pic_text(report_pic, Vector2(16, 64), "전투력 %s" % NumFmt.korean(game.cp() * game.ad_buff()), 20, UiTheme.TEXT))
+	v.add_child(report_pic)
 	var rpc := _card(v)   # Added: G-24 — 장르 공통 기록 화면: 큰 결과 + "항목 | 값" 표
 	report_head = Label.new()
 	report_head.add_theme_font_size_override("font_size", 22)
@@ -7500,6 +7511,46 @@ func _build_report() -> void:
 	rb.add_child(card_msg)
 
 
+func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> void:   # Added: C-104 — 테두리 있는 글
+	var ft := get_theme_default_font()
+	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1))
+	ci.draw_string(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배경 앞에 선 동료·용사·펫 (리포트, 공유 이미지)
+	var bg := UiTheme.backdrop(game.pool_world())
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.78, 0.78, 0.88))
+	var u := sz.y / 260.0
+	var team: Array = Companions.party(game) + ["hero"]
+	var pet := Codex.pet(game)
+	if pet != "":
+		team.append("pet")
+	for k in range(team.size()):
+		var foot := Vector2(sz.x * 0.5 + (k - (team.size() - 1) / 2.0) * 112.0 * u, sz.y - 20.0 * u)
+		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
+		ci.draw_circle(Vector2.ZERO, 46.0 * u, Color(0, 0, 0, 0.35))
+		ci.draw_set_transform(Vector2.ZERO)
+		if team[k] == "hero":
+			battle_view.draw_hero(ci, foot, 1.25 * u, game.owned)
+			continue
+		var h := (96.0 if team[k] == "pet" else 158.0) * u
+		var t := UiTheme.icon(Codex.icon(pet) if team[k] == "pet" else Companions.illust(game, team[k]), roundi(h))
+		var w := h * t.get_width() / t.get_height()
+		ci.draw_texture_rect(t, Rect2(foot - Vector2(w / 2.0, h), Vector2(w, h)), false)
+
+
+func _card_draw(ci: CanvasItem) -> void:   # Added: C-104 — 공유 이미지 1200x675
+	_team_draw(ci, Vector2(1200, 520))
+	_pic_text(ci, Vector2(40, 72), "용사 키우기", 44, UiTheme.GOLD)
+	ci.draw_rect(Rect2(0, 520, 1200, 155), Color("141a3c"))
+	ci.draw_rect(Rect2(0, 518, 1200, 4), UiTheme.GOLD)
+	var cells := [["최고 기록", Formulas.label(game.best)], ["전투력", NumFmt.korean(game.cp() * game.ad_buff())], ["소환", "%s회" % NumFmt.korean(game.total_pulls)], ["패키지 정가", "₩" + NumFmt.korean(game.spent_total)], ["실제 결제", "0원"]]
+	for k in range(cells.size()):
+		_pic_text(ci, Vector2(40 + k * 232, 570), cells[k][0], 24, UiTheme.TEXT_DIM)
+		_pic_text(ci, Vector2(40 + k * 232, 624), cells[k][1], 38, UiTheme.TEXT)
+
+
 # Added: 리포트 첫 장 공유 이미지 (16 문서 2.2). user://report_card.png 로 저장하고 클립보드에 경로 복사. 실제 결제·외부 링크 없음
 func save_card() -> void:
 	var vp := SubViewport.new()
@@ -7514,7 +7565,12 @@ func save_card() -> void:
 	lb.size = Vector2(1104, 600)
 	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lb.add_theme_font_size_override("font_size", 26)
-	lb.text = "\n".join(game.card_lines())
+	# Removed: lb.text = "\n".join(game.card_lines())
+	lb.visible = false   # Modified: C-104 — 회색 바탕의 글 다섯 줄 → 내 용사 그림
+	var pic := Control.new()
+	pic.size = Vector2(1200, 675)
+	pic.draw.connect(func(): _card_draw(pic))
+	vp.add_child(pic)
 	vp.add_child(lb)
 	add_child(vp)
 	await RenderingServer.frame_post_draw
@@ -7523,7 +7579,8 @@ func save_card() -> void:
 	var ok := img != null and img.save_png(path) == OK
 	vp.queue_free()
 	DisplayServer.clipboard_set(path)
-	card_msg.text = "저장했습니다: %s" % path if ok else "저장에 실패했습니다."
+	# Removed: card_msg.text = "저장했습니다: %s" % path if ok else "저장에 실패했습니다."
+	card_msg.text = "저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다."   # Modified: C-104 — 긴 경로가 화면 밖으로 나가던 것
 
 
 # ── 설정 탭 ──
@@ -9140,13 +9197,15 @@ func _refresh() -> void:
 		# Removed: report_grid.get_child(k * 2 + 1).text = kv[1] if kv.size() > 1 else kv[0]
 		# Removed: report_label.visible = gm.ended   # Modified: C-48 — 긴 기록 글은 엔딩 뒤에만
 		report_label.visible = false   # Modified: C-51 — 칸과 같은 내용이라 뺌
-		report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
+		# Removed: report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
+		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
 		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
 			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
 			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/ct_expe", "원정", "%d회" % gm.exp_total],
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
 		if report_grid.get_meta("sig", "") != str(tiles):
 			report_grid.set_meta("sig", str(tiles))
+			report_pic.queue_redraw()   # Added: C-104
 			for c in report_grid.get_children():
 				c.queue_free()
 			for t in tiles:
