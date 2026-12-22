@@ -397,7 +397,10 @@ func _offline_popup() -> ConfirmationDialog:
 		var sp: Array = game.offline_span   # Added: 방치 한도 막대 (상용 공통 "최대 ○시간 중")
 		var fill := int(round(10.0 * float(sp[0]) / maxf(float(sp[1]), 1.0)))
 		# Removed: var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 …"
+		# Removed: var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+		if fill >= 10:   # Modified: C-65 — "최대 18시간 중 18시간 43분" 처럼 앞뒤가 안 맞던 것
+			gauge = "%d시간 %d분" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
 			# Removed: gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
 			gauge += "\n방치 한도 도달"   # Modified: C-24 — 글 줄임
@@ -1364,6 +1367,10 @@ func _build_battle(root: Node) -> void:
 				_grow_guide()
 			else:
 				_open_page(Tutorial.quest_page(game))
+				if Tutorial.quest_page(game) == "성장":   # Added: C-65 — 이미 성장 화면이면 눌러도 아무 일이 없던 것 → 누를 버튼을 반짝임
+					var qtw := create_tween().set_loops(3)
+					qtw.tween_property(grow_all_btn, "modulate", Color(1.7, 1.7, 1.7), 0.2)
+					qtw.tween_property(grow_all_btn, "modulate", Color.WHITE, 0.2)
 			return
 		if Tutorial.claim_quest(game):
 			_sfx("click")
