@@ -23,6 +23,8 @@ var _dmg_t := 0.0
 const DMG_T := 0.7   # Added: C-54 — 피해 숫자 시간·오르는 속도 (질주 간격 0.25초 x 170 = 42px > 가장 큰 글자)
 const DMG_V := 170.0
 var _dmg_lane := 0   # Added: C-26
+var _hit_i := 0   # Added: C-125 — 지금 맞는 몬스터 (0~2)
+var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]   # Added: C-125 — 몬스터 머리 위 자리
 var _boss_hp := 1.0
 var _cache := {}
 const MON_SWAP := {1: {"bat": "bee", "mush": "rabbit"}, 2: {"skull": "frog", "mush": "maneater"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab", "skull": "cactus"}, 4: {"snake": "penguin", "skull": "snowman", "slime": "seal"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp", "snake": "hellhound", "skull": "deye"}, 10: {"slime": "dknight", "snake": "gargoyle", "skull": "mimic"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리) / Modified: 사막 해골 → 선인장 / Modified: 마계 뱀 → 지옥견 / Modified: 마왕성 뱀 → 가고일 / Modified: 밀림 버섯 → 식인초 / Modified: 얼음 슬라임 → 물범 / Modified: 초원 버섯 → 토끼 / Modified: 마계 해골 → 악마의 눈 / Modified: 마왕성 해골 → 미믹
@@ -605,7 +607,12 @@ func _process(dt: float) -> void:
 		_dmg_lane = (_dmg_lane + 1) % 2   # Modified: C-54 — 몬스터 위 한 자리에서 살짝 좌우로 번갈아
 		# Removed: [(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), … 크기 18 / 28 + 2 * ck
 		# Removed: _floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
-		_floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
+		# Removed: _floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
+		_hit_i = (_hit_i + 1) % 3   # Added: C-125 — 숫자를 한 자리에 쌓지 않고 맞은 몬스터마다 그 머리 위로
+		var dpos := Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5))
+		if not info.get("boss", false) and not in_contest() and _mon_top[_hit_i] != Vector2.ZERO:
+			dpos = _mon_top[_hit_i]
+		_floats.append([hit, DMG_T, dpos, ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])
 		# Removed: C-115 — 실제 체력을 보여 주므로 필요 없음
 		# if info.get("boss", false):
 		# 	_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
@@ -934,9 +941,10 @@ func _draw() -> void:
 			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
 			draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
-			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
+			var hit := _atk_t > 0.0 and i == _hit_i   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
 			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - j - fly, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
+			_mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)   # Added: C-125
 			_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
@@ -1130,18 +1138,26 @@ func _draw() -> void:
 			sa = 0.0
 		if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
 			sa = 0.0
-		if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
-			draw_set_transform(Vector2(0, 70))
-		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+		# Removed: if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
+		sa = minf(1.0, sa * 2.5)   # Added: C-125 — 뜨자마자 흐려지던 것
+# Removed: 			draw_set_transform(Vector2(0, 70))
+		# Removed: var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+		var sy := top_y - 34.0   # Modified: C-125 — 화면 가운데 하늘 → 용사 머리 위
+		var sfs := 34
 		# Removed: var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
 		var sip := _skill_ic if _skill_ic != "" else "res://assets/icons/skill_%d.png" % _skill_i   # Modified: C-103 / 스킬 아이콘을 이름 위에 크게
 		if ResourceLoader.exists(sip) and _flash_t <= 0.0:   # Modified: C-76 — 레벨업 글과 겹치던 것
 			var st: Texture2D = UiTheme.icon(sip)   # Modified: 그래픽 개편
-			var sz := 56.0 * (1.0 + prog * 0.3)
-			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
-			draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, sy - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
-		draw_string_outline(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
-		draw_string(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
+			# Removed: var sz := 56.0 * (1.0 + prog * 0.3)
+			var sz := 44.0 * (1.0 + prog * 0.3)
+			# Removed: var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
+			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			# Removed: draw_texture_rect(st, Rect2(w / 2.0 - tw / 2.0 - sz - 10.0, sy - 16.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
+			draw_texture_rect(st, Rect2(hx - tw / 2.0 - sz - 6.0, sy - 12.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
+		# Removed: draw_string_outline(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, 8, Color(0.03, 0.03, 0.08, sa))
+		draw_string_outline(font, Vector2(hx - 200.0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, 400.0, sfs, 8, Color(0.03, 0.03, 0.08, sa))
+		# Removed: draw_string(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
+		draw_string(font, Vector2(hx - 200.0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, 400.0, sfs, Color(scol.lightened(0.5), sa))
 		draw_set_transform(Vector2.ZERO)   # Added: C-6
 	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)

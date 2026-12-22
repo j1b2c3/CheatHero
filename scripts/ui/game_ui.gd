@@ -5055,6 +5055,7 @@ func _grow_cost_text(gm, i: int) -> String:
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: C-125
 	tabs.add_child(v)
 	# Removed: 직업 선택 줄 삭제 (스토리상 용사는 하나)
 	var mrow := HBoxContainer.new()   # Added: G-10 — 장르 공통: 위쪽 배수 토글 하나 + 줄마다 강화 버튼 하나
@@ -5073,7 +5074,10 @@ func _build_growth() -> void:
 		grow_mult_btns.append(mb)
 	for i in range(4):
 		var row := HBoxContainer.new()
-		_card(v).add_child(row)   # Modified: 능력치 줄을 카드로
+		var gc := _card(v)   # Modified: 능력치 줄을 카드로
+		gc.add_child(row)
+		gc.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: C-125 — 승급 줄이 없는 초반에 아래가 비지 않게 나눠 채움
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var sip := "res://assets/icons/stat_%d.png" % i   # Added: 능력치 아이콘
 		if ResourceLoader.exists(sip):
 			var sic := TextureRect.new()
@@ -5110,6 +5114,7 @@ func _build_growth() -> void:
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
 				# Removed: gb.custom_minimum_size = Vector2(160, 60)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # Added: C-125
 				gb.custom_minimum_size = Vector2(160, 54)   # Modified: C-55 — 승급 줄까지 한 화면에
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
