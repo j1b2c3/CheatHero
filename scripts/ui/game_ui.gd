@@ -4231,6 +4231,9 @@ func _build_growth() -> void:
 
 
 # ── 상점 탭 ──
+const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
+
+
 func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
@@ -4240,7 +4243,8 @@ func _build_shop() -> void:
 	v.add_child(stb)
 	for tn in ["전체", "일일"] + Packages.CATS:
 		var tk: String = "" if tn == "전체" else tn
-		var tbn := _btn(stb, tn, func():
+		# Removed: var tbn := _btn(stb, tn, func():
+		var tbn := _btn(stb, SHOP_NAME.get(tn, tn), func():   # Modified: C-59
 			shop_tab = tk
 			for b in shop_tab_btns:
 				b.button_pressed = b.get_meta("k") == shop_tab
@@ -4276,7 +4280,8 @@ func _build_shop() -> void:
 	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
 	for cat in Packages.CATS:
 		var hl := Label.new()
-		hl.text = cat   # Modified: C-30
+		# Removed: hl.text = cat   # Modified: C-30
+		hl.text = SHOP_NAME.get(cat, cat)   # Modified: C-59
 		hl.add_theme_color_override("font_color", UiTheme.GOLD)
 		hl.add_theme_font_size_override("font_size", 18)
 		v.add_child(hl)
@@ -4285,6 +4290,11 @@ func _build_shop() -> void:
 			var prow := HBoxContainer.new()
 			var pc := _card(v)
 			pc.add_child(prow)
+			if cat == "추천":   # Added: C-59 — 추천 상품은 금색 틀로 눈에 띄게
+				var psb := UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2)
+				for sd in 4:
+					psb.set_content_margin(sd, 12 if sd % 2 == 0 else 8)
+				pc.get_parent().add_theme_stylebox_override("panel", psb)
 			# Removed: C-22 — 모든 상품이 같은 다이아 그림이던 것 → 구성품 그림 칸
 			# var pip := "res://assets/icons/cur_gem.png"   # Added: 패키지 아이콘 (메뉴 패키지는 종류 아이콘, 나머지는 다이아)
 			# var psys := {"sys_equip": 0, "sys_skill": 1, "sys_comp": 2, "sys_pet": 3, "sys_relic": 4}
@@ -4338,7 +4348,8 @@ func _build_shop() -> void:
 
 
 # Added: 재설계 — 공통 결제창. 정가를 보여 주고 결제 금액은 Packages.CHECKOUT_MULT 배(0원)
-func _checkout(title: String, list_price: float, what: String, on_paid: Callable) -> void:
+# Removed: func _checkout(title: String, list_price: float, what: String, on_paid: Callable) -> void:
+func _checkout(title: String, list_price: float, what: String, on_paid: Callable, id := "") -> void:   # Modified: C-59 — id: 패키지면 구성품을 그림 칸으로
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "결제"
 	var pay := Packages.pay_amount(list_price)
@@ -4348,6 +4359,8 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 	dlg.add_child(cv)
 	var ic := _card(cv)
 	for t in [[title, 20, UiTheme.GOLD], [what, 16, UiTheme.TEXT]]:
+		if t[0] == "":   # Added: C-59
+			continue
 		var tl := Label.new()
 		tl.text = t[0]
 		tl.custom_minimum_size.x = 420
@@ -4356,6 +4369,8 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 		tl.add_theme_font_size_override("font_size", t[1])
 		tl.add_theme_color_override("font_color", t[2])
 		ic.add_child(tl)
+	if id != "":   # Added: C-59
+		_pkg_pics(ic, id)
 	for t in [["정가", "₩" + _won(list_price), 16, UiTheme.TEXT_DIM], ["할인", "-₩" + _won(list_price - pay), 16, UiTheme.TEXT_DIM], ["결제 금액", _won(pay) + "원", 24, UiTheme.GOLD]]:
 		var th := HBoxContainer.new()
 		cv.add_child(th)
@@ -4423,8 +4438,21 @@ func _check_offers(gm) -> void:
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "한정 패키지"
 		# Removed: dlg.dialog_text = "%s\n\n%s\n구성: %s\n정가 ₩%s" % [o[1], gm.products[id]["name"], Packages.contents(gm, id), _won(Packages.price(gm, id))]
-		dlg.dialog_text = "%s\n%s" % [gm.products[id]["name"], Packages.contents(gm, id)]   # Modified: C-24 — 글 줄임
-		dlg.ok_button_text = "보러 가기"
+		# Removed: dlg.dialog_text = "%s\n%s" % [gm.products[id]["name"], Packages.contents(gm, id)]   # Modified: C-24 — 글 줄임
+		dlg.title = o[1]   # Modified: C-59 — 글 두 줄 → 이름과 구성품 그림
+		var ov := VBoxContainer.new()
+		ov.custom_minimum_size.x = 380
+		ov.add_theme_constant_override("separation", 10)
+		dlg.add_child(ov)
+		var ol := Label.new()
+		ol.text = gm.products[id]["name"]
+		ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ol.add_theme_font_size_override("font_size", 22)
+		ol.add_theme_color_override("font_color", UiTheme.GOLD)
+		ov.add_child(ol)
+		_pkg_pics(ov, id)
+		# Removed: dlg.ok_button_text = "보러 가기"
+		dlg.ok_button_text = "₩" + _won(Packages.price(gm, id))   # Modified: C-59
 		dlg.cancel_button_text = "다음에"
 		add_child(dlg)
 		dlg.confirmed.connect(func(): dlg.queue_free(); _buy_package(id))
@@ -4477,6 +4505,20 @@ func _pkg_slots(parent: Node, id: String) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 14)
 		cv.add_child(l)
+
+
+func _pkg_pics(parent: Node, id: String) -> void:   # Added: C-59 — 구성품 그림 칸을 가운데에 (결제창·한정 패키지 창)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 8)
+	parent.add_child(h)
+	_pkg_slots(h, id)
+
+
+func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 보여 주는 것만
+	if id in PlayerGame.ONE_TIME or id == "lucky_box":
+		return Packages.contents(game, id)
+	return "첫 구매 2배!" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
 
 
 func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
@@ -4538,12 +4580,13 @@ func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → �
 	if not Packages.can_buy(game, id):
 		return
 	var nm: String = game.products[id]["name"]
-	_checkout(nm, Packages.price(game, id), Packages.contents(game, id), func():
+	# Removed: _checkout(nm, Packages.price(game, id), Packages.contents(game, id), func():
+	_checkout(nm, Packages.price(game, id), _pkg_note(id), func():   # Modified: C-59
 		var g0: float = game.gold
 		var s0: int = game.stones
 		var got := Packages.purchase(game, id)
 		if got >= 0.0:
-			_reward_popup(nm, got, game.gold - g0, game.stones - s0, id))   # Modified: 구매 완료 보상 창
+			_reward_popup(nm, got, game.gold - g0, game.stones - s0, id), id)   # Modified: 구매 완료 보상 창
 
 
 func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Added: 구매 완료 — 받은 것을 아이콘 카드로 (장르 공통 보상 창)
@@ -8238,7 +8281,8 @@ func _refresh() -> void:
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
 		# Removed: pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
 		var has: bool = Packages.ids(cat).any(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))   # Added: C-46 — 다 가진 분류는 제목·탭도 숨김
-		pkg_heads[cat].visible = has and (shop_tab == "" or shop_tab == cat)
+		# Removed: pkg_heads[cat].visible = has and (shop_tab == "" or shop_tab == cat)
+		pkg_heads[cat].visible = has and (shop_tab == cat or (shop_tab == "" and Packages.ids(cat).any(func(id): return Packages.can_buy(gm, id))))   # Modified: C-59
 		for b in shop_tab_btns:
 			if b.get_meta("k") == cat:
 				b.visible = has or shop_tab == cat
@@ -8254,6 +8298,10 @@ func _refresh() -> void:
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
 		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
 		row[2].disabled = not Packages.can_buy(gm, id)
+		if shop_tab == "" and row[2].disabled:   # Added: C-59 — [전체]에는 살 수 있는 것만 (다 산 줄이 절반이던 것)
+			row[0].visible = false
+		if pkg_cat[id] == "추천":
+			_hl(row[2], not row[2].disabled)
 		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
