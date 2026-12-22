@@ -13,6 +13,7 @@ var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
 # Removed: var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
+var sleep_gain: HBoxContainer   # Added: C-64
 var sleep_clock: Label   # Added: C-34
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
@@ -583,13 +584,41 @@ func _sleep_on() -> void:
 		sleep_label.add_theme_font_size_override("font_size", 22)
 		sleep_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
 		sleep_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sleep_layer.add_child(sleep_label)
+		# Removed: sleep_layer.add_child(sleep_label)
+		var sbox := VBoxContainer.new()   # Modified: C-64 — 글자만 있던 화면에 용사 그림과 얻은 것 그림
+		sbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		sbox.add_theme_constant_override("separation", 14)
+		sbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sleep_layer.add_child(sbox)
+		var shero := TextureRect.new()
+		shero.texture = UiTheme.sprite("hero")
+		shero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		shero.custom_minimum_size.y = 200
+		shero.modulate = Color(0.55, 0.55, 0.65)
+		shero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sbox.add_child(shero)
 		sleep_clock = sleep_label.duplicate()   # Added: C-34 — 큰 시계
-		sleep_clock.offset_bottom = -330.0
+		# Removed: sleep_clock.offset_bottom = -330.0
+		var shint: Label = sleep_label.duplicate()   # Added: C-64
+		shint.text = "화면을 누르면 해제"
+		shint.offset_top = 1000.0
+		shint.modulate.a = 0.6
+		sleep_layer.add_child(shint)
 		sleep_clock.add_theme_font_size_override("font_size", 84)
-		sleep_layer.add_child(sleep_clock)
+		# Removed: sleep_layer.add_child(sleep_clock)
+		sbox.add_child(sleep_clock)   # Modified: C-64
+		sbox.add_child(sleep_label)
+		sleep_gain = HBoxContainer.new()
+		sleep_gain.alignment = BoxContainer.ALIGNMENT_CENTER
+		sleep_gain.add_theme_constant_override("separation", 24)
+		sleep_gain.custom_minimum_size.y = 40
+		sleep_gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sbox.add_child(sleep_gain)
 		add_child(sleep_layer)
-	_sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
+	# Removed: _sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
+	_sleep_start = [Time.get_ticks_msec() / 1000.0, _purse(), game.g]   # Modified: C-64
 	sleep_layer.visible = true
 	move_child(sleep_layer, -1)
 	_sleep_text()
@@ -600,8 +629,16 @@ func _sleep_text() -> void:
 	# Removed: sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
 		# Removed: int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
 	sleep_clock.text = Time.get_time_string_from_system().left(5)   # Modified: C-34 — 큰 시계 + 숫자 세 줄만
-	sleep_label.text = "%s\n골드 +%s\n%d:%02d:%02d\n\n\n화면을 누르면 해제" % [
-		Formulas.label(game.g), NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
+	# Removed: sleep_label.text = "%s\n골드 +%s\n%d:%02d:%02d\n\n\n화면을 누르면 해제" % [
+	# Removed: Formulas.label(game.g), NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
+	var s0: int = _sleep_start[2]   # Modified: C-64
+	sleep_label.text = "%s\n%d:%02d:%02d" % [Formulas.label(game.g) if game.g <= s0 else "%s ▶ %s" % [Formulas.label(s0), Formulas.label(game.g)], int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
+	var now := _purse()
+	var got: Array = []
+	for i in range(now.size()):
+		if now[i][0][0] != "stat_0" and now[i][1] - _sleep_start[1][i][1] >= 1.0:
+			got.append([now[i][0], now[i][1] - _sleep_start[1][i][1]])
+	_chips(sleep_gain, got.slice(0, 5), 34)
 
 
 func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤 (Modified: 주간 행운 룰렛 spin_roulette 에 연결)
@@ -777,6 +814,7 @@ func _grow_guide() -> void:
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size = Vector2(460, 0)
 	dlg.add_child(vb)
+	var mb := Badges.menus(game)   # Added: C-64
 	var rows := [
 		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
 		[game.can_promote(), "승급 시험", "성장"],   # Modified: C-24 — 글 줄임
@@ -788,9 +826,11 @@ func _grow_guide() -> void:
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
 		[game.gold >= 1.0, "능력치 강화", "성장"],   # Modified: C-24 — 글 줄임
 		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
-		[false, "장비 강화", "장비"],   # 항상 가능한 것은 ★ 없이   # Modified: C-24 — 글 줄임
+		# Removed: [false, "장비 강화", "장비"],   # 항상 가능한 것은 ★ 없이   # Modified: C-24 — 글 줄임
+		[mb.has("장비"), "장비 강화", "장비"],   # Modified: C-64 — 할 수 있으면 금색
 		# Removed: [false, "동료·펫 키우기", "동료"],
-		[false, "동료 강화", "동료"],   # Modified: C-24 — 글 줄임
+		# Removed: [false, "동료 강화", "동료"],   # Modified: C-24 — 글 줄임
+		[mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
 		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 		[false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
 	]
@@ -821,7 +861,8 @@ func _grow_guide() -> void:
 		_hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
 		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic):
-			b.icon = UiTheme.icon(gic, 30)
+			# Removed: b.icon = UiTheme.icon(gic, 30)
+			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if r[1] == "승급 시험" else gic, 30)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
 		b.expand_icon = false
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
@@ -7047,7 +7088,8 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(sv)
 	var cpl := Label.new()
-	cpl.text = "전투력 %s" % NumFmt.korean(game.cp())
+	# Removed: cpl.text = "전투력 %s" % NumFmt.korean(game.cp())
+	cpl.text = "전투력 %s" % NumFmt.korean(game.cp() * game.ad_buff())   # Modified: C-64 — 위쪽 전투력과 다른 값이던 것
 	cpl.add_theme_font_size_override("font_size", 28)
 	cpl.add_theme_color_override("font_color", UiTheme.GOLD)
 	sv.add_child(cpl)
@@ -7055,6 +7097,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	rql.text = "이 스테이지 권장 %s" % NumFmt.korean(game.req())
 	rql.add_theme_color_override("font_color", Color("7be07b") if game.ratio() >= 1.0 else Color("ff7a7a"))
 	sv.add_child(rql)
+	rql.visible = game.ratio() < 1.0   # Added: C-64 — 모자랄 때만 (충분할 때는 권장이 더 높아 보여 헷갈림)
 	var stv: Array = ["공격력  Lv %s" % NumFmt.korean(game.stats[0]), "체력  Lv %s" % NumFmt.korean(game.stats[1]), "치명 확률  %s" % PlayerGame.crit_text(game.stats[2]), "치명 피해  +%s%%" % NumFmt.korean(float(game.stats[3]))]
 	for sti in range(4):
 		var srw := HBoxContainer.new()
