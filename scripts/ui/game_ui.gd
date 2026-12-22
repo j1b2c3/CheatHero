@@ -745,6 +745,103 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	dlg.popup_centered()
 
 
+func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 + 20)을 지그재그로, 끝 칸은 완주 상자
+	var dlg := AcceptDialog.new()
+	dlg.title = "주사위"
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	dlg.add_child(vb)
+	var bd := Control.new()
+	bd.custom_minimum_size = Vector2(588, 262)
+	vb.add_child(bd)
+	var face := UiTheme.icon("res://assets/icons/face_hero.png", 72)
+	var chest := UiTheme.icon("res://assets/art/chest.png", 64)
+	var at := [float(Daily.dice_pos(game))]   # 말 위치 (칸 사이는 소수)
+	var eye := [6]
+	var cell := func(i: int) -> Vector2:
+		var row := i / 7
+		return Vector2((i % 7 if row % 2 == 0 else 6 - i % 7) * 84.0 + 42.0, row * 88.0 + 43.0)
+	bd.draw.connect(func():
+		for i in range(Daily.DICE_TILES):
+			bd.draw_line(cell.call(i), cell.call(i + 1), Color("e0a91f"), 10.0)
+		for i in range(Daily.DICE_TILES + 1):
+			var r := Rect2(cell.call(i) - Vector2(35, 35), Vector2(70, 70))
+			var sb := StyleBoxFlat.new()
+			sb.set_corner_radius_all(12)
+			sb.set_border_width_all(3)
+			sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else (Color("4a63c8") if i <= at[0] else Color("28305f"))
+			sb.border_color = UiTheme.GOLD if i <= at[0] or i == Daily.DICE_TILES else Color("5a6bb5")
+			bd.draw_style_box(sb, r)
+			if i == Daily.DICE_TILES:
+				bd.draw_texture_rect(chest, Rect2(r.position + Vector2(5, 5), Vector2(60, 60)), false)
+			else:
+				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발" if i == 0 else str(i), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
+		var lo := int(floor(at[0]))
+		var fr: float = at[0] - lo
+		var p: Vector2 = cell.call(lo).lerp(cell.call(mini(lo + 1, Daily.DICE_TILES)), fr) - Vector2(0, 26.0 * sin(PI * fr))
+		bd.draw_circle(p, 34.0, UiTheme.GOLD)
+		bd.draw_circle(p, 30.0, Color("1b2350"))
+		bd.draw_texture_rect(face, Rect2(p - Vector2(29, 29), Vector2(58, 58)), false))
+	var low := HBoxContainer.new()
+	low.alignment = BoxContainer.ALIGNMENT_CENTER
+	low.add_theme_constant_override("separation", 18)
+	vb.add_child(low)
+	var die := Control.new()
+	die.custom_minimum_size = Vector2(84, 84)
+	low.add_child(die)
+	die.draw.connect(func():
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("fff8ea")
+		sb.border_color = Color("6b4312")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(16)
+		die.draw_style_box(sb, Rect2(2, 2, 80, 80))
+		var n: int = eye[0]
+		for q in [[n % 2 == 1, 0, 0], [n > 1, -1, -1], [n > 1, 1, 1], [n > 3, 1, -1], [n > 3, -1, 1], [n == 6, -1, 0], [n == 6, 1, 0]]:
+			if q[0]:
+				die.draw_circle(Vector2(42 + q[1] * 21, 42 + q[2] * 21), 8.0, Color("d8372c") if n == 1 else Color("2a2a3a")))
+	var go := _btn(low, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
+	go.custom_minimum_size = Vector2(190, 70)
+	var res := Label.new()
+	res.custom_minimum_size.x = 170
+	res.add_theme_font_size_override("font_size", 26)
+	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	low.add_child(res)
+	var paint := func():
+		var left := Daily.dice_left(game)
+		go.text = "굴리기  %d회" % left
+		go.disabled = left <= 0
+		_hl(go, left > 0)
+	paint.call()
+	go.pressed.connect(func():
+		var g0 := game.gems
+		var n := Daily.roll_dice(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
+		if n <= 0:
+			return
+		var got := game.gems - g0
+		var to := float(Daily.dice_pos(game))
+		go.disabled = true
+		res.text = ""
+		_sfx("click")
+		var tw := dlg.create_tween()
+		for k in range(9):
+			tw.tween_callback(func():
+				eye[0] = n if k == 8 else (eye[0] + randi() % 5) % 6 + 1
+				die.queue_redraw()).set_delay(0.07)
+		tw.tween_method(func(x: float):
+			at[0] = x
+			bd.queue_redraw(), at[0], to, 0.01 + 0.16 * (to - at[0]))
+		tw.tween_callback(func():
+			_sfx("enhance")
+			res.text = "다이아 +%s" % NumFmt.korean(got)
+			paint.call()
+			_refresh()))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
 func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "쿠폰 입력"
@@ -5644,7 +5741,8 @@ func _build_daily() -> void:
 	# 	roulette_msg = "" if r < 0.0 else "  → 다이아 +%d" % r
 	# 	_refresh())   # Added: 주간 행운 룰렛
 	# Removed: dice_btn = _btn(v, "", func(): Daily.roll_dice(game); _refresh())   # Added: 주간 주사위 보드
-	dice_btn = _btn(ev2, "", func(): _claim("주사위", func(): Daily.roll_dice(game)))
+	# Removed: dice_btn = _btn(ev2, "", func(): _claim("주사위", func(): Daily.roll_dice(game)))
+	dice_btn = _btn(ev2, "", _dice)   # Modified: C-91 — "다이아 50" 창만 뜨던 것 → 말판
 	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"]]:
 		_tile(it[0], Vector2(300, 88), 60)
 		it[0].icon = UiTheme.icon("res://assets/art/%s.png" % it[1], 56)
