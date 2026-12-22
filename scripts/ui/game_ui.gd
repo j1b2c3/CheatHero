@@ -122,6 +122,7 @@ var btn_demon: Button
 var gold_box_btn: Button   # Added: C-46
 var ticker_label: Label
 var ach_label: Label
+var ach_bar: ProgressBar   # Added: C-132
 var ach_box: VBoxContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
 var ach_sig := ""
 var weekly_label: Label
@@ -6010,6 +6011,9 @@ func _build_pass() -> void:
 	pp.draw.connect(func(): _season_draw(pp, pp.size))
 	psc.add_child(pp)
 	pass_pic = pp
+	pp.set_meta("big", 180)   # Added: C-132 — 반쪽 화면에서는 배너가 보상표를 다 밀어내던 것
+	pp.set_meta("small", 104)
+	banner_pics.append(pp)
 	pass_bar = ProgressBar.new()
 	# Removed: pass_bar.custom_minimum_size = Vector2(0, 14)
 	pass_bar.custom_minimum_size = Vector2(0, 26)   # Modified: C-111 — 점수를 막대 안에
@@ -6025,6 +6029,9 @@ func _build_pass() -> void:
 	hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
 	hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
 	var seg := _segments(v, ["시즌 패스", "성장 패스"])
+	var pcd: Node = psc.get_parent()   # Added: C-132 — 시즌 배너는 시즌 패스 칸 안으로 (성장 패스에서는 상관없는 그림이 자리를 차지하던 것)
+	v.remove_child(pcd)
+	seg[1][0].add_child(pcd)
 	_pass_table(seg[1][0], "시즌", seg[0][0])
 	_pass_table(seg[1][1], "성장", seg[0][1])
 	# Removed: var r := HFlowContainer.new()   # Modified: 넘치면 다음 줄로
@@ -6063,8 +6070,14 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		var hl := Label.new()
 		hl.text = t
 		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-		if hd.get_child_count() == 0:
+		# Removed: hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		# Removed: if hd.get_child_count() == 0:
+			# Removed: hl.custom_minimum_size.x = 76
+		var hi := hd.get_child_count()   # Modified: C-132 — 회색 글 → 열마다 색 다른 머리 칸
+		hl.add_theme_font_size_override("font_size", 18)
+		if hi > 0:
+			hl.add_theme_stylebox_override("normal", UiTheme.box([Color("4a5a7a"), Color("2f6fd6"), Color("8a3fd1")][hi - 1], Color(1, 1, 1, 0.25), 8, 1))
+		if hi == 0:
 			hl.custom_minimum_size.x = 76
 		else:
 			hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6092,7 +6105,8 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		if rw["free"] >= 400.0 and season:   # Added: C-111 — 10단계마다 큰 보상 칸
 			nl.add_theme_font_size_override("font_size", 28)
 			for cb in cells:
-				cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
+				if cb == cells[0]:   # Modified: C-132 — 양이 그대로인 칸까지 큰 그림이던 것
+					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
 				cb.custom_minimum_size.y = 74
 				cb.set_meta("big", true)
 		rows.append([h, nl, cells])
@@ -6222,7 +6236,24 @@ func _build_ach() -> void:
 	# Removed: av.add_child(ach_label)
 	ach_label.add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-48
 	ach_label.add_theme_font_size_override("font_size", 18)
-	av.add_child(ach_label)
+	# Removed: av.add_child(ach_label)
+	var ahr := HBoxContainer.new()   # Modified: C-132 — 글 한 줄 → 트로피와 전체 진행 막대
+	ahr.add_theme_constant_override("separation", 14)
+	_card(av).add_child(ahr)
+	var atr := TextureRect.new()
+	atr.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 72)
+	atr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ahr.add_child(atr)
+	var amv := VBoxContainer.new()
+	amv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	amv.alignment = BoxContainer.ALIGNMENT_CENTER
+	ahr.add_child(amv)
+	ach_label.add_theme_font_size_override("font_size", 24)
+	amv.add_child(ach_label)
+	ach_bar = ProgressBar.new()
+	ach_bar.show_percentage = false
+	ach_bar.custom_minimum_size.y = 18
+	amv.add_child(ach_bar)
 	ach_box = VBoxContainer.new()
 	av.add_child(ach_box)
 
@@ -6475,6 +6506,9 @@ func _build_daily() -> void:
 	wopen_label.clip_contents = true
 	wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size))
 	v.add_child(wopen_label)
+	wopen_label.set_meta("big", 170)   # Added: C-132
+	wopen_label.set_meta("small", 104)
+	banner_pics.append(wopen_label)
 # Removed: 	for i in range(WorldOpen.MISSIONS.size()):
 # Removed: 		wopen_buttons.append(_btn(v, "", func(): WorldOpen.claim(game, i); _refresh()))
 	wopen_box = VBoxContainer.new()   # Modified: C-42 — 긴 글 버튼 7개 → 글 + 막대 + 보상 버튼
@@ -7904,13 +7938,14 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 	var x := sz.x - 8.0
 	for m in ["boss_%d" % w] + BattleView.world_mons(w).map(func(q): return "mon_%s_%d" % [q, w]):
 		var t := UiTheme.sprite(m)
-		var h := 150.0 if m.begins_with("boss") else 76.0
+		var h := (150.0 if m.begins_with("boss") else 76.0) * minf(1.0, sz.y / 170.0)   # Modified: C-132
 		var mw := h * t.get_width() / t.get_height()
 		x -= mw
 		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
-	_pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
+	# Removed: _pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 36), "월드 %d 오픈  ·  %d일 남음" % [w, maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)   # Modified: C-132
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
-	_pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
+	# Removed: _pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
 
 
 func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시즌 패스 배너: 시즌 배경 앞의 용사, 이름, 남은 날
@@ -7918,10 +7953,12 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시
 	ci.set_meta("bg", bg)   # 그림을 놓으면 화면에 나오기 전에 풀려 하얗게 보임
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
-	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), 1.0, game.owned)
-	_pic_text(ci, Vector2(16, 36), "시즌 %d" % (game.season_idx + 1), 20, UiTheme.TEXT)
+	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), 1.0, game.owned)
+	# Removed: _pic_text(ci, Vector2(16, 36), "시즌 %d" % (game.season_idx + 1), 20, UiTheme.TEXT)
+	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), minf(1.0, sz.y / 180.0), game.owned)   # Modified: C-132 — 낮은 배너
+	_pic_text(ci, Vector2(16, 36), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
-	_pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
+	# Removed: _pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
 
 
 func _dot_on(b: Control, on: bool) -> void:   # Added: C-111 — 단추 오른쪽 위 빨간 점 (글자 "▲" 대신)
@@ -8713,7 +8750,7 @@ func _layout_page(open: bool) -> void:
 			main_area.move_child(quest_card, quest_at)
 			main_area.move_child(event_card, quest_at + 1)
 	for bp in banner_pics:   # Added: C-122
-		bp.custom_minimum_size.y = bp.get_meta("big") if big else 92
+		bp.custom_minimum_size.y = bp.get_meta("big") if big else bp.get_meta("small", 92)   # Modified: C-132 — small
 	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
 	page_big_btn.visible = page_title.text != HOME_PAGE and not full   # Modified: C-119
 	page_big_btn.text = "작게" if page_big else "크게"
@@ -9292,6 +9329,8 @@ func _refresh() -> void:
 	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
 	# Removed: ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
 	ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
+	ach_bar.max_value = ach_total   # Added: C-132
+	ach_bar.value = gm.ach_done.size()
 	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
