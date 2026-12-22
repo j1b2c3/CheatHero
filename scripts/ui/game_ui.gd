@@ -60,7 +60,11 @@ var ticket_btn: Button
 var summon_result: Label
 var stat_rows: Array = []
 var stat_btns: Array = []   # Added: C-9 — 능력치 강화 버튼 (비용 표시)
+# Removed: var growth_info: Label
 var growth_info: Label
+var stat_gains: Array = []   # Added: C-55 — 능력치 줄 둘째 줄 (오르는 양, 초록)
+var stone_bar: Array = []   # Added: C-55 — 다음 승급까지 승급석
+var grow_dg_btn: Button   # Added: C-55
 var shop_info: Label
 var shop_buttons: Dictionary = {}
 var pkg_rows: Dictionary = {}   # Added: 패키지 id → [카드, 글, 구매 버튼]
@@ -699,7 +703,8 @@ func _prestige_popup() -> void:
 	dlg.ok_button_text = "환생하기"
 	dlg.cancel_button_text = "나중에"
 	var vb := VBoxContainer.new()
-	vb.custom_minimum_size = Vector2(360, 0)
+	# Removed: vb.custom_minimum_size = Vector2(360, 0)
+	vb.custom_minimum_size = Vector2(480, 0)   # Modified: C-55
 	vb.add_theme_constant_override("separation", 6)
 	dlg.add_child(vb)
 	# Removed: for r in [
@@ -723,13 +728,22 @@ func _prestige_popup() -> void:
 	# Removed: tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Removed: tip.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	# Removed: vb.add_child(tip)
-	for r in [["증표 +%d" % gain, 30, UiTheme.GOLD], ["전투력 x%.2f" % pow(Formulas.MARK_MULT, gain), 20, UiTheme.TEXT], ["%s부터 다시 시작" % Formulas.label(st), 16, UiTheme.TEXT_DIM]]:   # Modified: C-24 — 세 줄로
-		var l := Label.new()
-		l.text = r[0]
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", r[1])
-		l.add_theme_color_override("font_color", r[2])
-		vb.add_child(l)
+	# Removed: for r in [["증표 +%d" % gain, 30, UiTheme.GOLD], ["전투력 x%.2f" % pow(Formulas.MARK_MULT, gain), 20, UiTheme.TEXT], ["%s부터 다시 시작" % Formulas.label(st), 16, UiTheme.TEXT_DIM]]:   # Modified: C-24 — 세 줄로
+	# Removed: 	var l := Label.new()
+	# Removed: 	l.text = r[0]
+	# Removed: 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: 	l.add_theme_font_size_override("font_size", r[1])
+	# Removed: 	l.add_theme_color_override("font_color", r[2])
+	# Removed: 	vb.add_child(l)
+	var big := Label.new()   # Modified: C-55 — 글 세 줄 → 큰 숫자와 표
+	big.text = "증표 +%d" % gain
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.add_theme_font_size_override("font_size", 38)
+	big.add_theme_color_override("font_color", UiTheme.GOLD)
+	vb.add_child(big)
+	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
+		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
+		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]])
 	dlg.confirmed.connect(func():
 		if game.prestige():
 			_sfx("enhance")
@@ -3931,6 +3945,13 @@ func _rows_popup(title: String, rows: Array) -> void:   # Added: C-52 — 줄마
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 480
 	dlg.add_child(v)
+	_rows(v, rows)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
+func _rows(v: VBoxContainer, rows: Array) -> void:   # Added: C-55 — 창 안의 표 줄 (환생 창도 같이 씀)
 	for r in rows:
 		var hb := HBoxContainer.new()
 		_card(v).add_child(hb)
@@ -3946,12 +3967,6 @@ func _rows_popup(title: String, rows: Array) -> void:   # Added: C-52 — 줄마
 			if k == 1:
 				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hb.add_child(l)
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	_top_win().add_child(dlg)
-	dlg.popup_centered()
-
-
-
 
 
 func _summon_text(r: Dictionary) -> String:
@@ -4018,9 +4033,22 @@ func _build_growth() -> void:
 			row.add_child(sic)
 		var l := Label.new()
 		l.add_theme_font_size_override("font_size", 18)   # Added: C-39
-		l.custom_minimum_size = Vector2(440, 0)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: 전체 화면 메뉴 — 버튼들을 줄 오른쪽 끝에 가지런히 (글 길이에 따라 들쭉날쭉하던 것)
-		row.add_child(l)
+		# Removed: l.custom_minimum_size = Vector2(440, 0)
+		var lv := VBoxContainer.new()   # Modified: C-55 — 이름·레벨 / 오르는 양을 두 글로
+		lv.custom_minimum_size = Vector2(300, 0)
+		lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lv.alignment = BoxContainer.ALIGNMENT_CENTER
+		lv.add_theme_constant_override("separation", 0)
+		# Removed: l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: 전체 화면 메뉴 — 버튼들을 줄 오른쪽 끝에 가지런히 (글 길이에 따라 들쭉날쭉하던 것)
+		
+		# Removed: row.add_child(l)
+		row.add_child(lv)
+		lv.add_child(l)
+		var lg := Label.new()
+		lg.add_theme_font_size_override("font_size", 17)
+		lg.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
+		lv.add_child(lg)
+		stat_gains.append(lg)
 		stat_rows.append(l)
 		# _hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍   # Removed: G-10
 		# _hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))   # Removed: G-10
@@ -4029,18 +4057,21 @@ func _build_growth() -> void:
 		_hold_repeat(stat_btns[i])   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
-				gb.custom_minimum_size = Vector2(160, 60)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				# Removed: gb.custom_minimum_size = Vector2(160, 60)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				gb.custom_minimum_size = Vector2(160, 54)   # Modified: C-55 — 승급 줄까지 한 화면에
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
 	var uab := _btn(uah, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	uab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	uab.custom_minimum_size.y = 56   # Added: C-39
+	# Removed: uab.custom_minimum_size.y = 56   # Added: C-39
+	uab.custom_minimum_size.y = 50   # Modified: C-55
 	# Removed: grow_all_btn = uab
 	grow_all_btn = uab
 	tapgold_btn = _btn(uah, "", func(): Training.tap(game); _refresh())   # Modified: C-42 — 일괄 메뉴에서 옮김
 	tapgold_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
-	tapgold_btn.custom_minimum_size = Vector2(200, 56)
+	# Removed: tapgold_btn.custom_minimum_size = Vector2(200, 56)
+	tapgold_btn.custom_minimum_size = Vector2(200, 50)   # Modified: C-55
 	var uat := CheckButton.new()
 	uat.text = "자동 강화"
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:   # Added: C-39
@@ -4053,14 +4084,41 @@ func _build_growth() -> void:
 	msp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mrow.add_child(msp)
 	mrow.move_child(msp, 1)
-	var row2 := HBoxContainer.new()
-	v.add_child(row2)
+	# Removed: var row2 := HBoxContainer.new()
+	# Removed: v.add_child(row2)
 	# Removed: _btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
-	_btn(row2, "승급 던전 입장", func(): _claim("승급 던전", func(): game.run_dungeon(), func():   # Modified: C-35 — 눌러도 아무 표시가 없던 것 → 전투 장면과 보상 창
-		battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!")))
-	_btn(row2, "입장권 구매 (₩5,500)", func(): _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))   # Modified: 결제창(0원) 경유
+	# Removed: _btn(row2, "승급 던전 입장", func(): _claim("승급 던전", func(): game.run_dungeon(), func():   # Modified: C-35 — 눌러도 아무 표시가 없던 것 → 전투 장면과 보상 창
+	# Removed: battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!")))
+	# Removed: _btn(row2, "입장권 구매 (₩5,500)", func(): _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))   # Modified: 결제창(0원) 경유
+	# Removed: growth_info = Label.new()
+	# Removed: row2.add_child(growth_info)   # Modified: C-39 — 던전 버튼과 한 줄로
+	var row2 := HBoxContainer.new()   # Modified: C-55 — 버튼 둘 + "승급 52단 증표 1718 / 2650" → 다음 승급까지 막대와 버튼 하나
+	row2.add_theme_constant_override("separation", 10)
+	_card(v).add_child(row2)
+	var spic := TextureRect.new()
+	spic.texture = UiTheme.icon("res://assets/icons/cur_stone.png")
+	spic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spic.custom_minimum_size = Vector2(52, 48)
+	row2.add_child(spic)
+	var gcol := VBoxContainer.new()
+	gcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gcol.add_theme_constant_override("separation", 2)
+	row2.add_child(gcol)
 	growth_info = Label.new()
-	row2.add_child(growth_info)   # Modified: C-39 — 던전 버튼과 한 줄로
+	growth_info.add_theme_font_size_override("font_size", 18)
+	gcol.add_child(growth_info)
+	stone_bar = _bar(gcol)
+	stone_bar[0].custom_minimum_size.y = 24
+	grow_dg_btn = _btn(row2, "", func():   # 오늘 횟수가 남으면 승급 던전, 없으면 입장권
+		if game.dungeon_available():
+			_claim("승급 던전", func(): game.run_dungeon(), func(): battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!"))
+		else:
+			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))
+	grow_dg_btn.custom_minimum_size = Vector2(160, 54)
+
+
+
 
 
 # ── 상점 탭 ──
@@ -8031,8 +8089,12 @@ func _refresh() -> void:
 			stat_rows[i].text += "  ·  " + PlayerGame.crit_text(gm.stats[2])
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
-			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
+			# Removed: stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
+			stat_rows[i].text = stat_rows[i].text.replace("\n", "  추천\n")   # Modified: C-55 — 별 뺌
+		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
+		stat_gains[i].text = stat_rows[i].text.get_slice("\n", 1)   # Added: C-55
+		stat_rows[i].text = stat_rows[i].text.get_slice("\n", 0)
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # Added: C-9 — 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
@@ -8040,11 +8102,22 @@ func _refresh() -> void:
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
-	growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
+	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
+	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
 	# Removed: _hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))   # Added: C-39 — 올릴 것이 있으면 금색
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
 	tapgold_btn.text = "골드 모으기\n+%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-42
-	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
+	# Removed: growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
+	growth_info.text = "승급 %d단" % gm.tier   # Modified: C-55 — 증표는 환생 창에서
+	var gst := (gm.tier + 1) * CheatModel.ZONE
+	var gfar: bool = gm.best < gst   # 승급석이 있어도 기록이 모자라면 못 오름 → 모자란 쪽을 보여 줌
+	stone_bar[0].value = (float(gm.best) / gst) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)
+	stone_bar[1].text = ("%s 돌파" % Formulas.label(gst)) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]
+	var gdg: bool = gm.dungeon_available()
+	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
+	grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
+	grow_dg_btn.disabled = not gdg and not gtk
+	_hl(grow_dg_btn, gdg)
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
 		# Removed: pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
