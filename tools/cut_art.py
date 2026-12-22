@@ -11,14 +11,17 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
 HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mon_": 180, "boss_": 250, "raid_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
 FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
         "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount", "p24",
-        "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
+        "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos",
+        "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}   # Modified: C-99 — 둘째 줄부터 왼쪽을 보던 동료 18장
+        # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
+BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53_cos": 0.66}   # Added: C-99 — 머리가 커서 얼굴 칸에서 눈이 잘리던 그림 (그림 높이에 대한 얼굴 칸 비율)
 KEEP_WHITE = ("rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
 ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
-def cut(im, keep_white=False, hole=700):   # hole = 이보다 큰 흰 빈틈만 뚫음
+def cut(im, keep_white=False, hole=700, part=0.12):   # hole = 이보다 큰 흰 빈틈만 뚫음
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
@@ -37,7 +40,7 @@ def cut(im, keep_white=False, hole=700):   # hole = 이보다 큰 흰 빈틈만 
     lab, n = nd.label(fg)
     if n > 1:                            # 떨어져 나온 잎·반짝이 버리고 몸통만
         size = nd.sum(fg, lab, np.arange(1, n + 1))
-        fg = np.isin(lab, np.arange(1, n + 1)[size >= size.max() * 0.12])
+        fg = np.isin(lab, np.arange(1, n + 1)[size >= size.max() * part])
     fg = nd.binary_erosion(fg, iterations=2)   # 흰 테두리 제거
     al = np.clip(nd.gaussian_filter(fg.astype(np.float32), 0.8), 0, 1)
     rgba = np.dstack([a.astype(np.uint8), (al * 255).astype(np.uint8)])
@@ -45,13 +48,13 @@ def cut(im, keep_white=False, hole=700):   # hole = 이보다 큰 흰 빈틈만 
     return Image.fromarray(rgba, "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
-def face(im):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 절반에서 가장 두꺼운 세로줄이 머리
+def face(im, k=0.46):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 절반에서 가장 두꺼운 세로줄이 머리
     al = np.asarray(im)[..., 3] > 128
     h, w = al.shape
     col = np.convolve(al[: h * 55 // 100].sum(axis=0), np.ones(w // 8) / (w // 8), "same")
     cx = int(col.argmax())
     top = int(np.argmax(al[:, max(0, cx - w // 20): cx + w // 20 + 1].any(axis=1)))
-    side = round(h * 0.46)
+    side = round(h * k)
     return im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side))
 
 
@@ -70,7 +73,7 @@ def one(job):
     if name.startswith("bg_"):
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
-    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12)   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
     if name in FLIP:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
@@ -86,7 +89,7 @@ def one(job):
     if name == "hero":
         shrink(im, 700).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
     if name.startswith("comp_") or name == "hero":
-        shrink(face(im), 160).save(f"{OUT}/face_{name}.png", optimize=True)
+        shrink(face(im, BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))
     if im.width > im.height * 1.3:   # 옆으로 긴 그림은 폭 기준으로 (너무 커지지 않게)
         h = round(h * 1.3 * im.height / im.width)
