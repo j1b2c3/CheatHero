@@ -274,7 +274,52 @@ def hand(a):   # Added: C-151 — 누를 곳을 가리키는 흰 장갑 (손가�
     paint(a, rrect(196, 414, 426, 484, 24), (120, 170, 255), (52, 96, 214))   # 소매
 
 
-SYMBOLS = {"hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+
+# Added: C-153 — 설정 화면: 스위치·음량 손잡이·음표·스피커·저장·불러오기·새로 시작
+def switch(on):
+    def d(a):
+        paint(a, rrect(20, 136, 492, 376, 120), *(((150, 240, 130), (38, 176, 84)) if on else ((92, 104, 150), (52, 60, 100))), 14, False)
+        paint(a, disc(372 if on else 140, 256, 96), (255, 255, 255), (214, 222, 240), 8, False)
+    return d
+
+
+def knob(a):
+    paint(a, disc(256, 256, 190), (255, 255, 255), (206, 216, 240), 26, False)
+    paint(a, disc(256, 256, 84), *GOLD, 0, False)
+
+
+def note(a):
+    m = rrect(176, 70, 226, 380, 10) | rrect(390, 40, 440, 340, 10) | poly([(176, 70), (440, 30), (440, 140), (176, 180)]) | disc(152, 386, 78) | disc(366, 346, 78)
+    paint(a, soft(m, 4), (150, 220, 255), (52, 116, 230))
+
+
+def speaker(a):
+    paint(a, soft(poly([(50, 180), (140, 180), (270, 70), (270, 442), (140, 332), (50, 332)]), 8), (255, 226, 96), (240, 150, 24))
+    for r in (110, 190):
+        m = disc(280, 256, r + 24) & ~disc(280, 256, r - 24) & poly([(300, 256), (560, 40), (560, 472)])
+        paint(a, soft(m, 4), (255, 255, 255), (214, 222, 240), 12, False)
+
+
+def save(a):
+    paint(a, soft(poly([(50, 50), (390, 50), (462, 122), (462, 462), (50, 462)]), 12), (130, 190, 255), (44, 96, 216))
+    paint(a, rrect(140, 50, 350, 190, 14), (240, 244, 252), (190, 200, 224), 8, False)
+    paint(a, rrect(280, 72, 324, 166, 8), (52, 96, 200), (52, 96, 200), 0, False)
+    paint(a, rrect(116, 270, 396, 450, 18), (255, 250, 236), (232, 220, 196), 8, False)
+
+
+def loadg(a):
+    paint(a, rrect(40, 110, 270, 260, 34) | rrect(40, 150, 472, 440, 34), (255, 214, 90), (226, 140, 24))
+    m = poly([(206, 210), (306, 210), (306, 290), (372, 290), (256, 404), (140, 290), (206, 290)])
+    paint(a, soft(m, 5), (255, 255, 255), (232, 238, 250), 10, False)
+
+
+def again(a):
+    m = disc(256, 266, 190) & ~disc(256, 266, 104) & ~poly([(256, 266), (300, 20), (512, 20), (512, 200)])
+    m = soft(m, 5) | poly([(236, 176), (300, 16), (440, 150)])
+    paint(a, soft(m, 4), (255, 150, 140), (214, 44, 60))
+
+
+SYMBOLS = {"switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
@@ -284,6 +329,8 @@ if __name__ == "__main__":
         fn(a)
         px = 190 if name == "cos_wings" else 128
         im = Image.fromarray(a, "RGBA").resize((px, px), Image.LANCZOS)
+        if name.startswith("switch"):   # Added: C-153 — 위아래 빈 곳을 잘라 2:1 로
+            im = im.crop((0, px // 4, px, px * 3 // 4))
         assert np.asarray(im)[..., 3].mean() > 30, name   # 빈 그림이 아닌지
         im.save(f"assets/art/{name}.png", optimize=True)
     print("ok", len(SYMBOLS))

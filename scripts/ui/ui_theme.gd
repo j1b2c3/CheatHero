@@ -165,6 +165,19 @@ static func make() -> Theme:
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_icon("unchecked", "CheckBox", icon("res://assets/art/check_off.png", 28))   # Added: 꺼진 칸이 어두운 배경에 묻혀 안 보이던 것
 	t.set_icon("checked", "CheckBox", icon("res://assets/art/check_on.png", 28))
+	t.set_icon("checked", "CheckButton", icon("res://assets/art/switch_on.png", 24))   # Added: C-153 — 엔진 기본 회색 스위치·막대 → 초록 스위치, 금색 막대와 둥근 손잡이
+	t.set_icon("unchecked", "CheckButton", icon("res://assets/art/switch_off.png", 24))
+	var sl := box(Color("0e1122"), BORDER, 7, 1)
+	sl.content_margin_top = 7
+	sl.content_margin_bottom = 7
+	t.set_stylebox("slider", "HSlider", sl)
+	for ga in ["grabber_area", "grabber_area_highlight"]:
+		var gs := box(GOLD, Color(0, 0, 0, 0), 7, 0)
+		gs.content_margin_top = 7
+		gs.content_margin_bottom = 7
+		t.set_stylebox(ga, "HSlider", gs)
+	for gi in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		t.set_icon(gi, "HSlider", icon("res://assets/art/knob.png", 34))
 	for cs in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:   # Added: 설정의 체크 항목이 납작한 파란 버튼처럼 보이던 것 → 짙은 칸
 		t.set_stylebox(cs, "CheckBox", box(Color(0.05, 0.06, 0.14, 0.55), Color(1, 1, 1, 0.1), 10, 1))
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀

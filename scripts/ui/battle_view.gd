@@ -265,6 +265,7 @@ func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 �
 var on_cp := func(): pass   # Added: C-54
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
+var opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
@@ -784,7 +785,7 @@ func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (
 func _draw() -> void:
 	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
 	var shk := Vector2.ZERO   # Added: C-127 — 중간에 그림을 기울인 뒤 흔들림으로 되돌리려고 보관
-	if _shake_t > 0.0:   # Added: 화면 흔들림 (상단 정보 글은 흔들지 않음)
+	if _shake_t > 0.0 and opt["shake"]:   # Added: 화면 흔들림 (상단 정보 글은 흔들지 않음)
 		# Removed: draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
 		shk = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25)
 		draw_set_transform(shk)
@@ -1188,7 +1189,7 @@ func _draw() -> void:
 		_draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
 	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
 	for f in _floats:
-		if ct_over and f.size() > 5:   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
+		if (ct_over or not opt["dmg"]) and f.size() > 5:   # Modified: C-153   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
 			continue
 		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
 		if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)

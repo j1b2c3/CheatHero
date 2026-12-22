@@ -1410,7 +1410,17 @@ func _load_vol() -> void:
 		time_scale = clampf(float(c.get_value("game", "time_scale", 1.0)), 1.0, 100.0)   # Added: 고른 시간 배율 유지
 		if bool(c.get_value("video", "fullscreen", false)) and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:   # Added: 저장된 전체 화면 적용
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		for k in view_opt:   # Added: C-153
+			view_opt[k] = bool(c.get_value("view", k, view_opt[k]))
 	sfx_mute = float(vol["sfx"]) <= 0.0
+	_fps()
+
+
+var view_opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
+
+
+func _fps() -> void:
+	Engine.max_fps = 30 if view_opt["fps30"] else 0
 
 
 func _set_vol(k: String, v: float) -> void:
@@ -1436,7 +1446,7 @@ func _cfg_save(sec: String, k: String, v: Variant) -> void:   # Added: 설정 �
 
 
 # Added: 전체 화면 (F11 · Alt+Enter · 설정 체크박스), 설정 파일에 저장
-var full_cb: CheckBox
+var full_cb: BaseButton   # Modified: C-153
 
 
 func _set_full(on: bool) -> void:
@@ -1558,6 +1568,7 @@ func _build_battle(root: Node) -> void:
 	tcfg.load(SETTINGS_PATH)
 	battle_view.tap_hint = not bool(tcfg.get_value("tip", "tap", false))
 	page_big = bool(tcfg.get_value("view", "page_big", false)) and get_tree().get_script() == null   # Added: C-120
+	battle_view.opt = view_opt   # Added: C-153
 	battle_view.sfx = _battle_sfx   # Added: 타격음·보스 처치음 연결
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
@@ -8870,28 +8881,72 @@ func save_card() -> void:
 
 
 # ── 설정 탭 ──
+func _switch(parent: Node, txt: String, on: bool, f: Callable) -> CheckButton:   # Added: C-153
+	var b := CheckButton.new()
+	b.text = txt
+	b.button_pressed = on
+	b.custom_minimum_size.y = 50
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, UiTheme.box(Color(0.05, 0.06, 0.14, 0.55), Color(1, 1, 1, 0.1), 10, 1))
+	b.toggled.connect(f)
+	parent.add_child(b)
+	return b
+
+
+func _profile_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-153 — 설정 맨 위: 월드 배경, 용사, 이름·VIP
+	_stage_draw(ci, sz, 118.0, 1.0 if game.owned.get("mount", false) else 1.35)
+	_pic_text(ci, Vector2(232, 76), game.nick, 34, Color.WHITE)
+	_pic_text(ci, Vector2(232, 116), "Lv.%d   VIP %d" % [game.hero_level()[0], game.vip_level()], 24, UiTheme.GOLD)
+	_pic_text(ci, Vector2(232, 148), "%d일차" % game.day, 20, Color(0.85, 0.9, 1.0))
+
+
 func _build_settings() -> void:
 	_load_vol()   # Added: 음량 막대가 저장된 값으로 시작하도록 (설정 화면이 BGM 시작보다 먼저 만들어짐)
 	var v := VBoxContainer.new()
 	v.name = "설정"
 	tabs.add_child(v)
 	# Removed: _btn(v, "쿠폰 입력", _coupon)   # Added
-	var snd := _card(v)   # Added: C-41 — 순서 없이 섞여 있던 항목을 소리 / 게임 / 저장 세 칸으로
-	var opt := _card(v)
-	var sav := _card(v)
-	var cb := CheckBox.new()
+	_pop_scene(v, Vector2(0, 190), func(ci, sz): _profile_draw(ci, sz))   # Added: C-153 — 맨 위 용사 소개
+	var rnb := _btn(v.get_child(0), "이름 변경", _rename)
+	rnb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	rnb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	rnb.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# Removed: var snd := _card(v)   # Added: C-41 — 순서 없이 섞여 있던 항목을 소리 / 게임 / 저장 세 칸으로
+	# Removed: var opt := _card(v)
+	# Removed: var sav := _card(v)
+	# Removed: var cb := CheckBox.new()
 	# Removed: cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
-	cb.text = "승급 던전 입장권 자동 구매"   # Modified: 하루 종료(치트) 문구 삭제   # Modified: C-24 — 글 줄임
-	cb.button_pressed = game.auto_tickets
-	cb.toggled.connect(func(on): game.auto_tickets = on)
+	# Removed: cb.text = "승급 던전 입장권 자동 구매"   # Modified: 하루 종료(치트) 문구 삭제   # Modified: C-24 — 글 줄임
+	# Removed: cb.button_pressed = game.auto_tickets
+	# Removed: cb.toggled.connect(func(on): game.auto_tickets = on)
 	# Removed: v.add_child(cb)
-	opt.add_child(cb)   # Modified: C-41
-	var ce := CheckBox.new()
+	# Removed: opt.add_child(cb)   # Modified: C-41
+	# Removed: var ce := CheckBox.new()
 	# Removed: ce.text = "돌발 이벤트 제한 시간 2배 (접근성)"
-	ce.text = "돌발 이벤트 제한 시간 2배"   # Modified: C-24 — 글 줄임
-	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
+	# Removed: ce.text = "돌발 이벤트 제한 시간 2배"   # Modified: C-24 — 글 줄임
+	# Removed: ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
 	# Removed: v.add_child(ce)
-	opt.add_child(ce)   # Modified: C-41
+	# Removed: opt.add_child(ce)   # Modified: C-41
+	var snd := _card(v)   # Modified: C-153 — 체크박스 목록 → 소리 / 화면 / 게임 카드와 스위치
+	var scr := _card(v)
+	var opt := _card(v)
+	var sgr := GridContainer.new()
+	sgr.columns = 2
+	sgr.add_theme_constant_override("h_separation", 8)
+	sgr.add_theme_constant_override("v_separation", 8)
+	scr.add_child(sgr)
+	for vo in [["dmg", "피해 숫자"], ["shake", "화면 흔들림"], ["fps30", "30프레임"]]:
+		_switch(sgr, vo[1], view_opt[vo[0]], func(on: bool):
+			view_opt[vo[0]] = on
+			_cfg_save("view", vo[0], on)
+			_fps())
+	full_cb = _switch(sgr, "전체 화면", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, _set_full)
+	var s1 := _switch(opt, "승급 입장권 자동 구매", game.auto_tickets, func(on: bool): game.auto_tickets = on)
+	var s2 := _switch(opt, "돌발 이벤트 시간 2배", game.event_time_mult > 1.0, func(on: bool): game.event_time_mult = 2.0 if on else 1.0)
+	v.visibility_changed.connect(func():   # 이 화면은 불러오기 전에 만들어져서 저장된 값이 안 보이던 것
+		s1.set_pressed_no_signal(game.auto_tickets)
+		s2.set_pressed_no_signal(game.event_time_mult > 1.0))
 	var row := HBoxContainer.new()
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	# Removed: v.add_child(row)
@@ -8911,7 +8966,8 @@ func _build_settings() -> void:
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	var srow := HBoxContainer.new()
 	# Removed: v.add_child(srow)
-	sav.add_child(srow)   # Modified: C-41
+	# Removed: sav.add_child(srow)
+	v.add_child(srow)   # Modified: C-153 — 그림 칸 네 개
 	srow.add_theme_constant_override("separation", 8)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
@@ -8924,17 +8980,21 @@ func _build_settings() -> void:
 	# bgm_cb.text = "배경 음악 끄기"
 	# bgm_cb.toggled.connect(func(on: bool): bgm.stream_paused = on)
 	# v.add_child(bgm_cb)
-	full_cb = CheckBox.new()   # Added: 전체 화면 (F11)
-	full_cb.text = "전체 화면 (F11)"
-	full_cb.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	full_cb.toggled.connect(func(on: bool): _set_full(on))
+	# Removed: full_cb = CheckBox.new()   # Added: 전체 화면 (F11)
+	# Removed: full_cb.text = "전체 화면 (F11)"
+	# Removed: full_cb.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	# Removed: full_cb.toggled.connect(func(on: bool): _set_full(on))
 	# Removed: v.add_child(full_cb)
-	opt.add_child(full_cb)   # Modified: C-41
+	# Removed: opt.add_child(full_cb)   # Modified: C-41
 	for vk in [["bgm", "배경 음악"], ["sfx", "효과음"]]:   # Added: 음량 막대 (상용 공통)
 		var key: String = vk[0]
 		var vrow := HBoxContainer.new()
 		# Removed: v.add_child(vrow)
 		snd.add_child(vrow)   # Modified: C-41
+		var vi := TextureRect.new()   # Added: C-153
+		vi.texture = UiTheme.icon("res://assets/art/set_%s.png" % ("note" if key == "bgm" else "speaker"), 32)
+		vi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		vrow.add_child(vi)
 		var vl := Label.new()
 		vl.text = vk[1]
 		vl.custom_minimum_size = Vector2(110, 0)
@@ -8962,7 +9022,9 @@ func _build_settings() -> void:
 				_sfx("hit"))
 	save_label = Label.new()
 	# Removed: srow.add_child(save_label)
-	sav.add_child(save_label)   # Modified: C-41
+	# Removed: sav.add_child(save_label)
+	v.add_child(save_label)   # Modified: C-153
+	save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_label.visible = false   # 빈 줄이 남지 않게, 저장·불러오기를 누른 뒤에만
 	for b in srow.get_children():
 		b.pressed.connect(func(): save_label.show())
@@ -8999,6 +9061,13 @@ func _build_settings() -> void:
 	_flat(ngb)   # Added: C-41 — 지우는 동작은 어둡게
 	for b in srow.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for bi in range(4):   # Added: C-153
+		var sb: Button = srow.get_child(bi)
+		_tile(sb, Vector2(0, 104), 52)
+		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
+		_tile_state(sb, "", false, -1.0)
+		_tile_look(sb, Color("39406080"), false)
+		sb.add_theme_font_size_override("font_size", 16)
 	var about := _card(v)
 	var ah := Label.new()
 	ah.text = "용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
@@ -9246,7 +9315,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # Added: 출시 폴리싱 — 창이 뒤로 가면 초당 10프레임만 (방치형은 켜 둔 채 다른 일을 함 → CPU·GPU·배터리 절약, 계산은 delta 로 그대로)
 		Engine.max_fps = 10
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
-		Engine.max_fps = 0
+		# Removed: Engine.max_fps = 0
+		_fps()   # Modified: C-153
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)
 		if page_area.visible:
 			_close_page()
