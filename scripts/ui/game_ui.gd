@@ -1392,7 +1392,7 @@ func _build_battle(root: Node) -> void:
 				_open_page(Tutorial.quest_page(game))
 				if Tutorial.quest_page(game) == "성장":   # Added: C-65 — 이미 성장 화면이면 눌러도 아무 일이 없던 것 → 누를 버튼을 반짝임
 					var qtw := create_tween().set_loops(3)
-					qtw.tween_property(grow_all_btn, "modulate", Color(1.7, 1.7, 1.7), 0.2)
+					qtw.tween_property(grow_all_btn, "modulate", Color(1.25, 1.25, 1.25), 0.2)   # Modified: C-83 — 1.7 은 샛노랗게 타서 글자가 안 읽힘
 					qtw.tween_property(grow_all_btn, "modulate", Color.WHITE, 0.2)
 			return
 		if Tutorial.claim_quest(game):
@@ -8766,7 +8766,8 @@ func _refresh() -> void:
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
 		# Removed: stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1%" if i == 2 else "치명 피해 +1%"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임
+		var sn: int = snx[i] - gm.stats[i]   # Added: C-83
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
 			stat_rows[i].text += "  ·  " + PlayerGame.crit_text(gm.stats[2])
 		if i == sbest:   # Added: 추천 줄은 금색 + ★

@@ -85,6 +85,7 @@ var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
 var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 연결)
+var _hint_ms := 0   # Added: C-83 — 탭 안내가 처음 보인 때
 var tap_hint := false   # Added: 처음 탭하기 전까지 "화면을 눌러 공격!" 안내
 
 
@@ -878,7 +879,9 @@ func _draw() -> void:
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
-	if tap_hint and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
+	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼   # Modified: C-83 — 15초 뒤에는 접음 (계속 떠서 피해 숫자를 가리던 것, 다음에 켜면 다시 보임)
+		if _hint_ms == 0:
+			_hint_ms = Time.get_ticks_msec()
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		# Removed: var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		var ha := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 250.0)   # Modified: C-63 — 거의 안 보일 만큼 흐려지던 것
