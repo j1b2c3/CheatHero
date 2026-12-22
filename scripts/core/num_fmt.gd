@@ -4,6 +4,14 @@ class_name NumFmt
 const UNITS := ["", "만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극", "항하사", "아승기", "나유타", "불가사의", "무량대수"]
 
 
+# Added: C-113 — 화면에 보이는 전투력. 계산값은 6.9 에서 시작해 "6.90" 으로 보였음 → 100배로 보여 줌 (계산은 그대로)
+const CP_SHOW := 100.0
+
+
+static func cp(v: float) -> String:
+	return korean(roundf(v * CP_SHOW) if v < 1e12 else v * CP_SHOW)
+
+
 # Added: 장수 표기 — 만 미만은 정수(4.00장 → 4장)
 static func count(v: float) -> String:
 	return str(int(v)) if v < 10000.0 else korean(v)

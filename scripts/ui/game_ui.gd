@@ -2530,7 +2530,7 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 		st.add_theme_stylebox_override("panel", sb)
 		var floor_y := 236.0
 		var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
-		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, 238.0, 262.0], [NumFmt.korean(x[2]), 16, UiTheme.TEXT, 262.0, 286.0]]:
+		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, 238.0, 262.0], [NumFmt.cp(x[2]), 16, UiTheme.TEXT, 262.0, 286.0]]:   # Modified: C-113 — NumFmt.cp
 			var l := Label.new()
 			l.text = t[0]
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6678,7 +6678,7 @@ func _refresh_contents() -> void:   # Added: C-27
 	if ct["raid"]["open"]:
 		# Removed: var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
 		var rlv := Unlocks.raid_lv(gm)   # Modified: C-74
-		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.korean(Unlocks.raid_req(gm))
+		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))   # Modified: C-113 — NumFmt.cp
 		var cost := Unlocks.raid_cost(gm)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
 		btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
@@ -6688,7 +6688,7 @@ func _refresh_contents() -> void:   # Added: C-27
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
-		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "%d층   다음 전투력 %s" % [gm.tower_floor, NumFmt.korean(Unlocks.tower_floor_req(gm.tower_floor + 1))]
+		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "%d층   다음 전투력 %s" % [gm.tower_floor, NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))]   # Modified: C-113 — NumFmt.cp
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-67 — 도전 버튼이 왜 꺼졌는지
 			ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
@@ -7553,7 +7553,7 @@ func _build_report() -> void:
 	report_pic.draw.connect(func():
 		_team_draw(report_pic, report_pic.size)
 		_pic_text(report_pic, Vector2(16, 36), Formulas.label(game.g), 28, UiTheme.GOLD)
-		_pic_text(report_pic, Vector2(16, 64), "전투력 %s" % NumFmt.korean(game.cp() * game.ad_buff()), 20, UiTheme.TEXT))
+		_pic_text(report_pic, Vector2(16, 64), "전투력 %s" % NumFmt.cp(game.cp() * game.ad_buff()), 20, UiTheme.TEXT))   # Modified: C-113 — NumFmt.cp
 	v.add_child(report_pic)
 	var rpc := _card(v)   # Added: G-24 — 장르 공통 기록 화면: 큰 결과 + "항목 | 값" 표
 	report_head = Label.new()
@@ -7651,7 +7651,7 @@ func _card_draw(ci: CanvasItem) -> void:   # Added: C-104 — 공유 이미지 1
 	_pic_text(ci, Vector2(40, 72), "용사 키우기", 44, UiTheme.GOLD)
 	ci.draw_rect(Rect2(0, 520, 1200, 155), Color("141a3c"))
 	ci.draw_rect(Rect2(0, 518, 1200, 4), UiTheme.GOLD)
-	var cells := [["최고 기록", Formulas.label(game.best)], ["전투력", NumFmt.korean(game.cp() * game.ad_buff())], ["소환", "%s회" % NumFmt.korean(game.total_pulls)], ["패키지 정가", "₩" + NumFmt.korean(game.spent_total)], ["실제 결제", "0원"]]
+	var cells := [["최고 기록", Formulas.label(game.best)], ["전투력", NumFmt.cp(game.cp() * game.ad_buff())], ["소환", "%s회" % NumFmt.korean(game.total_pulls)], ["패키지 정가", "₩" + NumFmt.korean(game.spent_total)], ["실제 결제", "0원"]]   # Modified: C-113 — NumFmt.cp
 	for k in range(cells.size()):
 		_pic_text(ci, Vector2(40 + k * 232, 570), cells[k][0], 24, UiTheme.TEXT_DIM)
 		_pic_text(ci, Vector2(40 + k * 232, 624), cells[k][1], 38, UiTheme.TEXT)
@@ -8139,7 +8139,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		var id := _best_item(sl[1])
 		_char_slot(dlg, cols[sl[0]], sl[1], UiTheme.icon(Codex.icon(id), 76) if id != "" else null, str(Codex.item(id)["name"]) if id != "" else "", Codex.color(id) if id != "" else Color.WHITE)
 	var cpl := Label.new()
-	cpl.text = "전투력 %s" % NumFmt.korean(game.cp() * game.ad_buff())   # Modified: C-64 — 위쪽 전투력과 다른 값이던 것
+	cpl.text = "전투력 %s" % NumFmt.cp(game.cp() * game.ad_buff())   # Modified: C-64 — 위쪽 전투력과 다른 값이던 것   # Modified: C-113 — NumFmt.cp
 	cpl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cpl.add_theme_font_size_override("font_size", 28)
 	cpl.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -8774,7 +8774,7 @@ func _refresh() -> void:
 			wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.MON_NAMES.get(m, m))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)
 			for wmt in wcp.find_children("*", "TextureRect", true, false):
 				wmt.tooltip_text = BattleView.MON_NAMES.get(wmt.get_meta("mon", ""), "") if wi + 1 <= gm.pool_world() else "???"   # Added: 몬스터 그림 툴팁도 잠기면 ???
-	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.korean(gm.cp() * gm.ad_buff()), NumFmt.korean(gm.req()), NumFmt.korean(r)]
+	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.cp(gm.cp() * gm.ad_buff()), NumFmt.cp(gm.req()), NumFmt.korean(r)]   # Modified: C-113 — NumFmt.cp
 	var allies := []   # Added: 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
 	for si in [2, 3, 0]:   # Modified: 0(장비) 추가 — 용사 장비 오라 색 (allies[2])
 		var bk := -1
@@ -8830,7 +8830,7 @@ func _refresh() -> void:
 			"ts": time_scale,   # Added: 시간 배율 표시용
 			"ended": gm.ended,   # Added: 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # Added: 구역/월드 보스 구분 연출용
-			"cp": NumFmt.korean(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
+			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영   # Modified: C-113 — NumFmt.cp
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
 	var sp := Passes.season_points(gm)
@@ -8908,7 +8908,7 @@ func _refresh() -> void:
 			if lbr[0] - lb_prev > 1:
 				lb_lines.append("   …")
 			lb_prev = lbr[0]
-			lb_lines.append("%s%d위  %s  전투력 %s" % ["▶ " if lbr[3] else "   ", lbr[0], lbr[1], NumFmt.korean(lbr[2])])
+			lb_lines.append("%s%d위  %s  전투력 %s" % ["▶ " if lbr[3] else "   ", lbr[0], lbr[1], NumFmt.cp(lbr[2])])   # Modified: C-113 — NumFmt.cp
 		# league_label.text += "\n" + "\n".join(lb_lines)   # Removed: UI-7 — 글 덩어리
 		var lsig := str(League.board(gm))   # Added: UI-7 — 순위표 카드 (바뀔 때만 다시 그림)
 		if lsig != league_sig:
@@ -8936,7 +8936,7 @@ func _refresh() -> void:
 # Removed: 					elif lbr[0] <= 3:
 # Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
 # Removed: 					row.add_child(cl)
-				_rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.korean(lbr[2]), lbr[3])   # Modified: C-47
+				_rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.cp(lbr[2]), lbr[3])   # Modified: C-47   # Modified: C-113 — NumFmt.cp
 	var al: Array = []
 	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
 	var apr_seen := {}   # Added: 루프 40회차
@@ -9358,7 +9358,7 @@ func _refresh() -> void:
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
 		# Modified: 배수를 %.1f 로 찍어 격차가 크면 수십 자리가 되어 화면 폭을 밀어내던 것 → 다른 숫자처럼 줄여 씀
 		# Removed: hint.text = "보스에 막혔습니다 — 필요 전투력 %s (지금 %s, x%s 부족)" % [NumFmt.korean(gm.req()), NumFmt.korean(gm.cp()), NumFmt.korean(gm.req() / maxf(gm.cp(), 1.0))]   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천
-		hint.text = "필요 전투력 %s" % NumFmt.korean(gm.req())   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천   # Modified: C-24 — 글 줄임
+		hint.text = "필요 전투력 %s" % NumFmt.cp(gm.req())   # Modified: 루프 10회차 — 장르 공통: 부족한 양 + 지금 할 수 있는 성장 추천   # Modified: C-24 — 글 줄임   # Modified: C-113 — NumFmt.cp
 		if gm.ratio() >= 1.0:   # Added: C-21 — 스킬 버프까지 넣은 값
 			# Removed: hint.text = "보스 도전 중 — 스킬이 켜져 있는 동안 필요 전투력을 넘었습니다"
 			hint.text = "보스 도전 중"   # Modified: C-24 — 글 줄임
@@ -9607,7 +9607,7 @@ func _refresh() -> void:
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
 		# Removed: stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		var sn: int = snx[i] - gm.stats[i]   # Added: C-83
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [(("전투력 +%.2f%%" if sgain < 10.0 else "전투력 +%.0f%%") % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
 			stat_rows[i].text += "  ·  " + PlayerGame.crit_text(gm.stats[2])
 		if i == sbest:   # Added: 추천 줄은 금색 + ★

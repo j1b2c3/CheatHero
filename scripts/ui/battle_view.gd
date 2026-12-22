@@ -50,6 +50,7 @@ var _sparks: Array = []   # [위치, 속도, 남은 시간]
 var _coins: Array = []   # Added: 처치 골드 동전 [위치, 속도, 나이] — 튀어 오른 뒤 상단 골드 칩 쪽으로 빨려 감
 var _atk_t := 0.0   # Added: 타격감 — 공격 프레임·피격 번쩍임 남은 시간
 var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
+const HIT_LIT := Color(1.55, 1.5, 1.45)   # Added: C-113 — 맞을 때 밝기. 2.5 배는 밝은 적이 통째로 하얗게 날아감
 const BOSS_TIME := 30.0   # Added: 보스 제한 시간 게이지 (연출용, 수치 모델과 무관 — 시간이 다 되면 다시 30초)
 var _boss_time := BOSS_TIME
 
@@ -167,7 +168,7 @@ func _draw_ct(ground: float, k: float) -> void:
 	if not over or not _ct["win"]:   # Modified: C-110
 		var hit := _atk_t > 0.0
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
-		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
+		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
 		_hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
@@ -838,7 +839,7 @@ func _draw() -> void:
 					_glow(Vector2(bx, ground - bh * 0.45), bh * (0.8 + 0.05 * pulse), Color(gcol, 0.55))
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
 		# Modified: 비판 평가 C-2 — + bw/2 → - bw/2. Godot 는 음수 폭을 "그 자리에서 뒤집기"로 그려서(왼쪽으로 뻗지 않음) 보스·몬스터가 폭만큼 오른쪽으로 밀려 화면 밖으로 잘리고 체력 막대·그림자와 어긋났음
-		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -872,7 +873,7 @@ func _draw() -> void:
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
 			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
-			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
+			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
 			_hp_bar(Rect2(mx - 18 * k, ground - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
@@ -1204,9 +1205,9 @@ func _draw() -> void:
 		draw_string(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, Color(1.0, 0.45, 0.4))
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게
 	if nar:   # Added: 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
-		draw_string(font, Vector2(0, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
+		draw_string(font, Vector2(0, 34), "전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: C-113 — NumFmt.cp
 	else:
-		draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.korean(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시
+		draw_string(font, Vector2(w - 280, 34), "전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))   # Modified: 롤링 표시   # Modified: C-113 — NumFmt.cp
 
 	if info.get("ended", false):   # Added: 엔딩 뒤 — 진행이 멈춘 전투 화면에 "마왕성 정복!" 띠 (반짝이는 금빛 + 빛 알갱이)
 		var ey := size.y * 0.30
