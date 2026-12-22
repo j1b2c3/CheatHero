@@ -220,7 +220,11 @@ func _draw_ct(ground: float, k: float) -> void:
 		var ry := size.y * 0.27   # Added: C-109 — 결과 글이 용사 머리와 겹치던 것 → 위쪽 띠
 		# Removed: _strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(1, 0.8, 0.3, a))
 		var ecol := Color(1, 0.8, 0.3) if _ct["win"] else Color(0.55, 0.62, 0.8)   # Added: C-128 — 져도 금색 띠이던 것
-		_strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(ecol, a))
+		# Removed: _strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(ecol, a))
+		var rc := Vector2(_sx0() + _sw() / 2.0, ry)   # Modified: C-150 — 납작한 띠 → 빛살과 리본
+		if _ct["win"]:
+			UiTheme.rays(self, rc, 330.0 * a, Color(1.0, 0.85, 0.4, 0.6 * a), _t)
+		UiTheme.ribbon(self, rc, maxf(300.0, font.get_string_size(_ct["end"], HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x + 90.0), 74.0, Color("b8322c") if _ct["win"] else Color("4a5378"), a)
 		# Removed: _glow(Vector2(size.x * 0.5, size.y * 0.42), 170.0, Color(1.0, 0.8, 0.3, 0.45 * a))
 		# Removed: _glow(Vector2(_sx0() + _sw() / 2.0, ry), 150.0, Color(1.0, 0.8, 0.3, 0.35 * a), 0.4)   # Modified: C-109
 		if _ct["win"]:
@@ -1354,14 +1358,16 @@ func _draw() -> void:
 		# Removed: var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var flx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
 		# Removed: draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
-		_strip(fy, 70, Color(0.15, 0.02, 0.05, 0.85 * fa2))   # Modified: C-76
+		# Removed: _strip(fy, 70, Color(0.15, 0.02, 0.05, 0.85 * fa2))   # Modified: C-76
+		UiTheme.ribbon(self, Vector2(flx + _sw() / 2.0, fy + 24.0), 250.0, 58.0, Color("5a2238"), fa2)   # Modified: C-150 — 승리와 같은 리본, 어두운 색
 		# Removed: draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		# Removed: draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
-		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, _sw() - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
+		# (C-150 — 설명 글 뺌)
+		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, _sw() - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		# Removed: var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)   # Modified: C-140 — 깜빡여서 반쯤 안 보이던 것

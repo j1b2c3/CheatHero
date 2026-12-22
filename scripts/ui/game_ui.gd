@@ -7380,7 +7380,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0) -> voi
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
 #   # Added: C-32 — _gain_popup 에서 떼어 냄
 	var g := GridContainer.new()
-	g.columns = mini(items.size(), 4)
+	g.columns = 3 if items.size() in [5, 6, 9] else mini(items.size(), 4)   # Modified: C-150 — 아랫줄이 왼쪽에 쏠리지 않게
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -7437,8 +7437,10 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 		ln.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		area.add_child(ln)
 		lines.append(ln)
+	var crest := Control.new()   # Added: C-150 — 제목 뒤의 빛살과 리본
+	area.add_child(crest)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 26)   # Modified: C-150 — 14
 	area.add_child(v)
 	var hd := Label.new()
 	hd.text = title
@@ -7447,6 +7449,14 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 	hd.add_theme_color_override("font_color", UiTheme.GOLD)
 	hd.add_theme_constant_override("outline_size", 10)
 	v.add_child(hd)
+	var tw0 := maxf(300.0, get_theme_default_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 90.0)
+	crest.draw.connect(func():
+		var q := minf((Time.get_ticks_msec() - int(crest.get_meta("t0"))) / 180.0, 1.0)
+		var at := v.position + hd.position + hd.size / 2.0
+		UiTheme.rays(crest, at, 340.0 * q, Color(1.0, 0.85, 0.4, 0.55), Time.get_ticks_msec() / 1000.0)
+		UiTheme.ribbon(crest, at, tw0 * lerpf(0.4, 1.0, q), 62.0, Color("b8322c"), q))
+	crest.set_meta("t0", Time.get_ticks_msec())
+	crest.create_tween().set_loops().tween_callback(crest.queue_redraw).set_delay(0.03)
 	_gain_cards(v, items, 76 if items.size() < 4 else 60)
 	var hint := Label.new()
 	hint.text = "화면을 눌러 닫기"
@@ -7474,6 +7484,7 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 	var cards: Array = v.get_child(1).get_children()
 	for cd in cards:
 		cd.modulate.a = 0.0
+		cd.add_theme_stylebox_override("panel", UiTheme.box(Color("2c3c80"), Color("d9b45a"), 12, 2))   # Added: C-150
 	await get_tree().process_frame   # 칸 자리가 잡힌 뒤 (상자가 배율을 되돌림)
 	if not is_instance_valid(dlg):
 		return

@@ -11,6 +11,28 @@ const TEXT := Color("e8ecff")
 const TEXT_DIM := Color("9aa3d0")
 
 
+static func rays(ci: CanvasItem, at: Vector2, r: float, col: Color, t: float) -> void:   # Added: C-150 — 도는 빛살
+	for i in range(14):
+		var a := t * 0.25 + i * TAU / 14.0
+		ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * r, at + Vector2.from_angle(a + 0.22) * r]), PackedColorArray([col, Color(col, 0.0), Color(col, 0.0)]))
+
+
+static func ribbon(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color, a := 1.0) -> void:   # Added: C-150 — 승리·보상·실패 제목 뒤의 리본
+	var dk := Color(col.darkened(0.45), a)
+	for sd: float in [-1.0, 1.0]:   # 접힌 꼬리
+		var x := at.x + sd * w / 2.0
+		var y := at.y + h * 0.22
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - sd * 26, y - h / 2.0), Vector2(x + sd * 44, y - h / 2.0), Vector2(x + sd * 26, y), Vector2(x + sd * 44, y + h / 2.0), Vector2(x - sd * 26, y + h / 2.0)]), dk)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x, at.y + h / 2.0), Vector2(x - sd * 26, at.y + h / 2.0), Vector2(x - sd * 26, y + h / 2.0)]), Color(col.darkened(0.7), a))
+	var l := at.x - w / 2.0
+	var tp := at.y - h / 2.0
+	var up := Color(col.lightened(0.16), a)
+	var lo := Color(col.darkened(0.18), a)
+	ci.draw_polygon(PackedVector2Array([Vector2(l, tp), Vector2(l + w, tp), Vector2(l + w, tp + h), Vector2(l, tp + h)]), PackedColorArray([up, up, lo, lo]))
+	for y: float in [tp + 4.0, tp + h - 6.0]:
+		ci.draw_rect(Rect2(l, y, w, 2), Color(1.0, 0.88, 0.5, 0.85 * a))
+
+
 static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, bw: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
