@@ -113,6 +113,22 @@ COMP = {
     "c51": ["woman", "lavender long hair, witch hat", "black and purple time witch dress, hourglass pendant", "clock staff", "black gothic lolita long dress"],
     "c52": ["man", "radiant short golden hair, sun crown", "golden sun king armor, red cape, plain white background", "blazing sun sword", "royal white hawaiian shirt, gold ornaments, long pants"],
     "c53": ["man", "white hair, black top hat", "black gambler suit, solo, one person", "card shaped dagger", "white tuxedo, red bow tie"],
+    # Added: C-25 — 역할군 확장 15명
+    "c05": ["man", "short dark brown hair, big sturdy build, round face", "simple padded leather armor", "large round wooden shield", "brown bear hoodie costume, bear ears hood"],
+    "c15": ["woman", "olive green braided hair, headscarf", "herbalist apron dress, basket of herbs", "wooden staff with green leaves", "white floral apron, yellow long dress"],
+    "c16": ["man", "black short spiky hair, muscular", "red martial arts uniform, black belt", "huge steel gauntlets on fists", "orange tiger pattern martial arts uniform, long pants"],
+    "c17": ["man", "light brown wavy hair, feathered beret", "teal bard tunic, short cape", "wooden lute", "royal court musician outfit, white ruffle collar"],
+    "c26": ["woman", "black hair, white nun veil", "silver plate armor over long nun habit", "huge silver cross tower shield", "pure white ceremonial long robe"],
+    "c27": ["woman", "long blue hair, white ribbon", "white and blue shrine maiden outfit, long hakama", "water wave folding fan", "light blue summer shrine maiden outfit, long hakama"],
+    "c28": ["man", "messy orange hair, brass goggles on head", "brown alchemist coat, potion belt", "glowing golden potion flask", "white laboratory coat, gloves"],
+    "c36": ["woman", "silver white long hair, crescent moon circlet", "dark blue moon priestess robe with silver stars, plain white background", "crescent moon staff", "midnight blue long evening gown, shawl"],
+    "c37": ["man", "human face, ash blue short hair, handsome", "icy blue heavy plate armor with fur collar", "huge ice crystal tower shield", "white winter fur long coat"],
+    "c38": ["woman", "pink wavy long hair, music note hairpin", "cream and gold musician long dress", "golden harp", "black orchestra suit with long skirt"],
+    "c45": ["woman", "mint long hair, flower crown, pointed ears, butterfly wings", "leaf green long royal dress", "flower bud scepter", "pink cherry blossom long dress"],
+    "c46": ["man", "dark skin, brown long hair, huge muscular build", "bronze stone titan armor with glowing orange runes", "gigantic stone shield", "golden stone armor"],
+    "c47": ["woman", "deep green very long hair, sprout crown", "white and green sacred priestess robe, plain white background", "wooden branch staff with glowing leaves", "white winter robe with snowflake pattern"],
+    "c54": ["woman", "platinum white long hair, winged helmet", "sky blue and white celestial plate armor, white wings", "huge radiant golden winged shield", "white and gold military dress uniform, long pants"],
+    "c55": ["woman", "peach golden very long hair, glowing halo, flower crown", "elegant white and rose goddess long robe", "blooming life scepter with golden light", "dawn colored long gown, shawl"],
 }
 for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
     for _suf, _w in (("", _wear), ("_cos", _cos)):
@@ -187,6 +203,55 @@ ITEMS2 = {
 }
 for _n, _d in ITEMS2.items():
     JOBS[_n] = item2(_d)
+# Added: C-25 — 동료 전용 장비 [전용 무기 gw_, 전용 장신구 ga_] (data/companions.csv 의 이름대로)
+GEAR = {
+    # C-25: 전용 장비는 SSR 부터라 c0x~c2x 는 게임에서 안 씀
+    "c01": ["wooden training sword, bokken, diagonal", "worn leather wristband, bracelet"],
+    "c02": ["small wooden short bow, bow \\(weapon\\), bowstring", "pair of feather earrings, jewelry"],
+    "c03": ["simple gnarled wooden staff, diagonal", "wooden prayer beads, bead bracelet"],
+    "c04": ["rusty dagger, diagonal", "plain copper ring, jewelry"],
+    "c05": ["round wooden shield with short spear crossed behind it", "single bear claw on leather cord, necklace"],
+    "c11": ["steel jousting lance, diagonal", "small blue shield shaped badge, brooch"],
+    "c12": ["magic staff topped with red ruby, staff, diagonal", "flame shaped ruby brooch, jewelry"],
+    "c13": ["large oak longbow, bow \\(weapon\\), bowstring", "wolf fang necklace, fang on cord"],
+    "c14": ["heavy blacksmith hammer, diagonal", "brass buckle on brown leather strap"],
+    "c15": ["wooden staff wrapped with green herbs and leaves, diagonal", "bracelet of small dried flowers"],
+    "c16": ["pair of heavy steel gauntlets", "black martial arts belt, tied cloth belt"],
+    "c17": ["wooden lute, stringed instrument", "small silver flute pendant, necklace"],
+    "c21": ["silver longsword, ornate guard, diagonal", "silver knight medal with blue ribbon, medal"],
+    "c22": ["green wind staff with swirling crystal, diagonal", "green feather hair pin with gold clasp"],
+    "c23": ["two crossed black daggers", "single silver bell with red string"],
+    "c24": ["white and gold holy staff with blue water orb, diagonal", "pair of angel wing earrings, jewelry"],
+    "c25": ["huge two-handed axe hammer, diagonal", "bracelet with small bone skull charms"],
+    "c26": ["large silver tower shield with cross", "silver cross pendant, necklace"],
+    "c27": ["blue folding fan with water wave pattern", "seashell with small golden bell, charm"],
+    "c28": ["round glass flask with glowing golden liquid, potion", "brass goggles, steampunk goggles"],
+    "c31": ["crimson katana with flames, diagonal", "phoenix feather hair ornament, red and gold"],
+    "c32": ["indigo staff topped with golden star, diagonal", "round golden glasses, eyewear"],
+    "c33": ["shining white and gold holy lance, diagonal", "golden rosary with white pearls, cross"],
+    "c34": ["glowing starlight bow, blue bow \\(weapon\\), bowstring", "pair of crescent moon earrings, jewelry"],
+    "c35": ["golden jeweled dagger, diagonal", "necklace of gold coins, jewelry"],
+    "c36": ["silver staff topped with crescent moon, diagonal", "pair of moonstone drop earrings, jewelry"],
+    "c37": ["kite shield made of blue ice, shield, frost", "silver pauldron with grey fur trim, single shoulder armor plate"],
+    "c38": ["golden harp, stringed instrument", "golden music note hair pin, eighth note"],
+    "c41": ["giant electric greatsword, yellow lightning, diagonal", "pair of yellow lightning bolt earrings, jewelry"],
+    "c42": ["ice scepter with snowflake crystal, diagonal", "tiara made of ice flowers, crown"],
+    "c43": ["spear with dragon fang blade, dark red, diagonal", "single red pauldron with dragon scales, shoulder armor plate, spikes"],
+    "c44": ["golden goddess scepter with white wings, diagonal", "golden tiara with white lace ribbon, tiara, jewelry"],
+    "c45": ["wand topped with pink flower bud, diagonal", "butterfly wing hair pin, green and pink"],
+    "c46": ["gigantic stone shield with glowing orange runes", "brown stone seal medallion with glowing rune"],
+    "c47": ["glowing world tree branch with green leaves, diagonal", "crown woven of green sprouts and leaves"],
+    "c51": ["staff topped with golden clock face, diagonal", "small hourglass pendant, necklace"],
+    "c52": ["blazing golden sun greatsword, diagonal", "golden sun crown with red gems"],
+    "c53": ["dagger with playing card blade, ace of spades, diagonal", "pair of golden dice"],
+    "c54": ["radiant golden winged shield, sky blue gem", "sky blue and gold winged emblem, badge"],
+    "c55": ["golden life scepter with blooming rose and light, diagonal", "eternal white flower with golden glow, single flower"],
+}
+for _id, _pair in GEAR.items():
+    for _k, _d in zip(("gw_", "ga_"), _pair):
+        JOBS[_k + _id] = item2(_d)
+        if "flask" in _d:   # 플라스크는 bottle 금지어를 뺌
+            JOBS[_k + _id] = (JOBS[_k + _id][0], JOBS[_k + _id][1].replace("bottle, ", ""), 896, 896)
 for _n in ("tab_상점",):   # 주머니는 bag 금지어를 뺌
     JOBS[_n] = (JOBS[_n][0], JOBS[_n][1].replace("bag, ", ""), 896, 896)
 for _n in ("p04", "p24"):
@@ -217,7 +282,7 @@ def post(path, data):
         return json.loads(a.read() or b"{}")
 
 
-GAMES = ("LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe")
+GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe")
 
 
 def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼

@@ -23,6 +23,17 @@ static func korean(v: float) -> String:
 	return _sig3(v / pow(10.0, 4 * u)) + UNITS[u]
 
 
+# Added: C-26 — 대미지 숫자용 짧은 표기: k, m, b, t, 그 뒤는 aa, ab, … (방치형 공통)
+static func short(v: float) -> String:
+	if v < 999.5:
+		return str(roundi(v))
+	var u := 0
+	while v >= 999.5 and u < 4 + 26 * 26:
+		v /= 1000.0
+		u += 1
+	return _sig3(snappedf(v, 0.01)) + (["", "k", "m", "b", "t"][u] if u < 5 else char(97 + (u - 5) / 26) + char(97 + (u - 5) % 26))
+
+
 static func _sig3(m: float) -> String:
 	if m == floor(m):   # Added: 딱 떨어지는 수는 소수점 없이 ("0.00" → "0", "50.0억" → "50억")
 		return str(int(m))

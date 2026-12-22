@@ -9,19 +9,40 @@ extends RefCounted
 const SYS := 2
 const SLOTS := 3
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
-const PASSIVE_NAMES := ["전투력", "골드 획득", "보스 피해", "오프라인 시간"]
-const PASSIVE_BASE := [0.03, 0.06, 0.12, 0.25, 0.5, 1.0]   # 등급별 (N → EX)
-const STAR_STEP := 0.25        # 별 1개당 +25%
-const LV_STEP := 0.03          # 레벨 1당 +3%
-const WEAPON_STEP := 0.1       # 전용 무기 1단계당 패시브 +10%
-const ACC_STEP := 0.15         # 전용 장신구 1단계당 스킬 +15%
+# Removed: const PASSIVE_NAMES := ["전투력", "골드 획득", "보스 피해", "오프라인 시간"]
+# Modified: C-25 역할군 — 같은 종류끼리는 더하고, 공격력·체력·회복력·보스 피해는 서로 곱함 → 탱·딜·힐을 섞을수록 강함
+const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "오프라인 시간", "스킬 쿨타임", "체력", "회복력"]
+enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
+const ROLES := ["탱커", "딜러", "힐러", "지원"]
+const ROLE_SKILL := {"탱커": [16.0, 0.6], "딜러": [8.0, 1.0], "힐러": [8.0, 0.6], "지원": [12.0, 0.7]}   # [스킬 지속 초, 스킬 세기]
+const HEAL_CD_CUT := 5.0       # 힐러 스킬: 다른 동료의 남은 쿨타임 -5초
+const SECOND_STAR := 3         # 두 번째 패시브가 열리는 별
+const SECOND_RATE := 0.5       # 두 번째 패시브 = 첫 번째의 절반
+const SK_STEP := 0.01          # 스킬 강화 1단계당 +1% x 등급 효율  (강화 폭이 크면 한 회차에 너무 멀리 가서 환생이 끊김 — 측정으로 정함)
+const PAS_STEP := 0.01         # 패시브 강화 1단계당 +1% x 등급 효율
+const GEAR_RATE := [0.0, 0.0, 0.0, 0.3, 0.6, 1.0]   # 등급별: 그 동료를 1장 뽑을 때 전용 장비가 함께 나올 확률
+const TIER_STEP := 0.05        # 전용 장비 1등급당 효과 +5%
+const TIER_LV := 10            # 전용 장비 1등급당 강화 한도 +10
+const SET_CD := 0.8            # 무기·장신구를 둘 다 가지면 쿨타임 x0.8
+const MAT := {"skill": 1, "pas": 2, "w": 0, "a": 4}   # 강화 재료 (Enhance.MAT_NAMES: 비전서·영혼석·단조석·보석)
+# Removed: const PASSIVE_BASE := [0.03, 0.06, 0.12, 0.25, 0.5, 1.0]   # 등급별 (N → EX)
+const PASSIVE_BASE := [0.02, 0.04, 0.08, 0.18, 0.4, 0.9]   # Modified: C-25 — 등급별 (N → EX), 한 등급마다 2배 이상 (사용자 요청: 높은 등급의 기본값·강화 효율을 훨씬 높게)
+const GROW_R := [1.0, 1.25, 1.6, 2.0, 2.5, 3.0]            # Added: C-25 — 등급별 강화 효율: 별·레벨·스킬·패시브 1단계 효과에 곱함
+const GEAR_MIN := 3            # Added: C-25 — 전용 장비는 SSR 부터 (사용자 요청)
+const STAR_STEP := 0.2         # 별 1개당 +20% x 등급 효율 (Modified: C-25, 예전 25%)
+const LV_STEP := 0.005         # 레벨 1당 +0.5% x 등급 효율 (Modified: C-25, 예전 3%)
+const WEAPON_STEP := 0.03      # 전용 무기 1단계당 패시브 +3% (Modified: C-25, 예전 10%)
+const ACC_STEP := 0.03         # 전용 장신구 1단계당 스킬 +3% (Modified: C-25, 예전 15%)
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
 const SKILL_DUR := 8.0
-const OWN_PCT := 0.005         # 보유 동료 1명당 전투력 +0.5% (도감)
-const SYNERGY_PCT := 0.05      # 서로 다른 직업 3명 → +5%
+# Removed: const OWN_PCT := 0.005         # 보유 동료 1명당 전투력 +0.5% (도감)
+const OWN_PCT := 0.003         # Modified: C-25 — 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
+# Removed: const SYNERGY_PCT := 0.05      # 서로 다른 직업 3명 → +5%
+const SYNERGY_PCT := 0.1       # Modified: C-25 — 서로 다른 역할 3명 → +10%
 # 상태 p.comp[id] = [얻은 장수, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]
-enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR }
+# Removed: enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR }
+enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR, SK, PAS, WN, AN }   # Modified: C-25 — 스킬 강화·패시브 강화·얻은 전용 무기 수·장신구 수 (옛 저장은 8칸 → _s 가 늘림)
 
 static var all: Array = []
 static var _by_id := {}
@@ -46,6 +67,7 @@ static func _ensure() -> void:
 		c["rarity"] = int(ri[c["rarity"]])
 		c["skill_type"] = int(c["skill_type"])
 		c["passive_type"] = int(c["passive_type"])
+		c["passive2_type"] = int(c["passive2_type"])   # Added: C-25
 		all.append(c)
 		_by_id[c["id"]] = c
 
@@ -56,10 +78,12 @@ static func info(id: String) -> Dictionary:
 
 
 static func _g(p, id: String, i: int) -> int:
-	return int(p.comp[id][i]) if p.comp.has(id) else 0
+	return int(p.comp[id][i]) if p.comp.has(id) and p.comp[id].size() > i else 0   # Modified: C-25 — 옛 저장 대응
 
 
 static func _s(p, id: String, i: int, v: int) -> void:
+	while p.comp[id].size() <= AN:   # Added: C-25 — 옛 저장 대응
+		p.comp[id].append(0)
 	p.comp[id][i] = v
 	p._cp = -1.0
 
@@ -81,11 +105,11 @@ static func lv(p, id: String) -> int:
 
 
 static func weapon(p, id: String) -> int:
-	return _g(p, id, WPN)
+	return _g(p, id, WPN) if has_gear(id) else 0   # Modified: C-25
 
 
 static func acc(p, id: String) -> int:
-	return _g(p, id, ACC)
+	return _g(p, id, ACC) if has_gear(id) else 0   # Modified: C-25
 
 
 static func shards(p, id: String) -> int:
@@ -125,16 +149,116 @@ static func lv_up(p, id: String) -> bool:
 	return true
 
 
-static func gear_cost(p, id: String, slot: int) -> float:   # 영혼석 (mats[2]) — slot 0 무기 / 1 장신구
-	return 5.0 * (info(id)["rarity"] + 1) * ((weapon(p, id) if slot == 0 else acc(p, id)) + 1)
+# Removed: static func gear_cost(p, id: String, slot: int) -> float:   # 영혼석 (mats[2]) — slot 0 무기 / 1 장신구
+# Removed: 	return 5.0 * (info(id)["rarity"] + 1) * ((weapon(p, id) if slot == 0 else acc(p, id)) + 1)
+#
+#
+# Removed: static func gear_up(p, id: String, slot: int) -> bool:
+# Removed: 	if not owned(p, id) or float(p.mats[SYS]) < gear_cost(p, id, slot):
+# Removed: 		return false
+# Removed: 	p.mats[SYS] = float(p.mats[SYS]) - gear_cost(p, id, slot)
+# Removed: 	_s(p, id, WPN if slot == 0 else ACC, (weapon(p, id) if slot == 0 else acc(p, id)) + 1)
+# Removed: 	return true
 
 
-static func gear_up(p, id: String, slot: int) -> bool:
-	if not owned(p, id) or float(p.mats[SYS]) < gear_cost(p, id, slot):
+# Added: C-25 — 재료 강화 네 갈래 (skill 스킬 / pas 패시브 / w 전용 무기 / a 전용 장신구)
+const _IDX := {"skill": SK, "pas": PAS, "w": WPN, "a": ACC}
+
+
+static func up_lv(p, id: String, key: String) -> int:
+	return _g(p, id, _IDX[key])
+
+
+static func up_cost(p, id: String, key: String) -> float:
+	return 5.0 * (info(id)["rarity"] + 1) * (up_lv(p, id, key) + 1)
+
+
+static func up_cap(p, id: String, key: String) -> int:   # 전용 장비는 등급만큼, 나머지는 무제한
+	return TIER_LV * gear_tier(p, id, 0 if key == "w" else 1) if key in ["w", "a"] else 1 << 30
+
+
+static func can_up(p, id: String, key: String) -> bool:
+	return owned(p, id) and up_lv(p, id, key) < up_cap(p, id, key) and float(p.mats[MAT[key]]) >= up_cost(p, id, key)
+
+
+static func up(p, id: String, key: String) -> bool:
+	if not can_up(p, id, key):
 		return false
-	p.mats[SYS] = float(p.mats[SYS]) - gear_cost(p, id, slot)
-	_s(p, id, WPN if slot == 0 else ACC, (weapon(p, id) if slot == 0 else acc(p, id)) + 1)
+	p.mats[MAT[key]] = float(p.mats[MAT[key]]) - up_cost(p, id, key)
+	_s(p, id, _IDX[key], up_lv(p, id, key) + 1)
+	Tutorial.count(p, "grow")
 	return true
+
+
+# Added: C-25 — 계승: from 에 쓴 강화 재료를 to 에 그대로 다시 쓰고(남으면 돌려줌), 레벨은 높은 쪽을 가짐. 새로 뽑은 높은 등급이 처음부터 키워야 해서 못 쓰이던 것 방지
+static func inherit(p, from: String, to: String) -> void:
+	for key in _IDX:
+		var n := up_lv(p, from, key)
+		var budget: float = 5.0 * (info(from)["rarity"] + 1) * n * (n + 1) / 2.0
+		_s(p, from, _IDX[key], 0)
+		while up_lv(p, to, key) < up_cap(p, to, key) and budget >= up_cost(p, to, key):
+			budget -= up_cost(p, to, key)
+			_s(p, to, _IDX[key], up_lv(p, to, key) + 1)
+		p.mats[MAT[key]] = float(p.mats[MAT[key]]) + budget
+	var a := lv(p, from)
+	var b := lv(p, to)
+	_s(p, from, LV, mini(a, b))
+	_s(p, to, LV, maxi(a, b))
+
+
+static func has_gear(id: String) -> bool:   # 전용 장비를 쓸 수 있는 등급인지
+	return int(info(id)["rarity"]) >= GEAR_MIN
+
+
+static func gear_n(p, id: String, slot: int) -> int:   # 얻은 전용 장비 수 — 소환 전에 강화해 둔 옛 저장은 그만큼 가진 것으로 침
+	if not has_gear(id):
+		return 0
+	var t := ceili((weapon(p, id) if slot == 0 else acc(p, id)) / float(TIER_LV))
+	return maxi(_g(p, id, WN if slot == 0 else AN), _tier_sum(id, t))
+
+
+static func _tier_sum(id: String, t: int) -> int:   # t등급까지 모아야 하는 수: 첫 1개로 1등급, 그 뒤는 k, 2k, 3k… (k = SSR 3 · UR 2 · EX 1)
+	return 1 + (6 - int(info(id)["rarity"])) * t * (t - 1) / 2 if t > 0 else 0
+
+
+static func gear_tier(p, id: String, slot: int) -> int:
+	var n := gear_n(p, id, slot)
+	return int((sqrt(8.0 * (n - 1) / (6 - int(info(id)["rarity"])) + 1.0) + 1.0) / 2.0 + 1e-9) if n > 0 else 0
+
+
+static func gear_next(p, id: String, slot: int) -> Array:   # [지금 등급에서 모은 수, 다음 등급까지 필요한 수]
+	var t := gear_tier(p, id, slot)
+	return [gear_n(p, id, slot) - _tier_sum(id, t), _tier_sum(id, t + 1) - _tier_sum(id, t)]
+
+
+static func has_set(p, id: String) -> bool:
+	return gear_tier(p, id, 0) > 0 and gear_tier(p, id, 1) > 0
+
+
+# 한 번에 키우기: 모든 동료의 별 → 편성 동료의 레벨(골드의 5% 까지)·재료 강화를 싼 것부터 (재료는 절반까지: 장비 초월과 나눠 씀). 반환 = 강화한 횟수
+static func grow_all(p) -> int:
+	_ensure()
+	var n := 0
+	for c in all:
+		while star_up(p, c["id"]):
+			n += 1
+	var pt := party(p)
+	var budget: float = p.gold * 0.05
+	for id in pt:
+		while lv_cost(p, id) <= budget and lv_up(p, id):
+			budget -= lv_cost(p, id) / 1.07
+			n += 1
+	for key in _IDX:
+		var keep: float = float(p.mats[MAT[key]]) * 0.5
+		while true:
+			var best := ""
+			for id in pt:
+				if can_up(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):
+					best = id
+			if best == "" or float(p.mats[MAT[key]]) - up_cost(p, best, key) < keep or not up(p, best, key):
+				break
+			n += 1
+	return n
 
 
 static func costume_cost(id: String) -> float:
@@ -164,18 +288,54 @@ static func toggle_wear(p, id: String) -> void:
 
 
 # ── 효과 ──
-static func passive(p, id: String, at_star := -1, at_lv := -1) -> float:
-	var c := info(id)
-	return PASSIVE_BASE[c["rarity"]] * (1.0 + STAR_STEP * (star(p, id) if at_star < 0 else at_star)) * (1.0 + LV_STEP * (lv(p, id) if at_lv < 0 else at_lv)) \
-		* (1.0 + WEAPON_STEP * weapon(p, id)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
+# Removed: static func passive(p, id: String, at_star := -1, at_lv := -1) -> float:
+# Removed: 	var c := info(id)
+# Removed: 	return PASSIVE_BASE[c["rarity"]] * (1.0 + STAR_STEP * (star(p, id) if at_star < 0 else at_star)) * (1.0 + LV_STEP * (lv(p, id) if at_lv < 0 else at_lv)) \
+# Removed: 		* (1.0 + WEAPON_STEP * weapon(p, id)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
+#
+#
+# Removed: static func skill_value(p, id: String) -> float:
+# Removed: 	return 2.0 * PASSIVE_BASE[info(id)["rarity"]] * (1.0 + STAR_STEP * star(p, id)) * (1.0 + ACC_STEP * acc(p, id))
+#
+#
+# Removed: static func skill_cd(id: String) -> float:
+# Removed: 	return 40.0 - 3.0 * info(id)["rarity"]
+
+
+static func passive(p, id: String) -> float:   # Modified: C-25 — 패시브 강화·전용 무기 등급 포함
+	var r: int = info(id)["rarity"]
+	return PASSIVE_BASE[r] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * LV_STEP * lv(p, id)) * (1.0 + GROW_R[r] * PAS_STEP * up_lv(p, id, "pas")) \
+		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
+
+
+static func second_open(p, id: String) -> bool:
+	return star(p, id) >= SECOND_STAR
 
 
 static func skill_value(p, id: String) -> float:
-	return 2.0 * PASSIVE_BASE[info(id)["rarity"]] * (1.0 + STAR_STEP * star(p, id)) * (1.0 + ACC_STEP * acc(p, id))
+	var r: int = info(id)["rarity"]
+	return PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * SK_STEP * up_lv(p, id, "skill")) \
+		* (1.0 + ACC_STEP * acc(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 1))
 
 
-static func skill_cd(id: String) -> float:
-	return 40.0 - 3.0 * info(id)["rarity"]
+static func skill_dur(id: String) -> float:
+	return ROLE_SKILL[info(id)["role"]][0]
+
+
+static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
+	var v := passive_sum(p, party(p), CDR)
+	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v))
+
+
+static func passive_sum(p, ids: Array, t: int) -> float:
+	var v := 0.0
+	for id in ids:
+		var c := info(id)
+		if c["passive_type"] == t:
+			v += passive(p, id)
+		if c["passive2_type"] == t and second_open(p, id):
+			v += SECOND_RATE * passive(p, id)
+	return v
 
 
 static func party(p) -> Array:
@@ -194,32 +354,80 @@ static func toggle(p, id: String) -> bool:
 	return true
 
 
-static func score(p, id: String) -> float:   # 자동 편성 기준: 전투력 패시브 우선
-	return passive(p, id) * (2.0 if info(id)["passive_type"] == 0 else 1.0) + skill_value(p, id) * 0.3
+# Removed: static func score(p, id: String) -> float:   # 자동 편성 기준: 전투력 패시브 우선
+# Removed: 	return passive(p, id) * (2.0 if info(id)["passive_type"] == 0 else 1.0) + skill_value(p, id) * 0.3
+#
+#
+# Removed: static func auto_form(p) -> void:
+# Removed: 	_ensure()
+# Removed: 	var c: Array = all.filter(func(x): return owned(p, x["id"]))
+# Removed: 	c.sort_custom(func(a, b): return score(p, a["id"]) > score(p, b["id"]))
+# Removed: 	var t: Array = []
+# Removed: 	var used := {}
+# Removed: 	for x in c:   # 서로 다른 직업 먼저 (시너지)
+# Removed: 		if t.size() < SLOTS and not used.has(x["class"]):
+# Removed: 			t.append(x["id"])
+# Removed: 			used[x["class"]] = true
+# Removed: 	for x in c:
+# Removed: 		if t.size() < SLOTS and not t.has(x["id"]):
+# Removed: 			t.append(x["id"])
+# Removed: 	p.comp_party = t
+# Removed: 	p._cp = -1.0
 
 
-static func auto_form(p) -> void:
+static func team_value(p, ids: Array) -> float:   # Added: C-25 — 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
+	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), 0.3)
+	for id in ids:
+		m *= pow(1.0 + skill_value(p, id), 0.3 if info(id)["skill_type"] != 2 else 0.1)
+	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SLOTS else 1.0)
+
+
+static func auto_form(p) -> void:   # 역할마다 센 동료 3명씩만 추려 모든 조합을 비교 (최대 220가지)
 	_ensure()
-	var c: Array = all.filter(func(x): return owned(p, x["id"]))
-	c.sort_custom(func(a, b): return score(p, a["id"]) > score(p, b["id"]))
-	var t: Array = []
-	var used := {}
-	for x in c:   # 서로 다른 직업 먼저 (시너지)
-		if t.size() < SLOTS and not used.has(x["class"]):
-			t.append(x["id"])
-			used[x["class"]] = true
-	for x in c:
-		if t.size() < SLOTS and not t.has(x["id"]):
-			t.append(x["id"])
-	p.comp_party = t
+	var real: Dictionary = p.comp   # 모두 지금 편성만큼 키웠다고 치고 비교한 뒤 계승 (키운 정도가 아니라 등급·별로 고름)
+	var before := party(p)
+	var top := {SK: 0, PAS: 0, WPN: 0, ACC: 0, LV: 0}
+	for id in before:
+		for i in top:
+			top[i] = maxi(top[i], _g(p, id, i))
+	p.comp = real.duplicate(true)
+	for id in real:
+		for i in top:
+			_s(p, id, i, maxi(_g(p, id, i), top[i] if i in [SK, PAS, LV] else mini(top[i], TIER_LV * gear_tier(p, id, 0 if i == WPN else 1))))
+	var pool: Array = []
+	for r in ROLES:
+		var c: Array = all.filter(func(x): return x["role"] == r and owned(p, x["id"])).map(func(x): return x["id"])
+		c.sort_custom(func(a, b): return passive(p, a) + skill_value(p, a) * 0.3 > passive(p, b) + skill_value(p, b) * 0.3)
+		pool.append_array(c.slice(0, 3))
+	var best: Array = pool.slice(0, SLOTS)
+	var bv := 0.0
+	if pool.size() > SLOTS:
+		for i in range(pool.size()):
+			for j in range(i + 1, pool.size()):
+				for k in range(j + 1, pool.size()):
+					var v := team_value(p, [pool[i], pool[j], pool[k]])
+					if v > bv:
+						bv = v
+						best = [pool[i], pool[j], pool[k]]
+	p.comp = real
+	var out := before.filter(func(x): return not best.has(x))
+	var into := best.filter(func(x): return not before.has(x))
+	for i in range(mini(out.size(), into.size())):
+		inherit(p, out[i], into[i])
+	p.comp_party = best
 	p._cp = -1.0
 
 
+static func _roles(ids: Array) -> int:
+	var r := {}
+	for id in ids:
+		r[info(id)["role"]] = true
+	return r.size()
+
+
 static func synergy(p) -> bool:
-	var cls := {}
-	for id in party(p):
-		cls[info(id)["class"]] = true
-	return cls.size() >= SLOTS
+	# Removed: var cls := {} / for id in party(p): cls[info(id)["class"]] = true / return cls.size() >= SLOTS   (직업 → 역할)
+	return _roles(party(p)) >= SLOTS   # Modified: C-25
 
 
 static var sim_off := false   # Added: 밸런스 원인 분리 실험용 (tests/alpha_playthrough.gd "nocomp") — 게임에서는 늘 false
@@ -232,17 +440,23 @@ static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 동료 효
 static func passive_mult(p, t: int) -> float:
 	if _off(p):
 		return 1.0
-	var m := 1.0
-	for id in party(p):
-		if info(id)["passive_type"] == t:
-			m *= 1.0 + passive(p, id)
-	return m
+	# Removed: 동료끼리 모두 곱하던 것 (for id in party(p): m *= 1.0 + passive(p, id))
+	return 1.0 + passive_sum(p, party(p), t)   # Modified: C-25 — 같은 종류끼리는 더함
 
 
 static func cp_mult(p) -> float:
 	if _off(p):
 		return 1.0
-	return passive_mult(p, 0) * (1.0 + OWN_PCT * discovered(p)) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)
+	# Removed: return passive_mult(p, 0) * (1.0 + OWN_PCT * discovered(p)) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)
+	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)   # Modified: C-25
+
+
+static func own_mult(p) -> float:   # Added: C-25 — 보유 효과
+	var v := 0.0
+	for id in p.comp:
+		if owned(p, id):
+			v += OWN_PCT * (info(id)["rarity"] + 1) * (1.0 + 0.1 * star(p, id))
+	return 1.0 + v
 
 
 # ── 스킬 자동 발동 (저장 안 함: p.comp_cd 남은 쿨타임, p.comp_buffs [[종류, 배율, 남은 초, 이름]]) ──
@@ -271,8 +485,13 @@ static func cast(p, id: String) -> bool:   # Added: 동료 스킬 발동 (손으
 	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0 or p.ended:
 		return false
 	var c := info(id)
-	p.comp_cd[id] = skill_cd(id)
-	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), SKILL_DUR, "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
+	p.comp_cd[id] = skill_cd(p, id)   # Modified: C-25
+	p.comp_buffs = p.comp_buffs.filter(func(b): return b[4] != id)   # Added: C-25 — 다시 쓰면 겹치지 않고 새로 고침
+	if c["role"] == "힐러":   # Added: C-25 — 힐러 스킬은 다른 동료의 쿨타임을 줄임
+		for o in party(p):
+			if o != id:
+				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
+	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
 	p.comp_casts.append(p.comp_buffs[-1][3])
 	return true
 
@@ -294,12 +513,14 @@ static func skill_mult(p, t: int) -> float:
 
 
 # ── 소환 → 동료 (Codex.sync 와 같은 방식, codex_conv[2] 공용) ──
+static var last_gear := []   # Added: C-25 — 마지막 sync 에서 얻은 전용 장비 [[동료, 0 무기/1 장신구, 개수]]
 static var last_gain := {}   # Added: 루프 7회차 — 마지막 sync 에서 동료별로 얻은 장수 (소환 결과 창용)
 
 
 static func sync(p) -> Array:
 	_ensure()
 	last_gain = {}
+	last_gear = []   # Added: C-25
 	var fresh: Array = []
 	for k in range(Formulas.GRADE_COUNT):
 		var d: int = int(p.holdings[SYS][k]) - int(p.codex_conv[SYS][k])
@@ -320,15 +541,26 @@ static func sync(p) -> Array:
 			add[id] = int(add.get(id, 0)) + 1
 		for id in add:
 			if not p.comp.has(id):
-				p.comp[id] = [0, 0, 0, 0, 0, 0, 0, 0]
+				p.comp[id] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 				fresh.append(id)
 			p.comp[id][N] = int(p.comp[id][N]) + int(add[id])
 			last_gain[id] = int(add[id])
+			_drop_gear(p, id, int(add[id]))   # Added: C-25
 	if not fresh.is_empty():
 		p._cp = -1.0
 		if party(p).size() < SLOTS:   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)
 			auto_form(p)
 	return fresh
+
+
+static func _drop_gear(p, id: String, copies_: int) -> void:   # Added: C-25 — 뽑은 동료의 전용 무기·장신구가 등급별 확률로 함께 나옴
+	var want: float = copies_ * GEAR_RATE[info(id)["rarity"]]
+	var n := int(want) + (1 if p._rng.randf() < want - int(want) else 0)
+	var w: int = n / 2 + (p._rng.randi() % 2 if n % 2 == 1 else 0)
+	for part in [[0, w], [1, n - w]]:
+		if part[1] > 0:
+			_s(p, id, WN if part[0] == 0 else AN, gear_n(p, id, part[0]) + part[1])
+			last_gear.append([id, part[0], part[1]])
 
 
 # ── 그림 ──
@@ -354,6 +586,14 @@ static func sprite(p, id: String) -> String:
 	return "res://assets/comp/%s%s_px.png" % [id, "_cos" if wearing(p, id) else ""]
 
 
+const _SHAPE := {"bow": "e14", "staff": "e23", "lance": "e21", "hammer": "e24", "dagger": "e43"}
+
+
+static func gear_icon(id: String, slot: int) -> String:   # Added: C-25 — 전용 장비 그림 (없으면 비슷한 무기·반지)
+	var a := "res://assets/art/%s_%s.png" % ["gw" if slot == 0 else "ga", id]
+	return a if ResourceLoader.exists(a) else "res://assets/art/%s.png" % (_SHAPE.get(info(id)["weapon_shape"], "e11") if slot == 0 else "r11")
+
+
 static func color(id: String) -> Color:
 	return Codex.rarities[info(id)["rarity"]]["color"]
 
@@ -362,18 +602,38 @@ static func rarity_name(id: String) -> String:
 	return Codex.rarities[info(id)["rarity"]]["name"]
 
 
-static func describe(p, id: String) -> String:
+# Removed: static func describe(p, id: String) -> String:
+# Removed: 	var c := info(id)
+# Removed: 	if not owned(p, id):
+# Removed: 		# Removed: return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
+# Removed: 		# Removed: return "%s  [%s · %s]\n아직 만나지 못한 동료입니다.\n\n합류하면\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n\n%s" % [c["name"], rarity_name(id), c["class"],   # Modified: C-17 — 능력 미리보기
+# Removed: 		return "%s  [%s · %s]\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%" % [c["name"], rarity_name(id), c["class"],   # Modified: C-17 — 능력 미리보기   # Modified: C-24 — 글 줄임
+# Removed: 			PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0, c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
+# Removed: 			# Removed: "동료 소환에서 만날 수 있습니다." if Codex.rarity_open(p, c["rarity"]) else "이 등급은 더 높은 월드에 가면 소환에 나옵니다."]
+# Removed: 			]   # Modified: C-24 — 글 줄임
+# Removed: 	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %s / %s" % [
+# Removed: 		c["name"], rarity_name(id), c["class"], Codex.star_text(star(p, id)), lv(p, id),   # Modified: 색 별
+# Removed: 		PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0,
+# Removed: 		c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
+# Removed: 		c["weapon"], weapon(p, id), c["acc"], acc(p, id), ("\n코스튬: %s%s" % [c["costume"], " (착용 중)" if wearing(p, id) else ""]) if has_costume(p, id) else "",
+# Removed: 		NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(star_need(p, id)))]   # Modified: 큰 수 표시
+
+
+static func role_name(id: String) -> String:   # Added: C-25
+	return info(id)["role"]
+
+
+static func passive_text(p, id: String, second := false) -> String:
 	var c := info(id)
-	if not owned(p, id):
-		# Removed: return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
-		# Removed: return "%s  [%s · %s]\n아직 만나지 못한 동료입니다.\n\n합류하면\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n\n%s" % [c["name"], rarity_name(id), c["class"],   # Modified: C-17 — 능력 미리보기
-		return "%s  [%s · %s]\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%" % [c["name"], rarity_name(id), c["class"],   # Modified: C-17 — 능력 미리보기   # Modified: C-24 — 글 줄임
-			PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0, c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
-			# Removed: "동료 소환에서 만날 수 있습니다." if Codex.rarity_open(p, c["rarity"]) else "이 등급은 더 높은 월드에 가면 소환에 나옵니다."]
-			]   # Modified: C-24 — 글 줄임
-	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %s / %s" % [
-		c["name"], rarity_name(id), c["class"], Codex.star_text(star(p, id)), lv(p, id),   # Modified: 색 별
-		PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0,
-		c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
-		c["weapon"], weapon(p, id), c["acc"], acc(p, id), ("\n코스튬: %s%s" % [c["costume"], " (착용 중)" if wearing(p, id) else ""]) if has_costume(p, id) else "",
-		NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(star_need(p, id)))]   # Modified: 큰 수 표시
+	return "%s +%.1f%%" % [PASSIVE_NAMES[c["passive2_type"] if second else c["passive_type"]], passive(p, id) * (SECOND_RATE if second else 1.0) * 100.0] \
+		if (c["passive2_type"] if second else c["passive_type"]) != CDR else "스킬 쿨타임 감소"
+
+
+static func skill_text(p, id: String) -> String:
+	var c := info(id)
+	return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+
+
+static func describe(p, id: String) -> String:   # Modified: C-25 — 마우스 올림 설명은 짧게 (자세한 값은 동료 창)
+	var c := info(id)
+	return "%s  [%s · %s]\n%s\n%s: %s" % [c["name"], rarity_name(id), c["role"], passive_text(p, id), c["skill"], skill_text(p, id)]

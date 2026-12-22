@@ -36,7 +36,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for cs in Codex.SYS:   # Added: 루프 56회차 — 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
 			out[PlayerGame.SYSTEM_NAMES[cs]] = true
-	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
+	# Removed: if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
+	if comp_up(p):   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음
 		out["길드"] = true
@@ -83,3 +84,9 @@ static func claim_all(p) -> int:
 	if Passes.claim_hero(p):
 		n += 1
 	return n
+
+
+static func comp_up(p) -> bool:   # Added: C-25 — 지금 키울 수 있는 동료가 있음 (별은 전체, 재료 강화는 편성 동료)
+	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):
+		return true
+	return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_up(p, id, k)))

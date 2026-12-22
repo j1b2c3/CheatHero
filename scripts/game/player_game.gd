@@ -987,7 +987,7 @@ func summon(s: int, n: int) -> Dictionary:
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # Added: 새로 발견한 도감 아이템·동료 (소환 결과 창용)
 	# Removed: return {"system": s, "n": n, "got": got, "new_items": fresh}
-	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate()}   # Modified: 루프 7회차 — 동료도   # Modified: 아이템별 획득 (결과 창)
+	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}   # Modified: 루프 7회차 — 동료도   # Modified: 아이템별 획득 (결과 창)
 
 
 # Added: 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
@@ -1048,7 +1048,7 @@ func use_grade_ticket(s: int) -> bool:
 	got.fill(0)
 	got[maxi(pool_top() - 1, 0)] = 1
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)
-	last_ticket = {"ticket": true, "system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate()}
+	last_ticket = {"ticket": true, "system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}
 	return true
 
 
@@ -1494,10 +1494,9 @@ func run_batch() -> void:
 # Added: 도감 일괄 강화 + 동료 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)
 func grow_collections() -> void:
 	Codex.upgrade_all(self)
-	Companions._ensure()
-	for c in Companions.all:
-		while Companions.star_up(self, c["id"]):
-			pass
+	# Removed: Companions._ensure() / for c in Companions.all: while Companions.star_up(self, c["id"]): pass
+	Companions.auto_form(self)
+	Companions.grow_all(self)   # Modified: C-25 — 별만 올리던 것 → 레벨·스킬·패시브·전용 장비까지
 	Companions.auto_form(self)
 
 

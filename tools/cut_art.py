@@ -15,7 +15,7 @@ FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1
 KEEP_WHITE = ("rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
-ICON = re.compile(r"([erps]\d\d$|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
+ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
 def cut(im, keep_white=False, hole=700):   # hole = 이보다 큰 흰 빈틈만 뚫음
@@ -74,7 +74,7 @@ def one(job):
     if name in FLIP:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
-        if re.match(r"(e|s\d|stat_|skill_|ct_raid)", name) and im.height > im.width * 1.9:   # 가늘고 긴 검·창은 비스듬히 눕혀 칸을 채움
+        if re.match(r"(e|gw_|s\d|stat_|skill_|ct_raid)", name) and im.height > im.width * 1.9:   # 가늘고 긴 검·창은 비스듬히 눕혀 칸을 채움
             im = im.rotate(-42, Image.BICUBIC, expand=True)
             im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
         k = 124 / max(im.size)

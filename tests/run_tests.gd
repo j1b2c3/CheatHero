@@ -831,7 +831,45 @@ func _test_player() -> void:
 	cm.mats[2] = 1000.0
 	cm.gems = 1e6
 	var cm_lv := Companions.lv_up(cm, cmi)
-	var cm_w := Companions.gear_up(cm, cmi, 0) and Companions.gear_up(cm, cmi, 1)
+	# Removed: var cm_w := Companions.gear_up(cm, cmi, 0) and Companions.gear_up(cm, cmi, 1)
+	cm.mats = [1000.0, 1000.0, 1000.0, 1000.0, 1000.0]   # Modified: C-25 — 네 갈래 강화
+	var cm_r := PlayerGame.new()   # SSR — 전용 장비 가능, cmi(N) 는 불가
+	cm_r.comp = {"c31": [1, 0, 0, 0, 0, 0, 0, 0]}
+	cm_r.mats = [1000.0, 1000.0, 1000.0, 1000.0, 1000.0]
+	var cm_nogear := not Companions.up(cm_r, "c31", "w") and not Companions.up(cm, cmi, "w")
+	Companions._s(cm_r, "c31", Companions.WN, Companions._tier_sum("c31", 2))
+	Companions._s(cm_r, "c31", Companions.AN, 1)
+	var cm_sv0 := Companions.skill_value(cm_r, "c31")
+	var cm_w := cm_nogear and Companions.up(cm_r, "c31", "w") and Companions.up(cm_r, "c31", "a") and Companions.up(cm, cmi, "skill") and Companions.up(cm, cmi, "pas")
+	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and Companions.up_cap(cm_r, "c31", "w") == 20 and Companions.skill_value(cm_r, "c31") > cm_sv0, "")
+	_check("damage units", NumFmt.short(950.0) == "950" and NumFmt.short(1234.0) == "1.23k" and NumFmt.short(45.6e6) == "45.6m" and NumFmt.short(7.89e9) == "7.89b" and NumFmt.short(1e12) == "1t" and NumFmt.short(2.5e15) == "2.50aa" and NumFmt.short(999999.0) == "1m", "")
+	var cm_old := PlayerGame.new()   # 옛 저장(8칸) — 읽고 강화해도 문제 없음, 이미 강화한 전용 장비는 유지
+	cm_old.comp = {"c31": [5, 0, 0, 0, 12, 0, 0, 0]}
+	cm_old.mats[1] = 1000.0
+	_check("comp old save", Companions.gear_tier(cm_old, "c31", 0) == 2 and Companions.up(cm_old, "c31", "skill") and Companions.up_lv(cm_old, "c31", "skill") == 1 and Companions.weapon(cm_old, "c31") == 12, "")
+	var cm_roles := {}   # 모든 등급에 탱커·딜러·힐러·지원이 있음
+	for x in Companions.all:
+		cm_roles["%d%s" % [x["rarity"], x["role"]]] = true
+	_check("comp roles per grade", cm_roles.size() == 6 * 4, str(cm_roles.size()))
+	var cm_t := PlayerGame.new()   # 같은 힘이면 역할을 섞은 편성이 이김
+	for x in ["c41", "c42", "c43", "c44"]:
+		cm_t.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0]
+	Companions.auto_form(cm_t)
+	_check("comp auto roles", Companions.synergy(cm_t) and Companions.passive_mult(cm_t, Companions.HP) > 1.3 and Companions.passive_mult(cm_t, Companions.HEAL) > 1.3, str(cm_t.comp_party))
+	var cm_i := PlayerGame.new()   # 계승: 쓴 재료가 그대로 옮겨 가고, 자동 편성은 덜 키운 높은 등급을 고름
+	for x in ["c21", "c23", "c24"]:
+		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]
+	cm_i.comp_party = ["c21", "c23", "c24"]
+	cm_i.comp["c54"] = [1, 0, 0, 0, 0, 0, 0, 0]
+	Companions.auto_form(cm_i)
+	var cm_spent := func(id: String, k: String): return 5.0 * (Companions.info(id)["rarity"] + 1) * Companions.up_lv(cm_i, id, k) * (Companions.up_lv(cm_i, id, k) + 1) / 2.0
+	_check("comp inherit", cm_i.comp_party.has("c54") and Companions.lv(cm_i, "c54") == 20 and Companions.up_lv(cm_i, "c21", "skill") == 0 and is_equal_approx(cm_spent.call("c54", "skill") + float(cm_i.mats[1]), 15.0 * 55.0), str(cm_i.comp))
+	var cm_g := PlayerGame.new(9)
+	cm_g.holdings[2][0] = 10000   # 전용 장비는 SSR 부터 — N 1만 장 → 0개, EX 10장 → 10개
+	cm_g.holdings[2][Formulas.GRADE_COUNT - 1] = 10
+	Companions.sync(cm_g)
+	var cm_gn := func(r: int): return Companions.last_gear.reduce(func(a, x): return a + (x[2] if Companions.info(x[0])["rarity"] == r else 0), 0)
+	_check("comp gear drops", cm_gn.call(5) == 10 and cm_gn.call(0) == 0, str(Companions.last_gear))
 	var cm_c := Companions.buy_costume(cm, cmi)
 	_check("comp growth", cm_st == 5 and Companions.star(cm, cmi) == 5 and cm_lv and cm_w and cm_c and Companions.wearing(cm, cmi) and Companions.passive(cm, cmi) > cm_p0 * 2.0 and Companions.sprite(cm, cmi).contains("_cos"), "%d %s" % [cm_st, Companions.passive(cm, cmi)])
 	var cm_cp0 := cm.cp()
@@ -859,7 +897,7 @@ func _test_player() -> void:
 	_check("comp save", Companions.star(cml, cmi) == 5 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
 	var cmu: String = Companions.all.filter(func(x): return not Companions.owned(cm, x["id"]))[0]["id"]   # Added: C-17 — 못 얻은 동료도 이름·스킬을 미리 보여 줌
 	_check("comp preview", Companions.describe(cm, cmu).contains(Companions.info(cmu)["name"]) and Companions.describe(cm, cmu).contains(Companions.info(cmu)["skill"]), "")
-	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
+	_check("comp data", Companions.all.size() >= 40 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (Modified: C-23 치명 확률도), 치트 경로는 예전 상한
 	stu.gold = 1e60   # Modified: 상한 초과분 비용 가중 (x1.15)
 	stu.upgrade_stat(0, 500)
@@ -939,6 +977,7 @@ func _test_player() -> void:
 	olm.gold = 1e12
 	olm.run_batch()
 	olm.codex.clear()   # Added: 도감 모래시계(오프라인 시간)가 12시간 상한 검사를 흐리지 않게
+	olm.comp_party.clear()   # Added: C-25 — 동료 오프라인 시간 패시브도 같은 이유로 뺌
 	olm.train = [0, 0, 0, 0, 0, 0, 0, 0]   # Modified: 휴식 훈련(오프라인 시간 +)이 12시간 상한 검사를 흐리지 않게 초기화
 	olm.g = 10
 	var og0: float = olm.gold

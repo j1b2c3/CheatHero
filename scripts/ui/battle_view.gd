@@ -19,6 +19,7 @@ var _flash_txt := ""
 var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
 var _last_g := -1
 var _dmg_t := 0.0
+var _dmg_lane := 0   # Added: C-26
 var _boss_hp := 1.0
 var _cache := {}
 const MON_SWAP := {1: {"bat": "bee", "mush": "rabbit"}, 2: {"skull": "frog", "mush": "maneater"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab", "skull": "cactus"}, 4: {"snake": "penguin", "skull": "snowman", "slime": "seal"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp", "snake": "hellhound", "skull": "deye"}, 10: {"slime": "dknight", "snake": "gargoyle", "skull": "mimic"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리) / Modified: 사막 해골 → 선인장 / Modified: 마계 뱀 → 지옥견 / Modified: 마왕성 뱀 → 가고일 / Modified: 밀림 버섯 → 식인초 / Modified: 얼음 슬라임 → 물범 / Modified: 초원 버섯 → 토끼 / Modified: 마계 해골 → 악마의 눈 / Modified: 마왕성 해골 → 미믹
@@ -139,6 +140,9 @@ func _fit_fs(font: Font, txt: String, fs: int, max_w: float) -> int:
 
 
 # Added: 동료 스킬 발동 — 동료들 위에 하늘색 글자가 떠오름
+const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐러": Color("5ee07a"), "지원": Color("ffd24d")}   # Added: C-25
+
+
 func skill_pop(txt: String) -> void:
 	if _floats.size() < 12:
 		_floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
@@ -256,13 +260,16 @@ func _process(dt: float) -> void:
 		# Removed: var crit := randf() < 0.25
 		var cst: Array = info.get("stats", [0, 0, 0, 0])   # Modified: C-23 — 실제 치명 확률로, 100% 를 넘으면 2중·3중…
 		var ck := PlayerGame.crit_hits(cst[2], randf())
-		var crit := ck > 0
-		var hit := NumFmt.korean(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
-		var ccol: Color = [Color(1, 1, 1), Color(1, 0.4, 0.2), Color(1, 0.35, 0.75), Color(1, 0.85, 0.25)][mini(ck, 3)]   # 흰색 → 주황 → 분홍 → 금색
+		# Removed: var crit := ck > 0
+		var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
+		# Removed: var ccol: Color = [Color(1, 1, 1), Color(1, 0.4, 0.2), Color(1, 0.35, 0.75), Color(1, 0.85, 0.25)][mini(ck, 3)]   # 흰색 → 주황 → 분홍 → 금색
+		var ccol: Color = [Color(1, 1, 1), Color(1, 0.86, 0.2), Color(1, 0.52, 0.1), Color(1, 0.24, 0.24), Color(1, 0.35, 0.95)][mini(ck, 4)]   # Modified: C-26 — 글자 없이 색과 크기로 구분: 흰색 → 노랑 → 주황 → 빨강 → 분홍(4중 이상)
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
 			sfx.call("hit")
 		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
-		_floats.append([(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 18 if ck == 0 else 28 + 2 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
+		_dmg_lane = (_dmg_lane + 1) % 3   # Added: C-26 — 세 줄로 번갈아 띄워 숫자끼리 겹치지 않게
+		# Removed: [(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), … 크기 18 / 28 + 2 * ck
+		_floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		if info.get("boss", false):
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
@@ -405,6 +412,10 @@ func _draw() -> void:
 		var ty: float = ground + TPOS[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
 		var tcol: Color = tm[1]
 		draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
+		if tm.size() > 4 and tm[4] != null:   # Added: C-25 — 스킬 쓰는 동안 역할 색으로 빛남
+			var gc := Vector2(tx, ty - tsz * tt.get_height() * 0.45)
+			for gi in range(4):
+				draw_circle(gc, (34.0 - gi * 7.0 + 3.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.13))
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
@@ -583,7 +594,7 @@ func _draw() -> void:
 		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
 		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
 		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
-		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5 if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	# Removed: if tap_hint and not info.get("ended", false):
 	if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김

@@ -1489,6 +1489,19 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			more.text = "외 %d종" % (ids.size() - 20)
 			more.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 			grow.add_child(more)
+	if not r.get("gear", []).is_empty():   # Added: C-25 — 함께 나온 동료 전용 장비 (높은 등급 주인부터 최대 5개)
+		var gears: Array = r["gear"].duplicate()
+		gears.sort_custom(func(a, b): return [Companions.info(a[0])["rarity"], a[0], a[1]] > [Companions.info(b[0])["rarity"], b[0], b[1]])
+		var grw := HBoxContainer.new()
+		grw.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_child(grw)
+		for ge in gears.slice(0, 5):
+			var b := _btn(grw, _two_line(Companions.info(ge[0])["weapon" if ge[1] == 0 else "acc"]), func(): _comp_detail(ge[0]))
+			b.icon = UiTheme.icon(Companions.gear_icon(ge[0], ge[1]), 60)
+			_tile(b, Vector2(104, 132), 60)
+			_tile_look(b, Companions.color(ge[0]), true)
+			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+			_tile_state(b, "전용" + (" x%s" % _cnt(ge[2]) if ge[2] > 1 else ""), false, -1.0)
 	var fresh: Array = r.get("new_items", [])
 	var nl := Label.new()
 	# Removed: nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
@@ -1822,105 +1835,365 @@ func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # fra
 	(b.get_node("bar") as ProgressBar).value = clampf(frac, 0.0, 1.0)
 
 
+# Removed: func _build_comp(v: VBoxContainer) -> void:
+# Removed: 	Companions._ensure()
+# Removed: 	var hb := HBoxContainer.new()
+# Removed: 	v.add_child(hb)
+# Removed: 	var hl := Label.new()
+# Removed: 	hl.add_theme_color_override("font_color", UiTheme.GOLD)
+# Removed: 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# Removed: 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 	hb.add_child(hl)
+	# Removed: _btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
+# Removed: 	_btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
+# Removed: 	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
+# Removed: 	var cupb := _btn(hb, "일괄 별 강화", func():   # Modified: 루프 55회차 — 가능 수 표시용으로 보관
+# Removed: 		var n := 0
+# Removed: 		for c in Companions.all:
+# Removed: 			while Companions.star_up(game, c["id"]):
+# Removed: 				n += 1
+		# Removed: battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다 (같은 동료를 더 만나면 조각)")
+# Removed: 		battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
+# Removed: 		if n > 0:
+# Removed: 			_sfx("enhance")
+# Removed: 		_refresh())
+# Removed: 	var party := HBoxContainer.new()
+# Removed: 	party.alignment = BoxContainer.ALIGNMENT_CENTER
+# Removed: 	party.add_theme_constant_override("separation", 8)
+# Removed: 	v.add_child(party)
+# Removed: 	var slots: Array = []
+# Removed: 	for i in range(Companions.SLOTS):
+# Removed: 		var b := Button.new()
+# Removed: 		b.custom_minimum_size = Vector2(204, 96)   # Modified: C-18 — 210 → 204, 셋째 칸 끝이 스크롤바에 가리던 것
+# Removed: 		b.expand_icon = true
+# Removed: 		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+# Removed: 		var idx := i
+# Removed: 		b.pressed.connect(func():
+# Removed: 			var pt := Companions.party(game)
+# Removed: 			if idx < pt.size():
+# Removed: 				_comp_detail(pt[idx]))
+# Removed: 		party.add_child(b)
+# Removed: 		slots.append(b)
+# Removed: 	var rows: Array = []
+# Removed: 	var cells: Array = []
+# Removed: 	for r in range(Codex.rarities.size()):
+# Removed: 		var rl := Label.new()
+# Removed: 		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
+# Removed: 		v.add_child(rl)
+# Removed: 		var flow := HFlowContainer.new()
+# Removed: 		flow.add_theme_constant_override("h_separation", 4)
+# Removed: 		flow.add_theme_constant_override("v_separation", 4)
+# Removed: 		v.add_child(flow)
+# Removed: 		rows.append([rl, r, flow])
+# Removed: 		for c in Companions.all:
+# Removed: 			if c["rarity"] != r:
+# Removed: 				continue
+# Removed: 			var id: String = c["id"]
+# Removed: 			var b := _btn(flow, "", func(): _comp_detail(id))
+			# Removed: b.expand_icon = true
+			# Removed: b.custom_minimum_size = Vector2(166, 52)
+			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+# Removed: 			_tile(b, Vector2(124, 152), 84)   # Modified: C-18 — 가로로 긴 작은 칸 → 초상화 카드 (한 줄 5명)
+# Removed: 			cells.append([b, id])
+# Removed: 	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells, "up": cupb}   # Modified: 루프 55회차 — "up" 추가
+#
+#
+# Removed: func _refresh_comp() -> void:
+# Removed: 	var pt := Companions.party(game)
+	# Modified: 루프 27회차 — 시너지 표시 ✔/✘(글꼴에서 x 로 보임) → 달성/미달성
+# Removed: 	var cups := 0   # Added: 루프 55회차 — 지금 별 강화 가능한 동료 수
+# Removed: 	for c in Companions.all:
+# Removed: 		if Companions.owned(game, c["id"]) and Companions.shards(game, c["id"]) >= Companions.star_need(game, c["id"]):
+# Removed: 			cups += 1
+# Removed: 	comp_ui["up"].text = "일괄 별 강화\n%d명 가능" % cups if cups > 0 else "일괄 별 강화"
+# Removed: 	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if cups > 0 else Color.WHITE
+	# Removed: comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
+# Removed: 	comp_ui["head"].text = "동료 %d/%d명 · 영혼석 %s\n%s" % [Companions.discovered(game), Companions.all.size(), NumFmt.korean(float(game.mats[Companions.SYS])),   # Modified: C-19 — 세 줄 설명 → 두 줄
+		# Removed: "직업 시너지 달성! 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명을 편성하면 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]
+# Removed: 		"직업 시너지 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명: 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]   # Modified: C-24 — 글 줄임
+# Removed: 	for i in range(Companions.SLOTS):
+# Removed: 		var b: Button = comp_ui["slots"][i]
+# Removed: 		var sig := "%s|%s|%d" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else ""), Companions.discovered(game)]   # Modified: 루프 52회차 — 보유 수가 바뀌면 빈 칸 문구 갱신
+# Removed: 		if b.get_meta("sig", "") == sig:
+# Removed: 			continue
+# Removed: 		b.set_meta("sig", sig)
+# Removed: 		if i < pt.size():
+# Removed: 			var c := Companions.info(pt[i])
+# Removed: 			b.icon = _comp_face(game, pt[i])
+# Removed: 			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]   # Modified: 색 별
+# Removed: 			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
+# Removed: 			_tile_look(b, Companions.color(pt[i]), true)   # Added: C-18
+# Removed: 			b.tooltip_text = Companions.describe(game, pt[i])
+# Removed: 		else:
+# Removed: 			b.icon = null
+			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
+			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
+# Removed: 			b.text = "빈 칸" if Companions.discovered(game) > pt.size() else "빈 칸"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내   # Modified: C-24 — 글 줄임
+# Removed: 			_tile_look(b, Color.WHITE, false)   # Added: C-18
+# Removed: 			b.remove_theme_color_override("font_color")
+# Removed: 			b.tooltip_text = ""
+# Removed: 	for row in comp_ui["rows"]:
+# Removed: 		var n := 0
+# Removed: 		var tot := 0
+# Removed: 		for c in Companions.all:
+# Removed: 			if c["rarity"] == row[1]:
+# Removed: 				tot += 1
+# Removed: 				n += 1 if Companions.owned(game, c["id"]) else 0
+		# Removed: row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  🔒 더 높은 월드에서 소환에 등장"]
+# Removed: 		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]   # Modified: C-24 — 글 줄임
+# Removed: 	for cell in comp_ui["cells"]:
+# Removed: 		var b: Button = cell[0]
+# Removed: 		var id: String = cell[1]
+# Removed: 		var own := Companions.owned(game, id)
+# Removed: 		var sig := "%s|%d|%d|%d|%s|%s" % [own, Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), pt.has(id), Companions.wearing(game, id)]
+# Removed: 		if b.get_meta("sig", "") == sig:
+# Removed: 			continue
+# Removed: 		b.set_meta("sig", sig)
+# Removed: 		b.icon = _comp_face(game, id)
+# Removed: 		b.tooltip_text = Companions.describe(game, id)
+# Removed: 		_tile_look(b, Companions.color(id), own)   # Added: C-18
+# Removed: 		if own:
+			# Removed: b.text = "%s%s%s\n%s Lv%d · %s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), _shard_text(Companions.shards(game, id), Companions.star_need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+# Removed: 			b.text = "%s\n%s Lv%d" % [Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" ")), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]   # Modified: C-18 — 카드엔 이름만, 편성·강화 가능·조각은 딱지와 막대로
+# Removed: 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
+# Removed: 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
+# Removed: 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+# Removed: 			b.modulate = Color.WHITE
+# Removed: 		else:
+			# Removed: b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
+			# Removed: b.text = "%s\n%s · 미보유" % [Companions.info(id)["name"], Companions.info(id)["class"]]   # Modified: C-17 — 장르 공통: 못 얻은 동료도 누구인지 보여 줘 뽑고 싶게
+# Removed: 			b.text = "%s\n미보유" % Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" "))   # Modified: C-18
+# Removed: 			_tile_state(b, "", false, -1.0)
+# Removed: 			b.remove_theme_color_override("font_color")
+			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
+# Removed: 			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))   # Modified: C-17 — 검은 그림자 → 어둡게
+# Removed: 			b.modulate = Color(0.6, 0.6, 0.65)
+#
+#
+# Removed: func _comp_detail(id: String) -> void:
+# Removed: 	var c := Companions.info(id)
+# Removed: 	var dlg := AcceptDialog.new()
+	# Removed: dlg.title = "동료 — %s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]
+# Removed: 	dlg.title = "%s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]   # Modified: C-24 — 글 줄임
+# Removed: 	dlg.ok_button_text = "닫기"
+# Removed: 	var vb := VBoxContainer.new()
+# Removed: 	dlg.add_child(vb)
+# Removed: 	var top := HBoxContainer.new()
+# Removed: 	top.add_theme_constant_override("separation", 10)
+# Removed: 	vb.add_child(top)
+# Removed: 	var ill := TextureRect.new()
+# Removed: 	ill.custom_minimum_size = Vector2(180, 240)
+# Removed: 	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# Removed: 	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+# Removed: 	top.add_child(ill)
+# Removed: 	var l := Label.new()
+# Removed: 	l.custom_minimum_size = Vector2(400, 0)
+# Removed: 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# Removed: 	top.add_child(l)
+# Removed: 	var grid := GridContainer.new()   # 성장 버튼 2열
+# Removed: 	grid.columns = 2
+# Removed: 	vb.add_child(grid)
+# Removed: 	var go := _btn(vb, "★ 동료 소환하러 가기", func():   # Added: C-17 — 못 얻은 동료는 못 누르는 버튼 6개 대신
+# Removed: 		dlg.hide()
+# Removed: 		_open_page("소환"))
+# Removed: 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+# Removed: 	go.custom_minimum_size = Vector2(290, 48)
+# Removed: 	var acts := {}
+# Removed: 	for a in [["lv", "레벨업"], ["star", "별 강화"], ["w", "전용 무기 강화"], ["a", "전용 장신구 강화"], ["cos", "코스튬"], ["form", "편성"]]:
+# Removed: 		var key: String = a[0]
+# Removed: 		var b := _btn(grid, a[1], func():
+# Removed: 			var ok := false
+# Removed: 			match key:
+# Removed: 				"lv": ok = Companions.lv_up(game, id)
+# Removed: 				"star": ok = Companions.star_up(game, id)
+# Removed: 				"w": ok = Companions.gear_up(game, id, 0)
+# Removed: 				"a": ok = Companions.gear_up(game, id, 1)
+# Removed: 				"cos":
+# Removed: 					if Companions.has_costume(game, id):
+# Removed: 						Companions.toggle_wear(game, id)
+# Removed: 					else:
+# Removed: 						ok = Companions.buy_costume(game, id)   # 다이아로 바로 구매 (버튼에 가격 표시)
+# Removed: 				"form":
+# Removed: 					if not Companions.toggle(game, id) and Companions.owned(game, id):   # 꽉 찼으면 맨 뒤 동료와 교체
+# Removed: 						game.comp_party = Companions.party(game).slice(0, Companions.SLOTS - 1)
+# Removed: 						Companions.toggle(game, id)
+# Removed: 			if ok:
+# Removed: 				_sfx("enhance")
+# Removed: 			dlg.get_meta("upd").call()
+# Removed: 			_refresh())
+# Removed: 		b.custom_minimum_size = Vector2(290, 40)
+# Removed: 		acts[key] = b
+# Removed: 	var upd := func():
+# Removed: 		var own := Companions.owned(game, id)
+# Removed: 		grid.visible = own   # Added: C-17
+# Removed: 		go.visible = not own
+# Removed: 		ill.texture = load(Companions.illust(game, id))
+# Removed: 		ill.texture_filter = UiTheme.FILTER   # Added: 그래픽 개편
+		# Removed: ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)   (C-17 — 능력과 그림을 미리 보여 줌)
+# Removed: 		l.text = Companions.describe(game, id)
+# Removed: 		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45))   # Modified: C-17 — 못 얻은 동료도 등급 색
+# Removed: 		acts["lv"].text = "레벨업 (골드 %s)" % NumFmt.korean(Companions.lv_cost(game, id))
+# Removed: 		acts["lv"].disabled = not own or game.gold < Companions.lv_cost(game, id)
+# Removed: 		acts["star"].text = "별 강화 (조각 %s/%s)" % [NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 큰 수 표시 (억·조)
+# Removed: 		acts["star"].disabled = not own or Companions.shards(game, id) < Companions.star_need(game, id)
+# Removed: 		acts["w"].text = "%s +%d (영혼석 %s)" % [c["weapon"], Companions.weapon(game, id), NumFmt.korean(Companions.gear_cost(game, id, 0))]
+# Removed: 		acts["w"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 0)
+# Removed: 		acts["a"].text = "%s +%d (영혼석 %s)" % [c["acc"], Companions.acc(game, id), NumFmt.korean(Companions.gear_cost(game, id, 1))]
+# Removed: 		acts["a"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 1)
+# Removed: 		acts["cos"].text = ("코스튬 %s: %s" % ["벗기" if Companions.wearing(game, id) else "입기", c["costume"]]) if Companions.has_costume(game, id) else "코스튬 구매: %s (다이아 %s)" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
+# Removed: 		acts["cos"].disabled = not own or (not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id))
+# Removed: 		var on: bool = Companions.party(game).has(id)
+		# Removed: acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "편성 (맨 뒤 동료와 교체)")
+# Removed: 		acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "교체")   # Modified: C-24 — 글 줄임
+# Removed: 		acts["form"].disabled = not own
+# Removed: 	dlg.set_meta("upd", upd)
+# Removed: 	upd.call()
+# Removed: 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+# Removed: 	add_child(dlg)
+# Removed: 	dlg.popup_centered()
+#
+#
+# Added: 장비·유물 도감 UI (codex.gd) — 등급(N~EX)별 줄, 아이템 칸에 마우스를 올리면 이름·효과, 누르면 상세(강화)
+
+
+# ── 동료 화면 (Modified: C-25 — 역할군·네 갈래 강화에 맞춰 새로 짬. 옛 코드는 바로 위에 주석으로 보존) ──
+const GROW := [["lv", "레벨", "cur_gold"], ["star", "별", "role_3"], ["skill", "스킬", "mat_1"], ["pas", "패시브", "mat_2"], ["w", "", ""], ["a", "", ""]]   # [종류, 이름, 그림]
+var comp_filter := -1   # -1 전체, 0~3 역할
+
+
+func _role_icon(role: int, h: int) -> Texture2D:
+	return UiTheme.icon("res://assets/art/role_%d.png" % role, h)
+
+
+func _pic(parent: Node, tex: Texture2D, sz: float) -> TextureRect:   # 누르기를 막지 않는 작은 그림
+	var t := TextureRect.new()
+	t.texture = tex
+	t.texture_filter = UiTheme.FILTER
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(sz, sz)
+	t.size = Vector2(sz, sz)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
+
+
+func _comp_short(id: String) -> String:   # 별명 없이 이름만
+	var nm: String = Companions.info(id)["name"]
+	return nm.get_slice(" ", nm.count(" "))
+
+
 func _build_comp(v: VBoxContainer) -> void:
 	Companions._ensure()
+	var pc := _card(v)
 	var hb := HBoxContainer.new()
-	v.add_child(hb)
+	pc.add_child(hb)
 	var hl := Label.new()
 	hl.add_theme_color_override("font_color", UiTheme.GOLD)
-	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(hl)
-	# Removed: _btn(hb, "⭐ 소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
-	_btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
-	_btn(hb, "자동 편성", func(): Companions.auto_form(game); _refresh())
-	var cupb := _btn(hb, "일괄 별 강화", func():   # Modified: 루프 55회차 — 가능 수 표시용으로 보관
-		var n := 0
-		for c in Companions.all:
-			while Companions.star_up(game, c["id"]):
-				n += 1
-		# Removed: battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다 (같은 동료를 더 만나면 조각)")
-		battle_view.flash("동료 별 %d회 강화" % n if n > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
-		if n > 0:
-			_sfx("enhance")
-		_refresh())
+	var syn := Label.new()
+	hb.add_child(syn)
 	var party := HBoxContainer.new()
 	party.alignment = BoxContainer.ALIGNMENT_CENTER
 	party.add_theme_constant_override("separation", 8)
-	v.add_child(party)
+	pc.add_child(party)
 	var slots: Array = []
 	for i in range(Companions.SLOTS):
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(204, 96)   # Modified: C-18 — 210 → 204, 셋째 칸 끝이 스크롤바에 가리던 것
-		b.expand_icon = true
-		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var idx := i
-		b.pressed.connect(func():
+		var b := _btn(party, "", func():
 			var pt := Companions.party(game)
-			if idx < pt.size():
-				_comp_detail(pt[idx]))
-		party.add_child(b)
-		slots.append(b)
+			if i < pt.size():
+				_comp_detail(pt[i])
+			else:
+				_open_page("소환"))
+		_tile(b, Vector2(200, 180), 118)
+		b.add_theme_font_size_override("font_size", 16)
+		(b.get_node("bar") as ProgressBar).visible = false
+		slots.append([b, _pic(b, null, 34)])
+		slots[-1][1].position = Vector2(6, 6)
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	pc.add_child(acts)
+	var go := _btn(acts, "소환", func(): _open_page("소환"))
+	go.add_theme_color_override("font_color", UiTheme.GOLD)
+	_btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
+	var cupb := _btn(acts, "모두 강화", func():
+		var n := Companions.grow_all(game)
+		battle_view.flash("동료 강화 %d회" % n if n > 0 else "재료가 부족합니다")
+		if n > 0:
+			_sfx("enhance")
+		_refresh())
+	for b in acts.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var frow := HBoxContainer.new()   # 역할 고르기
+	frow.add_theme_constant_override("separation", 4)
+	v.add_child(frow)
+	var fb: Array = []
+	for r in range(-1, Companions.ROLES.size()):
+		var b := _btn(frow, "전체" if r < 0 else Companions.ROLES[r], func(): comp_filter = r; _refresh())
+		if r >= 0:
+			b.icon = _role_icon(r, 24)
+			b.add_theme_color_override("icon_normal_color", Color.WHITE)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.append(b)
 	var rows: Array = []
 	var cells: Array = []
-	for r in range(Codex.rarities.size()):
+	for r in range(Codex.rarities.size() - 1, -1, -1):   # 높은 등급부터
+		var box := VBoxContainer.new()
+		v.add_child(box)
 		var rl := Label.new()
 		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
-		v.add_child(rl)
+		box.add_child(rl)
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 4)
 		flow.add_theme_constant_override("v_separation", 4)
-		v.add_child(flow)
-		rows.append([rl, r, flow])
+		box.add_child(flow)
+		rows.append([rl, r, box])
 		for c in Companions.all:
 			if c["rarity"] != r:
 				continue
 			var id: String = c["id"]
 			var b := _btn(flow, "", func(): _comp_detail(id))
-			# Removed: b.expand_icon = true
-			# Removed: b.custom_minimum_size = Vector2(166, 52)
-			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
-			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			_tile(b, Vector2(124, 152), 84)   # Modified: C-18 — 가로로 긴 작은 칸 → 초상화 카드 (한 줄 5명)
+			_tile(b, Vector2(124, 152), 84)
+			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 74)
 			cells.append([b, id])
-	comp_ui = {"head": hl, "slots": slots, "rows": rows, "cells": cells, "up": cupb}   # Modified: 루프 55회차 — "up" 추가
+	comp_ui = {"head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
 
 
 func _refresh_comp() -> void:
 	var pt := Companions.party(game)
-	# Modified: 루프 27회차 — 시너지 표시 ✔/✘(글꼴에서 x 로 보임) → 달성/미달성
-	var cups := 0   # Added: 루프 55회차 — 지금 별 강화 가능한 동료 수
-	for c in Companions.all:
-		if Companions.owned(game, c["id"]) and Companions.shards(game, c["id"]) >= Companions.star_need(game, c["id"]):
-			cups += 1
-	comp_ui["up"].text = "일괄 별 강화\n%d명 가능" % cups if cups > 0 else "일괄 별 강화"
-	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if cups > 0 else Color.WHITE
-	# Removed: comp_ui["head"].text = "동료 %d/%d명 · 편성 %d/%d · 직업 시너지 %s (서로 다른 직업 3명 → 전투력 +%d%%)\n영혼석 %s · 같은 동료를 또 만나면 조각 → 별 강화" % [Companions.discovered(game), Companions.all.size(), pt.size(), Companions.SLOTS, "달성" if Companions.synergy(game) else "미달성", int(Companions.SYNERGY_PCT * 100.0), NumFmt.korean(float(game.mats[Companions.SYS]))]
-	comp_ui["head"].text = "동료 %d/%d명 · 영혼석 %s\n%s" % [Companions.discovered(game), Companions.all.size(), NumFmt.korean(float(game.mats[Companions.SYS])),   # Modified: C-19 — 세 줄 설명 → 두 줄
-		# Removed: "직업 시너지 달성! 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명을 편성하면 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]
-		"직업 시너지 +%d%%" % int(Companions.SYNERGY_PCT * 100.0) if Companions.synergy(game) else "서로 다른 직업 3명: 전투력 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)]   # Modified: C-24 — 글 줄임
+	comp_ui["head"].text = "동료 %d/%d   보유 효과 +%.1f%%" % [Companions.discovered(game), Companions.all.size(), (Companions.own_mult(game) - 1.0) * 100.0]
+	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
+	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
+	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
+	for i in range(comp_ui["filter"].size()):
+		comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
 	for i in range(Companions.SLOTS):
-		var b: Button = comp_ui["slots"][i]
-		var sig := "%s|%s|%d" % [pt[i] if i < pt.size() else "", (Companions.describe(game, pt[i]) if i < pt.size() else ""), Companions.discovered(game)]   # Modified: 루프 52회차 — 보유 수가 바뀌면 빈 칸 문구 갱신
+		var b: Button = comp_ui["slots"][i][0]
+		var rp: TextureRect = comp_ui["slots"][i][1]
+		var id: String = pt[i] if i < pt.size() else ""
+		var sig := "%s|%d|%d|%s|%s" % [id, Companions.star(game, id), Companions.lv(game, id), Companions.passive(game, id) if id != "" else 0.0, Companions.wearing(game, id)]
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
-		if i < pt.size():
-			var c := Companions.info(pt[i])
-			b.icon = _comp_face(game, pt[i])
-			b.text = "%s\n[%s] %s Lv%d\n%s +%.0f%%" % [c["name"], Companions.rarity_name(pt[i]), Codex.star_text(Companions.star(game, pt[i])), Companions.lv(game, pt[i]), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.passive(game, pt[i]) * 100.0]   # Modified: 색 별
-			b.add_theme_color_override("font_color", Companions.color(pt[i]).lightened(0.35))
-			_tile_look(b, Companions.color(pt[i]), true)   # Added: C-18
-			b.tooltip_text = Companions.describe(game, pt[i])
-		else:
+		rp.visible = id != ""
+		(b.get_node("tag") as Label).visible = false
+		(b.get_node("up") as Label).visible = false
+		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
+		b.add_theme_color_override("icon_normal_color", Color.WHITE)
+		if id == "":
 			b.icon = null
-			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성"   # Modified: 루프 27회차 — 칸 밖으로 넘치던 문구 줄임
-			# Removed: b.text = "빈 칸\n아래 동료를 눌러 편성" if Companions.discovered(game) > pt.size() else "빈 칸\n동료를 더 소환하세요"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내
-			b.text = "빈 칸" if Companions.discovered(game) > pt.size() else "빈 칸"   # Modified: 루프 52회차 — 편성할 동료가 없으면 소환 안내   # Modified: C-24 — 글 줄임
-			_tile_look(b, Color.WHITE, false)   # Added: C-18
+			b.text = "빈 칸"
 			b.remove_theme_color_override("font_color")
-			b.tooltip_text = ""
+			continue
+		b.icon = UiTheme.icon(Companions.illust(game, id), 116)
+		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
+		b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
+		b.add_theme_color_override("font_color", Companions.color(id).lightened(0.35))
+		b.tooltip_text = Companions.describe(game, id)
+	var order: Array = []   # 가진 등급이 위로
 	for row in comp_ui["rows"]:
 		var n := 0
 		var tot := 0
@@ -1928,11 +2201,19 @@ func _refresh_comp() -> void:
 			if c["rarity"] == row[1]:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
-		# Removed: row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  🔒 더 높은 월드에서 소환에 등장"]
-		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]   # Modified: C-24 — 글 줄임
+		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]
+		order.append([0 if n > 0 else 1, row[2]])
+	var at: int = comp_ui["at"]
+	for want in [0, 1]:
+		for o in order:
+			if o[0] == want:
+				if o[1].get_index() != at:
+					o[1].get_parent().move_child(o[1], at)
+				at += 1
 	for cell in comp_ui["cells"]:
 		var b: Button = cell[0]
 		var id: String = cell[1]
+		b.visible = comp_filter < 0 or Companions.role_name(id) == Companions.ROLES[comp_filter]
 		var own := Companions.owned(game, id)
 		var sig := "%s|%d|%d|%d|%s|%s" % [own, Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), pt.has(id), Companions.wearing(game, id)]
 		if b.get_meta("sig", "") == sig:
@@ -1940,101 +2221,192 @@ func _refresh_comp() -> void:
 		b.set_meta("sig", sig)
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
-		_tile_look(b, Companions.color(id), own)   # Added: C-18
+		_tile_look(b, Companions.color(id), own)
 		if own:
-			# Removed: b.text = "%s%s%s\n%s Lv%d · %s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), _shard_text(Companions.shards(game, id), Companions.star_need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
-			b.text = "%s\n%s Lv%d" % [Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" ")), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]   # Modified: C-18 — 카드엔 이름만, 편성·강화 가능·조각은 딱지와 막대로
+			b.text = "%s\n%s Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
-			# Removed: b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
-			# Removed: b.text = "%s\n%s · 미보유" % [Companions.info(id)["name"], Companions.info(id)["class"]]   # Modified: C-17 — 장르 공통: 못 얻은 동료도 누구인지 보여 줘 뽑고 싶게
-			b.text = "%s\n미보유" % Companions.info(id)["name"].get_slice(" ", Companions.info(id)["name"].count(" "))   # Modified: C-18
+			b.text = "%s\n미보유" % _comp_short(id)
 			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
-			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
-			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))   # Modified: C-17 — 검은 그림자 → 어둡게
+			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))
 			b.modulate = Color(0.6, 0.6, 0.65)
 
 
-func _comp_detail(id: String) -> void:
-	var c := Companions.info(id)
+func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
+	var m: int = Companions.MAT[key]
+	return "%s %s/%s" % [Enhance.MAT_NAMES[m], NumFmt.korean(float(game.mats[m])), NumFmt.korean(Companions.up_cost(game, id, key))]
+
+
+func _comp_detail(first: String) -> void:
+	var cur := [first]   # 좌우 화살표로 넘겨 봄
 	var dlg := AcceptDialog.new()
-	# Removed: dlg.title = "동료 — %s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]
-	dlg.title = "%s [%s · %s]" % [c["name"], Companions.rarity_name(id), c["class"]]   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "닫기"
 	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", 12)
 	vb.add_child(top)
+	var frame := PanelContainer.new()   # 등급 색 바탕 + 전신 그림
+	top.add_child(frame)
 	var ill := TextureRect.new()
-	ill.custom_minimum_size = Vector2(180, 240)
+	ill.custom_minimum_size = Vector2(250, 300)
 	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top.add_child(ill)
-	var l := Label.new()
-	l.custom_minimum_size = Vector2(400, 0)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top.add_child(l)
-	var grid := GridContainer.new()   # 성장 버튼 2열
+	ill.texture_filter = UiTheme.FILTER
+	frame.add_child(ill)
+	var info := VBoxContainer.new()
+	info.custom_minimum_size.x = 370
+	info.add_theme_constant_override("separation", 4)
+	top.add_child(info)
+	var line := func(fs: int) -> Label:
+		var l := Label.new()
+		l.custom_minimum_size.x = 366
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", fs)
+		info.add_child(l)
+		return l
+	var l_name: Label = line.call(26)
+	var rr := HBoxContainer.new()
+	info.add_child(rr)
+	var r_ic := _pic(rr, null, 30)
+	var l_role := Label.new()
+	rr.add_child(l_role)
+	var l_star: Label = line.call(20)
+	var l_p1: Label = line.call(18)
+	var l_p2: Label = line.call(18)
+	var l_sk: Label = line.call(18)
+	var nav := HBoxContainer.new()
+	nav.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	info.add_child(nav)
+	var grid := GridContainer.new()   # 강화 여섯 가지 2열
 	grid.columns = 2
 	vb.add_child(grid)
-	var go := _btn(vb, "★ 동료 소환하러 가기", func():   # Added: C-17 — 못 얻은 동료는 못 누르는 버튼 6개 대신
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	vb.add_child(foot)
+	var go := _btn(vb, "소환", func():   # 못 얻은 동료
 		dlg.hide()
 		_open_page("소환"))
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	go.custom_minimum_size = Vector2(290, 48)
+	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var acts := {}
-	for a in [["lv", "레벨업"], ["star", "별 강화"], ["w", "전용 무기 강화"], ["a", "전용 장신구 강화"], ["cos", "코스튬"], ["form", "편성"]]:
-		var key: String = a[0]
-		var b := _btn(grid, a[1], func():
+	for g in GROW:
+		var key: String = g[0]
+		var b := _btn(grid, "", func():
 			var ok := false
 			match key:
-				"lv": ok = Companions.lv_up(game, id)
-				"star": ok = Companions.star_up(game, id)
-				"w": ok = Companions.gear_up(game, id, 0)
-				"a": ok = Companions.gear_up(game, id, 1)
-				"cos":
-					if Companions.has_costume(game, id):
-						Companions.toggle_wear(game, id)
-					else:
-						ok = Companions.buy_costume(game, id)   # 다이아로 바로 구매 (버튼에 가격 표시)
-				"form":
-					if not Companions.toggle(game, id) and Companions.owned(game, id):   # 꽉 찼으면 맨 뒤 동료와 교체
-						game.comp_party = Companions.party(game).slice(0, Companions.SLOTS - 1)
-						Companions.toggle(game, id)
+				"lv": ok = Companions.lv_up(game, cur[0])
+				"star": ok = Companions.star_up(game, cur[0])
+				_: ok = Companions.up(game, cur[0], key)
 			if ok:
 				_sfx("enhance")
 			dlg.get_meta("upd").call()
 			_refresh())
-		b.custom_minimum_size = Vector2(290, 40)
+		_tile(b, Vector2(312, 84), 56)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 17)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		if g[2] != "":
+			b.icon = UiTheme.icon("res://assets/art/%s.png" % g[2], 48)
+		b.add_theme_color_override("icon_normal_color", Color.WHITE)
+		b.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
+		_tile_state(b, "", false, -1.0)
+		_hold_repeat(b)   # 꾹 누르면 연속 강화
 		acts[key] = b
+	acts["form"] = _btn(foot, "", func():
+		if not Companions.toggle(game, cur[0]) and Companions.owned(game, cur[0]):   # 꽉 찼으면 맨 뒤 동료와 교체
+			Companions.inherit(game, Companions.party(game)[-1], cur[0])   # 키운 만큼 이어받음
+			game.comp_party = Companions.party(game).slice(0, Companions.SLOTS - 1)
+			Companions.toggle(game, cur[0])
+		dlg.get_meta("upd").call()
+		_refresh())
+	acts["cos"] = _btn(foot, "", func():
+		if Companions.has_costume(game, cur[0]):
+			Companions.toggle_wear(game, cur[0])
+		elif Companions.buy_costume(game, cur[0]):
+			_sfx("enhance")
+		dlg.get_meta("upd").call()
+		_refresh())
+	for b in foot.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for d in [-1, 1]:
+		var b := _btn(nav, "◀" if d < 0 else "▶", func():
+			var own: bool = Companions.owned(game, cur[0])
+			var ids: Array = Companions.all.filter(func(c): return Companions.owned(game, c["id"]) == own).map(func(c): return c["id"])
+			cur[0] = ids[posmod(ids.find(cur[0]) + d, ids.size())]
+			dlg.get_meta("upd").call())
+		b.custom_minimum_size.x = 80
 	var upd := func():
+		var id: String = cur[0]
+		var c := Companions.info(id)
+		var col := Companions.color(id)
 		var own := Companions.owned(game, id)
-		grid.visible = own   # Added: C-17
+		dlg.title = c["name"]
+		grid.visible = own
+		foot.visible = own
 		go.visible = not own
 		ill.texture = load(Companions.illust(game, id))
-		ill.texture_filter = UiTheme.FILTER   # Added: 그래픽 개편
-		# Removed: ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)   (C-17 — 능력과 그림을 미리 보여 줌)
-		l.text = Companions.describe(game, id)
-		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45))   # Modified: C-17 — 못 얻은 동료도 등급 색
-		acts["lv"].text = "레벨업 (골드 %s)" % NumFmt.korean(Companions.lv_cost(game, id))
-		acts["lv"].disabled = not own or game.gold < Companions.lv_cost(game, id)
-		acts["star"].text = "별 강화 (조각 %s/%s)" % [NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 큰 수 표시 (억·조)
-		acts["star"].disabled = not own or Companions.shards(game, id) < Companions.star_need(game, id)
-		acts["w"].text = "%s +%d (영혼석 %s)" % [c["weapon"], Companions.weapon(game, id), NumFmt.korean(Companions.gear_cost(game, id, 0))]
-		acts["w"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 0)
-		acts["a"].text = "%s +%d (영혼석 %s)" % [c["acc"], Companions.acc(game, id), NumFmt.korean(Companions.gear_cost(game, id, 1))]
-		acts["a"].disabled = not own or float(game.mats[Companions.SYS]) < Companions.gear_cost(game, id, 1)
-		acts["cos"].text = ("코스튬 %s: %s" % ["벗기" if Companions.wearing(game, id) else "입기", c["costume"]]) if Companions.has_costume(game, id) else "코스튬 구매: %s (다이아 %s)" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
-		acts["cos"].disabled = not own or (not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id))
-		var on: bool = Companions.party(game).has(id)
-		# Removed: acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "편성 (맨 뒤 동료와 교체)")
-		acts["form"].text = "편성 해제" if on else ("편성 (%d/%d)" % [Companions.party(game).size(), Companions.SLOTS] if Companions.party(game).size() < Companions.SLOTS else "교체")   # Modified: C-24 — 글 줄임
-		acts["form"].disabled = not own
+		ill.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)
+		frame.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.62), col, 14, 3))
+		l_name.text = c["name"]
+		l_name.add_theme_color_override("font_color", col.lightened(0.4))
+		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
+		l_role.text = "%s  %s" % [Companions.rarity_name(id), c["role"]]
+		l_star.text = "%s  Lv%d" % [Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)] if own else "미보유"
+		l_star.add_theme_color_override("font_color", UiTheme.GOLD if own else UiTheme.TEXT_DIM)
+		l_p1.text = Companions.passive_text(game, id)
+		var op := Companions.second_open(game, id)
+		l_p2.text = Companions.passive_text(game, id, true) if op else "★%d  %s" % [Companions.SECOND_STAR, Companions.PASSIVE_NAMES[c["passive2_type"]]]
+		l_p2.add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
+		l_sk.text = "%s\n%s\n쿨타임 %.0f초" % [c["skill"], Companions.skill_text(game, id), Companions.skill_cd(game, id)]
+		if not own:
+			return
+		for g in GROW:
+			var key: String = g[0]
+			var b: Button = acts[key]
+			var can := false
+			match key:
+				"lv":
+					can = game.gold >= Companions.lv_cost(game, id)
+					b.text = "레벨 %d\n골드 %s" % [Companions.lv(game, id), NumFmt.korean(Companions.lv_cost(game, id))]
+				"star":
+					var have := Companions.shards(game, id)
+					var need := Companions.star_need(game, id)
+					can = have >= need
+					b.text = "별 %s\n조각 %s/%s" % [Codex.star_text(Companions.star(game, id)), NumFmt.korean(float(have)), NumFmt.korean(float(need))]
+					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
+				"skill", "pas":
+					can = Companions.can_up(game, id, key)
+					b.text = "%s 강화 %d\n%s" % [g[1], Companions.up_lv(game, id, key), _mat_text(id, key)]
+				_:
+					b.visible = Companions.has_gear(id)   # SSR 부터
+					if not b.visible:
+						continue
+					var slot := 0 if key == "w" else 1
+					var tier := Companions.gear_tier(game, id, slot)
+					var nx := Companions.gear_next(game, id, slot)
+					can = Companions.can_up(game, id, key)
+					b.icon = UiTheme.icon(Companions.gear_icon(id, slot), 48)
+					var nm: String = c["weapon" if slot == 0 else "acc"]
+					if tier == 0:
+						b.text = "%s\n미보유" % nm
+					elif Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key):
+						b.text = "%s %d등급 +%d\n조각 %d/%d" % [nm, tier, Companions.up_lv(game, id, key), nx[0], nx[1]]
+					else:
+						b.text = "%s %d등급 +%d\n%s" % [nm, tier, Companions.up_lv(game, id, key), _mat_text(id, key)]
+					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
+					_tile_look(b, col, tier > 0)
+			b.disabled = not can
+		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
+		acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)
+		var pt := Companions.party(game)
+		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.SLOTS else "교체")
 	dlg.set_meta("upd", upd)
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -2042,7 +2414,6 @@ func _comp_detail(id: String) -> void:
 	dlg.popup_centered()
 
 
-# Added: 장비·유물 도감 UI (codex.gd) — 등급(N~EX)별 줄, 아이템 칸에 마우스를 올리면 이름·효과, 누르면 상세(강화)
 var codex_ui := {}   # 시스템 → {"head": Label, "own": CheckButton, "rows": [[등급 Label, 등급 번호]], "cells": [[버튼, id]]}
 
 
@@ -2320,6 +2691,29 @@ var wish_btns: Array = []
 var sumlv_btns: Array = []
 
 
+var summon_faces: HBoxContainer   # Added: C-25
+
+
+func _refresh_summon_faces() -> void:   # Added: C-25 — 지금 뽑을 수 있는 높은 등급부터 5명
+	var top := Codex.rarity_of_grade(game.pool_top())
+	if summon_faces.get_meta("top", -1) == top:
+		return
+	summon_faces.set_meta("top", top)
+	for ch in summon_faces.get_children():
+		ch.queue_free()
+	var picks: Array = Companions.all.filter(func(c): return c["rarity"] <= top)
+	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
+	for c in picks.slice(0, 5):
+		var id: String = c["id"]
+		var b := _btn(summon_faces, _comp_short(id), func(): _comp_detail(id))
+		b.icon = _comp_face(game, id)
+		_tile(b, Vector2(118, 126), 84)
+		_tile_look(b, Companions.color(id), true)
+		b.add_theme_color_override("icon_normal_color", Color.WHITE)
+		_tile_state(b, Companions.rarity_name(id), false, -1.0)
+		_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 70)
+
+
 func _build_summon() -> void:
 	var v := VBoxContainer.new()
 	v.name = "소환"
@@ -2405,6 +2799,13 @@ func _build_summon() -> void:
 		sumlv_btns[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wish_btns.append(_btn(ex, "", func(): game.wish_cycle(s); _refresh()))
 	# Removed(보존): 이전 시스템별 줄 / 소원 줄 / 소환 레벨 줄 / 무료 1연 줄 레이아웃 → 위 카드로 대체
+	cards.move_child(cards.get_child(Companions.SYS), 0)   # Added: C-25 — 핵심 뽑기인 동료를 맨 위로, 지금 나오는 가장 높은 등급의 얼굴 띠
+	summon_faces = HBoxContainer.new()
+	summon_faces.alignment = BoxContainer.ALIGNMENT_CENTER
+	summon_faces.add_theme_constant_override("separation", 8)
+	var sf_box: Node = cards.get_child(0).get_child(0)
+	sf_box.add_child(summon_faces)
+	sf_box.move_child(summon_faces, 0)
 	v.move_child(nwc.get_parent(), cards.get_index())   # Added: C-19 — 다음 월드 예고가 소환 카드를 밀어내던 것 → 카드 아래로
 	var adrow2 := HFlowContainer.new()
 	v.add_child(adrow2)
@@ -4975,8 +5376,12 @@ func _refresh() -> void:
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
 	var team := []   # Added: 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
 	if gm.trial != "solo":   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움
-		for cid in Companions.party(gm):
-			team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55])
+		# Removed: for cid in Companions.party(gm): team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55])
+		var line_up := Companions.party(gm)   # Modified: C-25 — 딜러·지원 → 힐러 → 탱커 순으로 세움 (탱커가 맨 앞, 힐러가 맨 뒤), 스킬 중이면 역할 색으로 빛남
+		for want in [["딜러", "지원"], ["힐러"], ["탱커"]]:
+			for cid in line_up:
+				if want.has(Companions.role_name(cid)):
+					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])
 	for cc in gm.comp_casts:   # Added: 동료 스킬 발동 알림
 		battle_view.skill_pop(cc)
 	gm.comp_casts.clear()
@@ -5428,7 +5833,8 @@ func _refresh() -> void:
 		cb.disabled = ccd > 0.0
 		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
 		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
-		cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
+# Removed: cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
+		cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
@@ -5477,6 +5883,7 @@ func _refresh() -> void:
 				# Removed: txt += "\n🆕 NEW [%s] 등급 등장!" % Codex.rarities[top_r]["name"]
 				txt += "\nNEW [%s]" % Codex.rarities[top_r]["name"]   # Modified: C-24 — 글 줄임
 		if s == Companions.SYS:   # Added: 동료 — 최고 등급·보유 수
+			_refresh_summon_faces()   # Added: C-25
 			var cb := -1
 			for cc in Companions.all:
 				if Companions.owned(gm, cc["id"]):

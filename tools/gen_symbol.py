@@ -139,7 +139,54 @@ def check_on(a):
     paint(a, m, (255, 255, 255), (232, 246, 236), 8, False)
 
 
-SYMBOLS = {"cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+# Added: C-25 — 동료 역할(탱커·딜러·힐러·지원)과 강화 재료(단조석·비전서·영혼석·보석)
+def shield(a):
+    m = soft(poly([(256, 34), (452, 100), (440, 290), (256, 480), (72, 290), (60, 100)]), 14)
+    paint(a, m, (130, 196, 255), (32, 92, 206))
+    paint(a, m & rrect(0, 0, 256, 512, 0) & (nd.distance_transform_edt(m) > 34), (214, 236, 255), (120, 176, 240), 0, False)
+
+
+def sword(a):
+    def bar(x0, x1, o0, o1):   # 왼쪽 아래 → 오른쪽 위 대각선 위의 띠
+        k = math.sqrt(0.5)
+        return [(x * k - o * k, 512 - (x * k + o * k)) for x, o in ((x0, o0), (x1, o0), (x1, o1), (x0, o1))]
+    k = math.sqrt(0.5)
+    blade = [(230, -44), (590, -44), (668, 0), (590, 44), (230, 44)]
+    paint(a, poly([(x * k - o * k, 512 - (x * k + o * k)) for x, o in blade]), (255, 255, 255), (190, 206, 232))
+    paint(a, soft(poly(bar(60, 210, -26, 26)), 6), (190, 110, 70), (120, 60, 40), 12)
+    paint(a, soft(poly(bar(186, 246, -118, 118)), 10), (255, 130, 110), (214, 36, 48))
+
+
+def cross(a):
+    paint(a, rrect(176, 40, 336, 472, 40) | rrect(40, 176, 472, 336, 40), (150, 246, 150), (24, 170, 84))
+
+
+def support(a):
+    paint(a, soft(star(256, 270, 236), 12), *GOLD)
+
+
+def ore(a):   # 단조석
+    paint(a, soft(poly([(80, 400), (50, 250), (150, 110), (300, 60), (430, 160), (468, 320), (390, 430)]), 8), (200, 210, 228), (92, 104, 134))
+    paint(a, soft(poly([(170, 280), (240, 170), (330, 190), (350, 300), (250, 350)]), 5), (255, 206, 120), (236, 112, 40), 8)
+
+
+def book(a):   # 비전서
+    paint(a, soft(rrect(84, 44, 430, 468, 30), 6), (150, 150, 255), (74, 60, 196))
+    paint(a, rrect(110, 404, 430, 446, 10), (255, 250, 230), (226, 210, 180), 6, False)
+    paint(a, soft(star(262, 220, 104, 4, 0.36), 4), (255, 246, 170), (255, 196, 60), 8)
+
+
+def soul(a):   # 영혼석
+    paint(a, poly([(256, 30), (400, 190), (350, 440), (256, 486), (162, 440), (112, 190)]), (236, 180, 255), (126, 40, 206))
+    paint(a, poly([(256, 70), (316, 200), (256, 420), (196, 200)]), (255, 236, 255), (206, 130, 250), 0, False)
+
+
+def jewel(a):   # 보석
+    paint(a, poly([(130, 80), (382, 80), (480, 212), (256, 464), (32, 212)]), (255, 170, 190), (226, 30, 90))
+    paint(a, poly([(180, 206), (332, 206), (256, 420)]), (255, 214, 226), (250, 110, 150), 0, False)
+
+
+SYMBOLS = {"role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
