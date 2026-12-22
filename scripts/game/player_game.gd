@@ -1576,25 +1576,32 @@ func report_lines() -> Array:
 	L.append("총 소환: %s회" % NumFmt.korean(total_pulls))
 	# Removed: 가상 결제액·충전한 V₩ 줄 (치트 전제)
 	L.append("구매한 패키지 정가 합계: ₩%s (실제 결제 0원)   VIP %d" % [NumFmt.korean(spent_total), vip_level()])   # Modified
-	L.append("마왕의 상점 패키지: %s" % ("구매했습니다 (아무 효과 없음)" if demon_bought else "구매하지 않았습니다"))
+	# Removed: L.append("마왕의 상점 패키지: %s" % ("구매했습니다 (아무 효과 없음)" if demon_bought else "구매하지 않았습니다"))
+	if demon_bought:   # Modified: C-33 — 안 산 것은 안 적음
+			L.append("마왕의 상점 패키지: 구매 (아무 효과 없음)")
 	L.append("월정액 환산: %d개월   건너뛴 광고: %s회" % [ceili(day / 30.0), NumFmt.korean(day * 60.0)])
 	L.append("환생: %d회 (%d회차)   승급 %d단" % [loops, loops + 1, tier])
-	var parts: Array = []
-	for id in EVENTS:
-		parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
-	L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	# Removed: var parts: Array = []
+	# Removed: for id in EVENTS:
+	# Removed: 	parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
+	# Removed: L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
+	L.append("돌발 이벤트: %d / %d" % [ev_done, ev_shown])   # Modified: C-33 — 종류별 숫자 생략
 	L.append("리그: %s (최고 %s) · 정산 %d회 · 승급 %d회 · 1위 %d회" % [League.NAMES[maxi(league_tier, 0)] if league_tier >= 0 else "미참여", League.NAMES[league_best_tier], league_settles, league_up, league_firsts])
 	L.append("업적: %d개 달성" % ach_done.size())
 	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
-	L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
-	if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
+	# Removed: L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
+	L.append("레이드: %d회   무한의 탑: %d층   원정: %d회" % [raid_total, tower_floor, exp_total])   # Modified: C-33
+	# Removed: if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
+	if finale_phase > 0 or ended:   # Modified: C-33 — 마왕전 전에는 0회뿐
 		L.append("마왕의 일격: %d회 맞음 (놓친 [막기])" % demon_paid)   # Modified: 결제·운영팀 해명(치트 전제) 문구 삭제
 	# Removed: 마왕전 충전·치트 첫 사용·치트 미사용 줄 (치트는 게임 밖 요소)
 	# Removed: 331일 문구는 알파 점검(치트 없이 841일에 전체의 약 70%)과 맞지 않아 교체
 	# L.append("무과금으로 매일 50분 플레이했다면: 331일(약 11개월) 뒤 엔딩 (시뮬레이션)")
 	# Removed: L.append("무과금으로 매일 30분 플레이했다면: 엔딩까지 약 1년 반 (알파 점검 기준, 확정치 아님)")   # Modified: 재설계 측정치(546~678일)
 	# Removed: L.append("무과금으로 매일 30분 플레이하면: 엔딩까지 2년 넘게 (패키지 구매 시 약 2~3개월)")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제
-	L.append("무과금으로 매일 30분: 2년 이상")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제   # Modified: C-24 — 글 줄임
+	# Removed: L.append("무과금으로 매일 30분: 2년 이상")   # Modified: 루프 51회차 — 월드 벽 뒤 측정치(무과금 841일에도 미완, 과금 74일), 개발 용어 삭제   # Modified: C-24 — 글 줄임
+	if ended:   # Modified: C-33 — 엔딩 뒤에만
+			L.append("무과금으로 매일 30분: 2년 이상")
 	# Removed: "치트 117일" 비교 줄
 	return L
 

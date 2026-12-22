@@ -161,7 +161,8 @@ func toast(txt: String) -> void:
 func cp_up(pct: float) -> void:
 	# Removed: _floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
-	_floats.append(["▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-30 — 위쪽 막대와 겹치던 것 → 막대 아래
+	# Removed: _floats.append(["▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-30 — 위쪽 막대와 겹치던 것 → 막대 아래
+	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-33 — 수천 % 는 몇 배로
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -249,7 +250,9 @@ func _process(dt: float) -> void:
 		_cp_shown = exp(lerpf(log(_cp_shown), log(cpt), minf(1.0, dt * 8.0)))
 		if absf(_cp_shown - cpt) / cpt < 0.002:
 			_cp_shown = cpt
-	_banner_t = maxf(_banner_t - dt, 0.0)
+	# Removed: _banner_t = maxf(_banner_t - dt, 0.0)
+	if _world_t <= 0.0:   # Modified: C-33 — 월드 이름 카드가 끝난 뒤에
+		_banner_t = maxf(_banner_t - dt, 0.0)
 	# _warn_t = maxf(_warn_t - dt, 0.0)   # Added / Removed
 	if _banner_t <= 0.0:   # Modified: 새 월드 띠(NEW UPDATE)가 떠 있는 동안 보스 경고는 기다렸다가 띠가 끝난 뒤 나옴 (두 띠 겹침 방지)
 		_warn_t = maxf(_warn_t - dt, 0.0)
@@ -686,7 +689,7 @@ func _draw() -> void:
 		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
 		var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
-	if _banner_t > 0.0:
+	if _banner_t > 0.0 and _world_t <= 0.0:   # Modified: C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 90.0
 		var by := size.y * 0.5 - bh / 2.0

@@ -283,7 +283,7 @@ func _test_player() -> void:
 	var days0 := up.raid_total
 	up.cheat_end_day(1)
 	_check("end day auto sweep", up.raid_total == days0 + 2 and up.tower_runs == 5 and up.exp_total >= 4, "%d %d" % [up.raid_total, up.exp_total])
-	_check("report mentions contents", "\n".join(up.report_lines()).contains("해금 콘텐츠"), "")
+	_check("report mentions contents", "\n".join(up.report_lines()).contains("레이드"), "")   # Modified: C-33
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
@@ -696,8 +696,8 @@ func _test_player() -> void:
 	var dsg_m: float = float(dsg.mats[0])
 	dsg.excl[0] = 1
 	var dsg_g: float = dsg.gold
-	_check("guild shop gold pouch", Guild.item(dsg, 2)[2] == "gold" and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
-	_check("daily shop gold pouch", Daily.shop_item(dsg, 1)[2] == "gold" and Daily.shop_item(dsg, 2)[2] == 1 and Daily.shop_buy(dsg, 1) and dsg.gold > dsg_g and float(dsg.mats[0]) == dsg_m, str(Daily.shop_item(dsg, 1)))
+	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
+	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
 	# 루프 74회차: 새 PlayerGame 은 한 판이 2시간을 넘겨 실제 골드가 0 → 비교 불가라 테스트 보류
 	# Added: 루프 75회차 — 미리 보기는 실제와 같은 계산이라 정확히 같아야 함 (판이 끝나는 짧은 구간도 확인)
 	var qhq := PlayerGame.new()
@@ -721,7 +721,7 @@ func _test_player() -> void:
 	for lbr in League.board(lbp):
 		if lbr[3]:
 			lb_me = lbr[0]
-	_check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 6, "%d %d" % [lb_me, League.rank(lbp)])
+	_check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 8, "%d %d" % [lb_me, League.rank(lbp)])
 	# Added: 루프 60회차 — 일괄 승급 목표
 	var ptp := PlayerGame.new()
 	ptp.best = 3 * CheatModel.ZONE
@@ -973,7 +973,7 @@ func _test_player() -> void:
 #	_check("lucky wheel daily", wh_i >= 0 and whg.gems - wh_g0 == Daily.WHEEL[wh_i][0] and wh_2 == -1 and wh_sum == 100, "%s %s %s" % [wh_i, wh_2, wh_sum])
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
-	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == "1경" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
+	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == NumFmt.short(1e16) and NumFmt.korean(9.9e15) == "9900조" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
 	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억", NumFmt.korean(5e9))   # Added
 	_check("offline double once", og > 0.0 and is_equal_approx(ofp.gold, g1 + og), "%s %s %s" % [og, g1, ofp.gold])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))

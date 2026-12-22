@@ -340,6 +340,8 @@ func _ready() -> void:
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	_open_page.call_deferred(HOME_PAGE)   # Added: 시작하면 아래 패널에 기본 탭(성장)
 	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
+		if game.loops > 0:   # Added: C-33 — 환생한 뒤엔 1레벨이 +0.01% 라 하나씩 누를 일이 없음 → [최대]로 시작
+			grow_mult_btns[-1].pressed.emit()
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
 			var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
 			if Daily.attend_ready(game):   # Added: 접속 보상 창을 닫으면 출석판이 이어서 뜸
@@ -6879,7 +6881,8 @@ func _refresh() -> void:
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
-		snx[i] += 1
+		# Removed: snx[i] += 1
+		snx[i] += 1 if grow_mult == 1 else maxi(1, int(gm.stat_cost_n(i, grow_mult)[1]))   # Modified: C-33 — 고른 배수만큼 올렸을 때
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내

@@ -92,8 +92,9 @@ static func bought(p, i: int) -> bool:   # Added: 길드 상점은 품목마다 
 
 static func item(p, i: int) -> Array:   # Added: 루프 26회차 — 전용 장비를 만든 뒤 단조석·비전서·보석 칸은 골드 주머니 (일일 상점과 같은 규칙)
 	var it: Array = SHOP[i]
-	if typeof(it[2]) == TYPE_INT and int(it[2]) in [0, 1, 4] and Options.excl_lv(p, int(it[2])) >= 1:
-		return ["골드 주머니 1시간", it[1], "gold", 1.0]
+	# Removed: if typeof(it[2]) == TYPE_INT and int(it[2]) in [0, 1, 4] and Options.excl_lv(p, int(it[2])) >= 1:
+	# Removed: 	return ["골드 주머니 1시간", it[1], "gold", 1.0]
+	# Modified: C-33 — 재료는 이제 동료 강화에 계속 쓰임 (같은 골드 주머니가 세 칸 나오던 것)
 	return it
 
 
