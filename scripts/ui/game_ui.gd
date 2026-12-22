@@ -52,6 +52,7 @@ var ad_system := 0
 var ticket_btn: Button
 var summon_result: Label
 var stat_rows: Array = []
+var stat_btns: Array = []   # Added: C-9 — 능력치 강화 버튼 (비용 표시)
 var growth_info: Label
 var shop_info: Label
 var shop_buttons: Dictionary = {}
@@ -307,7 +308,7 @@ func _ready() -> void:
 	_build_contents()
 	_build_codex()
 	_build_info()   # Added: 정보 탭 (확률 공개)
-	_build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록
+	# Removed: _build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록 — 비판 평가 C-8: 옛 15등급 이름 글 목록이라 도감·장비 화면(그림 격자)과 이름이 달라 헷갈림
 	_build_report()
 	_build_settings()
 	_build_guild()   # Added: 길드
@@ -393,6 +394,9 @@ func _hold_repeat(b: Button) -> void:
 	b.button_down.connect(func(): t.start(0.4))
 	b.button_up.connect(func(): t.stop())
 	t.timeout.connect(func():
+		if b.disabled:   # Added: C-9 — 누르는 도중 골드가 떨어져 꺼지면 button_up 이 안 올 수 있어 여기서 멈춤
+			t.stop()
+			return
 		if t.wait_time > 0.1:
 			t.start(0.08)
 		b.pressed.emit())
@@ -598,7 +602,7 @@ func _attend_popup() -> void:
 # const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
 const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
-	 "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}
+	 "기록": ["도감", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Modified: C-8 — "보유" 제거
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
@@ -760,7 +764,10 @@ func _build_battle(root: Node) -> void:
 		qb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		qb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		qb.expand_icon = true
-		qb.add_theme_constant_override("icon_max_width", 26)
+		# Removed: qb.add_theme_constant_override("icon_max_width", 26)
+		qb.custom_minimum_size = Vector2(64, 60)   # Modified: C-5 — 상자를 빼고 그림을 크게
+		qb.add_theme_constant_override("icon_max_width", 40)
+		UiTheme.overlay(qb, true)
 		var ip := "res://assets/icons/tab_%s.png" % it[0]
 		if ResourceLoader.exists(ip):
 			qb.icon = UiTheme.icon(ip)   # Modified: 그래픽 개편
@@ -786,6 +793,12 @@ func _build_battle(root: Node) -> void:
 	for rb in [mail_btn, qh_btn]:
 		rb.custom_minimum_size = Vector2(66, 48)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		rb.add_theme_font_size_override("font_size", 14)
+		var rart := "tab_우편" if rb == mail_btn else "tab_사냥"   # Added: C-5 — 왼쪽 열과 같은 그림 버튼
+		if ResourceLoader.exists("res://assets/art/%s.png" % rart):
+			rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart, 40)
+			rb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			rb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			UiTheme.overlay(rb, true)
 	mail_dot = Panel.new()
 	var mdsb := StyleBoxFlat.new()
 	mdsb.bg_color = Color(0.95, 0.2, 0.2)
@@ -795,7 +808,8 @@ func _build_battle(root: Node) -> void:
 	mail_dot.position = Vector2(58, -2)
 	mail_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mail_btn.add_child(mail_dot)
-	speed_btn = _btn(side, "", func():   # Added: 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
+	# Removed: speed_btn = _btn(side, …)
+	speed_btn = _btn(rside, "", func():   # Modified: C-5 — 왼쪽 7개 → 양쪽으로 나눔 / Added: 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
 		if game.owned["speed2x"]:
 			game.speed_on = not game.speed_on
 		else:
@@ -803,10 +817,13 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
-	var sleep_btn := _btn(side, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
+	# Removed: var sleep_btn := _btn(side, …)
+	var sleep_btn := _btn(rside, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
 	sleep_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	sleep_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	side_extra.append(sleep_btn)   # Added
+	UiTheme.overlay(speed_btn, false)   # Added: C-5
+	UiTheme.overlay(sleep_btn, false)
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
 		var gg := Daily.claim_gift(game)
 		if gg > 0.0:
@@ -815,12 +832,14 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	gift_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+	UiTheme.overlay(gift_btn, false)   # Added: C-5
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
 		bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		buff_btns[key] = bb
+		UiTheme.overlay(bb, false)   # Added: C-5
 		side_extra.append(bb)   # Added
 	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -2468,10 +2487,11 @@ func _build_growth() -> void:
 		# _hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍   # Removed: G-10
 		# _hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))   # Removed: G-10
 		# _btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())   # Removed: G-10
-		_hold_repeat(_btn(row, "⬆ 강화", func(): _flash_if(l, game.upgrade_stat(i, grow_mult)); _refresh()))   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
+		stat_btns.append(_btn(row, "⬆ 강화", func(): _flash_if(l, game.upgrade_stat(i, grow_mult)); _refresh()))   # Modified: C-9 — 비용을 버튼에 적으려고 보관
+		_hold_repeat(stat_btns[i])   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
-				gb.custom_minimum_size = Vector2(140, 48)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				gb.custom_minimum_size = Vector2(150, 52)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
@@ -4412,8 +4432,8 @@ func _refresh() -> void:
 		_refresh_options()   # Added: 옵션 탭은 보고 있을 때만 갱신
 	if _cur() == enh_box.get_parent():
 		_refresh_enhance()   # Added: 강화 탭은 보고 있을 때만 갱신
-	if _cur() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신
-		owned_label.text = Roster.owned_text(gm)
+	# Removed: if _cur() == owned_label.get_parent():   # Added: 보유 탭은 보고 있을 때만 갱신 (C-8)
+	# Removed: 	owned_label.text = Roster.owned_text(gm)
 	if _cur() != null and _cur().name == "도감":   # Added: 아이템 도감 요약 (발견 수·보너스)
 		var ic: Array = []
 		var tot := 0
@@ -4971,11 +4991,15 @@ func _refresh() -> void:
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# Removed: 위 한 줄 표시 (세로 화면에서 아무 데서나 줄바꿈)
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("다음 %s 골드 · %s" % [_grow_cost_text(gm, i), ("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
 		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
+		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # Added: C-9 — 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
+		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
+		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
+		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만

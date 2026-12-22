@@ -54,6 +54,14 @@ static func sprite(name: String, battle := false) -> Texture2D:
 	return t
 
 
+# Added: 비판 평가 C-5 — 전투 화면 위 버튼: icon_only = 상자 없이 그림+글자, 아니면 반투명 칩
+static func overlay(b: Button, icon_only: bool) -> void:
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBox = StyleBoxEmpty.new() if icon_only else box(Color(0.03, 0.04, 0.1, 0.75 if st == "pressed" else 0.5), Color(1, 1, 1, 0.18), 12, 1)
+		sb.set_content_margin_all(2 if icon_only else 6)
+		b.add_theme_stylebox_override(st, sb)
+
+
 static var _icons := {}
 
 
@@ -113,9 +121,11 @@ static func make() -> Theme:
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color("5c648c"))
 	# 탭 (아래쪽 메뉴)
-	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on"))   # Modified: 픽셀 틀
-	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off"))
-	t.set_stylebox("tab_hovered", "TabContainer", tex("btn_hover"))
+	# Removed: t.set_stylebox("tab_selected", "TabContainer", tex("tab_on")) / tab_off / btn_hover (여백 10, 6)
+	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on", 22, 10))   # Modified: 비판 평가 C-7 — 하위 탭이 작아 눈에 안 띄던 것 → 크게
+	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off", 22, 10))
+	t.set_stylebox("tab_hovered", "TabContainer", tex("btn_hover", 22, 10))
+	t.set_font_size("font_size", "TabContainer", 18)
 	t.set_stylebox("panel", "TabContainer", tex("panel", 12, 10))
 	t.set_color("font_selected_color", "TabContainer", GOLD)
 	t.set_color("font_unselected_color", "TabContainer", TEXT_DIM)
