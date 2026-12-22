@@ -516,6 +516,13 @@ func _test_player() -> void:
 	var at_gain := atg.gems - at0
 	var at_bonus: float = at_r[1] * (100.0 if at_r[0] == "소환권" else 1.0)
 	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
+	var adq := PlayerGame.new()   # Added: C-75 — 다이아 광고 한 칸: 100짜리부터 20회, 광고 소환은 결과가 남음
+	var adq0: float = adq.gems
+	var adq_n := Ads.gem_left(adq)
+	while Ads.gem_key(adq) != "":
+		Ads.watch(adq, Ads.gem_key(adq))
+	Ads.watch(adq, "summon", 2)
+	_check("ad gems merged", adq_n == 20 and is_equal_approx(adq.gems - adq0, 3 * 100.0 + 17 * 50.0) and not Ads.last_pull.is_empty(), str([adq_n, adq.gems - adq0]))
 	var dag := PlayerGame.new()   # Added: 광고 던전 추가 소탕 — 횟수 남아 있으면 0, 다 쓴 뒤 1회 더, 하루 5번
 	dag.best = 500
 	dag.max_g = 500

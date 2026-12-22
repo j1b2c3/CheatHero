@@ -45,6 +45,20 @@ static func left(p, key: String) -> int:
 	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
 
 
+static var last_pull := {}   # Added: C-75 — 방금 광고 소환한 결과
+
+
+static func gem_key(p) -> String:   # Added: C-75 — 다이아 광고 셋(100, 50, 50)을 한 칸으로: 많이 주는 것부터
+	for k in ["gem_box", "shop", "box"]:
+		if left(p, k) > 0:
+			return k
+	return ""
+
+
+static func gem_left(p) -> int:
+	return mini(left(p, "gem_box") + left(p, "shop") + left(p, "box"), DAILY_TOTAL - total_used(p))
+
+
 # 광고를 보고 보상 받기. 시스템 소환은 s(0~4)가 필요. 성공하면 true
 static func watch(p, key: String, s: int = 0) -> bool:
 	if not SURFACES.has(key) or left(p, key) <= 0:
@@ -74,7 +88,8 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
 		"summon":
 			p.gems += 10.0 * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
-			p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)
+			# Removed: p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)
+			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)   # Modified: C-75 — 결과 창에 쓰려고
 	return true
 
 

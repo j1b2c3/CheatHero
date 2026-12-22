@@ -3804,13 +3804,23 @@ func _build_summon() -> void:
 	adt.add_theme_color_override("font_color", UiTheme.GOLD)
 	adt.add_theme_font_size_override("font_size", 18)
 	v.add_child(adt)
+	ad_buttons["head"] = adt   # Added: C-75
 	var adrow2 := GridContainer.new()
-	adrow2.columns = 3
+	# Removed: adrow2.columns = 3
+	adrow2.columns = 2   # Modified: C-75
 	v.add_child(adrow2)
-	for k in Ads.SURFACES:
-		ad_buttons[k] = _btn(adrow2, "", func(): _claim("광고 보상", func(): Ads.watch(game, k, ad_system)))   # Modified: C-30
+	# Removed: for k in Ads.SURFACES:
+	for k in ["gold", "atk", "gem", "summon"]:   # Modified: C-75 — 9칸 → 4칸 (다이아 셋은 하나로, 출석·던전·탑·원정 광고는 그 화면에 이미 있음)
+		# Removed: ad_buttons[k] = _btn(adrow2, "", func(): _claim("광고 보상", func(): Ads.watch(game, k, ad_system)))   # Modified: C-30
+		ad_buttons[k] = _btn(adrow2, "", func():   # Modified: C-75
+			if k == "summon":   # 뽑은 것이 아무 데도 안 보이던 것
+				if Ads.watch(game, k, ad_system):
+					_show_summon(Ads.last_pull)
+			else:
+				_claim("광고 보상", func(): Ads.watch(game, Ads.gem_key(game) if k == "gem" else k, ad_system)))
 		var ab: Button = ad_buttons[k]
-		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK[k][1], 36)
+		# Removed: ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK[k][1], 36)
+		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK["gem_box" if k == "gem" else k][1], 36)   # Modified: C-75
 		ab.custom_minimum_size.y = 60
 		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ab.add_theme_font_size_override("font_size", 15)
@@ -4170,14 +4180,50 @@ func _show_summon_all(rs: Array) -> void:
 	for r in rs:
 		if not r.is_empty():
 			# Removed: lines.append(_summon_text(r))
-			lines.append([UiTheme.icon("res://assets/icons/sys_%d.png" % int(r["system"]), 36), _summon_text(r), "", Color.WHITE])   # Modified: C-52
+			# Removed: lines.append([UiTheme.icon("res://assets/icons/sys_%d.png" % int(r["system"]), 36), _summon_text(r), "", Color.WHITE])   # Modified: C-52
+			lines.append(r)   # Modified: C-75
 	# Removed: summon_result.text = "\n".join(lines) if lines.size() > 0 else "다이아가 부족합니다."
 	if lines.is_empty():   # Modified: C-52
 		battle_view.flash("다이아가 부족합니다")
 	else:
 		_sfx("summon")
-		_rows_popup("소환 결과", lines)
+		# Removed: _rows_popup("소환 결과", lines)
+		_all_popup(lines)   # Modified: C-75 — 등급별 장수 글 → 종류마다 가장 좋은 것 다섯 장
 	_refresh()
+
+
+func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종류마다 한 줄, 높은 등급부터 그림 다섯
+	Codex._ensure()
+	var dlg := AcceptDialog.new()
+	dlg.title = "소환 %s회" % _cnt(rs.reduce(func(a, r): return a + float(r["n"]), 0.0))
+	dlg.ok_button_text = "확인"
+	var v := VBoxContainer.new()
+	dlg.add_child(v)
+	for r in rs:
+		var si := int(r["system"])
+		var is_c := si == Companions.SYS
+		var gain: Dictionary = r.get("gain", {})
+		var rar := func(id): return int(Companions.info(id)["rarity"]) if is_c else int(Codex.item(id)["rarity"])
+		var ids: Array = gain.keys()
+		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
+		var hb := HBoxContainer.new()
+		_card(v).add_child(hb)
+		var im := TextureRect.new()
+		im.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)
+		im.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		im.custom_minimum_size.x = 56
+		hb.add_child(im)
+		for id in ids.slice(0, 5):
+			var b := _btn(hb, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
+			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60)
+			_tile(b, Vector2(96, 92), 60)
+			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
+			_tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
+			b.text = Codex.rarities[rar.call(id)]["name"]
+			b.add_theme_color_override("font_color", Color.WHITE)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
 
 
 func _odds_popup() -> void:   # Added: C-52
@@ -8091,11 +8137,17 @@ func _refresh() -> void:
 	mile_bar[1].text = "%d / 1000" % (gm.mileage % 1000)
 	_hl(ticket_btn, gm.grade_tickets() > 0)
 	ticket_btn.disabled = gm.grade_tickets() <= 0
-	for k in Ads.SURFACES:
 		# Removed: ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
-		ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[k][0], maxi(Ads.left(gm, k), 0)]   # Modified: C-30
 		# Removed: ad_buttons[k].disabled = Ads.left(gm, k) <= 0
-		ad_buttons[k].visible = Ads.left(gm, k) > 0   # Modified: C-52 — 못 보는 광고는 숨김
+	# Removed: for k in Ads.SURFACES:
+	# Removed: ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[k][0], maxi(Ads.left(gm, k), 0)]   # Modified: C-30
+	# Removed: ad_buttons[k].visible = Ads.left(gm, k) > 0   # Modified: C-52 — 못 보는 광고는 숨김
+	var gk := Ads.gem_key(gm)   # Modified: C-75 — 광고 4칸
+	for k in ["gold", "atk", "gem", "summon"]:
+		var an := Ads.gem_left(gm) if k == "gem" else Ads.left(gm, k)
+		ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], maxi(an, 0)]
+		ad_buttons[k].visible = an > 0
+	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
 	# Removed: gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
