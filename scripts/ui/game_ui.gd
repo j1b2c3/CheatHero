@@ -4655,6 +4655,54 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	_tile_state(b, "✔" if got else "", false, -1.0 if got else frac)
 
 
+const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_훈련소",
+	"kill": "icons/stat_0", "exp": "icons/ct_expe", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # Added: C-50
+
+
+func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # Added: C-50 — 미션 한 줄: 그림, 이름, 막대(안에 진행 수), 점수, [이동]
+	var card := _card(box)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.custom_minimum_size.y = 48
+	card.add_child(h)
+	var ic := TextureRect.new()
+	ic.custom_minimum_size = Vector2(44, 44)
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	h.add_child(ic)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var l := Label.new()
+	v.add_child(l)
+	var bar := _bar(v)
+	bar[0].custom_minimum_size.y = 20
+	bar[1].add_theme_font_size_override("font_size", 14)
+	var pl := Label.new()
+	pl.text = "+%d점" % pts
+	pl.add_theme_color_override("font_color", UiTheme.GOLD)
+	h.add_child(pl)
+	var b := _btn(h, "이동", func():
+		var pg: String = MISSION_GO.get(key.call(), "")
+		if pg == "@qh":
+			_qh_popup()
+		elif pg != "":
+			_open_page(pg))
+	b.custom_minimum_size = Vector2(72, 48)
+	return {"card": card.get_parent(), "icon": ic, "name": l, "bar": bar, "go": b, "key": ""}
+
+
+func _mission_set(r: Dictionary, info: Array, n: int, done: bool) -> void:   # Added: C-50 — 끝난 미션은 숨김 (점수는 위 막대에 보임)
+	r["card"].visible = not done
+	r["name"].text = info[0]
+	r["bar"][0].value = float(mini(n, info[2])) / float(info[2])
+	r["bar"][1].text = "%d / %d" % [mini(n, info[2]), info[2]]
+	r["go"].disabled = not MISSION_GO.has(info[1])
+	r["go"].modulate.a = 1.0 if MISSION_GO.has(info[1]) else 0.0   # 갈 곳이 없어도 자리는 남겨 줄을 맞춤
+	if r["key"] != info[1]:
+		r["key"] = info[1]
+		r["icon"].texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON.get(info[1], "icons/tab_일일"), 40)
+
+
 func _build_daily() -> void:
 	var v := VBoxContainer.new()
 	v.name = "일일"
@@ -4678,30 +4726,32 @@ func _build_daily() -> void:
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var dcard := _card(v)   # Modified: 일일 미션 카드
 	dcard.add_child(daily_label)
-	for i in range(Daily.SLOTS.size()):   # Added: 미션 줄마다 [이동] (상용 공통)
-		var mr := HBoxContainer.new()
-		dcard.add_child(mr)
-		var ml := Label.new()
-		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 	for i in range(Daily.SLOTS.size()):   # Added: 미션 줄마다 [이동] (상용 공통)
+# Removed: 		var mr := HBoxContainer.new()
+# Removed: 		dcard.add_child(mr)
+# Removed: 		var ml := Label.new()
+# Removed: 		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# mr.add_child(ml)   # Removed: G-16
-		var mlc := VBoxContainer.new()   # Added: G-16 — 장르 공통 미션 줄: 이름 아래 진행 막대
-		mlc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mr.add_child(mlc)
-		mlc.add_child(ml)
-		var mlp := ProgressBar.new()
-		mlp.show_percentage = false
-		mlp.custom_minimum_size = Vector2(0, 8)
-		mlc.add_child(mlp)
-		var mb := _btn(mr, "이동 ▶", func():
-			var pg: String = MISSION_GO.get(Daily.slot_info(game, i)[1], "")
-			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
-				_qh_popup()
-			elif pg != "":
-				_open_page(pg))
-		mb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		mr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		mb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		mission_rows.append([ml, mb, mlp])   # Modified: G-16 — 진행 막대
+# Removed: 		var mlc := VBoxContainer.new()   # Added: G-16 — 장르 공통 미션 줄: 이름 아래 진행 막대
+# Removed: 		mlc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 		mr.add_child(mlc)
+# Removed: 		mlc.add_child(ml)
+# Removed: 		var mlp := ProgressBar.new()
+# Removed: 		mlp.show_percentage = false
+# Removed: 		mlp.custom_minimum_size = Vector2(0, 8)
+# Removed: 		mlc.add_child(mlp)
+# Removed: 		var mb := _btn(mr, "이동 ▶", func():
+# Removed: 			var pg: String = MISSION_GO.get(Daily.slot_info(game, i)[1], "")
+# Removed: 			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
+# Removed: 				_qh_popup()
+# Removed: 			elif pg != "":
+# Removed: 				_open_page(pg))
+# Removed: 		mb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		mr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		mb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		mission_rows.append([ml, mb, mlp])   # Modified: G-16 — 진행 막대
+	for i in range(Daily.SLOTS.size()):   # Modified: C-50 — 글과 막대뿐이던 줄 → 그림·막대·점수 카드 (주간과 같은 함수)
+		mission_rows.append(_mission_row(dcard, func(): return Daily.slot_info(game, i)[1], 10))
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
 	dcard.move_child(row, 1)   # Added: G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
@@ -4718,30 +4768,32 @@ func _build_daily() -> void:
 	weekly_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var wcard := _card(v)   # Modified: 주간 미션 카드
 	wcard.add_child(weekly_label)
-	for i in range(Daily.WSLOTS.size()):   # Added: 주간 미션 줄마다 [이동]
-		var wr := HBoxContainer.new()
-		wcard.add_child(wr)
-		var wml := Label.new()
-		wml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 	for i in range(Daily.WSLOTS.size()):   # Added: 주간 미션 줄마다 [이동]
+# Removed: 		var wr := HBoxContainer.new()
+# Removed: 		wcard.add_child(wr)
+# Removed: 		var wml := Label.new()
+# Removed: 		wml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# wr.add_child(wml)   # Removed: G-16
-		var wmlc := VBoxContainer.new()   # Added: G-16 — 장르 공통 미션 줄: 이름 아래 진행 막대
-		wmlc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wr.add_child(wmlc)
-		wmlc.add_child(wml)
-		var wmlp := ProgressBar.new()
-		wmlp.show_percentage = false
-		wmlp.custom_minimum_size = Vector2(0, 8)
-		wmlc.add_child(wmlp)
-		var wmb := _btn(wr, "이동 ▶", func():
-			var pg: String = MISSION_GO.get(Daily.wslot_info(game, i)[1], "")
-			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
-				_qh_popup()
-			elif pg != "":
-				_open_page(pg))
-		wmb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		wr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		wmb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
-		wmission_rows.append([wml, wmb, wmlp])   # Modified: G-16 — 진행 막대
+# Removed: 		var wmlc := VBoxContainer.new()   # Added: G-16 — 장르 공통 미션 줄: 이름 아래 진행 막대
+# Removed: 		wmlc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: 		wr.add_child(wmlc)
+# Removed: 		wmlc.add_child(wml)
+# Removed: 		var wmlp := ProgressBar.new()
+# Removed: 		wmlp.show_percentage = false
+# Removed: 		wmlp.custom_minimum_size = Vector2(0, 8)
+# Removed: 		wmlc.add_child(wmlp)
+# Removed: 		var wmb := _btn(wr, "이동 ▶", func():
+# Removed: 			var pg: String = MISSION_GO.get(Daily.wslot_info(game, i)[1], "")
+# Removed: 			if pg == "@qh":   # Added: 루프 17회차 — 빠른 사냥은 창
+# Removed: 				_qh_popup()
+# Removed: 			elif pg != "":
+# Removed: 				_open_page(pg))
+# Removed: 		wmb.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		wr.custom_minimum_size.y = 48   # Added: [이동] 버튼이 없는 줄도 같은 높이 (줄 간격이 들쭉날쭉하던 것)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		wmb.custom_minimum_size = Vector2(72, 48)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+# Removed: 		wmission_rows.append([wml, wmb, wmlp])   # Modified: G-16 — 진행 막대
+	for i in range(Daily.WSLOTS.size()):   # Modified: C-50
+		wmission_rows.append(_mission_row(wcard, func(): return Daily.wslot_info(game, i)[1], 15))
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
 	wcard.move_child(wrow, 1)   # Added: G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
@@ -7262,15 +7314,15 @@ func _refresh() -> void:
 	pass
 	# Removed: var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
 	var dl: Array = ["일일 미션  %d / 100" % Daily.points(gm)]   # Modified: C-29
-	for i in range(Daily.SLOTS.size()):
-		var si := Daily.slot_info(gm, i)
+# Removed: 	for i in range(Daily.SLOTS.size()):
+# Removed: 		var si := Daily.slot_info(gm, i)
 		# dl.append("%s %s (%d/%d)" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]])   # Removed: 줄마다 [이동] 버튼이 붙은 mission_rows 로
 		# Removed: mission_rows[i][0].text = "%s %s (%d/%d)  +10점" % ["✔" if Daily.slot_done(gm, i) else "·", si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: 루프 36회차 — 미션마다 포인트 표시   # Added
-		mission_rows[i][0].text = "%s   %d/%d" % [si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: C-29
-		mission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.slot_done(gm, i) else UiTheme.TEXT)
-		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
-		mission_rows[i][2].max_value = si[2]   # Added: G-16
-		mission_rows[i][2].value = mini(Daily.count(gm, si[1]), si[2])
+# Removed: 		mission_rows[i][0].text = "%s   %d/%d" % [si[0], mini(Daily.count(gm, si[1]), si[2]), si[2]]   # Modified: C-29
+# Removed: 		mission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.slot_done(gm, i) else UiTheme.TEXT)
+# Removed: 		mission_rows[i][1].visible = MISSION_GO.has(si[1]) and not Daily.slot_done(gm, i)   # Added: 갈 곳이 있고 아직이면
+# Removed: 		mission_rows[i][2].max_value = si[2]   # Added: G-16
+# Removed: 		mission_rows[i][2].value = mini(Daily.count(gm, si[1]), si[2])
 	# Removed: if mission_rows.size() > 0:   # Added: 루프 71회차 — 끝난 미션은 아래로 (남은 미션이 먼저)
 	# Removed: var mrs: Array = mission_rows.map(func(r): return r[0].get_parent())
 	# Removed: var mbase: int = mrs.map(func(n): return n.get_index()).min()
@@ -7284,7 +7336,10 @@ func _refresh() -> void:
 	# Removed: for k in range(mord.size()):
 	# Removed: if mord[k].get_index() != mbase + k:
 	# Removed: mord[k].get_parent().move_child(mord[k], mbase + k)
-	_sink_done(mission_rows, func(i): return Daily.slot_done(gm, i))   # Modified: 루프 72회차 — 일일·주간 공용 함수로
+# Removed: 	_sink_done(mission_rows, func(i): return Daily.slot_done(gm, i))   # Modified: 루프 72회차 — 일일·주간 공용 함수로
+	for i in range(Daily.SLOTS.size()):   # Modified: C-50
+		var si := Daily.slot_info(gm, i)
+		_mission_set(mission_rows[i], si, Daily.count(gm, si[1]), Daily.slot_done(gm, i))
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	# Removed: dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	# Removed: dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
@@ -7294,16 +7349,19 @@ func _refresh() -> void:
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (초기화까지 %d일)" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시
 	# Removed: var wl: Array = ["주간 미션 %d/120   %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시   # Modified: C-24 — 글 줄임
 	var wl: Array = ["주간 미션  %d / 120    %d일 남음" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: C-29
-	for i in range(Daily.WSLOTS.size()):
-		var wi := Daily.wslot_info(gm, i)
+# Removed: 	for i in range(Daily.WSLOTS.size()):
+# Removed: 		var wi := Daily.wslot_info(gm, i)
 		# wl.append("%s %s (%d/%d)" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]])   # Removed: 줄마다 [이동] 붙은 wmission_rows 로
 		# Removed: wmission_rows[i][0].text = "%s %s (%d/%d)  +15점" % ["✔" if Daily.wslot_done(gm, i) else "·", wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: 루프 36회차   # Added
-		wmission_rows[i][0].text = "%s   %d/%d" % [wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: C-29
-		wmission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.wslot_done(gm, i) else UiTheme.TEXT)
-		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
-		wmission_rows[i][2].max_value = wi[2]   # Added: G-16
-		wmission_rows[i][2].value = mini(Daily.wcount(gm, wi[1]), wi[2])
-	_sink_done(wmission_rows, func(i): return Daily.wslot_done(gm, i))   # Added: 루프 72회차 — 끝난 주간 미션도 아래로
+# Removed: 		wmission_rows[i][0].text = "%s   %d/%d" % [wi[0], mini(Daily.wcount(gm, wi[1]), wi[2]), wi[2]]   # Modified: C-29
+# Removed: 		wmission_rows[i][0].add_theme_color_override("font_color", UiTheme.TEXT_DIM if Daily.wslot_done(gm, i) else UiTheme.TEXT)
+# Removed: 		wmission_rows[i][1].visible = MISSION_GO.has(wi[1]) and not Daily.wslot_done(gm, i)   # Added
+# Removed: 		wmission_rows[i][2].max_value = wi[2]   # Added: G-16
+# Removed: 		wmission_rows[i][2].value = mini(Daily.wcount(gm, wi[1]), wi[2])
+# Removed: 	_sink_done(wmission_rows, func(i): return Daily.wslot_done(gm, i))   # Added: 루프 72회차 — 끝난 주간 미션도 아래로
+	for i in range(Daily.WSLOTS.size()):   # Modified: C-50
+		var wi := Daily.wslot_info(gm, i)
+		_mission_set(wmission_rows[i], wi, Daily.wcount(gm, wi[1]), Daily.wslot_done(gm, i))
 	weekly_label.text = "\n".join(wl)
 	for i in range(Daily.WCHEST_POINTS.size()):
 		# Modified: 루프 37회차 — 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
