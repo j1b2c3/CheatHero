@@ -12,6 +12,8 @@ static func next_step(p) -> String:
 	if int(p.stats[0]) + int(p.stats[1]) + int(p.stats[2]) + int(p.stats[3]) == 0:
 		# Removed: return "다음: 골드 능력치를 올려 보세요."
 		return "능력치 강화"   # Modified: C-24 — 글 줄임
+	if PlayerGame.TRAIT_ORDER.any(func(id): return p.can_buy_trait(id)):   # Added: C-31 — 첫 환생에서 받은 점수를 어디에 쓰는지
+		return "특성 배우기"
 	if p.blocked and p.can_promote():
 		# Removed: return "다음: 승급 시험을 볼 수 있어요. 승급으로 전투력을 올리세요."
 		return "승급 시험 도전"   # Modified: C-24 — 글 줄임
@@ -40,7 +42,8 @@ const QUESTS := [
 	["pulls", "소환 %s회", 10, 0, 10, "소환"],
 	["upg", "골드 강화 %s회", 10, 2, 30, "성장"],
 	["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
-	["grow", "장비·스킬·동료 강화 %s회", 3, 1, 5, "동료"],
+	# Removed: ["grow", "장비·스킬·동료 강화 %s회", 3, 1, 5, "동료"],
+	["grow", "장비·스킬·동료 강화 %s회", 3, 0, 3, "동료"],   # Modified: C-31 — 5회까지 늘면 환생 직후(수입은 줄고 비용은 최고 기록 기준) 한 시간 넘게 막힘
 ]
 # Removed: C-20
 # static func quest(p) -> Array:   # [설명, 현재, 목표]

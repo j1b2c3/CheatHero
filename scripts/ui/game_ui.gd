@@ -5900,19 +5900,21 @@ func _apply_tab_open(gm) -> void:
 		var c := _find_page(t[0])
 		if c == null:
 			continue
-		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
+		# Removed: var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
+		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and not (t[0] == "특성" and gm.loops > 0)   # Modified: C-31 — 첫 환생에 남은 메뉴가 한꺼번에 열려 특성 안내가 묻히던 것 → 특성만
 		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
 		if side_btns.has(t[0]):   # Added: G-6 — 아직 안 열린 탭의 왼쪽 빠른 아이콘도 숨김
 			side_btns[t[0]].visible = not hide
 		if _tab_hidden.get(t[0], false) and not hide and _ready_done:   # Added: 숨겨졌던 메뉴가 열리는 순간 배너 + 다음 개방 목표 (상용 공통)
-			var nxt := ""
-			var nb := 1 << 30
-			for t2 in TAB_OPEN:   # 아직 안 열린 스테이지 조건 중 가장 가까운 것
-				if gm.best < t2[1] and t2[1] < nb:
-					nb = t2[1]
-					nxt = "   (다음: [%s] %s 달성 시)" % [t2[0], Formulas.label(t2[1])]
-			battle_view.banner("새 메뉴 개방!  [%s]%s" % [t[0], nxt])
+			# Removed: var nxt := ""
+			# Removed: var nb := 1 << 30
+			# Removed: for t2 in TAB_OPEN:   # 아직 안 열린 스테이지 조건 중 가장 가까운 것
+			# Removed: 	if gm.best < t2[1] and t2[1] < nb:
+			# Removed: 		nb = t2[1]
+			# Removed: 		nxt = "   (다음: [%s] %s 달성 시)" % [t2[0], Formulas.label(t2[1])]
+			# Removed: battle_view.banner("새 메뉴 개방!  [%s]%s" % [t[0], nxt])
+			battle_view.banner("%s 개방" % t[0])   # Modified: C-31 — 글 줄임
 			_sfx("enhance")
 		_tab_hidden[t[0]] = hide
 		if t[0] == "강화":
@@ -6218,7 +6220,7 @@ func _refresh() -> void:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
-			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
+			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"ts": time_scale,   # Added: 시간 배율 표시용
 			"ended": gm.ended,   # Added: 엔딩 띠 표시용

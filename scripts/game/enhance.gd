@@ -122,6 +122,7 @@ static func buy(p, s: int, t: int) -> bool:
 		p.enh[s].append(0)
 	p.enh[s][t] = lvl(p, s, t) + 1
 	p._cp = -1.0
+	Tutorial.count(p, "grow")   # Added: C-31 — [강화] 화면에서 올린 것도 "강화 n회" 퀘스트로 (안 세서 몇 시간씩 멈추던 것)
 	return true
 
 

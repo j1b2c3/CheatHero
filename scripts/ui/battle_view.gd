@@ -33,7 +33,8 @@ func _boss_label(info: Dictionary) -> String:   # Added: 일반 보스(50마다)
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
 	var wbm := world_mons(wd)
 	var mn: String = wbm[(int(info.get("g", 0)) / 50) % wbm.size()]
-	return "%s 거대 %s" % [WorldData.world_name(wd), MON_NAMES.get(mn, mn)]
+	# Removed: return "%s 거대 %s" % [WorldData.world_name(wd), MON_NAMES.get(mn, mn)]
+	return "거대 %s" % MON_NAMES.get(mn, mn)   # Modified: C-31 — 월드 이름은 왼쪽 위에 이미 있음
 
 
 static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터 3종 이름 (전용 몬스터 교체 반영)
@@ -88,7 +89,8 @@ func _toast_on() -> bool:   # Added: 보스에 막힌 동안엔 알림 띠가 �
 
 
 func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
-	return 166.0 if info.get("blocked", false) else 92.0
+	# Removed: return 166.0 if info.get("blocked", false) else 92.0
+	return 166.0 if info.get("wall", false) else 92.0   # Modified: C-31 — 반복 사냥 중에도 [자동 도전] 줄이 떠 있어 겹치던 것
 
 
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
@@ -602,7 +604,7 @@ func _draw() -> void:
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
-	if tap_hint and not blocked and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
+	if tap_hint and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
@@ -691,9 +693,10 @@ func _draw() -> void:
 		draw_rect(Rect2(0, by, w, bh), Color(0.1, 0.05, 0.25, 0.85 * ba))
 		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
-		draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
+		# Removed: draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
+		pass   # Modified: C-31 — 영어 제목 줄 없앰
 		var blx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_string(font, Vector2(blx, by + 72), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 30, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
+		draw_string(font, Vector2(blx, by + 56), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 30, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
 	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
 		if pf[1] < 0.08:

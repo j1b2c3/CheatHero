@@ -848,6 +848,15 @@ func _test_player() -> void:
 	eap.frag[0] = 1000.0
 	var ean := Enhance.all(eap, 0)
 	_check("enhance all", ean > 0 and not Enhance.can_buy(eap, 0, 1) and eap.gold >= 5e8 and Enhance.lvl(eap, 0, 1) > 0, str(eap.enh[0]))
+	var gqp := PlayerGame.new()   # Added: C-31 — [강화] 화면 강화도 가이드 퀘스트로 셈, 첫 환생 뒤엔 특성 안내
+	gqp.quest_idx = 4
+	gqp.quest_got = 0
+	gqp.frag[0] = 1000.0
+	Enhance.buy(gqp, 0, 1)
+	gqp.total_pulls = 10.0
+	gqp.stats[0] = 1
+	gqp.trait_points_earned = 1
+	_check("enhance counts for quest", gqp.quest_got == 1 and Tutorial.next_step(gqp) == "특성 배우기", "%s %s" % [gqp.quest_got, Tutorial.next_step(gqp)])
 	var msp := PlayerGame.new()   # Added: C-29 — 업적 막대는 달성 여부와 같고, [모두 받기] 뒤에는 받을 것이 없음
 	msp.best = 26000
 	msp.max_g = 26000
