@@ -1746,7 +1746,8 @@ func _mail_popup() -> void:
 	dlg.title = "우편함 (%d통)" % game.inbox.size()
 	dlg.ok_button_text = "닫기"
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
+	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
+	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 76, 80, 456))   # Modified: C-45
 	dlg.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1759,7 +1760,9 @@ func _mail_popup() -> void:
 	for i in range(game.inbox.size() - 1, -1, -1):   # 최근 우편 먼저
 		var m: Array = game.inbox[i]
 		var row := HBoxContainer.new()
-		vb.add_child(row)
+		# Removed: vb.add_child(row)
+		row.add_theme_constant_override("separation", 12)
+		_card(vb).add_child(row)   # Modified: C-45 — 줄마다 카드
 		# Removed: var l := Label.new()
 		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
 		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], str(m[1]).replace("치트용사", "용사"), Mailbox.reward_text(game, i)]   # Modified: 예전 세이브에 저장된 옛 제목
@@ -1769,6 +1772,8 @@ func _mail_popup() -> void:
 				mit.append([[mk[1]], float(m[mk[0]])])
 		var mch := VBoxContainer.new()
 		mch.custom_minimum_size.x = 120
+		# Removed: row.add_child(mch)
+		mch.alignment = BoxContainer.ALIGNMENT_CENTER   # Added: C-45 — 그림과 글 높이 맞춤
 		row.add_child(mch)
 		_chips(mch, mit, 34)
 		var l := Label.new()
@@ -1777,13 +1782,15 @@ func _mail_popup() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		var ix := i
-		_btn(row, "받기", func():
+		# Removed: _btn(row, "받기", func():
+		var gbt := _btn(row, "받기", func():
 			battle_view.flash("우편 보상: %s" % Mailbox.claim(game, ix))
 			_sfx("click")
 			dlg.hide()
 			_refresh()
 			_mail_popup.call_deferred())
-		vb.add_child(HSeparator.new())
+		# Removed: vb.add_child(HSeparator.new())
+		gbt.custom_minimum_size = Vector2(96, 48)   # Modified: C-45
 	if not game.inbox.is_empty():
 		dlg.add_button("모두 받기", true, "all")
 		dlg.custom_action.connect(func(a):
@@ -3156,15 +3163,21 @@ func _refresh_summon_faces(s: int) -> void:   # Modified: C-40 — 동료만 →
 	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top)
 	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
 	for x in picks.slice(0, 5):
-		var id: String = x["id"]
-		var b := _btn(box, _comp_short(id) if is_c else _two_line(x["name"]), func(): _comp_detail(id) if is_c else _codex_detail(id))
-		b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 84)
-		_tile(b, Vector2(124, 150), 92 if is_c else 78)
-		_tile_look(b, Codex.rarities[x["rarity"]]["color"], true)
-		b.add_theme_color_override("icon_normal_color", Color.WHITE)
-		_tile_state(b, Codex.rarities[x["rarity"]]["name"], false, -1.0)
-		if is_c:
-			_pic(b, _role_icon(Companions.ROLES.find(x["role"]), 26), 26).position = Vector2(5, 74)
+		_face_tile(box, s, x)   # Modified: C-45
+
+
+func _face_tile(box: Node, s: int, x: Dictionary) -> void:   # Added: C-45 — 등급 색 그림 칸 하나 (누르면 상세)
+	var is_c := s == Companions.SYS
+	var id: String = x["id"]
+	var b := _btn(box, _comp_short(id) if is_c else _two_line(x["name"]), func(): _comp_detail(id) if is_c else _codex_detail(id))
+	b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 84)
+	_tile(b, Vector2(124, 150), 92 if is_c else 78)
+	_tile_look(b, Codex.rarities[x["rarity"]]["color"], true)
+	b.add_theme_color_override("icon_normal_color", Color.WHITE)
+	_tile_state(b, Codex.rarities[x["rarity"]]["name"], false, -1.0)
+	if is_c:
+		_pic(b, _role_icon(Companions.ROLES.find(x["role"]), 26), 26).position = Vector2(5, 74)
+
 
 
 func _build_summon() -> void:
@@ -3480,74 +3493,87 @@ func _world_reveal(world: int) -> AcceptDialog:
 	row.add_theme_constant_override("h_separation", 6)
 	row.add_theme_constant_override("v_separation", 6)
 	rvb.add_child(row)   # Modified: dlg → rvb (그림 띠 아래)
-	for s in range(Formulas.SYSTEM_COUNT):
-		var pc := PanelContainer.new()
-		var st := UiTheme.tex("card_white", 8, 6)
-		st.modulate_color = GRADE_COLORS[k].darkened(0.35)
-		pc.add_theme_stylebox_override("panel", st)
-		pc.custom_minimum_size = Vector2(212, 150)   # Modified: C-15 — 150 → 212, 4장+1장으로 남던 것을 3장+2장으로
-		row.add_child(pc)
-		var cv := VBoxContainer.new()
-		pc.add_child(cv)
-		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % s)   # Modified: 그래픽 개편
-		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		cv.add_child(ic)
-		var cr := Codex.rarity_of_grade(k)   # Added: 장비·유물은 도감 등급 — 새 등급이 열릴 때만 그 아이템들
-		if s == Companions.SYS:   # Added: 동료 — 이 등급 동료 얼굴
-			var crow := HFlowContainer.new()
-			crow.alignment = FlowContainer.ALIGNMENT_CENTER
-			cv.add_child(crow)
-			for cc in Companions.all:
-				if cc["rarity"] == cr:
-					var cft := TextureRect.new()
-					cft.texture = _comp_face(game, cc["id"])
-					cft.custom_minimum_size = Vector2(36, 32)
-					cft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					cft.tooltip_text = cc["name"]
-					cft.mouse_filter = Control.MOUSE_FILTER_PASS
-					crow.add_child(cft)
-		elif Codex.SYS.has(s):
-			var irow2 := HFlowContainer.new()
-			irow2.alignment = FlowContainer.ALIGNMENT_CENTER
-			cv.add_child(irow2)
-			for cit in Codex.list(s):
-				if cit["rarity"] == cr:
-					var ct := TextureRect.new()
-					ct.texture = UiTheme.icon(Codex.icon(cit["id"]))   # Modified: 그래픽 개편
-					ct.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-					ct.tooltip_text = cit["name"]
-					ct.mouse_filter = Control.MOUSE_FILTER_PASS
-					irow2.add_child(ct)
+# Removed: 	for s in range(Formulas.SYSTEM_COUNT):
+# Removed: 		var pc := PanelContainer.new()
+# Removed: 		var st := UiTheme.tex("card_white", 8, 6)
+# Removed: 		st.modulate_color = GRADE_COLORS[k].darkened(0.35)
+# Removed: 		pc.add_theme_stylebox_override("panel", st)
+# Removed: 		pc.custom_minimum_size = Vector2(212, 150)   # Modified: C-15 — 150 → 212, 4장+1장으로 남던 것을 3장+2장으로
+# Removed: 		row.add_child(pc)
+# Removed: 		var cv := VBoxContainer.new()
+# Removed: 		pc.add_child(cv)
+# Removed: 		var ic := TextureRect.new()
+# Removed: 		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % s)   # Modified: 그래픽 개편
+# Removed: 		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+# Removed: 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# Removed: 		cv.add_child(ic)
+# Removed: 		var cr := Codex.rarity_of_grade(k)   # Added: 장비·유물은 도감 등급 — 새 등급이 열릴 때만 그 아이템들
+# Removed: 		if s == Companions.SYS:   # Added: 동료 — 이 등급 동료 얼굴
+# Removed: 			var crow := HFlowContainer.new()
+# Removed: 			crow.alignment = FlowContainer.ALIGNMENT_CENTER
+# Removed: 			cv.add_child(crow)
+# Removed: 			for cc in Companions.all:
+# Removed: 				if cc["rarity"] == cr:
+# Removed: 					var cft := TextureRect.new()
+# Removed: 					cft.texture = _comp_face(game, cc["id"])
+# Removed: 					cft.custom_minimum_size = Vector2(36, 32)
+# Removed: 					cft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# Removed: 					cft.tooltip_text = cc["name"]
+# Removed: 					cft.mouse_filter = Control.MOUSE_FILTER_PASS
+# Removed: 					crow.add_child(cft)
+# Removed: 		elif Codex.SYS.has(s):
+# Removed: 			var irow2 := HFlowContainer.new()
+# Removed: 			irow2.alignment = FlowContainer.ALIGNMENT_CENTER
+# Removed: 			cv.add_child(irow2)
+# Removed: 			for cit in Codex.list(s):
+# Removed: 				if cit["rarity"] == cr:
+# Removed: 					var ct := TextureRect.new()
+# Removed: 					ct.texture = UiTheme.icon(Codex.icon(cit["id"]))   # Modified: 그래픽 개편
+# Removed: 					ct.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+# Removed: 					ct.tooltip_text = cit["name"]
+# Removed: 					ct.mouse_filter = Control.MOUSE_FILTER_PASS
+# Removed: 					irow2.add_child(ct)
 		# Removed: if Items.SLOTS.has(s):
-		elif Items.SYS.has(s):   # Modified: 동료·펫만 / Added: 새로 열린 5종의 실제 그림 (등급 단계 테두리)
-			var irow := HBoxContainer.new()
-			irow.alignment = BoxContainer.ALIGNMENT_CENTER
-			irow.add_theme_constant_override("separation", 1)
-			cv.add_child(irow)
-			for v in range(Items.VARIANTS):
-				var it := TextureRect.new()
-				it.texture = UiTheme.icon(Items.icon(s, k, v))   # Modified: 그래픽 개편
-				it.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-				it.tooltip_text = Items.name_of(s, k, v)
-				irow.add_child(it)
-		var l := Label.new()
-		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
-		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 장비·유물·동료 — 도감 등급 안내
+# Removed: 		elif Items.SYS.has(s):   # Modified: 동료·펫만 / Added: 새로 열린 5종의 실제 그림 (등급 단계 테두리)
+# Removed: 			var irow := HBoxContainer.new()
+# Removed: 			irow.alignment = BoxContainer.ALIGNMENT_CENTER
+# Removed: 			irow.add_theme_constant_override("separation", 1)
+# Removed: 			cv.add_child(irow)
+# Removed: 			for v in range(Items.VARIANTS):
+# Removed: 				var it := TextureRect.new()
+# Removed: 				it.texture = UiTheme.icon(Items.icon(s, k, v))   # Modified: 그래픽 개편
+# Removed: 				it.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+# Removed: 				it.tooltip_text = Items.name_of(s, k, v)
+# Removed: 				irow.add_child(it)
+# Removed: 		var l := Label.new()
+# Removed: 		l.text = "NEW %s\n%s" % [PlayerGame.SYSTEM_NAMES[s], "\n".join(Roster.names(s, k))]
+# Removed: 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 장비·유물·동료 — 도감 등급 안내
 			# Removed: l.text = "%s\n%s 등급 %s" % [PlayerGame.SYSTEM_NAMES[s], Codex.rarities[cr]["name"], "개방!" if int(Codex.rarities[cr]["min_grade"]) == k else "확률 상승"]
-			l.text = PlayerGame.SYSTEM_NAMES[s]   # Modified: C-32 — 등급은 창 제목에 있음 (같은 글이 다섯 번 나오던 것)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 13 → 14
-		l.add_theme_color_override("font_color", Color.WHITE)
-		cv.add_child(l)
+# Removed: 			l.text = PlayerGame.SYSTEM_NAMES[s]   # Modified: C-32 — 등급은 창 제목에 있음 (같은 글이 다섯 번 나오던 것)
+# Removed: 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# Removed: 		l.add_theme_font_size_override("font_size", 14)   # Modified: 출시 폴리싱 — 13 → 14
+# Removed: 		l.add_theme_color_override("font_color", Color.WHITE)
+# Removed: 		cv.add_child(l)
+	# Modified: C-45 — 작은 그림이 흩어진 자주색 카드 다섯 장 → 새 동료 다섯을 크게, 나머지는 종류마다 하나씩
+	var cr := Codex.rarity_of_grade(k)
+	for x in Companions.all.filter(func(q): return q["rarity"] == cr).slice(0, 5):
+		_face_tile(row, Companions.SYS, x)
+	for s in [0, 1, 3, 4]:
+		var xs: Array = Codex.list(s).filter(func(q): return q["rarity"] == cr)
+		if not xs.is_empty():
+			_face_tile(row, s, xs[0])
+	for b in row.get_children():   # 창 위에 상세 창이 겹치지 않게 보기만
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dlg.confirmed.connect(func(): _open_page("소환"))
 	if WorldOpen.active(game):   # Added: 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
-		dlg.add_button("월드 오픈 이벤트 (7일) ▶", true, "wopen")
+		# Removed: dlg.add_button("월드 오픈 이벤트 (7일) ▶", true, "wopen")
+		dlg.add_button("월드 미션", true, "wopen")   # Modified: C-45
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
-			_open_page("일일")
-			_show_wopen.call_deferred())
+			# Removed: _open_page("일일")
+			_open_page("이벤트")   # Modified: C-45 — 월드 미션은 이벤트 화면에 있음 (엉뚱한 화면이 열리던 것)
+			# Removed: _show_wopen.call_deferred())
+			)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -3884,7 +3910,30 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "결제"
 	var pay := Packages.pay_amount(list_price)
-	dlg.dialog_text = "%s\n구성: %s\n\n정가          ₩%s\n할인          -₩%s\n────────────────\n결제 금액     %s원" % [title, what, _won(list_price), _won(list_price - pay), _won(pay)]
+	# Removed: dlg.dialog_text = "%s\n구성: %s\n\n정가          ₩%s\n할인          -₩%s\n────────────────\n결제 금액     %s원" % [title, what, _won(list_price), _won(list_price - pay), _won(pay)]
+	var cv := VBoxContainer.new()   # Modified: C-45 — 글 여섯 줄 → 상품 카드 + 큰 결제 금액
+	cv.add_theme_constant_override("separation", 10)
+	dlg.add_child(cv)
+	var ic := _card(cv)
+	for t in [[title, 20, UiTheme.GOLD], [what, 16, UiTheme.TEXT]]:
+		var tl := Label.new()
+		tl.text = t[0]
+		tl.custom_minimum_size.x = 420
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.add_theme_font_size_override("font_size", t[1])
+		tl.add_theme_color_override("font_color", t[2])
+		ic.add_child(tl)
+	for t in [["정가", "₩" + _won(list_price), 16, UiTheme.TEXT_DIM], ["할인", "-₩" + _won(list_price - pay), 16, UiTheme.TEXT_DIM], ["결제 금액", _won(pay) + "원", 24, UiTheme.GOLD]]:
+		var th := HBoxContainer.new()
+		cv.add_child(th)
+		for q in range(2):
+			var tl := Label.new()
+			tl.text = t[q]
+			tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL if q == 0 else Control.SIZE_SHRINK_END
+			tl.add_theme_font_size_override("font_size", t[2])
+			tl.add_theme_color_override("font_color", t[3])
+			th.add_child(tl)
 	dlg.ok_button_text = "%s원 결제하기" % _won(pay)
 	dlg.cancel_button_text = "취소"
 	add_child(dlg)
@@ -6387,7 +6436,9 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stl.custom_minimum_size = Vector2(564, 0)   # Added: C-15 — 폭이 없으면 한 글자씩 줄바꿈한 높이로 창이 커져 [닫기]가 화면 밖으로 나가던 버그
 	stl.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: vb.add_child(stl)
 	vb.add_child(stl)
+	stl.visible = false   # Modified: C-45 — 숫자가 너무 많음: 큰 항목 여섯 개만
 	var dh := Label.new()
 	# Removed: dh.text = "전투력 계산 (곱하는 배율)"
 	# Removed: dh.text = "어디서 강해졌나 (모두 곱한 값이 전투력)"   # Modified: C-16
@@ -6397,7 +6448,9 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	# Removed: var dl := Label.new() / dl.text = "\n".join(lines) / vb.add_child(dl)
 	var rows: Array = game.cp_breakdown().filter(func(x): return x[0] != "기본" and float(x[1]) > 1.005)   # Added: C-16 — 효과 없는 x1 은 숨김
 	rows.sort_custom(func(x, y): return float(x[1]) > float(y[1]))
-	dh.visible = not rows.is_empty()   # 막 시작한 게임은 아직 배율이 없음
+	# Removed: dh.visible = not rows.is_empty()   # 막 시작한 게임은 아직 배율이 없음
+	rows = rows.slice(0, 6)   # Added: C-45
+	dh.visible = not rows.is_empty()
 	var bg := GridContainer.new()
 	bg.columns = 2
 	bg.add_theme_constant_override("h_separation", 20)
@@ -6429,7 +6482,9 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	# Removed: bfl.text = "지금 걸린 버프: 광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]
 	bfl.text = "버프  광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]   # Modified: C-24 — 글 줄임
 	bfl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	# Removed: vb.add_child(bfl)
 	vb.add_child(bfl)
+	bfl.visible = false   # Modified: C-45
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
