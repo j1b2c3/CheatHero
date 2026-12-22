@@ -3018,7 +3018,7 @@ func _build_comp(v: VBoxContainer) -> void:
 				_open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 		# Removed: _tile(b, Vector2(200, 180), 118)
 		# Removed: _tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
-		_tile(b, Vector2(200, 142), 96)   # Modified: C-68 — 열자마자 목록이 보이게
+		_tile(b, Vector2(200, 164), 118)   # Modified: C-95 (옛 142, 96) / C-68 — 열자마자 목록이 보이게
 		b.add_theme_font_size_override("font_size", 16)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
@@ -3102,13 +3102,15 @@ func _refresh_comp() -> void:
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
-		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 86, 200, 24))   # Added: C-36
+		# Removed: _stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 86, 200, 24))   # Added: C-36
+		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 106, 200, 24))   # Modified: C-95 — 그림을 키운 만큼 아래로
 		if id == "":
 			b.icon = null
 			b.text = "빈 칸"
 			b.remove_theme_color_override("font_color")
 			continue
-		b.icon = UiTheme.icon(Companions.illust(game, id), 94)
+		# Removed: b.icon = UiTheme.icon(Companions.illust(game, id), 94)
+		b.icon = UiTheme.icon(Companions.illust(game, id), 118)   # Modified: C-95 — 편성 칸 그림 크게
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		# Removed: b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 		b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
@@ -3156,7 +3158,8 @@ func _refresh_comp() -> void:
 		_tile_look(b, Companions.color(id), own)
 		if own:
 			# Removed: b.text = "%s\n%s Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
-			b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36
+			# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36
+			b.text = _comp_short(id) + ("\nLv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")   # Modified: C-95 — 안 키운 동료마다 붙던 Lv0 을 뺌
 			_stars(b, Companions.star(game, id), Rect2(28, 74, 94, 24))
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 			# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
@@ -3940,8 +3943,85 @@ func _refresh_summon_faces(s: int) -> void:   # Modified: C-40 — 동료만 →
 	var is_c := s == Companions.SYS
 	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top)
 	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
-	for x in picks.slice(0, 5):
-		_face_tile(box, s, x)   # Modified: C-45
+	# Removed: for x in picks.slice(0, 5):
+		# Removed: _face_tile(box, s, x)   # Modified: C-45
+	_summon_banner(box, s, picks.slice(0, 5))   # Modified: C-95
+
+
+func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 — 작은 칸 다섯 → 월드 배경 위의 큰 그림 (누르면 상세)
+	var is_c := s == Companions.SYS
+	var pn := Panel.new()
+	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
+	pn.custom_minimum_size = Vector2(0, 208)
+	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(pn)
+	var bg := TextureRect.new()
+	bg.texture = UiTheme.backdrop(game.pool_world())
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(0.62, 0.62, 0.75)
+	var grad := Gradient.new()   # 아래쪽을 어둡게 (이름이 읽히게)
+	grad.colors = PackedColorArray([Color(0.04, 0.05, 0.16, 0.0), Color(0.04, 0.05, 0.16, 0.92)])
+	grad.offsets = PackedFloat32Array([0.45, 0.9])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_to = Vector2(0, 1)
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	for t in [bg, shade]:
+		pn.add_child(t)
+		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in range(picks.size() - 1, -1, -1):   # 가장 좋은 것이 가운데 맨 앞
+		var x: Dictionary = picks[k]
+		var id: String = x["id"]
+		var at: int = [2, 1, 3, 0, 4][k]
+		var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
+		var col: Color = Codex.rarities[x["rarity"]]["color"]
+		var glow := TextureRect.new()
+		var gg := Gradient.new()
+		gg.colors = PackedColorArray([Color(col, 0.6), Color(col, 0.0)])
+		var gr := GradientTexture2D.new()
+		gr.gradient = gg
+		gr.fill = GradientTexture2D.FILL_RADIAL
+		gr.fill_from = Vector2(0.5, 0.5)
+		gr.fill_to = Vector2(1.0, 0.5)
+		glow.texture = gr
+		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tb := TextureButton.new()
+		tb.texture_normal = UiTheme.icon(Companions.illust(game, id) if is_c else Codex.icon(id), int(h))
+		tb.ignore_texture_size = true
+		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		tb.pressed.connect(func(): _comp_detail(id) if is_c else _codex_detail(id))
+		var nm := Label.new()
+		nm.text = _comp_short(id) if is_c else str(x["name"])
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.add_theme_font_size_override("font_size", 14)
+		nm.add_theme_constant_override("outline_size", 6)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bottom := 200.0 if is_c else 172.0
+		for q in [[glow, bottom - h * 0.5 - 80.0, bottom - h * 0.5 + 80.0, 16.0], [tb, bottom - h, bottom, 8.0], [nm, 180.0, 204.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+			pn.add_child(q[0])
+			q[0].anchor_left = at / 5.0
+			q[0].anchor_right = (at + 1) / 5.0
+			q[0].offset_left = -q[3]
+			q[0].offset_right = q[3]
+			q[0].offset_top = q[1]
+			q[0].offset_bottom = q[2]
+	if is_c:   # 전신 그림은 발치까지 어둡게 해야 이름이 읽힘
+		grad.offsets = PackedFloat32Array([0.62, 0.9])
+		pn.move_child(shade, -1)
+	for l in pn.get_children().filter(func(n): return n is Label):   # 이름은 그림에 가리지 않게 맨 위
+		pn.move_child(l, -1)
+	var rk := Label.new()
+	rk.text = Codex.rarities[picks[0]["rarity"]]["name"]
+	rk.position = Vector2(14, 4)
+	rk.add_theme_font_size_override("font_size", 30)
+	rk.add_theme_color_override("font_color", Codex.rarities[picks[0]["rarity"]]["color"].lightened(0.35))
+	rk.add_theme_constant_override("outline_size", 10)
+	pn.add_child(rk)
 
 
 func _face_tile(box: Node, s: int, x: Dictionary) -> void:   # Added: C-45 — 등급 색 그림 칸 하나 (누르면 상세)
@@ -4079,7 +4159,9 @@ func _build_summon() -> void:
 		var l := Label.new()
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
+		# Removed: summon_rows.append(l)
 		summon_rows.append(l)
+		l.visible = false   # Modified: C-95 — "최고 UR · 동료 35/40명" 은 동료·도감 화면에 있음
 		var parts: Array = []
 		for k in range(2):   # 소환 레벨 줄, 확정 줄
 			var hb := HBoxContainer.new()
