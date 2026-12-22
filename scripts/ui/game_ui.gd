@@ -3805,6 +3805,28 @@ func _top_win() -> Node:   # Added: C-49 — 지금 맨 위에 열린 창 (없�
 	return r
 
 
+func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼울 칸
+	var dlg := AcceptDialog.new()
+	dlg.title = str(Codex.item(id)["name"])
+	dlg.ok_button_text = "닫기"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	dlg.add_child(row)
+	for k in range(PlayerGame.SKILLS.size()):
+		var b := _btn(row, "", func():
+			game.skill_pick[k] = id
+			_sfx("click")
+			dlg.hide()
+			_refresh())
+		_tile(b, Vector2(176, 150), 76)
+		_eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
+		if game.active_skill(k) == "":
+			b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
 func _codex_detail(id: String) -> void:
 	var it := Codex.item(id)
 	var dlg := AcceptDialog.new()
@@ -3858,7 +3880,8 @@ func _codex_detail(id: String) -> void:
 	# Removed: ls[0].text = Codex.rarity_name(id)
 	# Removed: ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
 	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) or (it["system"] == 3 and Codex.pet(game) == id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60
-	var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
+	# Removed: var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
+	var ski := _eq_ids(1).find(id) if it["system"] == 1 else -1   # Modified: C-103 — 끼운 칸의 효과 / C-60
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
 	skl.add_theme_color_override("font_color", Color("8fd0ff"))
@@ -3884,7 +3907,8 @@ func _codex_detail(id: String) -> void:
 	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
 	var upm := dlg.add_button("강화", false, "max")   # Modified: C-49
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
-	if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
+	# Removed: if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
+	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		dlg.add_button("장착", false, "pet")
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
@@ -3919,6 +3943,10 @@ func _codex_detail(id: String) -> void:
 		if a == "go":   # Added: C-17
 			dlg.hide()
 			_open_summon(it["system"])   # Modified: C-40
+			return
+		if a == "pet" and it["system"] == 1:   # Added: C-103
+			dlg.hide()
+			_skill_equip(id)
 			return
 		if a == "pet":   # Added: C-102
 			game.pet_pick = id
@@ -9211,7 +9239,8 @@ func _refresh() -> void:
 		var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름
 		if gm.active_skill(i) != "":   # Added: 루프 4회차 — 버튼엔 짧게 "SSR 베기" (긴 이름은 잘려 구분이 안 됨), 전체 이름은 툴팁
 			# sn = "%s %s" % [Codex.rarity_name(gm.active_skill(i)), ["베기", "낙뢰", "회오리"][i]]   # Removed: 버튼 폭에 "SR"만 남고 잘림
-			sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
+			# Removed: sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
+			sn = ["베기", "낙뢰", "회전", "찌르기", "폭발"][PlayerGame.SKILL_SHAPES.find(Codex.item(gm.active_skill(i))["shape"])]   # Modified: C-103
 			skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
 		# Removed: if i == 0 and not eq_slots.is_empty() and eq_slots[0][1].is_visible_in_tree():   # Added: G-14 — 장비 착용 칸 (보일 때만)
@@ -9245,7 +9274,8 @@ func _refresh() -> void:
 		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]   # Modified: C-24 — 글 줄임
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
-			battle_view.skill_fx(i, sn)
+			# Removed: battle_view.skill_fx(i, sn)
+			battle_view.skill_fx(PlayerGame.SKILL_SHAPES.find(Codex.item(sid)["shape"]) if sid != "" else i, sn, Codex.icon(sid) if sid != "" else "")   # Modified: C-103
 			_sfx("summon")
 		_skill_on[i] = on
 		# Removed: skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))

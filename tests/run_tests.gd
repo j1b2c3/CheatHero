@@ -760,6 +760,11 @@ func _test_player() -> void:
 	var sks_cheat := sks.skill_power(0)
 	sks.batch_cheat = false
 	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
+	sks.codex["s17"] = [1, 0, 0]   # Added: C-103 — 다른 갈래를 골라 끼우기, 같은 스킬이 두 칸에 안 들어감, 저장
+	sks.skill_pick[1] = "s16"
+	var sks2 := PlayerGame.new()
+	sks2.from_dict(JSON.parse_string(JSON.stringify(sks.to_dict())))
+	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * (1.0 + 0.5 * int(Codex.item("s16")["rarity"])) * 1.2), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
 	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
 	var slg := PlayerGame.new()
 	slg.gems = 0.0

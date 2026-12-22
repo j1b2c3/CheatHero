@@ -212,10 +212,13 @@ var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] 
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
 var _skill_i := 0
 var _skill_name := ""
-const SKILL_COLS := [Color(1.0, 0.55, 0.2), Color(0.4, 0.9, 1.0), Color(1.0, 0.9, 0.4)]
+const SKILL_COLS := [Color(1.0, 0.55, 0.2), Color(0.4, 0.9, 1.0), Color(1.0, 0.9, 0.4), Color(0.75, 0.6, 1.0), Color(1.0, 0.4, 0.3)]   # Modified: C-103 — 찌르기, 폭발
+var _skill_ic := ""   # Added: C-103 — 이름 옆 그림
 
 
-func skill_fx(i: int, nm: String) -> void:
+# Removed: func skill_fx(i: int, nm: String) -> void:
+func skill_fx(i: int, nm: String, ic := "") -> void:   # Modified: C-103 — i = 갈래, ic = 스킬 그림
+	_skill_ic = ic
 	_skill_t = 0.8
 	_skill_i = i
 	_skill_name = nm
@@ -945,7 +948,7 @@ func _draw() -> void:
 	_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0:   # Added: 스킬 발동 연출
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
-		var scol: Color = SKILL_COLS[_skill_i % 3]
+		var scol: Color = SKILL_COLS[_skill_i % SKILL_COLS.size()]
 		var prog := 1.0 - sa
 		# Removed: if _skill_i == 2:   # 결계: 용사 둘레로 퍼지는 고리
 			# Removed: var hc := Vector2(w * 0.27, size.y * 0.62)
@@ -981,6 +984,24 @@ func _draw() -> void:
 				_glow(end, 60.0 * k, Color(scol, 0.8 * (1.0 - lp0)))
 				draw_polyline(bolt, Color(scol, 1.0 - lp0), 11.0 * k * (1.0 - lp0), true)
 				draw_polyline(bolt, Color(1, 1, 1, 1.0 - lp0), 4.0 * k * (1.0 - lp0), true)
+		elif _skill_i == 3:   # Added: C-103 — 찌르기: 용사 앞에서 뻗는 창끝 셋
+			for li in range(3):
+				var lp1 := clampf(prog * 3.0 - li * 0.6, 0.0, 1.0)
+				if lp1 <= 0.0 or lp1 >= 1.0:
+					continue
+				var p0 := Vector2(hx + 30.0 * k, ground - (50.0 + (li - 1) * 26.0) * k)
+				var p1 := p0 + Vector2((w * 0.9 - p0.x) * minf(1.0, lp1 * 2.5), 0.0)
+				_glow(p1, 40.0 * k, Color(scol, 0.7 * (1.0 - lp1)))
+				_blade(p0, p1, 16.0 * k * (1.0 - lp1), Color(scol, 0.9))
+				_blade(p0, p1, 6.0 * k * (1.0 - lp1), Color.WHITE)
+		elif _skill_i == 4:   # Added: C-103 — 폭발: 적 가운데서 터지는 불덩이와 고리
+			var br := (30.0 + 110.0 * sqrt(prog)) * k
+			_glow(stg, br * 1.3, Color(scol, 0.9 * sa))
+			draw_circle(stg, br * 0.55 * sa, Color(1.0, 0.9, 0.6, sa))
+			draw_arc(stg, br, 0.0, TAU, 48, Color(scol.lightened(0.3), sa), 9.0 * k * sa, true)
+			for li in range(12):
+				var dv := Vector2.from_angle(li * TAU / 12.0 + 0.3)
+				_blade(stg + dv * br * 0.5, stg + dv * br * (1.1 + 0.25 * (li % 2)), 8.0 * k * sa, Color(1.0, 0.8, 0.4, sa))
 		else:   # 베기: 적을 크게 한 번
 			var sd := Vector2.from_angle(-0.6) * 140.0 * k
 			var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
@@ -995,7 +1016,8 @@ func _draw() -> void:
 		if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
 			draw_set_transform(Vector2(0, 70))
 		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
+		# Removed: var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
+		var sip := _skill_ic if _skill_ic != "" else "res://assets/icons/skill_%d.png" % _skill_i   # Modified: C-103 / 스킬 아이콘을 이름 위에 크게
 		if ResourceLoader.exists(sip) and _flash_t <= 0.0:   # Modified: C-76 — 레벨업 글과 겹치던 것
 			var st: Texture2D = UiTheme.icon(sip)   # Modified: 그래픽 개편
 			var sz := 56.0 * (1.0 + prog * 0.3)
