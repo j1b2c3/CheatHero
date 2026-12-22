@@ -116,6 +116,7 @@ static func upgrade(p, id: String) -> bool:
 	e[2] = int(e[2]) + need(p, id)
 	e[1] = int(e[1]) + 1
 	p._cp = -1.0
+	Tutorial.count(p, "grow")   # Added: C-20
 	return true
 
 

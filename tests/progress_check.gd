@@ -63,6 +63,9 @@ func _run(seed_v: int) -> void:
 		p.step(0.25)
 		steps += 1
 		day_t += 0.25
+		if fmod(day_t, 60.0) < 0.25:   # Added: C-20 — 1분마다 가이드 퀘스트 보상 받기 (다이아 수입에 포함)
+			while Tutorial.claim_quest(p):
+				pass
 		if p.blocked:
 			blocked_steps += 1
 		if day_t >= 60.0:

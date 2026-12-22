@@ -990,7 +990,11 @@ func _build_battle(root: Node) -> void:
 	qcol.add_child(quest_prog)
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
-			_open_page("소환" if game.quest_idx % 2 == 1 else "성장")
+			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
+			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] == "stage" and game.blocked:   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
+				_grow_guide()
+			else:
+				_open_page(Tutorial.quest_page(game))
 			return
 		if Tutorial.claim_quest(game):
 			_sfx("click")

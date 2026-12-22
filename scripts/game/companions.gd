@@ -108,6 +108,7 @@ static func star_up(p, id: String) -> bool:
 		return false
 	_s(p, id, SPENT, _g(p, id, SPENT) + star_need(p, id))
 	_s(p, id, STAR, star(p, id) + 1)
+	Tutorial.count(p, "grow")   # Added: C-20
 	return true
 
 
@@ -120,6 +121,7 @@ static func lv_up(p, id: String) -> bool:
 		return false
 	p.gold -= lv_cost(p, id)
 	_s(p, id, LV, lv(p, id) + 1)
+	Tutorial.count(p, "grow")   # Added: C-20
 	return true
 
 

@@ -87,6 +87,26 @@ func _test_player() -> void:
 	bd.best = 100
 	var gq: float = bd.gems
 	_check("quest claim", Tutorial.claim_quest(bd) and bd.quest_idx == 1 and bd.gems == gq + 100.0 and Tutorial.quest(bd)[0].begins_with("소환"), str(Tutorial.quest(bd)))
+	# Added: C-20 — 퀘스트는 받은 뒤 한 일만 세고(첫 소환만 예외), 다섯 가지가 돌아가며, 저장된다
+	bd.total_pulls = 0.0
+	Daily.add(bd, "upg", 99)
+	var qt0: Array = Tutorial.quest(bd)
+	bd.total_pulls = 10.0
+	var qt1 := Tutorial.claim_quest(bd)
+	Daily.add(bd, "upg", 9)
+	var qt2 := Tutorial.quest_ready(bd)
+	Daily.add(bd, "upg", 1)
+	_check("quest counts from receipt", qt0[1] == 0 and qt1 and not qt2 and Tutorial.claim_quest(bd) and Tutorial.quest(bd)[1] == 0, str(Tutorial.quest(bd)))
+	bd.blocked = true
+	bd._farm_gold(100000.0)
+	var qld := PlayerGame.new(3)
+	qld.from_dict(bd.to_dict())
+	_check("quest kill while farming + save", Tutorial.quest_ready(bd) and qld.quest_got == bd.quest_got and qld.quest_idx == 3, "%s %s" % [bd.quest_got, qld.quest_got])
+	bd.blocked = false
+	Tutorial.claim_quest(bd)
+	Tutorial.count(bd, "grow", 3)
+	bd.best = 2470
+	_check("quest stage goal ahead", Tutorial.claim_quest(bd) and Tutorial.quest(bd)[2] == 2500 and not Tutorial.quest_ready(bd), str(Tutorial.quest(bd)))
 	# 1) 보유량이 기대 장수일 때 전투력이 시뮬레이션 공식과 같다 (치명 배율 6.9 x 1.45 = 10.005 vs 10 → 0.05% 허용)
 	var ptm := Formulas.pulls_to_max(1) * 3.0
 	var rates := Formulas.grade_rates(1)

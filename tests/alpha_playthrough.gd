@@ -45,6 +45,9 @@ func _run(seed_v: int) -> int:
 		p.step(0.25)
 		steps += 1
 		day_t += 0.25
+		if fmod(day_t, 60.0) < 0.25:   # Added: C-20 — 1분마다 가이드 퀘스트 보상 받기 (다이아 수입에 포함)
+			while Tutorial.claim_quest(p):
+				pass
 		if day_t >= sec_per_day:   # Modified: 하루 길이 매개변수   # 실제 1분 = 게임 하루 종료 한 번 (치트 아님: 자연 경과 근사)
 			day_t = 0.0
 			for i in range(Daily.SLOTS.size()):   # 성실한 플레이어: 일일·주간 미션을 모두 채움 (소탕·소환·강화는 실제 수행 대신 카운터만)

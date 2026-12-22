@@ -52,6 +52,7 @@ static func add(p, key: String, n: int = 1) -> void:
 	p.daily[key] = count(p, key) + n
 	p.weekly[key] = int(p.weekly.get(key, 0)) + n
 	p.wprog[key] = int(p.wprog.get(key, 0)) + n   # Added: 월드 오픈 이벤트 집계
+	Tutorial.count(p, key, n)   # Added: C-20 — 가이드 퀘스트 집계
 
 
 # 주간 미션 8칸 (칸마다 15포인트, 상자 30·60·90·120 → 다이아 500·700·800·1,000). 미구현 칸은 대체 칸으로 고정

@@ -24,17 +24,47 @@ const UNLOCKS := [[300, "리그 입장"], [1000, "레이드 1"], [2000, "원정�
 	[10001, "원정대 2팀"], [12001, "펫 둥지(던전)"], [16001, "유물 지하묘지(던전)"], [20001, "레이드 2"], [25001, "원정대 펫 팀"], [30001, "무한의 탑 3구간"], [35001, "원정대 3팀"], [37501, "레이드 3"]]   # Modified: 평가 점검 — 레이드 3 45001 → 37501
 
 
-# Added: 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 짝수 번째 = 최고 스테이지, 홀수 번째 = 누적 소환. 끝없이 이어짐
+# Added: 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 끝없이 이어짐   # Modified: C-20
 const QUEST_GEMS := 100.0   # 보상: 다이아 100 (소환 1회분, 경제 영향 미미)
 
 
+# Modified: 비판 평가 C-20 — 두 가지(최고 스테이지 1.35배씩·누적 소환 1.8배씩)만 번갈아 나와서 첫 1분에 8개가 끝난 뒤 며칠씩 멈췄음
+#   → 다섯 가지를 돌아가며, 퀘스트를 받은 때부터 센다. [집계 키, 글, 처음 횟수, 한 바퀴마다 느는 횟수, 상한, 바로 갈 메뉴]
+const QUESTS := [
+	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
+	["pulls", "소환 %s회", 10, 0, 10, "소환"],
+	["upg", "골드 강화 %s회", 10, 2, 30, "성장"],
+	["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
+	["grow", "장비·스킬·동료 강화 %s회", 3, 1, 5, "동료"],
+]
+# Removed: C-20
+# static func quest(p) -> Array:   # [설명, 현재, 목표]
+# 	var k: int = p.quest_idx
+# 	if k % 2 == 0:
+# 		var t := mini(Formulas.TOTAL, int(round(100.0 * pow(1.35, k / 2))))
+# 		return ["%s 돌파" % Formulas.label(t), mini(p.best, t), t]
+# 	var n := int(round(10.0 * pow(1.8, k / 2)))
+# 	return ["소환 누적 %s회" % NumFmt.korean(n), int(minf(p.total_pulls, n)), n]
+
+
 static func quest(p) -> Array:   # [설명, 현재, 목표]
-	var k: int = p.quest_idx
-	if k % 2 == 0:
-		var t := mini(Formulas.TOTAL, int(round(100.0 * pow(1.35, k / 2))))
-		return ["%s 돌파" % Formulas.label(t), mini(p.best, t), t]
-	var n := int(round(10.0 * pow(1.8, k / 2)))
-	return ["소환 누적 %s회" % NumFmt.korean(n), int(minf(p.total_pulls, n)), n]
+	var q: Array = QUESTS[p.quest_idx % QUESTS.size()]
+	var lap: int = p.quest_idx / QUESTS.size()
+	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
+		var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
+		return [q[1] % Formulas.label(t), mini(p.best, t), t]
+	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
+	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
+	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
+
+
+static func quest_page(p) -> String:   # 아직 못 끝낸 퀘스트의 [바로 가기]
+	return QUESTS[p.quest_idx % QUESTS.size()][5]
+
+
+static func count(p, key: String, n: int = 1) -> void:   # 지금 퀘스트와 같은 일이면 센다 (Daily.add 와 강화·반복 사냥에서 부름)
+	if key != "stage" and QUESTS[p.quest_idx % QUESTS.size()][0] == key:
+		p.quest_got += n
 
 
 static func quest_ready(p) -> bool:
@@ -46,6 +76,7 @@ static func claim_quest(p) -> bool:
 	if not quest_ready(p):
 		return false
 	p.quest_idx += 1
+	p.quest_got = p.best if QUESTS[p.quest_idx % QUESTS.size()][0] == "stage" else 0   # Added: C-20
 	p.gems += QUEST_GEMS
 	return true
 
