@@ -1979,8 +1979,17 @@ func _build_system_pages() -> void:
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
-			var skr := HBoxContainer.new()
-			skr.add_theme_constant_override("separation", 6)
+			# Removed: var skr := HBoxContainer.new()
+			# Removed: skr.add_theme_constant_override("separation", 6)
+			# Removed: v.add_child(skr)
+			var skr := Control.new()   # Modified: C-135 — 크게 볼 때는 왼쪽에 용사, 오른쪽에 장착 스킬 세 칸
+			skr.custom_minimum_size.y = 156
+			skr.set_meta("big", 250)
+			skr.set_meta("small", 156)
+			banner_pics.append(skr)
+			skr.clip_contents = true
+			skr.draw.connect(func(): if skr.size.y > 200.0: _stage_draw(skr, skr.size, 112.0, 1.35))
+			skr.resized.connect(func(): _skill_place(skr))
 			v.add_child(skr)
 			# Removed: for k in range(PlayerGame.SKILLS.size()):
 				# Removed: var skp := PanelContainer.new()
@@ -3820,6 +3829,15 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	Codex._ensure()   # 등급 표를 먼저 읽음 (없으면 줄이 0개)
 	if si == 3:   # Added: C-102
 		_pet_banner(v)
+	if si == 4:   # Added: C-135 — 크게 볼 때 맨 위: 용사 둘레에 가진 유물 중 가장 좋은 여섯 개
+		var rp := Control.new()
+		rp.set_meta("big", 270)
+		rp.set_meta("small", 0)
+		banner_pics.append(rp)
+		rp.clip_contents = true
+		rp.draw.connect(func(): _relic_draw(rp, rp.size))
+		rp.visibility_changed.connect(rp.queue_redraw)
+		v.add_child(rp)
 	var hb := HBoxContainer.new()
 	v.add_child(hb)
 	var hl := Label.new()
@@ -8028,17 +8046,62 @@ func _doll_place(box: Control) -> void:   # Added: C-134 — 착용 칸 자리: 
 func _doll_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-134
 	if sz.y <= 200.0:
 		return
+	# Removed: var bg := UiTheme.backdrop(game.pool_world())
+	# Removed: ci.set_meta("bg", bg)
+	# Removed: var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	# Removed: ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.55, 0.55, 0.7))
+	# Removed: var foot := Vector2(sz.x / 2.0, sz.y - 40.0)
+	# Removed: ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
+	# Removed: ci.draw_circle(Vector2.ZERO, 120.0, Color(1.0, 0.85, 0.4, 0.22))
+	# Removed: ci.draw_arc(Vector2.ZERO, 120.0, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
+	# Removed: ci.draw_set_transform(Vector2.ZERO)
+	# Removed: battle_view.draw_hero(ci, foot, 2.3, game.owned)
+	# Removed: ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+	_stage_draw(ci, sz, sz.x / 2.0, 2.3)   # Modified: C-135 — 스킬·유물 화면과 함께 씀
+
+
+func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float) -> void:   # Added: C-135 — 월드 배경, 금빛 발판, 그 위의 용사
 	var bg := UiTheme.backdrop(game.pool_world())
 	ci.set_meta("bg", bg)
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.55, 0.55, 0.7))
-	var foot := Vector2(sz.x / 2.0, sz.y - 40.0)
+	var foot := Vector2(x, sz.y - 17.0 * k)
 	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
-	ci.draw_circle(Vector2.ZERO, 120.0, Color(1.0, 0.85, 0.4, 0.22))
-	ci.draw_arc(Vector2.ZERO, 120.0, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
+	ci.draw_circle(Vector2.ZERO, 52.0 * k, Color(1.0, 0.85, 0.4, 0.22))
+	ci.draw_arc(Vector2.ZERO, 52.0 * k, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
 	ci.draw_set_transform(Vector2.ZERO)
-	battle_view.draw_hero(ci, foot, 2.3, game.owned)
+	battle_view.draw_hero(ci, foot, k, game.owned)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
+func _skill_place(box: Control) -> void:   # Added: C-135 — 장착 스킬 칸 자리
+	var x0 := 214.0 if box.size.y > 200.0 else 0.0
+	var n := sk_slots.size()
+	var w := (box.size.x - x0 - (12.0 if x0 > 0.0 else 0.0) - 6.0 * (n - 1)) / maxi(n, 1)
+	for k in range(n):
+		sk_slots[k].size = Vector2(w, 154.0)
+		sk_slots[k].position = Vector2(x0 + k * (w + 6.0), (box.size.y - 154.0) / 2.0)
+	box.queue_redraw()
+
+
+func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
+	if sz.y < 100.0:
+		return
+	_stage_draw(ci, sz, sz.x / 2.0, 1.5)
+	var own := Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) > 0)
+	own.sort_custom(func(a, b): return [a["rarity"], Codex.lv(game, a["id"])] > [b["rarity"], Codex.lv(game, b["id"])])
+	var kept: Array = []   # 그림이 그려질 때까지 붙잡아 둠
+	for i in range(mini(own.size(), 6)):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var r := i / 2
+		var at := Vector2(sz.x / 2.0 + side * (118.0 + r * 66.0), [150.0, 82.0, 176.0][r])
+		var col := Codex.color(own[i]["id"])
+		for g in range(4):
+			ci.draw_circle(at, 52.0 - g * 9.0, Color(col.r, col.g, col.b, 0.13))
+		var t := UiTheme.icon(Codex.icon(own[i]["id"]), 78)
+		kept.append(t)
+		ci.draw_texture(t, at - t.get_size() / 2.0)
+	ci.set_meta("kept", kept)
 
 
 func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길드 배너: 성 앞에 선 길드원과 용사, 이름, 효과
@@ -9906,6 +9969,8 @@ func _refresh() -> void:
 				if _eq_id(0, k) == "":   # Added: C-101 — 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
 					_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
 		if sk_slots[i].is_visible_in_tree():
+			if i == 0:   # Added: C-135
+				sk_slots[0].get_parent().queue_redraw()
 			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])])
 			if sid == "":
 				sk_slots[i].icon = UiTheme.icon("res://assets/icons/skill_%d.png" % i)
