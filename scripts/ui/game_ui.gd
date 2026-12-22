@@ -92,7 +92,7 @@ var path_lbl: Label   # Added: C-71
 var path_btns := {}   # Modified: C-47 — 드롭다운 → 나란한 버튼
 # Removed: var ratio_pick: OptionButton
 var ratio_btns := {}   # Modified: C-47
-var chk_auto: CheckBox
+var chk_auto: CheckButton   # Modified: C-154
 var chk_batch_cheat: CheckBox
 var save_label: Label
 var btn_event: Button
@@ -6536,10 +6536,11 @@ func _build_traits() -> void:
 		_scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid)   # Modified: C-145
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
-	chk_auto = CheckBox.new()
-	chk_auto.text = "자동 환생·승급"
-	chk_auto.toggled.connect(func(on): game.auto_on = on)
-	v.add_child(chk_auto)
+	# Removed: chk_auto = CheckBox.new()
+	# Removed: chk_auto.text = "자동 환생·승급"
+	# Removed: chk_auto.toggled.connect(func(on): game.auto_on = on)
+	# Removed: v.add_child(chk_auto)
+	chk_auto = _switch(v, "자동 환생·승급", game.auto_on, func(on: bool): game.auto_on = on)   # Modified: C-154 — 체크박스 → 스위치
 	var arow: HBoxContainer = hrow.call()
 	for r in [[2.0, "늦게"], [4.0, "보통"], [8.0, "빨리"]]:   # 보스를 이만큼 압도하지 못하면 환생: 값이 클수록 일찍
 		ratio_btns[r[0]] = pick.call(arow, r[1], func(): game.auto_ratio = r[0]; _refresh())
@@ -7423,6 +7424,39 @@ func _raid_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142
 	ci.draw_texture_rect(t, Rect2((sz.x - w) / 2.0, sz.y - h, -w, h), false)
 
 
+func _team_cast(id: String) -> Array:   # Added: C-154 — 원정 팀에 나올 그림: 전투에 안 나간 동료를 높은 등급부터 셋씩, 펫 팀은 데리고 다니지 않는 펫 둘
+	if id == "pet":
+		var ps: Array = Codex.list(3).map(func(q): return q["id"]).filter(func(q): return Codex.copies(game, q) > 0 and q != Codex.pet(game))
+		ps.reverse()   # 등급이 높은 순
+		return ps.slice(0, 2).map(func(q): return UiTheme.icon(Codex.icon(q), 60))
+	var ids: Array = Companions.all.map(func(q): return q["id"]).filter(func(q): return Companions.owned(game, q) and not Companions.party(game).has(q))
+	ids.sort_custom(func(a, b): return [Companions.info(a)["rarity"], a] > [Companions.info(b)["rarity"], b])
+	var k: int = ["t1", "t2", "t3"].find(id)
+	return ids.slice(k * 3, k * 3 + 3).map(func(q): return UiTheme.icon(Companions.illust(game, q), 66))
+
+
+func _team_scene(ci: Control, sz: Vector2, id: String) -> void:   # Added: C-154 — 파견 중이면 배경이 흐르고 걸음, 쉬는 중이면 제자리, 잠긴 팀은 그림자
+	var op := Unlocks.team_open(game, id)
+	var away: bool = game.exp_teams.has(id)
+	var t := Time.get_ticks_msec() / 1000.0
+	if not ci.has_meta("cast") or t - float(ci.get_meta("cast_t")) > 1.0:   # 1초에 한 번만 다시 고름
+		ci.set_meta("cast", _team_cast(id))
+		ci.set_meta("cast_t", t)
+	var bg := UiTheme.backdrop([2, 4, 7, 9][Unlocks.TEAMS.keys().find(id)])
+	ci.set_meta("bg", bg)
+	var bw := sz.y * 1.25 * bg.get_width() / bg.get_height()
+	var off := fposmod(t * 26.0, bw * 2.0) if away else 0.0
+	for i in range(3):   # 하나 걸러 뒤집어 이음새가 안 보이게
+		ci.draw_texture_rect(bg, Rect2(i * bw - off, -sz.y * 0.25, -bw if i == 1 else bw, sz.y * 1.25), false, Color.WHITE if away else Color(0.6, 0.6, 0.72) if op else Color(0.25, 0.25, 0.35))
+	var cast: Array = ci.get_meta("cast")
+	for i in range(cast.size()):
+		var tx: Texture2D = cast[i]
+		var ts := tx.get_size()
+		var x := sz.x * (i + 1.0) / (cast.size() + 1.0)
+		var hop := absf(sin(t * 7.0 + i * 1.3)) * 5.0 if away else 0.0
+		ci.draw_texture_rect(tx, Rect2(x - ts.x / 2.0, sz.y - 5.0 - ts.y - hop, ts.x, ts.y), false, Color.WHITE if op else Color(0.05, 0.05, 0.12))
+
+
 func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142 — 층층이 쌓인 탑: 아래는 용사가 선 층, 위는 다음 상대
 	var f := game.tower_floor
 	var fh := sz.y * 0.5
@@ -7665,6 +7699,13 @@ func _build_contents() -> void:   # Modified: C-27
 	for id in Unlocks.TEAMS:
 		var cv := _card(slots)
 		cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tp := Control.new()   # Added: C-154 — 글자뿐이던 팀 칸에 그 팀 동료·펫이 걸어가는 장면
+		tp.custom_minimum_size.y = 92
+		tp.clip_contents = true
+		tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tp.draw.connect(func(): _team_scene(tp, tp.size, id))
+		tp.ready.connect(func(): tp.create_tween().set_loops().tween_callback(func(): if tp.is_visible_in_tree(): tp.queue_redraw()).set_delay(0.04))
+		cv.add_child(tp)
 		var l := Label.new()
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
@@ -7796,10 +7837,12 @@ func _refresh_contents() -> void:   # Added: C-27
 			if gm.exp_teams.has(id):
 				left = gm.exp_teams[id]["left"]
 				e[id].value = 1.0 - left / float(gm.exp_teams[id]["hours"])
-				team_labels[id].text = "%s\n%d분" % [nm, ceili(left)]
+				# Removed: team_labels[id].text = "%s\n%d분" % [nm, ceili(left)]
+				team_labels[id].text = "%s  %d분" % [nm, ceili(left)]   # Modified: C-154 — 그림이 있어 한 줄로
 			else:
 				e[id].value = 0.0
-				team_labels[id].text = "%s\n%s" % [nm, "대기" if op else Formulas.label(t[1]) + " 개방"]
+				# Removed: team_labels[id].text = "%s\n%s" % [nm, "대기" if op else Formulas.label(t[1]) + " 개방"]
+				team_labels[id].text = "%s  대기" % nm if op else Formulas.label(t[1]) + " 개방"   # Modified: C-154
 			team_labels[id].modulate.a = 1.0 if op else 0.5
 	if ct["mine"]["open"]:
 		ct["mine"]["sub"].text = ""
@@ -11009,7 +11052,8 @@ func _refresh() -> void:
 			(tcd.get_meta("nm") as Label).add_theme_color_override("font_color", UiTheme.GOLD if learned else UiTheme.TEXT)
 			tcd.remove_theme_stylebox_override("panel")
 			if learned:
-				var lsb := UiTheme.box(Color("4a3f1c"), UiTheme.GOLD, 10, 2)
+				# Removed: var lsb := UiTheme.box(Color("4a3f1c"), UiTheme.GOLD, 10, 2)
+				var lsb := UiTheme.box(Color("34407e"), UiTheme.GOLD, 10, 2)   # Modified: C-154 — 올리브색 바탕 → 화면과 같은 남색
 				lsb.set_content_margin_all(8)
 				tcd.add_theme_stylebox_override("panel", lsb)
 			(tb.get_meta("grid") as Control).queue_redraw()
