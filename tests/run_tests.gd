@@ -322,6 +322,13 @@ func _test_player() -> void:
 	var cp85 := PlayerGame.gold_part(bs77.stats)
 	bs77.upgrade_all()
 	_check("crit pair rises", mini(bs77.stats[2], bs77.stats[3]) >= 40 and PlayerGame.gold_part(bs77.stats) > cp85 * 1.015, str(bs77.stats))
+	var gr86 := PlayerGame.new(3)   # Added: C-86 — 직접 누른 모두 강화는 골드로 레벨을 올림
+	gr86.summon(2, 10)
+	Companions.auto_form(gr86)
+	gr86.gold = Companions.lv_cost(gr86, Companions.party(gr86)[0]) * 3.0
+	while Companions.grow_all(gr86) > 0:
+		pass
+	_check("companion grow by hand", Companions.grow_all(gr86, 0.5) > 0, str(gr86.gold))
 	up.best = rk_was
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불

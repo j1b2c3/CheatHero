@@ -236,14 +236,15 @@ static func has_set(p, id: String) -> bool:
 
 
 # 한 번에 키우기: 모든 동료의 별 → 편성 동료의 레벨(골드의 5% 까지)·재료 강화를 싼 것부터 (재료는 절반까지: 장비 초월과 나눠 씀). 반환 = 강화한 횟수
-static func grow_all(p) -> int:
+# Removed: static func grow_all(p) -> int:
+static func grow_all(p, part := 0.05) -> int:   # Modified: C-86 — 직접 누르면 골드를 더 씀 (자동은 5% 그대로)
 	_ensure()
 	var n := 0
 	for c in all:
 		while star_up(p, c["id"]):
 			n += 1
 	var pt := party(p)
-	var budget: float = p.gold * 0.05
+	var budget: float = p.gold * part   # Modified: C-86
 	for id in pt:
 		while lv_cost(p, id) <= budget and lv_up(p, id):
 			budget -= lv_cost(p, id) / 1.07

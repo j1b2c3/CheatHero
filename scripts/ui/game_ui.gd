@@ -845,6 +845,7 @@ func _grow_guide() -> void:
 		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
 		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
 		[game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
+		[mb.has("던전"), "던전", "던전"],   # Added: C-86 — 오늘 남은 던전 (첫 개방 뒤에도 알려주는 곳이 없던 것)
 		# Removed: [game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
 		[game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
@@ -859,7 +860,7 @@ func _grow_guide() -> void:
 		[false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
 	]
 	# Removed: rows.sort_custom(func(a, b): return a[0] and not b[0])
-	rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and a[2] != "환생")   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
+	rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and not a[2] in ["환생", "던전"])   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
 	var bp := Items.boss_pet(game)   # Added: 보스 피해 펫 바로 편성 (맨 위)
 	if bp != "":
 		var bv := bp.split("_")
@@ -1413,7 +1414,8 @@ func _build_battle(root: Node) -> void:
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
-			if Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0] in ["stage", "kill"] and _at_wall():   # Modified: C-85 — 처치 퀘스트도   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
+			var qk: String = Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0]
+			if _at_wall() and (qk in ["stage", "kill"] or (qk == "upg" and game.best_stat() < 0)):   # Modified: C-86 — 골드가 모자란 강화 퀘스트도   # Modified: C-85 — 처치 퀘스트도   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
 				_grow_guide()
 			else:
 				_open_page(Tutorial.quest_page(game))
@@ -1946,7 +1948,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			b.icon = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
 			b.tooltip_text = Codex.describe(game, id)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
-	add_child(dlg)
+	# Removed: add_child(dlg)
+	_top_win().add_child(dlg)   # Modified: C-86 — 등장 장면 동안 뜬 창(던전 보상 등)과 겹치지 않게
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)   # Modified: 루프 21회차 — 등급 선택권 결과엔 다이아 소환 버튼 안 붙임
 		# Removed: dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
@@ -2776,7 +2779,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	_btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
-		var n := Companions.grow_all(game)
+		var n := Companions.grow_all(game, 0.5)   # Modified: C-86 — 골드 5% 로는 모자라 "재료가 부족합니다"만 나오던 것
 		battle_view.flash("동료 강화 %d회" % n if n > 0 else "재료가 부족합니다")
 		if n > 0:
 			_sfx("enhance")
