@@ -1943,8 +1943,17 @@ func _build_system_pages() -> void:
 		sys_hold.append(hl)
 		hl.visible = false   # Added: C-19
 		if si == 0:   # Added: G-14 — 장르 공통: 장비 화면 맨 위에 착용 칸 6개
-			var eqr := HBoxContainer.new()
-			eqr.add_theme_constant_override("separation", 4)
+			# Removed: var eqr := HBoxContainer.new()
+			# Removed: eqr.add_theme_constant_override("separation", 4)
+			# Removed: v.add_child(eqr)
+			var eqr := Control.new()   # Modified: C-134 — 크게 볼 때는 가운데 용사, 양옆에 세 칸씩 (장르 공통 착용 화면)
+			eqr.custom_minimum_size.y = 140
+			eqr.set_meta("big", 446)
+			eqr.set_meta("small", 140)
+			banner_pics.append(eqr)
+			eqr.clip_contents = true
+			eqr.draw.connect(func(): _doll_draw(eqr, eqr.size))
+			eqr.resized.connect(func(): _doll_place(eqr))
 			v.add_child(eqr)
 			# Removed: for es in EQ_SLOTS:
 				# Removed: var ep := PanelContainer.new()
@@ -8005,6 +8014,33 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시
 	# Removed: _pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
 
 
+func _doll_place(box: Control) -> void:   # Added: C-134 — 착용 칸 자리: 낮으면 한 줄, 높으면 양옆 세 칸씩
+	var big := box.size.y > 200.0
+	var n := eq_slots.size()
+	var w := 124.0 if big else (box.size.x - 4.0 * (n - 1)) / maxi(n, 1)
+	for k in range(n):
+		var b: Button = eq_slots[k]
+		b.size = Vector2(w, 138.0)
+		b.position = Vector2(12.0 if k < 3 else box.size.x - w - 12.0, 10.0 + (k % 3) * 144.0) if big else Vector2(k * (w + 4.0), 0.0)
+	box.queue_redraw()
+
+
+func _doll_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-134
+	if sz.y <= 200.0:
+		return
+	var bg := UiTheme.backdrop(game.pool_world())
+	ci.set_meta("bg", bg)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.55, 0.55, 0.7))
+	var foot := Vector2(sz.x / 2.0, sz.y - 40.0)
+	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
+	ci.draw_circle(Vector2.ZERO, 120.0, Color(1.0, 0.85, 0.4, 0.22))
+	ci.draw_arc(Vector2.ZERO, 120.0, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
+	ci.draw_set_transform(Vector2.ZERO)
+	battle_view.draw_hero(ci, foot, 2.3, game.owned)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
 func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길드 배너: 성 앞에 선 길드원과 용사, 이름, 효과
 	var bg := UiTheme.backdrop(1)
 	ci.set_meta("bg", bg)
@@ -9863,6 +9899,7 @@ func _refresh() -> void:
 			# Removed: sk_slots[i][0].texture = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
 			# Removed: sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if i == 0 and eq_slots[0].is_visible_in_tree():   # Modified: C-60
+			eq_slots[0].get_parent().queue_redraw()   # Added: C-134 — 날개·탈것을 사면 바로 보이게
 			for k in range(EQ_SLOTS.size()):
 				# Removed: _eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
 				_eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])

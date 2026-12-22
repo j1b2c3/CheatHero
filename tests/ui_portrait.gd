@@ -47,6 +47,7 @@ func _process(_dt: float) -> bool:
 		_check_contest()   # Added: C-118
 		_check_quest()   # Added: C-124
 		_check_mon()   # Added: C-126
+		_check_doll()   # Added: C-134
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
@@ -157,6 +158,26 @@ func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 �
 	if not alive or b._mons[0][3] <= 0.0 or b._aim != 1:
 		fails += 1
 		print("FAIL monster hit")
+
+
+func _check_doll() -> void:   # Added: C-134 — 착용 칸 여섯 개가 상자 안에 들어오고 서로 겹치지 않는지 (한 줄, 양옆 세 칸)
+	_s._open_page("장비")
+	_s._refresh()   # 그림과 글이 채워진 실제 칸 높이로
+	var box: Control = _s.eq_slots[0].get_parent()
+	var was := box.size
+	for h in [float(box.get_meta("small")), float(box.get_meta("big"))]:
+		box.size = Vector2(640, h)
+		_s._doll_place(box)
+		var area := Rect2(Vector2.ZERO, box.size).grow(0.5)
+		for i in range(_s.eq_slots.size()):
+			var r: Rect2 = _s.eq_slots[i].get_rect()
+			var ok := area.encloses(r)
+			for j in range(i):
+				ok = ok and not r.grow(-0.5).intersects(_s.eq_slots[j].get_rect())
+			if not ok:
+				fails += 1
+				print("FAIL doll slot %d h %d %s" % [i, h, r])
+	box.size = was
 
 
 func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지
