@@ -261,6 +261,11 @@ func _ready() -> void:
 	ft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ft.custom_minimum_size = Vector2(48, 36)
 	face.add_child(ft)
+	ft.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.mouse_filter = Control.MOUSE_FILTER_STOP
+	face.gui_input.connect(func(ev: InputEvent):   # Added: C-54 — 초상화를 누르면 캐릭터 정보 (장르 공통)
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_show_cp_detail())
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 0)
 	topbar.add_child(pv)
@@ -1090,7 +1095,8 @@ func _build_battle(root: Node) -> void:
 	rside.offset_left = -76
 	rside.offset_right = -4   # Added: 새 게임의 긴 글이 화면 밖으로 밀려 잘리던 것 — 넓어지면 왼쪽으로
 	rside.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	rside.offset_top = 110
+	# Removed: rside.offset_top = 110
+	rside.offset_top = 70   # Modified: C-54 — [캐릭터 정보] 자리가 비어 왼쪽 열과 높이를 맞춤
 	rside.add_theme_constant_override("separation", 4)
 	battle_view.add_child(rside)
 	mail_btn = _btn(rside, "우편", _mail_popup)
@@ -1156,6 +1162,8 @@ func _build_battle(root: Node) -> void:
 	# Removed: var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
 	var cpb := _btn(battle_view, "캐릭터 정보", func(): _show_cp_detail())   # Modified: C-43 — 큰 파란 버튼 → 다른 칩과 같은 모양
 	UiTheme.overlay(cpb, false)
+	cpb.visible = false   # Added: C-54 — 초상화·전투력을 누르면 되므로 버튼은 뺌
+	battle_view.on_cp = _show_cp_detail
 	cpb.custom_minimum_size = Vector2(0, 36)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN

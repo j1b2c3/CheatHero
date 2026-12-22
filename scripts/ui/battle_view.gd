@@ -20,6 +20,8 @@ var _flash_txt := ""
 var _floats: Array = []   # [글, 남은 시간, 위치, 색, 크기]
 var _last_g := -1
 var _dmg_t := 0.0
+const DMG_T := 0.7   # Added: C-54 — 피해 숫자 시간·오르는 속도 (질주 간격 0.25초 x 170 = 42px > 가장 큰 글자)
+const DMG_V := 170.0
 var _dmg_lane := 0   # Added: C-26
 var _boss_hp := 1.0
 var _cache := {}
@@ -181,11 +183,15 @@ func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 �
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(0, 0, 220, 66).has_point(ev.position):   # Added: 왼쪽 위 스테이지·월드 이름을 누르면 월드 지도
 		on_stage.call()
 		return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(size.x - 220, 0, 220, 48).has_point(ev.position):   # Added: C-54 — 전투력을 누르면 캐릭터 정보
+		on_cp.call()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and on_tap.call():
 		_floats.append(["탭!", 0.5, ev.position + Vector2(-12, -10), Color(1, 0.9, 0.4), 16])
 		sfx.call("hit")
 
 
+var on_cp := func(): pass   # Added: C-54
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
@@ -364,18 +370,22 @@ func update_state(d: Dictionary) -> void:
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+				# Removed: _floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
-			_chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
+			# Removed: _chest = [Vector2(size.x * 0.62, size.y * 0.35), -320.0, 0.0]
+			_chest = [Vector2(size.x * 0.62, _ground() - 90.0), -320.0, 0.0]   # Modified: C-54 — 크게 볼 때 공중에서 열리던 것 → 바닥에 떨어진 뒤 열림
 			_shake_t = 0.25   # Added: 보스 처치 흔들림 (질주 중엔 생략)
 			_stop_t = 0.09   # Added: 히트 스톱 — 처치 순간 화면 움직임을 잠깐 멈춤 (타격감, 상용 액션 공통)
 			sfx.call("boss_kill")   # Added: 보스 처치음
 		for k in range(3 if _coins.size() < 40 else 0):   # Added: 골드 동전 드롭 (질주 중 과다 방지로 최대 40개)
-			_coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
+			# Removed: _coins.append([Vector2(size.x * 0.7, size.y * 0.6), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])
+			_coins.append([Vector2(size.x * 0.7, _ground() - 100.0), Vector2(randf_range(-160, 160), randf_range(-260, -120)), 0.0])   # Modified: C-54
 		if _poofs.size() < 6:   # Added: 처치 연기 (질주 중 과다 방지로 최대 6개)
-			_poofs.append([Vector2(size.x * 0.7, size.y * 0.62), 0.0])
+			# Removed: _poofs.append([Vector2(size.x * 0.7, size.y * 0.62), 0.0])
+			_poofs.append([Vector2(size.x * 0.7, _ground() - 90.0), 0.0])   # Modified: C-54
 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
@@ -416,7 +426,8 @@ func _process(dt: float) -> void:
 		_chest[2] += dt
 		_chest[1] += 1400.0 * dt
 		var ny: float = _chest[0].y + _chest[1] * dt
-		var floor_y := size.y * 0.78
+		# Removed: var floor_y := size.y * 0.78
+		var floor_y := _ground()   # Modified: C-54
 		if ny > floor_y:
 			ny = floor_y
 			_chest[1] = -absf(_chest[1]) * 0.35 if absf(_chest[1]) > 120.0 else 0.0
@@ -464,9 +475,11 @@ func _process(dt: float) -> void:
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
 			sfx.call("hit")
 		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
-		_dmg_lane = (_dmg_lane + 1) % 3   # Added: C-26 — 세 줄로 번갈아 띄워 숫자끼리 겹치지 않게
+		# Removed: _dmg_lane = (_dmg_lane + 1) % 3   # Added: C-26 — 세 줄로 번갈아 띄워 숫자끼리 겹치지 않게
+		_dmg_lane = (_dmg_lane + 1) % 2   # Modified: C-54 — 몬스터 위 한 자리에서 살짝 좌우로 번갈아
 		# Removed: [(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), … 크기 18 / 28 + 2 * ck
-		_floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
+		# Removed: _floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
+		_floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
 		if info.get("boss", false):
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
@@ -507,6 +520,10 @@ func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 	return _cache[name]
 
 
+func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
+	return size.y - 64.0 - maxf(size.y - 600.0, 0.0) * 0.4
+
+
 func _draw() -> void:
 	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
 	if _shake_t > 0.0:   # Added: 화면 흔들림 (상단 정보 글은 흔들지 않음)
@@ -516,7 +533,8 @@ func _draw() -> void:
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])   # Modified: C-35
 	var dash: bool = info.get("dash", false) and not in_contest()
 	# Removed: var ground := h - 64.0
-	var ground := h - 64.0 - maxf(h - 600.0, 0.0) * 0.4   # Modified: C-43 — 크게 볼 때는 싸우는 자리를 화면 가운데 쪽으로
+	# Removed: var ground := h - 64.0 - maxf(h - 600.0, 0.0) * 0.4   # Modified: C-43 — 크게 볼 때는 싸우는 자리를 화면 가운데 쪽으로
+	var ground := _ground()   # Modified: C-54 — 상자·연기도 같은 바닥을 쓰게 함수로
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		# Removed: k = clampf(minf(k, w / 600.0), 1.0, 1.9)
@@ -796,8 +814,15 @@ func _draw() -> void:
 		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
 		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
 		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
-		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5 if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
-		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+		var ffs: int = f[4]
+		if f.size() > 5:   # Added: C-54 — 피해 숫자: 가운데 맞춤, 처음에 톡 커졌다 줄어듦
+			var fage: float = DMG_T - f[1]
+			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
+			var fw := font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
+			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
+		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, 5 if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		# Removed: draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
 	if tap_hint and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
