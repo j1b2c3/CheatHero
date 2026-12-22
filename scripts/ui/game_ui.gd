@@ -849,7 +849,7 @@ func _grow_guide() -> void:
 		# Removed: [game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
 		[game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
-		[game.gold >= 1.0, "능력치 강화", "성장"],   # Modified: C-24 — 글 줄임
+		[game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-87 — 골드가 모자라도 ▲ 가 뜨던 것   # Modified: C-24 — 글 줄임
 		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
 		# Removed: [false, "장비 강화", "장비"],   # 항상 가능한 것은 ★ 없이   # Modified: C-24 — 글 줄임
 		[mb.has("장비"), "장비 강화", "장비"],   # Modified: C-64 — 할 수 있으면 금색
@@ -896,6 +896,8 @@ func _grow_guide() -> void:
 		# Removed: _hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
 		_hl(b, r[0] and b.get_index() == 0)   # Modified: C-84
 		_tile_state(b, "추천" if r[0] and b.get_index() == 0 else "", r[0] and b.get_index() > 0, -1.0)
+		if not r[0] and page != "상점":   # Added: C-87 — 지금 할 수 없는 칸은 어둡게
+			b.modulate = Color(0.55, 0.55, 0.62)
 		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic):
 			# Removed: b.icon = UiTheme.icon(gic, 30)
@@ -4470,7 +4472,9 @@ func _build_growth() -> void:
 	stone_bar = _bar(gcol)
 	stone_bar[0].custom_minimum_size.y = 24
 	grow_dg_btn = _btn(row2, "", func():   # 오늘 횟수가 남으면 승급 던전, 없으면 입장권
-		if game.dungeon_available():
+		if game.can_promote():   # Added: C-87 — 재료가 다 찼는데 카드에는 유료 입장권만 보이던 것
+			btn_promote.pressed.emit()
+		elif game.dungeon_available():
 			_claim("승급 던전", func(): game.run_dungeon(), func(): battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!"))
 		else:
 			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))
@@ -8822,7 +8826,7 @@ func _refresh() -> void:
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
-	growth_info.visible = gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것
+	growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
@@ -8839,7 +8843,11 @@ func _refresh() -> void:
 	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
 	grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
 	grow_dg_btn.disabled = not gdg and not gtk
-	_hl(grow_dg_btn, gdg)
+	if gm.can_promote():   # Added: C-87
+		grow_dg_btn.text = "승급 %d단" % gm.promote_target()
+		grow_dg_btn.disabled = false
+	_hl(grow_dg_btn, gdg or gm.can_promote())   # Modified: C-87
+	btn_promote.visible = btn_promote.visible and not growth_info.visible   # Added: C-87 — 카드에 있으면 머리의 버튼은 뺌
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
 		# Removed: pkg_heads[cat].visible = shop_tab == "" or shop_tab == cat
