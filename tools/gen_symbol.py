@@ -128,7 +128,18 @@ def mail(a):
     paint(a, disc(256, 276, 52), (255, 120, 110), (206, 30, 50), 8)
 
 
-SYMBOLS = {"cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail}
+def check_off(a):   # 설정 체크 칸
+    paint(a, rrect(60, 60, 452, 452, 90), (92, 104, 150), (60, 70, 112), 18, False)
+    paint(a, rrect(104, 104, 408, 408, 60), (24, 28, 52), (34, 40, 70), 0, False)
+
+
+def check_on(a):
+    paint(a, rrect(60, 60, 452, 452, 90), (130, 236, 120), (34, 170, 78), 18)
+    m = mask(lambda d: d.line([(150, 262), (226, 340), (366, 180)], fill=255, width=60, joint="curve")) | disc(150, 262, 30) | disc(366, 180, 30)
+    paint(a, m, (255, 255, 255), (232, 246, 236), 8, False)
+
+
+SYMBOLS = {"cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":

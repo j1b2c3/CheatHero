@@ -786,6 +786,8 @@ func _build_battle(root: Node) -> void:
 	var rside := VBoxContainer.new()   # Added: 전투 화면 오른쪽 열 — 우편함·빠른 사냥 (방치형 공통)
 	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rside.offset_left = -76
+	rside.offset_right = -4   # Added: 새 게임의 긴 글이 화면 밖으로 밀려 잘리던 것 — 넓어지면 왼쪽으로
+	rside.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rside.offset_top = 110
 	rside.add_theme_constant_override("separation", 4)
 	battle_view.add_child(rside)
@@ -1580,6 +1582,10 @@ func _refresh_guild() -> void:
 var comp_ui := {}
 
 
+func _shard_text(have, need) -> String:   # Added: 비판 평가 C-10 — "조각 3.66조/1" 처럼 넘치는 숫자 대신, 모였으면 "강화 가능"
+	return "강화 가능" if have >= need else "조각 %s/%s" % [NumFmt.korean(float(have)), NumFmt.korean(float(need))]
+
+
 # Removed: func _comp_face(p, id: String) -> AtlasTexture:   # 일러스트 얼굴 부분
 func _comp_face(p, id: String) -> Texture2D:   # Modified: 그래픽 개편 — 새 초상화가 있으면 그것
 	if Companions.face(p, id).begins_with("res://assets/art/"):
@@ -1698,7 +1704,7 @@ func _refresh_comp() -> void:
 		b.icon = _comp_face(game, id)
 		b.tooltip_text = Companions.describe(game, id)
 		if own:
-			b.text = "%s%s%s\n%s Lv%d · 조각 %s/%s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			b.text = "%s%s%s\n%s Lv%d · %s" % ["★" if pt.has(id) else "", "▲" if Companions.shards(game, id) >= Companions.star_need(game, id) else "", Companions.info(id)["name"], Codex.star_text(Companions.star(game, id)), Companions.lv(game, id), _shard_text(Companions.shards(game, id), Companions.star_need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
 			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -1871,7 +1877,7 @@ func _refresh_codex(si: int) -> void:
 		b.set_meta("sig", sig)
 		b.tooltip_text = Codex.describe(game, id)
 		if own:
-			b.text = "%s%s\n%s · 조각 %s/%s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
+			b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
 			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
@@ -4362,7 +4368,7 @@ func _refresh() -> void:
 	side_dots["패스"].visible = Passes.hero_ready(gm)
 	# side_dots["업적"].visible = false
 	side_dots["이벤트"].visible = false   # Modified: G-4
-	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "▶ x1 (x2 구매)"
+	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "x2 구매"   # Modified: "▶ x1 (x2 구매)" 는 오른쪽 줄에 너무 김
 	if not _icons_done:
 		_icons_done = true
 		_apply_tab_icons()
@@ -4856,7 +4862,7 @@ func _refresh() -> void:
 	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = gm.blocked and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
-	bb.offset_top = minf(172.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준
+	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준   # Modified: C-12 — 172 → 98, 키 큰 보스의 이름·체력 막대 위로
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"

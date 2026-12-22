@@ -82,11 +82,16 @@ var on_stage := func(): pass   # Added: 스테이지 글을 누르면 (game_ui �
 var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (game_ui 가 해당 화면을 엶)
 
 
+func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
+	return 166.0 if info.get("blocked", false) else 92.0
+
+
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _toasts.is_empty():   # Added: 알림 띠 위를 누르면 바로 가기
-		var tl: float = _toasts[0][1]
+		# Removed: var tl: float = _toasts[0][1]
 		# Removed: var ty := -44.0 + 96.0 * clampf(...)
-		var ty := -44.0 + 136.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치 / Modified: 96 → 136
+		# Removed: var ty := -44.0 + 136.0 * clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)   # 그리기와 같은 위치 / Modified: 96 → 136
+		var ty := _toast_y()   # Modified: 그리기와 같은 위치
 		if Rect2(size.x * 0.5 - 230.0, ty, 460.0, 40.0).has_point(ev.position):
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
@@ -499,8 +504,9 @@ func _draw() -> void:
 		draw_rect(Rect2(lbx, lbt + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
 		# Removed: draw_string(... "%s  %d초" % [boss_name, 남은 시간] ...)
 		var btxt := ("[%s] " % bkind if bkind != "" else "") + "%s  %d초" % [_boss_label(info), ceili(_boss_time)]   # Modified: 일반 보스 이름을 그림 속 몬스터에 맞춤   # Modified: 구역/월드 보스 표시 (금·빨강)
-		if not lshort: draw_string_outline(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.03, 0.03, 0.08))
-		if not lshort: draw_string(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
+		var lname := not lshort and _warn_t <= 0.0 and _fail_t <= 0.0   # Added: 경고·실패 띠가 떠 있는 동안은 이름을 숨김 (띠 뒤로 비쳐 글자가 겹치던 것)
+		if lname: draw_string_outline(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.03, 0.03, 0.08))
+		if lname: draw_string(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
 	else:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]
@@ -554,15 +560,17 @@ func _draw() -> void:
 	# Removed: if blocked:
 	if blocked and _fail_t <= 0.0 and _warn_t <= 0.0:   # Modified: 비판 평가 C-6 — 실패·경고 띠와 같은 높이라 글자가 겹쳐 뭉개지던 것
 		if _narrow():   # Added: 세로 화면 — 땅 기준 높이는 보스 이름·체력 막대와 겹침, 위쪽 알림 띠(y 92~132) 바로 아래로 (왼쪽 버튼 열 피함)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-			draw_string_outline(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, 5, Color(0.05, 0.02, 0.04))
-			draw_string(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, Color(1, 0.4, 0.4))
+			# Removed: draw_string_outline(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, 5, Color(0.05, 0.02, 0.04))
+			# Removed: draw_string(font, Vector2(74, 162), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w - 74, 20, Color(1, 0.4, 0.4))
+			pass   # Modified: 비판 평가 C-12 — 보스 이름과 겹침. 바로 아래 소식 칸이 "보스에 막혔습니다 — 필요 전투력 …" 을 이미 알려 줌
 		else:
 			draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 	for f in _floats:
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
 		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
-		var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
+		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
+		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
 		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	# Removed: if tap_hint and not info.get("ended", false):
@@ -586,11 +594,12 @@ func _draw() -> void:
 		var tl: float = _toasts[0][1]
 		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
 		# Removed: var ty := -44.0 + 96.0 * slide
-		var ty := -44.0 + 136.0 * slide   # Modified: 96 → 136 — 맨 위 보스 진행 게이지·전투력 상승 글자를 가리던 것, 그 아래 빈 하늘로
+		# Removed: var ty := -44.0 + 136.0 * slide   # Modified: 96 → 136 — 맨 위 보스 진행 게이지·전투력 상승 글자를 가리던 것, 그 아래 빈 하늘로
+		var ty := _toast_y()   # Modified: 미끄러져 나오며 위쪽 게이지 글자와 겹치던 것 → 제자리에서 서서히
 		var tw := 460.0
-		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92))
-		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3), false, 2.0)
-		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5))
+		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92 * slide))
+		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3, slide), false, 2.0)
+		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
 	if _skill_t > 0.0:   # Added: 스킬 발동 연출
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
 		var scol: Color = SKILL_COLS[_skill_i % 3]

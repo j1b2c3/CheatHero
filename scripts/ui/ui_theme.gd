@@ -140,6 +140,10 @@ static func make() -> Theme:
 	t.set_stylebox("background", "ProgressBar", box(Color("0e1122"), BORDER, 4, 1))
 	t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
 	t.set_color("font_color", "CheckBox", TEXT)
+	t.set_icon("unchecked", "CheckBox", icon("res://assets/art/check_off.png", 28))   # Added: 꺼진 칸이 어두운 배경에 묻혀 안 보이던 것
+	t.set_icon("checked", "CheckBox", icon("res://assets/art/check_on.png", 28))
+	for cs in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:   # Added: 설정의 체크 항목이 납작한 파란 버튼처럼 보이던 것 → 짙은 칸
+		t.set_stylebox(cs, "CheckBox", box(Color(0.05, 0.06, 0.14, 0.55), Color(1, 1, 1, 0.1), 10, 1))
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀
 	var wb := tex("panel", 14, 10)   # Added: 팝업 창(오프라인 보상·소환 결과·전투력 상세) 픽셀 틀 — 제목 줄까지 감싸도록 위로 확장
 	wb.expand_margin_top = 34
