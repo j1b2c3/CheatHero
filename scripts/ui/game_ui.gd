@@ -2402,7 +2402,8 @@ func _build_comp(v: VBoxContainer) -> void:
 				_comp_detail(pt[i])
 			else:
 				_open_page("소환"))
-		_tile(b, Vector2(200, 180), 118)
+		# Removed: _tile(b, Vector2(200, 180), 118)
+		_tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
 		b.add_theme_font_size_override("font_size", 16)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
@@ -2488,8 +2489,10 @@ func _refresh_comp() -> void:
 		b.icon = UiTheme.icon(Companions.illust(game, id), 116)
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		# Removed: b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
-		b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36 — 별은 그림 위 색 별로
-		b.add_theme_color_override("font_color", Companions.color(id).lightened(0.35))
+		b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
+		# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36 — 별은 그림 위 색 별로
+		# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.35))
+		b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 		b.tooltip_text = Companions.describe(game, id)
 	var order: Array = []   # 가진 등급이 위로
 	for row in comp_ui["rows"]:
@@ -2525,7 +2528,8 @@ func _refresh_comp() -> void:
 			b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36
 			_stars(b, Companions.star(game, id), Rect2(28, 74, 94, 24))
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
-			b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
+			# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
+			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
@@ -2856,7 +2860,8 @@ func _refresh_codex(si: int) -> void:
 			# Removed: _tile_state(b, Codex.star_text(Codex.lv(game, id)) if Codex.lv(game, id) > 0 else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			_tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			_stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
-			b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
+			# Removed: b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
+			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
@@ -6449,7 +6454,8 @@ func _layout_page(open: bool) -> void:
 	# Removed: msg_box.visible = not open   # Modified: C-39 — 퀘스트 줄과 겹치는 얇은 목표 줄
 	msg_box.visible = false   # Modified: C-43
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
-	page_close_btn.visible = page_title.text != HOME_PAGE   # Added
+	# Removed: page_close_btn.visible = page_title.text != HOME_PAGE   # Added
+	page_close_btn.text = "전투 보기" if page_title.text == HOME_PAGE else "✕ 닫기"   # Modified: C-44 — 전투를 크게 보는 버튼 (성장을 한 번 더 눌러야만 하던 것)
 	if gift_btn != null:
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
