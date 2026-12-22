@@ -101,6 +101,19 @@ static func have(p, s: int, t: int) -> float:
 		_: return p.raid_coins if s < 2 else p.exp_coins
 
 
+static func gain(p, s: int, t: int) -> float:   # Added: C-61 — 다음 한 단계로 오르는 전투력 비율 (화면 표시용)
+	var old: Array = p.enh[s]
+	var up := old.duplicate()
+	while up.size() <= t:
+		up.append(0)
+	var a := mult(p, s)
+	up[t] = int(up[t]) + 1
+	p.enh[s] = up
+	var b := mult(p, s)
+	p.enh[s] = old
+	return b / a - 1.0
+
+
 static func can_buy(p, s: int, t: int) -> bool:
 	return lvl(p, s, t) < cap(p, t) and have(p, s, t) >= cost(p, s, t)
 

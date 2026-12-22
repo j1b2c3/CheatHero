@@ -6050,6 +6050,9 @@ func _build_options() -> void:
 		xb.custom_minimum_size.y = 64
 		xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
 		opt_excl.append(xb)
+		xb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)   # Added: C-61
+		xb.add_theme_color_override("icon_normal_color", Color.WHITE)
+		xb.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		var rc := HBoxContainer.new()
 		rc.custom_minimum_size.x = 96
 		row0.add_child(rc)
@@ -6061,6 +6064,13 @@ func _build_options() -> void:
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 8)
 			_card(rows).add_child(h)
+			var oic := TextureRect.new()   # Added: C-61 — 옵션 그림 + 등급
+			oic.custom_minimum_size = Vector2(40, 40)
+			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			h.add_child(oic)
+			var otl := Label.new()
+			otl.custom_minimum_size.x = 44
+			h.add_child(otl)
 			var ol := Label.new()
 			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ol.add_theme_font_size_override("font_size", 18)
@@ -6075,7 +6085,8 @@ func _build_options() -> void:
 			var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
 			pb.icon = rb.icon
 			pb.custom_minimum_size.x = 150
-			sl.append([rb, cb, pb, ol])
+			# Removed: sl.append([rb, cb, pb, ol])
+			sl.append([rb, cb, pb, ol, oic, otl])   # Modified: C-61
 		opt_slots.append(sl)
 		opt_rows.append([row0, rows])
 		# Removed: var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
@@ -6112,9 +6123,14 @@ func _refresh_options() -> void:
 		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
 		var lv := Options.excl_lv(gm, si)
 		var eb: Button = opt_excl[si]
-		var enm: String = Options.EXCL_NAMES[si] + (" +%d" % lv if lv > 0 else "")
+		# Removed: var enm: String = Options.EXCL_NAMES[si] + (" +%d" % lv if lv > 0 else "")
+		var enm: String = Options.EXCL_NAMES[si] + (" +%d   전투력 +%d%%" % [lv, roundi((Options.excl_mult(gm, si) - 1.0) * 100.0)] if lv > 0 else "")   # Modified: C-61 — 무엇이 좋아지는지
 		if lv >= Options.EXCL_MAX:
-			eb.text = enm + "  최대"
+			# Removed: eb.text = enm + "  최대"
+			eb.text = enm + "   최대"
+			if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
+				eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
+				eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
 		elif not Options.excl_open(gm, si):
 			eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
 		else:
@@ -6139,7 +6155,16 @@ func _refresh_options() -> void:
 				ol.text = "%s +%s" % [Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % roundi(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]
 			else:
 				ol.text = "비어 있음"
-			ol.add_theme_color_override("font_color", TIER_COL[int(o[1])] if open and o.size() == 2 else UiTheme.TEXT_DIM)
+			var oic: TextureRect = opt_slots[si][i][4]   # Added: C-61
+			var otl: Label = opt_slots[si][i][5]
+			oic.visible = open and o.size() == 2
+			otl.visible = oic.visible
+			if oic.visible:
+				oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "cur_gold", "mat_%d" % si, "tab_일일"][int(o[0])], 36)
+				otl.text = Options.TIER_NAMES[int(o[1])]
+				otl.add_theme_color_override("font_color", TIER_COL[int(o[1])])
+			# Removed: ol.add_theme_color_override("font_color", TIER_COL[int(o[1])] if open and o.size() == 2 else UiTheme.TEXT_DIM)
+			ol.add_theme_color_override("font_color", UiTheme.TEXT if open and o.size() == 2 else UiTheme.TEXT_DIM)   # Modified: C-61 — 등급 색은 등급 글자에
 			rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
 			if pb.visible:
@@ -6232,6 +6257,10 @@ func _build_enhance() -> void:
 		var head := HBoxContainer.new()   # Modified: C-28 — 글 줄과 긴 버튼 → 재료 그림 + 2x2 강화 칸
 		head.add_theme_constant_override("separation", 14)
 		cv.add_child(head)
+		var hic := TextureRect.new()   # Added: C-61 — 무엇의 배율인지 그림으로
+		hic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)
+		hic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		head.add_child(hic)
 		var l := Label.new()
 		l.add_theme_font_size_override("font_size", 20)
 		l.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -6260,6 +6289,17 @@ func _build_enhance() -> void:
 			tb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)   # 못 사도 드는 양은 읽히게
 			tb.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
 			_hold_repeat(tb)
+			var gl := Label.new()   # Added: C-61 — 올리면 얼마나 세지는지
+			gl.name = "gain"
+			gl.set_anchors_preset(Control.PRESET_FULL_RECT)
+			gl.offset_right = -14.0
+			gl.offset_bottom = -10.0
+			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			gl.add_theme_font_size_override("font_size", 18)
+			gl.add_theme_color_override("font_color", Color("7dff8a"))
+			gl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tb.add_child(gl)
 			bl.append(tb)
 		enh_btns.append(bl)
 		# Removed: enh_all.append(_btn(cv, "모두 강화", func():
@@ -6338,7 +6378,8 @@ func _refresh_enhance() -> void:
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
-			enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
+			# Removed: enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
+			enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si))   # Modified: C-61
 			_chips(enh_chips[si], [1, 2, 3].map(func(t): return [[_enh_icon(si, t)], floorf(Enhance.have(gm, si, t))]))
 			for t in range(4):
 				var b: Button = enh_btns[si][t]
@@ -6347,6 +6388,7 @@ func _refresh_enhance() -> void:
 				var can := Enhance.can_buy(gm, si, t)
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
 				b.disabled = not can
+				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
 			enh_all[si].disabled = not Enhance.any(gm, si)

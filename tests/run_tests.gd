@@ -72,6 +72,12 @@ func _test_player() -> void:
 	var bd_form: bool = Badges.menus(bd).has("동료")   # Modified: 얻은 동료를 편성 안 했으면 점 (편성 빈 칸 알림)
 	# Removed: Items.auto_form(bd, 2)   # Modified: 편성하면 꺼짐
 	Companions.auto_form(bd)   # Modified: C-19
+	var eg := PlayerGame.new(5)   # Added: C-61 — 강화 칸에 적힌 +% 가 실제로 오른 전투력과 같음
+	eg.gold = 1e12
+	var eg_say := Enhance.gain(eg, 0, 0)
+	var eg_cp := eg.cp()
+	var eg_ok := Enhance.buy(eg, 0, 0)
+	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	_check("badge names the tab", Badges.mission_tabs(PlayerGame.new(1)).has("일일") and Badges.menus(PlayerGame.new(1)).has("일일") and not Badges.mission_tabs(bd).has("일일"), str(Badges.mission_tabs(bd)))   # Added: C-57
 	_check("badge empty formation", bd_form and not Badges.menus(bd).has("동료"), str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))
