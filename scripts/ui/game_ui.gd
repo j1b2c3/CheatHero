@@ -1051,7 +1051,8 @@ func _prestige_popup() -> void:
 		if game.prestige():
 			_sfx("enhance")
 			# Removed: battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
-			battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
+			# Removed: battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
+			battle_view.rebirth(gain)   # Modified: C-115
 			if game.loops == 1:   # Added: C-72 — 첫 환생 뒤에는 받은 포인트를 쓸 곳으로
 				_refresh()   # 특성 메뉴가 먼저 열려야 함
 				_open_page("특성")
@@ -8823,7 +8824,7 @@ func _refresh() -> void:
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp_val": gm.cp() * gm.ad_buff(),   # Modified: C-63 — 몇 초짜리 스킬 버프까지 곱해 6배씩 출렁이던 것

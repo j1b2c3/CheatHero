@@ -776,10 +776,23 @@ func _test_player() -> void:
 	sks.skill_pick[1] = "s16"
 	var sks2 := PlayerGame.new()
 	sks2.from_dict(JSON.parse_string(JSON.stringify(sks.to_dict())))
-	var bhp := 1.0   # Added: C-108 — 막힌 보스의 남은 체력
-	for bi in range(300):
-		bhp = BattleView.boss_left(bhp, 0.4, BattleView.BOSS_TIME / 300.0)
-	_check("blocked boss hp", is_equal_approx(snappedf(bhp, 0.001), 0.6) and BattleView.boss_left(0.05, 5.0, 10.0) == 0.03, str(bhp))
+	# Removed: C-108 의 "blocked boss hp" (화면에서만 흉내 내던 체력)
+	var bw3 := PlayerGame.new(8)   # Added: C-115 — 보스 피해는 30초 동안 쌓임: 모자라면 시간 초과, 중간의 강한 구간은 버려지지 않음
+	bw3.g = 50
+	var b3s := 0.99 / bw3.ratio()   # 비율을 원하는 값으로 맞추는 배수
+	bw3.marks = int(log(b3s) / log(Formulas.MARK_MULT))   # 1 을 넘지 않는 가장 큰 값
+	bw3._cp = -1.0
+	var b3r := bw3.ratio()
+	var b3e := 0.0   # 매 순간의 비율을 더한 값 (스킬이 저절로 켜짐)
+	for bi in range(100):
+		bw3.step(0.1)
+		b3e += bw3.ratio() * 0.1 / 30.0
+	var b3d := bw3.boss_dmg
+	_check("boss damage adds up", b3r < 1.0 and b3r > 0.5 and absf(b3d - b3e) < 0.05 and bw3.g == 50, "%s %s %s" % [b3r, b3d, b3e])
+	bw3.boss_dmg = 0.9
+	for bi in range(60):
+		bw3.step(0.1)
+	_check("boss burst kept", bw3.g > 50, str(bw3.g))
 	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * (1.0 + 0.5 * int(Codex.item("s16")["rarity"])) * 1.2), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
 	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
 	var slg := PlayerGame.new()

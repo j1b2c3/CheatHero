@@ -257,6 +257,10 @@ var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 # var skill_auto := false   # Removed
 var boss_auto := true   # Added: G-3 — 장르 공통 [자동 도전]. 끄면 보스에 진 뒤 [보스 도전]을 누를 때까지 반복 사냥 (봇·새 게임은 켜짐)
 var farming := false   # Added: G-3 — 보스에 져서 반복 사냥 중 (저장 안 함)
+var boss_g := -1         # Added: C-115 — 지금 싸우는 보스 (아래 넷은 저장 안 함)
+var boss_dmg := 0.0      # 이번 도전에서 깎은 비율
+var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
+var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
 var skill_auto := true   # Modified: 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
 var speed_on := true   # Added: 2배속(구매 시) 켜짐 여부
 var stat_auto := false   # Added: 루프 57회차 — 능력치 자동 강화 (장르 공통 "자동 성장" 토글)
@@ -883,14 +887,36 @@ func step(dt: float) -> void:
 			_farm_gold(_carry)
 			_carry = 0.0
 			return
-		elif r >= 1.0 or not is_boss():
+		# Removed: elif r >= 1.0 or not is_boss():
+		elif not is_boss():   # Modified: C-115
 			cost = CheatModel.stage_seconds(r, g, speed())
-		else:
-			blocked = true   # 보스 패배: 이전 스테이지를 반복하며 골드 사냥
-			farming = true   # Added: G-3
-			_farm_gold(_carry)
-			_carry = 0.0
-			return
+		# Removed: else:
+		# Removed: 	blocked = true   # 보스 패배: 이전 스테이지를 반복하며 골드 사냥
+		# Removed: 	farming = true   # Added: G-3
+		# Removed: 	_farm_gold(_carry)
+		# Removed: 	_carry = 0.0
+		# Removed: 	return
+		else:   # Modified: C-115 — 스킬이 꺼지면 넣은 피해를 버리던 것 → 제한 시간 30초 동안 쌓음
+			if boss_g != g:
+				boss_g = g
+				boss_dmg = 0.0
+				boss_t = 0.0
+			var per := r * speed() / Formulas.T_BOSS   # 1초에 깎는 비율
+			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (Formulas.T_BOSS - boss_t) / speed())))
+			boss_dmg += per * use
+			boss_t += use * speed()
+			_carry -= use
+			if r < 1.0:   # 모자란 동안에는 이전 스테이지를 반복하며 골드 사냥
+				blocked = true
+				_farm_gold(use)
+			if boss_dmg < 1.0 - 1e-9:
+				if boss_t >= Formulas.T_BOSS - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
+					boss_dmg = 0.0
+					boss_t = 0.0
+					boss_fails += 1
+					farming = true   # Added: G-3
+				continue
+			cost = 1.0   # 쓰러지는 시간
 		if _carry < cost:
 			return
 		_carry -= cost

@@ -53,6 +53,7 @@ var _warn_t := 0.0   # Added: 보스 등장 경고 남은 시간
 const HIT_LIT := Color(1.55, 1.5, 1.45)   # Added: C-113 — 맞을 때 밝기. 2.5 배는 밝은 적이 통째로 하얗게 날아감
 const BOSS_TIME := 30.0   # Added: 보스 제한 시간 게이지 (연출용, 수치 모델과 무관 — 시간이 다 되면 다시 30초)
 var _boss_time := BOSS_TIME
+var _fails_seen := 0   # Added: C-115
 
 
 func _init() -> void:
@@ -113,8 +114,9 @@ const CT_END := 0.8
 var _ct := {}   # bg 배경 월드, mons 적 그림들, title, from→to 층·단계, unit, end 결과 글, t
 
 
-static func boss_left(hp: float, ratio: float, dt: float) -> float:   # Added: C-108 — 제한 시간이 끝날 때 남는 체력 = 1 - (전투력 / 필요 전투력)
-	return maxf(0.03, hp - clampf(ratio, 0.0, 0.97) * dt / BOSS_TIME)
+# Removed: C-115 — 게임이 실제 값을 가짐
+# static func boss_left(hp: float, ratio: float, dt: float) -> float:   # Added: C-108 — 제한 시간이 끝날 때 남는 체력 = 1 - (전투력 / 필요 전투력)
+# 	return maxf(0.03, hp - clampf(ratio, 0.0, 0.97) * dt / BOSS_TIME)
 
 
 func in_contest() -> bool:
@@ -423,6 +425,11 @@ func cp_up(pct: float) -> void:
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
+func rebirth(gain: int) -> void:   # Added: C-115 — 환생 순간 암전 (월드 이동 연출 재사용)
+	_world_t = 2.2
+	_world_txt = "환생\n증표 +%d" % gain
+
+
 func banner(txt: String) -> void:
 	if _banner_t > 0.0:   # Added: C-53
 		if _banner_q.size() < 3 and txt != _banner_txt and not _banner_q.has(txt):
@@ -539,16 +546,20 @@ func _process(dt: float) -> void:
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
 	if info.get("boss", false):
 		# Removed: _boss_time -= dt
-		_boss_time -= dt
-		if info.get("blocked", false):   # Added: C-108 — 막힌 보스도 때린 만큼 줄어, 얼마나 모자란지 보임
-			_boss_hp = boss_left(_boss_hp, float(info.get("ratio", 0.0)), dt)
-		if _boss_time <= 0.0:
-			_boss_time = BOSS_TIME
-			if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
-				_fail_t = 2.0
-				_boss_hp = 1.0   # Added: C-108
-				if on_fail.is_valid():   # Added: C-85
-					on_fail.call()
+		# Removed: _boss_time -= dt
+		# Removed: if info.get("blocked", false):   # Added: C-108 — 막힌 보스도 때린 만큼 줄어, 얼마나 모자란지 보임
+		# Removed: 	_boss_hp = boss_left(_boss_hp, float(info.get("ratio", 0.0)), dt)
+		# Removed: if _boss_time <= 0.0:
+		# Removed: 	_boss_time = BOSS_TIME
+		# Removed: 	if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
+		_boss_time = BOSS_TIME - float(info.get("boss_t", 0.0))   # Modified: C-115 — 화면에서 흉내 내던 것 → 실제 남은 시간과 체력
+		var bhp := 1.0 - float(info.get("boss_dmg", 0.0))
+		_boss_hp = bhp if bhp > _boss_hp else move_toward(_boss_hp, bhp, dt * maxf(0.1, (_boss_hp - bhp) * 10.0))
+		if int(info.get("boss_fails", 0)) > _fails_seen:
+			_fail_t = 2.0
+			if on_fail.is_valid():   # Added: C-85
+				on_fail.call()
+	_fails_seen = int(info.get("boss_fails", 0))
 	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55):
 		_dmg_t = 0.0
 		_atk_t = 0.12   # Added: 피해 숫자가 뜰 때마다 검을 내지르고 앞 몬스터가 번쩍임
@@ -567,12 +578,13 @@ func _process(dt: float) -> void:
 		# Removed: [(PlayerGame.crit_name(ck) + "! " if crit else "") + hit, 0.9, Vector2(size.x * (0.58 + randf() * 0.2), … 크기 18 / 28 + 2 * ck
 		# Removed: _floats.append([hit, 0.9, Vector2(size.x * (0.56 + 0.1 * _dmg_lane), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4)])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		_floats.append([hit, DMG_T, Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5)), ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])   # Modified: C-54 — 여섯째 true = 피해 숫자: 같은 속도로 빨리 올라가 앞뒤 숫자가 안 겹침
-		if info.get("boss", false):
-			# Removed: _boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
-			if not info.get("blocked", false):   # Modified: C-108
-				_boss_hp -= 0.08
-			if _boss_hp <= 0.02:
-				_boss_hp = 1.0
+		# Removed: C-115 — 실제 체력을 보여 주므로 필요 없음
+		# if info.get("boss", false):
+		# 	_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
+		# 	if not info.get("blocked", false):   # Modified: C-108
+		# 		_boss_hp -= 0.08
+		# 	if _boss_hp <= 0.02:
+		# 		_boss_hp = 1.0
 	for sp in _sparks:
 		sp[1].y += 500.0 * dt
 		sp[0] += sp[1] * dt
