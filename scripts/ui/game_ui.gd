@@ -1022,9 +1022,10 @@ func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C
 	for i in range(12):   # 도는 빛살
 		var a := t * 0.25 + i * TAU / 12.0
 		ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * sz.x, at + Vector2.from_angle(a + 0.24) * sz.x]), Color(1.0, 0.85, 0.4, 0.13))
-	for i in range(4):   # 빛기둥
-		var w := 150.0 - i * 32.0
-		ci.draw_rect(Rect2(at.x - w / 2.0, 0, w, sz.y), Color(1.0, 0.92, 0.6, 0.09 + 0.02 * sin(t * 3.0)))
+	var lit := Color(1.0, 0.92, 0.6, 0.42 + 0.06 * sin(t * 3.0))   # 빛기둥: 가운데가 밝고 양옆으로 옅어짐
+	var off := Color(lit, 0.0)
+	for sd: float in [-84.0, 84.0]:
+		ci.draw_polygon(PackedVector2Array([Vector2(at.x, 0), Vector2(at.x + sd, 0), Vector2(at.x + sd, sz.y), Vector2(at.x, sz.y)]), PackedColorArray([lit, off, off, lit]))
 	var foot := Vector2(at.x, sz.y - 62.0)
 	battle_view.draw_hero(ci, foot, 1.2, game.owned)
 	for i in range(16):   # 솟는 빛 알갱이
@@ -3002,6 +3003,51 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 
 
 # Added: C-36 — 처음 만난 SR 이상 동료의 등장 장면 (빛줄기 + 전신 그림). 누르거나 2.5초 뒤 다음
+func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸: 금빛이 훑고 지나가고 불티와 글이 떠오름
+	battle_view.power_up()
+	var ov: Control = c.get_meta("boost") if c.has_meta("boost") and is_instance_valid(c.get_meta("boost")) else null
+	if ov == null:
+		ov = Control.new()
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.z_index = 20
+		add_child(ov)
+		c.set_meta("boost", ov)
+		var o := ov
+		o.draw.connect(func():
+			var t: float = (Time.get_ticks_msec() - int(o.get_meta("t0"))) / 800.0
+			if t >= 1.0 or not is_instance_valid(c) or not c.is_visible_in_tree():
+				return
+			var sz := o.size
+			var fade := 1.0 - t * t
+			o.draw_style_box(UiTheme.box(Color(1.0, 0.85, 0.4, 0.28 * fade), Color(1.0, 0.86, 0.4, fade), 10, 3), Rect2(Vector2.ZERO, sz))
+			for k in range(6):   # 훑는 빛
+				var x := lerpf(-30.0, sz.x + 30.0, minf(t * 1.6, 1.0)) - k * 9.0
+				if x > 4.0 and x < sz.x - 12.0:
+					o.draw_rect(Rect2(x, 3, 9, sz.y - 6.0), Color(1, 1, 0.85, (0.5 - k * 0.08) * fade))
+			for k in range(12):   # 불티
+				var q := clampf(t * 1.3 - (k % 4) * 0.08, 0.0, 1.0)
+				o.draw_circle(Vector2(sz.x * fposmod(k * 0.381 + 0.1, 1.0), sz.y * (0.9 - 1.1 * q)), 4.0 * (1.0 - q), Color(1.0, 0.9, 0.5, 1.0 - q))
+			var fs := 26
+			var tx: String = o.get_meta("txt")
+			var w := get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * 0.5 + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+		o.create_tween().set_loops().tween_callback(func():
+			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
+				o.queue_free()
+			else:
+				o.queue_redraw()).set_delay(0.016)
+	ov.set_meta("t0", Time.get_ticks_msec())   # 꾹 누르는 동안은 같은 칸을 처음부터 다시
+	ov.set_meta("txt", txt)
+	ov.size = c.size
+	ov.global_position = c.global_position
+
+
+func _boost_diff(cards: Array, before: Array, after: Array) -> void:   # Added: C-147 — 오른 칸만
+	for i in range(cards.size()):
+		if after[i] > before[i]:
+			_boost(cards[i], "+%d" % (after[i] - before[i]))
+
+
 var summon_cut := true
 
 
@@ -5272,6 +5318,9 @@ func _grow_cost_text(gm, i: int) -> String:
 	return "%s (%d회)" % [NumFmt.korean(float(r[0])), int(r[1])]
 
 
+var grow_cards: Array = []   # Added: C-147
+
+
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
@@ -5329,7 +5378,12 @@ func _build_growth() -> void:
 		# _hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍   # Removed: G-10
 		# _hold_repeat(_btn(row, "+10", func(): _flash_if(l, game.upgrade_stat(i, 10)); _refresh()))   # Removed: G-10
 		# _btn(row, "최대", func(): _flash_if(l, game.upgrade_stat(i, 1000000)); _refresh())   # Removed: G-10
-		stat_btns.append(_btn(row, "⬆ 강화", func(): _flash_if(l, game.upgrade_stat(i, grow_mult)); _refresh()))   # Modified: C-9 — 비용을 버튼에 적으려고 보관
+		grow_cards.append(gc.get_parent())   # Added: C-147
+		stat_btns.append(_btn(row, "⬆ 강화", func():
+			var st0: Array = Array(game.stats).duplicate()
+			_flash_if(l, game.upgrade_stat(i, grow_mult))
+			_boost_diff(grow_cards, st0, Array(game.stats))   # Added: C-147
+			_refresh()))   # Modified: C-9 — 비용을 버튼에 적으려고 보관
 		_hold_repeat(stat_btns[i])   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
@@ -5339,7 +5393,11 @@ func _build_growth() -> void:
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
-	var uab := _btn(uah, "일괄 강화", func(): game.upgrade_all(); _refresh())
+	var uab := _btn(uah, "일괄 강화", func():
+		var st0: Array = Array(game.stats).duplicate()
+		game.upgrade_all()
+		_boost_diff(grow_cards, st0, Array(game.stats))   # Modified: C-147
+		_refresh())
 	uab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: uab.custom_minimum_size.y = 56   # Added: C-39
 	uab.custom_minimum_size.y = 50   # Modified: C-55
@@ -7655,8 +7713,9 @@ func _enhance_buy(si: int, t: int) -> void:
 	if Enhance.buy(game, si, t):
 		var after := game.cp()
 		_sfx("enhance")   # Added
-		page_toast.text = "강화 성공! %s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0]   # Added: 페이지가 열려 있을 때의 알림
-		battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
+		page_toast.text = "%s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0]   # Added: 페이지가 열려 있을 때의 알림
+		_boost(enh_btns[si][t], "+1")   # Added: C-147 — 아래 긴 글 대신
+		# Removed: battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
 
 
 # ── 던전 탭 (dungeons.gd) ──
@@ -8105,8 +8164,10 @@ func _build_enhance() -> void:
 		var mrow := HBoxContainer.new()   # Added: C-42 — 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
 		enh_all.append(_btn(cv, "모두 강화", func():
+			var e0: Array = range(4).map(func(t): return Enhance.lvl(game, si, t))
 			if Enhance.all(game, si) > 0:
 				_sfx("enhance")
+				_boost_diff(bl, e0, range(4).map(func(t): return Enhance.lvl(game, si, t)))   # Added: C-147
 			_refresh()))
 		cv.add_child(mrow)
 		var syb := _btn(mrow, "합성", func():
@@ -8399,7 +8460,7 @@ func _build_report() -> void:
 
 func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> void:   # Added: C-104 — 테두리 있는 글
 	var ft := get_theme_default_font()
-	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1))
+	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1, col.a))   # Modified: C-147 — 글이 옅어지면 테두리도
 	ci.draw_string(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 

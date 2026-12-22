@@ -464,6 +464,13 @@ func toast(txt: String) -> void:
 
 
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
+var _pw_t := 0.0
+
+
+func power_up() -> void:   # Added: C-147 — 강화한 순간 용사 발밑에서 솟는 빛
+	_pw_t = 0.7
+
+
 func cp_up(pct: float) -> void:
 	# Removed: _floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
@@ -621,6 +628,7 @@ func _process(dt: float) -> void:
 		cx[3] += dt
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	_pw_t = maxf(_pw_t - dt, 0.0)   # Added: C-147
 	_bdie = maxf(_bdie - dt, 0.0)   # Added: C-127
 	_bin = minf(_bin + dt * (7.0 if in_contest() else 3.0), 1.0)
 	for m in _mons:   # Added: C-126
@@ -938,6 +946,18 @@ func _draw() -> void:
 		var lp := Vector2(ax - 30.0, ground + 28)
 		draw_string_outline(get_theme_default_font(), lp, al[2], HORIZONTAL_ALIGNMENT_CENTER, 60, 12, 4, Color(0.03, 0.03, 0.08))
 		draw_string(get_theme_default_font(), lp, al[2], HORIZONTAL_ALIGNMENT_CENTER, 60, 12, acol.lightened(0.3))
+	if _pw_t > 0.0:   # Added: C-147 — 강화: 발밑 고리와 솟는 빛기둥
+		var pq := 1.0 - _pw_t / 0.7
+		var pa := 1.0 - pq * pq
+		_glow(Vector2(hx, ground + 6), (60.0 + 70.0 * pq) * k, Color(1.0, 0.85, 0.35, pa), 0.35)
+		for ps: float in [-1.0, 1.0]:   # 가운데가 밝고 양옆과 위로 옅어지는 빛
+			var px: float = hx + ps * 52.0 * k * (1.0 - 0.3 * pq)
+			var pt0 := ground - 210.0 * k
+			draw_polygon(PackedVector2Array([Vector2(hx, pt0), Vector2(px, pt0), Vector2(px, ground + 8), Vector2(hx, ground + 8)]),
+				PackedColorArray([Color(1.0, 0.9, 0.5, 0.0), Color(1.0, 0.9, 0.5, 0.0), Color(1.0, 0.9, 0.5, 0.0), Color(1.0, 0.92, 0.55, 0.85 * pa)]))
+		for pi in range(14):
+			var pp := fmod(pq * 1.2 + pi * 0.618, 1.0)
+			draw_circle(Vector2(hx + sin(pi * 2.4) * 52.0 * k, ground - 180.0 * k * pp), 4.5 * (1.0 - pp) + 1.0, Color(1.0, 0.95, 0.6, pa))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
