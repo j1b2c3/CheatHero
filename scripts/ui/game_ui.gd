@@ -1841,7 +1841,12 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			gb.text = gnm.get_slice(" ", gnm.count(" ")) if is_cg else _two_line(gnm)
 			if not is_cg:
 				gb.icon = UiTheme.icon(Codex.icon(id), 60)
-			_tile(gb, Vector2(104, 132), 72 if is_cg else 60)
+			# Removed: _tile(gb, Vector2(104, 132), 72 if is_cg else 60)
+			var big := 200 if ids.size() == 1 else 120 if ids.size() <= 6 else 72 if is_cg else 60   # Modified: C-66 — 몇 장 안 될 때는 크게
+			_tile(gb, Vector2(104, 132) if big < 100 else Vector2(big + 40, big + 70), big)
+			if big >= 100:
+				gb.icon = _comp_face(game, id) if is_cg else UiTheme.icon(Codex.icon(id), big)
+				gb.add_theme_font_size_override("font_size", 18)
 			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
 			_tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			reveal.append([gb, rar.call(id)])   # Added: C-36
@@ -1893,7 +1898,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	add_child(dlg)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)   # Modified: 루프 21회차 — 등급 선택권 결과엔 다이아 소환 버튼 안 붙임
-		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
+		# Removed: dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
+		var again := dlg.add_button("다시 소환  %s" % NumFmt.korean(minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS)) * PlayerGame.PULL_GEMS), true, "again")   # Modified: C-66 — 횟수는 제목에 있으니 값을
+		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			_show_summon(game.summon(si, int(r["n"]))))
@@ -6983,6 +6990,8 @@ func _open_page(nm: String) -> void:
 	else:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	page_title.text = nm
+	if c is ScrollContainer:   # Added: C-66 — 전에 내려 둔 자리에서 열려 무엇을 보는 화면인지 모르던 것
+		(c as ScrollContainer).scroll_vertical = 0
 	page_icon.texture = null   # Added: 열린 메뉴(또는 그 페이지를 품은 묶음) 버튼의 아이콘
 	for m in menu_btns:
 		if m == nm or GROUPS.get(m, []).has(nm):
