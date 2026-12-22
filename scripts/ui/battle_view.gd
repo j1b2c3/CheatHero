@@ -467,7 +467,8 @@ func _draw() -> void:
 			for gi in range(3):
 				draw_circle(Vector2(bx, ground - bh * 0.45), bh * (0.42 + 0.08 * gi + 0.03 * pulse), Color(gcol, 0.10 - 0.025 * gi))
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
-		draw_texture_rect(bt, Rect2(bx + bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		# Modified: 비판 평가 C-2 — + bw/2 → - bw/2. Godot 는 음수 폭을 "그 자리에서 뒤집기"로 그려서(왼쪽으로 뻗지 않음) 보스·몬스터가 폭만큼 오른쪽으로 밀려 화면 밖으로 잘리고 체력 막대·그림자와 어긋났음
+		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -499,7 +500,7 @@ func _draw() -> void:
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
 			draw_ellipse_shadow(Vector2(mx, ground + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == 0   # Added: 맨 앞 몬스터 피격 번쩍임·밀림
-			draw_texture_rect(mt, Rect2(mx + mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
+			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), ground - mh + 10 - j - fly, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
 			_hp_bar(Rect2(mx - 18 * k, ground - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 	var ct := _gold_icon()
@@ -544,7 +545,8 @@ func _draw() -> void:
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	if tap_hint and not info.get("ended", false):   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
-		var thp := Vector2(size.x * 0.36, size.y - 16)
+		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
+		var thp := Vector2(size.x * 0.36, 196)   # Modified: C-3 — 맨 아래는 AUTO·스킬 버튼에 가려 "👆 화" 만 보였음 → 하늘 쪽 빈 자리
 		draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
 	if _flash_t > 0.0:
