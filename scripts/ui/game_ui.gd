@@ -4921,6 +4921,18 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장", "path": "tab_던전", "trial": "tab_업적"}   # Added: C-47
 
 
+const PATH_ICON := {"idle": "tab_사냥", "hand": "e26", "walk": "e16", "bare": "face_hero", "solo": "cos_mount", "strong": "boss_10"}   # Added: C-82
+
+
+func _pic_btn(b: Button, id: String) -> void:   # Added: C-82 — 길·시련: 글자뿐이던 버튼 → 왼쪽 그림 + 글
+	b.icon = UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 52)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 72
+	b.add_theme_constant_override("h_separation", 12)
+	b.add_theme_constant_override("icon_max_width", 52)
+	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+
+
 func _build_traits() -> void:
 	var v := VBoxContainer.new()
 	v.name = "특성"
@@ -5048,6 +5060,7 @@ func _build_traits() -> void:
 	var prow: HBoxContainer = hrow.call()
 	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
 		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
+		_pic_btn(path_btns[p[0]], p[0])   # Added: C-82
 	var th: Label = hd.call("시련")
 	trait_th = th   # Added: C-58
 	var trow := GridContainer.new()
@@ -5058,6 +5071,7 @@ func _build_traits() -> void:
 	for tid in PlayerGame.TRIALS:
 		trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
 		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_pic_btn(trial_buttons[tid], tid)   # Added: C-82
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
 	chk_auto = CheckBox.new()
@@ -8363,7 +8377,9 @@ func _refresh() -> void:
 	pt_bars[0].value = Daily.points(gm)   # Added: G-17
 	pt_bars[1].value = Daily.wpoints(gm)
 	for tid in trial_buttons:
-		trial_buttons[tid].disabled = not gm.can_start_trial()
+		# Removed: trial_buttons[tid].disabled = not gm.can_start_trial()
+		trial_buttons[tid].disabled = not gm.can_start_trial() and gm.trial != tid   # Modified: C-82 — 진행 중인 시련이 흐리게 보이던 것
+		_hl(trial_buttons[tid], gm.trial == tid)   # Added: C-82
 		# Removed: trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
 		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
 	if _cur() == ct["raid"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신

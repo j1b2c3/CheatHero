@@ -685,7 +685,8 @@ func _draw() -> void:
 		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
 			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
-	for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
+	# Removed: for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
+	for ai in range(0):   # Modified: C-82 — 편성이 없을 때(홀로 시련) 옛 픽셀 동료·고양이가 나오던 것
 		var al: Array = allies[ai]
 		if int(al[0]) < 0:
 			continue
