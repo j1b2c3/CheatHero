@@ -48,6 +48,15 @@ def cut(im, keep_white=False, hole=700, part=0.12):   # hole = 이보다 큰 흰
     return Image.fromarray(rgba, "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
+def main_part(im):   # Added: C-106 — 얼굴 칸 가장자리에 잘린 무기 조각이 따로 떠 있던 것: 얼굴과 이어진 곳만 남김
+    p = np.array(im)
+    lab, n = nd.label(p[..., 3] > 8, np.ones((3, 3)))
+    if n > 1:
+        size = nd.sum(p[..., 3] > 128, lab, np.arange(1, n + 1))
+        p[lab != int(size.argmax()) + 1] = 0
+    return Image.fromarray(p, "RGBA")
+
+
 def face(im, k=0.46):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 절반에서 가장 두꺼운 세로줄이 머리
     al = np.asarray(im)[..., 3] > 128
     h, w = al.shape
@@ -55,7 +64,8 @@ def face(im, k=0.46):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 
     cx = int(col.argmax())
     top = int(np.argmax(al[:, max(0, cx - w // 20): cx + w // 20 + 1].any(axis=1)))
     side = round(h * k)
-    return im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side))
+    # Removed: return im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side))
+    return main_part(im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side)))   # Modified: C-106
 
 
 def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱해 줄임
