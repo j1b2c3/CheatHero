@@ -1874,7 +1874,8 @@ func _build_system_pages() -> void:
 				# Removed: ev.add_child(el)
 				# Removed: eq_slots.append([ei, el, es[0]])
 			for k in range(EQ_SLOTS.size()):   # Modified: C-60 — 글자만 등급 색이던 칸 → 등급 색 카드, 누르면 상세 창
-				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)))
+				# Removed: var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)))
+				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)) else: _open_summon(0))   # Modified: C-101 — 빈 칸을 누르면 장비 소환으로
 				# Removed: _tile(eb, Vector2(0, 104), 52)
 				_tile(eb, Vector2(0, 112), 76)   # Modified: C-94 — 그림이 작고 아래가 비던 것
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2843,6 +2844,8 @@ func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 �
 
 
 func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕 + 테두리 (없으면 어두운 회색)
+	b.remove_theme_color_override("icon_hover_color")   # Added: C-101 — 빈 칸 실루엣(_ghost) 색 되돌림
+	b.remove_theme_color_override("icon_pressed_color")
 	for st in ["normal", "hover", "pressed"]:
 		var bg := col.darkened(0.68) if own else Color("38416a")
 		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, col if own else Color("39406080"), 10, 2)
@@ -3200,7 +3203,11 @@ func _build_comp(v: VBoxContainer) -> void:
 
 func _refresh_comp() -> void:
 	var pt := Companions.party(game)
-	comp_ui["head"].text = "동료 %d/%d   보유 효과 +%.1f%%" % [Companions.discovered(game), Companions.all.size(), (Companions.own_mult(game) - 1.0) * 100.0]
+	# Removed: comp_ui["head"].text = "동료 %d/%d   보유 효과 +%.1f%%" % [Companions.discovered(game), Companions.all.size(), (Companions.own_mult(game) - 1.0) * 100.0]
+	comp_ui["head"].text = "동료 %d/%d" % [Companions.discovered(game), Companions.all.size()]
+	if Companions.own_mult(game) > 1.0:   # Modified: C-101 — 아무도 없을 때 +0.0% 는 숨김
+		comp_ui["head"].text += "   보유 효과 +%.1f%%" % ((Companions.own_mult(game) - 1.0) * 100.0)
+	comp_ui["syn"].visible = not pt.is_empty()   # Added: C-101
 	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
 	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
@@ -3224,15 +3231,20 @@ func _refresh_comp() -> void:
 		# Removed: _stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 86, 200, 24))   # Added: C-36
 		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 106, 200, 24))   # Modified: C-95 — 그림을 키운 만큼 아래로
 		if id == "":
-			b.icon = null
-			b.text = "빈 칸"
+			# Removed: b.icon = null
+			# Removed: b.text = "빈 칸"
+			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), 118)   # Modified: C-101 — 방패·칼·지팡이 실루엣
+			b.text = "+"
+			b.add_theme_font_size_override("font_size", 30)
 			b.remove_theme_color_override("font_color")
 			continue
 		# Removed: b.icon = UiTheme.icon(Companions.illust(game, id), 94)
 		b.icon = UiTheme.icon(Companions.illust(game, id), 118)   # Modified: C-95 — 편성 칸 그림 크게
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		# Removed: b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
-		b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
+		# Removed: b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
+		b.text = _comp_short(id) + ("  Lv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")   # Modified: C-101 — Lv0 숨김 / C-44
+		b.add_theme_font_size_override("font_size", 16)
 		# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36 — 별은 그림 위 색 별로
 		# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.35))
 		b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
@@ -3286,7 +3298,8 @@ func _refresh_comp() -> void:
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
-			b.text = "%s\n미보유" % _comp_short(id)
+			# Removed: b.text = "%s\n미보유" % _comp_short(id)
+			b.text = _comp_short(id)   # Modified: C-101 — 어두운 그림이면 충분
 			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))
@@ -3549,6 +3562,13 @@ func _eq_id(si: int, k: int) -> String:   # Added: C-60 — k번째 칸에 장�
 
 func _eq_ids(si: int) -> Array:   # Added: C-60 — 장착 중인 것 모두 (유물·펫은 칸이 없음)
 	return range(EQ_SLOTS.size() if si == 0 else PlayerGame.SKILLS.size() if si == 1 else 0).map(func(k): return _eq_id(si, k))
+
+
+func _ghost(b: Button, path: String, h: int) -> void:   # Added: C-101 — 빈 칸의 어두운 실루엣
+	b.icon = UiTheme.icon(path, h)
+	b.add_theme_color_override("icon_normal_color", Color(0.1, 0.12, 0.24, 0.85))
+	for st in ["hover", "pressed"]:
+		b.add_theme_color_override("icon_%s_color" % st, Color(0.16, 0.19, 0.36, 0.9))
 
 
 func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
@@ -9158,7 +9178,10 @@ func _refresh() -> void:
 			# Removed: sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if i == 0 and eq_slots[0].is_visible_in_tree():   # Modified: C-60
 			for k in range(EQ_SLOTS.size()):
+				# Removed: _eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
 				_eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
+				if _eq_id(0, k) == "":   # Added: C-101 — 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
+					_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
 		if sk_slots[i].is_visible_in_tree():
 			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])])
 			if sid == "":
