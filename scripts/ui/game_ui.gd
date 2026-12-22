@@ -2694,7 +2694,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	for r in range(Codex.rarities.size()):
 		most = maxi(most, Codex.list(si).filter(func(x): return x["rarity"] == r).size())
 	var cw := floorf((632.0 - 4.0 * (most - 1)) / most)
-	for r in range(Codex.rarities.size()):
+	for r in range(Codex.rarities.size() - 1, -1, -1):   # Modified: C-37 — 높은 등급부터 (N 이 맨 위라 좋은 것이 아래로 밀리던 것)
 		var rl := Label.new()
 		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
 		v.add_child(rl)
@@ -2743,6 +2743,7 @@ func _refresh_codex(si: int) -> void:
 	# Removed: ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
 	# Removed: ui["head"].text = "도감 %d/%d\n%s" % [found, Codex.list(si).size(), "  ".join(parts)]   # Modified: C-24 — 글 줄임
 	ui["head"].text = "도감 %d/%d" % [found, Codex.list(si).size()]   # Modified: C-28 — 효과 목록은 각 아이템 창에
+	var order: Array = []   # Added: C-37 — [가진 게 없으면 1, 줄]
 	for row in ui["rows"]:
 		var r: int = row[1]
 		var n := 0
@@ -2755,6 +2756,15 @@ func _refresh_codex(si: int) -> void:
 		row[0].text = "%s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  잠김"]   # Modified: C-24 — 글 줄임
 		row[0].visible = not ui["own"].button_pressed or n > 0
 		row[2].visible = row[0].visible
+		order.append([0 if n > 0 else 1, row])   # Added: C-37
+	var at: int = ui["rows"].map(func(rw): return rw[0].get_index()).min()   # Added: C-37 — 하나도 없는 등급은 아래로
+	for want in [0, 1]:
+		for o in order:
+			if o[0] == want:
+				for w in [o[1][0], o[1][2]]:
+					if w.get_index() != at:
+						w.get_parent().move_child(w, at)
+					at += 1
 	for c in ui["cells"]:
 		var b: Button = c[0]
 		var id: String = c[1]
@@ -2787,35 +2797,89 @@ func _codex_detail(id: String) -> void:
 	var it := Codex.item(id)
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "%s 도감 — %s 등급" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]
-	dlg.title = "%s 도감 (%s)" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]   # Modified: C-24 — 글 줄임
+# Removed: 	dlg.title = "%s 도감 (%s)" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]   # Modified: C-24 — 글 줄임
+	dlg.title = it["name"] if Codex.copies(game, id) > 0 else "미보유"   # Modified: C-37
 	dlg.ok_button_text = "닫기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	dlg.add_child(hb)
+# Removed: 	var ic := TextureRect.new()
+# Removed: 	ic.texture = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
+# Removed: 	ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+# Removed: 	ic.custom_minimum_size = Vector2(96, 96)
+# Removed: 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# Removed: 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+# Removed: 	hb.add_child(ic)
+# Removed: 	var l := Label.new()
+# Removed: 	l.custom_minimum_size = Vector2(360, 0)
+# Removed: 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# Removed: 	hb.add_child(l)
+	# Modified: C-37 — 글 뭉치 한 덩어리를 등급 색 그림 틀 + 별 + 효과 + 조각 막대로
+	var frame := PanelContainer.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Codex.color(id).darkened(0.6)
+	fs.border_color = Codex.color(id)
+	fs.set_border_width_all(3)
+	fs.set_corner_radius_all(10)
+	fs.set_content_margin_all(10)
+	frame.add_theme_stylebox_override("panel", fs)
+	hb.add_child(frame)
 	var ic := TextureRect.new()
-	ic.texture = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
-	ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-	ic.custom_minimum_size = Vector2(96, 96)
+	ic.texture = UiTheme.icon(Codex.icon(id))
+	ic.texture_filter = UiTheme.FILTER
+	ic.custom_minimum_size = Vector2(150, 150)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(ic)
-	var l := Label.new()
-	l.custom_minimum_size = Vector2(360, 0)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hb.add_child(l)
+	frame.add_child(ic)
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size.x = 320
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 8)
+	hb.add_child(vb)
+	var ls: Array = []   # 등급 · 별 · 효과
+	for z in [22, 24, 20]:
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", z)
+		vb.add_child(l)
+		ls.append(l)
+	ls[0].text = Codex.rarity_name(id)
+	ls[0].add_theme_color_override("font_color", Codex.color(id).lightened(0.2))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size.y = 28
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	vb.add_child(bar)
+	var bl := Label.new()
+	bl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bl.add_theme_font_size_override("font_size", 16)
+	bl.add_theme_constant_override("outline_size", 6)
+	bl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
+	bar.add_child(bl)
 	var up := dlg.add_button("강화", false, "up")
 	var upm := dlg.add_button("최대 강화", false, "max")
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
-		l.text = Codex.describe(game, id)
-		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
+# Removed: 		l.text = Codex.describe(game, id)
+# Removed: 		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
+		var sl := Codex.lv(game, id)   # Modified: C-37
+		ls[1].text = _star_str(sl)
+		ls[1].visible = sl > 0
+		ls[1].add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(sl)[0]])
+		ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
+		bar.visible = own
+		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
+		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
 		up.disabled = not Codex.can_up(game, id)
 		upm.disabled = up.disabled
 		up.visible = own   # Added: C-17 — 못 얻은 아이템은 강화 대신 소환 안내
 		upm.visible = own
 		cgo.visible = not own
+		_hl(upm, own and not upm.disabled)   # Added: C-37
+		_hl(cgo, not own)
 	dlg.custom_action.connect(func(a):
 		if a == "go":   # Added: C-17
 			dlg.hide()
@@ -2828,7 +2892,8 @@ func _codex_detail(id: String) -> void:
 				break
 		if n > 0:
 			_sfx("enhance")
-			battle_view.flash("%s %s!" % [it["name"], Codex.star_text(Codex.lv(game, id))])   # Modified: 색 별
+# Removed: 			battle_view.flash("%s %s!" % [it["name"], Codex.star_text(Codex.lv(game, id))])   # Modified: 색 별
+			battle_view.flash("%s %s" % [it["name"], _star_str(Codex.lv(game, id))])   # Modified: C-37
 		upd.call()
 		_refresh())
 	upd.call()
