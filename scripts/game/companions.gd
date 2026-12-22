@@ -363,7 +363,10 @@ static func rarity_name(id: String) -> String:
 static func describe(p, id: String) -> String:
 	var c := info(id)
 	if not owned(p, id):
-		return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
+		# Removed: return "???  [%s · %s]\n아직 만나지 못함 — 동료 소환에서 얻을 수 있음" % [rarity_name(id), c["class"]]
+		return "%s  [%s · %s]\n아직 만나지 못한 동료입니다.\n\n합류하면\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n\n%s" % [c["name"], rarity_name(id), c["class"],   # Modified: C-17 — 능력 미리보기
+			PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0, c["skill"], int(skill_cd(id)), int(SKILL_DUR), SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0,
+			"동료 소환에서 만날 수 있습니다." if Codex.rarity_open(p, c["rarity"]) else "이 등급은 더 높은 월드에 가면 소환에 나옵니다."]
 	return "%s  [%s · %s]  %s · Lv %d\n패시브: 파티 %s +%.1f%%\n스킬 [%s]: %d초마다 %d초간 %s +%.0f%%\n전용 무기 %s +%d · 전용 장신구 %s +%d%s\n조각 %s / %s" % [
 		c["name"], rarity_name(id), c["class"], Codex.star_text(star(p, id)), lv(p, id),   # Modified: 색 별
 		PASSIVE_NAMES[c["passive_type"]], passive(p, id) * 100.0,

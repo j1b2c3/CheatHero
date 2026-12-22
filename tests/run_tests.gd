@@ -833,6 +833,8 @@ func _test_player() -> void:
 	var cml := PlayerGame.new()
 	cml.from_dict(JSON.parse_string(JSON.stringify(cm.to_dict())))
 	_check("comp save", Companions.star(cml, cmi) == 5 and Companions.wearing(cml, cmi) and cml.comp_party == cm.comp_party and Companions.sync(cml).is_empty(), "")
+	var cmu: String = Companions.all.filter(func(x): return not Companions.owned(cm, x["id"]))[0]["id"]   # Added: C-17 — 못 얻은 동료도 이름·스킬을 미리 보여 줌
+	_check("comp preview", Companions.describe(cm, cmu).contains(Companions.info(cmu)["name"]) and Companions.describe(cm, cmu).contains(Companions.info(cmu)["skill"]), "")
 	_check("comp data", Companions.all.size() >= 25 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (치명 확률만 100%), 치트 경로는 예전 상한
 	stu.gold = 1e60   # Modified: 상한 초과분 비용 가중 (x1.15)

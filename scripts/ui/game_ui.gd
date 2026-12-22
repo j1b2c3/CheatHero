@@ -1746,9 +1746,11 @@ func _refresh_comp() -> void:
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
-			b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
+			# Removed: b.text = "???\n%s · %s" % [Companions.rarity_name(id), Companions.info(id)["class"]]
+			b.text = "%s\n%s · 미보유" % [Companions.info(id)["name"], Companions.info(id)["class"]]   # Modified: C-17 — 장르 공통: 못 얻은 동료도 누구인지 보여 줘 뽑고 싶게
 			b.remove_theme_color_override("font_color")
-			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
+			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))
+			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))   # Modified: C-17 — 검은 그림자 → 어둡게
 			b.modulate = Color(0.6, 0.6, 0.65)
 
 
@@ -1774,6 +1776,11 @@ func _comp_detail(id: String) -> void:
 	var grid := GridContainer.new()   # 성장 버튼 2열
 	grid.columns = 2
 	vb.add_child(grid)
+	var go := _btn(vb, "★ 동료 소환하러 가기", func():   # Added: C-17 — 못 얻은 동료는 못 누르는 버튼 6개 대신
+		dlg.hide()
+		_open_page("소환"))
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.custom_minimum_size = Vector2(290, 48)
 	var acts := {}
 	for a in [["lv", "레벨업"], ["star", "별 강화"], ["w", "전용 무기 강화"], ["a", "전용 장신구 강화"], ["cos", "코스튬"], ["form", "편성"]]:
 		var key: String = a[0]
@@ -1801,11 +1808,13 @@ func _comp_detail(id: String) -> void:
 		acts[key] = b
 	var upd := func():
 		var own := Companions.owned(game, id)
+		grid.visible = own   # Added: C-17
+		go.visible = not own
 		ill.texture = load(Companions.illust(game, id))
 		ill.texture_filter = UiTheme.FILTER   # Added: 그래픽 개편
-		ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
+		# Removed: ill.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)   (C-17 — 능력과 그림을 미리 보여 줌)
 		l.text = Companions.describe(game, id)
-		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45) if own else UiTheme.TEXT_DIM)
+		l.add_theme_color_override("font_color", Companions.color(id).lightened(0.45))   # Modified: C-17 — 못 얻은 동료도 등급 색
 		acts["lv"].text = "레벨업 (골드 %s)" % NumFmt.korean(Companions.lv_cost(game, id))
 		acts["lv"].disabled = not own or game.gold < Companions.lv_cost(game, id)
 		acts["star"].text = "별 강화 (조각 %s/%s)" % [NumFmt.korean(float(Companions.shards(game, id))), NumFmt.korean(float(Companions.star_need(game, id)))]   # Modified: 큰 수 표시 (억·조)
@@ -1946,6 +1955,7 @@ func _codex_detail(id: String) -> void:
 	hb.add_child(l)
 	var up := dlg.add_button("강화", false, "up")
 	var upm := dlg.add_button("최대 강화", false, "max")
+	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
@@ -1953,7 +1963,14 @@ func _codex_detail(id: String) -> void:
 		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
 		up.disabled = not Codex.can_up(game, id)
 		upm.disabled = up.disabled
+		up.visible = own   # Added: C-17 — 못 얻은 아이템은 강화 대신 소환 안내
+		upm.visible = own
+		cgo.visible = not own
 	dlg.custom_action.connect(func(a):
+		if a == "go":   # Added: C-17
+			dlg.hide()
+			_open_page("소환")
+			return
 		var n := 0
 		while Codex.upgrade(game, id):
 			n += 1
@@ -4107,19 +4124,20 @@ const BATTLE_H_PORTRAIT := 470.0   # Added: 세로 화면(720x1280) 전투 화�
 
 
 func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 기본 전투력)
-	var lines: Array = []
-	var hidden := 0   # Added: 루프 24회차 — 효과 없는 x1 행은 숨기고 개수만 표시
-	for it in game.cp_breakdown():
-		if it[0] != "기본" and absf(float(it[1]) - 1.0) < 0.005:
-			hidden += 1
-			continue
-		lines.append("%s   %s" % [it[0], ("x" + NumFmt.korean(it[1])) if it[0] != "기본" else NumFmt.korean(it[1])])
-	if hidden > 0:   # Added: 루프 24회차
-		lines.append("(아직 효과 없는 항목 %d개 숨김)" % hidden)
-	lines.append("")
-	lines.append("기본 전투력   %s" % NumFmt.korean(game.cp()))
-	lines.append("버프 (광고 x%s · 이벤트 x%s · 스킬 x%s)" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())])
-	lines.append("권장 전투력   %s   (현재 x%s)" % [NumFmt.korean(game.req()), NumFmt.korean(game.ratio())])
+	# Removed: 비판 평가 C-16 — 배율 글 목록(아래 막대 표로 바꿈)
+	# var lines: Array = []
+	# var hidden := 0   # Added: 루프 24회차 — 효과 없는 x1 행은 숨기고 개수만 표시
+	# for it in game.cp_breakdown():
+		# if it[0] != "기본" and absf(float(it[1]) - 1.0) < 0.005:
+			# hidden += 1
+			# continue
+		# lines.append("%s   %s" % [it[0], ("x" + NumFmt.korean(it[1])) if it[0] != "기본" else NumFmt.korean(it[1])])
+	# if hidden > 0:   # Added: 루프 24회차
+		# lines.append("(아직 효과 없는 항목 %d개 숨김)" % hidden)
+	# lines.append("")
+	# lines.append("기본 전투력   %s" % NumFmt.korean(game.cp()))
+	# lines.append("버프 (광고 x%s · 이벤트 x%s · 스킬 x%s)" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())])
+	# lines.append("권장 전투력   %s   (현재 x%s)" % [NumFmt.korean(game.req()), NumFmt.korean(game.ratio())])
 	var dlg := AcceptDialog.new()
 	dlg.title = "캐릭터 정보"   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 + 배율)
 	# dlg.dialog_text = "\n".join(lines)   # Removed: 아래 라벨로 옮김
@@ -4130,10 +4148,40 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	# Removed: ill.texture = load("res://assets/hero/hero_illust.png")
 	ill.texture = UiTheme.sprite("hero")   # Modified: 그래픽 개편
 	ill.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-	ill.custom_minimum_size = Vector2(0, 220)
+	ill.custom_minimum_size = Vector2(230, 220)   # Modified: C-16 — 가운데 혼자 → 왼쪽, 오른쪽에 요약
 	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	vb.add_child(ill)
+	# Removed: vb.add_child(ill)
+	var top := HBoxContainer.new()   # Added: C-16 — 왼쪽 용사, 오른쪽 전투력·능력치
+	top.add_theme_constant_override("separation", 16)
+	vb.add_child(top)
+	top.add_child(ill)
+	var sv := VBoxContainer.new()
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sv)
+	var cpl := Label.new()
+	cpl.text = "전투력 %s" % NumFmt.korean(game.cp())
+	cpl.add_theme_font_size_override("font_size", 28)
+	cpl.add_theme_color_override("font_color", UiTheme.GOLD)
+	sv.add_child(cpl)
+	var rql := Label.new()
+	rql.text = "이 스테이지 권장 %s" % NumFmt.korean(game.req())
+	rql.add_theme_color_override("font_color", Color("7be07b") if game.ratio() >= 1.0 else Color("ff7a7a"))
+	sv.add_child(rql)
+	var stv: Array = ["공격력  Lv %s" % NumFmt.korean(game.stats[0]), "체력  Lv %s" % NumFmt.korean(game.stats[1]), "치명 확률  %.1f%%" % (0.1 * float(game.stats[2])), "치명 피해  +%s%%" % NumFmt.korean(float(game.stats[3]))]
+	for sti in range(4):
+		var srw := HBoxContainer.new()
+		srw.add_theme_constant_override("separation", 8)
+		sv.add_child(srw)
+		var sic := TextureRect.new()
+		sic.texture = UiTheme.icon("res://assets/icons/stat_%d.png" % sti, 28)
+		sic.custom_minimum_size = Vector2(32, 28)
+		sic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		srw.add_child(sic)
+		var stt := Label.new()
+		stt.text = stv[sti]
+		srw.add_child(stt)
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	vb.add_child(slots)
@@ -4146,7 +4194,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		var st := UiTheme.tex("card_white", 8, 6)
 		st.modulate_color = GRADE_COLORS[bk].darkened(0.25) if bk >= 0 else Color("2a3350")
 		pc.add_theme_stylebox_override("panel", st)
-		pc.custom_minimum_size = Vector2(92, 96)
+		pc.custom_minimum_size = Vector2(108, 96)
 		var cv := VBoxContainer.new()
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
 		pc.add_child(cv)
@@ -4204,18 +4252,52 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	for e in range(Codex.EFFECT_NAMES.size()):
 		if esum.has(e):
 			eparts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], float(esum[e]) * 100.0])
-	stl.text = "전투력 %s\n공격력 Lv%s · 체력 Lv%s · 치명 확률 %.1f%% · 치명 피해 +%s%%\n도감 효과: %s" % [NumFmt.korean(game.cp()), NumFmt.korean(st[0]), NumFmt.korean(st[1]), 0.1 * float(st[2]), NumFmt.korean(float(st[3])), ", ".join(eparts) if not eparts.is_empty() else "없음"]
+	# Removed: stl.text = "전투력 %s\n공격력 Lv%s · 체력 Lv%s · 치명 확률 %.1f%% · 치명 피해 +%s%%\n도감 효과: %s" % [NumFmt.korean(game.cp()), NumFmt.korean(st[0]), NumFmt.korean(st[1]), 0.1 * float(st[2]), NumFmt.korean(float(st[3])), ", ".join(eparts) if not eparts.is_empty() else "없음"]
+	stl.text = "도감 효과: " + (", ".join(eparts) if not eparts.is_empty() else "없음")   # Modified: C-16 — 전투력·능력치는 위 요약으로
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stl.custom_minimum_size = Vector2(500, 0)   # Added: C-15 — 폭이 없으면 한 글자씩 줄바꿈한 높이로 창이 커져 [닫기]가 화면 밖으로 나가던 버그
+	stl.custom_minimum_size = Vector2(564, 0)   # Added: C-15 — 폭이 없으면 한 글자씩 줄바꿈한 높이로 창이 커져 [닫기]가 화면 밖으로 나가던 버그
 	stl.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(stl)
 	var dh := Label.new()
-	dh.text = "전투력 계산 (곱하는 배율)"
+	# Removed: dh.text = "전투력 계산 (곱하는 배율)"
+	dh.text = "어디서 강해졌나 (모두 곱한 값이 전투력)"   # Modified: C-16
 	dh.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	vb.add_child(dh)
-	var dl := Label.new()
-	dl.text = "\n".join(lines)
-	vb.add_child(dl)
+	# Removed: var dl := Label.new() / dl.text = "\n".join(lines) / vb.add_child(dl)
+	var rows: Array = game.cp_breakdown().filter(func(x): return x[0] != "기본" and float(x[1]) > 1.005)   # Added: C-16 — 효과 없는 x1 은 숨김
+	rows.sort_custom(func(x, y): return float(x[1]) > float(y[1]))
+	dh.visible = not rows.is_empty()   # 막 시작한 게임은 아직 배율이 없음
+	var bg := GridContainer.new()
+	bg.columns = 2
+	bg.add_theme_constant_override("h_separation", 20)
+	bg.add_theme_constant_override("v_separation", 8)
+	vb.add_child(bg)
+	for r in rows:   # 막대 = 전투력에 보탠 몫 (곱셈이라 로그로 비교, 가장 큰 항목이 꽉 참)
+		var rv := VBoxContainer.new()
+		rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rv.add_theme_constant_override("separation", 2)
+		bg.add_child(rv)
+		var rh := HBoxContainer.new()
+		rv.add_child(rh)
+		var rn := Label.new()
+		rn.text = r[0]
+		rn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rh.add_child(rn)
+		var rx := Label.new()
+		rx.text = "x" + NumFmt.korean(r[1])
+		rx.add_theme_color_override("font_color", UiTheme.GOLD)
+		rh.add_child(rx)
+		var rb := ProgressBar.new()
+		rb.show_percentage = false
+		rb.custom_minimum_size = Vector2(0, 8)
+		rb.max_value = log(float(rows[0][1]))
+		rb.step = 0.0001
+		rb.value = log(float(r[1]))
+		rv.add_child(rb)
+	var bfl := Label.new()
+	bfl.text = "지금 걸린 버프: 광고 x%s · 이벤트 x%s · 스킬 x%s" % [NumFmt.korean(game.ad_buff()), NumFmt.korean(game.event_cp_mult()), NumFmt.korean(game.skill_mult())]
+	bfl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	vb.add_child(bfl)
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)

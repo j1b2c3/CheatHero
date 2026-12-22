@@ -228,5 +228,5 @@ static func describe(p, id: String) -> String:
 	var it := item(id)
 	var c := copies(p, id)
 	if c == 0:
-		return "???  [%s]\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]
+		return "???  [%s]\n얻으면 %s +%.1f%%\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]   # Modified: C-17 — 효과 미리보기
 	return "%s  [%s]  %s (+%d강)\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %s장 · 조각 %s / %s" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, NumFmt.korean(float(c)), NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(need(p, id)))]   # Modified: 큰 수 표시 (억·조)
