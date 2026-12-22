@@ -423,6 +423,10 @@ func _test_player() -> void:
 	_check("league locked early", lg.league_tier == -1, "")
 	lg.best = 300
 	League.start(lg)
+	var dg0 := lg.gems   # Added: C-110 — 대전
+	var dd := [League.duel(lg), League.duel(lg), League.duel(lg), League.duel(lg)]
+	var dw := dd.filter(func(d): return d.get("win", false)).size()
+	_check("league duel", dd[3].is_empty() and not dd[2].is_empty() and League.duel_left(lg) == 0 and is_equal_approx(lg.gems - dg0, 30.0 + 20.0 * dw), str(dd))
 	_check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
 	_check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
 	lg._cp = 1e300

@@ -146,6 +146,26 @@ static func rival_power(p) -> float:
 	return 0.0 if lowest_above == INF else lowest_above
 
 
+# Added: C-110 — 대전. 순위가 비슷한 상대와 하루 DUEL_N 번 겨룸. 반환 {bot 상대 번호, name, win} (못 하면 빈 것)
+const DUEL_N := 3
+const DUEL_GEMS := [10.0, 30.0]   # [짐, 이김]
+
+
+static func duel_left(p) -> int:
+	return 0 if p.league_tier < 0 or p.league_bots.is_empty() else maxi(0, DUEL_N - int(p.daily.get("duel", 0)))
+
+
+static func duel(p) -> Dictionary:
+	if duel_left(p) <= 0:
+		return {}
+	p.daily["duel"] = int(p.daily.get("duel", 0)) + 1
+	var n: int = p.league_bots.size()
+	var i := clampi(rank(p) - 1 + p._rng.randi_range(-3, 2), 0, n - 1)
+	var win: bool = power(p) * p._rng.randf_range(0.7, 1.6) >= float(p.league_bots[i]) * pace(p)
+	p.gems += DUEL_GEMS[int(win)]
+	return {"bot": i % BOARD_NAMES.size(), "name": BOARD_NAMES[i % BOARD_NAMES.size()], "win": win}
+
+
 static func reward_for(rank_: int, tier: int) -> Array:
 	var mult := pow(1.25, mini(tier, 6))
 	for r in REWARDS:

@@ -120,8 +120,9 @@ func in_contest() -> bool:
 	return not _ct.is_empty()
 
 
-func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String) -> void:
-	_ct = {"bg": bg, "mons": mons, "title": title, "from": from, "to": to, "unit": unit, "end": end, "t": 0.0, "n": 0}
+# Removed: func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String) -> void:
+func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String, win := true) -> void:   # Modified: C-110 — win: 대전에서 지면 상대가 남음
+	_ct = {"bg": bg, "mons": mons, "title": title, "from": from, "to": to, "unit": unit, "end": end, "win": win, "t": 0.0, "n": 0}
 	contest_start.emit()   # Added: C-78
 	_floats.clear()
 	_cfx.clear()
@@ -129,7 +130,8 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 
 func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력). 많이 오르면 8번으로 나눠 보여 줌
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
-	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END))
+	# Removed: return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END))
+	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END)) * (1.0 if _ct["win"] else 0.7)   # Modified: C-110
 
 
 func _ct_step(dt: float) -> void:
@@ -157,11 +159,12 @@ func _draw_ct(ground: float, k: float) -> void:
 	var mn: String = _ct["mons"][maxi(0, int(_ct["n"]) - (1 if over else 0)) % _ct["mons"].size()]   # Modified: C-109 — 끝났을 땐 마지막에 쓰러진 적
 	var mt := _tex(mn)
 	# Removed: var mh := 118.0 * k
-	var mh := (175.0 if mn.begins_with("raid") else 145.0 if mn.begins_with("boss") else 118.0) * k   # Modified: C-109 — 레이드 보스가 몬스터만 하던 것
+	var mh := (175.0 if mn.begins_with("raid") else 145.0 if mn.begins_with("boss") else 135.0 if mn.begins_with("comp") else 118.0) * k   # Modified: C-109 — 레이드 보스가 몬스터만 하던 것
 	var mw := mh * mt.get_width() / mt.get_height()
 	# Removed: var bx := size.x * 0.74
 	var bx := size.x * (0.72 if mh > 118.0 * k else 0.74)   # Modified: C-109
-	if not over:
+	# Removed: if not over:
+	if not over or not _ct["win"]:   # Modified: C-110
 		var hit := _atk_t > 0.0
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
 		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
@@ -175,13 +178,15 @@ func _draw_ct(ground: float, k: float) -> void:
 	# Removed: draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 131, tw, 3), UiTheme.GOLD)
 	# Removed: draw_string(font, Vector2(size.x * 0.5 - tw / 2.0, 122), txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color.WHITE)
 	_ct["head"] = str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")   # Modified: C-67 — 제목 띠 → 위쪽 보스 막대
-	_ct["hp"] = 0.0 if over else 1.0 - fmod(p, 1.0)
+	# Removed: _ct["hp"] = 0.0 if over else 1.0 - fmod(p, 1.0)
+	_ct["hp"] = 0.0 if over and _ct["win"] else 1.0 - fmod(p, 1.0)   # Modified: C-110
 	if over:
 		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
 		# Removed: var es := int(lerpf(72.0, 48.0, a))
 		var es := int(lerpf(64.0, 44.0, a))   # Modified: C-109
 		var da := 1.0 - clampf((float(_ct["t"]) - CT_T + CT_END) / 0.45, 0.0, 1.0)   # Added: C-109 — 쓰러질 때 그냥 사라지던 것 → 하얗게 타며 사라짐
-		if da > 0.0:
+		# Removed: if da > 0.0:
+		if da > 0.0 and _ct["win"]:   # Modified: C-110
 			var dh := mh * (1.0 + 0.15 * (1.0 - da))
 			draw_texture_rect(mt, Rect2(bx - dh * mw / mh / 2.0, ground - dh + 10.0, -dh * mw / mh, dh), false, Color(2.5, 2.5, 2.5, da))
 		var ry := size.y * 0.27   # Added: C-109 — 결과 글이 용사 머리와 겹치던 것 → 위쪽 띠
@@ -191,7 +196,7 @@ func _draw_ct(ground: float, k: float) -> void:
 		# Removed: draw_string_outline(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, 12, Color(0.1, 0.05, 0.02, a))
 		draw_string_outline(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, 12, Color(0.1, 0.05, 0.02, a))
 		# Removed: draw_string(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, Color(1, 0.88, 0.4, a))
-		draw_string(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, Color(1, 0.88, 0.4, a))
+		draw_string(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, Color(1, 0.88, 0.4, a) if _ct["win"] else Color(0.75, 0.8, 0.95, a))   # Modified: C-110
 
 
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자

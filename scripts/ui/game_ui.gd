@@ -2456,7 +2456,7 @@ func _build_guild() -> void:
 	for b in [b_check, b_don]:   # Modified: C-58
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: b.custom_minimum_size = Vector2(216, 52)
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 60)   # Modified: C-110 — 52, 두 줄 글이 테두리에 닿던 것
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sl := Label.new()
 	# Removed: sl.text = "■ 길드 상점"
@@ -2477,7 +2477,8 @@ func _build_guild() -> void:
 				_sfx("click")
 			_refresh())
 		# Removed: sb.custom_minimum_size = Vector2(216, 48)
-		sb.custom_minimum_size = Vector2(0, 48)
+		# Removed: sb.custom_minimum_size = Vector2(0, 48)
+		sb.custom_minimum_size = Vector2(0, 58)   # Modified: C-110
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtns.append(sb)
 	var ml := Label.new()
@@ -2589,7 +2590,9 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
 	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
-	guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
+	# Removed: guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
+	if not battle_view.in_contest() or guild_ui["coin"].text == "":   # Modified: C-110 — 보스를 잡기도 전에 코인이 오르던 것
+		guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
 	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
 	guild_ui["bar"].max_value = Guild.exp_need(gm)
 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
@@ -5954,6 +5957,11 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
 	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
+	lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
+		var r := {}
+		_claim("대전 보상", func(): r.merge(League.duel(game)), func():
+			var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+			battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
 	league_box = VBoxContainer.new()
 	v.add_child(league_box)
 
@@ -8784,7 +8792,11 @@ func _refresh() -> void:
 		# Removed: pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 		pass   # Modified: C-29 — 보상표가 보여 줌
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
+	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
 	league_enter_btn.disabled = not League.unlocked(gm)
+	lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
+	lg_ui["duel"].disabled = League.duel_left(gm) <= 0
+	_hl(lg_ui["duel"], League.duel_left(gm) > 0)
 	if gm.league_tier < 0:
 		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
 		# Removed: league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
@@ -8800,9 +8812,12 @@ func _refresh() -> void:
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
 		var lrw := League.reward_for(rk, gm.league_tier)   # Modified: C-27 — 보상은 그림으로 (소환권은 정산 때 다이아 100씩으로 들어옴)
 		_chips(lg_ui["chips"], [[["cur_gem"], float(lrw[0]) * Unlocks.TICKET_GEMS + float(lrw[1])]])
-		league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
-		league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
-		lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
+		# Removed: league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
+		league_head.text = "%s 리그  %d위" % [League.NAMES[gm.league_tier].replace(" 리그", ""), rk]   # Modified: C-110
+		# Removed: league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
+		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
+		# Removed: lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
+		lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		# Removed: var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
 		# Removed: var lgp: PackedStringArray = lgl[0].split("   (", true, 1)

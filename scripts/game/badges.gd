@@ -15,6 +15,9 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if Unlocks.raid_ready(p) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty():   # Added: C-27 — 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		out["모험"] = true
 		out["도전"] = true   # Added: C-57
+	if League.duel_left(p) > 0:   # Added: C-110
+		out["모험"] = true
+		out["리그"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
 		if Ads.free_pull_ready(p, s):
 			# Removed: out[PlayerGame.SYSTEM_NAMES[s]] = true
