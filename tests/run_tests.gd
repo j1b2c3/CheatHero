@@ -842,6 +842,12 @@ func _test_player() -> void:
 	var cm_sv0 := Companions.skill_value(cm_r, "c31")
 	var cm_w := cm_nogear and Companions.up(cm_r, "c31", "w") and Companions.up(cm_r, "c31", "a") and Companions.up(cm, cmi, "skill") and Companions.up(cm, cmi, "pas")
 	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and Companions.up_cap(cm_r, "c31", "w") == 20 and Companions.skill_value(cm_r, "c31") > cm_sv0, "")
+	var eap := PlayerGame.new()   # Added: C-28 — 모두 강화: 재료가 모자랄 때까지, 골드는 절반까지
+	eap.best = 100
+	eap.gold = 1e9
+	eap.frag[0] = 1000.0
+	var ean := Enhance.all(eap, 0)
+	_check("enhance all", ean > 0 and not Enhance.can_buy(eap, 0, 1) and eap.gold >= 5e8 and Enhance.lvl(eap, 0, 1) > 0, str(eap.enh[0]))
 	var rwp := PlayerGame.new()   # Added: C-27 — 카드에 적힌 보상 = 실제로 받는 것
 	rwp.best = 6000; rwp.stats = [20000, 20000, 3000, 1000]; rwp.tier = 60
 	rwp.max_g = 20000

@@ -297,7 +297,8 @@ func _ready() -> void:
 	head.add_child(hsp)
 	# Removed: pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
 	pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
-	pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
+	# Removed: pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
+	_hl(pkg_head_btn, true)
 	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
@@ -410,6 +411,22 @@ func _flash_if(c: CanvasItem, n: int) -> void:
 
 
 # Added: 꾹 누르기 연속 실행 — 0.4초 누르고 있으면 0.08초마다 다시 누름 (상용 공통 "꾹 눌러 연속 강화")
+# Added: C-28 — 지금 누를 만한 버튼은 금색 버튼으로 (파란 버튼에 금색을 곱해 탁한 녹색이 되던 것 대신)
+func _hl(b: Button, on: bool) -> void:
+	if b.get_meta("hl", false) == on:
+		return
+	b.set_meta("hl", on)
+	if on:   # 금색 위의 금색 글자는 안 읽힘
+		b.add_theme_color_override("font_color", Color.WHITE)
+	else:
+		b.remove_theme_color_override("font_color")
+	for st in ["normal", "hover"]:
+		if on:
+			b.add_theme_stylebox_override(st, UiTheme.tex("btn_gold"))
+		else:
+			b.remove_theme_stylebox_override(st)
+
+
 func _hold_repeat(b: Button) -> void:
 	var t := Timer.new()
 	b.add_child(t)
@@ -1175,11 +1192,35 @@ func _card(parent: Node) -> VBoxContainer:
 	return cv
 
 
+func _segments(parent: VBoxContainer, names: Array) -> Array:   # Added: C-28 — 화면 안 나누기 [[버튼들], [상자들]]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var bs: Array = []
+	var vs: Array = []
+	for i in range(names.size()):
+		var bx := VBoxContainer.new()
+		bx.visible = i == 0
+		vs.append(bx)
+		var b := _btn(row, names[i], func():
+			for k in range(vs.size()):
+				vs[k].visible = k == i
+				_set_tab_on(bs[k], k == i))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bs.append(b)
+	for bx in vs:
+		parent.add_child(bx)
+	_set_tab_on(bs[0], true)
+	return [bs, vs]
+
+
 func _build_system_pages() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):
-		var v := VBoxContainer.new()
-		v.name = PlayerGame.SYSTEM_NAMES[si]
-		tabs.add_child(v)
+		var pg := VBoxContainer.new()
+		pg.name = PlayerGame.SYSTEM_NAMES[si]
+		tabs.add_child(pg)
+		var seg := _segments(pg, ["편성" if si == Companions.SYS else "도감", "강화", "옵션"])   # Modified: C-28 — 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
+		var v: VBoxContainer = seg[1][0]
 		var head := HBoxContainer.new()
 		v.add_child(head)
 		var ic := TextureRect.new()
@@ -1272,23 +1313,32 @@ func _build_system_pages() -> void:
 			_build_codex_grid(v, si)
 		elif si == Companions.SYS:   # Added: 동료 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
-		var enh_t := Label.new()
-		enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
-		enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
-		v.add_child(enh_t)
-		enh_titles.append(enh_t)
+		enh_titles.append(seg[0][1])   # Modified: C-28 — 제목 글 대신 위 버튼 (_apply_tab_open 이 숨기고 보임)
+		opt_titles.append(seg[0][2])
 		var card: Control = enh_cards[si]
 		card.get_parent().remove_child(card)
 		card.size_flags_horizontal = Control.SIZE_FILL
-		v.add_child(card)
-		var opt_t := Label.new()
-		opt_t.text = "전용 장비 · 옵션"
-		opt_t.add_theme_color_override("font_color", UiTheme.GOLD)
-		v.add_child(opt_t)
-		opt_titles.append(opt_t)
+		seg[1][1].add_child(card)
 		for r in opt_rows[si]:
 			r.get_parent().remove_child(r)
-			v.add_child(r)
+			seg[1][2].add_child(r)
+		# Removed: var enh_t := Label.new()
+		# Removed: enh_t.text = "강화 (레벨 · 각성 · 초월 · 돌파)"
+		# Removed: enh_t.add_theme_color_override("font_color", UiTheme.GOLD)
+		# Removed: v.add_child(enh_t)
+		# Removed: enh_titles.append(enh_t)
+		# Removed: var card: Control = enh_cards[si]
+		# Removed: card.get_parent().remove_child(card)
+		# Removed: card.size_flags_horizontal = Control.SIZE_FILL
+		# Removed: v.add_child(card)
+		# Removed: var opt_t := Label.new()
+		# Removed: opt_t.text = "전용 장비 · 옵션"
+		# Removed: opt_t.add_theme_color_override("font_color", UiTheme.GOLD)
+		# Removed: v.add_child(opt_t)
+		# Removed: opt_titles.append(opt_t)
+		# Removed: for r in opt_rows[si]:
+		# Removed: r.get_parent().remove_child(r)
+		# Removed: v.add_child(r)
 
 
 # Added: 개별 아이템 UI (items.gd) — item_ui[시스템] = {"head": Label, "slots": HBox, "grid": [[버튼, 등급, 종류]]}
@@ -2167,7 +2217,8 @@ func _refresh_comp() -> void:
 	comp_ui["head"].text = "동료 %d/%d   보유 효과 +%.1f%%" % [Companions.discovered(game), Companions.all.size(), (Companions.own_mult(game) - 1.0) * 100.0]
 	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
-	comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
+	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
+	_hl(comp_ui["up"], Badges.comp_up(game))
 	for i in range(comp_ui["filter"].size()):
 		comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
 	for i in range(Companions.SLOTS):
@@ -2316,6 +2367,7 @@ func _comp_detail(first: String) -> void:
 			b.icon = UiTheme.icon("res://assets/art/%s.png" % g[2], 48)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 		b.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
+		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)   # Added: C-28
 		_tile_state(b, "", false, -1.0)
 		_hold_repeat(b)   # 꾹 누르면 연속 강화
 		acts[key] = b
@@ -2441,6 +2493,10 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 		_refresh())
 	var rows: Array = []
 	var cells: Array = []
+	var most := 0   # Added: C-28 — 한 등급에 가장 많은 종 수
+	for r in range(Codex.rarities.size()):
+		most = maxi(most, Codex.list(si).filter(func(x): return x["rarity"] == r).size())
+	var cw := floorf((632.0 - 4.0 * (most - 1)) / most)
 	for r in range(Codex.rarities.size()):
 		var rl := Label.new()
 		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
@@ -2462,7 +2518,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.icon = UiTheme.icon(Codex.icon(id), 60)   # Modified: C-18 — 그림 크게
-			_tile(b, Vector2(102, 134), 60)   # Modified: C-18 — 카드 (한 줄 6종)
+			# Removed: _tile(b, Vector2(102, 134), 60)   # Modified: C-18 — 카드 (한 줄 6종)
+			_tile(b, Vector2(cw, 134), 60)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
@@ -2477,15 +2534,18 @@ func _refresh_codex(si: int) -> void:
 			sums[it["effect"]] = float(sums.get(it["effect"], 1.0)) * (1.0 + Codex.value(game, it["id"]))
 		if Codex.can_up(game, it["id"]):
 			ups += 1
-	ui["up"].text = "일괄 강화\n%d종 가능" % ups if ups > 0 else "일괄 강화"   # Added: 루프 54회차
-	ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
+	# Removed: ui["up"].text = "일괄 강화\n%d종 가능" % ups if ups > 0 else "일괄 강화"   # Added: 루프 54회차
+	ui["up"].text = "일괄 강화 %d" % ups if ups > 0 else "일괄 강화"
+	# Removed: ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
+	_hl(ui["up"], ups > 0)
 	var parts: Array = []
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
 	# Modified: 루프 29회차 — "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
 	# Modified: C-19 — "중복은 조각이 되어 강화 (무제한)" 설명 제거 (카드의 막대와 ▲ 가 보여 줌)
 	# Removed: ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
-	ui["head"].text = "도감 %d/%d\n%s" % [found, Codex.list(si).size(), "  ".join(parts)]   # Modified: C-24 — 글 줄임
+	# Removed: ui["head"].text = "도감 %d/%d\n%s" % [found, Codex.list(si).size(), "  ".join(parts)]   # Modified: C-24 — 글 줄임
+	ui["head"].text = "도감 %d/%d" % [found, Codex.list(si).size()]   # Modified: C-28 — 효과 목록은 각 아이템 창에
 	for row in ui["rows"]:
 		var r: int = row[1]
 		var n := 0
@@ -4226,7 +4286,7 @@ func _refresh_contents() -> void:   # Added: C-27
 		btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
 		btn_raid.disabled = cost < 0.0 or gm.gems < cost or rlv == 0
-		_set_tab_on(btn_raid, Unlocks.raid_ready(gm))
+		_hl(btn_raid, Unlocks.raid_ready(gm))
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
@@ -4234,7 +4294,7 @@ func _refresh_contents() -> void:   # Added: C-27
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
 		btn_tower.text = "광고 ▶" if ad and can else "도전"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
-		_set_tab_on(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
+		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
 	var e: Dictionary = ct["exp"]
 	e["slots"].visible = e["open"]
 	e["hrow"].visible = e["open"]
@@ -4537,9 +4597,9 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
 		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
 		dg_btns[i].disabled = not (can or ad)
-		_set_tab_on(dg_btns[i], can)
+		_hl(dg_btns[i], can)
 	dg_all.disabled = not any
-	_set_tab_on(dg_all, any)
+	_hl(dg_all, any)
 
 
 # ── 옵션 탭 (options.gd) ──
@@ -4547,6 +4607,7 @@ var opt_box: VBoxContainer
 var opt_info: Label
 var opt_head: Label   # Added: G-23 — 룬 보유 큰 글
 var opt_excl: Array = []
+var opt_runes: Array = []   # Added: C-28
 var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
 
 
@@ -4564,23 +4625,58 @@ func _build_options() -> void:
 	ohc.add_child(opt_head)
 	ohc.add_child(opt_info)
 	for si in range(Formulas.SYSTEM_COUNT):
-		var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
+		var row0 := HBoxContainer.new()   # Modified: C-28 — 전용 장비 한 줄 + 옵션 칸마다 한 줄
+		row0.add_theme_constant_override("separation", 14)
 		opt_box.add_child(row0)
-		opt_excl.append(_btn(row0, "", func(): Options.excl_buy(game, si)))
-		# var row := HBoxContainer.new()   # Removed
-		var row := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
-		opt_box.add_child(row)
+		var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
+		xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		xb.custom_minimum_size.y = 64
+		xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+		opt_excl.append(xb)
+		var rc := HBoxContainer.new()
+		rc.custom_minimum_size.x = 96
+		row0.add_child(rc)
+		opt_runes.append(rc)
+		var rows := VBoxContainer.new()
+		opt_box.add_child(rows)
 		var sl: Array = []
 		for i in range(3):
-			var b := _btn(row, "", func(): Options.reroll(game, si, i))
-			var c := CheckBox.new()
-			c.text = "잠금"
-			c.toggled.connect(func(on): game.opt_locks[si][i] = on)
-			row.add_child(c)
-			var pb := _btn(row, "", func(): Options.polish(game, si, i))   # Added: 연마 버튼
-			sl.append([b, c, pb])
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 8)
+			_card(rows).add_child(h)
+			var ol := Label.new()
+			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ol.add_theme_font_size_override("font_size", 18)
+			h.add_child(ol)
+			var cb := CheckBox.new()
+			cb.text = "잠금"
+			cb.toggled.connect(func(on): game.opt_locks[si][i] = on)
+			h.add_child(cb)
+			var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
+			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
+			rb.custom_minimum_size.x = 130
+			var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
+			pb.icon = rb.icon
+			pb.custom_minimum_size.x = 150
+			sl.append([rb, cb, pb, ol])
 		opt_slots.append(sl)
-		opt_rows.append([row0, row])   # Added: 시스템 페이지로 이동할 노드
+		opt_rows.append([row0, rows])
+		# Removed: var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
+		# Removed: opt_box.add_child(row0)
+		# Removed: opt_excl.append(_btn(row0, "", func(): Options.excl_buy(game, si)))
+		# Removed: var row := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
+		# Removed: opt_box.add_child(row)
+		# Removed: var sl: Array = []
+		# Removed: for i in range(3):
+		# Removed: var b := _btn(row, "", func(): Options.reroll(game, si, i))
+		# Removed: var c := CheckBox.new()
+		# Removed: c.text = "잠금"
+		# Removed: c.toggled.connect(func(on): game.opt_locks[si][i] = on)
+		# Removed: row.add_child(c)
+		# Removed: var pb := _btn(row, "", func(): Options.polish(game, si, i))   # Added: 연마 버튼
+		# Removed: sl.append([b, c, pb])
+		# Removed: opt_slots.append(sl)
+		# Removed: opt_rows.append([row0, row])   # Added: 시스템 페이지로 이동할 노드
 	_refresh_options()
 
 
@@ -4592,30 +4688,70 @@ func _refresh_options() -> void:
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
-	for si in range(Formulas.SYSTEM_COUNT):
+	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
+	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
+		if not opt_excl[si].is_visible_in_tree() and opt_excl[si].text != "":
+			continue
+		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
 		var lv := Options.excl_lv(gm, si)
 		var eb: Button = opt_excl[si]
+		var enm: String = Options.EXCL_NAMES[si] + (" +%d" % lv if lv > 0 else "")
 		if lv >= Options.EXCL_MAX:
-			eb.text = "%s +%d (최대)" % [Options.EXCL_NAMES[si], lv]
+			eb.text = enm + "  최대"
 		elif not Options.excl_open(gm, si):
-			eb.text = "%s (%s 등급 보유 시 제작)" % [Options.EXCL_NAMES[si], _gname(Options.EXCL_GRADE)]   # Modified: 루프 18회차 — N~EX 이름
+			eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
 		else:
-			var c := Options.excl_cost(gm, si)
-			eb.text = "%s %s (조각 %s%s, 룬 %s)" % [Options.EXCL_NAMES[si], "제작" if lv == 0 else "+%d → +%d" % [lv, lv + 1], NumFmt.korean(c[0]), (", %s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(c[1])]) if c[1] > 0.0 else "", NumFmt.korean(c[2])]
+			var xc := Options.excl_cost(gm, si)
+			eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
 		eb.disabled = not Options.excl_can(gm, si)
+		_hl(eb, not eb.disabled)
 		for i in range(3):
-			var b: Button = opt_slots[si][i][0]
 			var o: Array = gm.opts[si][i]
-			if not Options.slot_open(gm, si, i):
-				b.text = "초월 %d 필요" % Options.SLOT_NEED[i]
-				b.disabled = true
-			else:
-				b.text = ("[%s] %s +%s" % [Options.TIER_NAMES[int(o[1])], Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % int(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]) if o.size() == 2 else "비어 있음"
-				b.text += " (룬 %d)" % int(Options.reroll_cost(gm, si))
-				b.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			var open := Options.slot_open(gm, si, i)
+			var rb: Button = opt_slots[si][i][0]
 			var pb: Button = opt_slots[si][i][2]
-			pb.text = "연마" if not Options.polish_can(gm, si, i) else "연마 %d%% (룬 %d)" % [int(Options.POLISH_RATE[int(gm.opts[si][i][1])] * 100.0), int(Options.polish_cost(gm, si, i))]
-			pb.disabled = not Options.polish_can(gm, si, i)
+			var ol: Label = opt_slots[si][i][3]
+			for w in [rb, opt_slots[si][i][1], pb]:
+				w.visible = open
+			opt_slots[si][i][1].visible = open and o.size() == 2
+			opt_slots[si][i][1].set_pressed_no_signal(gm.opt_locks[si][i])
+			pb.visible = open and o.size() == 2 and int(o[1]) < 3
+			if not open:
+				ol.text = "초월 %d 개방" % Options.SLOT_NEED[i]
+			elif o.size() == 2:
+				ol.text = "%s +%s" % [Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % roundi(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]
+			else:
+				ol.text = "비어 있음"
+			ol.add_theme_color_override("font_color", TIER_COL[int(o[1])] if open and o.size() == 2 else UiTheme.TEXT_DIM)
+			rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
+			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			if pb.visible:
+				pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+				pb.disabled = not Options.polish_can(gm, si, i)
+	# Removed: for si in range(Formulas.SYSTEM_COUNT):
+	# Removed: var lv := Options.excl_lv(gm, si)
+	# Removed: var eb: Button = opt_excl[si]
+	# Removed: if lv >= Options.EXCL_MAX:
+	# Removed: eb.text = "%s +%d (최대)" % [Options.EXCL_NAMES[si], lv]
+	# Removed: elif not Options.excl_open(gm, si):
+	# Removed: eb.text = "%s (%s 등급 보유 시 제작)" % [Options.EXCL_NAMES[si], _gname(Options.EXCL_GRADE)]   # Modified: 루프 18회차 — N~EX 이름
+	# Removed: else:
+	# Removed: var c := Options.excl_cost(gm, si)
+	# Removed: eb.text = "%s %s (조각 %s%s, 룬 %s)" % [Options.EXCL_NAMES[si], "제작" if lv == 0 else "+%d → +%d" % [lv, lv + 1], NumFmt.korean(c[0]), (", %s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(c[1])]) if c[1] > 0.0 else "", NumFmt.korean(c[2])]
+	# Removed: eb.disabled = not Options.excl_can(gm, si)
+	# Removed: for i in range(3):
+	# Removed: var b: Button = opt_slots[si][i][0]
+	# Removed: var o: Array = gm.opts[si][i]
+	# Removed: if not Options.slot_open(gm, si, i):
+	# Removed: b.text = "초월 %d 필요" % Options.SLOT_NEED[i]
+	# Removed: b.disabled = true
+	# Removed: else:
+	# Removed: b.text = ("[%s] %s +%s" % [Options.TIER_NAMES[int(o[1])], Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % int(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]) if o.size() == 2 else "비어 있음"
+	# Removed: b.text += " (룬 %d)" % int(Options.reroll_cost(gm, si))
+	# Removed: b.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+	# Removed: var pb: Button = opt_slots[si][i][2]
+	# Removed: pb.text = "연마" if not Options.polish_can(gm, si, i) else "연마 %d%% (룬 %d)" % [int(Options.POLISH_RATE[int(gm.opts[si][i][1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+	# Removed: pb.disabled = not Options.polish_can(gm, si, i)
 
 
 # ── 강화 탭 (enhance.gd) ──
@@ -4624,6 +4760,8 @@ var enh_labels: Array = []
 var enh_cards: Array = []   # Added: 시스템별 강화 카드 (시스템 페이지로 이동)
 var opt_rows: Array = []   # Added: 시스템별 옵션 줄 [전용장비 줄, 옵션 줄]
 var enh_btns: Array = []
+var enh_chips: Array = []   # Added: C-28
+var enh_all: Array = []
 var enh_info: Label
 var evo_btn: Button
 
@@ -4670,29 +4808,76 @@ func _build_enhance() -> void:
 		enh_cards.append(card)
 		var cv := VBoxContainer.new()
 		card.add_child(cv)
-		var head := HBoxContainer.new()
+		var head := HBoxContainer.new()   # Modified: C-28 — 글 줄과 긴 버튼 → 재료 그림 + 2x2 강화 칸
+		head.add_theme_constant_override("separation", 14)
 		cv.add_child(head)
-		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si)   # Modified: 그래픽 개편
-		ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		head.add_child(ic)
-		var nm := Label.new()
-		nm.text = PlayerGame.SYSTEM_NAMES[si]
-		nm.add_theme_font_size_override("font_size", 20)
-		nm.add_theme_color_override("font_color", UiTheme.GOLD)
-		head.add_child(nm)
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(0, 54)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cv.add_child(l)
+		l.add_theme_font_size_override("font_size", 20)
+		l.add_theme_color_override("font_color", UiTheme.GOLD)
+		head.add_child(l)
 		enh_labels.append(l)
+		var chips := HBoxContainer.new()
+		chips.add_theme_constant_override("separation", 14)
+		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chips.alignment = BoxContainer.ALIGNMENT_END
+		head.add_child(chips)
+		enh_chips.append(chips)
+		var tg := GridContainer.new()
+		tg.columns = 2
+		cv.add_child(tg)
 		var bl: Array = []
 		for t in range(4):
-			bl.append(_btn(cv, "", func(): _enhance_buy(si, t)))   # Modified: 강화 성공 연출
-			bl[t].clip_text = true
+			var tb := _btn(tg, "", func(): _enhance_buy(si, t))
+			_tile(tb, Vector2(290, 84), 52)
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.add_theme_font_size_override("font_size", 17)
+			tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			tb.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			tb.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+			tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, t), 46)
+			tb.add_theme_color_override("icon_normal_color", Color.WHITE)
+			tb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)   # 못 사도 드는 양은 읽히게
+			tb.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
+			_hold_repeat(tb)
+			bl.append(tb)
 		enh_btns.append(bl)
+		enh_all.append(_btn(cv, "모두 강화", func():
+			if Enhance.all(game, si) > 0:
+				_sfx("enhance")
+			_refresh()))
+		# Removed: var head := HBoxContainer.new()
+		# Removed: cv.add_child(head)
+		# Removed: var ic := TextureRect.new()
+		# Removed: ic.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si)   # Modified: 그래픽 개편
+		# Removed: ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
+		# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		# Removed: head.add_child(ic)
+		# Removed: var nm := Label.new()
+		# Removed: nm.text = PlayerGame.SYSTEM_NAMES[si]
+		# Removed: nm.add_theme_font_size_override("font_size", 20)
+		# Removed: nm.add_theme_color_override("font_color", UiTheme.GOLD)
+		# Removed: head.add_child(nm)
+		# Removed: var l := Label.new()
+		# Removed: l.custom_minimum_size = Vector2(0, 54)
+		# Removed: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: cv.add_child(l)
+		# Removed: enh_labels.append(l)
+		# Removed: var bl: Array = []
+		# Removed: for t in range(4):
+		# Removed: bl.append(_btn(cv, "", func(): _enhance_buy(si, t)))   # Modified: 강화 성공 연출
+		# Removed: bl[t].clip_text = true
+		# Removed: enh_btns.append(bl)
 	_refresh_enhance()   # Added: 첫 화면부터 글자가 보이게
+
+
+func _enh_icon(si: int, t: int) -> String:   # 강화 종류마다 드는 재료 그림
+	return ["cur_gold", "sys_%d" % si, "mat_%d" % si, "coin_raid" if si < 2 else "coin_exp"][t]
+
+
+func _seg_dot(titles: Array, si: int, on: bool) -> void:   # 위 버튼에 ▲ (할 수 있는 강화가 있음)
+	if si < titles.size():
+		var b: Button = titles[si]
+		b.text = b.text.trim_suffix(" ▲") + (" ▲" if on else "")
 
 
 func _refresh_enhance() -> void:
@@ -4708,13 +4893,28 @@ func _refresh_enhance() -> void:
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
 	evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
 	evo_btn.disabled = not Enhance.evo_can(gm)
-	for si in range(Formulas.SYSTEM_COUNT):
-		enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
-		for t in range(4):
-			var b: Button = enh_btns[si][t]
-			var done: bool = Enhance.lvl(gm, si, t) >= Enhance.cap(gm, t)
-			b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.cap(gm, t)] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else (Enhance.MAT_NAMES[si] if t == 2 else Enhance.COIN_NAMES[si]), NumFmt.korean(Enhance.cost(gm, si, t))])
-			b.disabled = not Enhance.can_buy(gm, si, t)
+	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
+		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
+			enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
+			_chips(enh_chips[si], [1, 2, 3].map(func(t): return [[_enh_icon(si, t)], floorf(Enhance.have(gm, si, t))]))
+			for t in range(4):
+				var b: Button = enh_btns[si][t]
+				var n := Enhance.lvl(gm, si, t)
+				var done: bool = n >= Enhance.cap(gm, t)
+				var can := Enhance.can_buy(gm, si, t)
+				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
+				b.disabled = not can
+				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
+			enh_all[si].disabled = not Enhance.any(gm, si)
+			_hl(enh_all[si], Enhance.any(gm, si))
+		_seg_dot(enh_titles, si, Enhance.any(gm, si))
+	# Removed: for si in range(Formulas.SYSTEM_COUNT):
+	# Removed: enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
+	# Removed: for t in range(4):
+	# Removed: var b: Button = enh_btns[si][t]
+	# Removed: var done: bool = Enhance.lvl(gm, si, t) >= Enhance.cap(gm, t)
+	# Removed: b.text = "%s %d/%d" % [Enhance.TRACKS[t], Enhance.lvl(gm, si, t), Enhance.cap(gm, t)] + ("" if done else " (%s %s)" % [cur[t] if t < 2 else (Enhance.MAT_NAMES[si] if t == 2 else Enhance.COIN_NAMES[si]), NumFmt.korean(Enhance.cost(gm, si, t))])
+	# Removed: b.disabled = not Enhance.can_buy(gm, si, t)
 
 
 # ── 보유 탭 (장비·유물 등 이름 목록) ──
@@ -5021,7 +5221,9 @@ func _process(delta: float) -> void:
 		Daily.online_tick(game, delta)
 		_first_prestige_tick(delta)   # Added: C-21
 	if quest_btn != null:   # Added: 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
-		quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE   # Modified: 비활성 대신 받을 수 있을 때만
+		# Removed: quest_btn.modulate = Color.WHITE.lerp(UiTheme.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE   # Modified: 비활성 대신 받을 수 있을 때만
+		_hl(quest_btn, Tutorial.quest_ready(game))
+		quest_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
 		_save()   # Modified: _save 경유
@@ -5731,7 +5933,8 @@ func _refresh() -> void:
 				cn = ci
 				break
 		codex_btn.disabled = cr < 0
-		codex_btn.modulate = UiTheme.GOLD.lightened(0.4) if cr >= 0 else Color.WHITE
+		# Removed: codex_btn.modulate = UiTheme.GOLD.lightened(0.4) if cr >= 0 else Color.WHITE
+		_hl(codex_btn, cr >= 0)
 		var cgsum := 0.0   # 받을 수 있는 단계 합계
 		for ci in range(Items.CODEX_GOALS.size()):
 			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
@@ -6035,7 +6238,7 @@ func _refresh() -> void:
 	for s in range(ad_free_buttons.size()):
 		# Removed: ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
 		ad_free_buttons[s].text = "무료 1회" if Ads.free_pull_ready(gm, s) else "무료 받음"   # Modified: C-19 — 카드에 이름이 이미 있음
-		_set_tab_on(ad_free_buttons[s], Ads.free_pull_ready(gm, s))   # Added: C-19 — 받을 수 있으면 금색
+		_hl(ad_free_buttons[s], Ads.free_pull_ready(gm, s))   # Added: C-19 — 받을 수 있으면 금색
 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
 	race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	for i in range(Daily.RACE_KILLS.size()):
@@ -6273,8 +6476,10 @@ func _refresh() -> void:
 	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or not gm.event.is_empty() or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
 	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
-	btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
-	btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
+	# Removed: btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
+	_hl(btn_promote, true)
+	# Removed: btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
+	_hl(btn_prestige, true)
 	for s in range(Formulas.SYSTEM_COUNT):
 		var best_k := -1
 		for k in range(Formulas.GRADE_COUNT):

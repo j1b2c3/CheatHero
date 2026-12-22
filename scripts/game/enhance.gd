@@ -125,6 +125,20 @@ static func buy(p, s: int, t: int) -> bool:
 	return true
 
 
+# Added: C-28 — 한 시스템의 강화를 살 수 있는 만큼 모두 (골드는 절반까지)
+static func all(p, s: int) -> int:
+	var n := 0
+	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
+	for t in range(4):
+		while can_buy(p, s, t) and (t > 0 or p.gold - cost(p, s, 0) >= gold_floor) and buy(p, s, t):
+			n += 1
+	return n
+
+
+static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
+	return range(4).any(func(t): return can_buy(p, s, t))
+
+
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)
 static func melt(p, s: int) -> int:
 	var got := 0
