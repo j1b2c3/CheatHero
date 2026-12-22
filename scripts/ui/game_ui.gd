@@ -353,6 +353,7 @@ func _ready() -> void:
 		head.move_child(hb, pkg_head_btn.get_index())
 	page_big_btn = _btn(head, "크게", func():   # Added: C-78 — 목록이 두 줄만 보이던 것
 		page_big = not page_big
+		_cfg_save("view", "page_big", page_big)   # Added: C-120 — 다음에 켤 때도 고른 크기로
 		_layout_page(true))
 	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
@@ -1353,6 +1354,8 @@ func _set_vol(k: String, v: float) -> void:
 
 
 func _cfg_save(sec: String, k: String, v: Variant) -> void:   # Added: 설정 파일 한 값만 바꿔 저장
+	if get_tree().get_script() != null:   # Added: C-120 — 점검·캡처에서는 설정도 쓰지 않음 (_save 와 같은 이유)
+		return
 	var c := ConfigFile.new()
 	c.load(SETTINGS_PATH)
 	c.set_value(sec, k, v)
@@ -1481,6 +1484,7 @@ func _build_battle(root: Node) -> void:
 	var tcfg := ConfigFile.new()   # Added: 탭 안내는 한 번도 안 눌러 본 사람에게만
 	tcfg.load(SETTINGS_PATH)
 	battle_view.tap_hint = not bool(tcfg.get_value("tip", "tap", false))
+	page_big = bool(tcfg.get_value("view", "page_big", false)) and get_tree().get_script() == null   # Added: C-120
 	battle_view.sfx = _battle_sfx   # Added: 타격음·보스 처치음 연결
 	root.add_child(battle_view)
 	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # Added: 메인 화면에서 남는 세로 공간을 전투 화면이 차지
@@ -3165,7 +3169,17 @@ func _build_comp(v: VBoxContainer) -> void:
 	var party := HBoxContainer.new()
 	party.alignment = BoxContainer.ALIGNMENT_CENTER
 	party.add_theme_constant_override("separation", 8)
-	pc.add_child(party)
+	# Removed: pc.add_child(party)
+	var stage := PanelContainer.new()   # Added: C-120 — 빨간 칸 셋 → 월드 배경 위에 나란히 선 세 명
+	stage.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
+	stage.clip_contents = true
+	pc.add_child(stage)
+	var bg := TextureRect.new()
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(0.6, 0.6, 0.72)
+	stage.add_child(bg)
+	stage.add_child(party)
 	var slots: Array = []
 	for i in range(Companions.SLOTS):
 		var b := _btn(party, "", func():
@@ -3176,7 +3190,9 @@ func _build_comp(v: VBoxContainer) -> void:
 				_open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 		# Removed: _tile(b, Vector2(200, 180), 118)
 		# Removed: _tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
-		_tile(b, Vector2(200, 164), 118)   # Modified: C-95 (옛 142, 96) / C-68 — 열자마자 목록이 보이게
+		# Removed: _tile(b, Vector2(200, 164), 118)   # Modified: C-95 (옛 142, 96) / C-68 — 열자마자 목록이 보이게
+		_tile(b, Vector2(180, 172), 128)   # Modified: C-120
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 16)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
@@ -3212,6 +3228,8 @@ func _build_comp(v: VBoxContainer) -> void:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fb.append(b)
 	acts.add_theme_constant_override("separation", 4)   # Added: C-68
+	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-120 — 글이 칸에 꽉 차던 것
+	acts.size_flags_stretch_ratio = 8.0
 	frow.add_child(acts)
 	var rows: Array = []
 	var cells: Array = []
@@ -3231,10 +3249,11 @@ func _build_comp(v: VBoxContainer) -> void:
 				continue
 			var id: String = c["id"]
 			var b := _btn(flow, "", func(): _comp_detail(id))
-			_tile(b, Vector2(124, 152), 84)
+			# Removed: _tile(b, Vector2(124, 152), 84)
+			_tile(b, Vector2(120, 152), 84)   # Modified: C-120 — 한 줄에 다섯
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 74)
 			cells.append([b, id])
-	comp_ui = {"head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
+	comp_ui = {"bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
 
 
 func _refresh_comp() -> void:
@@ -3251,11 +3270,14 @@ func _refresh_comp() -> void:
 	for i in range(comp_ui["filter"].size()):
 		# Removed: comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
 		_set_tab_on(comp_ui["filter"][i], comp_filter == i - 1)   # Modified: C-39
+	comp_ui["bg"].texture = UiTheme.backdrop(game.pool_world())   # Added: C-120
+	var sh := 300 if page_big else 172
+	var ih := 244 if page_big else 128
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i][0]
 		var rp: TextureRect = comp_ui["slots"][i][1]
 		var id: String = pt[i] if i < pt.size() else ""
-		var sig := "%s|%d|%d|%s|%s" % [id, Companions.star(game, id), Companions.lv(game, id), Companions.passive(game, id) if id != "" else 0.0, Companions.wearing(game, id)]
+		var sig := "%s|%d|%d|%s|%s" % [id, Companions.star(game, id), Companions.lv(game, id), Companions.passive(game, id) if id != "" else 0.0, Companions.wearing(game, id)] + str(page_big)   # Modified: C-120
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
@@ -3263,19 +3285,37 @@ func _refresh_comp() -> void:
 		(b.get_node("tag") as Label).visible = false
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
+		b.custom_minimum_size.y = sh   # Added: C-120
+		b.add_theme_constant_override("icon_max_width", ih)
+		for st in ["normal", "hover", "pressed"]:
+			var ss := StyleBoxFlat.new()
+			ss.bg_color = Color(Companions.color(id) if id != "" else Color.WHITE, 0.08 if st == "normal" else 0.2)
+			ss.border_color = Companions.color(id) if id != "" else Color("5a6490")
+			ss.border_width_bottom = 4
+			ss.content_margin_top = 6
+			ss.content_margin_bottom = 8
+			b.add_theme_stylebox_override(st, ss)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 		# Removed: _stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 86, 200, 24))   # Added: C-36
-		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 106, 200, 24))   # Modified: C-95 — 그림을 키운 만큼 아래로
+		# Removed: _stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 106, 200, 24))   # Modified: C-95 — 그림을 키운 만큼 아래로
+		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2())
+		var sl: Label = b.get_node("stars")   # Modified: C-120 — 이름 바로 위 가운데
+		sl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		sl.offset_top = -58
+		sl.offset_bottom = -34
 		if id == "":
 			# Removed: b.icon = null
 			# Removed: b.text = "빈 칸"
-			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), 118)   # Modified: C-101 — 방패·칼·지팡이 실루엣
+			# Removed: _ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), 118)   # Modified: C-101 — 방패·칼·지팡이 실루엣
+			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), ih)   # Modified: C-120
 			b.text = "+"
-			b.add_theme_font_size_override("font_size", 30)
+			# Removed: b.add_theme_font_size_override("font_size", 30)
+			b.add_theme_font_size_override("font_size", 16)   # Modified: C-120 — 옆 칸 이름 줄과 높이가 어긋나던 것
 			b.remove_theme_color_override("font_color")
 			continue
 		# Removed: b.icon = UiTheme.icon(Companions.illust(game, id), 94)
-		b.icon = UiTheme.icon(Companions.illust(game, id), 118)   # Modified: C-95 — 편성 칸 그림 크게
+		# Removed: b.icon = UiTheme.icon(Companions.illust(game, id), 118)   # Modified: C-95 — 편성 칸 그림 크게
+		b.icon = UiTheme.icon(Companions.illust(game, id), ih)   # Modified: C-120
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		# Removed: b.text = "%s\n%s  Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 		# Removed: b.text = "%s  Lv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-44 — 한 줄로 (카드 아래가 비던 것)
@@ -3327,7 +3367,7 @@ func _refresh_comp() -> void:
 			# Removed: b.text = "%s\n%s Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 			# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36
 			b.text = _comp_short(id) + ("\nLv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")   # Modified: C-95 — 안 키운 동료마다 붙던 Lv0 을 뺌
-			_stars(b, Companions.star(game, id), Rect2(28, 74, 94, 24))
+			_stars(b, Companions.star(game, id), Rect2(28, 74, 90, 24))
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 			# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
