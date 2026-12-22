@@ -159,6 +159,15 @@ static func make() -> Theme:
 	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
 	t.set_constant("buttons_min_height", "AcceptDialog", 48)   # Added: 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서
 	t.set_constant("buttons_min_width", "AcceptDialog", 120)
+	# Added: C-94 — 세로 스크롤 막대와 내용 사이를 띄움 (칸의 오른쪽 테두리가 막대에 붙던 것). 투명한 왼쪽 테두리로 막대를 좁혀 그림
+	for st in [["scroll", Color(0, 0, 0, 0.3)], ["grabber", Color("8f97b3")], ["grabber_highlight", Color("b4bbd2")], ["grabber_pressed", Color("d5daea")]]:
+		var bx := StyleBoxFlat.new()
+		bx.bg_color = st[1]
+		bx.border_color = Color(st[1], 0.0)
+		bx.border_width_left = 6
+		bx.content_margin_left = 7
+		bx.content_margin_right = 7
+		t.set_stylebox(st[0], "VScrollBar", bx)
 	return t
 
 

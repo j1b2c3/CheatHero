@@ -1855,7 +1855,8 @@ func _build_system_pages() -> void:
 				# Removed: eq_slots.append([ei, el, es[0]])
 			for k in range(EQ_SLOTS.size()):   # Modified: C-60 — 글자만 등급 색이던 칸 → 등급 색 카드, 누르면 상세 창
 				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)))
-				_tile(eb, Vector2(0, 104), 52)
+				# Removed: _tile(eb, Vector2(0, 104), 52)
+				_tile(eb, Vector2(0, 112), 76)   # Modified: C-94 — 그림이 작고 아래가 비던 것
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
@@ -1880,7 +1881,8 @@ func _build_system_pages() -> void:
 				# Removed: sk_slots.append([ski, skl])
 			for k in range(PlayerGame.SKILLS.size()):   # Modified: C-60 — 장비 칸과 같은 등급 색 카드
 				var kb := _btn(skr, "", func(): if _eq_id(1, k) != "": _codex_detail(_eq_id(1, k)))
-				_tile(kb, Vector2(0, 124), 56)
+				# Removed: _tile(kb, Vector2(0, 124), 56)
+				_tile(kb, Vector2(0, 132), 76)   # Modified: C-94
 				kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sk_slots.append(kb)
 		# Removed: G-7/G-9 — 장르 공통: 소환은 [소환] 탭에서만 (각 화면 맨 위 소환 버튼 4개 중복)
@@ -3433,10 +3435,12 @@ func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
 		return
 	b.set_meta("sig", sig)
 	b.text = t
-	b.icon = UiTheme.icon(Codex.icon(id), 56) if id != "" else null
+	# Removed: b.icon = UiTheme.icon(Codex.icon(id), 56) if id != "" else null
+	b.icon = UiTheme.icon(Codex.icon(id), 74) if id != "" else null   # Modified: C-94
 	_tile_look(b, Codex.color(id) if id != "" else UiTheme.BORDER, id != "")
 	_tile_state(b, "", false, -1.0)
-	_stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 48, 0, 22))
+	# Removed: _stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 48, 0, 22))
+	_stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 64, 0, 22))
 	var sl: Label = b.get_node("stars")   # 칸 폭이 화면에 맞춰 늘어나므로 폭을 칸에 묶음
 	sl.anchor_right = 1.0
 	sl.offset_left = 0.0
@@ -3496,9 +3500,11 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			# Removed: b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
 			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.icon = UiTheme.icon(Codex.icon(id), 66)   # Modified: C-78   # Modified: C-18 — 그림 크게
+			# Removed: b.icon = UiTheme.icon(Codex.icon(id), 66)   # Modified: C-78   # Modified: C-18 — 그림 크게
+			b.icon = UiTheme.icon(Codex.icon(id), 80)   # Modified: C-94 — 칸에 비해 그림이 작던 것
 			# Removed: _tile(b, Vector2(102, 134), 60)   # Modified: C-18 — 카드 (한 줄 6종)
-			_tile(b, Vector2(cw, 134), 66)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
+			# Removed: _tile(b, Vector2(cw, 134), 66)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
+			_tile(b, Vector2(cw, 146), 86)
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
@@ -3592,7 +3598,7 @@ func _refresh_codex(si: int) -> void:
 			# Removed: _tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			_tile_state(b, "장착" if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지
 			# Removed: _stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
-			_stars(b, Codex.lv(game, id), Rect2(0, 54, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
+			_stars(b, Codex.lv(game, id), Rect2(0, 68, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
 			# Removed: b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -3600,7 +3606,7 @@ func _refresh_codex(si: int) -> void:
 		else:
 			# Removed: b.text = "???\n%s" % Codex.rarity_name(id)
 			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-69 — 못 얻은 것도 이름과 그림을 보여 줌 (동료 목록처럼 무엇을 노릴지 알게)
-			_stars(b, 0, Rect2(0, 54, b.custom_minimum_size.x, 22))
+			_stars(b, 0, Rect2(0, 68, b.custom_minimum_size.x, 22))
 			_tile_state(b, "", false, -1.0)   # Added: C-18
 			b.remove_theme_color_override("font_color")
 			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
