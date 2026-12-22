@@ -185,6 +185,8 @@ var _codex_world := 0   # Added: 월드 지도 갱신용
 var main_area: VBoxContainer   # Added: 메인 화면 (전투 + 메뉴 버튼)
 var page_icon: TextureRect   # Added: 메뉴 제목 아이콘
 var page_close_btn: Button   # Added
+var page_big_btn: Button   # Added: C-78 — [크게]: 전투 화면을 접고 목록을 화면 가득
+var page_big := false
 const HOME_PAGE := "성장"   # Added: 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
 var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
@@ -344,6 +346,9 @@ func _ready() -> void:
 	for hb in [btn_promote, btn_prestige]:   # Added: C-39 — 혼자 한 줄을 차지해 강화 목록을 밀어내던 것 → 성장 제목 줄 안으로
 		hb.reparent(head)
 		head.move_child(hb, pkg_head_btn.get_index())
+	page_big_btn = _btn(head, "크게", func():   # Added: C-78 — 목록이 두 줄만 보이던 것
+		page_big = not page_big
+		_layout_page(true))
 	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
@@ -1130,6 +1135,15 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false   # Modified: 전투 화면 위 겹침 글로 대체 (코드는 유지)
 	root.add_child(battle)
 	battle_view = BattleView.new()   # Added: 임시 도형 전투 화면
+	battle_view.contest_start.connect(func(): main_area.visible = true)   # Added: C-78 — 메뉴를 크게 펼쳤어도 싸우는 장면은 보이게
+	battle_view.contest_done.connect(func(): _layout_page(page_area.visible))
+	battle_view.on_hidden_flash = func(txt: String):   # Added: C-78
+		if txt.begins_with("LEVEL UP"):
+			return
+		page_toast.text = "  " + txt
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if page_toast.text == "  " + txt:
+				page_toast.text = "")
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
@@ -3173,7 +3187,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	var most := 0   # Added: C-28 — 한 등급에 가장 많은 종 수
 	for r in range(Codex.rarities.size()):
 		most = maxi(most, Codex.list(si).filter(func(x): return x["rarity"] == r).size())
-	var cw := floorf((632.0 - 4.0 * (most - 1)) / most)
+	# Removed: var cw := floorf((632.0 - 4.0 * (most - 1)) / most)
+	var cw := 100.0   # Modified: C-78 — 폭은 아래 _fit_flow 가 줄 폭에 맞춤 (장비·유물은 오른쪽이 한 칸 비던 것)
 	for r in range(Codex.rarities.size() - 1, -1, -1):   # Modified: C-37 — 높은 등급부터 (N 이 맨 위라 좋은 것이 아래로 밀리던 것)
 		var rl := Label.new()
 		rl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
@@ -3183,6 +3198,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 		flow.add_theme_constant_override("h_separation", 4)
 		flow.add_theme_constant_override("v_separation", 4)
 		v.add_child(flow)
+		flow.resized.connect(_fit_flow.bind(flow))   # Added: C-78
 		rows[-1].append(flow)
 		for it in Codex.list(si):
 			if it["rarity"] != r:
@@ -3194,11 +3210,20 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			# Removed: b.custom_minimum_size = Vector2(166, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
 			# Removed: b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
 			# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.icon = UiTheme.icon(Codex.icon(id), 60)   # Modified: C-18 — 그림 크게
+			b.icon = UiTheme.icon(Codex.icon(id), 66)   # Modified: C-78   # Modified: C-18 — 그림 크게
 			# Removed: _tile(b, Vector2(102, 134), 60)   # Modified: C-18 — 카드 (한 줄 6종)
-			_tile(b, Vector2(cw, 134), 60)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
+			_tile(b, Vector2(cw, 134), 66)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
+
+
+func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
+	var n := clampi(flow.get_child_count(), 5, 6)
+	var cw := floorf((flow.size.x - 4.0 * (n - 1)) / n)
+	for b in flow.get_children():
+		b.custom_minimum_size.x = cw
+		if b.has_node("stars"):
+			b.get_node("stars").size.x = cw
 
 
 func _pack(ws: Array) -> void:   # Added: C-38 — 한 부모 안의 노드들을 주어진 순서로 붙여 놓음
@@ -7483,6 +7508,10 @@ func _layout_page(open: bool) -> void:
 	# Modified: 세로 화면 장르 표준 — 전투 화면은 열림·닫힘과 상관없이 같은 높이(BATTLE_H_PORTRAIT), 그 아래를 메뉴 패널(열림) 또는 퀘스트·소식(닫힘)이 채움
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
+	var big := open and page_big and page_title.text != HOME_PAGE   # Added: C-78
+	main_area.visible = not big
+	page_big_btn.visible = page_title.text != HOME_PAGE
+	page_big_btn.text = "작게" if page_big else "크게"
 	# Removed: battle_view.size_flags_vertical = Control.SIZE_FILL
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Modified: C-43 — 메뉴를 닫으면 아래 절반이 빈 상자이던 것 → 전투를 크게
 	# hint.visible = not open   # Removed

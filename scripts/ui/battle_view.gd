@@ -68,7 +68,12 @@ func _narrow() -> bool:
 	return size.x < 900.0 or vr.y > vr.x
 
 
+var on_hidden_flash := func(_txt: String): pass   # Added: C-78 — 메뉴를 크게 펼쳐 전투가 안 보일 때 (game_ui 가 제목 줄에 보여 줌)
+
+
 func flash(txt: String) -> void:
+	if not is_visible_in_tree():   # Added: C-78
+		on_hidden_flash.call(txt)
 	_flash_t = 1.2
 	_flash_txt = txt
 	for k in range(24):
@@ -99,6 +104,7 @@ func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보
 
 # Added: C-35 — 레이드·탑·승급 던전·길드 보스 전투 장면 (버튼을 누르면 싸움 없이 보상 창만 뜨던 것). 누르면 건너뜀
 signal contest_done
+signal contest_start   # Added: C-78
 const CT_T := 2.8        # 전체 시간, 마지막 CT_END 초는 결과 글
 const CT_END := 0.8
 var _ct := {}   # bg 배경 월드, mons 적 그림들, title, from→to 층·단계, unit, end 결과 글, t
@@ -110,6 +116,7 @@ func in_contest() -> bool:
 
 func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String) -> void:
 	_ct = {"bg": bg, "mons": mons, "title": title, "from": from, "to": to, "unit": unit, "end": end, "t": 0.0, "n": 0}
+	contest_start.emit()   # Added: C-78
 	_floats.clear()
 	_cfx.clear()
 
