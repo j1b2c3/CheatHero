@@ -793,7 +793,8 @@ func _prestige_popup() -> void:
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
 	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
 		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
-		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]])
+		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]] + (   # Added: C-89
+			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
 	dlg.confirmed.connect(func():
 		if game.prestige():
 			_sfx("enhance")
@@ -8772,7 +8773,8 @@ func _refresh() -> void:
 			var wr := float(gm.wish_gauge[s]) / maxf(float(gm.wish_need(s)), 1.0)
 			summon_bars[s][3].value = wr
 			summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)
-			summon_bars[s][5].text = "%s 확정" % Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"]
+			var wrr: Dictionary = Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]
+			summon_bars[s][5].text = "%s%s 확정" % [wrr["name"], "+".repeat(gm.wish_grade(s) - int(wrr["min_grade"]))]   # Modified: C-89 — 이름은 같은 SR 인데 확정 횟수만 세 배로 늘어 보이던 것 → 더 센 SR 은 SR+
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시

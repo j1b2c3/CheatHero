@@ -329,6 +329,15 @@ func _test_player() -> void:
 	while Companions.grow_all(gr86) > 0:
 		pass
 	_check("companion grow by hand", Companions.grow_all(gr86, 0.5) > 0, str(gr86.gold))
+	var pr89 := PlayerGame.new(3)   # Added: C-89 — 첫 환생 선물은 한 번만
+	var pg89: Array = []
+	for b89 in [1200, 2400]:
+		pr89.g = b89
+		pr89.best = b89 - 1
+		pr89.gems = 0.0
+		pr89.prestige()
+		pg89.append(pr89.gems)
+	_check("first rebirth gift once", pg89 == [PlayerGame.FIRST_REBIRTH_GEMS, 0.0], str(pg89))
 	up.best = rk_was
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불

@@ -1386,6 +1386,9 @@ func start_stage() -> int:
 	return maxi(1, int(record_start * frac) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY + 1) if frac > 0.0 else 1
 
 
+const FIRST_REBIRTH_GEMS := 3000.0   # Added: C-89 — 첫 환생은 증표가 적어(전투력 x1.06) 돌아갈 마음이 안 들던 것
+
+
 func prestige() -> bool:
 	if not can_prestige():
 		return false
@@ -1405,6 +1408,8 @@ func prestige() -> bool:
 	stats = [0, 0, 0, 0]
 	gold = 0.0
 	gold_box_stock += 1
+	if loops == 0 and not batch_cheat:   # Added: C-89
+		gems += FIRST_REBIRTH_GEMS
 	loops += 1
 	blocked = false
 	farming = false   # Added: C-21 — 환생 직후 "막힘" 표시가 남지 않게
