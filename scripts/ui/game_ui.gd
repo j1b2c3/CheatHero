@@ -1865,12 +1865,52 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # Added: C-28 �
 	return [bs, vs]
 
 
+var sys_stage: Array = []   # Added: C-121 — [배너 자리, 첫 상자] 종류별
+
+
+# Added: C-121 — [크게] 로 볼 때 강화·옵션 탭 아래가 절반 넘게 비던 것 → 가진 것 중 좋은 다섯을 위에 크게, 칸도 크게
+func _refresh_stage() -> void:
+	for si in range(sys_stage.size()):
+		var box: HBoxContainer = sys_stage[si][0]
+		var on: bool = page_big and not sys_stage[si][1].visible
+		if si < enh_btns.size():
+			for tb in enh_btns[si]:
+				tb.custom_minimum_size.y = 116 if page_big else 84
+		if si < opt_rows.size():
+			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
+			for sl in opt_slots[si]:
+				sl[4].custom_minimum_size.y = 74 if page_big else 40
+		box.visible = on
+		if not box.is_visible_in_tree():
+			continue
+		var is_c := si == Companions.SYS
+		var pt := Companions.party(game)
+		var own: Array = (Companions.all if is_c else Codex.list(si)).filter(func(x): return Companions.owned(game, x["id"]) if is_c else Codex.copies(game, x["id"]) > 0)
+		var key := func(x) -> Array: return [int(is_c and pt.has(x["id"])), x["rarity"], Companions.star(game, x["id"]) if is_c else Codex.lv(game, x["id"])]
+		own.sort_custom(func(a, b): return key.call(a) > key.call(b))
+		own = own.slice(0, 5)
+		box.visible = not own.is_empty()
+		var sig := str(own.map(func(x): return x["id"]), game.pool_world())
+		if own.is_empty() or box.get_meta("sig", "") == sig:
+			continue
+		box.set_meta("sig", sig)
+		for ch in box.get_children():
+			ch.queue_free()
+		_summon_banner(box, si, own)
+
+
 func _build_system_pages() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):
 		var pg := VBoxContainer.new()
 		pg.name = PlayerGame.SYSTEM_NAMES[si]
 		tabs.add_child(pg)
 		var seg := _segments(pg, ["편성" if si == Companions.SYS else "도감", "강화", "옵션"])   # Modified: C-28 — 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
+		var stg := HBoxContainer.new()   # Added: C-121
+		pg.add_child(stg)
+		pg.move_child(stg, 1)
+		sys_stage.append([stg, seg[1][0]])
+		for sb in seg[0]:
+			sb.pressed.connect(_refresh_stage)
 		var v: VBoxContainer = seg[1][0]
 		var head := HBoxContainer.new()
 		v.add_child(head)
@@ -8635,6 +8675,7 @@ func _refresh() -> void:
 		_world_reveal(_pending_reveal)
 		_pending_reveal = 0
 	_apply_tab_open(gm)
+	_refresh_stage()   # Added: C-121
 	var cpn := gm.cp()   # Added: 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
