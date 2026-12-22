@@ -85,7 +85,7 @@ var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (gam
 
 
 func _toast_on() -> bool:   # Added: 보스에 막힌 동안엔 알림 띠가 경고·실패 띠와 같은 높이 — 띠가 끝날 때까지 기다렸다 보여 줌
-	return not _toasts.is_empty() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
+	return not _toasts.is_empty() and not in_contest() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
 
 
 func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
@@ -93,7 +93,79 @@ func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보
 	return 166.0 if info.get("wall", false) else 92.0   # Modified: C-31 — 반복 사냥 중에도 [자동 도전] 줄이 떠 있어 겹치던 것
 
 
+# Added: C-35 — 레이드·탑·승급 던전·길드 보스 전투 장면 (버튼을 누르면 싸움 없이 보상 창만 뜨던 것). 누르면 건너뜀
+signal contest_done
+const CT_T := 2.8        # 전체 시간, 마지막 CT_END 초는 결과 글
+const CT_END := 0.8
+var _ct := {}   # bg 배경 월드, mons 적 그림들, title, from→to 층·단계, unit, end 결과 글, t
+
+
+func in_contest() -> bool:
+	return not _ct.is_empty()
+
+
+func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String) -> void:
+	_ct = {"bg": bg, "mons": mons, "title": title, "from": from, "to": to, "unit": unit, "end": end, "t": 0.0, "n": 0}
+	_floats.clear()
+	_cfx.clear()
+
+
+func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력). 많이 오르면 8번으로 나눠 보여 줌
+	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
+	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END))
+
+
+func _ct_step(dt: float) -> void:
+	_ct["t"] += dt
+	_warn_t = 0.0
+	_fail_t = 0.0
+	if int(_ct_prog()) > int(_ct["n"]):
+		_ct["n"] = int(_ct_prog())
+		_poofs.append([Vector2(size.x * 0.74, size.y * 0.62), 0.0])
+		_shake_t = 0.2
+		sfx.call("boss_kill")
+		for i in range(14):
+			_sparks.append([Vector2(size.x * 0.74, size.y * 0.55), Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
+	if _ct["t"] >= CT_T:
+		_ct = {}
+		contest_done.emit()
+
+
+func _draw_ct(ground: float, k: float) -> void:
+	var font := get_theme_default_font()
+	var p := _ct_prog()
+	var over: bool = float(_ct["t"]) >= CT_T - CT_END
+	var mt := _tex(_ct["mons"][int(_ct["n"]) % _ct["mons"].size()])
+	var mh := 118.0 * k
+	var mw := mh * mt.get_width() / mt.get_height()
+	var bx := size.x * 0.74
+	if not over:
+		var hit := _atk_t > 0.0
+		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
+		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, Color(2.5, 2.5, 2.5) if hit else Color.WHITE)
+		_hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
+	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
+	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
+	var txt := str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
+	var fs := 26
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0
+	draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 92, tw, 42), Color(0.04, 0.05, 0.14, 0.85))
+	draw_rect(Rect2(size.x * 0.5 - tw / 2.0, 131, tw, 3), UiTheme.GOLD)
+	draw_string(font, Vector2(size.x * 0.5 - tw / 2.0, 122), txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color.WHITE)
+	if over:
+		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
+		var es := int(lerpf(72.0, 48.0, a))
+		_glow(Vector2(size.x * 0.5, size.y * 0.42), 170.0, Color(1.0, 0.8, 0.3, 0.45 * a))
+		draw_string_outline(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, 12, Color(0.1, 0.05, 0.02, a))
+		draw_string(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, Color(1, 0.88, 0.4, a))
+
+
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
+	if in_contest():   # Added: C-35 — 누르면 결과로 건너뜀
+		if ev is InputEventMouseButton and ev.pressed:
+			_ct["n"] = int(_ct_prog())
+			_ct["t"] = CT_T
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _toast_on():   # Added: 알림 띠 위를 누르면 바로 가기
 		# Removed: var tl: float = _toasts[0][1]
 		# Removed: var ty := -44.0 + 96.0 * clampf(...)
@@ -317,6 +389,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
+	if in_contest():   # Added: C-35
+		_ct_step(dt)
 	for cx in _cfx:   # Added: C-34
 		cx[3] += dt
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
@@ -426,8 +500,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
 	var w := size.x
 	var h := size.y
-	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
-	var dash: bool = info.get("dash", false)
+	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])   # Modified: C-35
+	var dash: bool = info.get("dash", false) and not in_contest()
 	var ground := h - 64.0
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
@@ -496,7 +570,7 @@ func _draw() -> void:
 			draw_texture_rect(pt, Rect2(px0 + pr[1] * k, ground - ph + 6, pw, ph), false, Color(0.85, 0.85, 0.9))   # 살짝 어둡게 (뒤쪽 느낌)
 		px0 += period
 	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
-	var blocked: bool = info.get("blocked", false)
+	var blocked: bool = info.get("blocked", false) and not in_contest()   # Modified: C-35
 	var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	# var hx := w * 0.27 + lunge   # Removed
 	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
@@ -600,7 +674,9 @@ func _draw() -> void:
 	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
 	draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
 	var boss: bool = info.get("boss", false)
-	if boss:
+	if in_contest():   # Added: C-35
+		_draw_ct(ground, k)
+	elif boss:
 		var bt := _tex("boss_%d" % wd)
 		var bx := w * 0.74
 		var bkind: String = str(info.get("boss_kind", ""))   # Added: 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
@@ -698,7 +774,7 @@ func _draw() -> void:
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
 	for f in _floats:
 		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
-		if (maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
+		if (in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
@@ -709,7 +785,7 @@ func _draw() -> void:
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
-	if tap_hint and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
+	if tap_hint and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
@@ -820,7 +896,7 @@ func _draw() -> void:
 		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
 		var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
-	if _banner_t > 0.0 and _world_t <= 0.0:   # Modified: C-33
+	if _banner_t > 0.0 and _world_t <= 0.0 and not in_contest():   # Modified: C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		# Removed: var bh := 90.0
 		var bh := 60.0   # Modified: C-34
@@ -911,7 +987,7 @@ func _draw() -> void:
 			var ex := fmod(ei * 97.0 + _t * 40.0, size.x)
 			var eyy := ey - 22 + fmod(ei * 37.0, 44.0)
 			draw_circle(Vector2(ex, eyy), 2.0, Color(1, 0.95, 0.6, 0.5 + 0.5 * sin(_t * 5.0 + ei)))
-	if _world_t > 0.0:   # Added: 월드 이동 — 0.4초 암전 → 이름 카드 → 0.6초에 걸쳐 밝아짐
+	if _world_t > 0.0 and not in_contest():   # Added: 월드 이동 — 0.4초 암전 → 이름 카드 → 0.6초에 걸쳐 밝아짐
 		var el := 2.2 - _world_t
 		var dark := clampf(el / 0.4, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.92 * dark))

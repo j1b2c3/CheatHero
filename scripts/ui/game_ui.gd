@@ -1795,9 +1795,11 @@ func _build_guild() -> void:
 			_sfx("click")
 		_refresh())
 	var b_boss := _btn(acts, "", func():
-		var n := Guild.boss(game)
+		# Removed: var n := Guild.boss(game)
+		var n := 0 if battle_view.in_contest() else Guild.boss(game)   # Modified: C-35
 		if n > 0:
-			battle_view.flash("길드 보스 공격! 코인 +%d" % n)
+			# Removed: battle_view.flash("길드 보스 공격! 코인 +%d" % n)
+			battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "코인 +%d" % n)   # Modified: C-35 — 전투 장면
 			_sfx("enhance")
 		_refresh())
 	for b in [b_check, b_don, b_boss]:
@@ -3370,7 +3372,9 @@ func _build_growth() -> void:
 	uah.add_child(uat)
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
-	_btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
+	# Removed: _btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
+	_btn(row2, "승급 던전 입장", func(): _claim("승급 던전", func(): game.run_dungeon(), func():   # Modified: C-35 — 눌러도 아무 표시가 없던 것 → 전투 장면과 보상 창
+		battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!")))
 	_btn(row2, "입장권 구매 (₩5,500)", func(): _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))   # Modified: 결제창(0원) 경유
 	growth_info = Label.new()
 	v.add_child(growth_info)
@@ -4356,7 +4360,7 @@ func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어�
 
 
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
-	var a := [[["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["stat_0"], float(game.dg_stat)]]
+	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["stat_0"], float(game.dg_stat)]]
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
 	for i in range(Formulas.SYSTEM_COUNT):
@@ -4365,7 +4369,10 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 
 
 # 버튼을 누르면 fn 을 하고, 늘어난 것을 보상 창으로 (장르 공통 — 예전에는 아무 표시가 없거나 화면 맨 아래에 글로만 나왔음)
-func _claim(title: String, fn: Callable) -> void:
+# Removed: func _claim(title: String, fn: Callable) -> void:
+func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modified: C-35 — show: 보상 창 전에 보여 줄 전투 장면
+	if battle_view.in_contest():
+		return
 	var b := _purse()
 	fn.call()
 	var a := _purse()
@@ -4375,6 +4382,10 @@ func _claim(title: String, fn: Callable) -> void:
 		if d > 0.001:
 			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
 	_refresh()
+	if not got.is_empty() and show.is_valid():   # Added: C-35
+		show.call()
+		if battle_view.in_contest():
+			await battle_view.contest_done
 	if not got.is_empty():
 		_gain_popup(title, got)
 
@@ -4424,13 +4435,22 @@ func _build_contents() -> void:   # Modified: C-27
 	ct["raid"] = _banner(v, 9, UiTheme.sprite("raid_boss_0"), "")
 	ct["raid"]["pic"].flip_h = true
 	btn_raid = _btn(ct["raid"]["side"], "", func():
-		var lv0: Array = game.raid_best.duplicate()
-		_claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
+		# Removed: var lv0: Array = game.raid_best.duplicate()
+		# (C-35: 신기록 여부는 run_raid 결과의 first 로 봄)
+		# Removed: _claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
+		var r := {}   # Modified: C-35 — 제목을 싸우기 전에 정해 "신기록!" 이 한 번도 안 나오던 것
+		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"])))
 	ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
 	btn_tower = _btn(ct["tower"]["side"], "", func():
 		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
 			return
-		_claim("무한의 탑", func(): Unlocks.run_tower(game)))
+		# Removed: _claim("무한의 탑", func(): Unlocks.run_tower(game)))
+		var f0 := game.tower_floor
+		_claim("무한의 탑", func(): Unlocks.run_tower(game), func():   # Modified: C-35 — 층을 오르는 전투 장면
+			var tw := (f0 / 10) % 10 + 1
+			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
+			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor)))
 	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
 	ct["exp"] = e
 	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func(): Ads.watch(game, "exp", -1)))
@@ -6736,12 +6756,14 @@ func _refresh() -> void:
 	grow_btn.visible = _at_wall()   # Added: 막혔을 때만
 	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
 	var bb: Control = boss_btn.get_parent()
-	bb.visible = _at_wall() and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
+	# Removed: bb.visible = _at_wall() and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
+	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest()   # Modified: C-35 (C-4: "도전 실패" 띠가 떠 있는 동안은 숨김)
 	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준   # Modified: C-12 — 172 → 98, 키 큰 보스의 이름·체력 막대 위로
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	# Removed: boss_btn.text = "⚔ 자동 도전 중" if gm.boss_auto else "⚔ 보스 도전"
-	boss_btn.text = "자동 도전 중" if gm.boss_auto else "보스 도전"   # Modified: C-24 — 글 줄임
+	# Removed: boss_btn.text = "자동 도전 중" if gm.boss_auto else "보스 도전"   # Modified: C-24 — 글 줄임
+	boss_btn.visible = not gm.boss_auto   # Modified: C-35 — "자동 도전 중" 과 [자동 도전] 토글이 나란히 같은 말을 하던 것
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
 		# Removed: grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
