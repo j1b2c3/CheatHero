@@ -301,6 +301,11 @@ func _test_player() -> void:
 	var ugems0 := up.gems
 	var rr := Unlocks.run_raid(up)
 	_check("raid run", not rr.is_empty() and rr["level"] >= 1 and up.gems > ugems0 and up.raid_best[0] == rr["level"], str(rr))
+	var rk_best: int = up.raid_best[0]   # Added: C-74 — 기록 스테이지가 멀리 가도 깬 단계는 그대로
+	var rk_was: int = up.best
+	up.best = rk_was + 3000
+	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
+	up.best = rk_was
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불
 	_check("raid paid entry", not third.is_empty() and up.raid_runs == 3, "")

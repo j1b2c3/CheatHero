@@ -58,6 +58,11 @@ static func raid_damage_mult(p) -> float:
 	return dmg / Formulas.boss_hp(maxi(p.best, 1))
 
 
+static func raid_lv(p) -> int:   # Added: C-74 — 지금 받을 단계. 스테이지를 깰수록 단계가 떨어지던 것 → 한 번 깬 단계는 유지
+	var open := raid_unlocked(p)
+	return maxi(raid_level(raid_damage_mult(p)), 0 if open.is_empty() else int(p.raid_best[open[-1]]))
+
+
 static func raid_cost(p) -> float:
 	if p.raid_runs < RAID_FREE:
 		return 0.0
@@ -73,7 +78,8 @@ static func run_raid(p) -> Dictionary:
 	p.gems -= cost
 	p.raid_runs += 1
 	var boss: int = open[open.size() - 1]
-	var level := raid_level(raid_damage_mult(p))
+	# Removed: var level := raid_level(raid_damage_mult(p))
+	var level := raid_lv(p)   # Modified: C-74
 	var tickets := raid_tickets(level) * pow(1.5, boss)
 	var first := 0
 	while p.raid_best[boss] < level:
@@ -153,7 +159,8 @@ static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요
 
 
 static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)
-	return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_level(raid_damage_mult(p)) > 0
+	# Removed: return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_level(raid_damage_mult(p)) > 0
+	return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_lv(p) > 0   # Modified: C-74
 
 
 static func idle_teams(p) -> Array:   # Added: C-27 — 지금 보낼 수 있는 원정 팀
@@ -166,7 +173,8 @@ static func rewards(p, kind: String) -> Array:   # Added: C-27 — 카드에 그
 		"raid":
 			var open := raid_unlocked(p)
 			var boss: int = open[-1] if not open.is_empty() else 0
-			var lv := maxi(raid_level(raid_damage_mult(p)), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
+			# Removed: var lv := maxi(raid_level(raid_damage_mult(p)), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
+			var lv := maxi(raid_lv(p), 1)   # Modified: C-74   # 아직 못 이기면 1단계 보상을 보여 줌
 			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
 		"tower":
 			return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]

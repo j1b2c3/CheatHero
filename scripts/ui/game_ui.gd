@@ -5763,6 +5763,7 @@ func _build_contents() -> void:   # Modified: C-27
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 6)
 	e["body"].add_child(hrow)
+	e["body"].move_child(hrow, slots.get_index())   # Added: C-74 — 파견 버튼이 화면 아래로 밀려 안 보이던 것
 	e["hrow"] = hrow
 	for h in Unlocks.HOUR_OPTIONS:   # 게임 시계 1시간 = 실제 1분
 		var hb := _btn(hrow, "%d분 파견" % h, func():
@@ -5836,7 +5837,8 @@ func _refresh_contents() -> void:   # Added: C-27
 	ct["raid"]["title"].text = Unlocks.RAID_NAMES[boss]
 	ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
 	if ct["raid"]["open"]:
-		var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
+		# Removed: var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
+		var rlv := Unlocks.raid_lv(gm)   # Modified: C-74
 		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.korean(Unlocks.raid_req(gm))
 		var cost := Unlocks.raid_cost(gm)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
@@ -5856,13 +5858,15 @@ func _refresh_contents() -> void:   # Added: C-27
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
 	var e: Dictionary = ct["exp"]
 	e["slots"].visible = e["open"]
-	e["hrow"].visible = e["open"]
+	# Removed: e["hrow"].visible = e["open"]
+	e["hrow"].visible = e["open"] and not Unlocks.idle_teams(gm).is_empty()   # Modified: C-74 — 보낼 팀이 있을 때만
 	if e["open"]:
 		e["sub"].text = ""
 		e["ad"].visible = Ads.left(gm, "exp") > 0
 		var idle := Unlocks.idle_teams(gm)
 		for hb in e["hrow"].get_children():
 			hb.disabled = idle.is_empty()
+			_hl(hb, not hb.disabled)   # Added: C-74
 		var next_seen := false
 		for id in Unlocks.TEAMS:
 			var t: Array = Unlocks.TEAMS[id]
@@ -6154,6 +6158,7 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		_chips(b["chips"], Dungeons.rewards(gm, i))
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
+		b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
 		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
 		dg_btns[i].disabled = not (can or ad)
 		_hl(dg_btns[i], can)
