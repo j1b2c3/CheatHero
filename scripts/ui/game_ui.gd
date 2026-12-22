@@ -3764,14 +3764,14 @@ func _build_settings() -> void:
 	var ab := Label.new()
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Galmuri (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
+	ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
 	about.add_child(ab)
 	var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
 	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lic.visible = false
 	var lb := _btn(about, "라이선스 전문 보기", func():
 		if lic.text == "":
-			lic.text = "■ Godot Engine\n" + Engine.get_license_text() + "\n\n■ Galmuri\n" + FileAccess.get_file_as_string("res://assets/fonts/Galmuri_LICENSE.txt")
+			lic.text = "■ Godot Engine\n" + Engine.get_license_text() + "\n\n■ Noto Sans KR\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
 		lic.visible = not lic.visible)
 	lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	about.add_child(lic)

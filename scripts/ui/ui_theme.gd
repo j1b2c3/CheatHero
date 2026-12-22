@@ -28,7 +28,8 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, b
 static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("res://assets/ui/%s.png" % name)
-	s.set_texture_margin_all(8)
+	# Removed: s.set_texture_margin_all(8)
+	s.set_texture_margin_all(16)   # Modified: 매끈한 48px 틀 (tools/gen_ui.py smooth)
 	s.content_margin_left = pad_x
 	s.content_margin_right = pad_x
 	s.content_margin_top = pad_y
@@ -50,7 +51,12 @@ static func make() -> Theme:
 	px.hinting = TextServer.HINTING_NONE
 	px.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	px.fallbacks = [f]
-	t.default_font = px
+	# Removed: t.default_font = px
+	var nf: FontFile = load("res://assets/fonts/NotoSansKR-ExtraBold.ttf")   # Modified: 도트 글꼴 Galmuri → 매끈한 굵은 글꼴 Noto Sans KR (SIL OFL 1.1, NotoSansKR_LICENSE.txt)
+	nf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY   # 예비 글꼴도 매끈하게
+	nf.fallbacks = [f]
+	t.default_font = nf
 	for ty in ["Label", "Button", "CheckButton", "CheckBox", "TabContainer"]:
 		t.set_constant("outline_size", ty, 4)
 		t.set_color("font_outline_color", ty, Color(0.03, 0.03, 0.08))
