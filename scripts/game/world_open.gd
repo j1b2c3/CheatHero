@@ -62,7 +62,8 @@ static func prog(p, i: int) -> Array:   # Added: C-42 — [지금, 목표] (화�
 		5:
 			m = 5   # 승급 1회면 바로 완료
 			c = 5 if _n(p, "promo") >= 1 else _n(p, "tower")
-		6: c = range(6).filter(func(k): return p.wopen_claimed.has(k)).size(); m = 6
+		# Removed: 6: c = range(6).filter(func(k): return p.wopen_claimed.has(k)).size(); m = 6
+		6: c = range(6).filter(func(k): return done(p, k)).size(); m = 6   # Modified: C-112 — 다 끝냈는데 받기 전이라 0 / 6 으로 보이던 것
 	return [mini(c, m), m]
 
 

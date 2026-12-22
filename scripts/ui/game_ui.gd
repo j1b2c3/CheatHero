@@ -146,6 +146,7 @@ const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "e
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var claim_all_btn: Button      # Added: C-29
+var day_pic: Control   # Added: C-112
 var attend_tiles: Array = []   # Added: C-29 — 출석 7칸
 var pass_ui := {}              # Added: C-29 — 종류(시즌·성장) → 보상표
 var trait_rows := {}           # Added: C-29 — 특성이 있어야 보이는 줄
@@ -1195,7 +1196,8 @@ func _attend_popup() -> void:
 		dl.text = "받음 ✔" if i < today else "%d일" % (i + 1)
 		av.add_child(dl)
 		var aic := TextureRect.new()
-		aic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if r[0] == "다이아" else "tab_소환"), 44)
+		# Removed: aic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if r[0] == "다이아" else "tab_소환"), 44)
+		aic.texture = _rw_icon(r[1], 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
 		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		av.add_child(aic)
 		av.add_child(l)
@@ -6036,8 +6038,16 @@ func _wait_look(b: Button, on: bool) -> void:   # Added: C-73 — 아직 못 받
 		b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
+func _rw_icon(n: float, px: int) -> Texture2D:   # Added: C-112 — 보상 다이아가 많을수록 큰 더미 그림
+	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3"), px)
+
+
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0) -> void:   # Added: C-29
+	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
+	if b.get_meta("amt", -1.0) != amount:   # Added: C-112
+		b.set_meta("amt", amount)
+		b.icon = _rw_icon(amount, 34)
 	b.disabled = not can
 	_hl(b, can)
 	_wait_look(b, not got and not can)
@@ -6110,7 +6120,19 @@ func _build_daily() -> void:
 	for i in range(Daily.ATTEND_CYCLE.size()):
 		var at := _btn(arow, "", func(): _claim("출석 보상", func(): Daily.claim_attend(game)))
 		_reward_tile(at, 92)
+		if i == Daily.ATTEND_CYCLE.size() - 1:   # Added: C-112 — 마지막 날은 금테
+			at.set_meta("big", true)
 		attend_tiles.append(at)
+	day_pic = Control.new()   # Added: C-112 — [크게] 로 볼 때 맨 위 그림 (작은 화면에서는 자리만 차지해 숨김)
+	day_pic.custom_minimum_size.y = 170
+	day_pic.clip_contents = true
+	var dp := day_pic
+	dp.draw.connect(func():
+		_team_draw(dp, dp.size)
+		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD)
+		_pic_text(dp, Vector2(16, 72), "출석 %d일" % game.attend_count, 18, UiTheme.TEXT))
+	v.add_child(day_pic)
+	v.move_child(day_pic, 0)
 	daily_label = Label.new()
 	daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var dcard := _card(v)   # Modified: 일일 미션 카드
@@ -6247,6 +6269,11 @@ func _build_daily() -> void:
 		var wr := HBoxContainer.new()
 		wr.add_theme_constant_override("separation", 12)
 		_card(wopen_box).add_child(wr)
+		var wic := TextureRect.new()   # Added: C-112 — 일일 미션처럼 줄마다 그림
+		wic.texture = UiTheme.icon("res://assets/%s.png" % (MISSION_ICON[["kill", "raid", "boss", "pulls", "dungeon", "promo"][i]] if i < 6 else "icons/tab_업적"), 44)
+		wic.custom_minimum_size = Vector2(48, 48)
+		wic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		wr.add_child(wic)
 		var wv := VBoxContainer.new()
 		wv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wr.add_child(wv)
@@ -9008,6 +9035,11 @@ func _refresh() -> void:
 	# Removed: btn_attend.text = "출석 보상 받기 (누적 %d일째: %s %s)" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "오늘 출석 완료 (누적 %d일)" % gm.attend_count
 	# Removed: btn_attend.text = "출석 %d일째   %s %s" % [gm.attend_count + 1, ar[0], NumFmt.korean(ar[1])] if Daily.attend_ready(gm) else "출석 완료 (%d일)" % gm.attend_count   # Modified: C-24 — 글 줄임
 	var a_in := gm.attend_count % 7 if Daily.attend_ready(gm) else (gm.attend_count - 1) % 7 + 1   # Modified: C-29 — 이번 7일 중 받은 칸 수
+	day_pic.visible = page_big   # Added: C-112
+	var dsig := str([gm.day, gm.attend_count, Companions.party(gm), gm.pool_world(), gm.owned])
+	if day_pic.get_meta("sig", "") != dsig:   # 바뀔 때만 다시 그림
+		day_pic.set_meta("sig", dsig)
+		day_pic.queue_redraw()
 	for i in range(attend_tiles.size()):
 		var ac: Array = Daily.ATTEND_CYCLE[i]
 		_reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))

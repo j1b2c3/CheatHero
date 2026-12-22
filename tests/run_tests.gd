@@ -1101,7 +1101,7 @@ func _test_player() -> void:
 	var tapg := PlayerGame.new()   # Added: 탭 공격 — 첫 탭 0.15초, 0.1초 안 연타는 무시
 	_check("tap cooldown", tapg.tap() and not tapg.tap() and is_equal_approx(tapg._carry, 0.15), str(tapg._carry))
 	_check("numfmt exact unit powers", NumFmt.korean(1e8) == "1억" and NumFmt.korean(1e12) == "1조" and NumFmt.korean(1e16) == NumFmt.short(1e16) and NumFmt.korean(9.9e15) == "9900조" and NumFmt.korean(1e4) == "1만" and NumFmt.korean(9.99e11) == "9990억", "%s %s %s" % [NumFmt.korean(1e8), NumFmt.korean(1e12), NumFmt.korean(1e16)])   # Added
-	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억", NumFmt.korean(5e9))   # Added
+	_check("numfmt integral no decimals", NumFmt.korean(0.0) == "0" and NumFmt.korean(4.0) == "4" and NumFmt.korean(5e9) == "50억" and NumFmt.korean(1.5) == "1.50" and NumFmt.korean(1.05e8) == "1.05억" and NumFmt.korean(15000.0) == "1.5만" and NumFmt.korean(1.0e6) == "100만", NumFmt.korean(5e9))   # Added
 	_check("offline double once", og > 0.0 and is_equal_approx(ofp.gold, g1 + og), "%s %s %s" % [og, g1, ofp.gold])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점
@@ -1137,7 +1137,7 @@ func _test_player() -> void:
 	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
 	var opg := WorldOpen.prog(om, 5)   # Added: C-42 — 승급 1회면 탑을 안 올라도 완료
 	om.wprog["promo"] = 1
-	_check("wopen promo or tower", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [1, 6], str(opg))
+	_check("wopen promo or tower", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [2, 6], str(opg))
 	var wca := PlayerGame.new()   # Added: C-42 — 월드 미션도 점이 뜨고 [모두 받기]로 받음
 	Badges.claim_all(wca)
 	WorldOpen.start(wca, 2)

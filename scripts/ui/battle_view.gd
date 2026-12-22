@@ -926,7 +926,7 @@ func _draw() -> void:
 		if ct_over and f.size() > 5:   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
 			continue
 		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
-		if (in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
+		if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]

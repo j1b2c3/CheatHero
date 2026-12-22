@@ -22,7 +22,9 @@ static func korean(v: float) -> String:
 	if u >= UNITS.size():
 		var e := int(floor(log(v) / log(10.0)))
 		return "%.2fe%d" % [v / pow(10.0, e), e]   # 무량대수 이상은 지수 표기
-	return _sig3(v / pow(10.0, 4 * u)) + UNITS[u]
+	# Removed: return _sig3(v / pow(10.0, 4 * u)) + UNITS[u]
+	var t := _sig3(v / pow(10.0, 4 * u))   # Modified: C-112 — "1.50만" → "1.5만"
+	return (t.rstrip("0").rstrip(".") if "." in t else t) + UNITS[u]
 
 
 # Added: C-26 — 대미지 숫자용 짧은 표기: k, m, b, t, 그 뒤는 aa, ab, … (방치형 공통)
