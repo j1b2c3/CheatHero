@@ -673,39 +673,40 @@ func _sleep_text() -> void:
 
 
 func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤 (Modified: 주간 행운 룰렛 spin_roulette 에 연결)
-	var got := Daily.spin_roulette(game)
-	if got < 0.0:
-		return
-	var base := got - Daily.ROULETTE_BOX if got > Daily.ROULETTE_GEMS.max() else got   # 완주 상자 몫을 뺀 칸 값
-	var hit: int = Daily.ROULETTE_GEMS.find(base)
-	roulette_msg = "  → 다이아 +%d" % got
-	_refresh()
+	# Removed: var got := Daily.spin_roulette(game)
+	# Removed: if got < 0.0:
+		# Removed: return
+	# Removed: var base := got - Daily.ROULETTE_BOX if got > Daily.ROULETTE_GEMS.max() else got   # 완주 상자 몫을 뺀 칸 값
+	# Removed: var hit: int = Daily.ROULETTE_GEMS.find(base)
+	# Removed: roulette_msg = "  → 다이아 +%d" % got
+	# Removed: _refresh()
 	var dlg := AcceptDialog.new()
 	dlg.title = "행운 룰렛"
-	dlg.ok_button_text = "확인"
-	# Removed: 	var grid := GridContainer.new()
-	# Removed: 	grid.columns = 4
-	# Removed: 	dlg.add_child(grid)
-	# Removed: 	var cells: Array = []
-	# Removed: 	for w in Daily.ROULETTE_GEMS:   # Modified: WHEEL → ROULETTE_GEMS
-	# Removed: 		var c := Button.new()
-	# Removed: 		# Removed: c.text = "💎\n%s" % NumFmt.korean(w)
-	# Removed: 		c.text = NumFmt.korean(w)   # Modified: C-15 — 작은 이모지 → 다이아 그림
-	# Removed: 		c.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
-	# Removed: 		c.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Removed: 		c.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	# Removed: 		c.custom_minimum_size = Vector2(110, 84)   # Modified: C-15 — 90x64
-	# Removed: 		c.focus_mode = Control.FOCUS_NONE
-	# Removed: 		grid.add_child(c)
-	# Removed: 		cells.append(c)
-	# Removed: 	var steps: int = Daily.ROULETTE_GEMS.size() * 3 + hit
-	# Removed: 	var tw := dlg.create_tween()
-	# Removed: 	tw.tween_method(func(x: float):
-	# Removed: 		for k in range(cells.size()):
-	# Removed: 			cells[k].modulate = UiTheme.GOLD if k == int(x) % cells.size() else Color(0.6, 0.6, 0.6), 0.0, float(steps), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	# Removed: 	tw.tween_callback(func():
-	# Removed: 		_sfx("enhance")
-	# Removed: 		battle_view.flash(("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)) + ("  (완주 상자 포함)" if got > base else "")))
+	# Removed: dlg.ok_button_text = "확인"
+	# Removed: # Removed: 	var grid := GridContainer.new()
+	# Removed: # Removed: 	grid.columns = 4
+	# Removed: # Removed: 	dlg.add_child(grid)
+	# Removed: # Removed: 	var cells: Array = []
+	# Removed: # Removed: 	for w in Daily.ROULETTE_GEMS:   # Modified: WHEEL → ROULETTE_GEMS
+	# Removed: # Removed: 		var c := Button.new()
+	# Removed: # Removed: 		# Removed: c.text = "💎\n%s" % NumFmt.korean(w)
+	# Removed: # Removed: 		c.text = NumFmt.korean(w)   # Modified: C-15 — 작은 이모지 → 다이아 그림
+	# Removed: # Removed: 		c.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
+	# Removed: # Removed: 		c.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: # Removed: 		c.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	# Removed: # Removed: 		c.custom_minimum_size = Vector2(110, 84)   # Modified: C-15 — 90x64
+	# Removed: # Removed: 		c.focus_mode = Control.FOCUS_NONE
+	# Removed: # Removed: 		grid.add_child(c)
+	# Removed: # Removed: 		cells.append(c)
+	# Removed: # Removed: 	var steps: int = Daily.ROULETTE_GEMS.size() * 3 + hit
+	# Removed: # Removed: 	var tw := dlg.create_tween()
+	# Removed: # Removed: 	tw.tween_method(func(x: float):
+	# Removed: # Removed: 		for k in range(cells.size()):
+	# Removed: # Removed: 			cells[k].modulate = UiTheme.GOLD if k == int(x) % cells.size() else Color(0.6, 0.6, 0.6), 0.0, float(steps), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	# Removed: # Removed: 	tw.tween_callback(func():
+	# Removed: # Removed: 		_sfx("enhance")
+	# Removed: # Removed: 		battle_view.flash(("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)) + ("  (완주 상자 포함)" if got > base else "")))
+	dlg.ok_button_text = "닫기"   # Modified: C-159 — 카드를 누르자마자 횟수를 쓰던 것 → 창 안의 [돌리기]
 	# Added: C-90 — 4+3 칸짜리 표 → 돌아가는 돌림판
 	var n := Daily.ROULETTE_GEMS.size()
 	var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음
@@ -753,16 +754,58 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 		wh.draw_circle(m, 29.0, UiTheme.GOLD)
 		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-24, -218), m + Vector2(24, -218), m + Vector2(0, -166)]), Color("6b4312"))
 		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-17, -214), m + Vector2(17, -214), m + Vector2(0, -175)]), Color("ff5648")))
-	var tw := dlg.create_tween()
-	tw.tween_method(func(x: float):
-		rot[0] = x
-		wh.queue_redraw(), 0.0, TAU * 5.0 - arc * (ord.find(hit) + 0.5), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_callback(func():
-		_sfx("enhance")
-		res.text = "다이아 +%s" % NumFmt.korean(got)
-		# Removed: battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)))
-		_gain_popup("룰렛", [[["cur_gem"], got]]))   # Modified: C-130 — 창 뒤에 가려 안 보이던 글
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	# Removed: var tw := dlg.create_tween()
+	# Removed: tw.tween_method(func(x: float):
+		# Removed: rot[0] = x
+		# Removed: wh.queue_redraw(), 0.0, TAU * 5.0 - arc * (ord.find(hit) + 0.5), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	# Removed: tw.tween_callback(func():
+		# Removed: _sfx("enhance")
+		# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)
+		# Removed: # Removed: battle_view.flash("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)))
+		# Removed: _gain_popup("룰렛", [[["cur_gem"], got]]))   # Modified: C-130 — 창 뒤에 가려 안 보이던 글
+	var top := HBoxContainer.new()   # Added: C-159 — 한 주에 열 번 돌리면 받는 상자 (빙고 창과 같은 모양)
+	top.add_theme_constant_override("separation", 10)
+	vb.add_child(top)
+	vb.move_child(top, 0)
+	var goal := _bar(top)
+	goal[0].custom_minimum_size.y = 26
+	goal[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var chest := _pic(top, null, 56)
+	var go := _btn(vb, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
+	go.custom_minimum_size = Vector2(220, 64)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var paint := func():
+		var left := Daily.roulette_left(game)
+		var n10 := mini(Daily.wcount(game, "spin"), Daily.ROULETTE_GOAL)
+		goal[0].value = float(n10) / Daily.ROULETTE_GOAL
+		goal[1].text = "%d / %d" % [n10, Daily.ROULETTE_GOAL]
+		chest.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n10 >= Daily.ROULETTE_GOAL else "chest"), 56)
+		go.text = "돌리기  %d회" % left
+		go.disabled = left <= 0
+		_hl(go, left > 0)
+	paint.call()
+	go.pressed.connect(func():
+		var got := Daily.spin_roulette(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
+		if got < 0.0:
+			return
+		var base := got - Daily.ROULETTE_BOX if got > Daily.ROULETTE_GEMS.max() else got   # 완주 상자 몫을 뺀 칸 값
+		var to: float = -arc * (ord.find(Daily.ROULETTE_GEMS.find(base)) + 0.5)
+		go.disabled = true
+		res.text = " "
+		_sfx("click")
+		var tw := dlg.create_tween()
+		tw.tween_method(func(x: float):
+			rot[0] = x
+			wh.queue_redraw(), rot[0], rot[0] + TAU * 5.0 + fposmod(to - rot[0], TAU), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_callback(func():
+			_sfx("enhance")
+			res.text = "다이아 +%s" % NumFmt.korean(got)
+			paint.call()
+			_refresh()
+			_gain_popup("룰렛", [[["cur_gem"], got]])))
+	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	add_child(dlg)
 	dlg.popup_centered()
 
@@ -826,10 +869,13 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	var go := _btn(low, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
 	go.custom_minimum_size = Vector2(190, 70)
 	var res := Label.new()
-	res.custom_minimum_size.x = 170
+	# Removed: res.custom_minimum_size.x = 170
+	res.text = " "
+	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	res.add_theme_font_size_override("font_size", 26)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
-	low.add_child(res)
+	# Removed: low.add_child(res)
+	vb.add_child(res)   # Modified: C-159 — 굴리기 줄이 왼쪽으로 쏠리던 것
 	var paint := func():
 		var left := Daily.dice_left(game)
 		go.text = "굴리기  %d회" % left
@@ -844,7 +890,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		var got := game.gems - g0
 		var to := float(Daily.dice_pos(game))
 		go.disabled = true
-		res.text = ""
+		res.text = " "
 		_sfx("click")
 		var tw := dlg.create_tween()
 		for k in range(9):
@@ -2570,7 +2616,10 @@ func _mail_popup() -> void:
 		el.text = "받은 우편이 없습니다."   # Modified: C-24 — 글 줄임
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-146
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		el.custom_minimum_size.y = 76
+		el.custom_minimum_size.y = 40   # Modified: C-159 — 76
+		sc.custom_minimum_size.y = 190
+		var ep := _pic(vb, UiTheme.icon("res://assets/icons/tab_우편.png", 110), 120)
+		ep.modulate = Color(0.75, 0.75, 0.9)
 		vb.add_child(el)
 	for i in range(game.inbox.size() - 1, -1, -1):   # 최근 우편 먼저
 		var m: Array = game.inbox[i]
@@ -10734,7 +10783,7 @@ func _refresh() -> void:
 	# Removed: roulette_btn.text = "룰렛\n%d회" % Daily.roulette_left(gm)   # Modified: C-29
 	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
 	_tile_state(roulette_btn, "", false, -1.0)
-	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
+	# Removed: roulette_btn.disabled = Daily.roulette_left(gm) <= 0   # C-159 — 다 써도 상자까지 얼마나 남았는지 볼 수 있게
 	# Removed: dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
 	# Removed: dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
 	# Removed: dice_btn.text = "주사위  %d/%d칸\n%d회" % [Daily.dice_pos(gm), Daily.DICE_TILES, Daily.dice_left(gm)]   # Modified: C-29
