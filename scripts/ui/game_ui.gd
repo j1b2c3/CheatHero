@@ -998,6 +998,58 @@ func _at_wall() -> bool:
 
 
 # Added: C-21 — 환생 창: 얻는 것 / 그대로인 것 / 처음으로 돌아가는 것 (장르 공통)
+func _pop_scene(parent: Node, sz: Vector2, draw: Callable) -> void:   # Added: C-146 — 확인 창 위쪽의 움직이는 장면
+	var ci := Control.new()
+	ci.custom_minimum_size = sz
+	ci.clip_contents = true
+	ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ci.draw.connect(func(): draw.call(ci, ci.size))
+	parent.add_child(ci)
+	ci.create_tween().set_loops().tween_callback(ci.queue_redraw).set_delay(0.04)
+
+
+func _mid_text(ci: CanvasItem, y: float, w: float, t: String, fs: int, col: Color) -> void:   # Added: C-146
+	_pic_text(ci, Vector2((w - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0, y), t, fs, col)
+
+
+func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C-146 — 별하늘 아래 빛기둥 속 용사와 얻는 증표
+	var bg: Texture2D = load("res://assets/art/season_1.jpg")
+	ci.set_meta("bg", bg)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.7), bs), false, Color(0.75, 0.75, 0.9))
+	var t := Time.get_ticks_msec() / 1000.0
+	var at := Vector2(sz.x / 2.0, sz.y * 0.46)
+	for i in range(12):   # 도는 빛살
+		var a := t * 0.25 + i * TAU / 12.0
+		ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * sz.x, at + Vector2.from_angle(a + 0.24) * sz.x]), Color(1.0, 0.85, 0.4, 0.13))
+	for i in range(4):   # 빛기둥
+		var w := 150.0 - i * 32.0
+		ci.draw_rect(Rect2(at.x - w / 2.0, 0, w, sz.y), Color(1.0, 0.92, 0.6, 0.09 + 0.02 * sin(t * 3.0)))
+	var foot := Vector2(at.x, sz.y - 62.0)
+	battle_view.draw_hero(ci, foot, 1.2, game.owned)
+	for i in range(16):   # 솟는 빛 알갱이
+		var q := fmod(t * 0.35 + i * 0.618, 1.0)
+		ci.draw_circle(Vector2(at.x + sin(i * 2.4) * 95.0, sz.y * (1.0 - q)), 3.0 * (1.0 - q) + 1.0, Color(1.0, 0.95, 0.7, 0.9 * (1.0 - q)))
+	_mid_text(ci, sz.y - 16.0, sz.x, "증표 +%d" % gain, 40, UiTheme.GOLD)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
+func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:   # Added: C-146 — 지금 월드의 용사, 쏟아지는 골드와 양
+	_stage_draw(ci, sz, 112.0, 1.15)
+	var ic := UiTheme.icon("res://assets/icons/cur_gold.png", 84)
+	var sm := UiTheme.icon("res://assets/icons/cur_gold.png", 24)
+	ci.set_meta("kept", [ic, sm])
+	var t := Time.get_ticks_msec() / 1000.0
+	var x := sz.x * 0.7
+	for i in range(14):
+		var q := fmod(t * 0.45 + i * 0.618, 1.0)
+		ci.draw_texture(sm, Vector2(x - 12.0 + sin(i * 2.4) * 118.0, q * (sz.y + 24.0) - 24.0), Color(1, 1, 1, 0.75))
+	ci.draw_texture(ic, Vector2(x, sz.y * 0.36) - ic.get_size() / 2.0)
+	var tx := "+" + NumFmt.short(gold)
+	_pic_text(ci, Vector2(x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x / 2.0, sz.y * 0.76), tx, 34, UiTheme.GOLD)
+	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "2시간", 20, Color.WHITE)
+
+
 func _prestige_popup() -> void:
 	if not game.can_prestige():
 		return
@@ -1043,12 +1095,13 @@ func _prestige_popup() -> void:
 	# Removed: 	l.add_theme_font_size_override("font_size", r[1])
 	# Removed: 	l.add_theme_color_override("font_color", r[2])
 	# Removed: 	vb.add_child(l)
-	var big := Label.new()   # Modified: C-55 — 글 세 줄 → 큰 숫자와 표
-	big.text = "증표 +%d" % gain
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	big.add_theme_font_size_override("font_size", 38)
-	big.add_theme_color_override("font_color", UiTheme.GOLD)
-	vb.add_child(big)
+	_pop_scene(vb, Vector2(480, 280), func(ci, sz): _rebirth_draw(ci, sz, gain))   # Modified: C-146
+	# Removed: var big := Label.new()   # Modified: C-55 — 글 세 줄 → 큰 숫자와 표
+	# Removed: big.text = "증표 +%d" % gain
+	# Removed: big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: big.add_theme_font_size_override("font_size", 38)
+	# Removed: big.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: vb.add_child(big)
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
 	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
 		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
@@ -2466,6 +2519,9 @@ func _mail_popup() -> void:
 		var el := Label.new()
 		# Removed: el.text = "받은 우편이 없습니다.\n매일 접속 선물, 새 월드 도달 축하, 길드 주간 보상이 우편으로 옵니다."
 		el.text = "받은 우편이 없습니다."   # Modified: C-24 — 글 줄임
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-146
+		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		el.custom_minimum_size.y = 76
 		vb.add_child(el)
 	for i in range(game.inbox.size() - 1, -1, -1):   # 최근 우편 먼저
 		var m: Array = game.inbox[i]
@@ -2541,9 +2597,11 @@ func _qh_popup() -> void:
 	# Removed: dlg.dialog_text = "2시간 사냥\n골드 +%s\n\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d\n%s" % [Daily.qh_used(game), Daily.QH_MAX, "무료" if qc == 0.0 else "다이아 %d" % int(qc)]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)   # Modified: C-24 — 글 줄임
 	var qv := VBoxContainer.new()   # Modified: C-32 — 글 → 보상 칸
 	dlg.add_child(qv)
-	_gain_cards(qv, [[["cur_gold"], game.farm_preview(Daily.QH_SEC)]])
+	# Removed: _gain_cards(qv, [[["cur_gold"], game.farm_preview(Daily.QH_SEC)]])
+	var qg := game.farm_preview(Daily.QH_SEC)
+	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg))   # Modified: C-146
 	var ql := Label.new()
-	ql.text = "2시간치   오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
+	ql.text = "오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
 	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ql.custom_minimum_size.x = 340
 	qv.add_child(ql)
@@ -8308,6 +8366,9 @@ func _build_report() -> void:
 	# v.add_child(report_label)   # Removed: G-24 — 글 덩어리 → 머리 + 항목 표 (원문은 숨겨 보관)
 	report_pic = Control.new()   # Added: C-104 — 숫자뿐이던 기록 화면에 내 용사와 동료·펫
 	report_pic.custom_minimum_size.y = 260
+	report_pic.set_meta("small", 200)   # Added: C-146
+	report_pic.set_meta("big", 360)
+	banner_pics.append(report_pic)
 	report_pic.clip_contents = true
 	report_pic.draw.connect(func():
 		_team_draw(report_pic, report_pic.size)
@@ -8331,7 +8392,7 @@ func _build_report() -> void:
 	var rb := HBoxContainer.new()
 	v.add_child(rb)
 	# Removed: _btn(rb, "공유 이미지 저장 (1200x675)", func(): save_card())
-	_btn(rb, "공유 이미지 저장", func(): save_card())   # Modified: C-48
+	_btn(rb, "공유 이미지 저장", func(): save_card()).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-48, C-146
 	card_msg = Label.new()
 	rb.add_child(card_msg)
 
@@ -8475,11 +8536,12 @@ func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배�
 	var bg := UiTheme.backdrop(game.pool_world())
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.78, 0.78, 0.88))
-	var u := sz.y / 260.0
+	# Removed: var u := sz.y / 260.0
 	var team: Array = Companions.party(game) + ["hero"]
 	var pet := Codex.pet(game)
 	if pet != "":
 		team.append("pet")
+	var u := minf(sz.y / 260.0, sz.x / (team.size() * 112.0 + 30.0))   # Modified: C-146 — 세로로 긴 그림에서 양 끝이 잘리지 않게
 	for k in range(team.size()):
 		var foot := Vector2(sz.x * 0.5 + (k - (team.size() - 1) / 2.0) * 112.0 * u, sz.y - 20.0 * u)
 		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
