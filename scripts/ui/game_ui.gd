@@ -5762,7 +5762,8 @@ func _build_shop() -> void:
 			var g2 := _grid3(v)
 			g2.columns = 2
 			for id in Packages.ids(cat):
-				_pkg_tile(g2, id, cat)
+				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2, func(): _buy_package(id))
+				pkg_cat[id] = cat
 			continue
 		for id in Packages.ids(cat):
 			var prow := HBoxContainer.new()
@@ -5863,21 +5864,28 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 	var cv := VBoxContainer.new()   # Modified: C-45 — 글 여섯 줄 → 상품 카드 + 큰 결제 금액
 	cv.add_theme_constant_override("separation", 10)
 	dlg.add_child(cv)
-	var ic := _card(cv)
-	for t in [[title, 20, UiTheme.GOLD], [what, 16, UiTheme.TEXT]]:
-		if t[0] == "":   # Added: C-59
-			continue
+	# Removed: var ic := _card(cv)
+	# Removed: for t in [[title, 20, UiTheme.GOLD], [what, 16, UiTheme.TEXT]]:
+		# Removed: if t[0] == "":   # Added: C-59
+			# Removed: continue
+		# Removed: var tl := Label.new()
+		# Removed: tl.text = t[0]
+		# Removed: tl.custom_minimum_size.x = 420
+		# Removed: tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Removed: tl.add_theme_font_size_override("font_size", t[1])
+		# Removed: tl.add_theme_color_override("font_color", t[2])
+		# Removed: ic.add_child(tl)
+	# Removed: if id != "":   # Added: C-59
+		# Removed: _pkg_pics(ic, id)
+	_pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else []))   # Modified: C-157 — 작은 칸과 글 → 상품이 크게 보이는 장면
+	if what != "":
 		var tl := Label.new()
-		tl.text = t[0]
-		tl.custom_minimum_size.x = 420
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.text = what
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_font_size_override("font_size", t[1])
-		tl.add_theme_color_override("font_color", t[2])
-		ic.add_child(tl)
-	if id != "":   # Added: C-59
-		_pkg_pics(ic, id)
-	for t in [["정가", "₩" + _won(list_price), 16, UiTheme.TEXT_DIM], ["할인", "-₩" + _won(list_price - pay), 16, UiTheme.TEXT_DIM], ["결제 금액", _won(pay) + "원", 24, UiTheme.GOLD]]:
+		cv.add_child(tl)
+	# Removed: for t in [["정가", "₩" + _won(list_price), 16, UiTheme.TEXT_DIM], ["할인", "-₩" + _won(list_price - pay), 16, UiTheme.TEXT_DIM], ["결제 금액", _won(pay) + "원", 24, UiTheme.GOLD]]:
+	for t in [["정가", "₩" + _won(list_price), 18, UiTheme.TEXT_DIM], ["결제 금액", _won(pay) + "원", 28, UiTheme.GOLD]]:   # Modified: C-157 — 할인 줄은 정가에 그은 줄로
 		var th := HBoxContainer.new()
 		cv.add_child(th)
 		for q in range(2):
@@ -5887,6 +5895,8 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 			tl.add_theme_font_size_override("font_size", t[2])
 			tl.add_theme_color_override("font_color", t[3])
 			th.add_child(tl)
+			if q == 1 and t[0] == "정가" and pay < list_price:   # Added: C-157
+				tl.draw.connect(func(): tl.draw_line(Vector2(-3, tl.size.y * 0.55), Vector2(tl.size.x + 3, tl.size.y * 0.55), Color("ff6a5a"), 3.0))
 	dlg.ok_button_text = "%s원 결제하기" % _won(pay)
 	dlg.cancel_button_text = "취소"
 	add_child(dlg)
@@ -5982,6 +5992,32 @@ func _check_offers(gm) -> void:
 		dlg.canceled.connect(dlg.queue_free)
 		dlg.popup_centered()
 		return   # 한 번에 하나만
+
+
+func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array) -> void:   # Added: C-157 — 결제창: 배경, 빛살, 큰 구성품(없으면 상점 주인), 리본 이름
+	var bg := UiTheme.backdrop(game.pool_world())
+	var kept := [bg]
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
+	var t := Time.get_ticks_msec() / 1000.0
+	UiTheme.rays(ci, Vector2(sz.x / 2.0, sz.y * 0.4), sz.x * 0.6, Color(1.0, 0.85, 0.4, 0.7), t)
+	if items.is_empty():
+		var npc := UiTheme.sprite("npc_shop")
+		kept.append(npc)
+		var ns := npc.get_size() * (sz.y - 30.0) / npc.get_height()
+		ci.draw_texture_rect(npc, Rect2((sz.x - ns.x) / 2.0, 12, ns.x, ns.y), false)
+	var step := minf(150.0, sz.x / maxf(items.size(), 1))
+	for i in range(items.size()):
+		var tex := UiTheme.icon("res://assets/icons/%s.png" % items[i][0], 112)
+		kept.append(tex)
+		var x := sz.x / 2.0 + (i - (items.size() - 1) / 2.0) * step
+		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
+		var w := get_theme_default_font().get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_pic_text(ci, Vector2(x - w / 2.0, 152), items[i][1], 22, Color.WHITE)
+	ci.set_meta("kept", kept)
+	var rw := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 34.0), minf(maxf(240.0, rw + 60.0), sz.x - 50.0), 44.0, Color("b8322c"))
+	_mid_text(ci, sz.y - 26.0, sz.x, nm, 24, Color(1.0, 0.92, 0.6))
 
 
 func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String) -> void:   # Added: C-151 — 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
@@ -6099,16 +6135,16 @@ func _shop_go(tab: String) -> void:   # Added: C-156 — 상점 탭 고르기
 	_refresh()
 
 
-func _pkg_tile(parent: Node, id: String, cat: String) -> void:   # Added: C-156 — 배경 위 구성품, 이름·한도, 값
+func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   # Added: C-156 — 배경 위 구성품, 이름·한도, 값 [카드, 글, 버튼]
 	var cv := _card(parent)
 	var box: Control = cv.get_parent()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var world := 1 + Packages.ids(cat).find(id) % 10
+	var world := 1 + Packages.ids(Packages.CATALOG[id][0]).find(id) % 10
 	var pics := HBoxContainer.new()
-	pics.alignment = BoxContainer.ALIGNMENT_CENTER
+	pics.alignment = BoxContainer.ALIGNMENT_CENTER if big or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # 좁은 카드에서 할인표가 그림을 가리지 않게
 	pics.custom_minimum_size.y = 104
 	cv.add_child(pics)
-	_pkg_slots(pics, id, Packages.EXTRA.get(id, {}).size() < 2)
+	_pkg_slots(pics, id, big)
 	box.draw.connect(func():
 		var bg := UiTheme.backdrop(world)
 		box.set_meta("bg", bg)
@@ -6122,7 +6158,7 @@ func _pkg_tile(parent: Node, id: String, cat: String) -> void:   # Added: C-156 
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cv.add_child(l)
-	var pb := _btn(cv, "", func(): _buy_package(id))
+	var pb := _btn(cv, "", buy)
 	pb.custom_minimum_size.y = 48
 	var bdg := _pkg_value(box, id)
 	if bdg != null:
@@ -6130,8 +6166,7 @@ func _pkg_tile(parent: Node, id: String, cat: String) -> void:   # Added: C-156 
 		bdg.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		bdg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pb.set_meta("badge", bdg)
-	pkg_rows[id] = [box, l, pb]
-	pkg_cat[id] = cat
+	return [box, l, pb]
 
 
 func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, 양, 값
@@ -6164,7 +6199,7 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 	pkg_cat[id] = "다이아"
 
 
-func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C-80 — big: 추천 상품은 그림을 크게
+func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_slots 에서 떼어 냄 [[그림, 글]]
 	var items := []
 	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
 	if id in PlayerGame.ONE_TIME:
@@ -6178,6 +6213,24 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 		items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
 	if ex.has("pick"):
 		items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
+	return items
+
+
+func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C-80 — big: 추천 상품은 그림을 크게
+	# Removed: var items := []
+	# Removed: var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+	# Removed: if id in PlayerGame.ONE_TIME:
+		# Removed: items.append([PKG_ART[id], "영구"])
+	# Removed: elif dia > 0.0:
+		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
+	# Removed: var ex: Dictionary = Packages.EXTRA.get(id, {})
+	# Removed: if ex.has("gold_h"):
+		# Removed: items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
+	# Removed: if ex.has("stone_days"):
+		# Removed: items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
+	# Removed: if ex.has("pick"):
+		# Removed: items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
+	var items := _pkg_items(id, big)   # Modified: C-157
 	for it in items:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
@@ -6207,8 +6260,13 @@ func _pkg_pics(parent: Node, id: String) -> void:   # Added: C-59 — 구성품 
 
 
 func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 보여 주는 것만
-	if id in PlayerGame.ONE_TIME or id == "lucky_box":
-		return Packages.contents(game, id)
+	# Removed: if id in PlayerGame.ONE_TIME or id == "lucky_box":
+		# Removed: return Packages.contents(game, id)
+	if id == "lucky_box":   # Modified: C-157
+		return "10% 확률로 3배"
+	if id in PlayerGame.ONE_TIME:
+		var note := Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")
+		return "" if note == "영구" else note
 	return "첫 구매 2배!" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
 
 
@@ -6222,8 +6280,8 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 		note = "\n10% 확률로 3배"
 	elif id in PlayerGame.ONE_TIME:   # Modified: C-70
 		# Removed: note = "\n" + Packages.contents(game, id)
-		note = Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")   # Modified: C-156 — "2배속 / 2배속 영구" 처럼 이름이 두 번
-		note = "" if note == "영구" else "\n" + note
+		note = _pkg_note(id)   # Modified: C-156 — "2배속 / 2배속 영구" 처럼 이름이 두 번 / C-157
+		note = "\n" + note if note != "" else ""
 	elif game.is_diamond_product(id) and not game.pkg_buys.has(id):
 		note = "  ·  첫 구매 2배!"
 	# Removed: return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
@@ -6240,34 +6298,55 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size = Vector2(620, 0)
 	dlg.add_child(vb)
-	for id in Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]):
-		if not Packages.shown(game, id):
-			continue
-		# var row := HBoxContainer.new()
-		# vb.add_child(row)
-		# var l := Label.new()
-		# l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# l.text = "%s\n%s · %s %d/%d" % [game.products[id]["name"], Packages.contents(game, id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1]]
-		var row := HBoxContainer.new()   # Modified: C-22 — 글만 있던 줄 → 구성품 그림 칸이 있는 카드 (상점 줄과 같은 모양)
-		row.add_theme_constant_override("separation", 8)
-		_card(vb).add_child(row)
-		_pkg_slots(row, id)
-		var l := Label.new()
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 200
-		l.text = _pkg_text(id)
-		row.add_child(l)
-		row.add_theme_constant_override("separation", 12)   # Added: C-131
-		if Packages.can_buy(game, id):   # Modified: C-131
-			_pkg_value(row, id)   # Added: C-70
-		var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
+	var pids: Array = Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]).filter(func(q): return Packages.shown(game, q))   # Modified: C-157 — 줄 → 상점과 같은 카드
+	var hb: HBoxContainer
+	for i in range(pids.size()):
+		if i % (2 if pids.size() == 4 else 3) == 0:   # 셋씩 (넷이면 둘씩)
+			hb = HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 6)
+			vb.add_child(hb)
+		var id: String = pids[i]
+		var r := _pkg_tile(hb, id, false, func():
 			dlg.hide()
 			_buy_package(id))
-		b.custom_minimum_size = Vector2(150, 48)   # Added: C-22
-		b.disabled = not Packages.can_buy(game, id)
-		if b.disabled:
-			b.text = "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"   # Modified: C-22
+		r[1].autowrap_mode = TextServer.AUTOWRAP_OFF   # 창 안의 줄바꿈 글은 창을 길게 늘림
+		r[1].text = _pkg_text(id)
+		var ok := Packages.can_buy(game, id)
+		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"
+		r[2].disabled = not ok
+		_hl(r[2], ok)
+		if not ok:
+			r[0].modulate = Color(0.75, 0.75, 0.82)
+			if r[2].has_meta("badge"):
+				r[2].get_meta("badge").visible = false
+	# Removed: for id in Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]):
+		# Removed: if not Packages.shown(game, id):
+			# Removed: continue
+		# Removed: # var row := HBoxContainer.new()
+		# Removed: # vb.add_child(row)
+		# Removed: # var l := Label.new()
+		# Removed: # l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Removed: # l.text = "%s\n%s · %s %d/%d" % [game.products[id]["name"], Packages.contents(game, id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1]]
+		# Removed: var row := HBoxContainer.new()   # Modified: C-22 — 글만 있던 줄 → 구성품 그림 칸이 있는 카드 (상점 줄과 같은 모양)
+		# Removed: row.add_theme_constant_override("separation", 8)
+		# Removed: _card(vb).add_child(row)
+		# Removed: _pkg_slots(row, id)
+		# Removed: var l := Label.new()
+		# Removed: l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Removed: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: l.custom_minimum_size.x = 200
+		# Removed: l.text = _pkg_text(id)
+		# Removed: row.add_child(l)
+		# Removed: row.add_theme_constant_override("separation", 12)   # Added: C-131
+		# Removed: if Packages.can_buy(game, id):   # Modified: C-131
+			# Removed: _pkg_value(row, id)   # Added: C-70
+		# Removed: var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
+			# Removed: dlg.hide()
+			# Removed: _buy_package(id))
+		# Removed: b.custom_minimum_size = Vector2(150, 48)   # Added: C-22
+		# Removed: b.disabled = not Packages.can_buy(game, id)
+		# Removed: if b.disabled:
+			# Removed: b.text = "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"   # Modified: C-22
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
