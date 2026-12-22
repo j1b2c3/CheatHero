@@ -10,7 +10,7 @@ STYLE = "mobile idle rpg game asset, casual fantasy, cel shading, thick clean ou
 SOLO = "full body, from side, facing right, looking to the right, simple background, plain white background, centered, "
 NEG = "black background, dark background, gun, rifle, lowres, worst quality, bad quality, bad anatomy, bad hands, extra limbs, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, cropped, out of frame, nsfw, multiple views, reference sheet, shadow, drop shadow, ground, grass, floor, motion lines, sparkle, effects, emphasis lines, anger vein, "
 NEG_CREATURE = NEG + "1girl, 1boy, human, person, "
-NEG_BG = "lowres, worst quality, bad quality, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, nsfw, 1girl, 1boy, people, character, animal, monster, frame, border, large building in the foreground, "
+NEG_BG = "lowres, worst quality, bad quality, text, watermark, signature, logo, pixel art, jpeg artifacts, blurry, nsfw, 1girl, 1boy, people, character, animal, monster, frame, border, large building in the foreground, torii, japanese text, signboard, "
 
 HERO = "solo, chibi, 1boy, young adult knight hero, spiky brown hair, gold headband, blue tunic, silver breastplate, red cape, "
 
@@ -73,6 +73,19 @@ JOBS = {
     "boss_9": boss("demon archduke, dark red skin, large curved horns, black wings, spiked black armor, flaming great sword"),
     "boss_10": boss("demon king, black and crimson armor, huge horns, golden crown, long torn cape, purple aura, giant demonic sword"),
     # 배경 (좌우로 뒤집어 이어 붙임)
+    # Added: C-111 — 시즌 패스 배너 (passes.gd THEMES 순서)
+    "season_0": bg("spring park, pink cherry trees in full bloom on both sides, falling petals, small lake, yellow forsythia flowers, spring sky"),
+    "season_1": bg("outer space picnic, purple nebula sky, big ringed planet, stars, small rocket, moon surface with craters, picnic blanket"),
+    "season_2": bg("sunny tropical beach, turquoise sea, palm trees, parasol, surfboard, sandcastle, white clouds"),
+    "season_3": bg("rainy season pond, giant lotus leaves, lily pads, raindrops, puddles, rainbow in cloudy sky, hydrangea flowers"),
+    "season_4": bg("summer night festival by a lake, strings of plain round glowing lanterns, striped tents in the distance, big colorful fireworks in the sky, reflections"),
+    "season_5": bg("korean chuseok harvest festival at night, huge full moon, hanok tiled roofs in the distance, persimmon trees, golden rice field"),
+    "season_6": bg("halloween night, carved glowing pumpkins, crooked trees, purple sky, bats, candy, spooky moon"),
+    "season_7": bg("autumn mountain, red and orange maple trees, falling leaves, misty mountain peaks, hiking trail"),
+    "season_8": bg("christmas village, snowy pine trees with ornaments and lights, giant christmas tree, gift boxes, falling snow, night"),
+    "season_9": bg("korean lunar new year morning, sunrise over snowy mountains, hanok tiled roofs, red and blue silk lanterns, kites in the sky"),
+    "season_10": bg("haunted mansion garden, foggy blue night, old mansion in the distance, iron fence, candles, dead trees, eerie green glow"),
+    "season_11": bg("graduation day at magic academy, clock tower in the distance, flower bouquets, balloons, confetti, blue sky, green lawn"),
     "bg_1": bg("green grassland kingdom, rolling hills, small distant white castle, blue sky, fluffy clouds, trees and flowers on the sides, dirt path"),
     "bg_2": bg("dense tropical jungle, giant trees, vines, goblin totems and huts in the distance, sunbeams, mossy path"),
     "bg_3": bg("golden desert empire, sand dunes, distant pyramids and palace, warm orange sky, palm trees, sandy path"),

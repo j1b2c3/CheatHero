@@ -80,7 +80,7 @@ def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱
 def one(job):
     src, name = job
     im = Image.open(src)
-    if name.startswith("bg_"):
+    if name.startswith(("bg_", "season_")):   # Modified: C-111
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
     im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12)   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)

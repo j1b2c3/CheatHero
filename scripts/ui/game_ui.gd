@@ -108,6 +108,7 @@ var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
 var pass_label: Label
 var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
+var pass_pic: Control   # Added: C-111
 var pass_bar: ProgressBar   # Added: G-22 — 시즌 포인트 막대
 var claim_ev_btn: Button   # Added: C-62
 var hero_btn: Button
@@ -5786,12 +5787,24 @@ func _build_pass() -> void:
 	pass_head.add_theme_font_size_override("font_size", 22)
 	pass_head.add_theme_color_override("font_color", UiTheme.GOLD)
 	psc.add_child(pass_head)
+	pass_head.visible = false   # Added: C-111 — 시즌 이름·남은 날은 배너 그림 위에
+	var pp := Control.new()   # Added: C-111 — 시즌마다 다른 배너 그림
+	pp.custom_minimum_size.y = 180
+	pp.clip_contents = true
+	pp.draw.connect(func(): _season_draw(pp, pp.size))
+	psc.add_child(pp)
+	pass_pic = pp
 	pass_bar = ProgressBar.new()
-	pass_bar.custom_minimum_size = Vector2(0, 14)
+	# Removed: pass_bar.custom_minimum_size = Vector2(0, 14)
+	pass_bar.custom_minimum_size = Vector2(0, 26)   # Modified: C-111 — 점수를 막대 안에
 	pass_bar.show_percentage = false   # Added: C-29
 	pass_bar.max_value = 2700
 	psc.add_child(pass_bar)
-	psc.add_child(pass_label)
+	# Removed: psc.add_child(pass_label)
+	pass_bar.add_child(pass_label)   # Modified: C-111
+	pass_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pass_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pass_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
 	hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
 	hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
@@ -5860,6 +5873,12 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 			cb.set_meta("amt", NumFmt.korean(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
 			cells.append(cb)
+		if rw["free"] >= 400.0 and season:   # Added: C-111 — 10단계마다 큰 보상 칸
+			nl.add_theme_font_size_override("font_size", 28)
+			for cb in cells:
+				cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
+				cb.custom_minimum_size.y = 74
+				cb.set_meta("big", true)
 		rows.append([h, nl, cells])
 	pass_ui[kind] = {"all": all_b, "buy": buy_b, "rows": rows, "keys": keys, "tab": tab}
 
@@ -5868,7 +5887,8 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 	var gm := game
 	var ui: Dictionary = pass_ui[kind]
 	var rdy := Passes.ready(gm, kind)
-	ui["tab"].text = "%s 패스%s" % [kind, " ▲" if rdy else ""]
+	# Removed: ui["tab"].text = "%s 패스%s" % [kind, " ▲" if rdy else ""]
+	_dot_on(ui["tab"], rdy)   # Modified: C-111
 	ui["all"].disabled = not rdy
 	_hl(ui["all"], rdy)
 	ui["all"].visible = rdy   # Added: C-73 — 받을 것이 없으면 회색 줄 대신 숨김
@@ -5892,6 +5912,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
+			cb.modulate.a = 0.55 if kind == "시즌" and k > gm.season_owned else 1.0   # Added: C-111 — 아직 안 산 칸
 			_wait_look(cb, st[k] != 1 and st[k] != 2)   # Added: C-73
 
 
@@ -6005,7 +6026,8 @@ func _wait_look(b: Button, on: bool) -> void:   # Added: C-73 — 아직 못 받
 		return
 	b.set_meta("wait", on)
 	if on:
-		b.add_theme_stylebox_override("disabled", UiTheme.tex("tab_off"))
+		# Removed: b.add_theme_stylebox_override("disabled", UiTheme.tex("tab_off"))
+		b.add_theme_stylebox_override("disabled", UiTheme.box(Color("35285c"), UiTheme.GOLD, 10, 2) if b.has_meta("big") else UiTheme.tex("tab_off"))   # Modified: C-111
 		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT)
 		b.add_theme_color_override("icon_disabled_color", Color.WHITE)
 	else:
@@ -7294,7 +7316,8 @@ func _enh_icon(si: int, t: int) -> String:   # 강화 종류마다 드는 재료
 func _seg_dot(titles: Array, si: int, on: bool) -> void:   # 위 버튼에 ▲ (할 수 있는 강화가 있음)
 	if si < titles.size():
 		var b: Button = titles[si]
-		b.text = b.text.trim_suffix(" ▲") + (" ▲" if on else "")
+		# Removed: b.text = b.text.trim_suffix(" ▲") + (" ▲" if on else "")
+		_dot_on(b, on)   # Modified: C-111
 
 
 func _refresh_enhance() -> void:
@@ -7548,6 +7571,29 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 	_pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
+
+
+func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시즌 패스 배너: 시즌 배경 앞의 용사, 이름, 남은 날
+	var bg: Texture2D = load("res://assets/art/season_%d.jpg" % (game.season_idx % Passes.THEMES.size()))
+	ci.set_meta("bg", bg)   # 그림을 놓으면 화면에 나오기 전에 풀려 하얗게 보임
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
+	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), 1.0, game.owned)
+	_pic_text(ci, Vector2(16, 36), "시즌 %d" % (game.season_idx + 1), 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
+	_pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
+
+
+func _dot_on(b: Control, on: bool) -> void:   # Added: C-111 — 단추 오른쪽 위 빨간 점 (글자 "▲" 대신)
+	var d := b.get_node_or_null("dot") as Panel
+	if d == null:
+		if not on:
+			return
+		d = mail_dot.duplicate()
+		d.name = "dot"
+		b.add_child(d)
+	d.position = Vector2(b.size.x - 13.0, 1.0)
+	d.visible = on
 
 
 func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배경 앞에 선 동료·용사·펫 (리포트, 공유 이미지)
@@ -8775,7 +8821,8 @@ func _refresh() -> void:
 	_hl(hero_btn, Passes.hero_ready(gm))
 	hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
 	# Removed: if hero_btn.is_visible_in_tree():
-	if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
+	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
+	if pass_bar.is_visible_in_tree():   # Modified: C-111
 		_refresh_pass("시즌")
 		_refresh_pass("성장")
 	hero_btn.disabled = not Passes.hero_ready(gm)
@@ -8784,7 +8831,11 @@ func _refresh() -> void:
 	pass_label.text = "시즌 %d %s  %d일 남음 · %d / 2700점" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp]   # Modified: C-29
 	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # Added: G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
 	pass_head.text = psp[0]
-	pass_label.text = psp[1] if psp.size() > 1 else ""
+	# Removed: pass_label.text = psp[1] if psp.size() > 1 else ""
+	pass_label.text = "%d / 2700" % sp   # Modified: C-111
+	if pass_pic.get_meta("sig", "") != str([gm.season_idx, gm.day, gm.owned]):   # 바뀔 때만 다시 그림
+		pass_pic.set_meta("sig", str([gm.season_idx, gm.day, gm.owned]))
+		pass_pic.queue_redraw()
 	pass_bar.value = sp
 	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
