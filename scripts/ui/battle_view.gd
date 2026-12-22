@@ -502,10 +502,12 @@ func _draw() -> void:
 	var h := size.y
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])   # Modified: C-35
 	var dash: bool = info.get("dash", false) and not in_contest()
-	var ground := h - 64.0
+	# Removed: var ground := h - 64.0
+	var ground := h - 64.0 - maxf(h - 600.0, 0.0) * 0.4   # Modified: C-43 — 크게 볼 때는 싸우는 자리를 화면 가운데 쪽으로
 	var k := clampf(h / 300.0, 1.0, 1.9)   # Added: 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # Added: 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		k = clampf(minf(k, w / 600.0), 1.0, 1.9)
+		# Removed: k = clampf(minf(k, w / 600.0), 1.0, 1.9)
+		k = clampf(minf(k, w / (600.0 if h < 700.0 else 480.0)), 1.0, 1.9)   # Modified: C-43 — 크게 볼 때 캐릭터도 크게
 	# Removed: draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	# Added: 그래픽 개편 — 월드 배경 그림 한 장을 좌우로 뒤집어 이어 붙이며 흘림 (옛 하늘·산·땅·소품 도트 층 대신)
 	var bgt := UiTheme.backdrop(wd)
@@ -931,7 +933,8 @@ func _draw() -> void:
 		draw_string_outline(font, Vector2(tsx, 32), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(tsx, 32), "▶▶ x%d" % int(tsv), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
-	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
+	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
+	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: C-43 — 누르면 월드 지도
 	var zrem := ceili(int(info.get("g", 0)) / 500.0) * 500 - int(info.get("g", 0))   # Added: 다음 구역 보스(전역 500마다, zone_bosses.csv)까지 남은 스테이지
 	# Removed: if zrem > 0 and int(info.get("g", 0)) <= Formulas.TOTAL:   # Modified: 엔딩 뒤엔 다음 보스 없음
 	if false:   # Modified: C-30 — 위쪽 글이 너무 많음 (구역 보스까지·마왕성 %·보스 피해 뺌, 막대는 그대로)

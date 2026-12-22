@@ -38,7 +38,9 @@ var quest_btn: Button
 var quest_prog: ProgressBar   # Added: 퀘스트 진행 막대
 var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
-var comp_sk_btns: Array = []   # Added: 편성 동료 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
+# Removed: var comp_sk_btns: Array = []   # Added: 편성 동료 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
+var comp_sk_btns: Array = []   # 편성 동료 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
+var qh_dot: Panel   # Added: C-43
 var side_dots: Dictionary = {}   # Added: 전투 화면 왼쪽 빠른 아이콘의 빨간 점 (페이지 이름 → 점)
 var speed_btn: Button
 var btn_prestige: Button
@@ -921,6 +923,39 @@ func _btn(parent: Node, text: String, fn: Callable) -> Button:
 	return b
 
 
+func _skill_slot(b: Button) -> void:   # Added: C-43 — 네모 스킬 칸 (장르 공통: 그림 + 위에서 걷히는 가림막 + 남은 초)
+	b.custom_minimum_size = Vector2(66, 66)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	b.add_theme_stylebox_override("disabled", UiTheme.tex("tab_off", 12, 6))
+	b.clip_contents = true
+	var sh := ColorRect.new()
+	sh.name = "cd"
+	sh.color = Color(0.02, 0.03, 0.08, 0.55)
+	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(sh)
+	var l := Label.new()
+	l.name = "sec"
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))
+	b.add_child(l)
+
+
+func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void:   # left: 효과가 남은 초
+	var sh: ColorRect = b.get_node("cd")
+	sh.visible = cd > 0.0 and left <= 0.0
+	sh.anchor_top = 1.0 - clampf(cd / maxf(cd_max, 0.1), 0.0, 1.0)
+	var l: Label = b.get_node("sec")
+	l.text = "%.0f" % ceilf(left if left > 0.0 else cd) if left > 0.0 or cd > 0.0 else ""
+	l.add_theme_color_override("font_color", Color("7dff9a") if left > 0.0 else Color.WHITE)
+	b.disabled = cd > 0.0
+
+
 func _build_battle(root: Node) -> void:
 	battle = Label.new()
 	battle.add_theme_font_size_override("font_size", 26)
@@ -1000,7 +1035,10 @@ func _build_battle(root: Node) -> void:
 	mail_dot.size = Vector2(10, 10)
 	mail_dot.position = Vector2(58, -2)
 	mail_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Removed: mail_btn.add_child(mail_dot)
 	mail_btn.add_child(mail_dot)
+	qh_dot = mail_dot.duplicate()   # Added: C-43 — 무료가 남으면 글 대신 빨간 점
+	qh_btn.add_child(qh_dot)
 	# Removed: speed_btn = _btn(side, …)
 	speed_btn = _btn(rside, "", func():   # Modified: C-5 — 왼쪽 7개 → 양쪽으로 나눔 / Added: 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
 		if game.owned["speed2x"]:
@@ -1025,16 +1063,23 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	gift_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
-	UiTheme.overlay(gift_btn, false)   # Added: C-5
+	# Removed: UiTheme.overlay(gift_btn, false)   # Added: C-5
+	UiTheme.overlay(gift_btn, false)
+	gift_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 20)   # Added: C-43 — 무엇의 시간인지 그림으로
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
 		bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		# Removed: buff_btns[key] = bb
 		buff_btns[key] = bb
+		bb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if key == "gold" else "stat_0"), 20)   # Added: C-43
 		UiTheme.overlay(bb, false)   # Added: C-5
 		side_extra.append(bb)   # Added
-	var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
+	# Removed: var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
+	var cpb := _btn(battle_view, "캐릭터 정보", func(): _show_cp_detail())   # Modified: C-43 — 큰 파란 버튼 → 다른 칩과 같은 모양
+	UiTheme.overlay(cpb, false)
+	cpb.custom_minimum_size = Vector2(0, 36)
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
@@ -1086,7 +1131,8 @@ func _build_battle(root: Node) -> void:
 			game.cast_skill(i)   # Modified: 연출은 _refresh 에서 발동 감지로 (자동 스킬도 연출)
 			# battle_view.flash(...)   # Removed: 스킬 연출(skill_fx)로 교체
 			_refresh())
-		sb.custom_minimum_size = Vector2(96, 56)
+		# Removed: sb.custom_minimum_size = Vector2(96, 56)
+		_skill_slot(sb)   # Modified: C-43 — 이름·초 글 칸 → 네모 그림 + 쿨타임 가림막
 		sb.add_theme_font_size_override("font_size", 15)   # Added: "회오리"가 잘리지 않게
 		sb.clip_text = true   # Added: 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
 		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1096,7 +1142,8 @@ func _build_battle(root: Node) -> void:
 		if not ResourceLoader.exists(ip):
 			ip = "res://assets/icons/sys_1.png"
 		if ResourceLoader.exists(ip):
-			sb.icon = UiTheme.icon(ip, 32)   # Modified: 그래픽 개편
+			# Removed: sb.icon = UiTheme.icon(ip, 32)   # Modified: 그래픽 개편
+			sb.icon = UiTheme.icon(ip, 50)   # Modified: C-43
 		skill_btns.append(sb)
 	var csk := HBoxContainer.new()   # Added: 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1110,7 +1157,8 @@ func _build_battle(root: Node) -> void:
 			if ci < pid.size():
 				Companions.cast(game, pid[ci])
 			_refresh())
-		cb.custom_minimum_size = Vector2(88, 56)
+		# Removed: cb.custom_minimum_size = Vector2(88, 56)
+		_skill_slot(cb)   # Modified: C-43
 		cb.clip_text = true
 		cb.expand_icon = false
 		cb.add_theme_font_size_override("font_size", 14)
@@ -1668,10 +1716,13 @@ func _sink_done(rows: Array, done: Callable) -> void:
 
 
 func _refresh_extras(gm) -> void:
-	mail_btn.text = "우편\n%d통" % gm.inbox.size() if not gm.inbox.is_empty() else "우편"
+	# Removed: mail_btn.text = "우편\n%d통" % gm.inbox.size() if not gm.inbox.is_empty() else "우편"
+	mail_btn.text = "우편"   # Modified: C-43 — 통 수는 빨간 점으로
 	mail_dot.visible = not gm.inbox.is_empty()
 	var qc := Daily.qh_cost(gm)
-	qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
+	# Removed: qh_btn.text = "빠른 사냥\n%s" % ("무료 %d" % (Daily.QH_FREE - Daily.qh_used(gm)) if qc == 0.0 else ("완료" if qc < 0.0 else "다이아"))
+	qh_btn.text = "빠른 사냥"   # Modified: C-43
+	qh_dot.visible = qc == 0.0
 	if dshop_lbl:   # Added: 루프 63회차 — 미션 화면과 같은 UTC 날짜 경계
 		var dsl_left := 86400 - int(Time.get_unix_time_from_system()) % 86400
 		# Removed: dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
@@ -6093,7 +6144,8 @@ func _build_menu() -> void:
 		more_grid.visible = not more_grid.visible
 		# more_btn.modulate = UiTheme.GOLD if more_grid.visible or _more_hl else Color.WHITE   # Added: 격자가 열려 있는 동안 [더보기]도 선택된 탭처럼 금색 / Removed
 		_set_tab_on(more_btn, more_grid.visible or _more_hl)   # Modified: 금색 테두리 강조
-		if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
+		# Removed: if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
+		if false:   # Modified: C-43 — 소식 칸은 이제 늘 숨김
 			msg_box.visible = not more_grid.visible)
 	more_btn.pressed.connect(_sfx.bind("click"))
 	grid.add_child(more_btn)
@@ -6388,12 +6440,14 @@ func _layout_page(open: bool) -> void:
 	# Modified: 세로 화면 장르 표준 — 전투 화면은 열림·닫힘과 상관없이 같은 높이(BATTLE_H_PORTRAIT), 그 아래를 메뉴 패널(열림) 또는 퀘스트·소식(닫힘)이 채움
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
-	battle_view.size_flags_vertical = Control.SIZE_FILL
+	# Removed: battle_view.size_flags_vertical = Control.SIZE_FILL
+	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Modified: C-43 — 메뉴를 닫으면 아래 절반이 빈 상자이던 것 → 전투를 크게
 	# hint.visible = not open   # Removed
 	hint.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)에서도 안내 글 (소식 칸이 빈 띠로 남던 것)
 	# msg_box.visible = not open   # Added / Removed
 # Removed: 	msg_box.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)일 땐 소식 칸도 보임 (안내·공지)
-	msg_box.visible = not open   # Modified: C-39 — 퀘스트 줄과 겹치는 얇은 목표 줄
+	# Removed: msg_box.visible = not open   # Modified: C-39 — 퀘스트 줄과 겹치는 얇은 목표 줄
+	msg_box.visible = false   # Modified: C-43
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
 	page_close_btn.visible = page_title.text != HOME_PAGE   # Added
 	if gift_btn != null:
@@ -7087,7 +7141,8 @@ func _refresh() -> void:
 	for bk in buff_btns:   # Added: 버프 칩 갱신
 		var left_s: float = gm.ad_gold_left if bk == "gold" else gm.ad_atk_left
 		var nm: String = "골드x2" if bk == "gold" else "공격x1.5"
-		buff_btns[bk].text = ("%s %d:%02d" % [nm, int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm + " ▶"
+		# Removed: buff_btns[bk].text = ("%s %d:%02d" % [nm, int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm + " ▶"
+		buff_btns[bk].text = "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60] if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-43 — 그림 + 배수
 		buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
 		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
@@ -7301,7 +7356,8 @@ func _refresh() -> void:
 			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
-			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
+			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
+			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 50) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)   # Modified: C-43
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]   # Modified: C-24 — 글 줄임
@@ -7311,9 +7367,12 @@ func _refresh() -> void:
 			_sfx("summon")
 		_skill_on[i] = on
 		# Removed: skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
-		skill_btns[i].text = sn + ("\n%.0f초" % (gm.skill_left[i] if on else ceilf(gm.skill_cd[i])) if on or gm.skill_cd[i] > 0.0 else "\n준비")
-		skill_btns[i].add_theme_color_override("font_disabled_color", Color("7dff9a") if on else Color("8f98c0"))   # Modified: C-34 — "발동 16초" 는 칸에서 잘림 → 쓰는 중이면 초록 숫자
-		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
+		# Removed: skill_btns[i].text = sn + ("\n%.0f초" % (gm.skill_left[i] if on else ceilf(gm.skill_cd[i])) if on or gm.skill_cd[i] > 0.0 else "\n준비")
+		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], float(PlayerGame.SKILLS[i][3]))   # Modified: C-43
+		# Removed: skill_btns[i].add_theme_color_override("font_disabled_color", Color("7dff9a") if on else Color("8f98c0"))   # Modified: C-34 — "발동 16초" 는 칸에서 잘림 → 쓰는 중이면 초록 숫자
+		pass
+		# Removed: skill_btns[i].disabled = gm.skill_cd[i] > 0.0
+		pass
 	var cpid: Array = Companions.party(gm) if gm.trial != "solo" else []   # Added: 편성 동료 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
@@ -7327,13 +7386,16 @@ func _refresh() -> void:
 			# Removed: var cimg: Image = load(Companions.sprite(gm, cid)).get_image()   # 도트(25x38)를 버튼 높이에 맞춰 키움 (최근접)
 			# Removed: cimg.resize(cimg.get_width() * 40 / cimg.get_height(), 40, Image.INTERPOLATE_NEAREST)
 			# Removed: cb.icon = ImageTexture.create_from_image(cimg)
-			cb.icon = UiTheme.icon(Companions.face(gm, cid), 40)   # Modified: 그래픽 개편 — 얼굴 초상화
+			# Removed: cb.icon = UiTheme.icon(Companions.face(gm, cid), 40)   # Modified: 그래픽 개편 — 얼굴 초상화
+			cb.icon = UiTheme.icon(Companions.face(gm, cid), 54)   # Modified: C-43
 		var cleft := Companions.active_left(gm, cid)
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
 		# Removed: cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
-		cb.text = "%.0f초" % (cleft if cleft > 0.0 else ceilf(ccd)) if cleft > 0.0 or ccd > 0.0 else ""   # 준비되면 밝은 버튼 자체가 표시 ("준비" 는 칸에서 잘림)
+		# Removed: cb.text = "%.0f초" % (cleft if cleft > 0.0 else ceilf(ccd)) if cleft > 0.0 or ccd > 0.0 else ""   # 준비되면 밝은 버튼 자체가 표시 ("준비" 는 칸에서 잘림)
+		_skill_slot_set(cb, cleft, ccd, Companions.skill_cd(gm, cid))   # Modified: C-43
 		cb.add_theme_color_override("font_disabled_color", Color("7dff9a") if cleft > 0.0 else Color("8f98c0"))   # Modified: C-34
-		cb.disabled = ccd > 0.0
+		# Removed: cb.disabled = ccd > 0.0
+		pass
 		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
 		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
 # Removed: cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
