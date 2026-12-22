@@ -4444,6 +4444,7 @@ func _build_shop() -> void:
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 세로 화면 — 상품 설명이 길면 줄바꿈 (글은 갱신 때 채워져 _fit_portrait 가 못 잡음)
 			prow.add_child(pl)
+			_pkg_value(prow, id)   # Added: C-70
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
 			pb.custom_minimum_size = Vector2(150, 48)   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 			pkg_rows[id] = [pc.get_parent(), pl, pb]   # 카드 바깥 틀까지 숨김
@@ -4468,8 +4469,18 @@ func _build_shop() -> void:
 	# Removed: _btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
 	# Removed: _btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
 	# Removed: _btn(v, "골드 상자 ₩1,100", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨   # Modified: C-24 — 글 줄임
-	gold_box_btn = _btn(v, "", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: C-46 — 재고도 버튼 안에
-	gold_box_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 26)
+	# Removed: gold_box_btn = _btn(v, "", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: C-46 — 재고도 버튼 안에
+	var gbr := HBoxContainer.new()   # Modified: C-70 — 혼자 긴 버튼이던 것 → 다른 상품과 같은 카드
+	_card(v).add_child(gbr)
+	_pic(gbr, UiTheme.icon("res://assets/icons/cur_gold.png", 48), 66)
+	var gbl := Label.new()
+	gbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gbr.add_child(gbl)
+	gold_box_btn = _btn(gbr, "₩" + _won(PlayerGame.GOLD_BOX_WON), func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))
+	gold_box_btn.custom_minimum_size = Vector2(150, 48)
+	gold_box_btn.set_meta("l", gbl)
+	# Removed: gold_box_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 26)
+	# (C-70: 그림은 카드 왼쪽에)
 	shop_info = Label.new()
 	v.add_child(shop_info)
 	var note := Label.new()
@@ -4607,6 +4618,19 @@ func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 
 # Added: C-22 — 패키지 구성품을 [그림 + 수량] 칸으로 (상점 줄·메뉴 패키지 창 공용)
 const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "cos_mount"}
 
+func _pkg_value(parent: Node, id: String) -> void:   # Added: C-70 — 어느 상품이 이득인지 (장르 공통 "효율 n%" 표시)
+	var n := Packages.value(game, id)
+	if n < 150:
+		return
+	var l := Label.new()
+	l.text = "효율\n%d%%" % n
+	l.custom_minimum_size.x = 64
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", UiTheme.GOLD if n >= 300 else Color("7dff8a"))
+	parent.add_child(l)
+
+
 func _pkg_slots(parent: Node, id: String) -> void:
 	var items := []
 	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
@@ -4661,7 +4685,9 @@ func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
 
 func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보여 주는 것
 	var note := ""
-	if id in PlayerGame.ONE_TIME or id == "lucky_box":
+	if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
+		note = "\n10% 확률로 3배"
+	elif id in PlayerGame.ONE_TIME:   # Modified: C-70
 		note = "\n" + Packages.contents(game, id)
 	elif game.is_diamond_product(id) and not game.pkg_buys.has(id):
 		note = "  ·  첫 구매 2배!"
@@ -4697,6 +4723,7 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		l.custom_minimum_size.x = 200
 		l.text = _pkg_text(id)
 		row.add_child(l)
+		_pkg_value(row, id)   # Added: C-70
 		var b := _btn(row, "₩" + _won(Packages.price(game, id)), func():
 			dlg.hide()
 			_buy_package(id))
@@ -8524,9 +8551,11 @@ func _refresh() -> void:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
 	# Removed: shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
-	gold_box_btn.text = "골드 상자  ₩1,100   재고 %d" % gm.gold_box_stock   # Modified: C-46
+	# Removed: gold_box_btn.text = "골드 상자  ₩1,100   재고 %d" % gm.gold_box_stock   # Modified: C-46
+	(gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 충전  %d개" % gm.gold_box_stock   # Modified: C-70
 	gold_box_btn.disabled = gm.gold_box_stock <= 0
-	gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
+	# Removed: gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
+	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임

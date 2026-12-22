@@ -119,6 +119,12 @@ static func price(p, id: String) -> float:
 	return float(p.products[id]["price"])
 
 
+static func value(p, id: String) -> int:   # Added: C-70 — 가장 싼 다이아 상품 대비 다이아 효율 % (10 단위)
+	var pr := price(p, id)
+	var base: float = p.products["diamond_1"]["diamonds"] / price(p, "diamond_1")
+	return roundi(p.products[id]["diamonds"] * GEM_MULT / pr / base * 10.0) * 10 if pr > 0.0 else 0
+
+
 static func pay_amount(list_price: float) -> float:
 	return list_price * CHECKOUT_MULT
 
