@@ -3010,7 +3010,13 @@ func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸
 		ov = Control.new()
 		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ov.z_index = 20
-		add_child(ov)
+		# Removed: add_child(ov)
+		var host: Window = c.get_window()   # Modified: C-148 — 팝업 안의 칸이면 그 창에 붙임
+		if host == get_window():
+			add_child(ov)
+		else:
+			ov.top_level = true   # 창이 자식 크기를 맞춰 버리지 않게
+			host.add_child(ov)
 		c.set_meta("boost", ov)
 		var o := ov
 		o.draw.connect(func():
@@ -3035,6 +3041,9 @@ func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
 				o.queue_free()
 			else:
+				if is_instance_valid(c):   # Added: C-148 — 창이 자리 잡거나 목록이 밀려도 칸을 따라감
+					o.size = c.size
+					o.global_position = c.global_position
 				o.queue_redraw()).set_delay(0.016)
 	ov.set_meta("t0", Time.get_ticks_msec())   # 꾹 누르는 동안은 같은 칸을 처음부터 다시
 	ov.set_meta("txt", txt)
@@ -3489,10 +3498,15 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	_btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
+		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x))   # Added: C-148
+		var was: Array = lvs.call()
 		var n := Companions.grow_all(game, 0.5)   # Modified: C-86 — 골드 5% 로는 모자라 "재료가 부족합니다"만 나오던 것
-		battle_view.flash("동료 강화 %d회" % n if n > 0 else "재료가 부족합니다")
+		# Removed: battle_view.flash("동료 강화 %d회" % n if n > 0 else "재료가 부족합니다")
 		if n > 0:
 			_sfx("enhance")
+			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())   # Modified: C-148 — 글 대신 편성한 동료 칸이 빛남
+		else:
+			battle_view.flash("재료가 부족합니다")
 		_refresh())
 	for b in acts.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3679,24 +3693,20 @@ func _comp_detail(first: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
-	vb.add_child(top)
-	var frame := PanelContainer.new()   # 등급 색 바탕 + 전신 그림
-	top.add_child(frame)
-	var ill := TextureRect.new()
-	ill.custom_minimum_size = Vector2(250, 300)
-	ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ill.texture_filter = UiTheme.FILTER
-	frame.add_child(ill)
+	# Removed: 단색 네모(PanelContainer "frame") 안의 250x300 그림 "ill" 과 그 옆 글 상자 370
+	_pop_scene(vb, Vector2(636, 384), func(ci, sz): _comp_draw(ci, sz, cur[0]))   # Modified: C-148 — 창 위쪽 전체가 무대
+	var top: Control = vb.get_child(0)
+	top.mouse_filter = Control.MOUSE_FILTER_PASS   # 안의 화살표가 눌리게
 	var info := VBoxContainer.new()
-	info.custom_minimum_size.x = 370
+	info.position = Vector2(306, 12)
+	info.size = Vector2(318, 360)
 	info.add_theme_constant_override("separation", 4)
 	top.add_child(info)
 	var line := func(fs: int) -> Label:
 		var l := Label.new()
-		l.custom_minimum_size.x = 366
+		l.custom_minimum_size.x = 318
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.1))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_font_size_override("font_size", fs)
 		info.add_child(l)
@@ -3740,6 +3750,8 @@ func _comp_detail(first: String) -> void:
 				_: ok = Companions.up(game, cur[0], key)
 			if ok:
 				_sfx("enhance")
+				_boost(acts[key], "+1")   # Added: C-148
+				top.set_meta("t0", Time.get_ticks_msec())
 			dlg.get_meta("upd").call()
 			_refresh())
 		_tile(b, Vector2(312, 84), 56)
@@ -3798,9 +3810,7 @@ func _comp_detail(first: String) -> void:
 		grid.visible = own
 		foot.visible = own
 		go.visible = not own
-		ill.texture = load(Companions.illust(game, id))
-		ill.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)
-		frame.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.62), col, 14, 3))
+		# Removed: ill.texture / ill.modulate / frame 바탕 (C-148 — _comp_draw 가 그림)
 		l_name.text = c["name"]
 		l_name.add_theme_color_override("font_color", col.lightened(0.4))
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
@@ -3869,6 +3879,43 @@ func _comp_detail(first: String) -> void:
 	# Removed: add_child(dlg)
 	_top_win().add_child(dlg)   # Modified: C-49
 	dlg.popup_centered()
+
+
+func _comp_draw(ci: CanvasItem, sz: Vector2, id: String) -> void:   # Added: C-148 — 월드 배경, 등급 색 빛살, 숨 쉬는 전신 그림. 강화하면 빛기둥
+	var col := Companions.color(id)
+	var own := Companions.owned(game, id)
+	var bg := UiTheme.backdrop(game.pool_world())
+	var tex: Texture2D = load(Companions.illust(game, id))
+	ci.set_meta("kept", [bg, tex])
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.42, 0.42, 0.58))
+	var t := Time.get_ticks_msec() / 1000.0
+	var at := Vector2(152, sz.y * 0.5)
+	if own:
+		for i in range(12):   # 도는 빛살
+			var a := t * 0.2 + i * TAU / 12.0
+			ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * 330.0, at + Vector2.from_angle(a + 0.26) * 330.0]), PackedColorArray([Color(col, 0.55), Color(col, 0.0), Color(col, 0.0)]))
+	var dark := Color(0.04, 0.05, 0.14, 0.86)   # 글 뒤는 어둡게
+	ci.draw_polygon(PackedVector2Array([Vector2(230, 0), Vector2(330, 0), Vector2(330, sz.y), Vector2(230, sz.y)]), PackedColorArray([Color(dark, 0.0), dark, dark, Color(dark, 0.0)]))
+	ci.draw_rect(Rect2(330, 0, sz.x - 330.0, sz.y), dark)
+	var foot := Vector2(at.x, sz.y - 26.0)
+	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.22))
+	ci.draw_circle(Vector2.ZERO, 112.0, Color(col, 0.28))
+	ci.draw_arc(Vector2.ZERO, 112.0, 0.0, TAU, 48, Color(col.lightened(0.3), 0.9), 5.0)
+	ci.draw_set_transform(Vector2.ZERO)
+	var pw := 1.0 - (Time.get_ticks_msec() - int(ci.get_meta("t0"))) / 700.0 if ci.has_meta("t0") else 0.0
+	if pw > 0.0:   # 강화한 순간
+		var lit := Color(1.0, 0.92, 0.6, 0.8 * pw)
+		for sd: float in [-120.0, 120.0]:
+			ci.draw_polygon(PackedVector2Array([Vector2(at.x, 0), Vector2(at.x + sd, 0), Vector2(at.x + sd, foot.y), Vector2(at.x, foot.y)]), PackedColorArray([lit, Color(lit, 0.0), Color(lit, 0.0), lit]))
+	var k := minf(286.0 / tex.get_width(), (sz.y - 40.0) / tex.get_height())
+	var ts := tex.get_size() * Vector2(k, k * (1.0 + 0.008 * sin(t * 2.2)))
+	ci.draw_texture_rect(tex, Rect2(foot + Vector2(-ts.x / 2.0, 8.0 - ts.y), ts), false, Color.WHITE.lerp(Color(1.5, 1.4, 1.1), maxf(pw, 0.0)) if own else Color(0.5, 0.5, 0.62))
+	if pw > 0.0:
+		for i in range(18):
+			var q := clampf((1.0 - pw) * 1.3 - (i % 5) * 0.06, 0.0, 1.0)
+			ci.draw_circle(Vector2(at.x + sin(i * 2.4) * 120.0, foot.y - 320.0 * q), 5.0 * (1.0 - q), Color(1.0, 0.93, 0.6, 1.0 - q))
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), col, false, 3.0)
 
 
 func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체할 동료 고르기
