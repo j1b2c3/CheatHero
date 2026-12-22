@@ -7633,11 +7633,12 @@ func _refresh() -> void:
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
-			"cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
+			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
+			"cp_val": gm.cp() * gm.ad_buff(),   # Modified: C-63 — 몇 초짜리 스킬 버프까지 곱해 6배씩 출렁이던 것
 			"ts": time_scale,   # Added: 시간 배율 표시용
 			"ended": gm.ended,   # Added: 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # Added: 구역/월드 보스 구분 연출용
-			"cp": NumFmt.korean(gm.cp() * gm.ad_buff() * gm.skill_mult()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
+			"cp": NumFmt.korean(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영
 	bar.max_value = CheatModel.BOSS_EVERY
 	bar.value = gm.g % CheatModel.BOSS_EVERY
 	var sp := Passes.season_points(gm)

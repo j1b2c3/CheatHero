@@ -78,6 +78,16 @@ func _test_player() -> void:
 	var eg_cp := eg.cp()
 	var eg_ok := Enhance.buy(eg, 0, 0)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
+	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음
+	lgr.league_tier = 3
+	lgr._cp = 1e60
+	lgr.league_bots = League.make_bots(lgr)
+	_check("league has rivals late", League.rank(lgr) > 1 and League.rank(lgr) <= 40, str(League.rank(lgr)))
+	var gpm := PlayerGame.new(5)   # Added: C-63 — 보스 다음 스테이지에서도 분당 골드가 크게 떨어지지 않음
+	gpm.g = CheatModel.BOSS_EVERY
+	var gpm0 := gpm.gold_per_min()
+	gpm.g += 1
+	_check("gold per min steady after boss", gpm.gold_per_min() > gpm0 * 0.8, "%s %s" % [gpm0, gpm.gold_per_min()])
 	_check("badge names the tab", Badges.mission_tabs(PlayerGame.new(1)).has("일일") and Badges.menus(PlayerGame.new(1)).has("일일") and not Badges.mission_tabs(bd).has("일일"), str(Badges.mission_tabs(bd)))   # Added: C-57
 	_check("badge empty formation", bd_form and not Badges.menus(bd).has("동료"), str(Badges.menus(bd)))
 	_check("badge clears after claim", not Badges.menus(bd).has("미션") and not Badges.menus(bd).has("장비"), str(Badges.menus(bd)))

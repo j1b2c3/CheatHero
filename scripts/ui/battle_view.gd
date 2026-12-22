@@ -745,7 +745,8 @@ func _draw() -> void:
 		draw_rect(Rect2(lbx, lbt + 1, 120 * k * _boss_time / BOSS_TIME, 4), Color(1.0, 0.8, 0.2))   # Added: 제한 시간 게이지
 		# Removed: draw_string(... "%s  %d초" % [boss_name, 남은 시간] ...)
 		var btxt := ("[%s] " % bkind if bkind != "" else "") + "%s  %d초" % [_boss_label(info), ceili(_boss_time)]   # Modified: 일반 보스 이름을 그림 속 몬스터에 맞춤   # Modified: 구역/월드 보스 표시 (금·빨강)
-		var lname := not lshort and _warn_t <= 0.0 and _fail_t <= 0.0   # Added: 경고·실패 띠가 떠 있는 동안은 이름을 숨김 (띠 뒤로 비쳐 글자가 겹치던 것)
+		# Removed: var lname := not lshort and _warn_t <= 0.0 and _fail_t <= 0.0   # Added: 경고·실패 띠가 떠 있는 동안은 이름을 숨김 (띠 뒤로 비쳐 글자가 겹치던 것)
+		var lname := false   # Modified: C-63 — 동전·피해 숫자에 가리던 이름은 위쪽 보스 막대로
 		if lname: draw_string_outline(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0.03, 0.03, 0.08))
 		if lname: draw_string(get_theme_default_font(), Vector2(lbx, lbt - 16), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color(1.0, 0.45, 0.4) if bkind == "월드 보스" else UiTheme.GOLD) if bkind != "" else Color.WHITE)
 	else:
@@ -829,14 +830,18 @@ func _draw() -> void:
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
 	if tap_hint and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
-		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
+		# Removed: var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
+		var ha := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 250.0)   # Modified: C-63 — 거의 안 보일 만큼 흐려지던 것
 		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
 		# Removed: var thp := Vector2(size.x * 0.36, 196)   # Modified: C-3 — 맨 아래는 AUTO·스킬 버튼에 가려 "👆 화" 만 보였음 → 하늘 쪽 빈 자리
-		var thp := Vector2(size.x * 0.36, 150)   # Modified: C-30
+		# Removed: var thp := Vector2(size.x * 0.36, 150)   # Modified: C-30
+		var thp := Vector2(0, maxf(150.0, size.y * 0.42))   # Modified: C-63 — 구름 속 작은 글자 → 용사 위 가운데 큰 글자
 		# Removed: draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
-		draw_string_outline(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))   # Modified: C-24 — 글 줄임
+		# Removed: draw_string_outline(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))   # Modified: C-24 — 글 줄임
+		draw_string_outline(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))   # Modified: C-63
 		# Removed: draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
-		draw_string(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))   # Modified: C-24 — 글 줄임
+		# Removed: draw_string(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))   # Modified: C-24 — 글 줄임
+		draw_string(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))   # Modified: C-63
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
@@ -1024,7 +1029,17 @@ func _draw() -> void:
 	else:
 		draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % ..., 13, Color.WHITE)
-	draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 처치 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료" (금색 막대 위라 어두운 글씨)   # Modified: 루프 76회차 — "보스 0%"는 남은 체력인지 진행인지 헷갈림
+	# Removed: draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 처치 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료" (금색 막대 위라 어두운 글씨)   # Modified: 루프 76회차 — "보스 0%"는 남은 체력인지 진행인지 헷갈림
+	if boss and not ended:   # Added: C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+		var bk: String = str(info.get("boss_kind", ""))
+		draw_rect(Rect2(bx0 - 2, 10, bw + 4, 32), Color(0.05, 0.03, 0.08))
+		draw_rect(Rect2(bx0, 12, bw * clampf(_boss_hp, 0.0, 1.0), 23), Color(0.85, 0.2, 0.2))
+		draw_rect(Rect2(bx0, 36, bw * _boss_time / BOSS_TIME, 4), UiTheme.GOLD)
+		for bs in [[_boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color.WHITE]]:
+			draw_string_outline(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, 5, Color(0.03, 0.03, 0.08))
+			draw_string(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, bs[2])
+	else:
+		draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else "보스까지 %d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)
 	# Removed: if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
 	if false:   # Modified: C-30
 		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))

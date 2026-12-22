@@ -78,7 +78,9 @@ static func make_bots(p) -> Array:
 			out.append(p.cp_best * rng.randf_range(0.5, 1.2))
 		else:
 			var st := clampf(base_stage(p.day, p.league_tier) * rng.randf_range(0.8, 1.2), 1.0, 50000.0)
-			out.append(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0))
+			# Removed: out.append(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0))
+			# Modified: C-62 — 옛 곡선만 쓰면 후반에 늘 1위(2위와 수천 배 차이) → 한 주를 시작할 때의 내 전투력 근처에도 상대를 둠
+			out.append(maxf(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0), maxf(p.cp_best, p.cp()) * pow(10.0, rng.randf_range(-2.0, 0.4))))
 	out.sort()
 	out.reverse()
 	return out
