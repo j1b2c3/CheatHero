@@ -52,8 +52,10 @@ var ad_buttons := {}
 var gift_btn: Button   # Added: 접속 선물 칩
 var side_extra: Array = []   # Added: 메뉴 화면이 열려 전투 화면이 낮아지면 숨기는 왼쪽 칩 (절전·버프; 선물은 갱신에서 따로)
 var buff_btns := {}   # Added: 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
-var ad_sys_pick: OptionButton
-var ad_system := 0
+# Removed: var ad_sys_pick: OptionButton
+var mile_bar: Array = []   # Added: C-52 — 등급 선택권 마일리지 막대
+# Removed: var ad_system := 0
+var ad_system := 2   # Modified: C-52 — 고르기 칸 대신 위에서 보고 있는 종류를 따라감
 var ticket_btn: Button
 var summon_result: Label
 var stat_rows: Array = []
@@ -151,7 +153,11 @@ var next_world_mons: HBoxContainer   # Added: 다음 월드 예고 — 그 월�
 var next_world_mons_w := 0   # Added: 그림을 그린 월드 (바뀔 때만 다시 만듦)
 var team_ad_btns := {}   # Added: 원정 광고 즉시 완료 버튼 (팀 id → 버튼)
 var team_hour_btns := {}   # Added: 루프 32회차 — 팀 id → [시간 파견 버튼들] (잠김·파견 중엔 숨김)
-var finale_box: HBoxContainer
+# Removed: var finale_box: HBoxContainer
+var finale_box: Control   # Modified: C-52 — 글 한 줄 → 붉은 카드
+var finale_bar: ProgressBar   # Added: C-52
+var finale_btn: Button   # Added: C-52
+var _finale_hit := 0   # Added: C-52 — 맞은 횟수가 늘면 알림
 var finale_label: Label
 # var mail_box: HBoxContainer   # Removed
 var mail_box: HFlowContainer   # Modified: 세로 화면 — 답장 버튼이 다음 줄로 내려가게
@@ -1300,10 +1306,37 @@ func _build_battle(root: Node) -> void:
 	line_label.add_theme_font_size_override("font_size", 14)
 	mv.add_child(line_label)   # Modified: root → 메시지 상자
 	# Added: 엔딩 연출 패널 (피날레 / 운영팀 메일 / 컷신). 필요할 때만 보임
-	finale_box = HBoxContainer.new()
+	# Removed: finale_box = HBoxContainer.new()
+	finale_box = PanelContainer.new()   # Modified: C-52
+	finale_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.3, 0.05, 0.1), Color(0.95, 0.3, 0.25), 12))
+	var frow := HBoxContainer.new()
+	frow.add_theme_constant_override("separation", 12)
+	finale_box.add_child(frow)
+	var fpic := TextureRect.new()
+	fpic.texture = UiTheme.sprite("boss_10")
+	fpic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fpic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fpic.custom_minimum_size = Vector2(76, 76)
+	frow.add_child(fpic)
+	var fcol := VBoxContainer.new()
+	fcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fcol.alignment = BoxContainer.ALIGNMENT_CENTER
+	frow.add_child(fcol)
 	finale_label = Label.new()
-	finale_box.add_child(finale_label)
-	_btn(finale_box, "막기", func(): game.cancel_payment(); _refresh())   # Modified: 결제 취소(치트 전제) → 막기
+	# Removed: finale_box.add_child(finale_label)
+	finale_label.add_theme_font_size_override("font_size", 22)
+	finale_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	fcol.add_child(finale_label)
+	finale_bar = _bar(fcol)[0]
+	# Removed: _btn(finale_box, "막기", func(): game.cancel_payment(); _refresh())   # Modified: 결제 취소(치트 전제) → 막기
+	finale_btn = _btn(frow, "막기", func():   # Modified: C-52
+		if game.cancel_payment():
+			battle_view.flash("막았다!")
+			_sfx("hit")
+		_refresh())
+	finale_btn.custom_minimum_size = Vector2(150, 68)
+	finale_btn.add_theme_font_size_override("font_size", 24)
+	_hl(finale_btn, true)
 	root.add_child(finale_box)
 	# mail_box = HBoxContainer.new()   # Removed
 	mail_box = HFlowContainer.new()   # Modified: 폭 1095 → 화면 폭 안 (세로 화면에서 넘침)
@@ -3434,7 +3467,9 @@ func _build_summon() -> void:
 	summon_tabs = seg[0]
 	for s in range(Formulas.SYSTEM_COUNT):
 		var tb: Button = summon_tabs[SUMMON_ORDER.find(s)]
+		# Removed: tb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28)
 		tb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28)
+		tb.pressed.connect(func(): ad_system = s)   # Added: C-52
 		tb.custom_minimum_size.y = 52
 		var dot := Panel.new()
 		dot.add_theme_stylebox_override("panel", UiTheme.box(Color(0.95, 0.2, 0.2), Color(0, 0, 0, 0), 7))
@@ -3507,15 +3542,23 @@ func _build_summon() -> void:
 		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ab.add_theme_font_size_override("font_size", 15)
 		ab.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
-	ad_sys_pick = OptionButton.new()
-	ad_sys_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
-	for nm in PlayerGame.SYSTEM_NAMES:
-		ad_sys_pick.add_item(nm)
-	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
+	# Removed: ad_sys_pick = OptionButton.new()
+	# Removed: ad_sys_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
+	# Removed: for nm in PlayerGame.SYSTEM_NAMES:
+		# Removed: ad_sys_pick.add_item(nm)
+	# Removed: ad_sys_pick.item_selected.connect(func(i): ad_system = i)
 	# Removed: adrow2.add_child(ad_sys_pick)
 	var tkrow := HBoxContainer.new()   # Modified: C-30 — 시스템 고르기는 그것을 쓰는 선택권 옆에
+	# Removed: v.add_child(tkrow)
 	v.add_child(tkrow)
-	tkrow.add_child(ad_sys_pick)
+	tkrow.add_theme_constant_override("separation", 10)
+	var tkl := Label.new()   # Added: C-52
+	tkl.text = "등급 선택권"
+	tkl.custom_minimum_size.x = 116
+	tkl.add_theme_color_override("font_color", UiTheme.GOLD)
+	tkrow.add_child(tkl)
+	mile_bar = _bar(tkrow)
+	# Removed: tkrow.add_child(ad_sys_pick)
 	# Removed: ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())
 	ticket_btn = _btn(tkrow, "", func():   # Modified: 루프 20회차 — 받은 아이템을 결과 창으로
 		if game.use_grade_ticket(ad_system):
@@ -3523,18 +3566,25 @@ func _build_summon() -> void:
 			_summon_popup(game.last_ticket)
 		_refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
 	# Removed: _btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
-	ticket_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: ticket_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ticket_btn.custom_minimum_size = Vector2(120, 48)   # Modified: C-52
 	var allrow := HBoxContainer.new()
 	v.add_child(allrow)
 	_btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: _btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
-	_btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: _btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_result = Label.new()
 	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(summon_result)
 	var rates := Label.new()
 	rates.name = "rates"
+	# Removed: v.add_child(rates)
 	v.add_child(rates)
+	rates.visible = false   # Added: C-52 — 화면 맨 아래 글 → [확률] 창
+	_btn(allrow, "확률", _odds_popup).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summon_result.visible = false   # Added: C-52 — 맨 아래에 찍혀 안 보이던 결과 글 → 알림·창
+	v.move_child(tkrow, cards.get_index() + 1)
+	v.move_child(allrow, cards.get_index() + 2)
 
 
 func _show_summon_all_one(s: int) -> void:   # Added: 카드의 최대 버튼
@@ -3574,7 +3624,9 @@ func _star5_all() -> void:
 
 
 func _show_summon(r: Dictionary) -> void:
-	summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
+	# Removed: summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
+	if r.is_empty():   # Modified: C-52
+		battle_view.flash("다이아가 부족합니다")
 	if not r.is_empty():
 		_sfx("summon")   # Added
 		_summon_popup(r)   # Added: 소환 결과 창
@@ -3844,9 +3896,54 @@ func _show_summon_all(rs: Array) -> void:
 	var lines: Array = []
 	for r in rs:
 		if not r.is_empty():
-			lines.append(_summon_text(r))
-	summon_result.text = "\n".join(lines) if lines.size() > 0 else "다이아가 부족합니다."
+			# Removed: lines.append(_summon_text(r))
+			lines.append([UiTheme.icon("res://assets/icons/sys_%d.png" % int(r["system"]), 36), _summon_text(r), "", Color.WHITE])   # Modified: C-52
+	# Removed: summon_result.text = "\n".join(lines) if lines.size() > 0 else "다이아가 부족합니다."
+	if lines.is_empty():   # Modified: C-52
+		battle_view.flash("다이아가 부족합니다")
+	else:
+		_sfx("summon")
+		_rows_popup("소환 결과", lines)
 	_refresh()
+
+
+func _odds_popup() -> void:   # Added: C-52
+	var rr := Info.rarity_rates(game.pool_world())
+	var rows: Array = []
+	for ri in range(rr.size() - 1, -1, -1):
+		if rr[ri] > 0.0:
+			rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
+	_rows_popup("소환 확률", rows)
+
+
+func _rows_popup(title: String, rows: Array) -> void:   # Added: C-52 — 줄마다 [그림, 왼쪽 글, 오른쪽 글, 색]
+	var dlg := AcceptDialog.new()
+	dlg.title = title
+	dlg.ok_button_text = "확인"
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 480
+	dlg.add_child(v)
+	for r in rows:
+		var hb := HBoxContainer.new()
+		_card(v).add_child(hb)
+		if r[0] != null:
+			var im := TextureRect.new()
+			im.texture = r[0]
+			im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(im)
+		for k in [1, 2]:
+			var l := Label.new()
+			l.text = r[k]
+			l.add_theme_color_override("font_color", r[3] if k == 1 else Color.WHITE)
+			if k == 1:
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hb.add_child(l)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
+
 
 
 func _summon_text(r: Dictionary) -> String:
@@ -7490,12 +7587,17 @@ func _refresh() -> void:
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
-	ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
+	# Removed: ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
+	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"   # Modified: C-52
+	mile_bar[0].value = (gm.mileage % 1000) / 1000.0
+	mile_bar[1].text = "%d / 1000" % (gm.mileage % 1000)
+	_hl(ticket_btn, gm.grade_tickets() > 0)
 	ticket_btn.disabled = gm.grade_tickets() <= 0
 	for k in Ads.SURFACES:
 		# Removed: ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
 		ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[k][0], maxi(Ads.left(gm, k), 0)]   # Modified: C-30
-		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
+		# Removed: ad_buttons[k].disabled = Ads.left(gm, k) <= 0
+		ad_buttons[k].visible = Ads.left(gm, k) > 0   # Modified: C-52 — 못 보는 광고는 숨김
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
 	# Removed: gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
@@ -7582,9 +7684,17 @@ func _refresh() -> void:
 	# team_ad_btns[id].visible = gm.exp_teams.has(id) and Ads.left(gm, "exp") > 0   # Added
 	# for hb in team_hour_btns[id]:   # Added: 루프 32회차 — 잠긴 팀·파견 중인 팀은 파견 버튼 숨김
 	# hb.visible = Unlocks.team_open(gm, id) and not gm.exp_teams.has(id)
-	finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
-	finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
-	finale_box.get_child(1).visible = gm.finale_phase <= 3
+	# Removed: finale_box.visible = gm.finale_phase >= 1 and gm.finale_phase <= 4
+	finale_box.visible = gm.g == Formulas.TOTAL and gm.finale_phase >= 1 and gm.finale_phase <= 4 and gm.ratio() >= 1.0   # Modified: C-52 — 버프가 끝나 연출이 멈추면 멈춘 채 남던 것
+	# Removed: finale_label.text = "%s (%d초)" % [gm.finale_text(), int(gm.finale_left)]
+	finale_label.text = gm.finale_text()   # Modified: C-52 — 남은 시간은 막대로
+	finale_bar.value = gm.finale_left / PlayerGame.FINALE_LEFT
+	if gm.demon_paid > _finale_hit and finale_box.visible:
+		battle_view.flash("맞았다!")
+	_finale_hit = gm.demon_paid
+	# Removed: finale_box.get_child(1).visible = gm.finale_phase <= 3
+	finale_btn.visible = gm.finale_phase <= 3   # Modified: C-52
+	finale_bar.visible = finale_btn.visible
 	mail_box.visible = false   # Modified: 운영팀 메일(치트 충전 해명)은 게임 밖 요소 — 표시 안 함 (옛 조건: gm.mail_pending())
 	mail_label.text = gm.mail_text() + "  "
 	btn_block.visible = gm.mails_seen >= 3
@@ -8021,5 +8131,7 @@ func _refresh() -> void:
 				next_world_mons.add_child(nmt)
 		next_world_mons.visible = true   # Added
 	else:
-		next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
+		# Removed: next_world_label.text = "모든 월드의 캐릭터가 열렸습니다."
+		pass   # Modified: C-52 — 다 열리면 카드째 숨김
 		next_world_mons.visible = false   # Added: 다 열리면 그림 줄 숨김
+	next_world_label.get_parent().get_parent().visible = next_world_mons.visible   # Added: C-52
