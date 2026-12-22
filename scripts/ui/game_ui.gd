@@ -106,6 +106,7 @@ var shop_labels: Dictionary = {}
 var pass_label: Label
 var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
 var pass_bar: ProgressBar   # Added: G-22 — 시즌 포인트 막대
+var claim_ev_btn: Button   # Added: C-62
 var hero_btn: Button
 var league_label: Label
 var league_head: Label   # Added: G-21 — 리그 이름·내 순위 큰 글
@@ -4990,7 +4991,8 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
 		var st: Array = ui["keys"].map(func(k): return Passes.cell(gm, kind, i + 1, k))
-		r[0].visible = i >= top - 3 or st.has(1)   # 다 받은 옛 단계는 접음
+		# Removed: r[0].visible = i >= top - 3 or st.has(1)   # 다 받은 옛 단계는 접음
+		r[0].visible = st.has(1) or (i >= top - 3 and st.any(func(q): return q != 2))   # Modified: C-62 — 다 받은 단계는 모두 접음
 		r[1].add_theme_color_override("font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)
 		for k in range(st.size()):
 			var cb: Button = r[2][k]
@@ -5262,6 +5264,7 @@ func _build_daily() -> void:
 	tabs.add_child(evp)
 	v = evp
 	# Removed: roulette_btn = _btn(v, "", _wheel)   # Modified: 칸 돌림 연출 창으로
+	claim_ev_btn = _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # Added: C-62 — 이벤트 화면에서도 한 번에
 	var ev2 := HBoxContainer.new()   # Added: C-29 — 룰렛·주사위를 그림 칸 둘로
 	v.add_child(ev2)
 	roulette_btn = _btn(ev2, "", _wheel)
@@ -5316,9 +5319,12 @@ func _build_daily() -> void:
 		wopen_buttons.append(wb)
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	var rcard := _card(v)   # Modified: 카드
-	v.move_child(rcard.get_parent(), 1)   # Added: C-29 — 날마다 보는 레이스를 빙고 위로
-	v.move_child(wopen_label, 1)   # Added: C-42 — 7일 한정 미션을 빙고 아래에서 위로
-	v.move_child(wopen_box, 2)
+	# Removed: v.move_child(rcard.get_parent(), 1)   # Added: C-29 — 날마다 보는 레이스를 빙고 위로
+	v.move_child(rcard.get_parent(), 2)   # Modified: C-62 — 순서: 모두 받기, 룰렛·주사위, 월드 오픈, 레이스, 빙고
+	# Removed: v.move_child(wopen_label, 1)   # Added: C-42 — 7일 한정 미션을 빙고 아래에서 위로
+	v.move_child(wopen_label, 2)   # Modified: C-62 — 맨 위에 [모두 받기]가 생겨 한 칸씩 뒤로
+	# Removed: v.move_child(wopen_box, 2)
+	v.move_child(wopen_box, 3)   # Modified: C-62
 	rcard.add_child(race_label)
 	var rrow := HBoxContainer.new()
 	rcard.add_child(rrow)
@@ -7647,7 +7653,9 @@ func _refresh() -> void:
 	# Removed: hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
 	hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
 	_hl(hero_btn, Passes.hero_ready(gm))
-	if hero_btn.is_visible_in_tree():
+	hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
+	# Removed: if hero_btn.is_visible_in_tree():
+	if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
 		_refresh_pass("시즌")
 		_refresh_pass("성장")
 	hero_btn.disabled = not Passes.hero_ready(gm)
@@ -7754,7 +7762,19 @@ func _refresh() -> void:
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
 			ch.queue_free()
-		for a in Achievements.list(gm):   # Modified: C-29 — 글 줄 → 이름·진행 막대·보상 그림 (끝난 것은 접고 머리글 개수로)
+		var ach_rows: Array = Achievements.list(gm)   # Added: C-62 — 종류마다 다음 단계만 골라, 거의 다 된 것부터
+		var ach_seen := {}
+		ach_rows = ach_rows.filter(func(q):
+			var qf: String = str(q[0]).split("_")[0]
+			if gm.ach_done.has(q[0]) or ach_seen.has(qf):
+				return false
+			ach_seen[qf] = true
+			return true)
+		var ach_rt := {}
+		for q in ach_rows:
+			ach_rt[q[0]] = Achievements.ratio(gm, q[0])
+		ach_rows.sort_custom(func(x, y): return ach_rt[x[0]] > ach_rt[y[0]])
+		for a in ach_rows:   # Modified: C-62 / C-29 — 글 줄 → 이름·진행 막대·보상 그림 (끝난 것은 접고 머리글 개수로)
 			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
 				continue
 			apr_seen.erase(str(a[0]).split("_")[0])
@@ -7815,6 +7835,8 @@ func _refresh() -> void:
 	var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
+	claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")   # Added: C-62
+	_hl(claim_ev_btn, claim_ev_btn.visible)
 	# Removed: btn_attend.disabled = not Daily.attend_ready(gm)
 	pass
 	# Removed: var dl: Array = ["일일 미션 %d/100 포인트" % Daily.points(gm)]
