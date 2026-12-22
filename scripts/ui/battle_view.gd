@@ -269,6 +269,23 @@ func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운�
 	draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
 
 
+func _sx0() -> float:   # Added: C-76 — 가운데 띠의 왼쪽 끝 (세로 화면은 왼쪽 아이콘 줄 오른쪽)
+	return 80.0 if _narrow() else 0.0
+
+
+func _sw() -> float:   # 가운데 띠의 폭 (오른쪽 아이콘 줄 앞까지)
+	return size.x - _sx0() - (88.0 if _narrow() else 0.0)
+
+
+func _strip(y: float, h: float, col: Color, edge := Color(0, 0, 0, 0)) -> void:   # Added: C-76 — 화면을 가로질러 양옆 아이콘을 덮던 띠 → 아이콘 사이, 양 끝은 흐려짐
+	var x0 := _sx0()
+	var x1 := x0 + _sw()
+	for r in [[y, h, col], [y, 3.0, edge], [y + h - 3.0, 3.0, edge]]:
+		var cl := Color(r[2], 0.0)
+		for q in [[x0, x0 + 90.0, cl, r[2]], [x0 + 90.0, x1 - 90.0, r[2], r[2]], [x1 - 90.0, x1, r[2], cl]]:
+			draw_polygon(PackedVector2Array([Vector2(q[0], r[0]), Vector2(q[1], r[0]), Vector2(q[1], r[0] + r[1]), Vector2(q[0], r[0] + r[1])]), PackedColorArray([q[2], q[3], q[3], q[2]]))
+
+
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
@@ -369,6 +386,7 @@ func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g:
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
+			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))   # Added: C-76 — 연달아 잡으면 같은 글이 겹쳐 쌓이던 것
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
 				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.1 if _narrow() else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
@@ -831,7 +849,7 @@ func _draw() -> void:
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
-	if tap_hint and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
+	if tap_hint and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		# Removed: var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		var ha := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 250.0)   # Modified: C-63 — 거의 안 보일 만큼 흐려지던 것
@@ -847,7 +865,8 @@ func _draw() -> void:
 		draw_string(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))   # Modified: C-63
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t, 0.0, 1.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
+		# Removed: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.28 * fa))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.12 * fa))   # Modified: C-76 — 레벨업 때마다 화면이 뿌옇게 바래던 것
 		# Modified: y 0.42 → 0.30 (용사 머리 위 "용사" 이름표와 겹치지 않게)
 		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
@@ -857,6 +876,8 @@ func _draw() -> void:
 			fy = size.y * 0.36 + 98.0
 		elif _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
 			fy = size.y * 0.3 + (92.0 if str(info.get("boss_kind", "")) != "" else 64.0)   # Modified: C-46 — 226 고정 → 띠 높이에 맞춤
+		elif not _cfx.is_empty():   # Added: C-76 — 동료 스킬 띠 아래로
+			fy = maxf(96.0, ground - 180.0 * k - 40.0) + 88.0
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _toast_on():   # Added: 상단 알림 띠
@@ -925,13 +946,15 @@ func _draw() -> void:
 			_blade(stg - sd, se, 20.0 * k * sa, Color(scol, 0.9))
 			_blade(stg - sd, se, 8.0 * k * sa, Color.WHITE)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
+		if _banner_t > 0.0 or not _cfx.is_empty():   # Added: C-76 — 개방 띠·동료 스킬 띠와 같은 높이라 겹치던 것
+			sa = 0.0
 		if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
 			sa = 0.0
 		if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
 			draw_set_transform(Vector2(0, 70))
 		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var sip := "res://assets/icons/skill_%d.png" % _skill_i   # Added: 스킬 아이콘을 이름 위에 크게 (커지며 사라짐)
-		if ResourceLoader.exists(sip):
+		if ResourceLoader.exists(sip) and _flash_t <= 0.0:   # Modified: C-76 — 레벨업 글과 겹치던 것
 			var st: Texture2D = UiTheme.icon(sip)   # Modified: 그래픽 개편
 			var sz := 56.0 * (1.0 + prog * 0.3)
 			var tw := font.get_string_size(_skill_name + "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x   # Modified: 위쪽은 상단 막대와 겹쳐 글자 왼쪽에
@@ -943,40 +966,51 @@ func _draw() -> void:
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
 		var fy := size.y * 0.36
-		var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
-		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
-		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		# Removed: var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+		var flx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
+		# Removed: draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
+		_strip(fy, 70, Color(0.15, 0.02, 0.05, 0.85 * fa2))   # Modified: C-76
+		# Removed: draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		# Removed: draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
-		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
+		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
+		draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, _sw() - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		# Removed: var wy := size.y * 0.3
 		var wy := size.y * 0.3
+		var wlx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
 		var wbig: bool = str(info.get("boss_kind", "")) != ""   # Added: C-46 — 큰 경고는 구역·월드 보스만, 보통 보스는 얇은 한 줄
 		# Removed: draw_rect(Rect2(0, wy, w, 64), Color(0.5, 0.0, 0.0, 0.75 * wa))
-		draw_rect(Rect2(0, wy, w, 64 if wbig else 36), Color(0.5, 0.0, 0.0, 0.75 * wa))   # Modified: C-46
+		# Removed: draw_rect(Rect2(0, wy, w, 64 if wbig else 36), Color(0.5, 0.0, 0.0, 0.75 * wa))   # Modified: C-46
+		_strip(wy, 64 if wbig else 36, Color(0.5, 0.0, 0.0, 0.75 * wa))   # Modified: C-76
 		# Removed: draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
 		if wbig:   # Modified: C-46
-			draw_string(font, Vector2(0, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, wa))
+			draw_string(font, Vector2(wlx, wy + 26), "! WARNING !", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 20, Color(1, 0.85, 0.3, wa))
 		# Removed: draw_string(... "보스 등장: " + boss_name ...)
 		var wkind: String = str(info.get("boss_kind", ""))   # Modified: 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
 		var wtxt := "%s 등장: %s" % [wkind if wkind != "" else "보스", _boss_label(info)]   # Added: 폭 맞춤용
-		var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_string(font, Vector2(wlx, wy + (54 if wbig else 26)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26 if wbig else 20, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
+		# Removed: var wlx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열 피함   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+		# Removed: draw_string(font, Vector2(wlx, wy + (54 if wbig else 26)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26 if wbig else 20, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
+		draw_string(font, Vector2(wlx, wy + (54 if wbig else 26)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, wtxt, 26 if wbig else 20, _sw() - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0 and _world_t <= 0.0 and not in_contest():   # Modified: C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		# Removed: var bh := 90.0
 		var bh := 60.0   # Modified: C-34
 		# Removed: var by := size.y * 0.5 - bh / 2.0
 		var by := size.y * 0.3   # Modified: C-34 — 한가운데라 싸우는 모습을 가리던 것 → 보스 경고 띠 자리
-		draw_rect(Rect2(0, by, w, bh), Color(0.1, 0.05, 0.25, 0.85 * ba))
-		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
-		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
+		# Removed: draw_rect(Rect2(0, by, w, bh), Color(0.1, 0.05, 0.25, 0.85 * ba))
+		_strip(by, bh, Color(0.1, 0.05, 0.25, 0.85 * ba), Color(1, 0.85, 0.3, ba))   # Modified: C-76
+		# Removed: draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
+		# Removed: draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		# Removed: draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
 		pass   # Modified: C-31 — 영어 제목 줄 없앰
-		var blx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_string(font, Vector2(blx, by + 40), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 26, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
+		# Removed: var blx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+		var blx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
+		# Removed: draw_string(font, Vector2(blx, by + 40), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 26, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
+		draw_string(font, Vector2(blx, by + 40), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, _banner_txt, 26, _sw() - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
 	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
 		# Removed: if pf[1] < 0.08:
@@ -1058,9 +1092,10 @@ func _draw() -> void:
 	if info.get("ended", false):   # Added: 엔딩 뒤 — 진행이 멈춘 전투 화면에 "마왕성 정복!" 띠 (반짝이는 금빛 + 빛 알갱이)
 		var ey := size.y * 0.30
 		var ep := 0.75 + 0.25 * sin(_t * 2.5)
-		draw_rect(Rect2(0, ey - 30, size.x, 60), Color(0.08, 0.04, 0.14, 0.72))
-		draw_rect(Rect2(0, ey - 30, size.x, 3), Color(1, 0.8, 0.3, ep))
-		draw_rect(Rect2(0, ey + 27, size.x, 3), Color(1, 0.8, 0.3, ep))
+		# Removed: draw_rect(Rect2(0, ey - 30, size.x, 60), Color(0.08, 0.04, 0.14, 0.72))
+		_strip(ey - 30, 60, Color(0.08, 0.04, 0.14, 0.72), Color(1, 0.8, 0.3, ep))   # Modified: C-76
+		# Removed: draw_rect(Rect2(0, ey - 30, size.x, 3), Color(1, 0.8, 0.3, ep))
+		# Removed: draw_rect(Rect2(0, ey + 27, size.x, 3), Color(1, 0.8, 0.3, ep))
 		var ef := get_theme_default_font()
 		draw_string_outline(ef, Vector2(0, ey + 12), "마왕성 정복!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, 6, Color(0.1, 0.05, 0.02))
 		draw_string(ef, Vector2(0, ey + 12), "마왕성 정복!", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color(1, 0.85, 0.35).lightened(0.3 * ep))
