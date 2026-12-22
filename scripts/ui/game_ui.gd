@@ -199,6 +199,7 @@ var menu_dots: Dictionary = {}   # Added: 메뉴 이름 → 빨간 점 (받을 �
 var mail_btn: Button   # Added: 전투 화면 오른쪽 — 우편함
 var mail_dot: Panel
 var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
+var dshop_box: GridContainer   # Added: C-97
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
 var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
 var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
@@ -2254,12 +2255,15 @@ func _refresh_extras(gm) -> void:
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
 		var bought := Daily.shop_bought(gm, di)
-		b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
+		# Removed: b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
+		b.text = "구매 완료" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-97
+		(b.get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if bought else Color.WHITE
 		b.disabled = bought or gm.gems < float(it[1])
 		# Removed: b.modulate = UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE   # Added: 루프 87회차 — 안 받은 무료 상자 강조 (장르 공통) (버튼 전체가 어둡게 보여서)
 		# Removed: b.add_theme_color_override("font_color", UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE)   # Added: 루프 87회차 — 안 받은 무료 상자는 금색 글자
 		_hl(b, float(it[1]) == 0.0 and not bought)   # Modified: C-30 — 금색 글자 → 금색 버튼, 물건 그림
-		b.icon = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % it[2] if it[2] is int else "cur_gem" if it[2] == "gems" else "cur_gold"), 38)
+		# Removed: b.icon = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % it[2] if it[2] is int else "cur_gem" if it[2] == "gems" else "cur_gold"), 38)
+		b.icon = null if bought or float(it[1]) == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Modified: C-97 — 물건 그림은 카드에
 	if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":
 		_refresh_guild()
 
@@ -2397,7 +2401,9 @@ func _build_guild() -> void:
 	bt.add_theme_font_size_override("font_size", 14)
 	bar.add_child(bt)
 	var bb := _banner(v, 8, UiTheme.sprite("boss_8"), "길드 보스")   # Added: C-58 — 글 버튼이던 보스를 다른 도전처럼 배너로
-	var acts := HFlowContainer.new()
+	# Removed: var acts := HFlowContainer.new()
+	var acts := _grid3(null)   # Modified: C-97
+	acts.columns = 2
 	acts.add_theme_constant_override("h_separation", 6)
 	acts.add_theme_constant_override("v_separation", 6)
 	v.add_child(acts)
@@ -2423,13 +2429,16 @@ func _build_guild() -> void:
 	# Removed: for b in [b_check, b_don, b_boss]:
 	for b in [b_check, b_don]:   # Modified: C-58
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(216, 52)
+		# Removed: b.custom_minimum_size = Vector2(216, 52)
+		b.custom_minimum_size = Vector2(0, 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sl := Label.new()
 	# Removed: sl.text = "■ 길드 상점"
 	sl.text = "길드 상점"   # Modified: C-24 — 글 줄임
 	sl.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(sl)
-	var shop := HFlowContainer.new()
+	# Removed: var shop := HFlowContainer.new()
+	var shop := _grid3(null)   # Modified: C-97
 	shop.add_theme_constant_override("h_separation", 6)
 	shop.add_theme_constant_override("v_separation", 6)
 	v.add_child(shop)
@@ -2441,7 +2450,9 @@ func _build_guild() -> void:
 				battle_view.flash("길드 상점: %s" % Guild.item(game, ix)[0])   # Modified: 루프 26회차
 				_sfx("click")
 			_refresh())
-		sb.custom_minimum_size = Vector2(216, 48)
+		# Removed: sb.custom_minimum_size = Vector2(216, 48)
+		sb.custom_minimum_size = Vector2(0, 48)
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtns.append(sb)
 	var ml := Label.new()
 	# Removed: ml.text = "■ 길드원"
@@ -4898,20 +4909,46 @@ func _build_shop() -> void:
 	dsl.add_theme_font_size_override("font_size", 18)
 	v.add_child(dsl)
 	dshop_lbl = dsl   # Added: 루프 63회차
-	var dsf := HFlowContainer.new()
-	dsf.add_theme_constant_override("h_separation", 6)
-	dsf.add_theme_constant_override("v_separation", 6)
-	v.add_child(dsf)
+	# Removed: var dsf := HFlowContainer.new()
+	# Removed: dsf.add_theme_constant_override("h_separation", 6)
+	# Removed: dsf.add_theme_constant_override("v_separation", 6)
+	# Removed: v.add_child(dsf)
+	# Removed: for di in range(Daily.SHOP.size()):
+	# Removed: 	var dix := di
+	# Removed: 	var db := _btn(dsf, "", func():
+	# Removed: 		if Daily.shop_buy(game, dix):
+	# Removed: 			_sfx("click")
+	# Removed: 			battle_view.flash("일일 상점: %s" % Daily.shop_item(game, dix)[0])   # Modified: 루프 25회차
+	# Removed: 		_refresh())
+	# Removed: 	db.custom_minimum_size = Vector2(216, 60)   # Modified: C-30
+	# Removed: 	db.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+	# Removed: 	dshop_btns.append(db)
+	var dsf := _grid3(v)   # Modified: C-97 — 글 단추(폭이 모자라면 두 칸으로 밀림) → 그림, 이름, 값 카드
 	for di in range(Daily.SHOP.size()):
-		var dix := di
-		var db := _btn(dsf, "", func():
-			if Daily.shop_buy(game, dix):
+		var it: Array = Daily.SHOP[di]
+		var cv := _card(dsf)
+		(cv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var free: bool = it[2] is String
+		var ic := TextureRect.new()
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("gem_pack_2" if free else "mat_%d" % it[2]), 72)
+		ic.custom_minimum_size.y = 78
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		cv.add_child(ic)
+		var nl := Label.new()
+		nl.text = "다이아 %d" % int(it[3]) if free else str(it[0])
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.add_theme_font_size_override("font_size", 18)
+		cv.add_child(nl)
+		var db := _btn(cv, "", func():
+			if Daily.shop_buy(game, di):
 				_sfx("click")
-				battle_view.flash("일일 상점: %s" % Daily.shop_item(game, dix)[0])   # Modified: 루프 25회차
+				battle_view.flash(nl.text)
 			_refresh())
-		db.custom_minimum_size = Vector2(216, 60)   # Modified: C-30
-		db.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+		db.custom_minimum_size.y = 48
+		db.icon = null if free else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		db.set_meta("pic", ic)
 		dshop_btns.append(db)
+	dshop_box = dsf
 	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
 	for cat in Packages.CATS:
 		var hl := Label.new()
@@ -5144,6 +5181,16 @@ func _pkg_value(parent: Node, id: String) -> void:   # Added: C-70 — 어느 �
 	l.add_theme_font_size_override("font_size", 16)
 	l.add_theme_color_override("font_color", UiTheme.GOLD if n >= 300 else Color("7dff8a"))
 	parent.add_child(l)
+
+
+func _grid3(parent: Node) -> GridContainer:   # Added: C-97 — 화면 폭을 똑같이 나누는 세 칸
+	var g3 := GridContainer.new()
+	g3.columns = 3
+	g3.add_theme_constant_override("h_separation", 6)
+	g3.add_theme_constant_override("v_separation", 6)
+	if parent != null:
+		parent.add_child(g3)
+	return g3
 
 
 func _gem_art(n: float) -> String:   # Added: C-80 — 다이아 양에 맞는 그림 (tools/gen_gem_packs.py)
@@ -9252,7 +9299,8 @@ func _refresh() -> void:
 			if b.get_meta("k") == cat:
 				b.visible = has or shop_tab == cat
 	dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
-	dshop_btns[0].get_parent().visible = dshop_lbl.visible
+	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
+	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
