@@ -55,23 +55,35 @@ const QUESTS := [
 # 	return ["소환 누적 %s회" % NumFmt.korean(n), int(minf(p.total_pulls, n)), n]
 
 
+# Added: C-114 — 둘째 바퀴의 "소환 10회"(다이아 1000)에서 첫날 10분~1시간 내내 멈춰 있었음 → 홀수 바퀴는 던전 소탕, 짝수 바퀴는 소환 5회
+static func quest_def(p) -> Array:
+	var lap: int = p.quest_idx / QUESTS.size()
+	if p.quest_idx % QUESTS.size() == 1 and lap > 0:
+		return ["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전"] if lap % 2 == 1 else ["pulls", "소환 %s회", 5, 0, 5, "소환"]
+	if p.quest_idx % QUESTS.size() == 4 and lap > 0:   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물던 것
+		return ["grow", "장비·스킬·동료 강화 %s회", 1, 0, 1, "동료"]
+	return QUESTS[p.quest_idx % QUESTS.size()]
+
+
 static func quest(p) -> Array:   # [설명, 현재, 목표]
-	var q: Array = QUESTS[p.quest_idx % QUESTS.size()]
+	var q: Array = quest_def(p)   # Modified: C-114
 	var lap: int = p.quest_idx / QUESTS.size()
 	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
 		var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
 		return [q[1] % Formulas.label(t), mini(p.best, t), t]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
+	if q[0] == "dungeon":   # Added: C-114 — 오늘 이미 다 소탕했으면 내일까지 못 끝내므로 오늘 한 것도 셈
+		cur = maxi(cur, Daily.count(p, "dungeon"))
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 
 
 static func quest_page(p) -> String:   # 아직 못 끝낸 퀘스트의 [바로 가기]
-	return QUESTS[p.quest_idx % QUESTS.size()][5]
+	return quest_def(p)[5]   # Modified: C-114
 
 
 static func count(p, key: String, n: int = 1) -> void:   # 지금 퀘스트와 같은 일이면 센다 (Daily.add 와 강화·반복 사냥에서 부름)
-	if key != "stage" and QUESTS[p.quest_idx % QUESTS.size()][0] == key:
+	if key != "stage" and quest_def(p)[0] == key:   # Modified: C-114
 		p.quest_got += n
 
 

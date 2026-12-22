@@ -38,6 +38,7 @@ static func run(p, i: int) -> bool:
 	while p.dg_runs.size() <= i:
 		p.dg_runs.append(0)
 	p.dg_runs[i] = int(p.dg_runs[i]) + 1
+	Daily.add(p, "dungeon")   # Added: C-114 — 승급 던전만 세서, "던전 소탕" 미션의 [이동] 으로 와서 소탕해도 안 끝나던 것
 	match i:
 		0:
 			# Removed: p.gold += Training.income(lv * 100) * 4.0 * p.gold_mult()   (스테이지 4번치 = 사냥 몇 초 — 빠른 사냥 2시간과 비교해 의미 없음)

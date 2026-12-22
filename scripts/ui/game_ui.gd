@@ -1693,7 +1693,7 @@ func _build_battle(root: Node) -> void:
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
-			var qk: String = Tutorial.QUESTS[game.quest_idx % Tutorial.QUESTS.size()][0]
+			var qk: String = Tutorial.quest_def(game)[0]   # Modified: C-114
 			if _at_wall() and (qk in ["stage", "kill"] or (qk == "upg" and game.best_stat() < 0)):   # Modified: C-86 — 골드가 모자란 강화 퀘스트도   # Modified: C-85 — 처치 퀘스트도   # Modified: C-20 — 돌파가 막혔으면 강해지는 방법(환생·승급 등)을 바로 보여 줌
 				_grow_guide()
 			else:
@@ -9609,7 +9609,7 @@ func _refresh() -> void:
 		var sn: int = snx[i] - gm.stats[i]   # Added: C-83
 		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [(("전투력 +%.2f%%" if sgain < 10.0 else "전투력 +%.0f%%") % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
-			stat_rows[i].text += "  ·  " + PlayerGame.crit_text(gm.stats[2])
+			stat_rows[i].text = stat_rows[i].text.replace("\n", "   %s\n" % PlayerGame.crit_text(gm.stats[2]))   # Modified: C-114 — 증가율 뒤에 붙어 뜻이 안 보이던 것 → 이름 줄로
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			# Removed: stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에

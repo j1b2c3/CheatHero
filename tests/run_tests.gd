@@ -145,7 +145,15 @@ func _test_player() -> void:
 	Tutorial.claim_quest(bd)   # Added: C-65 — 둘째 바퀴: 강화, 소환을 지나 돌파
 	Daily.add(bd, "upg", 12)
 	Tutorial.claim_quest(bd)
-	Daily.add(bd, "pulls", 10)
+	var qd0: Array = Tutorial.quest(bd)   # Added: C-114 — 둘째 바퀴는 소환 대신 던전. 퀘스트를 받기 전 오늘 한 소탕도 셈
+	bd.quest_got = 0
+	bd.best = maxi(bd.best, 100)
+	bd.daily.erase("dungeon")
+	bd.dg_runs = [0, 0, 0, 0, 0]
+	_check("sweep counts for mission", Dungeons.run(bd, 0) and Daily.count(bd, "dungeon") == 1 and bd.quest_got == 1, str(bd.daily))
+	bd.quest_got = 0
+	_check("quest dungeon lap", qd0[0].begins_with("던전") and Tutorial.quest_ready(bd) and Tutorial.quest_page(bd) == "던전", str(qd0))
+	# Removed: Daily.add(bd, "pulls", 10)
 	bd.best = 2470
 	_check("quest stage goal ahead", Tutorial.claim_quest(bd) and Tutorial.quest(bd)[2] == 2500 and not Tutorial.quest_ready(bd), str(Tutorial.quest(bd)))
 	# 1) 보유량이 기대 장수일 때 전투력이 시뮬레이션 공식과 같다 (치명 배율 6.9 x 1.45 = 10.005 vs 10 → 0.05% 허용)
