@@ -2856,6 +2856,7 @@ func _build_guild() -> void:
 	_lock(lk, Guild.OPEN_STAGE)
 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
 	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
+	guild_ui["pic"] = gp   # Added: C-160
 
 
 func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림으로 쓰는 동료
@@ -2950,7 +2951,10 @@ func _refresh_guild() -> void:
 	# Removed: var op := Guild.is_open(gm)
 	var op := Guild.is_open(gm)
 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
-		ch.visible = op != (ch == guild_ui["lock"])
+		# Removed: ch.visible = op != (ch == guild_ui["lock"])
+		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"])   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
+	guild_ui["pic"].set_meta("big", 170 if op else 380)
+	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
@@ -8940,6 +8944,7 @@ func _build_codex() -> void:
 	codex_label.custom_minimum_size = Vector2(1100, 0)
 	# sc.add_child(codex_label)   # Removed: 아래 VBox 안으로
 	cvb.add_child(codex_label)
+	codex_label.visible = false   # Added: C-160 — 맨 아래 덩그러니 남던 글
 
 
 # ── 리포트 탭 ──
@@ -8953,7 +8958,8 @@ func _build_report() -> void:
 	report_pic = Control.new()   # Added: C-104 — 숫자뿐이던 기록 화면에 내 용사와 동료·펫
 	report_pic.custom_minimum_size.y = 260
 	report_pic.set_meta("small", 200)   # Added: C-146
-	report_pic.set_meta("big", 360)
+	# Removed: report_pic.set_meta("big", 360)
+	report_pic.set_meta("big", 520)   # Modified: C-160 — 아래가 비던 것
 	banner_pics.append(report_pic)
 	report_pic.clip_contents = true
 	report_pic.draw.connect(func():
@@ -9174,11 +9180,17 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	ci.set_meta("bg", bg)
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.75, 0.75, 0.9))
-	var u := sz.y / 170.0
+	# Removed: var u := sz.y / 170.0
+	var u := minf(sz.y / 170.0, sz.x / 420.0)   # Modified: C-160 — 큰 그림에서 길드원이 밖으로 나가지 않게
 	for k in range(4):
 		var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
 		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
 	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
+	if not Guild.is_open(game):   # Added: C-160
+		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
+		_pic_text(ci, Vector2(16, 44), "길드", 32, UiTheme.GOLD)
+		_pic_text(ci, Vector2(16, 76), "%s 개방" % Formulas.label(Guild.OPEN_STAGE), 18, UiTheme.TEXT)
+		return
 	_pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
 
