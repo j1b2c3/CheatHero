@@ -145,7 +145,9 @@ const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐
 
 func skill_pop(txt: String) -> void:
 	if _floats.size() < 12:
-		_floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
+		# Removed: _floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
+		_floats = _floats.filter(func(f): return f[4] != 15)   # Modified: C-30 — 스킬 이름끼리, LEVEL UP 과 겹치던 것 → 한 번에 하나, 고정 자리
+		_floats.append([txt, 1.8, Vector2(112.0, size.y * 0.5 + 35.0), Color(0.5, 0.9, 1.0), 15])
 
 
 func toast(txt: String) -> void:
@@ -155,7 +157,9 @@ func toast(txt: String) -> void:
 
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
 func cp_up(pct: float) -> void:
-	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+	# Removed: _floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
+	_floats.append(["▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-30 — 위쪽 막대와 겹치던 것 → 막대 아래
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -597,11 +601,13 @@ func _draw() -> void:
 		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], 5 if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 	# Removed: if tap_hint and not info.get("ended", false):
-	if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
+	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
+	if tap_hint and not blocked and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼
 		#   # Added: 탭 안내 — 풀밭 위 가운데, 깜빡임 / Modified: 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 250.0)
 		# Removed: var thp := Vector2(size.x * 0.36, size.y - 16)
-		var thp := Vector2(size.x * 0.36, 196)   # Modified: C-3 — 맨 아래는 AUTO·스킬 버튼에 가려 "👆 화" 만 보였음 → 하늘 쪽 빈 자리
+		# Removed: var thp := Vector2(size.x * 0.36, 196)   # Modified: C-3 — 맨 아래는 AUTO·스킬 버튼에 가려 "👆 화" 만 보였음 → 하늘 쪽 빈 자리
+		var thp := Vector2(size.x * 0.36, 150)   # Modified: C-30
 		# Removed: draw_string_outline(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))
 		draw_string_outline(font, thp, "화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08, ha))   # Modified: C-24 — 글 줄임
 		# Removed: draw_string(font, thp, "👆 화면을 눌러 공격!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.5, ha))
@@ -613,6 +619,8 @@ func _draw() -> void:
 		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
 		var fs := 20 if _narrow() else 24
+		if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
+			fy = 226.0
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _toast_on():   # Added: 상단 알림 띠
@@ -706,7 +714,8 @@ func _draw() -> void:
 	# Removed: draw_string(font, Vector2(14, 58), str(info.get("world_name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))   # Modified: 누르면 월드 지도 안내
 	var zrem := ceili(int(info.get("g", 0)) / 500.0) * 500 - int(info.get("g", 0))   # Added: 다음 구역 보스(전역 500마다, zone_bosses.csv)까지 남은 스테이지
-	if zrem > 0 and int(info.get("g", 0)) <= Formulas.TOTAL:   # Modified: 엔딩 뒤엔 다음 보스 없음
+	# Removed: if zrem > 0 and int(info.get("g", 0)) <= Formulas.TOTAL:   # Modified: 엔딩 뒤엔 다음 보스 없음
+	if false:   # Modified: C-30 — 위쪽 글이 너무 많음 (구역 보스까지·마왕성 %·보스 피해 뺌, 막대는 그대로)
 		var ztxt := "%s 보스까지 %d" % ["월드" if (int(info.get("g", 0)) + zrem) % Formulas.STAGES == 0 else "구역", zrem]
 		var zx := 14.0 + font.get_string_size(str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0   # 월드 이름 줄 오른쪽 (아래는 왼쪽 메뉴 버튼에 가림)
 		draw_string_outline(font, Vector2(zx, 57), ztxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.03, 0.03, 0.08))
@@ -727,13 +736,17 @@ func _draw() -> void:
 	draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
 	for wi in range(1, 10):
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
-	if nar:   # Added: 세로 화면 — 마왕성 진행 막대 바로 아래, 막대 오른쪽 끝에 맞춤 (전투력 아래는 캐릭터 정보 버튼에 가림)
+	# Removed: if nar:   # Added: 세로 화면 — 마왕성 진행 막대 바로 아래, 막대 오른쪽 끝에 맞춤 (전투력 아래는 캐릭터 정보 버튼에 가림)
+	if true:
+		pass
+	elif nar:   # Modified: C-30
 		draw_string(get_theme_default_font(), Vector2(bx0, 55), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, bw, 13, Color(0.95, 0.7, 1.0))
 	else:
 		draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % ..., 13, Color.WHITE)
 	draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 처치 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료" (금색 막대 위라 어두운 글씨)   # Modified: 루프 76회차 — "보스 0%"는 남은 체력인지 진행인지 헷갈림
-	if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
+	# Removed: if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
+	if false:   # Modified: C-30
 		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))
 		draw_string(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, Color(1.0, 0.45, 0.4))
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # Added: 굴러가는 중엔 초록·조금 크게

@@ -66,6 +66,16 @@ func _process(_dt: float) -> bool:
 	_i += 1
 	if _i >= _pages.size():
 		_check_outside()   # Added: 메뉴 칸 바깥(엔딩 컷신 줄처럼 평소 숨겨진 것 포함) — 세로 배치가 잡힌 뒤 마지막에
+		for id in PlayerGame.EVENT_TIME:   # Added: C-30 — 돌발 이벤트 줄 + 환생 버튼이 같이 떠도 화면 폭 안 (고블린 때 오른쪽이 잘렸음)
+			for ch in _s.event_box.get_children():
+				ch.free()
+			_s._event_sig = ""
+			_s.game.event = _s.game._new_event(id)
+			_s._refresh()
+			_s.btn_prestige.text = "환생 (증표 +999)"
+			_s.btn_prestige.visible = true
+			_check_outside()
+		_s.game.event = {}
 		fails += _err.n
 		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])   # Modified: 기준 폭도 출력 (720 화면이면 696)
 		quit(1 if fails > 0 else 0)

@@ -84,6 +84,8 @@ var report_label: Label
 var report_head: Label   # Added: G-24 — 결과 큰 글
 var report_grid: GridContainer   # Added: G-24 — 항목 | 값 표
 var event_box: HBoxContainer
+var event_card: Control   # Added: C-30
+var quest_card: Control   # Added: C-30
 var _event_sig := ""
 var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
@@ -1004,7 +1006,8 @@ func _build_battle(root: Node) -> void:
 	grow_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_btn.position += Vector2(-12, 86)
 	grow_btn.add_theme_font_size_override("font_size", 16)
-	grow_btn.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: grow_btn.add_theme_color_override("font_color", UiTheme.GOLD)
+	_hl(grow_btn, true)   # Modified: C-30
 	grow_btn.visible = false
 	var bbox := HBoxContainer.new()   # Added: G-3 — 장르 공통: 보스에 지면 [보스 도전] 버튼 + 자동 도전 토글
 	# Removed: bbox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1084,6 +1087,11 @@ func _build_battle(root: Node) -> void:
 	var qbox := _card(root)   # Added: 가이드 퀘스트 카드 (전투 화면 바로 아래)
 	var qrow := HBoxContainer.new()
 	qbox.add_child(qrow)
+	quest_card = qbox.get_parent()   # Added: C-30
+	event_box = HBoxContainer.new()   # Added: C-30 — 돌발 이벤트는 퀘스트 줄 자리에 (환생 버튼과 한 줄이라 화면보다 넓어져 오른쪽이 잘리고, 뜰 때마다 아래가 밀리던 것)
+	event_card = _card(root).get_parent()
+	event_card.get_child(0).add_child(event_box)
+	event_card.visible = false
 	quest_label = Label.new()
 	quest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quest_label.add_theme_font_size_override("font_size", 16)
@@ -1173,8 +1181,7 @@ func _build_battle(root: Node) -> void:
 	btn_prestige = _btn(row, "환생", func(): _prestige_popup())   # Modified: C-21 — 누르면 바로 초기화되던 것 → 얻는 것·처음으로 돌아가는 것을 보여 주고 확인
 	# Added: 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
 	# Modified: 1클릭 처리 → 종류별 조작 (event_act). 옵션 버튼은 _refresh 에서 구성
-	event_box = HBoxContainer.new()
-	row.add_child(event_box)
+	# Removed: event_box = HBoxContainer.new() / row.add_child(event_box)   (C-30)
 	buff_label = Label.new()
 	row.add_child(buff_label)
 
@@ -1627,7 +1634,9 @@ func _refresh_extras(gm) -> void:
 		b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
 		b.disabled = bought or gm.gems < float(it[1])
 		# Removed: b.modulate = UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE   # Added: 루프 87회차 — 안 받은 무료 상자 강조 (장르 공통) (버튼 전체가 어둡게 보여서)
-		b.add_theme_color_override("font_color", UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE)   # Added: 루프 87회차 — 안 받은 무료 상자는 금색 글자
+		# Removed: b.add_theme_color_override("font_color", UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE)   # Added: 루프 87회차 — 안 받은 무료 상자는 금색 글자
+		_hl(b, float(it[1]) == 0.0 and not bought)   # Modified: C-30 — 금색 글자 → 금색 버튼, 물건 그림
+		b.icon = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % it[2] if it[2] is int else "cur_gem" if it[2] == "gems" else "cur_gold"), 38)
 	if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":
 		_refresh_guild()
 
@@ -2757,6 +2766,9 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 # ── 소환 탭 ──
 var wish_btns: Array = []
 var sumlv_btns: Array = []
+var pull_btns: Array = []   # Added: C-30 — [버튼, 횟수]
+# Added: C-30 — 광고 칸 [이름, 그림]
+const AD_LOOK := {"gold": ["골드 x2 30분", "cur_gold"], "atk": ["공격 x1.5 30분", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
 
 
 var summon_faces: HBoxContainer   # Added: C-25
@@ -2846,8 +2858,9 @@ func _build_summon() -> void:
 			# Removed: var gb := _btn(grid, "%d회" % n, func(): _show_summon(game.summon(s, n)))
 			var gb := _btn(grid, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: 루프 67회차 — 버튼에 비용 (장르 공통)
 			gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pull_btns.append([gb, n])   # Added: C-30
 		# Removed: var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))
-		var mb := _btn(grid, "최대\n가진 다이아로", func(): _show_summon_all_one(s))   # Modified: 루프 67회차
+		var mb := _btn(grid, "최대", func(): _show_summon_all_one(s))   # Modified: 루프 67회차
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: 소원·소환 레벨·무료 1연 버튼은 시스템 페이지(_build_system_pages)로 이동
 		var ex := HBoxContainer.new()   # Added: C-19 — 시스템 화면에서 옮겨 옴 (소환에 관한 것은 소환 화면 한 곳에)
@@ -2875,24 +2888,45 @@ func _build_summon() -> void:
 	sf_box.add_child(summon_faces)
 	sf_box.move_child(summon_faces, 0)
 	v.move_child(nwc.get_parent(), cards.get_index())   # Added: C-19 — 다음 월드 예고가 소환 카드를 밀어내던 것 → 카드 아래로
-	var adrow2 := HFlowContainer.new()
+	# Removed: var adrow2 := HFlowContainer.new()
+	var adt := Label.new()   # Modified: C-30 — "[광고] …(긴 설명) n회 남음" 글 버튼 → 그림 칸
+	adt.text = "광고 보상"
+	adt.add_theme_color_override("font_color", UiTheme.GOLD)
+	adt.add_theme_font_size_override("font_size", 18)
+	v.add_child(adt)
+	var adrow2 := GridContainer.new()
+	adrow2.columns = 3
 	v.add_child(adrow2)
 	for k in Ads.SURFACES:
-		ad_buttons[k] = _btn(adrow2, "", func(): Ads.watch(game, k, ad_system); _refresh())
+		ad_buttons[k] = _btn(adrow2, "", func(): _claim("광고 보상", func(): Ads.watch(game, k, ad_system)))   # Modified: C-30
+		var ab: Button = ad_buttons[k]
+		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK[k][1], 36)
+		ab.custom_minimum_size.y = 60
+		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ab.add_theme_font_size_override("font_size", 15)
+		ab.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 	ad_sys_pick = OptionButton.new()
 	ad_sys_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
 	for nm in PlayerGame.SYSTEM_NAMES:
 		ad_sys_pick.add_item(nm)
 	ad_sys_pick.item_selected.connect(func(i): ad_system = i)
-	adrow2.add_child(ad_sys_pick)
+	# Removed: adrow2.add_child(ad_sys_pick)
+	var tkrow := HBoxContainer.new()   # Modified: C-30 — 시스템 고르기는 그것을 쓰는 선택권 옆에
+	v.add_child(tkrow)
+	tkrow.add_child(ad_sys_pick)
 	# Removed: ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())
-	ticket_btn = _btn(v, "", func():   # Modified: 루프 20회차 — 받은 아이템을 결과 창으로
+	ticket_btn = _btn(tkrow, "", func():   # Modified: 루프 20회차 — 받은 아이템을 결과 창으로
 		if game.use_grade_ticket(ad_system):
 			_sfx("summon")
 			_summon_popup(game.last_ticket)
 		_refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
-	_btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
-	_btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
+	# Removed: _btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
+	ticket_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var allrow := HBoxContainer.new()
+	v.add_child(allrow)
+	_btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: _btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
+	_btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_result = Label.new()
 	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(summon_result)
@@ -3327,12 +3361,13 @@ func _build_shop() -> void:
 				_sfx("click")
 				battle_view.flash("일일 상점: %s" % Daily.shop_item(game, dix)[0])   # Modified: 루프 25회차
 			_refresh())
-		db.custom_minimum_size = Vector2(216, 48)
+		db.custom_minimum_size = Vector2(216, 60)   # Modified: C-30
+		db.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 		dshop_btns.append(db)
 	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
 	for cat in Packages.CATS:
 		var hl := Label.new()
-		hl.text = "■ " + cat
+		hl.text = cat   # Modified: C-30
 		hl.add_theme_color_override("font_color", UiTheme.GOLD)
 		hl.add_theme_font_size_override("font_size", 18)
 		v.add_child(hl)
@@ -6097,7 +6132,14 @@ func _refresh() -> void:
 		codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
-		item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
+		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
+		item_codex_label.text = "도감 %d/%d" % [tot, Codex.items.size() + Companions.all.size()]   # Modified: C-30 — 글 나열 → 그림 + 수
+		if not item_codex_label.has_meta("chips"):
+			var chb := HBoxContainer.new()
+			chb.add_theme_constant_override("separation", 16)
+			item_codex_label.add_sibling(chb)
+			item_codex_label.set_meta("chips", chb)
+		_chips(item_codex_label.get_meta("chips"), Codex.SYS.map(func(x): return [["sys_%d" % x], "%d/%d" % [Codex.discovered(gm, x), Codex.list(x).size()]]) + [[["sys_%d" % Companions.SYS], "%d/%d" % [Companions.discovered(gm), Companions.all.size()]]])
 		# Removed: item_codex_label.text += "\n  등급 세트 %d/%d  (한 시스템에서 같은 등급 5종 모두 → 세트당 전투력 +%.1f%%, 위 배율에 포함)" % [Items.sets(gm), Items.SYS.size() * Formulas.GRADE_COUNT, Items.SET_PCT * 100.0]   # Added: 등급 세트
 	if gm.best != _codex_best or gm.pool_world() != _codex_world:   # Modified: 월드가 열려도 지도 갱신
 		_codex_best = gm.best
@@ -6447,7 +6489,8 @@ func _refresh() -> void:
 	ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.disabled = gm.grade_tickets() <= 0
 	for k in Ads.SURFACES:
-		ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
+		# Removed: ad_buttons[k].text = "[광고] %s %d회 남음" % [Ads.SURFACES[k][0], maxi(Ads.left(gm, k), 0)]
+		ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[k][0], maxi(Ads.left(gm, k), 0)]   # Modified: C-30
 		ad_buttons[k].disabled = Ads.left(gm, k) <= 0
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
@@ -6460,6 +6503,10 @@ func _refresh() -> void:
 		buff_btns[bk].text = ("%s %d:%02d" % [nm, int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm + " ▶"
 		buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
 		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
+	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
+	for pb in pull_btns:
+		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
+		_hl(pb[0], pb[1] == pn and not pb[0].disabled)
 	for s in range(ad_free_buttons.size()):
 		# Removed: ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
 		ad_free_buttons[s].text = "무료 1회" if Ads.free_pull_ready(gm, s) else "무료 받음"   # Modified: C-19 — 카드에 이름이 이미 있음
@@ -6539,13 +6586,21 @@ func _refresh() -> void:
 			c.queue_free()
 		if not gm.event.is_empty():
 			var pl := Label.new()
-			pl.text = gm.event_prompt() + "  "
+			# Removed: pl.text = gm.event_prompt() + "  "
+			pl.text = gm.event_prompt()
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: C-30 — 길어도 화면 폭 안
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pl.add_theme_color_override("font_color", UiTheme.GOLD)
 			event_box.add_child(pl)
 			var opts := gm.event_options()
 			for i in range(opts.size()):
-				_btn(event_box, opts[i], func(): game.event_act(i); _refresh())
+				# Removed: _btn(event_box, opts[i], func(): game.event_act(i); _refresh())
+				_btn(event_box, opts[i], func(): game.event_act(i); _refresh()).custom_minimum_size.x = 52   # Modified: C-30
+	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # Added: C-30 — 같은 높이로 바꿔 끼움
+	event_card.visible = not gm.event.is_empty()
+	quest_card.visible = not event_card.visible
 	if not gm.event.is_empty() and event_box.get_child_count() > 0:
-		event_box.get_child(0).text = "%s (%d초)  " % [gm.event_prompt(), int(gm.event["left"])]
+		event_box.get_child(0).text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
@@ -6627,7 +6682,8 @@ func _refresh() -> void:
 	boss_btn.text = "자동 도전 중" if gm.boss_auto else "보스 도전"   # Modified: C-24 — 글 줄임
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
-		grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
+		# Removed: grow_btn.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0))
+		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))   # Modified: C-30 — 흐려져서 못 누르는 버튼처럼 보이던 것
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
 	for i in range(skill_btns.size()):
 		# Removed: var sn: String = PlayerGame.SKILLS[i][0]
@@ -6703,7 +6759,7 @@ func _refresh() -> void:
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # Added: G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home   # Modified: G-8
-	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or not gm.event.is_empty() or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김
+	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김   # Modified: C-30 — 이벤트는 따로
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
 	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	# Removed: btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
@@ -6746,12 +6802,15 @@ func _refresh() -> void:
 		summon_rows[s].text = txt
 		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
-		sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s/%s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: 루프 61회차 — 보유/필요
+		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s/%s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: 루프 61회차 — 보유/필요
+		sumlv_btns[s].text = "소환 Lv %d    %s / %s" % [gm.sumlv[s], NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: C-30
+		_hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
 			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
 			if nl <= gm.sumlv_cap():
 				# Removed: sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
-				sumlv_btns[s].text += " · Lv%d %s" % [nl, ("선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권") if Items.SYS.has(s) else "다이아 %s" % NumFmt.korean(Items.sumlv_gems(nl))]   # Modified: 루프 9회차 — 옛 편성 은퇴 → 다이아
+				pass   # Modified: C-30
+				# Removed: sumlv_btns[s].text += " · Lv%d %s" % [nl, ("선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권") if Items.SYS.has(s) else "다이아 %s" % NumFmt.korean(Items.sumlv_gems(nl))]   # Modified: 루프 9회차 — 옛 편성 은퇴 → 다이아
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # Added: 소원 목록 표시
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
 			# Removed: wish_btns[s].text = "확정 %s (%s/%s)" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(gm.wish_gauge[s]), NumFmt.korean(gm.wish_need(s))]
@@ -6787,6 +6846,8 @@ func _refresh() -> void:
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
+	growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
+	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만

@@ -732,7 +732,8 @@ func event_options() -> Array:
 		return []
 	match event["id"]:
 		"goblin":
-			return ["약점 1", "약점 2", "약점 3", "약점 4", "약점 5"]
+			# Removed: return ["약점 1", "약점 2", "약점 3", "약점 4", "약점 5"]
+			return ["1", "2", "3", "4", "5"]   # Modified: C-30
 		"intruder":
 			return [] if event.get("fight", false) else ["도전"]
 		"rift":
@@ -750,18 +751,23 @@ func event_prompt() -> String:
 	match event["id"]:
 		"goblin":
 			# Removed: return "보물 고블린! 약점 3곳을 모두 누르세요 (%d/3)" % event["hit"].size()
-			return "보물 고블린! 약점을 누르세요 (%d/3)" % event["hit"].size()   # Modified: C-24 — 글 줄임
+			# Removed: return "보물 고블린! 약점을 누르세요 (%d/3)" % event["hit"].size()   # Modified: C-24 — 글 줄임
+			return "보물 고블린   약점 찾기 %d/3" % event["hit"].size()   # Modified: C-30 — 한 줄에 들어가게
 		"intruder":
 			# Removed: return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입! 도전하시겠습니까?"
-			return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입!"   # Modified: C-24 — 글 줄임
+			# Removed: return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입!"   # Modified: C-24 — 글 줄임
+			return "난입 보스와 전투 중" if event.get("fight", false) else "보스 난입!"   # Modified: C-30
 		"rift":
-			return "결계 균열! 피하세요: %s (%d/3)" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]
+			# Removed: return "결계 균열! 피하세요: %s (%d/3)" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]
+			return "결계 균열   %s로 피하기 %d/3" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]   # Modified: C-30
 		"merchant":
 			# Removed: return "떠돌이 상인의 특가! 무료 상품 하나를 고르세요"
-			return "떠돌이 상인! 하나를 고르세요"   # Modified: C-24 — 글 줄임
+			# Removed: return "떠돌이 상인! 하나를 고르세요"   # Modified: C-24 — 글 줄임
+			return "떠돌이 상인"   # Modified: C-30
 		"fairy":
 			# Removed: return "상점 요정: 결제창이 고장 났어요. 가격표 %s 를 눌러 주세요" % FAIRY_PRICES[event["correct"]]
-			return "상점 요정! 가격표 %s 를 누르세요" % FAIRY_PRICES[event["correct"]]   # Modified: C-24 — 글 줄임
+			# Removed: return "상점 요정! 가격표 %s 를 누르세요" % FAIRY_PRICES[event["correct"]]   # Modified: C-24 — 글 줄임
+			return "상점 요정   %s 고르기" % FAIRY_PRICES[event["correct"]]   # Modified: C-30
 	return ""
 
 
