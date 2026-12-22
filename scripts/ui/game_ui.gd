@@ -3278,10 +3278,13 @@ func _refresh_codex(si: int) -> void:
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			b.modulate = Color.WHITE
 		else:
-			b.text = "???\n%s" % Codex.rarity_name(id)
+			# Removed: b.text = "???\n%s" % Codex.rarity_name(id)
+			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-69 — 못 얻은 것도 이름과 그림을 보여 줌 (동료 목록처럼 무엇을 노릴지 알게)
+			_stars(b, 0, Rect2(0, 54, b.custom_minimum_size.x, 22))
 			_tile_state(b, "", false, -1.0)   # Added: C-18
 			b.remove_theme_color_override("font_color")
-			b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
+			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
+			b.add_theme_color_override("icon_normal_color", Color(0.9, 0.9, 1.0))   # Modified: C-69
 			b.modulate = Color(0.6, 0.6, 0.65)
 
 
@@ -3298,7 +3301,8 @@ func _codex_detail(id: String) -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "%s 도감 — %s 등급" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]
 # Removed: 	dlg.title = "%s 도감 (%s)" % [PlayerGame.SYSTEM_NAMES[it["system"]], Codex.rarity_name(id)]   # Modified: C-24 — 글 줄임
-	dlg.title = it["name"] if Codex.copies(game, id) > 0 else "미보유"   # Modified: C-37
+	# Removed: dlg.title = it["name"] if Codex.copies(game, id) > 0 else "미보유"   # Modified: C-37
+	dlg.title = it["name"]   # Modified: C-69 — 못 얻어도 이름
 	dlg.ok_button_text = "닫기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
@@ -3343,7 +3347,8 @@ func _codex_detail(id: String) -> void:
 		vb.add_child(l)
 		ls.append(l)
 	# Removed: ls[0].text = Codex.rarity_name(id)
-	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
+	# Removed: ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
+	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60
 	var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
@@ -3372,7 +3377,8 @@ func _codex_detail(id: String) -> void:
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
-		ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
+		# Removed: ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
+		ic.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)   # Modified: C-69
 # Removed: 		l.text = Codex.describe(game, id)
 # Removed: 		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
 		var sl := Codex.lv(game, id)   # Modified: C-37
@@ -5553,7 +5559,7 @@ func _amt(v: Variant) -> String:   # 보상 양 — 10 미만의 소수만 한 �
 	if v is String:
 		return v
 	# Removed: return NumFmt.korean(float(v)) if v >= 10.0 or is_equal_approx(v, roundf(v)) else "%.1f" % v
-	return NumFmt.korean(roundf(float(v)) if v >= 1.0 and v < 10000.0 else float(v)) if v >= 1.0 else "%.1f" % v   # Modified: C-57 — "27.5개" → 정수 (1 미만만 소수)
+	return NumFmt.korean(roundf(float(v)) if v >= 1.0 and v < 10000.0 else float(v)) if v >= 1.0 or v == 0 else "%.1f" % v   # Modified: C-69 — 없으면 "0.0" 이 아니라 "0" / C-57 — "27.5개" → 정수 (1 미만만 소수)
 
 
 func _chips(box: Container, items: Array, px := 26) -> void:   # [[그림 이름들], 양] 목록을 그림+숫자로 (바뀔 때만 다시 만듦)

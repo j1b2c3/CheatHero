@@ -680,7 +680,7 @@ func _test_player() -> void:
 	cxs.gems = 100000.0
 	var cxr := cxs.summon(4, 100)
 	_check("codex from summon", not cxr["new_items"].is_empty() and Codex.discovered(cxs, 4) == cxr["new_items"].size() and Codex.item(cxr["new_items"][0])["system"] == 4, str(cxr["new_items"]))
-	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains("???"), "")
+	_check("codex describe", Codex.describe(cx, cxi).contains(Codex.item(cxi)["name"]) and Codex.describe(cx, "e54").contains(Codex.item("e54")["name"]), "")   # Modified: C-69 — 못 얻은 것도 이름을 보여 줌
 	# Added: 루프 3회차 — 전투 스킬 칸 = 도감 스킬 (가장 좋은 것), 위력은 등급·강화로
 	var sks := PlayerGame.new()
 	var sks_b := sks.skill_power(0)
