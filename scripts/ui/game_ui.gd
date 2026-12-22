@@ -3591,8 +3591,44 @@ func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
 	b.add_theme_color_override("icon_normal_color", Color.WHITE)
 
 
+var pet_pn: Button   # Added: C-102
+
+func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함께 다니는 펫 (누르면 상세, 없으면 펫 소환)
+	pet_pn = _btn(v, "", func(): _codex_detail(Codex.pet(game)) if Codex.pet(game) != "" else _open_summon(3))
+	pet_pn.custom_minimum_size.y = 172
+	pet_pn.clip_contents = true
+	var cv := Control.new()
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pet_pn.add_child(cv)
+	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	cv.clip_contents = true
+	cv.draw.connect(func():
+		var id := Codex.pet(game)
+		var bg := UiTheme.backdrop(game.pool_world())
+		var bh := cv.size.x * bg.get_height() / bg.get_width()
+		cv.draw_texture_rect(bg, Rect2(0, (cv.size.y - bh) * 0.8, cv.size.x, bh), false, Color(0.62, 0.62, 0.75))
+		var y := cv.size.y - 16.0
+		cv.draw_set_transform(Vector2(cv.size.x * 0.2, y), 0.0, Vector2(1.0, 0.25))
+		cv.draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.35))
+		cv.draw_set_transform(Vector2(cv.size.x * 0.42, y), 0.0, Vector2(1.0, 0.25))
+		cv.draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.35))
+		cv.draw_set_transform(Vector2.ZERO)
+		battle_view.draw_hero(cv, Vector2(cv.size.x * 0.2, y), 0.98, game.owned)
+		var pt := UiTheme.icon(Codex.icon(id if id != "" else Codex.list(3)[0]["id"]), 116)
+		cv.draw_texture_rect(pt, Rect2(cv.size.x * 0.42 - 58.0, y - 116.0, 116, 116), false, Color.WHITE if id != "" else Color(0.1, 0.12, 0.24, 0.85))
+		var ft := get_theme_default_font()
+		var x := cv.size.x * 0.58
+		var lines := [["+", 40, UiTheme.TEXT, 104.0]] if id == "" else [[Codex.rarity_name(id), 26, Codex.color(id).lightened(0.3), 58.0], [str(Codex.item(id)["name"]), 24, UiTheme.TEXT, 92.0], [_star_str(Codex.lv(game, id)), 24, Codex.STAR_COLS[Codex.star_parts(Codex.lv(game, id))[0]], 126.0]]
+		for l in lines:
+			cv.draw_string_outline(ft, Vector2(x, l[3]), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], 8, Color(0.03, 0.03, 0.1))
+			cv.draw_string(ft, Vector2(x, l[3]), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], l[2]))
+	pet_pn.set_meta("cv", cv)
+
+
 func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	Codex._ensure()   # 등급 표를 먼저 읽음 (없으면 줄이 0개)
+	if si == 3:   # Added: C-102
+		_pet_banner(v)
 	var hb := HBoxContainer.new()
 	v.add_child(hb)
 	var hl := Label.new()
@@ -3670,6 +3706,11 @@ func _pack(ws: Array) -> void:   # Added: C-38 — 한 부모 안의 노드들�
 
 func _refresh_codex(si: int) -> void:
 	var ui: Dictionary = codex_ui[si]
+	if si == 3:   # Added: C-102
+		var psig := "%s|%d|%d|%s" % [Codex.pet(game), Codex.lv(game, Codex.pet(game)), game.pool_world(), game.owned]
+		if pet_pn.get_meta("sig", "") != psig:
+			pet_pn.set_meta("sig", psig)
+			(pet_pn.get_meta("cv") as Control).queue_redraw()
 	var found := Codex.discovered(game, si)
 	var sums := {}   # 효과별 합 배율
 	var ups := 0   # Added: 루프 54회차 — 지금 별 강화 가능한 종 수
@@ -3816,7 +3857,7 @@ func _codex_detail(id: String) -> void:
 		ls.append(l)
 	# Removed: ls[0].text = Codex.rarity_name(id)
 	# Removed: ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
-	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60
+	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) or (it["system"] == 3 and Codex.pet(game) == id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60
 	var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
@@ -3843,6 +3884,8 @@ func _codex_detail(id: String) -> void:
 	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
 	var upm := dlg.add_button("강화", false, "max")   # Modified: C-49
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
+	if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
+		dlg.add_button("장착", false, "pet")
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		# Removed: ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
@@ -3876,6 +3919,12 @@ func _codex_detail(id: String) -> void:
 		if a == "go":   # Added: C-17
 			dlg.hide()
 			_open_summon(it["system"])   # Modified: C-40
+			return
+		if a == "pet":   # Added: C-102
+			game.pet_pick = id
+			_sfx("click")
+			dlg.hide()
+			_refresh()
 			return
 		var n := 0
 		while Codex.upgrade(game, id):
@@ -8556,10 +8605,11 @@ func _refresh() -> void:
 	gm.comp_casts.clear()
 	# Removed: for ts in [2, 3]:
 	if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
-		var pbest := ""
-		for pit in Codex.list(3):
-			if Codex.copies(gm, pit["id"]) > 0 and (pbest == "" or [pit["rarity"], Codex.lv(gm, pit["id"])] > [Codex.item(pbest)["rarity"], Codex.lv(gm, pbest)]):
-				pbest = pit["id"]
+		# Removed: var pbest := ""
+		# Removed: for pit in Codex.list(3):
+		# Removed: 	if Codex.copies(gm, pit["id"]) > 0 and (pbest == "" or [pit["rarity"], Codex.lv(gm, pit["id"])] > [Codex.item(pbest)["rarity"], Codex.lv(gm, pbest)]):
+		# Removed: 		pbest = pit["id"]
+		var pbest := Codex.pet(gm)   # Modified: C-102 — 고른 펫
 		if pbest != "":
 			team.append([Codex.icon(pbest), Codex.color(pbest), true])
 	# Removed: for ts in [3]:   # Modified: 펫만 (동료는 위)

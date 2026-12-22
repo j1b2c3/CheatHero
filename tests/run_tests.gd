@@ -316,6 +316,16 @@ func _test_player() -> void:
 	up.raid_peak = [0, 0]
 	var pk93: int = Unlocks.raid_lv(up)
 	up.best = rk_was + 500
+	var pp := PlayerGame.new(5)   # Added: C-102 — 함께 다니는 펫: 고른 것 우선, 저장됨
+	var pl: Array = Codex.list(3)
+	var none: bool = Codex.pet(pp) == ""
+	for pit in [pl[0], pl[-1]]:
+		pp.codex[pit["id"]] = [1, 0, 0]
+	var auto: bool = Codex.pet(pp) == pl[-1]["id"]
+	pp.pet_pick = pl[0]["id"]
+	var pp2 := PlayerGame.new(5)
+	pp2.from_dict(JSON.parse_string(JSON.stringify(pp.to_dict())))
+	_check("pet pick", none and auto and Codex.pet(pp) == pl[0]["id"] and Codex.pet(pp2) == pl[0]["id"], "%s %s %s" % [none, auto, Codex.pet(pp2)])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < pk93 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

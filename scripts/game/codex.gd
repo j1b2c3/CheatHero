@@ -146,6 +146,16 @@ static func value(p, id: String, at_lv := -1) -> float:   # 효과 비율 (0.05 
 	return float(rarities[it["rarity"]]["base"]) * EFFECT_SCALE[it["effect"]] * (1.0 + LV_STEP * l)
 
 
+static func pet(p) -> String:   # Added: C-102 — 함께 다니는 펫: 고른 것, 없으면 가장 좋은 것 (등급, 강화 순)
+	if copies(p, p.pet_pick) > 0:
+		return p.pet_pick
+	var top := ""
+	for it in list(3):
+		if copies(p, it["id"]) > 0 and (top == "" or [it["rarity"], lv(p, it["id"])] > [item(top)["rarity"], lv(p, top)]):
+			top = it["id"]
+	return top
+
+
 static func discovered(p, s: int) -> int:
 	var n := 0
 	for it in list(s):
