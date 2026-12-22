@@ -153,10 +153,14 @@ func _draw_ct(ground: float, k: float) -> void:
 	var font := get_theme_default_font()
 	var p := _ct_prog()
 	var over: bool = float(_ct["t"]) >= CT_T - CT_END
-	var mt := _tex(_ct["mons"][int(_ct["n"]) % _ct["mons"].size()])
-	var mh := 118.0 * k
+	# Removed: var mt := _tex(_ct["mons"][int(_ct["n"]) % _ct["mons"].size()])
+	var mn: String = _ct["mons"][maxi(0, int(_ct["n"]) - (1 if over else 0)) % _ct["mons"].size()]   # Modified: C-109 — 끝났을 땐 마지막에 쓰러진 적
+	var mt := _tex(mn)
+	# Removed: var mh := 118.0 * k
+	var mh := (175.0 if mn.begins_with("raid") else 145.0 if mn.begins_with("boss") else 118.0) * k   # Modified: C-109 — 레이드 보스가 몬스터만 하던 것
 	var mw := mh * mt.get_width() / mt.get_height()
-	var bx := size.x * 0.74
+	# Removed: var bx := size.x * 0.74
+	var bx := size.x * (0.72 if mh > 118.0 * k else 0.74)   # Modified: C-109
 	if not over:
 		var hit := _atk_t > 0.0
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
@@ -174,10 +178,20 @@ func _draw_ct(ground: float, k: float) -> void:
 	_ct["hp"] = 0.0 if over else 1.0 - fmod(p, 1.0)
 	if over:
 		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
-		var es := int(lerpf(72.0, 48.0, a))
-		_glow(Vector2(size.x * 0.5, size.y * 0.42), 170.0, Color(1.0, 0.8, 0.3, 0.45 * a))
-		draw_string_outline(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, 12, Color(0.1, 0.05, 0.02, a))
-		draw_string(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, Color(1, 0.88, 0.4, a))
+		# Removed: var es := int(lerpf(72.0, 48.0, a))
+		var es := int(lerpf(64.0, 44.0, a))   # Modified: C-109
+		var da := 1.0 - clampf((float(_ct["t"]) - CT_T + CT_END) / 0.45, 0.0, 1.0)   # Added: C-109 — 쓰러질 때 그냥 사라지던 것 → 하얗게 타며 사라짐
+		if da > 0.0:
+			var dh := mh * (1.0 + 0.15 * (1.0 - da))
+			draw_texture_rect(mt, Rect2(bx - dh * mw / mh / 2.0, ground - dh + 10.0, -dh * mw / mh, dh), false, Color(2.5, 2.5, 2.5, da))
+		var ry := size.y * 0.27   # Added: C-109 — 결과 글이 용사 머리와 겹치던 것 → 위쪽 띠
+		_strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(1, 0.8, 0.3, a))
+		# Removed: _glow(Vector2(size.x * 0.5, size.y * 0.42), 170.0, Color(1.0, 0.8, 0.3, 0.45 * a))
+		_glow(Vector2(_sx0() + _sw() / 2.0, ry), 150.0, Color(1.0, 0.8, 0.3, 0.35 * a), 0.4)   # Modified: C-109
+		# Removed: draw_string_outline(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, 12, Color(0.1, 0.05, 0.02, a))
+		draw_string_outline(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, 12, Color(0.1, 0.05, 0.02, a))
+		# Removed: draw_string(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, Color(1, 0.88, 0.4, a))
+		draw_string(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, Color(1, 0.88, 0.4, a))
 
 
 func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
@@ -887,7 +901,8 @@ func _draw() -> void:
 			else:
 				var b := (ph - 0.8) / 0.2
 				# Removed: draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
-				_glow(tgt, (14.0 + 26.0 * b) * k, Color(sc.lightened(0.4), 1.0 - b))   # Modified: C-107
+				# Removed: _glow(tgt, (14.0 + 26.0 * b) * k, Color(sc.lightened(0.4), 1.0 - b))   # Modified: C-107
+				_glow(tgt, (8.0 + 16.0 * b) * k, Color(sc.lightened(0.2), 0.8 * (1.0 - b)))   # Modified: C-109 — 적을 가리던 크기를 줄임
 	for sp in _sparks:
 		# Removed: draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 		draw_circle(sp[0], 4.0, Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)), true, -1.0, true)   # Modified: 네모 도트 → 둥근 불티
@@ -1114,10 +1129,12 @@ func _draw() -> void:
 		# Removed: for j in range(5):
 			# Removed: var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (14.0 + 40.0 * pt)
 			# Removed: draw_circle(pf[0] + off + Vector2(0, -30.0 * pt), 16.0 + 14.0 * pt, Color(0.85, 0.85, 0.9, 0.7 * (1.0 - pt)))
-		_glow(pf[0], 62.0 * (1.0 - pt), Color(1, 0.97, 0.8, 0.9 * (1.0 - pt)))   # Modified: C-34 — 회색 동그라미가 적을 덮던 것 → 흐린 빛 + 옅은 연기
+		# Removed: _glow(pf[0], 62.0 * (1.0 - pt), Color(1, 0.97, 0.8, 0.9 * (1.0 - pt)))   # Modified: C-34 — 회색 동그라미가 적을 덮던 것 → 흐린 빛 + 옅은 연기
+		_glow(pf[0], 46.0 * (1.0 - pt), Color(1, 0.97, 0.8, 0.6 * (1.0 - pt)))   # Modified: C-109 — 처치 빛이 다음 적을 가리던 것 / C-34
 		for j in range(5):
 			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (12.0 + 44.0 * pt)
-			_glow(pf[0] + off + Vector2(0, -26.0 * pt), 20.0 + 14.0 * pt, Color(0.95, 0.93, 0.9, 0.45 * (1.0 - pt)))
+			# Removed: _glow(pf[0] + off + Vector2(0, -26.0 * pt), 20.0 + 14.0 * pt, Color(0.95, 0.93, 0.9, 0.45 * (1.0 - pt)))
+			_glow(pf[0] + off + Vector2(0, -26.0 * pt), 20.0 + 14.0 * pt, Color(0.95, 0.93, 0.9, 0.28 * (1.0 - pt)))   # Modified: C-109
 	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
 	# Added: 그래픽 개편 — 그림 배경 위에서도 상단 정보가 읽히게 위쪽을 어둡게 (아래로 갈수록 옅어짐)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))
