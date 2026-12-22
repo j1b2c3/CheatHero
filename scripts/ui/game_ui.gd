@@ -4047,16 +4047,27 @@ func _build_traits() -> void:
 	tabs.add_child(v)
 	trait_info = Label.new()
 	v.add_child(trait_info)
+	# Removed: for id in PlayerGame.TRAIT_ORDER:
+	var tg := GridContainer.new()   # Added: C-41 — 두 칸씩 (길·시련이 스크롤 아래로 밀리던 것)
+	tg.columns = 2
+	tg.add_theme_constant_override("h_separation", 8)
+	tg.add_theme_constant_override("v_separation", 8)
+	v.add_child(tg)
 	for id in PlayerGame.TRAIT_ORDER:
 		var row := HBoxContainer.new()   # Modified: C-29 — 버튼+설명 글 → 이름·설명 카드 + 점수 버튼
-		_card(v).add_child(row)
+		# Removed: _card(v).add_child(row)
+		var tcv := _card(tg)   # Modified: C-41
+		tcv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tcv.add_child(row)
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var tl := Label.new()
 		tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(tl)
 		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
-		b.custom_minimum_size = Vector2(96, BTN_MIN_H)
+		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
+		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		trait_buttons[id] = b
 		# Removed: var row := HBoxContainer.new()
@@ -4067,9 +4078,16 @@ func _build_traits() -> void:
 		# Removed: var d := Label.new()
 		# Removed: d.text = PlayerGame.TRAITS[id]["desc"]
 		# Removed: row.add_child(d)
-	btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
+	# Removed: btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
+	var rrow := HBoxContainer.new()   # Added: C-41 — 화면 폭 버튼 두 줄 → 한 줄에 나란히
+	rrow.add_theme_constant_override("separation", 8)
+	v.add_child(rrow)
+	btn_repeat = _btn(rrow, "", func(): game.buy_repeat(); _refresh())
+	btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
-	btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
+	# Removed: btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
+	btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
+	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
 	var l := Label.new()
@@ -4083,11 +4101,16 @@ func _build_traits() -> void:
 	path_pick.item_selected.connect(func(i): game.set_path(["", "idle", "hand"][i]); _refresh())
 	row2.add_child(path_pick)
 	# var trow := HBoxContainer.new()   # Added: 시련 선택 / Removed
-	var trow := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
+	# Removed: var trow := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로)
+	var trow := GridContainer.new()   # Modified: C-41 — 크기가 제각각이던 시련 버튼 → 두 칸 격자
+	trow.columns = 2
+	trow.add_theme_constant_override("h_separation", 8)
 	v.add_child(trow)
 	for tid in PlayerGame.TRIALS:
 		var tb := _btn(trow, "%s (%s)" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"]], func(): game.start_trial(tid); _refresh())
+		# Removed: trial_buttons[tid] = tb
 		trial_buttons[tid] = tb
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-41
 	# Removed: _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	chk_auto = CheckBox.new()
@@ -5564,7 +5587,9 @@ func _build_codex() -> void:
 		if ResourceLoader.exists("res://assets/icons/sys_%d.png" % gs):   # Added: 종류 아이콘
 			gb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % gs)   # Modified: 그래픽 개편
 	# var wsr := HBoxContainer.new()   # Removed
-	var wsr := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로) /   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
+	# Removed: var wsr := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로) /   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
+	var wsr := GridContainer.new()   # Modified: C-41 — 작은 칸 10개 → 두 칸씩 큰 그림 카드 (아래가 비어 있던 것)
+	wsr.columns = 2
 	wsr.add_theme_constant_override("h_separation", 4)   # Modified: HFlow 는 h_separation·v_separation
 	wsr.add_theme_constant_override("v_separation", 4)
 	cvb.add_child(wsr)
@@ -5578,8 +5603,12 @@ func _build_codex() -> void:
 		wsk.texture = UiTheme.backdrop(w)   # Modified: 그래픽 개편 — 매끈한 그림
 		wsk.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		wsk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		wsk.stretch_mode = TextureRect.STRETCH_SCALE
-		wsk.custom_minimum_size = Vector2(104, 64)
+		# Removed: wsk.stretch_mode = TextureRect.STRETCH_SCALE
+		wsk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # Modified: C-41
+		wsk.clip_contents = true
+		# Removed: wsk.custom_minimum_size = Vector2(104, 64)
+		wsk.custom_minimum_size = Vector2(0, 92)   # Modified: C-41
+		wp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wp.add_child(wsk)
 		var wbo := TextureRect.new()
 		# Removed: wbo.texture = load("res://assets/pixel/boss_%d.png" % w) / wbo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -5589,28 +5618,36 @@ func _build_codex() -> void:
 		wbo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		wbo.flip_h = true
 		wbo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		wbo.offset_top = 14
+		# Removed: wbo.offset_top = 14
+		wbo.offset_top = 6   # Modified: C-41
 		# Removed: wbo.offset_left = 40
-		wbo.offset_left = 52   # Modified: 몬스터 3종(x 2~50)과 겹치지 않게 — 폭 넓은 보스(슬라임 킹 등)가 세 번째 몬스터를 가리던 것
+		# Removed: wbo.offset_left = 52   # Modified: 몬스터 3종(x 2~50)과 겹치지 않게 — 폭 넓은 보스(슬라임 킹 등)가 세 번째 몬스터를 가리던 것
+		wbo.offset_left = 180   # Modified: C-41
 		wsk.add_child(wbo)
 		var wgl := Label.new()   # Added: G-20 — 칸 오른쪽 위에 그 월드의 소환 최고 등급 (글 목록 대신)
 		wgl.text = Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["name"]
 		wgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		wgl.position = Vector2(50, 0)
-		wgl.size = Vector2(50, 20)
+		# Removed: wgl.position = Vector2(50, 0)
+		wgl.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)   # Modified: C-41
+		wgl.offset_right = -8
+		# Removed: wgl.size = Vector2(50, 20)
+		pass
 		wgl.add_theme_color_override("font_color", UiTheme.GOLD)
 		wgl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 		wgl.add_theme_constant_override("outline_size", 5)
 		wsk.add_child(wgl)
 		var wnl := Label.new()
-		wnl.text = str(w)
-		wnl.position = Vector2(4, 0)
+		# Removed: wnl.text = str(w)
+		wnl.text = "%d  %s" % [w, WorldData.world_name(w)]   # Modified: C-41
+		# Removed: wnl.position = Vector2(4, 0)
+		wnl.position = Vector2(8, 2)   # Modified: C-41
 		wnl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 		wnl.add_theme_constant_override("outline_size", 5)
 		wsk.add_child(wnl)
 		var wmr := HBoxContainer.new()   # Added: 그 월드 몬스터 3종 (하늘 칸 왼쪽 아래, 용사 쪽을 보게 좌우 반전)
 		wmr.add_theme_constant_override("separation", 0)
-		wmr.position = Vector2(2, 38)
+		# Removed: wmr.position = Vector2(2, 38)
+		wmr.position = Vector2(8, 38)   # Modified: C-41
 		wsk.add_child(wmr)
 		for mn in BattleView.world_mons(w):
 			var wmt := TextureRect.new()
@@ -5620,7 +5657,8 @@ func _build_codex() -> void:
 			wmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			wmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			wmt.flip_h = true
-			wmt.custom_minimum_size = Vector2(16, 22)
+			# Removed: wmt.custom_minimum_size = Vector2(16, 22)
+			wmt.custom_minimum_size = Vector2(48, 48)   # Modified: C-41
 			wmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
 			wmt.set_meta("mon", mn)   # Added: 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
@@ -5691,23 +5729,31 @@ func _build_settings() -> void:
 	var v := VBoxContainer.new()
 	v.name = "설정"
 	tabs.add_child(v)
-	_btn(v, "쿠폰 입력", _coupon)   # Added
+	# Removed: _btn(v, "쿠폰 입력", _coupon)   # Added
+	var snd := _card(v)   # Added: C-41 — 순서 없이 섞여 있던 항목을 소리 / 게임 / 저장 세 칸으로
+	var opt := _card(v)
+	var sav := _card(v)
 	var cb := CheckBox.new()
 	# Removed: cb.text = "날이 바뀌면 승급 던전 입장권 자동 구매 (0원 결제)"   # Modified: 하루 종료(치트) 문구 삭제
 	cb.text = "승급 던전 입장권 자동 구매"   # Modified: 하루 종료(치트) 문구 삭제   # Modified: C-24 — 글 줄임
 	cb.button_pressed = game.auto_tickets
 	cb.toggled.connect(func(on): game.auto_tickets = on)
-	v.add_child(cb)
+	# Removed: v.add_child(cb)
+	opt.add_child(cb)   # Modified: C-41
 	var ce := CheckBox.new()
 	# Removed: ce.text = "돌발 이벤트 제한 시간 2배 (접근성)"
 	ce.text = "돌발 이벤트 제한 시간 2배"   # Modified: C-24 — 글 줄임
 	ce.toggled.connect(func(on): game.event_time_mult = 2.0 if on else 1.0)
-	v.add_child(ce)
+	# Removed: v.add_child(ce)
+	opt.add_child(ce)   # Modified: C-41
 	var row := HBoxContainer.new()
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
-	v.add_child(row)
+	# Removed: v.add_child(row)
+	opt.add_child(row)   # Modified: C-41
 	var l := Label.new()
-	l.text = "시간 배율: "   # Modified: 콘텐츠로 남기므로 "(개발용)" 제거
+	# Removed: l.text = "시간 배율: "   # Modified: 콘텐츠로 남기므로 "(개발용)" 제거
+	l.text = "시간 배율"   # Modified: C-41
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	var tsg := ButtonGroup.new()   # Added: 지금 고른 배율 버튼이 눌린 채로 보이게 (하나만 선택)
 	for m in [1.0, 10.0, 100.0]:
@@ -5718,7 +5764,9 @@ func _build_settings() -> void:
 		tb.button_pressed = is_equal_approx(time_scale, m)
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	var srow := HBoxContainer.new()
-	v.add_child(srow)
+	# Removed: v.add_child(srow)
+	sav.add_child(srow)   # Modified: C-41
+	srow.add_theme_constant_override("separation", 8)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
 	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
 	# Removed: 끄기 체크박스 2개 → 음량 막대로 교체 (0이면 끔, 저장됨)
@@ -5734,11 +5782,13 @@ func _build_settings() -> void:
 	full_cb.text = "전체 화면 (F11)"
 	full_cb.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	full_cb.toggled.connect(func(on: bool): _set_full(on))
-	v.add_child(full_cb)
+	# Removed: v.add_child(full_cb)
+	opt.add_child(full_cb)   # Modified: C-41
 	for vk in [["bgm", "배경 음악"], ["sfx", "효과음"]]:   # Added: 음량 막대 (상용 공통)
 		var key: String = vk[0]
 		var vrow := HBoxContainer.new()
-		v.add_child(vrow)
+		# Removed: v.add_child(vrow)
+		snd.add_child(vrow)   # Modified: C-41
 		var vl := Label.new()
 		vl.text = vk[1]
 		vl.custom_minimum_size = Vector2(110, 0)
@@ -5748,10 +5798,15 @@ func _build_settings() -> void:
 		sl.max_value = 1.0
 		sl.step = 0.05
 		sl.value = float(vol[key])
-		sl.custom_minimum_size = Vector2(260, 24)
+		# Removed: sl.custom_minimum_size = Vector2(260, 24)
+		sl.custom_minimum_size = Vector2(260, 36)   # Modified: C-41
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vrow.add_child(sl)
 		var pl := Label.new()
 		pl.text = "%d%%" % int(round(sl.value * 100.0)) if sl.value > 0.0 else "끔"
+		# Removed: vrow.add_child(pl)
+		pl.custom_minimum_size.x = 56   # Added: C-41 — 글 길이에 따라 막대 폭이 흔들리지 않게
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		vrow.add_child(pl)
 		sl.value_changed.connect(func(x: float):
 			pl.text = "%d%%" % int(round(x * 100.0)) if x > 0.0 else "끔"
@@ -5760,7 +5815,12 @@ func _build_settings() -> void:
 			if key == "sfx":
 				_sfx("hit"))
 	save_label = Label.new()
-	srow.add_child(save_label)
+	# Removed: srow.add_child(save_label)
+	sav.add_child(save_label)   # Modified: C-41
+	save_label.visible = false   # 빈 줄이 남지 않게, 저장·불러오기를 누른 뒤에만
+	for b in srow.get_children():
+		b.pressed.connect(func(): save_label.show())
+	_btn(srow, "쿠폰 입력", _coupon)
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
 	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
@@ -5773,7 +5833,8 @@ func _build_settings() -> void:
 	# 		new_btn.text = "새 게임"
 	# 		game = PlayerGame.new()
 	# 		_refresh())
-	_btn(v, "새 게임", func():   # Added: 출시 폴리싱 3 — 진행을 모두 지우는 동작은 확인 창으로 (장르 공통)
+	# Removed: _btn(v, "새 게임", func():   # Added: 출시 폴리싱 3 — 진행을 모두 지우는 동작은 확인 창으로 (장르 공통)
+	var ngb := _btn(srow, "새 게임", func():   # Modified: C-41
 		var nd := ConfirmationDialog.new()
 		nd.title = "새 게임"
 		# Removed: nd.dialog_text = "지금까지의 진행이 모두 지워지고 처음부터 시작합니다.\n되돌릴 수 없습니다. 정말 새로 시작할까요?"
@@ -5788,7 +5849,11 @@ func _build_settings() -> void:
 		nd.visibility_changed.connect(func(): if not nd.visible: nd.queue_free())
 		add_child(nd)
 		nd.popup_centered())
-	var about := _card(v)   # Added: R-3·R-5 — 버전·크레딧·고지 (출시 공통)
+	# Removed: var about := _card(v)   # Added: R-3·R-5 — 버전·크레딧·고지 (출시 공통)
+	_flat(ngb)   # Added: C-41 — 지우는 동작은 어둡게
+	for b in srow.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var about := _card(v)
 	var ah := Label.new()
 	ah.text = "용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
 	ah.add_theme_font_size_override("font_size", 18)
@@ -6596,7 +6661,7 @@ func _refresh() -> void:
 			wst.set_border_width_all(3 if wi + 1 == gm.pool_world() else 1)
 			wst.border_color = UiTheme.GOLD if wi + 1 == gm.pool_world() else Color(0.1, 0.1, 0.15)
 			wcp.add_theme_stylebox_override("panel", wst)
-			wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.25, 0.25, 0.3)
+			wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.38, 0.38, 0.45)   # Modified: C-41 — 이름이 읽히게
 			wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.MON_NAMES.get(m, m))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)
 			for wmt in wcp.find_children("*", "TextureRect", true, false):
 				wmt.tooltip_text = BattleView.MON_NAMES.get(wmt.get_meta("mon", ""), "") if wi + 1 <= gm.pool_world() else "???"   # Added: 몬스터 그림 툴팁도 잠기면 ???
