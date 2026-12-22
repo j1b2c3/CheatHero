@@ -132,6 +132,11 @@ func in_contest() -> bool:
 func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: String, end: String, win := true) -> void:   # Modified: C-110 — win: 대전에서 지면 상대가 남음
 	_ct = {"bg": bg, "mons": mons, "title": title, "from": from, "to": to, "unit": unit, "end": end, "win": win, "t": 0.0, "n": 0}
 	contest_start.emit()   # Added: C-78
+	for q in [_coins, _sparks, _poofs, _chest]:   # Added: C-128 — 사냥 중이던 동전·상자가 전투 장면 위로 떨어지던 것
+		q.clear()
+	_bdie = 0.0
+	_bin = 0.0
+	_b_pic = null   # 앞 전투의 적이 쓰러지는 그림으로 나오지 않게
 	_floats.clear()
 	_cfx.clear()
 
@@ -148,11 +153,16 @@ func _ct_step(dt: float) -> void:
 	_fail_t = 0.0
 	if int(_ct_prog()) > int(_ct["n"]):
 		_ct["n"] = int(_ct_prog())
-		_poofs.append([Vector2(size.x * 0.74, size.y * 0.62), 0.0])
+		# Removed: _poofs.append([Vector2(size.x * 0.74, size.y * 0.62), 0.0])
+		var at := _b_rect.get_center()   # Modified: C-128 — 화면 비율 자리 → 쓰러진 적 자리
+		_poofs.append([at, 0.0])
+		_bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
+		_bin = 0.0
 		_shake_t = 0.2
 		sfx.call("boss_kill")
 		for i in range(14):
-			_sparks.append([Vector2(size.x * 0.74, size.y * 0.55), Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
+			# Removed: _sparks.append([Vector2(size.x * 0.74, size.y * 0.55), Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
+			_sparks.append([at, Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
 	if _ct["t"] >= CT_T:
 		_ct = {}
 		_floats.clear()   # Added: C-67 — 장면 동안 쌓인 "보스 처치!" 가 끝난 뒤 겹쳐 뜨던 것
@@ -179,7 +189,11 @@ func _draw_ct(ground: float, k: float) -> void:
 	if not over or not _ct["win"]:   # Modified: C-110
 		var hit := _atk_t > 0.0
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
-		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
+		# Removed: draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
+		_b_pic = mt   # Added: C-128 — 등장·쓰러짐은 보스와 같은 연출, 적도 앞으로 덤빔
+		_b_rect = Rect2(bx - mw / 2.0, ground - mh + 10.0, mw, mh)
+		var cdx := pow(1.0 - _bin, 2.0) * size.x * 0.5 - (maxf(0.0, sin(_t * 5.0)) * 26.0 * k if _bin >= 1.0 and not over else 0.0)
+		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)
 		_hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
@@ -198,13 +212,18 @@ func _draw_ct(ground: float, k: float) -> void:
 		var es := int(lerpf(64.0, 44.0, a))   # Modified: C-109
 		var da := 1.0 - clampf((float(_ct["t"]) - CT_T + CT_END) / 0.45, 0.0, 1.0)   # Added: C-109 — 쓰러질 때 그냥 사라지던 것 → 하얗게 타며 사라짐
 		# Removed: if da > 0.0:
-		if da > 0.0 and _ct["win"]:   # Modified: C-110
+		# Removed: if da > 0.0 and _ct["win"]:   # Modified: C-110
+		if false:   # Modified: C-128 — 하얗게 타던 그림 → 넘어가는 연출(_bdie) 하나로
 			var dh := mh * (1.0 + 0.15 * (1.0 - da))
 			draw_texture_rect(mt, Rect2(bx - dh * mw / mh / 2.0, ground - dh + 10.0, -dh * mw / mh, dh), false, Color(2.5, 2.5, 2.5, da))
 		var ry := size.y * 0.27   # Added: C-109 — 결과 글이 용사 머리와 겹치던 것 → 위쪽 띠
-		_strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(1, 0.8, 0.3, a))
+		# Removed: _strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(1, 0.8, 0.3, a))
+		var ecol := Color(1, 0.8, 0.3) if _ct["win"] else Color(0.55, 0.62, 0.8)   # Added: C-128 — 져도 금색 띠이던 것
+		_strip(ry - 32.0, 64, Color(0.08, 0.04, 0.14, 0.75 * a), Color(ecol, a))
 		# Removed: _glow(Vector2(size.x * 0.5, size.y * 0.42), 170.0, Color(1.0, 0.8, 0.3, 0.45 * a))
-		_glow(Vector2(_sx0() + _sw() / 2.0, ry), 150.0, Color(1.0, 0.8, 0.3, 0.35 * a), 0.4)   # Modified: C-109
+		# Removed: _glow(Vector2(_sx0() + _sw() / 2.0, ry), 150.0, Color(1.0, 0.8, 0.3, 0.35 * a), 0.4)   # Modified: C-109
+		if _ct["win"]:
+			_glow(Vector2(_sx0() + _sw() / 2.0, ry), 150.0, Color(1.0, 0.8, 0.3, 0.35 * a), 0.4)
 		# Removed: draw_string_outline(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, 12, Color(0.1, 0.05, 0.02, a))
 		draw_string_outline(font, Vector2(_sx0(), ry + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, 12, Color(0.1, 0.05, 0.02, a))
 		# Removed: draw_string(font, Vector2(0, size.y * 0.42 + 16), _ct["end"], HORIZONTAL_ALIGNMENT_CENTER, size.x, es, Color(1, 0.88, 0.4, a))
@@ -516,7 +535,7 @@ func _drop(at: Vector2) -> void:   # 동전·연기·파편
 
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
-	if _last_g >= 0 and g > _last_g:
+	if _last_g >= 0 and g > _last_g and not in_contest():   # Modified: C-128
 		if info.get("boss", false):   # Modified: 일반 처치 글자는 뺌 (질주 중 화면이 '처치'로 덮임, 보상은 동전으로 보임) — 보스만 크게
 			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))   # Added: C-76 — 연달아 잡으면 같은 글이 겹쳐 쌓이던 것
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
@@ -581,7 +600,7 @@ func _process(dt: float) -> void:
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_bdie = maxf(_bdie - dt, 0.0)   # Added: C-127
-	_bin = minf(_bin + dt * 3.0, 1.0)
+	_bin = minf(_bin + dt * (7.0 if in_contest() else 3.0), 1.0)
 	for m in _mons:   # Added: C-126
 		m[1] = lerpf(m[1], m[0], minf(1.0, dt * 14.0))
 		if m[3] > 0.0:
@@ -903,6 +922,13 @@ func _draw() -> void:
 	# Removed: var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
 	# Removed: var hr := Rect2(hx - 40 * k, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())
 	var hr := Rect2(hx - hsc * ht.get_width() / 2.0, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 가운데 맞춤 (공격 그림이 더 넓음)   # Modified: 새 스프라이트 배율
+	var lose: float = 0.0   # Added: C-128 — 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
+	if in_contest() and not _ct["win"]:
+		lose = clampf((float(_ct["t"]) - CT_T + CT_END) / 0.35, 0.0, 1.0)
+	if lose > 0.0:
+		var pv := Vector2(hx, ground + 8.0)
+		var la := -1.15 * lose * lose
+		draw_set_transform(shk + pv - pv.rotated(la), la)
 	if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
 		var wt := _tex("cos_wings")
 		var fl := sin(_t * 9.0) * 6.0 * k
@@ -944,9 +970,13 @@ func _draw() -> void:
 		# Removed: draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
 		var csz := 5.0 * k * ct.get_size()
 		draw_texture_rect(ct, Rect2(Vector2(hx - csz.x / 2.0, hr.position.y - csz.y * 0.7), csz), false)   # Modified: 그래픽 개편 — 머리 가운데에 살짝 걸침
+	if lose > 0.0:   # Added: C-128
+		draw_set_transform(shk)
 	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
 	# Removed: var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
 	var hp := 0.15 + 0.85 * _boss_time / BOSS_TIME if blocked and info.get("boss", false) else 1.0   # Modified: C-108 — 오르내리던 것 → 제한 시간에 맞춰 줄어듦
+	if in_contest():   # Added: C-128 — 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
+		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
 	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
@@ -1039,7 +1069,7 @@ func _draw() -> void:
 			# Removed: _hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 			if dq == 0.0 and ms[2] >= 0.5:   # Modified: C-126 — 시간으로 줄었다 차던 막대 → 맞은 만큼
 				_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), ms[1], Color(0.9, 0.25, 0.25))
-	if _bdie > 0.0 and _b_pic != null and not in_contest():   # Added: C-127 — 잡은 보스가 번쩍이고 뒤로 넘어가며 사라짐
+	if _bdie > 0.0 and _b_pic != null:   # Added: C-127 — 잡은 보스가 번쩍이고 뒤로 넘어가며 사라짐
 		var bq := 1.0 - _bdie / BDIE_T
 		var foot := Vector2(_b_rect.get_center().x + bq * 30.0 * k, _b_rect.end.y)
 		draw_set_transform(shk + foot, bq * bq * 1.1)
@@ -1094,7 +1124,7 @@ func _draw() -> void:
 		else:
 			# Removed: draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
-	if _slash_t > 0.0:   # Added: C-123
+	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):   # Added: C-123   # Modified: C-128 — 끝난 뒤에도 휘두르던 것
 		_draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
 	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
 	for f in _floats:
@@ -1173,7 +1203,7 @@ func _draw() -> void:
 		# Removed: draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
 		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), ttx, HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	_draw_cfx(font, hx, ground, k)   # Added: C-34
-	if _skill_t > 0.0:   # Added: 스킬 발동 연출
+	if _skill_t > 0.0 and lose <= 0.0:   # Added: 스킬 발동 연출   # Modified: C-128
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
 		var scol: Color = SKILL_COLS[_skill_i % SKILL_COLS.size()]
 		var prog := 1.0 - sa
