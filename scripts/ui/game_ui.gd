@@ -1224,11 +1224,30 @@ const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
 
 
+func _fill_tabs(gc: TabContainer) -> void:   # Added: C-98 — 왼쪽에 작게 몰려 있던 안쪽 탭이 폭을 채우게
+	var wide := 0.0
+	var n := 0
+	for i in range(gc.get_tab_count()):
+		if not gc.is_tab_hidden(i):
+			n += 1
+			wide += gc.get_theme_font("font").get_string_size(gc.get_tab_title(i), HORIZONTAL_ALIGNMENT_LEFT, -1, gc.get_theme_font_size("font_size")).x
+	var pad := floorf((gc.get_tab_bar().size.x - wide - gc.get_theme_constant("tab_separation") * (n - 1)) / (2 * maxi(n, 1))) - 1.0
+	if n < 2 or pad < 22.0 or gc.get_meta("pad", 0.0) == pad:
+		return
+	gc.set_meta("pad", pad)
+	for k in ["tab_selected", "tab_unselected", "tab_hovered"]:
+		var st: StyleBox = gc.get_theme_stylebox(k).duplicate()
+		st.content_margin_left = pad
+		st.content_margin_right = pad
+		gc.add_theme_stylebox_override(k, st)
+
+
 func _tab_dots(badge: Dictionary) -> void:   # Added: C-57 — 묶음 안쪽 탭의 빨간 점 (메뉴에는 점이 있는데 어느 탭인지 알 수 없던 것)
 	for g in GROUPS:
 		var gc := tabs.get_node_or_null(g) as TabContainer
 		if gc == null or not gc.is_visible_in_tree():
 			continue
+		_fill_tabs(gc)   # Added: C-98
 		var bar := gc.get_tab_bar()
 		for i in range(gc.get_tab_count()):
 			var d := bar.get_node_or_null("dot%d" % i) as Panel
@@ -2469,6 +2488,58 @@ func _build_guild() -> void:
 	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
 
 
+func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림으로 쓰는 동료
+	return str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])
+
+
+func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 시상대 [[순위, 이름, 전투력, 나인지]]
+	var pn := Panel.new()
+	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
+	pn.custom_minimum_size.y = 292
+	box.add_child(pn)
+	var bg := TextureRect.new()
+	bg.texture = UiTheme.backdrop(7)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(0.6, 0.6, 0.75)
+	pn.add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	for k in range(top.size()):
+		var x: Array = top[k]
+		var col: Color = [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][k]
+		var step: float = [74.0, 52.0, 36.0][k]
+		var pic := TextureRect.new()
+		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var st := Panel.new()
+		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
+		sb.corner_radius_bottom_left = 0
+		sb.corner_radius_bottom_right = 0
+		st.add_theme_stylebox_override("panel", sb)
+		var floor_y := 236.0
+		var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
+		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, 238.0, 262.0], [NumFmt.korean(x[2]), 16, UiTheme.TEXT, 262.0, 286.0]]:
+			var l := Label.new()
+			l.text = t[0]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			l.add_theme_font_size_override("font_size", t[1])
+			l.add_theme_color_override("font_color", t[2])
+			l.add_theme_constant_override("outline_size", 6)
+			parts.append([l, t[3], t[4]])
+		for q in parts:
+			pn.add_child(q[0])
+			var at: int = [1, 0, 2][k]
+			q[0].anchor_left = 0.05 + at * 0.3
+			q[0].anchor_right = 0.05 + (at + 1) * 0.3
+			q[0].offset_left = 0
+			q[0].offset_right = 0
+			q[0].offset_top = q[1]
+			q[0].offset_bottom = q[2]
+			q[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -2483,7 +2554,7 @@ func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: 
 		rl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][int(rank) - 1] if int(rank) <= 3 else UiTheme.TEXT_DIM)
 		row.add_child(rl)
 	var fc := TextureRect.new()
-	fc.texture = UiTheme.icon("res://assets/art/face_%s.png" % ("hero" if me else "comp_" + str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])), 44)
+	fc.texture = UiTheme.icon("res://assets/art/face_%s.png" % ("hero" if me else "comp_" + _bot_id(bot)), 44)
 	fc.custom_minimum_size = Vector2(48, 44)
 	fc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	row.add_child(fc)
@@ -8571,8 +8642,9 @@ func _refresh() -> void:
 			league_sig = lsig
 			for ch in league_box.get_children():
 				ch.queue_free()
-			var lprev := 0
-			for lbr in League.board(gm):
+			_podium(league_box, League.board(gm).slice(0, 3))   # Added: C-98
+			var lprev := 3   # Modified: C-98 — 0 → 3
+			for lbr in League.board(gm).slice(3):   # Modified: C-98 — 1~3위는 시상대에
 				if lbr[0] - lprev > 1:
 					var gap := Label.new()
 					gap.text = "   …"
