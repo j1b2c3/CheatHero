@@ -3988,10 +3988,15 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 # Added: 월드 개방 신규 캐릭터 공개 — 이번 월드에서 새로 열린 등급의 시스템별 이름 5종을 카드로, [소환하러 가기]
 func _world_reveal(world: int) -> AcceptDialog:
 	var k := Formulas.max_grade(world)
+	var cr := Codex.rarity_of_grade(k)
+	var fresh := world < 2 or Codex.rarity_of_grade(Formulas.max_grade(world - 1)) != cr   # Added: C-88 — 앞 월드와 같은 등급이면 새 카드가 아님 (월드 3 에서 월드 2 와 같은 아홉 장을 또 보여 주던 것)
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
 	dlg.title = "월드 %d 개방!  [%s] 등급 등장" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
 	dlg.ok_button_text = "소환하러 가기 ▶"
+	if not fresh:   # Added: C-88
+		dlg.title = "월드 %d 개방!" % world
+		dlg.ok_button_text = "확인"
 	var rvb := VBoxContainer.new()   # Added: 위에 월드 그림 띠(하늘 + 보스 + 이름), 아래에 등급 카드 줄
 	dlg.add_child(rvb)
 	var sky := TextureRect.new()
@@ -3999,8 +4004,11 @@ func _world_reveal(world: int) -> AcceptDialog:
 	sky.texture = UiTheme.backdrop(world)   # Modified: 그래픽 개편 — 매끈한 그림
 	sky.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sky.stretch_mode = TextureRect.STRETCH_SCALE
-	sky.custom_minimum_size = Vector2(0, 120)
+	# Removed: sky.stretch_mode = TextureRect.STRETCH_SCALE
+	sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # Modified: C-88 — 눌려 보이던 것
+	sky.clip_contents = true
+	# Removed: sky.custom_minimum_size = Vector2(0, 120)
+	sky.custom_minimum_size = Vector2(660, 170 if fresh else 270)   # Modified: C-88
 	rvb.add_child(sky)
 	var bimg := TextureRect.new()
 	# Removed: bimg.texture = load("res://assets/pixel/boss_%d.png" % world) / bimg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -4010,21 +4018,21 @@ func _world_reveal(world: int) -> AcceptDialog:
 	bimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bimg.flip_h = true   # 전투 화면처럼 왼쪽(이름 쪽)을 봄
 	bimg.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	bimg.offset_left = -150
+	bimg.offset_left = -190 if fresh else -290   # Modified: C-88
 	bimg.offset_top = 8
 	bimg.offset_bottom = -4
 	bimg.offset_right = -20
 	sky.add_child(bimg)
 	var wl := Label.new()
 	wl.text = WorldData.world_name(world)
-	wl.position = Vector2(20, 40)
+	wl.position = Vector2(20, 16)   # Modified: C-88 — 이름과 몬스터가 겹치던 것
 	wl.add_theme_font_size_override("font_size", 30)
 	wl.add_theme_color_override("font_color", Color.WHITE)
 	wl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 	wl.add_theme_constant_override("outline_size", 8)
 	sky.add_child(wl)
 	var rmr := HBoxContainer.new()   # Added: 이 월드에서 만날 몬스터 3종 (이름 아래)
-	rmr.position = Vector2(20, 82)
+	rmr.position = Vector2(20, 84 if fresh else 164)   # Modified: C-88
 	rmr.add_theme_constant_override("separation", 6)
 	sky.add_child(rmr)
 	for mn in BattleView.world_mons(world):
@@ -4035,7 +4043,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 		rmt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rmt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rmt.flip_h = true
-		rmt.custom_minimum_size = Vector2(32, 32)
+		rmt.custom_minimum_size = Vector2(76, 76) if fresh else Vector2(96, 96)   # Modified: C-88
 		rmt.tooltip_text = BattleView.MON_NAMES.get(mn, mn)   # Added: 마우스를 올리면 몬스터 이름
 		rmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게
 		rmr.add_child(rmt)
@@ -4108,7 +4116,6 @@ func _world_reveal(world: int) -> AcceptDialog:
 # Removed: 		l.add_theme_color_override("font_color", Color.WHITE)
 # Removed: 		cv.add_child(l)
 	# Modified: C-45 — 작은 그림이 흩어진 자주색 카드 다섯 장 → 새 동료 다섯을 크게, 나머지는 종류마다 하나씩
-	var cr := Codex.rarity_of_grade(k)
 	for x in Companions.all.filter(func(q): return q["rarity"] == cr).slice(0, 5):
 		_face_tile(row, Companions.SYS, x)
 	for s in [0, 1, 3, 4]:
@@ -4117,7 +4124,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 			_face_tile(row, s, xs[0])
 	for b in row.get_children():   # 창 위에 상세 창이 겹치지 않게 보기만
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg.confirmed.connect(func(): _open_page("소환"))
+	row.visible = fresh   # Added: C-88
+	dlg.confirmed.connect(func(): if fresh: _open_page("소환"))   # Modified: C-88
 	if WorldOpen.active(game):   # Added: 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
 		# Removed: dlg.add_button("월드 오픈 이벤트 (7일) ▶", true, "wopen")
 		dlg.add_button("월드 미션", true, "wopen")   # Modified: C-45
