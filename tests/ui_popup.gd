@@ -41,7 +41,7 @@ func _build() -> void:
 	g.offline_span = [7200.0, 28800.0]
 	g.offline_gold = 1.2e6
 	g.offline_msg = "2시간 방치"
-	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["주사위", func(): _s._dice()], ["쿠폰", func(): _s._coupon()], ["이름", func(): _s._rename()],
+	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["쿠폰", func(): _s._coupon()], ["이름", func(): _s._rename()],
 		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
 		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],

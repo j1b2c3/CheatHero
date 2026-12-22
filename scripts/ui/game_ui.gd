@@ -134,8 +134,9 @@ var wopen_label: Label           # Added: 월드 오픈 이벤트
 var wopen_buttons: Array = []
 var wopen_box: VBoxContainer   # Added: C-42
 var wopen_bars: Array = []   # Added: C-42 — [막대, 글]
-var bingo_label: Label           # Added: 주간 빙고
-var bingo_buttons: Array = []
+# Removed: var bingo_label: Label           # Added: 주간 빙고
+# Removed: var bingo_buttons: Array = []
+var bingo_btn: Button   # Modified: C-92 — 이벤트 화면의 칸 25개 → 룰렛·주사위 옆 단추 + 창
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
 # Removed: const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}
@@ -837,6 +838,96 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			res.text = "다이아 +%s" % NumFmt.korean(got)
 			paint.call()
 			_refresh()))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
+func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르면 열리고, 줄이 완성되면 선을 그음
+	var dlg := AcceptDialog.new()
+	dlg.title = "빙고"
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	dlg.add_child(vb)
+	var top := HBoxContainer.new()   # 완성한 줄 5개까지의 막대와 상자
+	top.add_theme_constant_override("separation", 10)
+	vb.add_child(top)
+	var bar5 := ProgressBar.new()
+	bar5.max_value = 5
+	bar5.show_percentage = false
+	bar5.custom_minimum_size = Vector2(0, 26)
+	bar5.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar5.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(bar5)
+	var cnt := Label.new()
+	cnt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cnt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cnt.add_theme_font_size_override("font_size", 17)
+	bar5.add_child(cnt)
+	var box := TextureRect.new()
+	box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.custom_minimum_size = Vector2(56, 56)
+	top.add_child(box)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	vb.add_child(grid)
+	var res := Label.new()
+	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	res.add_theme_font_size_override("font_size", 26)
+	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	vb.add_child(res)
+	var cells: Array = []
+	var over := Control.new()   # 완성한 줄 위에 긋는 선
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	over.draw.connect(func():
+		for l in Daily.bingo_done(Daily.bingo_cells(game)):
+			var a: Vector2 = cells[l[0]].position + cells[l[0]].size / 2.0
+			var b: Vector2 = cells[l[4]].position + cells[l[4]].size / 2.0
+			var ext := (b - a).normalized() * 30.0
+			over.draw_line(a - ext, b + ext, Color("7a3a00"), 15.0, true)
+			over.draw_line(a - ext, b + ext, Color("ffe27a"), 9.0, true))
+	var paint := func():
+		var have := Daily.bingo_cells(game)
+		var left := Daily.bingo_left(game)
+		var n := Daily.bingo_lines(have)
+		bar5.value = n
+		cnt.text = "%d / 5줄" % mini(n, 5)
+		box.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n >= 5 else "chest"), 64)
+		for i in range(25):
+			_hl(cells[i], have.has(i))
+			cells[i].icon = UiTheme.icon("res://assets/art/check_on.png" if have.has(i) else "res://assets/icons/tab_이벤트.png", 56)
+			cells[i].disabled = left <= 0 and not have.has(i)
+			cells[i].mouse_filter = Control.MOUSE_FILTER_IGNORE if have.has(i) else Control.MOUSE_FILTER_STOP
+		over.queue_redraw()
+	for i in range(25):
+		var cb := _btn(grid, "", func():
+			var g0 := game.gems
+			if not Daily.open_bingo(game, i):
+				return
+			_sfx("enhance" if game.gems > g0 else "click")
+			res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else "%d회 남음" % Daily.bingo_left(game)
+			paint.call()
+			cells[i].pivot_offset = cells[i].size / 2.0
+			cells[i].scale = Vector2(0.6, 0.6)
+			cells[i].create_tween().tween_property(cells[i], "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_refresh())
+		cb.custom_minimum_size = Vector2(92, 92)
+		cb.expand_icon = true
+		cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cells.append(cb)
+	var hold := Control.new()   # 격자 위에 겹치는 자리 (컨테이너가 칸으로 세지 않게)
+	hold.top_level = false
+	grid.add_sibling(hold)
+	hold.add_child(over)
+	grid.resized.connect(func(): over.position = Vector2(0, -grid.size.y - vb.get_theme_constant("separation")); over.queue_redraw())
+	paint.call()
+	res.text = "%d회 남음" % Daily.bingo_left(game)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -5743,26 +5834,29 @@ func _build_daily() -> void:
 	# Removed: dice_btn = _btn(v, "", func(): Daily.roll_dice(game); _refresh())   # Added: 주간 주사위 보드
 	# Removed: dice_btn = _btn(ev2, "", func(): _claim("주사위", func(): Daily.roll_dice(game)))
 	dice_btn = _btn(ev2, "", _dice)   # Modified: C-91 — "다이아 50" 창만 뜨던 것 → 말판
-	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"]]:
-		_tile(it[0], Vector2(300, 88), 60)
+	# Removed: for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"]]:
+	bingo_btn = _btn(ev2, "", _bingo)   # Added: C-92
+	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"], [bingo_btn, "ev_bingo"]]:
+		# Removed: _tile(it[0], Vector2(300, 88), 60)
+		_tile(it[0], Vector2(200, 88), 60)
 		it[0].icon = UiTheme.icon("res://assets/art/%s.png" % it[1], 56)
 		it[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		it[0].add_theme_font_size_override("font_size", 18)
 		it[0].alignment = HORIZONTAL_ALIGNMENT_LEFT
 		it[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		it[0].vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	bingo_label = Label.new()   # Added: 주간 빙고 5x5
+	# Removed: bingo_label = Label.new()   # Added: 주간 빙고 5x5
 	# Removed: v.add_child(bingo_label)
-	var bcard := _card(v)
-	bcard.add_child(bingo_label)
-	var bgrid := GridContainer.new()
-	bgrid.columns = 5
+	# Removed: var bcard := _card(v)
+	# Removed: bcard.add_child(bingo_label)
+	# Removed: var bgrid := GridContainer.new()
+	# Removed: bgrid.columns = 5
 	# Removed: v.add_child(bgrid)
-	bcard.add_child(bgrid)
-	for i in range(25):
-		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): _claim("빙고", func(): Daily.open_bingo(game, i))))
-		bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
-		bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
+	# Removed: bcard.add_child(bgrid)
+	# Removed: for i in range(25):
+	# Removed: 	bingo_buttons.append(_btn(bgrid, str(i + 1), func(): _claim("빙고", func(): Daily.open_bingo(game, i))))
+	# Removed: 	bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
+	# Removed: 	bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
 	v.add_child(wopen_label)
 # Removed: 	for i in range(WorldOpen.MISSIONS.size()):
@@ -8496,18 +8590,22 @@ func _refresh() -> void:
 	roulette_btn.disabled = Daily.roulette_left(gm) <= 0
 	# Removed: dice_btn.text = "주사위 던지기 (오늘 %d개 남음, 보드 %d/%d칸)" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]
 	# Removed: dice_btn.text = "주사위 던지기 (%d)   %d/%d칸" % [Daily.dice_left(gm), Daily.dice_pos(gm), Daily.DICE_TILES]   # Modified: C-24 — 글 줄임
-	dice_btn.text = "주사위  %d/%d칸\n%d회" % [Daily.dice_pos(gm), Daily.DICE_TILES, Daily.dice_left(gm)]   # Modified: C-29
+	# Removed: dice_btn.text = "주사위  %d/%d칸\n%d회" % [Daily.dice_pos(gm), Daily.DICE_TILES, Daily.dice_left(gm)]   # Modified: C-29
+	dice_btn.text = "주사위\n%d회" % Daily.dice_left(gm)   # Modified: C-92 — 칸 수는 말판에서
 	_hl(dice_btn, Daily.dice_left(gm) > 0)
 	_tile_state(dice_btn, "", false, -1.0)
-	dice_btn.disabled = Daily.dice_left(gm) <= 0
+	# Removed: dice_btn.disabled = Daily.dice_left(gm) <= 0
+	bingo_btn.text = "빙고\n%d회" % Daily.bingo_left(gm)   # Modified: C-92 — 다 써도 판은 열어 볼 수 있게 (주사위도)
+	_hl(bingo_btn, Daily.bingo_left(gm) > 0)
+	_tile_state(bingo_btn, "", false, -1.0)
 	# Removed: bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
 	# Removed: bingo_label.text = "빙고 (%d)   %d/12줄" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]   # Modified: C-24 — 글 줄임
-	bingo_label.text = "빙고  %d/12줄    %d회" % [Daily.bingo_lines(Daily.bingo_cells(gm)), Daily.bingo_left(gm)]   # Modified: C-29
-	for i in range(25):
+	# Removed: bingo_label.text = "빙고  %d/12줄    %d회" % [Daily.bingo_lines(Daily.bingo_cells(gm)), Daily.bingo_left(gm)]   # Modified: C-29
+	# Removed: for i in range(25):
 		# Removed: bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
-		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else ""   # Modified: 비판 평가 C-8 — 숫자 격자 → 선물 상자 그림 칸
-		bingo_buttons[i].icon = null if Daily.bingo_cells(gm).has(i) else UiTheme.icon("res://assets/icons/tab_이벤트.png", 34)
-		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
+	# Removed: 	bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else ""   # Modified: 비판 평가 C-8 — 숫자 격자 → 선물 상자 그림 칸
+	# Removed: 	bingo_buttons[i].icon = null if Daily.bingo_cells(gm).has(i) else UiTheme.icon("res://assets/icons/tab_이벤트.png", 34)
+	# Removed: 	bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
 	# Removed: wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "진행 중인 이벤트가 없습니다"   # Modified: C-24 — 글 줄임
 	# Removed: wopen_label.visible = WorldOpen.active(gm)   # Modified: C-29 — 없는 이벤트는 글도 숨김

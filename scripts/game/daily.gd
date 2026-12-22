@@ -177,22 +177,34 @@ const BINGO_LINE_GEMS := 600.0
 const BINGO_BOX := 1000.0
 
 
+# Removed: static func bingo_lines(cells: Array) -> int:
+# Removed: 	var n := 0
+# Removed: 	var lines: Array = []
+# Removed: 	for r in range(5):
+# Removed: 		lines.append(range(r * 5, r * 5 + 5))
+# Removed: 		lines.append([r, r + 5, r + 10, r + 15, r + 20])
+# Removed: 	lines.append([0, 6, 12, 18, 24])
+# Removed: 	lines.append([4, 8, 12, 16, 20])
+# Removed: 	for l in lines:
+# Removed: 		var ok := true
+# Removed: 		for c in l:
+# Removed: 			if not cells.has(c):
+# Removed: 				ok = false
+# Removed: 		if ok:
+# Removed: 			n += 1
+# Removed: 	return n
+
+
 static func bingo_lines(cells: Array) -> int:
-	var n := 0
-	var lines: Array = []
+	return bingo_done(cells).size()
+
+
+static func bingo_done(cells: Array) -> Array:   # Modified: C-92 — 완성한 줄 목록 (빙고 창이 선을 그음)
+	var lines: Array = [[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]
 	for r in range(5):
 		lines.append(range(r * 5, r * 5 + 5))
-		lines.append([r, r + 5, r + 10, r + 15, r + 20])
-	lines.append([0, 6, 12, 18, 24])
-	lines.append([4, 8, 12, 16, 20])
-	for l in lines:
-		var ok := true
-		for c in l:
-			if not cells.has(c):
-				ok = false
-		if ok:
-			n += 1
-	return n
+		lines.append(range(r, 25, 5))
+	return lines.filter(func(l): return l.all(func(c): return cells.has(c)))
 
 
 static func bingo_cells(p) -> Array:

@@ -253,7 +253,15 @@ def more(a):   # Added: C-71 — 더보기: 네모 넷 (돋보기는 찾기로 �
         paint(a, rrect(x, y, x + 180, y + 180, 44), t, b)
 
 
-SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def bingo(a):   # Added: C-92 — 빙고 판: 흰 판에 3x3 칸, 대각선이 금색
+    paint(a, rrect(48, 48, 464, 464, 60), (255, 250, 236), (232, 214, 190))
+    for r in range(3):
+        for k in range(3):
+            x, y = 88 + k * 118, 88 + r * 118
+            paint(a, rrect(x, y, x + 100, y + 100, 20), *(((255, 214, 80), (240, 140, 24)) if r == k else ((130, 176, 255), (64, 104, 220))), 8, False)
+
+
+SYMBOLS = {"tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
