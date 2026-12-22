@@ -18,6 +18,7 @@ var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
 var grow_mult := 1   # Added: G-10 — 성장 배수 (x1/x10/x100/최대=1000000)
 var grow_mult_btns: Array = []
+var grow_all_btn: Button   # Added: C-39 — [일괄 강화]
 const EQ_SLOTS := [["무기", ["sword", "axe", "bow", "spear", "staff"]], ["투구", ["helmet"]], ["갑옷", ["armor"]], ["장갑", ["gloves"]], ["신발", ["boots"]], ["방패", ["shield"]]]   # Added: G-14 — 장비 착용 칸 (칸마다 가진 것 중 가장 좋은 것)
 var eq_slots: Array = []   # Added: G-14 — [아이콘, 글]
 var sk_slots: Array = []   # Added: G-13 — 스킬 화면 맨 위 장착 스킬 3칸 [아이콘, 글]
@@ -310,6 +311,9 @@ func _ready() -> void:
 	pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
 	# Removed: pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
 	_hl(pkg_head_btn, true)
+	for hb in [btn_promote, btn_prestige]:   # Added: C-39 — 혼자 한 줄을 차지해 강화 목록을 밀어내던 것 → 성장 제목 줄 안으로
+		hb.reparent(head)
+		head.move_child(hb, pkg_head_btn.get_index())
 	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
@@ -1253,7 +1257,8 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # Added: C-28 �
 		bs.append(b)
 	for bx in vs:
 		parent.add_child(bx)
-	_set_tab_on(bs[0], true)
+	for k in range(bs.size()):   # Modified: C-39
+		_set_tab_on(bs[k], k == 0)
 	return [bs, vs]
 
 
@@ -2405,7 +2410,8 @@ func _refresh_comp() -> void:
 	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
 	_hl(comp_ui["up"], Badges.comp_up(game))
 	for i in range(comp_ui["filter"].size()):
-		comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
+		# Removed: comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
+		_set_tab_on(comp_ui["filter"][i], comp_filter == i - 1)   # Modified: C-39
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i][0]
 		var rp: TextureRect = comp_ui["slots"][i][1]
@@ -3540,6 +3546,7 @@ func _build_growth() -> void:
 			for b in grow_mult_btns:
 				b.button_pressed = b.get_meta("m") == m)
 		mb.toggle_mode = true
+		_flat(mb)   # Added: C-39
 		mb.button_pressed = m == 1
 		mb.set_meta("m", m)
 		mb.custom_minimum_size.x = 76
@@ -3551,10 +3558,14 @@ func _build_growth() -> void:
 		if ResourceLoader.exists(sip):
 			var sic := TextureRect.new()
 			sic.texture = UiTheme.icon(sip)   # Modified: 그래픽 개편
-			sic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			sic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # Modified: C-39 — 그림 26 → 48
+			sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			sic.custom_minimum_size = Vector2(52, 48)
+			sic.texture_filter = UiTheme.FILTER
 			row.add_child(sic)
 		var l := Label.new()
-		l.custom_minimum_size = Vector2(520, 0)
+		l.add_theme_font_size_override("font_size", 18)   # Added: C-39
+		l.custom_minimum_size = Vector2(440, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: 전체 화면 메뉴 — 버튼들을 줄 오른쪽 끝에 가지런히 (글 길이에 따라 들쭉날쭉하던 것)
 		row.add_child(l)
 		stat_rows.append(l)
@@ -3565,17 +3576,26 @@ func _build_growth() -> void:
 		_hold_repeat(stat_btns[i])   # Added: G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # Added: 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
-				gb.custom_minimum_size = Vector2(150, 52)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
+				gb.custom_minimum_size = Vector2(160, 60)   # Modified: C-9 — 두 줄 글(강화 / 비용)   # Modified: G-10 — 버튼 하나라 넓게   # Modified: UI-4 — 높이 0/40 이라 47px 로 1px 모자람 → 48
 	# Removed: _btn(v, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	var uah := HBoxContainer.new()   # Added: 루프 57회차 — 일괄 강화 + 자동 강화 토글
 	v.add_child(uah)
 	var uab := _btn(uah, "일괄 강화", func(): game.upgrade_all(); _refresh())
 	uab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	uab.custom_minimum_size.y = 56   # Added: C-39
+	grow_all_btn = uab
 	var uat := CheckButton.new()
 	uat.text = "자동 강화"
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:   # Added: C-39
+		uat.add_theme_stylebox_override(st, UiTheme.tex("tab_off"))
 	uat.button_pressed = game.stat_auto
 	uat.toggled.connect(func(on): game.stat_auto = on)
-	uah.add_child(uat)
+	mrow.add_child(uat)   # Modified: C-39 — 배수 줄 왼쪽 빈 곳으로 (Removed: uah.add_child(uat))
+	mrow.move_child(uat, 0)
+	var msp := Control.new()
+	msp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mrow.add_child(msp)
+	mrow.move_child(msp, 1)
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
 	# Removed: _btn(row2, "승급 던전 입장", func(): game.run_dungeon(); _refresh())
@@ -3583,7 +3603,7 @@ func _build_growth() -> void:
 		battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!")))
 	_btn(row2, "입장권 구매 (₩5,500)", func(): _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))   # Modified: 결제창(0원) 경유
 	growth_info = Label.new()
-	v.add_child(growth_info)
+	row2.add_child(growth_info)   # Modified: C-39 — 던전 버튼과 한 줄로
 
 
 # ── 상점 탭 ──
@@ -3602,6 +3622,7 @@ func _build_shop() -> void:
 				b.button_pressed = b.get_meta("k") == shop_tab
 			_refresh())
 		tbn.toggle_mode = true
+		_flat(tbn)   # Added: C-39
 		tbn.button_pressed = tk == ""
 		tbn.set_meta("k", tk)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6133,7 +6154,8 @@ func _layout_page(open: bool) -> void:
 	# hint.visible = not open   # Removed
 	hint.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)에서도 안내 글 (소식 칸이 빈 띠로 남던 것)
 	# msg_box.visible = not open   # Added / Removed
-	msg_box.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)일 땐 소식 칸도 보임 (안내·공지)
+# Removed: 	msg_box.visible = not open or page_title.text == HOME_PAGE   # Modified: 기본 탭(성장)일 땐 소식 칸도 보임 (안내·공지)
+	msg_box.visible = not open   # Modified: C-39 — 퀘스트 줄과 겹치는 얇은 목표 줄
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
 	page_close_btn.visible = page_title.text != HOME_PAGE   # Added
 	if gift_btn != null:
@@ -6153,27 +6175,39 @@ func _layout_page(open: bool) -> void:
 
 
 func _set_tab_on(b: Button, on: bool) -> void:   # Added: 선택된 탭 강조 — 금색 테두리 틀 + 금색 글자 (아이콘을 물들이지 않음)
-	var fr: Panel = b.get_node_or_null("SelFrame")
-	if fr == null:
-		if not on:
-			return
-		fr = Panel.new()
-		fr.name = "SelFrame"
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.85, 0.3, 0.12)
-		sb.border_color = UiTheme.GOLD
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(4)
-		fr.add_theme_stylebox_override("panel", sb)
-		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		b.add_child(fr)
-		b.move_child(fr, 0)
-	fr.visible = on
-	if on:
-		b.add_theme_color_override("font_color", UiTheme.GOLD)
-	else:
-		b.remove_theme_color_override("font_color")
+# Removed: 	var fr: Panel = b.get_node_or_null("SelFrame")
+# Removed: 	if fr == null:
+# Removed: 		if not on:
+# Removed: 			return
+# Removed: 		fr = Panel.new()
+# Removed: 		fr.name = "SelFrame"
+# Removed: 		var sb := StyleBoxFlat.new()
+# Removed: 		sb.bg_color = Color(1.0, 0.85, 0.3, 0.12)
+# Removed: 		sb.border_color = UiTheme.GOLD
+# Removed: 		sb.set_border_width_all(3)
+# Removed: 		sb.set_corner_radius_all(4)
+# Removed: 		fr.add_theme_stylebox_override("panel", sb)
+# Removed: 		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+# Removed: 		fr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+# Removed: 		b.add_child(fr)
+# Removed: 		b.move_child(fr, 0)
+# Removed: 	fr.visible = on
+# Removed: 	if on:
+# Removed: 		b.add_theme_color_override("font_color", UiTheme.GOLD)
+# Removed: 	else:
+# Removed: 		b.remove_theme_color_override("font_color")
+	# Modified: C-39 — 메뉴·나누기 버튼이 강화 버튼과 똑같은 파란색이라 구분이 안 되던 것 → 짙은 탭, 고른 것만 금색 테두리
+	if b.get_meta("tab_on", -1) == int(on):
+		return
+	b.set_meta("tab_on", int(on))
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, UiTheme.tex("tab_on" if on else "tab_off"))
+	b.add_theme_color_override("font_color", UiTheme.GOLD if on else Color("c3cbf0"))
+
+
+func _flat(b: Button) -> void:   # Added: C-39 — 켜고 끄는 고르기 버튼: 꺼지면 짙은 칸, 켜지면 금색
+	for st in ["normal", "hover"]:
+		b.add_theme_stylebox_override(st, UiTheme.tex("tab_off"))
 
 
 var _more_hl := false   # Added: 지금 열린 페이지가 더보기 안 메뉴인지 (금색 강조 복원용)
@@ -7049,11 +7083,13 @@ func _refresh() -> void:
 	btn_promote.disabled = not gm.can_promote()
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
-	btn_promote.text = "승급 %d → %d단 (승급석 %s)" % [gm.tier, gm.promote_target(), NumFmt.korean(float(gm.stones))]   # Modified: 루프 60회차 — 한 번에 오를 수 있는 단계까지
+# Removed: 	btn_promote.text = "승급 %d → %d단 (승급석 %s)" % [gm.tier, gm.promote_target(), NumFmt.korean(float(gm.stones))]   # Modified: 루프 60회차 — 한 번에 오를 수 있는 단계까지
+	btn_promote.text = "승급 %d단" % gm.promote_target()   # Modified: C-39 — 제목 줄에 들어가게
 	# Added: 장르 공통 — 늘 떠 있는 회색 버튼 대신, 할 수 있을 때만 금색으로 나타남 (조건 안내는 퀘스트·메시지 상자)
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # Added: G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home   # Modified: G-8
-	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김   # Modified: C-30 — 이벤트는 따로
+# Removed: 	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김   # Modified: C-30 — 이벤트는 따로
+	promo_row.visible = buff_label.text != ""   # Modified: C-39
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
 	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	# Removed: btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
@@ -7142,7 +7178,9 @@ func _refresh() -> void:
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
-	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
+# Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
+	growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
+	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))   # Added: C-39 — 올릴 것이 있으면 금색
 	growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	for cat in pkg_heads:   # Added: G-18 — 분류 탭: 고른 분류 제목만
