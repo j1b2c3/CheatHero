@@ -3368,6 +3368,7 @@ func _build_comp(v: VBoxContainer) -> void:
 		flow.add_theme_constant_override("v_separation", 4)
 		box.add_child(flow)
 		rows.append([rl, r, box])
+		flow.resized.connect(_fit_flow.bind(flow, 5))   # Added: C-137 — 오른쪽이 비던 것
 		for c in Companions.all:
 			if c["rarity"] != r:
 				continue
@@ -3796,6 +3797,9 @@ var pet_pn: Button   # Added: C-102
 func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함께 다니는 펫 (누르면 상세, 없으면 펫 소환)
 	pet_pn = _btn(v, "", func(): _codex_detail(Codex.pet(game)) if Codex.pet(game) != "" else _open_summon(3))
 	pet_pn.custom_minimum_size.y = 172
+	pet_pn.set_meta("big", 250)   # Added: C-137
+	pet_pn.set_meta("small", 172)
+	banner_pics.append(pet_pn)
 	pet_pn.clip_contents = true
 	var cv := Control.new()
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3807,21 +3811,22 @@ func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함�
 		var bg := UiTheme.backdrop(game.pool_world())
 		var bh := cv.size.x * bg.get_height() / bg.get_width()
 		cv.draw_texture_rect(bg, Rect2(0, (cv.size.y - bh) * 0.8, cv.size.x, bh), false, Color(0.62, 0.62, 0.75))
-		var y := cv.size.y - 16.0
+		var u := cv.size.y / 166.0   # Added: C-137 — 칸 높이에 맞춰 커짐
+		var y := cv.size.y - 16.0 * u
 		cv.draw_set_transform(Vector2(cv.size.x * 0.2, y), 0.0, Vector2(1.0, 0.25))
-		cv.draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.35))
-		cv.draw_set_transform(Vector2(cv.size.x * 0.42, y), 0.0, Vector2(1.0, 0.25))
-		cv.draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.35))
+		cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
+		cv.draw_set_transform(Vector2(cv.size.x * 0.44, y), 0.0, Vector2(1.0, 0.25))
+		cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
 		cv.draw_set_transform(Vector2.ZERO)
-		battle_view.draw_hero(cv, Vector2(cv.size.x * 0.2, y), 0.98, game.owned)
-		var pt := UiTheme.icon(Codex.icon(id if id != "" else Codex.list(3)[0]["id"]), 116)
-		cv.draw_texture_rect(pt, Rect2(cv.size.x * 0.42 - 58.0, y - 116.0, 116, 116), false, Color.WHITE if id != "" else Color(0.1, 0.12, 0.24, 0.85))
+		battle_view.draw_hero(cv, Vector2(cv.size.x * 0.2, y), 0.88 * u, game.owned)
+		var pt := UiTheme.icon(Codex.icon(id if id != "" else Codex.list(3)[0]["id"]), roundi(116.0 * u))
+		cv.draw_texture_rect(pt, Rect2(cv.size.x * 0.44 - 58.0 * u, y - 116.0 * u, 116.0 * u, 116.0 * u), false, Color.WHITE if id != "" else Color(0.1, 0.12, 0.24, 0.85))
 		var ft := get_theme_default_font()
-		var x := cv.size.x * 0.58
+		var x := cv.size.x * 0.61
 		var lines := [["+", 40, UiTheme.TEXT, 104.0]] if id == "" else [[Codex.rarity_name(id), 26, Codex.color(id).lightened(0.3), 58.0], [str(Codex.item(id)["name"]), 24, UiTheme.TEXT, 92.0], [_star_str(Codex.lv(game, id)), 24, Codex.STAR_COLS[Codex.star_parts(Codex.lv(game, id))[0]], 126.0]]
 		for l in lines:
-			cv.draw_string_outline(ft, Vector2(x, l[3]), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], 8, Color(0.03, 0.03, 0.1))
-			cv.draw_string(ft, Vector2(x, l[3]), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], l[2]))
+			cv.draw_string_outline(ft, Vector2(x, l[3] * u), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], 8, Color(0.03, 0.03, 0.1))
+			cv.draw_string(ft, Vector2(x, l[3] * u), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], l[2]))
 	pet_pn.set_meta("cv", cv)
 
 
@@ -3896,8 +3901,10 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
 
 
-func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
-	var n := clampi(flow.get_child_count(), 5, 6)
+# Removed: func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
+	# Removed: var n := clampi(flow.get_child_count(), 5, 6)
+func _fit_flow(flow: HFlowContainer, most := 6) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게. C-137: most
+	var n := clampi(flow.get_child_count(), 5, most)
 	var cw := floorf((flow.size.x - 4.0 * (n - 1)) / n)
 	for b in flow.get_children():
 		b.custom_minimum_size.x = cw
@@ -7481,6 +7488,7 @@ func _build_options() -> void:
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 8)
 			_card(rows).add_child(h)
+			h.set_meta("on", -1)   # Added: C-137
 			var oic := TextureRect.new()   # Added: C-61 — 옵션 그림 + 등급
 			oic.custom_minimum_size = Vector2(40, 40)
 			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -7582,6 +7590,17 @@ func _refresh_options() -> void:
 				otl.add_theme_color_override("font_color", TIER_COL[int(o[1])])
 			# Removed: ol.add_theme_color_override("font_color", TIER_COL[int(o[1])] if open and o.size() == 2 else UiTheme.TEXT_DIM)
 			ol.add_theme_color_override("font_color", UiTheme.TEXT if open and o.size() == 2 else UiTheme.TEXT_DIM)   # Modified: C-61 — 등급 색은 등급 글자에
+			var tier: int = int(o[1]) if open and o.size() == 2 else -1   # Added: C-137 — 줄 바탕과 테두리도 등급 색
+			var oh: Control = ol.get_parent()
+			if oh.get_meta("on") != tier:
+				oh.set_meta("on", tier)
+				var opc: Control = oh.get_parent().get_parent()
+				opc.remove_theme_stylebox_override("panel")
+				var osb: StyleBox = UiTheme.tex("panel_light", 12, 8)
+				if tier >= 0:
+					osb = UiTheme.box((TIER_COL[tier] as Color).darkened(0.72), TIER_COL[tier], 10, 2)
+					osb.set_content_margin_all(8)
+				opc.add_theme_stylebox_override("panel", osb)
 			rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
 			if pb.visible:
