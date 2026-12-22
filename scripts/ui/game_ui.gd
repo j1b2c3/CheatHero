@@ -1022,6 +1022,9 @@ func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C
 	for i in range(12):   # 도는 빛살
 		var a := t * 0.25 + i * TAU / 12.0
 		ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * sz.x, at + Vector2.from_angle(a + 0.24) * sz.x]), Color(1.0, 0.85, 0.4, 0.13))
+	# Removed: for i in range(4):   # 빛기둥
+	# Removed: 	var w := 150.0 - i * 32.0
+	# Removed: 	ci.draw_rect(Rect2(at.x - w / 2.0, 0, w, sz.y), Color(1.0, 0.92, 0.6, 0.09 + 0.02 * sin(t * 3.0)))
 	var lit := Color(1.0, 0.92, 0.6, 0.42 + 0.06 * sin(t * 3.0))   # 빛기둥: 가운데가 밝고 양옆으로 옅어짐
 	var off := Color(lit, 0.0)
 	for sd: float in [-84.0, 84.0]:
@@ -3693,7 +3696,21 @@ func _comp_detail(first: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
-	# Removed: 단색 네모(PanelContainer "frame") 안의 250x300 그림 "ill" 과 그 옆 글 상자 370
+	# Removed: var top := HBoxContainer.new()
+	# Removed: top.add_theme_constant_override("separation", 12)
+	# Removed: vb.add_child(top)
+	# Removed: var frame := PanelContainer.new()   # 등급 색 바탕 + 전신 그림
+	# Removed: top.add_child(frame)
+	# Removed: var ill := TextureRect.new()
+	# Removed: ill.custom_minimum_size = Vector2(250, 300)
+	# Removed: ill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# Removed: ill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Removed: ill.texture_filter = UiTheme.FILTER
+	# Removed: frame.add_child(ill)
+	# Removed: var info := VBoxContainer.new()
+	# Removed: info.custom_minimum_size.x = 370
+	# Removed: info.add_theme_constant_override("separation", 4)
+	# Removed: top.add_child(info)
 	_pop_scene(vb, Vector2(636, 384), func(ci, sz): _comp_draw(ci, sz, cur[0]))   # Modified: C-148 — 창 위쪽 전체가 무대
 	var top: Control = vb.get_child(0)
 	top.mouse_filter = Control.MOUSE_FILTER_PASS   # 안의 화살표가 눌리게
@@ -3810,7 +3827,9 @@ func _comp_detail(first: String) -> void:
 		grid.visible = own
 		foot.visible = own
 		go.visible = not own
-		# Removed: ill.texture / ill.modulate / frame 바탕 (C-148 — _comp_draw 가 그림)
+		# Removed: ill.texture = load(Companions.illust(game, id))
+		# Removed: ill.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)
+		# Removed: frame.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.62), col, 14, 3))
 		l_name.text = c["name"]
 		l_name.add_theme_color_override("font_color", col.lightened(0.4))
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
@@ -3881,40 +3900,53 @@ func _comp_detail(first: String) -> void:
 	dlg.popup_centered()
 
 
-func _comp_draw(ci: CanvasItem, sz: Vector2, id: String) -> void:   # Added: C-148 — 월드 배경, 등급 색 빛살, 숨 쉬는 전신 그림. 강화하면 빛기둥
-	var col := Companions.color(id)
-	var own := Companions.owned(game, id)
+func _comp_draw(ci: CanvasItem, sz: Vector2, id: String) -> void:   # Added: C-148
+	_show_draw(ci, sz, load(Companions.illust(game, id)), Companions.color(id), Companions.owned(game, id), 152.0, 306.0)
+
+
+func _item_draw(ci: CanvasItem, sz: Vector2, id: String, x: float, tx: float) -> void:   # Added: C-149 — 장비·스킬·펫·유물
+	_show_draw(ci, sz, UiTheme.icon(Codex.icon(id), 220), Codex.color(id), Codex.copies(game, id) > 0, x, tx, true)
+
+
+# Modified: C-149 — 동료 창의 무대를 함께 씀. 월드 배경, 등급 색 빛살, 숨 쉬는 그림. ci 의 메타 "t0" 부터 0.7초는 강화 빛기둥 ("txt" 가 있으면 떠오름)
+# x = 그림 가운데, tx = 글이 시작하는 곳 (0 = 글 없음), item = 떠 있는 물건
+func _show_draw(ci: CanvasItem, sz: Vector2, tex: Texture2D, col: Color, own: bool, x: float, tx: float, item := false) -> void:
 	var bg := UiTheme.backdrop(game.pool_world())
-	var tex: Texture2D = load(Companions.illust(game, id))
 	ci.set_meta("kept", [bg, tex])
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.42, 0.42, 0.58))
 	var t := Time.get_ticks_msec() / 1000.0
-	var at := Vector2(152, sz.y * 0.5)
+	var at := Vector2(x, sz.y * 0.5)
+	var rr := 80.0 if item else 112.0   # 발판
 	if own:
 		for i in range(12):   # 도는 빛살
 			var a := t * 0.2 + i * TAU / 12.0
 			ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * 330.0, at + Vector2.from_angle(a + 0.26) * 330.0]), PackedColorArray([Color(col, 0.55), Color(col, 0.0), Color(col, 0.0)]))
 	var dark := Color(0.04, 0.05, 0.14, 0.86)   # 글 뒤는 어둡게
-	ci.draw_polygon(PackedVector2Array([Vector2(230, 0), Vector2(330, 0), Vector2(330, sz.y), Vector2(230, sz.y)]), PackedColorArray([Color(dark, 0.0), dark, dark, Color(dark, 0.0)]))
-	ci.draw_rect(Rect2(330, 0, sz.x - 330.0, sz.y), dark)
+	if tx > 0.0:
+		ci.draw_polygon(PackedVector2Array([Vector2(tx - 76, 0), Vector2(tx + 24, 0), Vector2(tx + 24, sz.y), Vector2(tx - 76, sz.y)]), PackedColorArray([Color(dark, 0.0), dark, dark, Color(dark, 0.0)]))
+		ci.draw_rect(Rect2(tx + 24, 0, sz.x - tx - 24.0, sz.y), dark)
 	var foot := Vector2(at.x, sz.y - 26.0)
 	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.22))
-	ci.draw_circle(Vector2.ZERO, 112.0, Color(col, 0.28))
-	ci.draw_arc(Vector2.ZERO, 112.0, 0.0, TAU, 48, Color(col.lightened(0.3), 0.9), 5.0)
+	ci.draw_circle(Vector2.ZERO, rr, Color(col, 0.28))
+	ci.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 48, Color(col.lightened(0.3), 0.9), 5.0)
 	ci.draw_set_transform(Vector2.ZERO)
 	var pw := 1.0 - (Time.get_ticks_msec() - int(ci.get_meta("t0"))) / 700.0 if ci.has_meta("t0") else 0.0
 	if pw > 0.0:   # 강화한 순간
 		var lit := Color(1.0, 0.92, 0.6, 0.8 * pw)
 		for sd: float in [-120.0, 120.0]:
 			ci.draw_polygon(PackedVector2Array([Vector2(at.x, 0), Vector2(at.x + sd, 0), Vector2(at.x + sd, foot.y), Vector2(at.x, foot.y)]), PackedColorArray([lit, Color(lit, 0.0), Color(lit, 0.0), lit]))
-	var k := minf(286.0 / tex.get_width(), (sz.y - 40.0) / tex.get_height())
+	var k := minf((200.0 if item else 286.0) / tex.get_width(), (sz.y - (62.0 if item else 40.0)) / tex.get_height())
 	var ts := tex.get_size() * Vector2(k, k * (1.0 + 0.008 * sin(t * 2.2)))
+	if item:   # 떠서 오르내림
+		foot.y -= 16.0 + 5.0 * sin(t * 2.0)
 	ci.draw_texture_rect(tex, Rect2(foot + Vector2(-ts.x / 2.0, 8.0 - ts.y), ts), false, Color.WHITE.lerp(Color(1.5, 1.4, 1.1), maxf(pw, 0.0)) if own else Color(0.5, 0.5, 0.62))
 	if pw > 0.0:
 		for i in range(18):
 			var q := clampf((1.0 - pw) * 1.3 - (i % 5) * 0.06, 0.0, 1.0)
 			ci.draw_circle(Vector2(at.x + sin(i * 2.4) * 120.0, foot.y - 320.0 * q), 5.0 * (1.0 - q), Color(1.0, 0.93, 0.6, 1.0 - q))
+		if ci.has_meta("txt"):
+			_pic_text(ci, Vector2(at.x + 40.0, sz.y * 0.4 - 30.0 * (1.0 - pw)), ci.get_meta("txt"), 34, Color(0.55, 1.0, 0.55, minf(pw * 4.0, 1.0)))
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), col, false, 3.0)
 
 
@@ -4234,7 +4266,12 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 	dlg.ok_button_text = "닫기"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	dlg.add_child(row)
+	# Removed: dlg.add_child(row)
+	var hold := VBoxContainer.new()   # Added: C-149 — 새로 끼울 스킬을 위에 크게
+	hold.add_theme_constant_override("separation", 8)
+	dlg.add_child(hold)
+	_pop_scene(hold, Vector2(544, 220), func(ci, sz): _item_draw(ci, sz, id, 272.0, 0.0))
+	hold.add_child(row)
 	for k in range(PlayerGame.SKILLS.size()):
 		var b := _btn(row, "", func():
 			game.skill_pick[k] = id
@@ -4243,6 +4280,7 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 			_refresh())
 		_tile(b, Vector2(176, 150), 76)
 		_eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
+		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a"))   # Added: C-149 — 세지면 초록, 약해지면 빨강
 		if game.active_skill(k) == "":
 			b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -4258,9 +4296,9 @@ func _codex_detail(id: String) -> void:
 	# Removed: dlg.title = it["name"] if Codex.copies(game, id) > 0 else "미보유"   # Modified: C-37
 	dlg.title = it["name"]   # Modified: C-69 — 못 얻어도 이름
 	dlg.ok_button_text = "닫기"
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
-	dlg.add_child(hb)
+	# Removed: var hb := HBoxContainer.new()
+	# Removed: hb.add_theme_constant_override("separation", 12)
+	# Removed: dlg.add_child(hb)
 # Removed: 	var ic := TextureRect.new()
 # Removed: 	ic.texture = UiTheme.icon(Codex.icon(id))   # Modified: 그래픽 개편
 # Removed: 	ic.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
@@ -4273,27 +4311,38 @@ func _codex_detail(id: String) -> void:
 # Removed: 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 # Removed: 	hb.add_child(l)
 	# Modified: C-37 — 글 뭉치 한 덩어리를 등급 색 그림 틀 + 별 + 효과 + 조각 막대로
-	var frame := PanelContainer.new()
-	var fs := StyleBoxFlat.new()
-	fs.bg_color = Codex.color(id).darkened(0.6)
-	fs.border_color = Codex.color(id)
-	fs.set_border_width_all(3)
-	fs.set_corner_radius_all(10)
-	fs.set_content_margin_all(10)
-	frame.add_theme_stylebox_override("panel", fs)
-	hb.add_child(frame)
-	var ic := TextureRect.new()
-	ic.texture = UiTheme.icon(Codex.icon(id))
-	ic.texture_filter = UiTheme.FILTER
-	ic.custom_minimum_size = Vector2(150, 150)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	frame.add_child(ic)
+	# Removed: var frame := PanelContainer.new()
+	# Removed: var fs := StyleBoxFlat.new()
+	# Removed: fs.bg_color = Codex.color(id).darkened(0.6)
+	# Removed: fs.border_color = Codex.color(id)
+	# Removed: fs.set_border_width_all(3)
+	# Removed: fs.set_corner_radius_all(10)
+	# Removed: fs.set_content_margin_all(10)
+	# Removed: frame.add_theme_stylebox_override("panel", fs)
+	# Removed: hb.add_child(frame)
+	# Removed: var ic := TextureRect.new()
+	# Removed: ic.texture = UiTheme.icon(Codex.icon(id))
+	# Removed: ic.texture_filter = UiTheme.FILTER
+	# Removed: ic.custom_minimum_size = Vector2(150, 150)
+	# Removed: ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Removed: frame.add_child(ic)
+	# Removed: var vb := VBoxContainer.new()
+	# Removed: vb.custom_minimum_size.x = 320
+	# Removed: vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Removed: vb.add_theme_constant_override("separation", 8)
+	# Removed: hb.add_child(vb)
+	var hold := VBoxContainer.new()   # Modified: C-149 — 동료 창과 같은 무대
+	dlg.add_child(hold)
+	_pop_scene(hold, Vector2(600, 270), func(ci, sz): _item_draw(ci, sz, id, 136.0, 270.0))
+	var stage: Control = hold.get_child(0)
+	stage.mouse_filter = Control.MOUSE_FILTER_PASS
 	var vb := VBoxContainer.new()
-	vb.custom_minimum_size.x = 320
+	vb.position = Vector2(270, 8)
+	vb.size = Vector2(318, 254)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 8)
-	hb.add_child(vb)
+	stage.add_child(vb)
 	var ls: Array = []   # 등급 · 별 · 효과
 	for z in [22, 24, 20]:
 		var l := Label.new()
@@ -4336,7 +4385,7 @@ func _codex_detail(id: String) -> void:
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		# Removed: ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
-		ic.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)   # Modified: C-69
+		# Removed: ic.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)   # Modified: C-69
 # Removed: 		l.text = Codex.describe(game, id)
 # Removed: 		l.add_theme_color_override("font_color", Codex.color(id).lightened(0.4) if own else UiTheme.TEXT_DIM)
 		var sl := Codex.lv(game, id)   # Modified: C-37
@@ -4386,7 +4435,10 @@ func _codex_detail(id: String) -> void:
 		if n > 0:
 			_sfx("enhance")
 # Removed: 			battle_view.flash("%s %s!" % [it["name"], Codex.star_text(Codex.lv(game, id))])   # Modified: 색 별
-			battle_view.flash("%s %s" % [it["name"], _star_str(Codex.lv(game, id))])   # Modified: C-37
+			# Removed: battle_view.flash("%s %s" % [it["name"], _star_str(Codex.lv(game, id))])   # Modified: C-37
+			battle_view.power_up()   # Modified: C-149 — 글 대신 빛기둥과 오른 수
+			stage.set_meta("txt", "+%d" % n)
+			stage.set_meta("t0", Time.get_ticks_msec())
 		upd.call()
 		_refresh())
 	upd.call()
