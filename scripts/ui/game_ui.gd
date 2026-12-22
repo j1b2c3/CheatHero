@@ -618,6 +618,7 @@ func _build_groups() -> void:
 				continue
 			tabs.remove_child(c)
 			sub.add_child(c)
+		sub.tab_clicked.connect(func(i: int): _open_page(sub.get_tab_control(i).name))   # Added: 하위 탭을 누르면 제목·그림도 그 화면 것으로 (전엔 내용만 바뀌고 제목은 처음 연 화면 이름에 머묾)
 
 
 # 현재 보이는 가장 안쪽 페이지 (묶음 안의 탭까지)
@@ -900,7 +901,7 @@ func _build_battle(root: Node) -> void:
 		if not ResourceLoader.exists(ip):
 			ip = "res://assets/icons/sys_1.png"
 		if ResourceLoader.exists(ip):
-			sb.icon = UiTheme.icon(ip)   # Modified: 그래픽 개편
+			sb.icon = UiTheme.icon(ip, 32)   # Modified: 그래픽 개편
 		skill_btns.append(sb)
 	var csk := HBoxContainer.new()   # Added: 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -3065,6 +3066,7 @@ func _build_daily() -> void:
 	v.add_child(bgrid)
 	for i in range(25):
 		bingo_buttons.append(_btn(bgrid, str(i + 1), func(): Daily.open_bingo(game, i); _refresh()))
+		bingo_buttons[-1].icon_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-8
 		bingo_buttons[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: UI-5 — ui_audit 작은 버튼 → 48px (빙고 칸 37px 폭 → 줄을 채움)
 	wopen_label = Label.new()   # Added: 월드 오픈 이벤트 (7일)
 	v.add_child(wopen_label)
@@ -3904,7 +3906,7 @@ func _build_menu() -> void:
 			# Removed: var img: Image = (load(path) as Texture2D).get_image()
 			# Removed: img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
 			# Removed: b.icon = ImageTexture.create_from_image(img)
-			b.icon = UiTheme.icon(path, 38)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
+			b.icon = UiTheme.icon(path, 46)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
 		b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		(more_grid if in_more else grid).add_child(b)   # Modified: 더보기 메뉴는 위쪽 격자로
 		if in_more:
@@ -3953,7 +3955,7 @@ func _build_menu() -> void:
 		# Removed: var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
 		# Removed: mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
 		# Removed: more_btn.icon = ImageTexture.create_from_image(mi)
-		more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 38)   # Modified: 그래픽 개편
+		more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 46)   # Modified: 그래픽 개편
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		more_grid.visible = not more_grid.visible
@@ -3990,6 +3992,10 @@ func _open_page(nm: String) -> void:
 	for m in menu_btns:
 		if m == nm or GROUPS.get(m, []).has(nm):
 			page_icon.texture = menu_btns[m].icon
+	var own_ic := PlayerGame.SYSTEM_NAMES.find(nm)   # Added: 그래픽 개편 — 묶음 그림 대신 그 화면 자기 그림 (유물·이벤트·업적·패스 등)
+	var own_path := "res://assets/icons/sys_%d.png" % own_ic if own_ic >= 0 else "res://assets/icons/tab_%s.png" % nm
+	if ResourceLoader.exists(own_path):
+		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
@@ -4691,7 +4697,9 @@ func _refresh() -> void:
 	dice_btn.disabled = Daily.dice_left(gm) <= 0
 	bingo_label.text = "빙고 (오늘 칸 %d개 더 열 수 있음, 완성 줄 %d/12)" % [Daily.bingo_left(gm), Daily.bingo_lines(Daily.bingo_cells(gm))]
 	for i in range(25):
-		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
+		# Removed: bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else str(i + 1)
+		bingo_buttons[i].text = "✔" if Daily.bingo_cells(gm).has(i) else ""   # Modified: 비판 평가 C-8 — 숫자 격자 → 선물 상자 그림 칸
+		bingo_buttons[i].icon = null if Daily.bingo_cells(gm).has(i) else UiTheme.icon("res://assets/icons/tab_이벤트.png", 34)
 		bingo_buttons[i].disabled = Daily.bingo_cells(gm).has(i) or Daily.bingo_left(gm) <= 0
 	wopen_label.text = "월드 오픈 이벤트: %d월드, %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)] if WorldOpen.active(gm) else "월드 오픈 이벤트: 진행 중이 아님 (새 월드에 처음 들어가면 7일 동안 열림)"
 	for i in range(WorldOpen.MISSIONS.size()):
@@ -4878,7 +4886,7 @@ func _refresh() -> void:
 			sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
-			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
+			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)

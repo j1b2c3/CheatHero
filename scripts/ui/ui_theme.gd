@@ -45,11 +45,15 @@ static func sprite(name: String, battle := false) -> Texture2D:
 	var path := "res://assets/art/%s.png" % name
 	if not ResourceLoader.exists(path):
 		return load("res://assets/pixel/%s.png" % name)
-	if not battle:
-		return load(path)
+	# Removed: if not battle: return load(path)
+	if not battle and _icons.has(name):   # Modified: 메뉴에서 작게 줄여 그릴 때 자글거리지 않게 밉맵을 만들어 보관
+		return _icons[name]
 	var img: Image = (load(path) as Texture2D).get_image()
 	img.generate_mipmaps()
 	var t := ImageTexture.create_from_image(img)
+	if not battle:
+		_icons[name] = t
+		return t
 	t.set_size_override(Vector2i(roundi(img.get_width() / 10.0), roundi(img.get_height() / 10.0)))
 	return t
 
@@ -71,7 +75,8 @@ static func icon(path: String, height := 0) -> Texture2D:
 	if not _icons.has(key):
 		var art := "res://assets/art/" + path.get_file()
 		var t: Texture2D = load(art if ResourceLoader.exists(art) else path)
-		var h := height if height > 0 else (load(path) as Texture2D).get_height()
+		# Removed: var h := height if height > 0 else (load(path) as Texture2D).get_height()
+		var h := height if height > 0 else roundi((load(path) as Texture2D).get_height() * (1.4 if ResourceLoader.exists(art) else 1.0))   # Modified: 새 그림은 1.4배 (도트보다 여백이 많고 가늘어 작아 보임)
 		if h != t.get_height():
 			var img := t.get_image()
 			img.generate_mipmaps()

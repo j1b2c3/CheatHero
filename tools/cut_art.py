@@ -10,12 +10,15 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
 # 화면에 그릴 높이(논리 px, 720 폭 기준)의 2배로 저장 — 고해상도 폰에서도 또렷하게. battle_view 는 높이 / 10 을 옛 도트 높이처럼 씀
 HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mon_": 180, "boss_": 250, "raid_": 250, "hero_atk": 205, "hero": 240, "comp_": 480, "pet_": 160, "item_": 128, "ic_": 96}
 FLIP = {"mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
-        "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount",
+        "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount", "p24",
         "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos"}     # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
 KEEP_WHITE = ("rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
-def cut(im, keep_white=False):
+ICON = re.compile(r"([erps]\d\d$|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
+
+
+def cut(im, keep_white=False, hole=700):   # hole = 이보다 큰 흰 빈틈만 뚫음
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
@@ -29,7 +32,7 @@ def cut(im, keep_white=False):
         tone = nd.mean(white, lab, idx)
         flat = nd.standard_deviation(white, lab, idx)
         base = white[back].mean() if back.any() else 0.0        # 배경과 같은 색이고 고르게 평평한 곳만 (수염·털 같은 흰 몸은 음영이 있음)
-        back |= np.isin(lab, idx[(size > 700) & (abs(tone - base) < 2.0) & (flat < 2.2)])
+        back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
     fg = nd.binary_opening(~back, iterations=1)
     lab, n = nd.label(fg)
     if n > 1:                            # 떨어져 나온 잎·반짝이 버리고 몸통만
@@ -67,16 +70,21 @@ def one(job):
     if name.startswith("bg_"):
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
-    im = cut(im, any(k in name for k in KEEP_WHITE))
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
     if name in FLIP:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if re.match(r"([erps]\d\d$|tab_|cur_|dg_|stat_|sys_|ct_|skill_)", name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
+    if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
+        if re.match(r"(e|s\d|stat_|skill_|ct_raid)", name) and im.height > im.width * 1.9:   # 가늘고 긴 검·창은 비스듬히 눕혀 칸을 채움
+            im = im.rotate(-42, Image.BICUBIC, expand=True)
+            im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
         k = 124 / max(im.size)
         im = shrink(im, max(1, round(im.height * k)))
         sq = Image.new("RGBA", (128, 128))
         sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
         sq.save(f"{OUT}/{name}.png", optimize=True)
         return name
+    if name == "hero":
+        shrink(im, 700).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
     if name.startswith("comp_") or name == "hero":
         shrink(face(im), 160).save(f"{OUT}/face_{name}.png", optimize=True)
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))

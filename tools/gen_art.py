@@ -79,7 +79,7 @@ JOBS = {
     "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
     "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
     "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
-    "bg_7": bg("sky city, wide white marble plaza floor in the foreground, golden railings, white marble towers and floating islands in the distance, sea of clouds, bright blue sky"),
+    "bg_7": bg("greek temple terrace, wide stone tile floor in the foreground, white marble columns, marble balustrade, flower pots, white palace towers in the distance, clouds, bright blue sky, sunny day"),
     "bg_8": bg("land of the dead, graveyard, dead trees, purple fog, green ghost lights, distant ruined cathedral, full moon, muddy path"),
     "bg_9": bg("demon realm gate, huge glowing red portal in the distance, jagged black spires, crimson sky, bone arches, cracked path"),
     "bg_10": bg("demon king castle throne hall exterior, dark gothic castle, purple flames, red moon, black banners, obsidian path"),
@@ -120,9 +120,9 @@ for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
         JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE + f"solo, chibi, {_tag}, young adult {_who}, {_look}, {_w}, fully clothed, holding {_arm}, confident pose, standing, " + SOLO, NEG + "revealing clothes, cleavage, swimsuit, ", 832, 1024)
 # 용사 외형·보물상자
 JOBS["cos_crown"] = (Q + STYLE + "no humans, golden royal crown with red and blue gems, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
-JOBS["cos_wings"] = (Q + STYLE + "no humans, pair of light blue and gold angel wings, wings only, spread symmetrical wings, thick dark outline, costume accessory, equipment item, simple background, plain white background, centered", NEG_CREATURE + "bird, eagle, animal, head, body, legs, ", 1024, 1024)
+# Removed: JOBS["cos_wings"] — 두 번 다 새·옷이 나와 tools/gen_symbol.py 가 깃털을 직접 그림
 JOBS["cos_mount"] = (Q + STYLE + "no humans, chibi, big friendly grey wolf mount with red saddle, standing, solo creature, " + SOLO, NEG_CREATURE, 1024, 1024)
-JOBS["chest"] = (Q + STYLE + "no humans, closed treasure chest, lid shut, locked, wooden with gold trim and padlock, front view, single object, item, simple background, plain white background, centered", NEG_CREATURE + "open chest, open lid, gold coins, gems, treasure, pavement, ", 1024, 1024)
+JOBS["chest"] = ("(closed wooden trunk with rounded lid, closed lid, latch, padlock:1.3), gold metal bands, no humans, still life, front view, clean lineart, vibrant colors, simple background, white background, centered, " + Q, NEG_CREATURE + "open lid, open, treasure, balls, gems, coins, pavement, ", 1024, 1024)
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)
@@ -149,7 +149,7 @@ ITEMS = {
     "tab_강화": "blacksmith hammer striking glowing anvil", "tab_길드": "blue guild banner flag with golden lion crest", "tab_던전": "stone dungeon gate with glowing purple portal", "tab_도감": "open magic encyclopedia book", "tab_리그": "winner podium with golden laurel wreath",
     "tab_리포트": "parchment scroll with quill pen", "tab_보유": "brown leather adventurer backpack", "tab_상점": "shopping bag overflowing with gold coins", "tab_설정": "silver gear cog", "tab_성장": "glowing green upward arrow, thick 3d arrow", "tab_소환": "glowing golden summoning star crystal",
     "tab_업적": "golden trophy cup", "tab_옵션": "three colorful magic rune stones", "tab_이벤트": "red gift box with golden ribbon", "tab_일일": "calendar page with red header and check mark", "tab_정보": "magnifying glass with golden handle", "tab_콘텐츠": "treasure map with red cross mark",
-    "tab_특성": "yellow lightning bolt emblem", "tab_패스": "golden ticket with star", "tab_우편": "white envelope letter with red wax seal", "tab_사냥": "golden hourglass with small white wings", "tab_훈련소": "wooden training dummy with target",
+    "tab_특성": "yellow lightning bolt emblem", "tab_패스": "golden ticket with star", "tab_사냥": "golden hourglass with small white wings", "tab_훈련소": "wooden training dummy with target",
     "cur_gem": "big light blue diamond gem", "cur_gold": "single shiny gold coin with crown", "cur_stone": "purple magic upgrade stone crystal", "cur_won": "stack of green banknotes",
     "dg_0": "pile of gold coins", "dg_1": "blacksmith anvil with sparks", "dg_2": "red potion in round flask", "dg_3": "spotted monster egg in a nest", "dg_4": "ancient coffin with golden cross",
     "stat_0": "steel sword with red glow, diagonal", "stat_1": "glossy red heart", "stat_2": "red and white target with arrow in the center", "stat_3": "orange explosion burst star",
@@ -167,6 +167,36 @@ SK = ["one curved sword slash arc", "piercing spear thrust of light", "round fie
 SK_LOOK = ["simple white and grey", "blue steel", "red and orange heroic", "green poison jungle", "icy light blue frost", "golden and violet storm, divine"]
 for _i in range(30):
     JOBS["s%02d" % (_i + 1)] = item("skill effect, " + SK[_i % 5] + ", " + SK_LOOK[_i // 5] + " energy, magic effect")
+
+
+
+# Added: 첫 묶음에서 이름과 다르게 나온 아이콘 — 물건을 맨 앞에 태그로 강조, "cel/mobile" 처럼 글자로 새는 낱말은 뺌
+def item2(tags):
+    return (f"({tags}:1.3), no humans, still life, fantasy item, clean lineart, vibrant colors, glossy, simple background, white background, centered, " + Q,
+            NEG_CREATURE + "animal, creature, character, face, hand, bottle, bag, box, picture frame, pedestal, stand, figurine, letters, english text, label, ", 896, 896)
+
+
+ITEMS2 = {
+    "e05": "pair of beige cloth gloves, gloves", "e06": "pair of straw sandals, waraji, sandals", "e13": "steel knight helmet, helmet, closed visor", "e14": "wooden hunting bow, bow \\(weapon\\), bowstring", "e22": "kite shield with golden lion emblem, shield, heraldry",
+    "e23": "wooden wizard staff topped with a blue crystal, staff, diagonal", "e24": "double-bladed battle axe, axe, diagonal", "e34": "ornate blue magic bow, bow \\(weapon\\), glowing bowstring, lightning", "e44": "pair of giant stone gauntlets, gauntlets, glowing runes",
+    "e45": "pair of green boots with small white wings, boots, winged footwear", "e53": "wooden druid staff with green leaves and glowing green gem, staff, vines, diagonal",
+    "r02": "round grey stone pendant with carved rune, rope cord, amulet", "r05": "white feather ornament, single feather, red beads, tassel", "r12": "brass pocket compass, compass, compass rose", "r16": "gold coin with four-leaf clover engraving, coin", "r21": "golden royal crown, crown, red gems",
+    "r22": "ruby necklace, necklace, gold chain, red gem pendant, jewelry", "r26": "single brown striped feather, gold tip, feather", "r34": "single burning feather, feather, orange fire, flame", "r43": "large gold coin with key engraving, coin",
+    "cur_won": "bundle of green banknotes, money, paper money", "skill_0": "giant war hammer, hammer, yellow impact shockwave, diagonal", "sys_1": "fireball, ball of fire, flame, orange fire", "sys_2": "silver knight helmet with blue plume, helmet",
+    "ct_raid": "two crossed swords, crossed swords, red gems", "tab_강화": "hammer on an anvil, blacksmith anvil, sparks", "tab_리그": "gold medal with laurel wreath, medal, red ribbon", "tab_상점": "open brown pouch full of gold coins, coin pouch, gold", "tab_업적": "golden trophy cup, trophy, two handles", "tab_훈련소": "straw training dummy on a wooden post, target",
+}
+for _n, _d in ITEMS2.items():
+    JOBS[_n] = item2(_d)
+for _n in ("tab_상점",):   # 주머니는 bag 금지어를 뺌
+    JOBS[_n] = (JOBS[_n][0], JOBS[_n][1].replace("bag, ", ""), 896, 896)
+for _n in ("p04", "p24"):
+    JOBS[_n] = mon("baby dragon pet, small wings, horns, dragon tail, scales, adorable, sitting, " + ("green scales, green scarf" if _n == "p04" else "orange and pink sunset gradient scales, golden ornaments"))
+SK2 = {2: "fiery explosion, fireball burst, blast", 3: "lightning bolt, electricity, lightning strike from above"}
+for _i in (3, 4, 8, 9, 18, 19, 23, 24):
+    JOBS["s%02d" % _i] = (f"({SK2[(_i - 1) % 5]}:1.3), {SK_LOOK[(_i - 1) // 5]} energy, no humans, spell effect only, game vfx, clean lineart, vibrant colors, simple background, white background, centered, " + Q, NEG_CREATURE + "animal, sword, weapon, bottle, candle, torch, battery, object, ", 896, 896)
+
+for _n in ("cur_gold", "stat_1", "stat_3", "tab_설정", "tab_성장", "tab_특성", "tab_일일", "tab_패스"):   # 우편 봉투·날개도 gen_symbol.py
+    del JOBS[_n]   # 단순한 기호는 tools/gen_symbol.py 가 코드로 그림
 
 
 def graph(pos, neg, w, h, seed):
