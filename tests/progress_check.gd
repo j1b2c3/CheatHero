@@ -10,7 +10,11 @@ const CHECKS := [   # [이름, 조건 Callable 대신 id]
 
 
 func _initialize() -> void:
-	for seed_v in [21, 22]:
+	var seeds := [21, 22]   # Modified: "seed=N" 으로 시드 하나만 (시드별로 나눠 동시에 돌리기)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("seed="):
+			seeds = [int(a.trim_prefix("seed="))]
+	for seed_v in seeds:
 		_run(seed_v)
 	quit()
 

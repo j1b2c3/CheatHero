@@ -1203,7 +1203,13 @@ func _test_player() -> void:
 	_check("solo drops companion", tr.cp() < base_cp, "")
 	tr.abandon_trial()
 	tr.start_trial("strong")
-	_check("strong doubles req", absf(tr.req() / Formulas.req_cp(tr.g) - 2.0) < 1e-9, "")
+	# Removed: _check("strong doubles req", absf(tr.req() / Formulas.req_cp(tr.g) - 2.0) < 1e-9, "")
+	_check("strong doubles req", absf(tr.req() / (Formulas.req_cp(tr.g) * tr.wall(tr.g)) - 2.0) < 1e-9, "")   # Modified: C-1 — 초반 완화 포함한 원래 값 대비
+	var nb := PlayerGame.new(5)   # Added: C-1 — 새 용사는 소환 없이도 3분 안에 첫 보스(1-50)까지 가고, 거기서 막혀야 함
+	for _i in range(3600):
+		nb.step(0.05)
+	_check("newbie reaches first boss", nb.g == 50 and nb.blocked and nb.gold > 100.0, Formulas.label(nb.g))
+	_check("early ease joins curve", PlayerGame.early_ease(300) == 1.0 and PlayerGame.early_ease(5000) == 1.0 and absf(Formulas.req_cp(1) * PlayerGame.early_ease(1) - PlayerGame.EARLY_REQ) < 1e-6, "")
 	tr.g = 300
 	_check("cannot start mid-loop", not tr.start_trial("walk"), "")
 	tr.trial = "strong"

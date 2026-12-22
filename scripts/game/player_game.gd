@@ -439,7 +439,20 @@ const WALL_EXP := 1.5
 func wall(gx: int) -> float:
 	if batch_cheat:
 		return 1.0
-	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP))
+	# Removed: return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP))
+	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * early_ease(gx)   # Modified: 비판 평가 C-1 — 초반 완화
+
+
+# Added: 비판 평가 C-1 — 1-1 권장 전투력이 234만인데 새 용사는 6.9 라 10연 소환을 해도 10분간 1-1 에 멈춰 있었음.
+# 1-1 을 EARLY_REQ 로 낮추고 1-EARLY_END 까지 같은 비율로 올려 원래 곡선에 이어 붙인다 (그 뒤는 그대로).
+const EARLY_REQ := 3.0
+const EARLY_END := 300
+
+
+static func early_ease(gx: int) -> float:
+	if gx >= EARLY_END:
+		return 1.0
+	return pow(EARLY_REQ / Formulas.req_cp(1), 1.0 - float(gx - 1) / (EARLY_END - 1))
 
 
 func req() -> float:
