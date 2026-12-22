@@ -474,6 +474,11 @@ func banner(txt: String) -> void:
 
 # Added: C-126 — 몬스터 셋의 연출 상태 [체력, 보이는 체력, 등장 0→1, 쓰러짐 남은 시간]. 게임 진행과 무관한 그림일 뿐
 const DIE_T := 0.35
+const BDIE_T := 0.7   # Added: C-127 — 쓰러지는 보스
+var _bdie := 0.0
+var _bin := 1.0   # 보스 등장 0→1
+var _b_pic: Texture2D
+var _b_rect := Rect2()
 var _mons := [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
 var _aim := 0   # 지금 노리는 몬스터
 var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -532,6 +537,7 @@ func update_state(d: Dictionary) -> void:
 			sfx.call("boss_kill")   # Added: 보스 처치음
 		if info.get("boss", false):   # Modified: C-126 — 한 자리에서만 나던 동전·연기·파편 → 쓰러진 몬스터 자리에서
 			_drop(Vector2(size.x * 0.7, _ground() - 95.0))
+			_bdie = BDIE_T if _b_pic != null else 0.0   # Added: C-127
 			for m in _mons:   # 보스 뒤에는 새 무리가 걸어 들어옴
 				m[0] = 1.0; m[1] = 1.0; m[2] = 0.0; m[3] = 0.0
 		else:
@@ -549,6 +555,7 @@ func update_state(d: Dictionary) -> void:
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
 		_boss_time = BOSS_TIME
+		_bin = 0.0   # Added: C-127
 		if not d.get("dash", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8   # Modified: 월드 보스는 경고 더 길게
 	if info.get("boss", false) and not d.get("boss", false):   # Added: C-107 — 이미 쓰러진 보스의 등장 띠가 남던 것
@@ -573,6 +580,8 @@ func _process(dt: float) -> void:
 		cx[3] += dt
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
+	_bdie = maxf(_bdie - dt, 0.0)   # Added: C-127
+	_bin = minf(_bin + dt * 3.0, 1.0)
 	for m in _mons:   # Added: C-126
 		m[1] = lerpf(m[1], m[0], minf(1.0, dt * 14.0))
 		if m[3] > 0.0:
@@ -720,8 +729,11 @@ func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (
 
 func _draw() -> void:
 	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
+	var shk := Vector2.ZERO   # Added: C-127 — 중간에 그림을 기울인 뒤 흔들림으로 되돌리려고 보관
 	if _shake_t > 0.0:   # Added: 화면 흔들림 (상단 정보 글은 흔들지 않음)
-		draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
+		# Removed: draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
+		shk = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25)
+		draw_set_transform(shk)
 	var w := size.x
 	var h := size.y
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])   # Modified: C-35
@@ -853,7 +865,16 @@ func _draw() -> void:
 				if gi == 0:   # Modified: C-107 — 겹친 동그라미 → 번지는 빛 하나
 					_glow(gc, (50.0 + 4.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.55))
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
-		draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
+		# Removed: draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
+		var ap := fmod(_t * 0.7 + ti * 0.37, 1.0)   # Added: C-127 — 탄을 던지는 순간 몸을 젖혔다 앞으로 내지름 (탄과 같은 박자)
+		var lean := 0.0
+		if ap > 0.86:
+			lean = -(ap - 0.86) / 0.14 * 0.5
+		elif ap < 0.22:
+			lean = lerpf(1.0, 0.0, ap / 0.22)
+		draw_set_transform(shk + Vector2(tx + lean * 16.0 * k, ty + 10), lean * 0.2)
+		draw_texture_rect(tt, Rect2(-tsz * tt.get_width() / 2.0, -tsz * tt.get_height(), tsz * tt.get_width(), tsz * tt.get_height()), false, Color.WHITE.lerp(Color(1.3, 1.3, 1.25), maxf(lean, 0.0)))
+		draw_set_transform(shk)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
 			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
 	# Removed: for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
@@ -960,7 +981,11 @@ func _draw() -> void:
 					_glow(Vector2(bx, ground - bh * 0.45), bh * (0.8 + 0.05 * pulse), Color(gcol, 0.55))
 		var hit := _atk_t > 0.0   # Added: 피격 — 흰색 번쩍임 + 뒤로 밀림
 		# Modified: 비판 평가 C-2 — + bw/2 → - bw/2. Godot 는 음수 폭을 "그 자리에서 뒤집기"로 그려서(왼쪽으로 뻗지 않음) 보스·몬스터가 폭만큼 오른쪽으로 밀려 화면 밖으로 잘리고 체력 막대·그림자와 어긋났음
-		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		# Removed: draw_texture_rect(bt, Rect2(bx - bw / 2.0 + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)   # 음수 너비 = 좌우 반전 (용사를 바라봄)
+		_b_pic = bt   # Added: C-127 — 오른쪽에서 밀고 들어옴
+		_b_rect = Rect2(bx - bw / 2.0, ground - bh + 10, bw, bh)
+		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
+		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -1014,6 +1039,13 @@ func _draw() -> void:
 			# Removed: _hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), 1.0 - fmod(_t * 0.7 + i * 0.3, 1.0), Color(0.9, 0.25, 0.25))   # Modified
 			if dq == 0.0 and ms[2] >= 0.5:   # Modified: C-126 — 시간으로 줄었다 차던 막대 → 맞은 만큼
 				_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), ms[1], Color(0.9, 0.25, 0.25))
+	if _bdie > 0.0 and _b_pic != null and not in_contest():   # Added: C-127 — 잡은 보스가 번쩍이고 뒤로 넘어가며 사라짐
+		var bq := 1.0 - _bdie / BDIE_T
+		var foot := Vector2(_b_rect.get_center().x + bq * 30.0 * k, _b_rect.end.y)
+		draw_set_transform(shk + foot, bq * bq * 1.1)
+		var bl := lerpf(2.2, 1.0, minf(1.0, bq * 4.0))
+		draw_texture_rect(_b_pic, Rect2(-_b_rect.size.x / 2.0, -_b_rect.size.y, -_b_rect.size.x, _b_rect.size.y), false, Color(bl, bl, bl, 1.0 - bq * bq))
+		draw_set_transform(shk)
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
@@ -1028,6 +1060,8 @@ func _draw() -> void:
 	if true:   # Modified: C-108 — 막힌 동안 동료가 서 있기만 하던 것 / Added: 편성 동료가 적에게 탄을 쏨
 		# Removed: var tgt := Vector2(w * 0.55, ground - 30.0 * k)
 		var tgt := Vector2(w * 0.64, ground - 36.0 * k)   # Modified: C-107 — 적에 못 미치고 용사 앞에서 터지던 것
+		if not boss and not in_contest() and _mon_mid[_aim] != Vector2.ZERO:   # Added: C-127 — 동료도 용사가 노리는 몬스터를 침
+			tgt = _mon_mid[_aim]
 		for sh in shots:
 			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 			var sc: Color = sh[1]
