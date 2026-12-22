@@ -24,7 +24,7 @@ const DMG_T := 0.7   # Added: C-54 — 피해 숫자 시간·오르는 속도 (�
 const DMG_V := 170.0
 var _dmg_lane := 0   # Added: C-26
 var _hit_i := 0   # Added: C-125 — 지금 맞는 몬스터 (0~2)
-var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]   # Added: C-125 — 몬스터 머리 위 자리
+var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]   # Added: C-125 — 몬스터 머리 위 자리
 var _boss_hp := 1.0
 var _cache := {}
 const MON_SWAP := {1: {"bat": "bee", "mush": "rabbit"}, 2: {"skull": "frog", "mush": "maneater"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab", "skull": "cactus"}, 4: {"snake": "penguin", "skull": "snowman", "slime": "seal"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp", "snake": "hellhound", "skull": "deye"}, 10: {"slime": "dknight", "snake": "gargoyle", "skull": "mimic"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리) / Modified: 사막 해골 → 선인장 / Modified: 마계 뱀 → 지옥견 / Modified: 마왕성 뱀 → 가고일 / Modified: 밀림 버섯 → 식인초 / Modified: 얼음 슬라임 → 물범 / Modified: 초원 버섯 → 토끼 / Modified: 마계 해골 → 악마의 눈 / Modified: 마왕성 해골 → 미믹
@@ -498,12 +498,20 @@ var _bdie := 0.0
 var _bin := 1.0   # 보스 등장 0→1
 var _b_pic: Texture2D
 var _b_rect := Rect2()
-var _mons := [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
+# Removed: var _mons := [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
+var _mons := range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])   # Modified: C-139 — 3 → 5 (크게 볼 때 뒷줄 둘)
+var _shot_ph := {}   # Added: C-139 — 동료 탄이 막 맞았는지
 var _aim := 0   # 지금 노리는 몬스터
-var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+# Removed: var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+
+
+func _mon_n() -> int:   # Added: C-139 — 지금 서 있는 몬스터 수 (작게 3, 크게 5)
+	return 5 if size.y >= 700.0 else 3
 
 
 func _hit_mon() -> void:   # 세 대면 쓰러짐
+	_aim %= _mon_n()   # Added: C-139 — 화면이 작아지면 뒷줄은 없음
 	_hit_i = _aim
 	_mons[_aim][0] -= 0.34
 	if _mons[_aim][0] <= 0.0:
@@ -517,8 +525,10 @@ func _kill_mon() -> void:
 	m[0] = 0.0
 	m[3] = DIE_T
 	_drop(_mon_mid[_aim])
-	for n in range(1, 3):   # 다음은 서 있는 몬스터
-		var j := (_aim + n) % 3
+	# Removed: for n in range(1, 3):   # 다음은 서 있는 몬스터
+		# Removed: var j := (_aim + n) % 3
+	for n in range(1, _mon_n()):   # 다음은 서 있는 몬스터   # Modified: C-139
+		var j := (_aim + n) % _mon_n()
 		if _mons[j][3] <= 0.0:
 			_aim = j
 			return
@@ -690,6 +700,7 @@ func _process(dt: float) -> void:
 		# Removed: _hit_i = (_hit_i + 1) % 3   # Added: C-125 — 숫자를 한 자리에 쌓지 않고 맞은 몬스터마다 그 머리 위로
 		var normal: bool = not info.get("boss", false) and not in_contest()   # Modified: C-126
 		if normal:
+			_aim %= _mon_n()   # Added: C-139
 			_hit_i = _aim
 		var dpos := Vector2(size.x * 0.68 + 24.0 * _dmg_lane - 12.0, size.y * (0.62 if _narrow() else 0.5))
 		# Removed: if not info.get("boss", false) and not in_contest() and _mon_top[_hit_i] != Vector2.ZERO:
@@ -1035,23 +1046,30 @@ func _draw() -> void:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]
 		var wmons := world_mons(wd)   # Modified: 도감·개방 창과 같은 목록 (MON_SHAPES + MON_SWAP)
 		# Removed: for i in range(3):
-		for i: int in ([1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림)
+		# Removed: for i: int in ([1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림)
+		for i: int in ([3, 4, 1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림). C-139: 뒷줄 둘
 			# Removed: var mt := _tex("mon_%s_%d" % [shapes[(wd + i) % shapes.size()], wd])
 			# Removed: var mnm: String = shapes[(wd + i) % shapes.size()]
 			# Removed: if mnm == "bat" and wd == 5: mnm = "fish"
 			# Removed: mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)
-			var mnm: String = wmons[i]
+			# Removed: var mnm: String = wmons[i]
+			var mnm: String = wmons[(i + 1) % 3 if i > 2 else i]   # Modified: C-139
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * ((0.55 if not _narrow() else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 			var mg := ground   # Added: C-117 — 몬스터마다 다른 바닥 높이
 			if h >= 700.0:
-				mx = w * [0.64, 0.8, 0.87][i]
-				mg += [12.0, -34.0, 40.0][i] * k
+				# Removed: mx = w * [0.64, 0.8, 0.87][i]
+				mx = w * [0.64, 0.8, 0.87, 0.65, 0.885][i]   # Modified: C-139
+				# Removed: mg += [12.0, -34.0, 40.0][i] * k
+				mg += [12.0, -34.0, 40.0, -76.0, -100.0][i] * k
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
 			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
+			if i > 2:   # Added: C-139 — 뒷줄은 작게
+				mw *= 0.8
+				mh *= 0.8
 			var ms: Array = _mons[i]   # Added: C-126 — 오른쪽에서 걸어 들어오고, 쓰러지면 뒤로 튕기며 사라짐
 			var dq: float = 1.0 - ms[3] / DIE_T if ms[3] > 0.0 else 0.0
 			_mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)
@@ -1095,6 +1113,9 @@ func _draw() -> void:
 		for sh in shots:
 			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 			var sc: Color = sh[1]
+			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # Added: C-139 — 동료가 맞힌 피해도 작은 숫자로
+				_floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
+			_shot_ph[sh[2]] = ph
 			if ph < 0.8:
 				var q := ph / 0.8
 				var sp0: Vector2 = sh[0]

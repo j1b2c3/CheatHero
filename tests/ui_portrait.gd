@@ -149,8 +149,8 @@ func _check_window() -> void:
 # Added: C-118 — 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
 func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 다음 몬스터로 넘어가는지
 	var b = _s.battle_view
-	b._mons = [[1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]
-	b._mon_mid = [Vector2.ONE, Vector2.ONE, Vector2.ONE]
+	b._mons = range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])   # Modified: C-139 — 다섯 자리
+	b._mon_mid = range(5).map(func(_i): return Vector2.ONE)
 	b._aim = 0
 	b._hit_mon(); b._hit_mon()
 	var alive: bool = b._mons[0][3] <= 0.0 and b._aim == 0
@@ -158,6 +158,14 @@ func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 �
 	if not alive or b._mons[0][3] <= 0.0 or b._aim != 1:
 		fails += 1
 		print("FAIL monster hit")
+	var was: Vector2 = b.size   # Added: C-139 — 뒷줄을 노리다 화면이 작아져도 앞줄로 돌아오는지
+	b._aim = 4
+	b.size = Vector2(696, 400)
+	b._hit_mon()
+	if b._aim >= b._mon_n():
+		fails += 1
+		print("FAIL mon aim ", b._aim)
+	b.size = was
 
 
 func _check_doll() -> void:   # Added: C-134 — 착용 칸이 상자 안에 들어오고 서로 겹치지 않는지 (작게, 크게). C-135: 스킬 칸도
