@@ -155,6 +155,7 @@ const HOME_PAGE := "성장"   # Added: 세로 화면 장르 표준 — 아래 �
 var page_area: VBoxContainer   # Added: 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
 var page_toast: Label
+var dim: ColorRect   # Added: C-15 — 창 뒤 어두운 막
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
 var menu_free: Dictionary = {}   # Added: 메뉴 이름 → FREE 딱지 (무료 소환 가능)
 var menu_dots: Dictionary = {}   # Added: 메뉴 이름 → 빨간 점 (받을 보상 알림)
@@ -202,6 +203,15 @@ func _ready() -> void:
 	add_child(bgp)
 	move_child(bgp, 0)
 	# top = Label.new() ... # Removed: 한 줄 글자 → 재화 칩 줄 (아래). top 은 일차·VIP 글자로만 사용
+	var dim_layer := CanvasLayer.new()   # Added: 비판 평가 C-15 — 창이 뜨면 뒤 화면을 어둡게 (장르 공통, 창과 배경이 뒤섞여 보이던 것)
+	dim_layer.layer = 100
+	add_child(dim_layer)
+	dim = ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.visible = false
+	dim_layer.add_child(dim)
 	var topbar := HBoxContainer.new()   # Added: 상단 재화 칩
 	topbar.add_theme_constant_override("separation", 8)
 	root.add_child(topbar)
@@ -338,7 +348,8 @@ func _offline_popup() -> ConfirmationDialog:
 		dlg.title = "돌아오신 것을 환영합니다"
 		var sp: Array = game.offline_span   # Added: 방치 한도 막대 (상용 공통 "최대 ○시간 중")
 		var fill := int(round(10.0 * float(sp[0]) / maxf(float(sp[1]), 1.0)))
-		var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+		# Removed: var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 …"
+		var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
 			gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
 		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
@@ -361,10 +372,18 @@ func _offline_popup() -> ConfirmationDialog:
 		ogl.add_theme_color_override("font_color", UiTheme.GOLD)
 		ogl.add_theme_font_size_override("font_size", 20)
 		ocv.add_child(ogl)
+		var obar := ProgressBar.new()   # Added: C-15 — 네모 글자 게이지 → 막대
+		obar.max_value = 1.0
+		obar.step = 0.001
+		obar.value = float(sp[0]) / maxf(float(sp[1]), 1.0)
+		obar.show_percentage = false
+		obar.custom_minimum_size = Vector2(0, 18)
+		ovb.add_child(obar)
 		var otl := Label.new()
 		otl.text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
 		otl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: 루프 35회차 — 알림 줄이 길어져 팝업이 화면보다 넓어지던 것
 		otl.custom_minimum_size = Vector2(560, 0)
+		otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-15
 		ovb.add_child(otl)
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
@@ -450,8 +469,12 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	var cells: Array = []
 	for w in Daily.ROULETTE_GEMS:   # Modified: WHEEL → ROULETTE_GEMS
 		var c := Button.new()
-		c.text = "💎\n%s" % NumFmt.korean(w)
-		c.custom_minimum_size = Vector2(90, 64)
+		# Removed: c.text = "💎\n%s" % NumFmt.korean(w)
+		c.text = NumFmt.korean(w)   # Modified: C-15 — 작은 이모지 → 다이아 그림
+		c.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
+		c.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		c.custom_minimum_size = Vector2(110, 84)   # Modified: C-15 — 90x64
 		c.focus_mode = Control.FOCUS_NONE
 		grid.add_child(c)
 		cells.append(c)
@@ -570,11 +593,24 @@ func _attend_popup() -> void:
 		pc.add_theme_stylebox_override("panel", st)
 		pc.custom_minimum_size = Vector2(84, 96)
 		var l := Label.new()
-		l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
+		# Removed: l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
+		l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_color", Color.WHITE)
-		pc.add_child(l)
+		# Removed: pc.add_child(l)
+		var av := VBoxContainer.new()   # Added: C-15 — 날짜 / 그림 / 보상
+		av.alignment = BoxContainer.ALIGNMENT_CENTER
+		pc.add_child(av)
+		var dl := l.duplicate() as Label
+		dl.text = "받음 ✔" if i < today else "%d일" % (i + 1)
+		av.add_child(dl)
+		var aic := TextureRect.new()
+		aic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if r[0] == "다이아" else "tab_소환"), 44)
+		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		av.add_child(aic)
+		av.add_child(l)
+		pc.modulate.a = 0.55 if i < today else 1.0
 		hb.add_child(pc)
 	dlg.confirmed.connect(func():
 		var r2: Array = Daily.attend_reward(game)
@@ -1433,7 +1469,8 @@ func _mail_popup() -> void:
 		var row := HBoxContainer.new()
 		vb.add_child(row)
 		var l := Label.new()
-		l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
+		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
+		l.text = "%s\n%s\n보상: %s" % [m[0], str(m[1]).replace("치트용사", "용사"), Mailbox.reward_text(game, i)]   # Modified: 예전 세이브에 저장된 옛 제목
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
@@ -2247,7 +2284,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 		var st := UiTheme.tex("card_white", 8, 6)
 		st.modulate_color = GRADE_COLORS[k].darkened(0.35)
 		pc.add_theme_stylebox_override("panel", st)
-		pc.custom_minimum_size = Vector2(150, 150)
+		pc.custom_minimum_size = Vector2(212, 150)   # Modified: C-15 — 150 → 212, 4장+1장으로 남던 것을 3장+2장으로
 		row.add_child(pc)
 		var cv := VBoxContainer.new()
 		pc.add_child(cv)
@@ -3820,6 +3857,7 @@ func _build_settings() -> void:
 
 
 func _process(delta: float) -> void:
+	dim.visible = _modal_open()   # Added: C-15
 	var left := delta * time_scale
 	var n := 0
 	while left > 0.0 and n < 4000:
@@ -4168,6 +4206,7 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 			eparts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], float(esum[e]) * 100.0])
 	stl.text = "전투력 %s\n공격력 Lv%s · 체력 Lv%s · 치명 확률 %.1f%% · 치명 피해 +%s%%\n도감 효과: %s" % [NumFmt.korean(game.cp()), NumFmt.korean(st[0]), NumFmt.korean(st[1]), 0.1 * float(st[2]), NumFmt.korean(float(st[3])), ", ".join(eparts) if not eparts.is_empty() else "없음"]
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stl.custom_minimum_size = Vector2(500, 0)   # Added: C-15 — 폭이 없으면 한 글자씩 줄바꿈한 높이로 창이 커져 [닫기]가 화면 밖으로 나가던 버그
 	stl.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(stl)
 	var dh := Label.new()
@@ -4282,6 +4321,8 @@ func _apply_tab_open(gm) -> void:
 				if not gc.is_tab_hidden(i):
 					any_open = true
 			menu_btns[g].visible = any_open
+	for mg: GridContainer in [more_btn.get_parent(), more_grid]:   # Added: 비판 평가 C-13 — 아직 안 열린 메뉴만큼 오른쪽이 비던 것 (격자는 빈 열도 자리를 차지함)
+		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)

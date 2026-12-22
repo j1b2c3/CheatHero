@@ -147,7 +147,7 @@ func toast(txt: String) -> void:
 
 # Added: 전투력 상승 알림 — 전투력 글자 옆에 초록 "▲ +n%" 가 떠오름
 func cp_up(pct: float) -> void:
-	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 84), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+	_floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -253,7 +253,7 @@ func _process(dt: float) -> void:
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
 			sfx.call("hit")
 		# Modified: 치명타는 "치명!" 붙여 크고 주황-빨강, 일반은 흰색 — 위아래로 더 넓게 흩뿌려 겹침 줄임
-		_floats.append([("치명! " if crit else "") + info.get("dmg", "1"), 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * (0.36 + randf() * 0.24)), Color(1, 0.4, 0.2) if crit else Color(1, 1, 1), 30 if crit else 18])
+		_floats.append([("치명! " if crit else "") + info.get("dmg", "1"), 0.9, Vector2(size.x * (0.58 + randf() * 0.2), size.y * ((0.56 + randf() * 0.12) if _narrow() else (0.36 + randf() * 0.24))), Color(1, 0.4, 0.2) if crit else Color(1, 1, 1), 30 if crit else 18])   # Modified: C-15 — 세로 화면은 보스 이름·체력 막대를 덮어서 몸통 높이로
 		if info.get("boss", false):
 			_boss_hp = _boss_hp - 0.08 if not info.get("blocked", false) else 1.0
 			if _boss_hp <= 0.02:
@@ -617,6 +617,8 @@ func _draw() -> void:
 				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
 				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
+		if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
+			sa = 0.0
 		if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
 			draw_set_transform(Vector2(0, 70))
 		var sy := size.y * (0.4 if _narrow() else 0.3)   # Added: 세로 화면 — 스킬 이름 글자를 위쪽 알림 띠(y 92~132) 아래로   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)

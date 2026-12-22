@@ -1,0 +1,66 @@
+extends SceneTree
+# 팝업 창 점검: 창마다 열어 화면(720x1280) 안에 들어오는지 확인
+# 실행: godot --headless --path . --script tests/ui_popup.gd
+var _s: Node
+var _f := 0
+var _i := 0
+var _bad := 0
+var _q: Array = []
+
+
+func _initialize() -> void:
+	_s = load("res://scenes/game.tscn").instantiate()
+	root.add_child(_s)
+	root.size = Vector2i(720, 1280)
+
+
+func _clear() -> void:
+	for w in root.find_children("*", "Window", true, false):
+		if w.visible:
+			w.hide()
+
+
+func _build() -> void:
+	var g: PlayerGame = _s.game
+	g.gems = maxf(g.gems, 1e6)
+	g.offline_span = [7200.0, 28800.0]
+	g.offline_gold = 1.2e6
+	g.offline_msg = "2시간 방치"
+	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["쿠폰", func(): _s._coupon()], ["이름", func(): _s._rename()],
+		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
+		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])],
+		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
+		["월드 개방", func(): _s._world_reveal(3)], ["패키지", func(): _s._menu_packages()], ["결제", func(): _s._buy_package("daily")],
+		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()]]
+
+
+func _process(_dt: float) -> bool:
+	_f += 1
+	if _f == 1:
+		_s._ready_done = false   # 실제 세이브를 건드리지 않음
+	if _f == 6:
+		_build()
+	if _f < 10:
+		_clear()
+		return false
+	var t := (_f - 10) % 8
+	if t == 0:
+		_clear()
+		if _i >= _q.size():
+			print("ui_popup: %d popups, %d fail" % [_q.size(), _bad])
+			quit(1 if _bad > 0 else 0)
+	elif t == 1 and _i < _q.size():
+		_q[_i][1].call()
+	elif t == 7 and _i < _q.size():
+		var shown := 0
+		for w: Window in root.find_children("*", "Window", true, false):
+			if w.visible:
+				shown += 1
+				if w.size.x > 720 or w.size.y > 1240:   # 제목 줄 40 만큼 여유
+					_bad += 1
+					print("FAIL %s: 창 %s 이 화면보다 큼" % [_q[_i][0], w.size])
+		if shown == 0:
+			_bad += 1
+			print("FAIL %s: 창이 안 뜸" % _q[_i][0])
+		_i += 1
+	return false
