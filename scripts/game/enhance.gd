@@ -147,6 +147,7 @@ static func melt(p, s: int) -> int:
 		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
 		if extra > 0:
 			p.holdings[s][k] = Formulas.STAR_COPIES[-1]
+			p.codex_conv[s][k] -= extra   # Added: C-36 — 도감 기준도 같이 줄임 (안 줄이면 그만큼 다시 뽑을 때까지 소환이 도감·동료에 안 들어감)
 			got += extra * (k + 1)
 	p.frag[s] = float(p.frag[s]) + got
 	p.runes += got * 0.05   # Added: 분해하면 룬도 조금
@@ -164,6 +165,7 @@ static func synth(p, s: int) -> int:
 		var n: int = extra / SYNTH_N if extra > 0 else 0
 		if n > 0:
 			p.holdings[s][k] -= n * SYNTH_N
+			p.codex_conv[s][k] -= n * SYNTH_N   # Added: C-36
 			p.holdings[s][k + 1] += n
 			made += n
 	if made > 0:

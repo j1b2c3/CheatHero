@@ -815,7 +815,7 @@ func _test_player() -> void:
 	var gd_buy := Guild.buy(gd, 1)
 	_check("guild shop", gd_buy == (gd_c >= 60) and Guild.member_rows(gd).size() == 10, str(gd_c))
 	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
-	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
+	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_parts(12) == [2, 2] and Codex.star_parts(5) == [0, 5] and Codex.star_parts(30) == [4, 10] and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장
 	var cm := PlayerGame.new(4)
 	cm.holdings[2][0] = 30
@@ -856,6 +856,22 @@ func _test_player() -> void:
 	gqp.total_pulls = 10.0
 	gqp.stats[0] = 1
 	gqp.trait_points_earned = 1
+	var mg := PlayerGame.new(77)   # Added: C-36 — 분해·합성 뒤에도 새로 뽑은 만큼 도감·동료가 들어옴
+	mg.gems = 1e7
+	for ms in range(Formulas.SYSTEM_COUNT):
+		mg.summon(ms, 3000)
+		Enhance.synth(mg, ms)
+		Enhance.melt(mg, ms)
+		var mr := mg.summon(ms, 100)
+		var mt := 0
+		for mk in mr["got"]:
+			mt += int(mk)
+		_check("summon after melt %d" % ms, mt > 0 and mr["gain"].values().reduce(func(a, b): return a + b, 0) >= mt, "%s / %d" % [mr["gain"], mt])
+	var md := mg.to_dict()
+	md["codex_conv"][0][0] = 29010
+	var ml := PlayerGame.new(78)
+	ml.from_dict(md)
+	_check("old save conv repaired", int(ml.codex_conv[0][0]) == int(ml.holdings[0][0]), str(ml.codex_conv[0][0]))
 	_check("enhance counts for quest", gqp.quest_got == 1 and Tutorial.next_step(gqp) == "특성 배우기", "%s %s" % [gqp.quest_got, Tutorial.next_step(gqp)])
 	var msp := PlayerGame.new()   # Added: C-29 — 업적 막대는 달성 여부와 같고, [모두 받기] 뒤에는 받을 것이 없음
 	msp.best = 26000
@@ -1019,6 +1035,7 @@ func _test_player() -> void:
 	olm.gems = 1e7
 	olm.gold = 1e12
 	olm.run_batch()
+	Codex.sync(olm)   # Added: C-36 — 합성으로 생긴 유물이 나중에 도감에 들어와 상한이 늘던 것
 	olm.codex.clear()   # Added: 도감 모래시계(오프라인 시간)가 12시간 상한 검사를 흐리지 않게
 	olm.comp_party.clear()   # Added: C-25 — 동료 오프라인 시간 패시브도 같은 이유로 뺌
 	olm.train = [0, 0, 0, 0, 0, 0, 0, 0]   # Modified: 휴식 훈련(오프라인 시간 +)이 12시간 상한 검사를 흐리지 않게 초기화

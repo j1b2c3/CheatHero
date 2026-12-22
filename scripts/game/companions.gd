@@ -545,7 +545,7 @@ static func sync(p) -> Array:
 				p.comp[id] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 				fresh.append(id)
 			p.comp[id][N] = int(p.comp[id][N]) + int(add[id])
-			last_gain[id] = int(add[id])
+			last_gain[id] = int(last_gain.get(id, 0)) + int(add[id])   # Modified: C-36
 			_drop_gear(p, id, int(add[id]))   # Added: C-25
 	if not fresh.is_empty():
 		p._cp = -1.0

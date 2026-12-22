@@ -1658,6 +1658,9 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
+	for s in range(codex_conv.size()):   # Added: C-36 — 분해 뒤 도감 기준이 보유 수보다 크게 남은 옛 저장 고침 (소환이 도감에 안 들어가던 것)
+		for k in range(codex_conv[s].size()):
+			codex_conv[s][k] = mini(int(codex_conv[s][k]), int(holdings[s][k]))
 	_cp = -1.0
 	_batched_world = pool_world()
 	_carry = 0.0

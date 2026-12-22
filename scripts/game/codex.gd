@@ -100,6 +100,16 @@ static func star_text(at_lv: int) -> String:   # 예: 12단계 → "빨강★2"
 	return "%s★%d" % [STAR_TIERS[mini((at_lv - 1) / 5, STAR_TIERS.size() - 1)], (at_lv - 1) % 5 + 1 if at_lv <= 5 * STAR_TIERS.size() else at_lv - 5 * (STAR_TIERS.size() - 1)]
 
 
+const STAR_COLS := [Color("ffd84a"), Color("ff9a3c"), Color("ff5c5c"), Color("c58bff"), Color("ff9df5")]   # Added: C-36 — 노랑~무지개 별 색
+
+
+static func star_parts(at_lv: int) -> Array:   # Added: C-36 — [색 단계, 별 수]
+	if at_lv <= 0:
+		return [0, 0]
+	var t := mini((at_lv - 1) / 5, STAR_TIERS.size() - 1)
+	return [t, at_lv - 5 * t]
+
+
 static func need(p, id: String) -> int:   # 다음 강화에 드는 조각 — 구간제 곡선
 	# Removed: return lv(p, id) + 1
 	return shard_need(lv(p, id), int(item(id)["rarity"]))   # Modified: 구간제
@@ -175,7 +185,7 @@ static func sync(p) -> Array:
 					p.codex[id] = [0, 0, 0]
 					fresh.append(id)
 				p.codex[id][0] = int(p.codex[id][0]) + int(add[id])
-				last_gain[id] = int(add[id])
+				last_gain[id] = int(last_gain.get(id, 0)) + int(add[id])   # Modified: C-36 — 한 도감 등급이 두 단계로 나뉘면 앞 단계 수를 덮어쓰던 것
 	if not fresh.is_empty():
 		p._cp = -1.0
 	return fresh

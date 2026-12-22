@@ -36,6 +36,7 @@ func _clear() -> void:
 
 func _build() -> void:
 	var g: PlayerGame = _s.game
+	_s.summon_cut = false   # Added: C-36 — 새 동료 등장 장면은 건너뜀
 	g.gems = maxf(g.gems, 1e6)
 	g.offline_span = [7200.0, 28800.0]
 	g.offline_gold = 1.2e6
