@@ -11,7 +11,9 @@ var gold_rate: Label   # Added
 var sleep_layer: ColorRect   # Added: 절전 모드 검은 화면 (누르면 해제)
 var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
+# Removed: var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
 var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
+var sleep_clock: Label   # Added: C-34
 var grow_btn: Button   # Added: 성장 가이드 버튼
 var promo_row: HBoxContainer   # Added: G-8 — 승급·환생·돌발 이벤트 줄 (빈 줄이면 숨김)
 var grow_mult := 1   # Added: G-10 — 성장 배수 (x1/x10/x100/최대=1000000)
@@ -485,6 +487,10 @@ func _sleep_on() -> void:
 		sleep_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
 		sleep_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sleep_layer.add_child(sleep_label)
+		sleep_clock = sleep_label.duplicate()   # Added: C-34 — 큰 시계
+		sleep_clock.offset_bottom = -330.0
+		sleep_clock.add_theme_font_size_override("font_size", 84)
+		sleep_layer.add_child(sleep_clock)
 		add_child(sleep_layer)
 	_sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
 	sleep_layer.visible = true
@@ -494,8 +500,11 @@ func _sleep_on() -> void:
 
 func _sleep_text() -> void:
 	var sec := Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0])
-	sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
-		int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
+	# Removed: sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
+		# Removed: int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
+	sleep_clock.text = Time.get_time_string_from_system().left(5)   # Modified: C-34 — 큰 시계 + 숫자 세 줄만
+	sleep_label.text = "%s\n골드 +%s\n%d:%02d:%02d\n\n\n화면을 누르면 해제" % [
+		Formulas.label(game.g), NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
 
 
 func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤 (Modified: 주간 행운 룰렛 spin_roulette 에 연결)
@@ -6239,7 +6248,8 @@ func _refresh() -> void:
 				if want.has(Companions.role_name(cid)):
 					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])
 	for cc in gm.comp_casts:   # Added: 동료 스킬 발동 알림
-		battle_view.skill_pop(cc)
+		# Removed: battle_view.skill_pop(cc)
+		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]))   # Modified: C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트
 	gm.comp_casts.clear()
 	# Removed: for ts in [2, 3]:
 	if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
@@ -6768,7 +6778,9 @@ func _refresh() -> void:
 			battle_view.skill_fx(i, sn)
 			_sfx("summon")
 		_skill_on[i] = on
-		skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
+		# Removed: skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
+		skill_btns[i].text = sn + ("\n%.0f초" % (gm.skill_left[i] if on else ceilf(gm.skill_cd[i])) if on or gm.skill_cd[i] > 0.0 else "\n준비")
+		skill_btns[i].add_theme_color_override("font_disabled_color", Color("7dff9a") if on else Color("8f98c0"))   # Modified: C-34 — "발동 16초" 는 칸에서 잘림 → 쓰는 중이면 초록 숫자
 		skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 	var cpid: Array = Companions.party(gm) if gm.trial != "solo" else []   # Added: 편성 동료 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
@@ -6786,7 +6798,9 @@ func _refresh() -> void:
 			cb.icon = UiTheme.icon(Companions.face(gm, cid), 40)   # Modified: 그래픽 개편 — 얼굴 초상화
 		var cleft := Companions.active_left(gm, cid)
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
-		cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
+		# Removed: cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
+		cb.text = "%.0f초" % (cleft if cleft > 0.0 else ceilf(ccd)) if cleft > 0.0 or ccd > 0.0 else ""   # 준비되면 밝은 버튼 자체가 표시 ("준비" 는 칸에서 잘림)
+		cb.add_theme_color_override("font_disabled_color", Color("7dff9a") if cleft > 0.0 else Color("8f98c0"))   # Modified: C-34
 		cb.disabled = ccd > 0.0
 		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
 		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]

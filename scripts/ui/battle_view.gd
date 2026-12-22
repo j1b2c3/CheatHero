@@ -145,11 +145,108 @@ func _fit_fs(font: Font, txt: String, fs: int, max_w: float) -> int:
 const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐러": Color("5ee07a"), "지원": Color("ffd24d")}   # Added: C-25
 
 
-func skill_pop(txt: String) -> void:
-	if _floats.size() < 12:
-		# Removed: _floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
-		_floats = _floats.filter(func(f): return f[4] != 15)   # Modified: C-30 — 스킬 이름끼리, LEVEL UP 과 겹치던 것 → 한 번에 하나, 고정 자리
-		_floats.append([txt, 1.8, Vector2(112.0, size.y * 0.5 + 35.0), Color(0.5, 0.9, 1.0), 15])
+# Removed: C-34 — comp_fx 로 대체
+# func skill_pop(txt: String) -> void:
+# 	if _floats.size() < 12:
+# 		# Removed: _floats.append([txt, 1.8, Vector2(110.0 + randf() * 60.0, size.y * 0.5 - 40.0 - randf() * 30.0), Color(0.5, 0.9, 1.0), 15])
+# 		_floats = _floats.filter(func(f): return f[4] != 15)   # Modified: C-30 — 스킬 이름끼리, LEVEL UP 과 겹치던 것 → 한 번에 하나, 고정 자리
+# 		_floats.append([txt, 1.8, Vector2(112.0, size.y * 0.5 + 35.0), Color(0.5, 0.9, 1.0), 15])
+
+
+# Added: C-34 — 동료 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
+const CFX_T := 1.1
+var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
+static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
+
+
+func comp_fx(role: String, face: Texture2D, skill: String) -> void:
+	if _cfx.size() < 3:
+		_cfx.append([role, face, skill, 0.0])
+
+
+func _glow(c: Vector2, r: float, col: Color) -> void:
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.gradient = Gradient.new()
+		_soft.gradient.set_color(0, Color.WHITE)
+		_soft.gradient.set_color(1, Color(1, 1, 1, 0))
+	draw_texture_rect(_soft, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+
+
+func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
+	var n := (b - a).orthogonal().normalized() * wid
+	var m := a.lerp(b, 0.6)
+	draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
+
+
+func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
+	for fi in range(_cfx.size()):
+		var fx: Array = _cfx[fi]
+		var p: float = clampf(fx[3] / CFX_T, 0.0, 1.0)
+		var a := clampf((1.0 - p) * 2.5, 0.0, 1.0)
+		var col: Color = ROLE_COLORS[fx[0]]
+		var tgt := Vector2(size.x * 0.66, ground - 45.0 * k)
+		match fx[0]:
+			"딜러":   # 적을 세 번 벰
+				for i in range(3):
+					var q := clampf(p * 3.2 - i * 0.55, 0.0, 1.0)
+					if q <= 0.0 or q >= 1.0:
+						continue
+					var d := Vector2.from_angle([-0.7, 0.75, -0.1][i]) * 95.0 * k
+					var a0 := tgt - d
+					var a1 := a0.lerp(tgt + d, minf(1.0, q * 2.5))
+					_glow(tgt, 70.0 * k, Color(col, 0.5 * (1.0 - q)))
+					_blade(a0, a1, 11.0 * k * (1.0 - q), Color(col, 0.9))
+					_blade(a0, a1, 5.0 * k * (1.0 - q), Color.WHITE)
+			"탱커":   # 일행 앞에 방패막
+				var sc := Vector2(hx - 40.0 * k, ground - 30.0 * k)
+				var r := (70.0 + 30.0 * minf(1.0, p * 5.0)) * k
+				var pts := PackedVector2Array([sc])
+				for i in range(25):
+					pts.append(sc + Vector2.from_angle(lerpf(-1.5, 0.45, i / 24.0)) * r)
+				draw_colored_polygon(pts, Color(col, 0.16 * a))
+				for i in range(3):
+					draw_arc(sc, r - i * 7.0 * k, -1.5, 0.45, 32, Color(col.lightened(0.25 * i), (0.9 - 0.3 * i) * a), 5.0 - i, true)
+				var sh := sc + Vector2.from_angle(lerpf(-1.4, 0.4, fmod(p * 2.0, 1.0))) * r
+				_glow(sh, 20.0 * k, Color(1, 1, 1, a))
+			"힐러":   # 일행 위로 초록 빛과 십자
+				for i in range(4):
+					_glow(Vector2(hx - i * 45.0 * k, ground - 25.0 * k), 42.0 * k, Color(col, 0.35 * a))
+				for i in range(9):
+					var q := fmod(p * 1.4 + i * 0.21, 1.0)
+					var c := Vector2(hx + (20.0 - 21.0 * i) * k, ground - (5.0 + 100.0 * q) * k)
+					var z := (5.0 + float(i % 3) * 2.0) * k
+					var pc := Color(col.lightened(0.35), a * sin(q * PI))
+					draw_rect(Rect2(c - Vector2(z, z / 3.0), Vector2(z * 2.0, z / 1.5)), pc)
+					draw_rect(Rect2(c - Vector2(z / 3.0, z), Vector2(z / 1.5, z * 2.0)), pc)
+			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표
+				var gc := Vector2(hx - 60.0 * k, ground)
+				draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
+				for i in range(2):
+					draw_arc(Vector2.ZERO, (50.0 + 70.0 * p + 18.0 * i) * k, 0.0, TAU, 48, Color(col, a * (0.9 - 0.4 * i)), 7.0, true)
+				draw_set_transform(Vector2.ZERO)
+				for i in range(6):
+					var q := fmod(p * 1.3 + i * 0.29, 1.0)
+					var c := Vector2(hx + (15.0 - 30.0 * i) * k, ground - (10.0 + 95.0 * q) * k)
+					draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
+	if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
+		return
+	var ct: Array = _cfx[-1]
+	var cp: float = clampf(ct[3] / CFX_T, 0.0, 1.0)
+	var ca := clampf((1.0 - cp) * 4.0, 0.0, 1.0)
+	var cc: Color = ROLE_COLORS[ct[0]]
+	var cw := 96.0 + font.get_string_size(ct[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var x := lerpf(-cw, 80.0 if _narrow() else 20.0, 1.0 - pow(1.0 - minf(1.0, cp * 6.0), 3.0))
+	var y := maxf(96.0, ground - 180.0 * k - 40.0)   # 용사 체력 막대 위
+	draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + cw + 14.0, y), Vector2(x + cw - 8.0, y + 58.0), Vector2(x, y + 58.0)]), Color(0.04, 0.05, 0.14, 0.88 * ca))
+	draw_line(Vector2(x, y + 58.0), Vector2(x + cw - 8.0, y + 58.0), Color(cc, ca), 4.0)
+	if ct[1] != null:
+		draw_texture_rect(ct[1], Rect2(x + 4.0, y - 8.0, 66.0, 66.0), false, Color(1, 1, 1, ca))
+	draw_string_outline(font, Vector2(x + 78.0, y + 38.0), ct[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.03, 0.03, 0.08, ca))
+	draw_string(font, Vector2(x + 78.0, y + 38.0), ct[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(cc.lightened(0.45), ca))
 
 
 func toast(txt: String) -> void:
@@ -167,7 +264,8 @@ func cp_up(pct: float) -> void:
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
 func banner(txt: String) -> void:
-	_banner_t = 4.0
+	# Removed: _banner_t = 4.0
+	_banner_t = 2.5   # Modified: C-34 — 짧게
 	_banner_txt = txt
 	_flash_t = 1.2
 	for k in range(40):
@@ -219,6 +317,9 @@ func _process(dt: float) -> void:
 	_t += dt
 	_dmg_t += dt
 	_flash_t = maxf(_flash_t - dt, 0.0)
+	for cx in _cfx:   # Added: C-34
+		cx[3] += dt
+	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
@@ -596,7 +697,8 @@ func _draw() -> void:
 			# Removed: draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
 	for f in _floats:
-		if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
+		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
+		if (maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
@@ -638,22 +740,51 @@ func _draw() -> void:
 		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(0.1, 0.12, 0.25, 0.92 * slide))
 		draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3, slide), false, 2.0)
 		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
+	_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0:   # Added: 스킬 발동 연출
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
 		var scol: Color = SKILL_COLS[_skill_i % 3]
 		var prog := 1.0 - sa
-		if _skill_i == 2:   # 결계: 용사 둘레로 퍼지는 고리
-			var hc := Vector2(w * 0.27, size.y * 0.62)
-			for rr in range(3):
-				draw_arc(hc, (60.0 + rr * 18.0) + prog * 80.0, 0, TAU, 48, Color(scol, sa * (0.9 - rr * 0.25)), 6.0)
-		else:   # 베기: 화면을 가로지르는 빛 띠 (폭풍 베기는 3줄)
-			var n := 1 if _skill_i == 0 else 3
-			for li in range(n):
-				var oy := (li - (n - 1) / 2.0) * 70.0
-				var a0 := Vector2(w * 0.35 + prog * 200.0, size.y * 0.25 + oy)
-				var a1 := Vector2(w * 0.95, size.y * 0.75 + oy)
-				draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
-				draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
+		# Removed: if _skill_i == 2:   # 결계: 용사 둘레로 퍼지는 고리
+			# Removed: var hc := Vector2(w * 0.27, size.y * 0.62)
+			# Removed: for rr in range(3):
+				# Removed: draw_arc(hc, (60.0 + rr * 18.0) + prog * 80.0, 0, TAU, 48, Color(scol, sa * (0.9 - rr * 0.25)), 6.0)
+		# Removed: else:   # 베기: 화면을 가로지르는 빛 띠 (폭풍 베기는 3줄)
+			# Removed: var n := 1 if _skill_i == 0 else 3
+			# Removed: for li in range(n):
+				# Removed: var oy := (li - (n - 1) / 2.0) * 70.0
+				# Removed: var a0 := Vector2(w * 0.35 + prog * 200.0, size.y * 0.25 + oy)
+				# Removed: var a1 := Vector2(w * 0.95, size.y * 0.75 + oy)
+				# Removed: draw_line(a0, a1, Color(scol, sa), 16.0 * sa + 2.0)
+				# Removed: draw_line(a0, a1, Color(1, 1, 1, sa), 4.0)
+		# Modified: C-34 — 이름(베기·낙뢰·회전)과 그림이 안 맞고 고리가 용사와 어긋나 있던 것
+		var stg := Vector2(w * 0.66, ground - 45.0 * k)
+		if _skill_i == 2:   # 회전: 용사 둘레를 도는 칼날 넷
+			var hc := Vector2(hx, ground - 45.0 * k)
+			var hr2 := (55.0 + 45.0 * prog) * k
+			_glow(hc, hr2 * 1.5, Color(scol, 0.45 * sa))
+			for rr in range(4):
+				var ra := prog * 9.0 + rr * PI / 2.0
+				draw_arc(hc, hr2, ra - 1.1, ra, 20, Color(scol, 0.8 * sa), 7.0 * k * sa, true)
+				draw_arc(hc, hr2, ra - 0.5, ra, 12, Color(1, 1, 1, sa), 3.0 * k * sa, true)
+		elif _skill_i == 1:   # 낙뢰: 적 셋에게 떨어지는 번개
+			for li in range(3):
+				var lp0 := clampf(prog * 3.0 - li * 0.5, 0.0, 1.0)
+				if lp0 <= 0.0 or lp0 >= 1.0:
+					continue
+				var end := Vector2(stg.x + (li - 1) * 60.0 * k, ground)
+				var bolt := PackedVector2Array()
+				for zi in range(9):
+					bolt.append(Vector2(end.x + (sin(zi * 2.6 + li * 7.0 + floorf(_t * 20.0)) * 16.0 * k if zi < 8 else 0.0), end.y * zi / 8.0))
+				_glow(end, 60.0 * k, Color(scol, 0.8 * (1.0 - lp0)))
+				draw_polyline(bolt, Color(scol, 1.0 - lp0), 11.0 * k * (1.0 - lp0), true)
+				draw_polyline(bolt, Color(1, 1, 1, 1.0 - lp0), 4.0 * k * (1.0 - lp0), true)
+		else:   # 베기: 적을 크게 한 번
+			var sd := Vector2.from_angle(-0.6) * 140.0 * k
+			var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
+			_glow(stg, 90.0 * k, Color(scol, 0.5 * sa))
+			_blade(stg - sd, se, 20.0 * k * sa, Color(scol, 0.9))
+			_blade(stg - sd, se, 8.0 * k * sa, Color.WHITE)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
 		if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
 			sa = 0.0
@@ -691,22 +822,28 @@ func _draw() -> void:
 		draw_string(font, Vector2(wlx, wy + 54), wtxt, HORIZONTAL_ALIGNMENT_CENTER, w - wlx, _fit_fs(font, wtxt, 26, w - wlx - 16), (Color(1, 0.55, 0.5, wa) if wkind == "월드 보스" else Color(1, 0.85, 0.3, wa)) if wkind != "" else Color(1, 1, 1, wa))
 	if _banner_t > 0.0 and _world_t <= 0.0:   # Modified: C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
-		var bh := 90.0
-		var by := size.y * 0.5 - bh / 2.0
+		# Removed: var bh := 90.0
+		var bh := 60.0   # Modified: C-34
+		# Removed: var by := size.y * 0.5 - bh / 2.0
+		var by := size.y * 0.3   # Modified: C-34 — 한가운데라 싸우는 모습을 가리던 것 → 보스 경고 띠 자리
 		draw_rect(Rect2(0, by, w, bh), Color(0.1, 0.05, 0.25, 0.85 * ba))
 		draw_rect(Rect2(0, by, w, 4), Color(1, 0.85, 0.3, ba))
 		draw_rect(Rect2(0, by + bh - 4, w, 4), Color(1, 0.85, 0.3, ba))
 		# Removed: draw_string(font, Vector2(0, by + 36), "NEW  UPDATE", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(1, 0.85, 0.3, ba))
 		pass   # Modified: C-31 — 영어 제목 줄 없앰
 		var blx := 74.0 if _narrow() else 0.0   # Modified: 130 → 74 (왼쪽 버튼 열 폭 64)   # Added: 세로 화면 — 왼쪽 칩 열(폭 ~126)을 피해 그 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-		draw_string(font, Vector2(blx, by + 56), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 30, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
+		draw_string(font, Vector2(blx, by + 40), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, w - blx, _fit_fs(font, _banner_txt, 26, w - blx - 16), Color(1, 1, 1, ba))   # Modified: 세로 화면 — 폭에 맞게 글자 크기 줄임
 	for pf in _poofs:   # Added: 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
-		if pf[1] < 0.08:
-			draw_circle(pf[0], 46.0, Color(1, 1, 1, 0.85))
+		# Removed: if pf[1] < 0.08:
+			# Removed: draw_circle(pf[0], 46.0, Color(1, 1, 1, 0.85))
+		# Removed: for j in range(5):
+			# Removed: var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (14.0 + 40.0 * pt)
+			# Removed: draw_circle(pf[0] + off + Vector2(0, -30.0 * pt), 16.0 + 14.0 * pt, Color(0.85, 0.85, 0.9, 0.7 * (1.0 - pt)))
+		_glow(pf[0], 62.0 * (1.0 - pt), Color(1, 0.97, 0.8, 0.9 * (1.0 - pt)))   # Modified: C-34 — 회색 동그라미가 적을 덮던 것 → 흐린 빛 + 옅은 연기
 		for j in range(5):
-			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (14.0 + 40.0 * pt)
-			draw_circle(pf[0] + off + Vector2(0, -30.0 * pt), 16.0 + 14.0 * pt, Color(0.85, 0.85, 0.9, 0.7 * (1.0 - pt)))
+			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (12.0 + 44.0 * pt)
+			_glow(pf[0] + off + Vector2(0, -26.0 * pt), 20.0 + 14.0 * pt, Color(0.95, 0.93, 0.9, 0.45 * (1.0 - pt)))
 	draw_set_transform(Vector2.ZERO)   # Added: 흔들림 해제
 	# Added: 그래픽 개편 — 그림 배경 위에서도 상단 정보가 읽히게 위쪽을 어둡게 (아래로 갈수록 옅어짐)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))

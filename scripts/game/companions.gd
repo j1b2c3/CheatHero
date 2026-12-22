@@ -492,7 +492,8 @@ static func cast(p, id: String) -> bool:   # Added: 동료 스킬 발동 (손으
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
 	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
-	p.comp_casts.append(p.comp_buffs[-1][3])
+	# Removed: p.comp_casts.append(p.comp_buffs[-1][3])
+	p.comp_casts.append(id)   # Modified: C-34 — 연출에 초상화·역할이 필요해 글 대신 동료 번호
 	return true
 
 
