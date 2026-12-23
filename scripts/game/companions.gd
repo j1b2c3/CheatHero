@@ -644,7 +644,8 @@ static func passive_text(p, id: String, second := false) -> String:
 
 static func skill_text(p, id: String) -> String:
 	var c := info(id)
-	return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	# Removed: return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]   # Modified: C-181
 
 
 static func describe(p, id: String) -> String:   # Modified: C-25 — 마우스 올림 설명은 짧게 (자세한 값은 동료 창)

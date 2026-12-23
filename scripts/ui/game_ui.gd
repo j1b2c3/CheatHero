@@ -4032,7 +4032,8 @@ func _comp_detail(first: String) -> void:
 		# Removed: l_sk.text = "%s\n%s\n쿨타임 %.0f초" % [c["skill"], Companions.skill_text(game, id), Companions.skill_cd(game, id)]
 		l_sn.text = c["skill"]   # Modified: C-36
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
-		l_sk.text = "%s\n쿨타임 %.0f초" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]
+		# Removed: l_sk.text = "%s\n쿨타임 %.0f초" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]
+		l_sk.text = "%s\n%.0f초마다" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]   # Modified: C-181 — 힐러는 "쿨타임"이 두 줄에 다른 뜻으로 나오던 것
 		if not own:
 			return
 		for g in GROW:
