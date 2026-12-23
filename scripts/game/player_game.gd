@@ -66,6 +66,7 @@ const TRAITS := {
 	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종 개방"},   # Modified: C-24 — 글 줄임
 }
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
+const TRIAL_GEMS := 1000.0   # Added: C-194
 const REPEAT_MAX := 20
 var traits := {}                 # 구매한 노드 id → true
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
@@ -564,7 +565,11 @@ func _finish_trial() -> void:   # Added: C-186 — 첫 완료만 보상, 제약�
 		return
 	if not trials_done.has(trial):
 		trials_done[trial] = true
-		trait_points_earned += 1
+		# Removed: trait_points_earned += 1
+		if traits_capped():   # Modified: C-194 — 쓸 곳 없는 포인트 대신 다이아
+			gems += TRIAL_GEMS
+		else:
+			trait_points_earned += 1
 		trial_news = trial
 	trial = ""
 	_cp = -1.0
@@ -1543,6 +1548,17 @@ func trait_points() -> int:
 	for id in traits:
 		spent += TRAITS[id]["cost"]
 	return trait_points_earned - spent
+
+
+static func trait_total() -> int:   # Added: C-194 — 특성을 전부 배우는 데 드는 포인트
+	var n := 0
+	for id in TRAITS:
+		n += int(TRAITS[id]["cost"])
+	return n
+
+
+func traits_capped() -> bool:   # Added: C-194 — 특성과 환생 증표를 다 채울 만큼 얻음: 더 받아도 쓸 곳이 없음
+	return trait_points_earned >= trait_total() + REPEAT_MAX
 
 
 func can_buy_trait(id: String) -> bool:

@@ -1492,6 +1492,14 @@ func _test_player() -> void:
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
 	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
+	var tcp := PlayerGame.new(3)   # Added: C-194 — 포인트를 쓸 곳이 없으면 시련은 다이아
+	tcp.trait_points_earned = PlayerGame.trait_total() + PlayerGame.REPEAT_MAX - 1
+	tcp.trial = "walk"
+	tcp._finish_trial()
+	var tcp_g := tcp.gems
+	tcp.trial = "bare"
+	tcp._finish_trial()
+	_check("trial pays gems when traits full", tcp.traits_capped() and tcp.trait_points_earned == PlayerGame.trait_total() + PlayerGame.REPEAT_MAX and tcp.gems == tcp_g + PlayerGame.TRIAL_GEMS, "")
 	var bon := PlayerGame.new(3)   # Added: C-192 — 새 월드 자동 소환은 끄면 다이아를 안 씀, 골드 상자는 오를 것이 있을 때만
 	bon.gems = 5000.0
 	bon.batch_on = false

@@ -1166,7 +1166,11 @@ func _prestige_popup() -> void:
 	# Removed: big.add_theme_color_override("font_color", UiTheme.GOLD)
 	# Removed: vb.add_child(big)
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
-	_rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
+	var ptr := []   # Added: C-194 — 쓸 곳이 없으면 빼는 줄
+	if not game.traits_capped():
+		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD]]
+	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
+	_rows(vb, ptr + [
 		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
 		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]] + (   # Added: C-89
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
@@ -6865,7 +6869,8 @@ func _build_traits() -> void:
 	_hold_repeat(btn_repeat)   # Added: C-71
 	# Removed: btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
 	# Removed: btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
-	btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
+	# Removed: btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
+	btn_respec = _btn(rrow, "특성 재배치", _respec_popup)   # Modified: C-194 — 한 번 누르면 확인 없이 다 사라지던 것
 	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 # Removed: 	var row2 := HBoxContainer.new()
 # Removed: 	v.add_child(row2)
@@ -7186,6 +7191,18 @@ func _claim_all_season() -> void:
 	for lv in range(1, 31):
 		Passes.claim_season(game, lv)
 	_refresh()
+
+
+func _respec_popup() -> void:   # Added: C-194
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "특성 재배치"
+	dlg.dialog_text = "배운 특성을 모두 되돌릴까요?"
+	dlg.ok_button_text = "되돌리기"
+	dlg.cancel_button_text = "취소"
+	dlg.confirmed.connect(func(): game.respec(); _refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 func _batch_now() -> void:   # Added: C-193 — 다이아를 다 쓰고도 아무 표시가 없던 것
@@ -11534,7 +11551,8 @@ func _refresh() -> void:
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
 	if gm.trial_news != "":   # Added: C-186
-		battle_view.toast("시련 완료   특성 포인트 +1")
+		# Removed: battle_view.toast("시련 완료   특성 포인트 +1")
+		battle_view.toast("시련 완료   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련 완료   특성 포인트 +1")   # Modified: C-194
 		gm.trial_news = ""
 	if gm.batch_news > 0:   # Added: C-192 — 다이아가 말없이 줄어들던 것
 		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
@@ -11885,7 +11903,8 @@ func _refresh() -> void:
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
-	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
+	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
+	trait_info.text = "환생 증표" if gm.repeat_count >= PlayerGame.REPEAT_MAX else "특성 포인트 %d" % gm.trait_points()   # Modified: C-194 — 쓸 곳이 없으면 숫자를 뺌
 	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
 	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
 	tgr.columns = 3 if tall else 2
@@ -11909,7 +11928,8 @@ func _refresh() -> void:
 			trait_info.get_parent().move_child(trait_info, 0)
 			trait_info.get_parent().move_child(tbox[3], 1)
 	# Removed: trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
-	trait_th.text = "시련   특성 포인트 +1"   # Modified: C-186
+	# Removed: trait_th.text = "시련   특성 포인트 +1"   # Modified: C-186
+	trait_th.text = "시련   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련   특성 포인트 +1"   # Modified: C-194
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
@@ -11939,12 +11959,14 @@ func _refresh() -> void:
 		tcd.modulate.a = 1.0 if gm.traits.has(id) or PlayerGame.TRAITS[id]["req"].all(func(q): return gm.traits.has(q)) else 0.55
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
-	btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
+	# Removed: btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
+	btn_repeat.text = "환생 증표 +%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-194 — 지금 얼마인지
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
 	btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
 	# Removed: btn_respec.disabled = not gm.respec_free
-	btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
+	# Removed: btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
+	btn_respec.visible = gm.respec_free and not gm.traits.is_empty() and gm.trait_points_earned < PlayerGame.trait_total()   # Modified: C-194 — 다 배울 수 있으면 되돌릴 까닭이 없음
 	trait_rows["giveup"].visible = gm.trial != ""
 	# Removed: path_pick.disabled = not gm.traits.has("path")
 	path_lbl.text = "길   하나를 고르세요" if gm.path == "" else "길"   # Added: C-71
