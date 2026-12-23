@@ -85,6 +85,7 @@ const EVENTS := {
 	"merchant": {"name": "떠돌이 상인", "gems": 100.0, "box": 0, "buff": "dash"},
 	"fairy": {"name": "상점 요정의 부탁", "gems": 100.0, "box": 0, "buff": "cp"},
 }
+const WALL_EVENTS := 3   # Added: C-169 — 막혀 있을 때 하루에 나오는 수 (일일 2회, 주간 20회를 채울 만큼)
 const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2배 가능)
 var event_time_mult := 1.0
 var event := {}                   # 지금 떠 있는 이벤트 {id, left}
@@ -620,9 +621,12 @@ func _tick_events(dt: float) -> void:
 			else:
 				event = {}
 		return
-	if path == "idle" or not _active:
+	# Removed: if path == "idle" or not _active:
+	if path == "idle" or (not _active and Daily.count(self, "events") >= WALL_EVENTS):   # Modified: C-169 — 보스에 막힌 날은 하나도 안 나와 일일·주간 미션을 못 끝내던 것
 		return
-	_ev_timer += dt
+	if quest_idx < 5 and loops == 0:   # Added: C-169 — 첫 퀘스트 안내 줄을 가리지 않게
+		return
+	_ev_timer += dt if _active else dt / 3.0   # Modified: C-169 — 막혔을 때는 뜸하게
 	if _ev_timer >= CheatModel.EVENT_EVERY:
 		_ev_timer = 0.0
 		var ids: Array = EVENTS.keys()

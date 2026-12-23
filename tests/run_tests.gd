@@ -815,6 +815,18 @@ func _test_player() -> void:
 		bw3.step(0.1)
 		b3e += bw3.ratio() * 0.1 / 30.0
 	var b3d := bw3.boss_dmg
+	var evw := PlayerGame.new(5)   # Added: C-169 — 막혀 있어도 하루 세 번은 돌발 이벤트, 방치의 길은 대체 미션
+	evw.g = 100
+	evw.boss_auto = true
+	var evn := 0
+	evw.quest_idx = 5
+	for bi in range(1500):
+		evw._tick_events(1.0)
+		if not evw.event.is_empty() and evw.claim_event(0):
+			evn += 1
+	_check("wall events", evn == PlayerGame.WALL_EVENTS and Daily.slot_done(evw, 5), str(evn))
+	evw.path = "idle"
+	_check("idle path mission", Daily.slot_info(evw, 5)[1] == "upg" and Daily.wslot_info(evw, 7)[1] == "upg", "")
 	var bwl := PlayerGame.new(5)   # Added: C-165 — 진 보스의 남은 체력이 남음
 	bwl.g = 100
 	bwl.boss_auto = true
@@ -1593,6 +1605,7 @@ func _test_player() -> void:
 	_check("first-kill line", lp.last_boss_line.begins_with("초원 파수꾼:"), lp.last_boss_line)
 	# 11) 돌발 이벤트: 진행 중일 때 90초마다 등장, 처리하면 보상과 전투 각성, 방치의 길에서는 없음
 	var ev := PlayerGame.new(31)
+	ev.quest_idx = 5   # Added: C-169 — 첫 퀘스트 다섯 개 뒤부터 이벤트가 나옴
 	ev.cheat_charge(1e12)
 	ev.run_batch()   # 일반 치트가 아니므로 batch_cheat=false: 소환만
 	ev.batch_cheat = true

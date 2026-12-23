@@ -29,6 +29,8 @@ static func slot_info(p, i: int) -> Array:
 	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
 		# Removed: return ["골드 강화 60회", "upg", 60]   (2번 칸 "골드 강화 30회"와 같은 집계)
 		return ["스테이지 300개 돌파", "kill", 300]   # Modified: 루프 39회차 — 겹치지 않는 대체 칸 (장르 공통 "몬스터 처치" 미션)
+	if i == 5 and p.path == "idle":   # Added: C-169 — 방치의 길은 돌발 이벤트가 없음
+		return ["골드 강화 60회", "upg", 60]
 	return s
 
 
@@ -78,6 +80,8 @@ static func wslot_info(p, i: int) -> Array:
 	if i == 4 and p.best < 3000:
 		# Removed: return ["보스 100마리 처치", "boss", 100]   (5번 칸 "보스 50마리"와 같은 집계라 둘이 동시에 끝남)
 		return ["빠른 사냥 10회", "qh", 10]   # Modified: 루프 38회차 — 겹치지 않는 대체 칸
+	if i == 7 and p.path == "idle":   # Added: C-169
+		return ["골드 강화 200회", "upg", 200]
 	return s
 
 

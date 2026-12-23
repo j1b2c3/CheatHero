@@ -11091,7 +11091,10 @@ func _refresh() -> void:
 		for c in event_box.get_children():
 			c.queue_free()
 		if not gm.event.is_empty():
+			var eid: String = gm.event["id"]   # Added: C-169 — 글뿐이던 이벤트 줄에 누가 왔는지 그림
+			_pic(event_box, {"goblin": UiTheme.sprite("mon_goblin_1"), "intruder": UiTheme.sprite("boss_%d" % Formulas.world_of(gm.g)), "merchant": UiTheme.sprite("npc_shop")}.get(eid, UiTheme.icon("res://assets/icons/%s.png" % ("tab_상점" if eid == "fairy" else "tab_던전"), 48)), 48)
 			var pl := Label.new()
+			event_box.set_meta("lab", pl)   # Added: C-169
 			# Removed: pl.text = gm.event_prompt() + "  "
 			pl.text = gm.event_prompt()
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: C-30 — 길어도 화면 폭 안
@@ -11105,8 +11108,10 @@ func _refresh() -> void:
 	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # Added: C-30 — 같은 높이로 바꿔 끼움
 	event_card.visible = not gm.event.is_empty()
 	quest_card.visible = not event_card.visible
-	if not gm.event.is_empty() and event_box.get_child_count() > 0:
-		event_box.get_child(0).text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]
+	# Removed: if not gm.event.is_empty() and event_box.get_child_count() > 0:
+	if not gm.event.is_empty() and event_box.has_meta("lab"):   # Modified: C-169 — 첫 칸은 이제 그림
+		# Removed: event_box.get_child(0).text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]
+		event_box.get_meta("lab").text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]   # Modified: C-169
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
