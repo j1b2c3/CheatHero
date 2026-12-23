@@ -6637,6 +6637,8 @@ func _build_traits() -> void:
 	banner_pics.append(trait_ban)
 	v.add_child(trait_ban)
 	v.move_child(trait_ban, 0)
+	trait_ban.set_meta("ord", 0)   # Added: C-171 — 줄 순서 (0 배우는 중, 1 다 배움, 2 다 배우고 포인트가 남음)
+	v.visibility_changed.connect(func(): if not v.is_visible_in_tree() and trait_ban.get_meta("ord") == 2: trait_ban.set_meta("ord", -1))
 	# Removed: for id in PlayerGame.TRAIT_ORDER:
 	var tg := GridContainer.new()   # Added: C-41 — 두 칸씩 (길·시련이 스크롤 아래로 밀리던 것)
 	tg.columns = 2
@@ -11549,9 +11551,19 @@ func _refresh() -> void:
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	trait_info.visible = not trait_ban.visible
 	var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
-	if tall != (trait_info.get_index() > 1):   # Modified: C-145
+	# Removed: if tall != (trait_info.get_index() > 1):   # Modified: C-145
+	# Removed: for ti in range(4):
+	# Removed: trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
+	var ord := 0   # Modified: C-171 — 포인트가 남으면 쓰는 단추를 맨 위로 (작은 화면에서 아래로 숨던 것). 연타 중 자리가 바뀌지 않게 닫을 때까지 그대로
+	if tall:
+		ord = 2 if gm.repeat_available() or trait_ban.get_meta("ord") == 2 else 1
+	if ord != trait_ban.get_meta("ord"):
+		trait_ban.set_meta("ord", ord)
 		for ti in range(4):
 			trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
+		if ord == 2:
+			trait_info.get_parent().move_child(trait_info, 0)
+			trait_info.get_parent().move_child(tbox[3], 1)
 	trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
