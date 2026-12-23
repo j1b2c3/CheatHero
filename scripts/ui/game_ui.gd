@@ -1220,6 +1220,7 @@ func _grow_guide() -> void:
 	var rows := [
 		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
 		[game.can_promote(), "승급 시험", "성장"],   # Modified: C-24 — 글 줄임
+		[not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE, "승급 던전", "성장"],   # Added: C-179 — 승급석만 모자랄 때
 		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
 		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
 		[game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
@@ -1294,7 +1295,7 @@ func _grow_guide() -> void:
 		# Removed: if ResourceLoader.exists(gic):
 		if ResourceLoader.exists(gic) or page == "빠른 사냥":   # Modified: C-165 — 이 그림은 assets/art 에만 있음
 			# Removed: b.icon = UiTheme.icon(gic, 30)
-			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if r[1] == "승급 시험" else gic, 60)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
+			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
 		b.expand_icon = false
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
@@ -2671,11 +2672,13 @@ func _refresh_extras(gm) -> void:
 
 func _mail_popup() -> void:
 	var dlg := AcceptDialog.new()
-	dlg.title = "우편함 (%d통)" % game.inbox.size()
+	# Removed: dlg.title = "우편함 (%d통)" % game.inbox.size()
+	dlg.title = "우편함" if game.inbox.is_empty() else "우편함 (%d통)" % game.inbox.size()   # Modified: C-179
 	dlg.ok_button_text = "닫기"
 	var sc := ScrollContainer.new()
 	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
-	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 76, 80, 456))   # Modified: C-45
+	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 76, 80, 456))   # Modified: C-45
+	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 96, 96, 480))   # Modified: C-179 / C-45
 	dlg.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2704,17 +2707,25 @@ func _mail_popup() -> void:
 		for mk in [[2, "cur_gem"], [3, "cur_gold"]]:
 			if float(m[mk[0]]) > 0.0:
 				mit.append([[mk[1]], float(m[mk[0]])])
+		_pic(row, UiTheme.icon("res://assets/icons/tab_우편.png", 60), 60)   # Added: C-179 — 봉투, 제목 아래에 보상
+		var mcol := VBoxContainer.new()
+		mcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mcol.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(mcol)
 		var mch := VBoxContainer.new()
-		mch.custom_minimum_size.x = 120
+		# Removed: mch.custom_minimum_size.x = 120
 		# Removed: row.add_child(mch)
 		mch.alignment = BoxContainer.ALIGNMENT_CENTER   # Added: C-45 — 그림과 글 높이 맞춤
-		row.add_child(mch)
-		_chips(mch, mit, 34)
+		# Removed: row.add_child(mch)
+		# Removed: _chips(mch, mit, 34)
 		var l := Label.new()
 		l.text = str(m[0] if not mit.is_empty() else m[1]).replace("치트용사", "용사")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
+		# Removed: row.add_child(l)
+		mcol.add_child(l)   # Modified: C-179
+		mcol.add_child(mch)
+		_chips(mch, mit, 28)
 		var ix := i
 		# Removed: _btn(row, "받기", func():
 		var gbt := _btn(row, "받기", func():
@@ -2735,8 +2746,10 @@ func _mail_popup() -> void:
 				_gain_popup.call_deferred(mt, mg))
 		# Removed: vb.add_child(HSeparator.new())
 		gbt.custom_minimum_size = Vector2(96, 48)   # Modified: C-45
+		gbt.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # Added: C-179
 	if not game.inbox.is_empty():
-		dlg.add_button("모두 받기", true, "all")
+		# Removed: dlg.add_button("모두 받기", true, "all")
+		dlg.add_button("모두 받기", true, "all").visible = game.inbox.size() > 1   # Modified: C-179 — 한 통이면 [받기]와 같은 버튼
 		dlg.custom_action.connect(func(a):
 			if a == "all":
 				var g0: float = game.gems
@@ -11566,7 +11579,8 @@ func _refresh() -> void:
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
-	growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임
+	# Removed: growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임
+	growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE   # Modified: C-179 — 1-500 전에는 승급할 수 없는데 막힌 화면에서 금색으로 권하던 것 / C-84
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
