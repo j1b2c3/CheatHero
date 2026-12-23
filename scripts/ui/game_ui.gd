@@ -54,6 +54,7 @@ var ad_free_buttons: Array = []   # Added: 무료 1연·광고 버튼
 var ad_buttons := {}
 var gift_btn: Button   # Added: 접속 선물 칩
 var side_extra: Array = []   # Added: 메뉴 화면이 열려 전투 화면이 낮아지면 숨기는 왼쪽 칩 (절전·버프; 선물은 갱신에서 따로)
+var _ev_chips: Array[Button] = []   # Added: C-203 — [각성, 질풍]
 var buff_btns := {}   # Added: 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
 # Removed: var ad_sys_pick: OptionButton
 var mile_bar: Array = []   # Added: C-52 — 등급 선택권 마일리지 막대
@@ -1831,6 +1832,15 @@ func _build_battle(root: Node) -> void:
 	UiTheme.overlay(sleep_btn, false)
 	for si in [[speed_btn, "fast"], [sleep_btn, "moon"]]:   # Added: C-199 — 글자만 있던 칩에 그림
 		si[0].icon = UiTheme.icon("res://assets/art/%s.png" % si[1], 20)
+	for ec in [["cp", "stat_3"], ["dash", "tab_특성"]]:   # Added: C-203 — 돌발 이벤트 버프(각성·질풍) 남은 시간
+		var eb := _btn(rside, "", func(): pass)
+		eb.custom_minimum_size = Vector2(74, 36)
+		eb.add_theme_font_size_override("font_size", 14)
+		eb.icon = UiTheme.icon("res://assets/art/%s.png" % ec[1], 20)
+		eb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		eb.visible = false
+		_chip_lit(eb, true)
+		_ev_chips.append(eb)
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
 		# Removed: var gg := Daily.claim_gift(game)
 		# Removed: if gg > 0.0:
@@ -10839,14 +10849,16 @@ func _refresh() -> void:
 	# top.text = "VIP %d   " ... # Removed: 재화 칩으로 분리
 	# top.text = "VIP %d  |  %d일차  환생 %d회" % [gm.vip_level(), gm.day, gm.loops]   # Removed: 프로필 두 줄로 나눔
 	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
-	profile_name.text = "%s Lv.%d   VIP %d" % [gm.nick, hl[0], gm.vip_level()]   # Modified: 닉네임
+	# Removed: profile_name.text = "%s Lv.%d   VIP %d" % [gm.nick, hl[0], gm.vip_level()]   # Modified: 닉네임
+	profile_name.text = "%s Lv.%d%s" % [gm.nick, hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]   # Modified: C-203 — 0 은 숨김 / 닉네임
 	# profile_name.text = "용사 Lv.%d   VIP %d" % [hl[0], gm.vip_level()]   # Removed   # Modified: 치트 이름 삭제, 레벨 표시
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level:
 		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
 		# _sfx("enhance")   # Removed: 켜자마자·자주 울려서 시끄러움 (사용자 지적)
 	_seen_level = hl[0]
-	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
+	# Removed: top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
+	top.text = "%d일차%s%s" % [gm.day, " · 환생 %d회" % gm.loops if gm.loops > 0 else "", " · 승급 %d단" % gm.tier if gm.tier > 0 else ""]   # Modified: C-203 — 0 은 숨김
 	chip_gold.text = NumFmt.korean(gm.gold)
 	# Removed: gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
@@ -11053,7 +11065,8 @@ func _refresh() -> void:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
-			"buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
+			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
+			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
 			"trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
@@ -11586,6 +11599,10 @@ func _refresh() -> void:
 		event_box.get_meta("lab").text = gm.event_prompt()   # Modified: C-202 / C-169
 		event_box.get_meta("sec").text = "%d초" % int(gm.event["left"])
 		event_box.get_meta("bar").value = float(gm.event["left"]) / (float(PlayerGame.EVENT_TIME[gm.event["id"]]) * gm.event_time_mult) * 100.0
+	for k in range(2):   # Added: C-203
+		var bl: float = [gm.buff_cp_left, gm.buff_dash_left][k]
+		_ev_chips[k].visible = bl > 0.0
+		_ev_chips[k].text = "%d초" % ceili(bl)
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
