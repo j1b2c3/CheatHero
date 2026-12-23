@@ -1242,6 +1242,8 @@ func _test_player() -> void:
 	var exc := PlayerGame.new(7)   # Added: C-175
 	exc.excl[0] = 3
 	var exk: Array = Options.excl_cost(exc, 0)
+	var spc: GDScript = load("res://scripts/ui/game_ui.gd")   # Added: C-184
+	_check("short pct", spc._short_pct(8.0) == "8" and spc._short_pct(4.65) in ["4.6", "4.7"] and spc._short_pct(24.6) == "25" and spc._short_pct(0.034) == "0.03" and spc._short_pct(9.97) == "10", "")
 	var agp := PlayerGame.new(7)   # Added: C-183 — 적힌 날이 지나면 정말 다시 살 수 있는지
 	agp.day = 33
 	var ag_ok := true

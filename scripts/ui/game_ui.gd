@@ -6205,6 +6205,10 @@ func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String) -> void:   # Added: C-
 	_mid_text(ci, sz.y - 31.0, sz.x, nm, 26, Color(1.0, 0.92, 0.6))
 
 
+static func _short_pct(x: float) -> String:   # Added: C-184 — 8.00 → 8, 4.65 → 4.7, 0.034 → 0.03
+	return ("%.0f" % x) if x >= 10.0 else ("%.1f" % x).trim_suffix(".0") if x >= 1.0 else "%.2f" % x
+
+
 var guide_hand: TextureRect   # Added: C-151 — 첫 퀘스트 다섯 개 동안 누를 곳을 가리키는 손
 
 
@@ -6244,7 +6248,8 @@ func _hand_tick() -> void:
 		if b == null:
 			return
 		guide_hand = TextureRect.new()
-		guide_hand.texture = UiTheme.icon("res://assets/art/hand.png", 84)
+		# Removed: guide_hand.texture = UiTheme.icon("res://assets/art/hand.png", 84)
+		guide_hand.texture = UiTheme.icon("res://assets/art/hand.png", 64)   # Modified: C-184
 		guide_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		guide_hand.z_index = 30
 		guide_hand.rotation = -0.35
@@ -6252,8 +6257,10 @@ func _hand_tick() -> void:
 	# Removed: guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree()
 	guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-180 — 더보기 위에 겹치던 것
 	if guide_hand.visible:
-		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
-		guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
+		# Removed: guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
+		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.86) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것
+		# Removed: guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
+		guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 80.0)   # 화면 밖으로 잘리지 않게   # Modified: C-184
 
 
 func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
@@ -10581,7 +10588,9 @@ func _refresh() -> void:
 	_seen_level = hl[0]
 	top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	chip_gold.text = NumFmt.korean(gm.gold)
+	# Removed: gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
+	gold_rate.visible = gm.best >= 100 or gm.loops > 0   # Added: C-184 — 첫 3분은 나아갈수록 줄어들기만 하는 숫자라 뺌
 	chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
 	chip_stone.text = NumFmt.korean(gm.stones)
 	chip_won.text = NumFmt.korean(gm.won)
@@ -11602,7 +11611,8 @@ func _refresh() -> void:
 		# Modified: 루프 28회차 — 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
 		# Removed: stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%.2f%%" % sgain if sgain >= 0.005 else ("치명 확률 +0.1% (피해와 함께)" if i == 2 else "치명 피해 +1% (확률과 함께)"))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)
 		var sn: int = snx[i] - gm.stats[i]   # Added: C-83
-		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [(("전투력 +%.2f%%" if sgain < 10.0 else "전투력 +%.0f%%") % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113
+		# Removed: stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [(("전투력 +%.2f%%" if sgain < 10.0 else "전투력 +%.0f%%") % sgain if sgain >= 0.005 else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113
+		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%s%%" % _short_pct(sgain) if sgain >= (0.1 if i >= 2 else 0.005) else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113 / C-184
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "   %s\n" % PlayerGame.crit_text(gm.stats[2]))   # Modified: C-114 — 증가율 뒤에 붙어 뜻이 안 보이던 것 → 이름 줄로
 		if i == sbest:   # Added: 추천 줄은 금색 + ★
