@@ -1303,7 +1303,7 @@ func _grow_guide() -> void:
 
 
 func _wall_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-165 — 막힌 보스 앞의 용사, 위에 지난 도전에서 남은 체력
-	_stage_draw(ci, sz, 110.0, 1.0)
+	_stage_draw(ci, sz, 110.0, 0.8 if game.owned.get("mount", false) else 1.0, Formulas.world_of(game.g))   # C-167 — 그 보스의 월드, 탈것을 타도 막대에 안 가리게
 	var t: Texture2D = battle_view._b_pic
 	ci.set_meta("kept", [t])
 	var bs := t.get_size() * minf(220.0 / t.get_width(), 132.0 / t.get_height()) * Vector2(1.0, 1.0 + 0.012 * sin(Time.get_ticks_msec() * 0.003))
@@ -4216,7 +4216,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	if si == 4:   # Added: C-135 — 크게 볼 때 맨 위: 용사 둘레에 가진 유물 중 가장 좋은 여섯 개
 		var rp := Control.new()
 		rp.set_meta("big", 270)
-		rp.set_meta("small", 0)
+		# Removed: rp.set_meta("small", 0)
+		rp.set_meta("small", 150)   # Modified: C-167 — 유물만 기본 크기에서 장면 없이 목록부터 나오던 것
 		banner_pics.append(rp)
 		rp.clip_contents = true
 		rp.draw.connect(func(): _relic_draw(rp, rp.size))
@@ -9193,8 +9194,10 @@ func _doll_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-134
 	_stage_draw(ci, sz, sz.x / 2.0, 2.3)   # Modified: C-135 — 스킬·유물 화면과 함께 씀
 
 
-func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float) -> void:   # Added: C-135 — 월드 배경, 금빛 발판, 그 위의 용사
-	var bg := UiTheme.backdrop(game.pool_world())
+# Removed: func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float) -> void:   # Added: C-135 — 월드 배경, 금빛 발판, 그 위의 용사
+func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float, world := 0) -> void:   # Modified: C-167 — world: 0 이면 지금 소환 월드   # Added: C-135 — 월드 배경, 금빛 발판, 그 위의 용사
+	# Removed: var bg := UiTheme.backdrop(game.pool_world())
+	var bg := UiTheme.backdrop(world if world > 0 else game.pool_world())   # Modified: C-167
 	ci.set_meta("bg", bg)
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.55, 0.55, 0.7))
@@ -9220,20 +9223,27 @@ func _skill_place(box: Control) -> void:   # Added: C-135 — 장착 스킬 칸 
 func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 	if sz.y < 100.0:
 		return
-	_stage_draw(ci, sz, sz.x / 2.0, 1.5)
+	# Removed: _stage_draw(ci, sz, sz.x / 2.0, 1.5)
+	var low := sz.y < 200.0   # Added: C-167 — 기본 크기: 한 줄로
+	_stage_draw(ci, sz, sz.x / 2.0, (0.75 if game.owned.get("mount", false) else 1.0) if low else 1.5)   # Modified: C-167
 	var own := Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) > 0)
 	own.sort_custom(func(a, b): return [a["rarity"], Codex.lv(game, a["id"])] > [b["rarity"], Codex.lv(game, b["id"])])
+	own += Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) == 0)   # Added: C-167 — 모자란 자리는 아직 없는 유물의 그림자
 	var kept: Array = []   # 그림이 그려질 때까지 붙잡아 둠
 	for i in range(mini(own.size(), 6)):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var r := i / 2
-		var at := Vector2(sz.x / 2.0 + side * (118.0 + r * 66.0), [150.0, 82.0, 176.0][r])
+		# Removed: var at := Vector2(sz.x / 2.0 + side * (118.0 + r * 66.0), [150.0, 82.0, 176.0][r])
+		var at := Vector2(sz.x / 2.0 + side * (108.0 + r * 78.0), sz.y * 0.52) if low else Vector2(sz.x / 2.0 + side * (118.0 + r * 66.0), [150.0, 82.0, 176.0][r])   # Modified: C-167
+		var has := Codex.copies(game, own[i]["id"]) > 0
 		var col := Codex.color(own[i]["id"])
 		for g in range(4):
-			ci.draw_circle(at, 52.0 - g * 9.0, Color(col.r, col.g, col.b, 0.13))
+			# Removed: ci.draw_circle(at, 52.0 - g * 9.0, Color(col.r, col.g, col.b, 0.13))
+			ci.draw_circle(at, 52.0 - g * 9.0, Color(col.r, col.g, col.b, 0.13 if has else 0.0))   # Modified: C-167
 		var t := UiTheme.icon(Codex.icon(own[i]["id"]), 78)
 		kept.append(t)
-		ci.draw_texture(t, at - t.get_size() / 2.0)
+		# Removed: ci.draw_texture(t, at - t.get_size() / 2.0)
+		ci.draw_texture(t, at - t.get_size() / 2.0, Color.WHITE if has else Color(0.1, 0.12, 0.24, 0.85))   # Modified: C-167
 	ci.set_meta("kept", kept)
 
 
