@@ -212,6 +212,12 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	_s.game.best = 100
 	_s._apply_tab_open(_s.game)
 	b.pressed.emit()
+	_s.game.best = 300   # Added: C-163 — 리그는 열면 바로 참가
+	_s._apply_tab_open(_s.game)
+	_s._open_page("리그")
+	if _s.game.league_tier != 0 or not _s.league_box.visible:
+		fails += 1
+		print("FAIL league join")
 	if not shut or b.get_meta("lock") != "" or not _s.page_area.visible:
 		fails += 1
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)

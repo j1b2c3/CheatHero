@@ -10579,6 +10579,8 @@ func _refresh() -> void:
 		var nr: Dictionary = srows[done_lv]
 		# Removed: pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 		pass   # Modified: C-29 — 보상표가 보여 줌
+	if gm.league_tier < 0 and League.unlocked(gm) and league_label.is_visible_in_tree():   # Added: C-163 — 띠 하나와 [입장] 뿐이던 빈 화면 → 열면 바로 참가
+		League.start(gm)
 	league_box.visible = gm.league_tier >= 0   # Added: C-116 — 게임을 초기화하면 지난 시상대가 남던 것
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
@@ -10586,6 +10588,7 @@ func _refresh() -> void:
 	# Removed: lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
 	# Removed: lg_ui["duel"].disabled = League.duel_left(gm) <= 0
 	# Removed: _hl(lg_ui["duel"], League.duel_left(gm) > 0)
+	# Removed: var foes := League.foes(gm)   # Modified: C-155
 	var foes := League.foes(gm)   # Modified: C-155
 	lg_ui["foes"].visible = not foes.is_empty()
 	for k in range(foes.size()):

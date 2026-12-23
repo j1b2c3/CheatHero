@@ -432,6 +432,11 @@ func _test_player() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv + ".bak"))
 	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
 	var lg := PlayerGame.new(100)
+	var lnb := PlayerGame.new(100)   # Added: C-163 — 1-300 에 막 참가해도 이길 만한 상대가 있음 (운은 최대 1.6배)
+	lnb.best = 300
+	lnb.league_tier = 0
+	lnb.cp_best = Formulas.req_cp(300)
+	_check("league newbie can win", League.make_bots(lnb)[-1] < Formulas.req_cp(300) * 1.6, "")
 	League.start(lg)
 	_check("league locked early", lg.league_tier == -1, "")
 	lg.best = 300
