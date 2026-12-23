@@ -30,6 +30,13 @@ window/handheld/orientation=1
 window/size/window_width_override=540
 window/size/window_height_override=960
 
+[importer_defaults]
+
+; Added: C-185 - 크게 줄여 그리는 그림이 거칠던 것 (밉맵)
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=2
