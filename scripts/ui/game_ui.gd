@@ -74,6 +74,7 @@ var pkg_heads: Dictionary = {}   # Added: 분류 제목
 var shop_tab := "추천"   # Modified: C-156 — [전체]는 없앰
 var shop_tab_btns: Array = []
 var pkg_cat: Dictionary = {}   # Added: G-18 — 패키지 id → 분류
+var _vip_seen := -1   # Added: C-190 — 마지막으로 알린 VIP 단계
 var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
 var _offered := {}   # Added: 이미 띄운 한정 제안 (id + 기간 키) — 같은 제안을 두 번 띄우지 않음
 var cheat_info: Label
@@ -6334,7 +6335,8 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var world := 1 + Packages.ids(Packages.CATALOG[id][0]).find(id) % 10
 	var pics := HBoxContainer.new()
-	pics.alignment = BoxContainer.ALIGNMENT_CENTER if big or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # 좁은 카드에서 할인표가 그림을 가리지 않게
+	# Removed: pics.alignment = BoxContainer.ALIGNMENT_CENTER if big or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # 좁은 카드에서 할인표가 그림을 가리지 않게
+	pics.alignment = BoxContainer.ALIGNMENT_CENTER if (big and _pkg_items(id).size() < 2) or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # Modified: C-190 — 구성품이 둘이면 할인표에 가리던 것 / 좁은 카드에서 할인표가 그림을 가리지 않게
 	pics.custom_minimum_size.y = 104
 	cv.add_child(pics)
 	box.set_meta("pics", pics)   # Added: C-183
@@ -8044,6 +8046,10 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 
 
 func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
+	var vlv := game.vip_level()   # Added: C-190 — 결제로 VIP 단계가 오르면 같은 띠에
+	if _vip_seen >= 0 and vlv > _vip_seen:
+		items = items + [[["tab_업적"], "VIP %d" % vlv]]
+	_vip_seen = vlv
 	var dlg := AcceptDialog.new()
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().get_parent().hide()
@@ -10658,6 +10664,8 @@ func _refresh() -> void:
 	chip_gold.text = NumFmt.korean(gm.gold)
 	# Removed: gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
+	if _vip_seen < 0:   # Added: C-190
+		_vip_seen = gm.vip_level()
 	gold_rate.visible = gm.best >= 100 or gm.loops > 0   # Added: C-184 — 첫 3분은 나아갈수록 줄어들기만 하는 숫자라 뺌
 	chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
 	chip_stone.text = NumFmt.korean(gm.stones)
@@ -11797,6 +11805,9 @@ func _refresh() -> void:
 		# Removed: if not pks.is_empty():
 		if not pks.is_empty() and cat != "다이아":   # Modified: C-156 — 다이아는 늘 양 순서
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
+	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
+	if not perm.is_empty():
+		(pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
