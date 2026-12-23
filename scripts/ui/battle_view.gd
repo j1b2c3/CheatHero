@@ -785,7 +785,8 @@ func _process(dt: float) -> void:
 		var cst: Array = info.get("stats", [0, 0, 0, 0])   # Modified: C-23 — 실제 치명 확률로, 100% 를 넘으면 2중·3중…
 		var ck := PlayerGame.crit_hits(cst[2], randf())
 		# Removed: var crit := ck > 0
-		var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
+		# Removed: var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
+		var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) * randf_range(0.9, 1.1) + 1.0)   # Modified: C-201 — 매번 똑같은 값만 뜨던 것 (보이는 숫자만)
 		# Removed: var ccol: Color = [Color(1, 1, 1), Color(1, 0.4, 0.2), Color(1, 0.35, 0.75), Color(1, 0.85, 0.25)][mini(ck, 3)]   # 흰색 → 주황 → 분홍 → 금색
 		var ccol: Color = [Color(1, 1, 1), Color(1, 0.86, 0.2), Color(1, 0.52, 0.1), Color(1, 0.24, 0.24), Color(1, 0.35, 0.95)][mini(ck, 4)]   # Modified: C-26 — 글자 없이 색과 크기로 구분: 흰색 → 노랑 → 주황 → 빨강 → 분홍(4중 이상)
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
@@ -1243,7 +1244,8 @@ func _draw() -> void:
 			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 			var sc: Color = sh[1]
 			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # Added: C-139 — 동료가 맞힌 피해도 작은 숫자로
-				_floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
+				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
+				_floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22, true])   # Modified: C-201 — 동료 셋과 펫이 각자 다른 줄에 (서로 겹치던 것), 하늘색: 치명타 색과 안 헷갈리게
 			_shot_ph[sh[2]] = ph
 			if ph < 0.8:
 				var q := ph / 0.8
@@ -1286,7 +1288,8 @@ func _draw() -> void:
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
-		c.a = clampf(f[1] * 2.0, 0.0, 1.0)
+		# Removed: c.a = clampf(f[1] * 2.0, 0.0, 1.0)
+		c.a = clampf(f[1] * (5.0 if f.size() > 5 else 2.0), 0.0, 1.0)   # Modified: C-201 — 피해 숫자는 뜨자마자 흐려져 거의 늘 반투명이던 것 → 끝 0.2초만
 		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
 		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
 		var ffs: int = f[4]
@@ -1295,7 +1298,7 @@ func _draw() -> void:
 			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
 			var fw := font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
 			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
-		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, 5 if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (7 if f.size() > 5 else 5) if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
 		# Removed: draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
 	# Removed: if tap_hint and not info.get("ended", false):
