@@ -1322,9 +1322,14 @@ func _attend_popup() -> void:
 	dlg.ok_button_text = "출석 받기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
-	dlg.add_child(hb)
+	# Removed: dlg.add_child(hb)
 	var n := Daily.ATTEND_CYCLE.size()
 	var today := game.attend_count % n
+	var avb := VBoxContainer.new()   # Added: C-173 — 매일 가장 먼저 뜨는 창인데 칸만 있어 밋밋하던 것: 위에 용사와 오늘 보상
+	avb.add_theme_constant_override("separation", 8)
+	dlg.add_child(avb)
+	_pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, float(Daily.ATTEND_CYCLE[today][1])))
+	avb.add_child(hb)
 	for i in range(n):
 		var r: Array = Daily.ATTEND_CYCLE[i]
 		var pc := PanelContainer.new()
@@ -1386,6 +1391,25 @@ func _attend_popup() -> void:
 # const GROUPS := {"모험": ["던전", "콘텐츠", "리그"], "미션": ["일일", "업적", "패스"], "기록": ["도감", "보유", "정보", "리포트"], "일괄": ["강화", "옵션"]}   # Removed: G-1
 # const GROUP_ICON := {"모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}   # Removed: G-1
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
+
+
+func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   # Added: C-173 — 지금 월드의 용사, 빛나는 상자와 오늘 받을 다이아
+	_stage_draw(ci, sz, 150.0, 1.25)
+	var box := UiTheme.sprite("chest_open")
+	var gem := _rw_icon(amt, 84)
+	ci.set_meta("kept", [box, gem])
+	var c := Vector2(sz.x * 0.7, sz.y * 0.56)
+	var t := Time.get_ticks_msec() / 1000.0
+	for k in range(6, 0, -1):
+		ci.draw_circle(c, 18.0 * k + 4.0 * sin(t * 2.0), Color(1.0, 0.85, 0.45, 0.07))
+	var bw := 150.0
+	ci.draw_texture_rect(box, Rect2(c - Vector2(bw / 2.0, 20.0), Vector2(bw, bw * box.get_height() / box.get_width())), false)
+	ci.draw_texture(gem, c - gem.get_size() / 2.0 - Vector2(0, 40.0 + 5.0 * sin(t * 2.4)))
+	var tx := "+" + NumFmt.korean(amt)
+	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
+	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
+
+
 const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
 	 "기록": ["도감", "리포트"], "일괄": ["강화", "옵션", "정보"]}   # Modified: C-49 "정보" 를 숨김 묶음으로 — 거의 빈 정보 탭 숨김 (확률은 소환, 결제 안내는 설정에 있음)   # Modified: C-8 — "보유" 제거
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
