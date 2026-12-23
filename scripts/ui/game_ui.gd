@@ -1605,7 +1605,8 @@ func _build_battle(root: Node) -> void:
 			_grow_guide()
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
-	battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
+	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false
@@ -9596,7 +9597,16 @@ func _build_menu() -> void:
 			# Removed: img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
 			# Removed: b.icon = ImageTexture.create_from_image(img)
 			b.icon = UiTheme.icon(path, 46)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
-		b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
+		# Removed: b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
+		b.pressed.connect(func():   # Modified: C-161 — 잠긴 메뉴는 여는 곳만 알려 줌
+			if b.get_meta("lock", "") != "":
+				var lt := "%s  %s 개방" % [nm, b.get_meta("lock")]
+				if battle_view.is_visible_in_tree():
+					battle_view.toast(lt)
+				else:
+					battle_view.on_hidden_flash.call(lt)
+				return
+			_close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		(more_grid if in_more else grid).add_child(b)   # Modified: 더보기 메뉴는 위쪽 격자로
 		if in_more:
 			b.custom_minimum_size = Vector2(0, 52)
@@ -10162,7 +10172,8 @@ func _apply_tab_open(gm) -> void:
 				for r in opt_rows[si]:
 					r.visible = not hide
 		if menu_btns.has(t[0]):
-			menu_btns[t[0]].visible = not hide   # Added: 메뉴 버튼도 같은 조건으로 점진 공개
+			# Removed: menu_btns[t[0]].visible = not hide   # Added: 메뉴 버튼도 같은 조건으로 점진 공개
+			_menu_lock(t[0], t[1] if hide else 0)   # Modified: C-161 — 숨김 → 자물쇠
 	for g in GROUPS:   # Added: 묶음 버튼은 안의 페이지가 하나라도 열리면 보임
 		var gc := tabs.get_node_or_null(g) as TabContainer
 		if gc != null and menu_btns.has(g):
@@ -10173,12 +10184,35 @@ func _apply_tab_open(gm) -> void:
 					# Removed: any_open = true
 					open_n += 1
 			# Removed: menu_btns[g].visible = any_open
-			menu_btns[g].visible = open_n > 0
+			# Removed: menu_btns[g].visible = open_n > 0
+			_menu_lock(g, 0 if open_n > 0 else TAB_OPEN.filter(func(x): return x[0] == GROUPS[g][0])[0][1])   # Modified: C-161 — 숨김 → 자물쇠 (탭 자리가 밀리지 않게)
 			gc.tabs_visible = open_n > 1   # Added: C-51 — 하나뿐인 탭 줄은 숨김
 	for si in range(enh_titles.size()):   # Added: C-51 — [도감] 하나만 남은 나누기 줄도 숨김
 		enh_titles[si].get_parent().visible = enh_titles[si].visible or opt_titles[si].visible
 	for mg: GridContainer in [more_btn.get_parent(), more_grid]:   # Added: 비판 평가 C-13 — 아직 안 열린 메뉴만큼 오른쪽이 비던 것 (격자는 빈 열도 자리를 차지함)
 		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
+
+
+func _menu_lock(nm: String, stage: int) -> void:   # Added: C-161 — 아직 안 열린 메뉴: 어둡게 + 자물쇠 (stage 0 이면 열림)
+	var b: Button = menu_btns[nm]
+	b.set_meta("lock", Formulas.label(stage) if stage > 0 else "")
+	b.self_modulate = Color(0.5, 0.5, 0.6) if stage > 0 else Color.WHITE
+	var k := b.get_node_or_null("Lock") as Control
+	if k == null:
+		if stage <= 0:
+			return
+		k = Control.new()
+		k.name = "Lock"
+		k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		k.set_anchors_preset(Control.PRESET_FULL_RECT)
+		k.draw.connect(func():
+			var m := Vector2(k.size.x / 2.0 + 16.0, k.size.y * 0.42)
+			for o: Array in [[Color(0.05, 0.05, 0.14), 3.0], [UiTheme.GOLD, 0.0]]:   # 테두리 먼저
+				k.draw_arc(m - Vector2(0, 5), 6.0, PI, TAU, 12, o[0], 3.5 + o[1] * 2.0, true)
+				k.draw_rect(Rect2(m - Vector2(9, 5), Vector2(18, 14)).grow(o[1]), o[0])
+			k.draw_circle(m + Vector2(0, 2), 2.5, Color(0.05, 0.05, 0.14)))
+		b.add_child(k)
+	k.visible = stage > 0
 
 
 var _icons_done := false   # Added: 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
@@ -10240,7 +10274,8 @@ func _refresh() -> void:
 	_refresh_extras(gm)   # Added: 우편함·빠른 사냥·일일 상점·길드
 	var badge := Badges.menus(gm)   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
-		menu_dots[nm].visible = badge.has(nm)
+		# Removed: menu_dots[nm].visible = badge.has(nm)
+		menu_dots[nm].visible = badge.has(nm) and menu_btns[nm].get_meta("lock", "") == ""   # Modified: C-161
 		for sub in GROUPS.get(nm, []):   # Added: G-1 — 묶음 안 메뉴에 점이 있으면 묶음 버튼에도
 			if badge.has(sub):
 				menu_dots[nm].visible = true

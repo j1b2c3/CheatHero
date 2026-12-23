@@ -46,6 +46,7 @@ func _process(_dt: float) -> bool:
 	if _pages.is_empty():
 		_check_contest()   # Added: C-118
 		_check_quest()   # Added: C-124
+		_check_lock()   # Added: C-161
 		_check_mon()   # Added: C-126
 		_check_doll()   # Added: C-134
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
@@ -198,6 +199,24 @@ func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄�
 	if not up or _s.quest_card.get_parent() != _s.main_area or _s.quest_card.get_index() != at:
 		fails += 1
 		print("FAIL quest row")
+
+
+func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열리지 않고, 조건을 채우면 열리는지
+	var keep: PlayerGame = _s.game
+	_s.game = PlayerGame.new()
+	_s._apply_tab_open(_s.game)
+	_s._close_page()
+	var b: Button = _s.menu_btns["모험"]
+	b.pressed.emit()
+	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
+	_s.game.best = 100
+	_s._apply_tab_open(_s.game)
+	b.pressed.emit()
+	if not shut or b.get_meta("lock") != "" or not _s.page_area.visible:
+		fails += 1
+		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
+	_s.game = keep
+	_s._apply_tab_open(keep)
 
 
 func _check_contest() -> void:

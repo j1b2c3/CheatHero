@@ -464,7 +464,8 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 
 
 func toast(txt: String) -> void:
-	if _toasts.size() < 3:
+	# Removed: if _toasts.size() < 3:
+	if _toasts.size() < 3 and not _toasts.any(func(t): return t[0] == txt):   # Modified: C-161 — 같은 글이 줄지어 뜨지 않게
 		_toasts.append([txt, 2.4])
 
 
