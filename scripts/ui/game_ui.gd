@@ -7069,7 +7069,8 @@ func _build_traits() -> void:
 	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
 		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
 		# Removed: _pic_btn(path_btns[p[0]], p[0])   # Added: C-82
-		_scene_btn(path_btns[p[0]], p[0], 104, 180, func(): return game.path == p[0])   # Modified: C-145
+		# Removed: _scene_btn(path_btns[p[0]], p[0], 104, 180, func(): return game.path == p[0])   # Modified: C-145
+		_scene_btn(path_btns[p[0]], p[0], 104, 216, func(): return game.path == p[0])   # Modified: C-145, C-210 — 180
 	var th: Label = hd.call("시련")
 	trait_th = th   # Added: C-58
 	var trow := GridContainer.new()
@@ -7082,7 +7083,8 @@ func _build_traits() -> void:
 		trial_buttons[tid] = _btn(trow, "", func(): game.pick_trial(tid); _refresh())   # Modified: C-186
 		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: _pic_btn(trial_buttons[tid], tid)   # Added: C-82
-		_scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186
+		# Removed: _scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186
+		_scene_btn(trial_buttons[tid], tid, 80, 168, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186, C-210 — 112
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
 	# Removed: chk_auto = CheckBox.new()
@@ -11182,7 +11184,8 @@ func _refresh() -> void:
 	hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
 	# Removed: if hero_btn.is_visible_in_tree():
 	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
-	if pass_bar.is_visible_in_tree():   # Modified: C-111
+	# Removed: if pass_bar.is_visible_in_tree():   # Modified: C-111
+	if pass_ui["시즌"]["tab"].is_visible_in_tree():   # Modified: C-210 — 막대가 시즌 칸 안에 있어 성장 패스를 보는 동안 표가 멈춰 있던 것
 		_refresh_pass("시즌")
 		_refresh_pass("성장")
 	hero_btn.disabled = not Passes.hero_ready(gm)
@@ -12176,6 +12179,7 @@ func _refresh() -> void:
 	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
 	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
 	tgr.columns = 3 if tall else 2
+	tgr.visible = not tall   # Added: C-210 — 다 배운 뒤엔 누를 수 없는 이름표 여섯 칸뿐이라 뺌
 	tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
 	trait_ban.visible = not tall and page_big
 	trait_ban.queue_redraw()

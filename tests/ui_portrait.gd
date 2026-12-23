@@ -237,6 +237,22 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 
 
 func _check_contest() -> void:
+	_s._open_page("패스")   # Added: C-210 — 성장 패스를 보는 동안에도 표가 갱신됨
+	var pu: Dictionary = _s.pass_ui["성장"]
+	pu["tab"].pressed.emit()
+	var gc: Dictionary = _s.game.growth_claimed.duplicate()
+	var pt: int = _s.game.tier
+	_s.game.tier = 5
+	_s.game.growth_claimed["f1"] = true
+	_s._refresh()
+	var c1: String = pu["rows"][0][2][0].text
+	_s.game.growth_claimed.erase("f1")
+	_s._refresh()
+	if c1 != "✔" or pu["rows"][0][2][0].text == "✔":
+		fails += 1
+		print("FAIL growth pass refresh ", c1)
+	_s.game.tier = pt
+	_s.game.growth_claimed = gc
 	_s._open_page("도전")
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
