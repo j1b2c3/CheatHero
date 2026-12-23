@@ -428,7 +428,8 @@ func _offline_popup() -> ConfirmationDialog:
 		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
 		dlg.add_child(ovb)
 		var opic := Control.new()   # Added: C-105 — 매번 처음 보는 창이 허전하던 것: 기다린 동료·용사·펫 (보상 칸 위)
-		opic.custom_minimum_size = Vector2(560, 210)
+		# Removed: opic.custom_minimum_size = Vector2(560, 210)
+		opic.custom_minimum_size = Vector2(600, 240)   # Modified: C-174 — 출석 창과 같은 크기
 		opic.clip_contents = true
 		opic.draw.connect(func(): _team_draw(opic, opic.size))
 		ovb.add_child(opic)
@@ -452,7 +453,8 @@ func _offline_popup() -> ConfirmationDialog:
 		var oit := [[["cur_gold"], game.offline_gold]]   # Modified: C-32 — 보상 칸 공용
 		if game.offline_gems > 0.0:
 			oit.append([["cur_gem"], game.offline_gems])
-		_gain_cards(ovb, oit)
+		# Removed: _gain_cards(ovb, oit)
+		_gain_cards(ovb, oit, 84)   # Modified: C-174 — 받은 양이 작게 묻히던 것
 		var obar := ProgressBar.new()   # Added: C-15 — 네모 글자 게이지 → 막대
 		obar.max_value = 1.0
 		obar.step = 0.001
@@ -468,7 +470,8 @@ func _offline_popup() -> ConfirmationDialog:
 		otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-15
 		ovb.add_child(otl)
 		dlg.cancel_button_text = "받기"
-		dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
+		# Removed: dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
+		dlg.ok_button_text = "2배 받기" if game.owned.get("ad_remove", false) else "광고 보고 2배 ▶"   # Modified: C-174 — 출석 창과 같은 이름
 		dlg.confirmed.connect(func():
 			# Removed: var ogems: float = game.offline_gems   # Added: 다이아도 2배 알림
 			# Removed: var add := game.double_offline()
