@@ -8511,7 +8511,8 @@ func _refresh_contents() -> void:   # Added: C-27
 		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))   # Modified: C-113 — NumFmt.cp
 		var cost := Unlocks.raid_cost(gm)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
-		btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
+		# Removed: btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
+		btn_raid.text = "입장" if cost == 0.0 else ("입장   %d" % int(cost) if cost > 0.0 else "내일 다시")   # Modified: C-207 — 값만 적혀 무엇을 하는 단추인지 모르던 것
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
 		btn_raid.disabled = cost < 0.0 or gm.gems < cost or rlv == 0
 		_hl(btn_raid, Unlocks.raid_ready(gm))
@@ -8541,7 +8542,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			var hsum := 0.0
 			for tid in idle:
 				hsum += Unlocks.exp_reward(gm, tid, hrs) * Unlocks.TICKET_GEMS
-			hb.text = "%d분   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # 받을 다이아
+			# Removed: hb.text = "%d분   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # 받을 다이아
+			hb.text = "%d분 파견   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-207 / 받을 다이아
 			hb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 		var next_seen := false
 		for id in Unlocks.TEAMS:
@@ -8581,7 +8583,11 @@ func _refresh_contents() -> void:   # Added: C-27
 		shop_labels[id].text = "%d / %d" % [Exchange.left(gm, id), it[3]]
 		var no: bool = Exchange.left(gm, id) <= 0 or Exchange.coins(gm, it[0]) < it[2]
 		x[1].disabled = no
-		x[2].disabled = no
+		# Removed: x[2].disabled = no
+		var have := floorf(Exchange.coins(gm, it[0]))   # Added: C-207 — 모자라면 모은 만큼, [최대]는 둘 이상 살 수 있을 때만
+		x[1].text = "%d일 뒤" % Daily.week_days_left(gm) if Exchange.left(gm, id) <= 0 else NumFmt.korean(it[2]) if not no else "%s / %s" % [NumFmt.korean(have), NumFmt.korean(it[2])]
+		x[2].visible = not no and Exchange.left(gm, id) >= 2 and have >= it[2] * 2.0
+	(ct["shop"] as GridContainer).columns = 3 if ct["exp"]["open"] else 2   # Added: C-207 — 세 가지를 한 줄로
 
 
 # Removed: C-27 — 결과는 보상 창(_claim)으로

@@ -6,8 +6,9 @@ extends RefCounted
 const ITEMS := {   # id → [상점, 이름, 가격, 주 한도]
 	"raid_tickets": ["raid", "소환권 3", 300.0, 40],
 	"raid_gold": ["raid", "골드 주머니 (1시간분)", 200.0, 10],
-	"exp_tickets": ["exp", "소환권 2", 200.0, 20],
-	"exp_petrelic": ["exp", "펫·유물 소환권 5", 500.0, 3],
+	# Removed: "exp_tickets": ["exp", "소환권 2", 200.0, 20],
+	"exp_tickets": ["exp", "소환권 2", 200.0, 28],   # Modified: C-207 — 20 → 28 (아래 것과 합침)
+	# Removed: "exp_petrelic": ["exp", "펫·유물 소환권 5", 500.0, 3],
 }
 const EXP_COIN := 20.0   # 8시간 파견 1회
 

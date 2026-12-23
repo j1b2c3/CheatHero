@@ -1462,7 +1462,11 @@ func _test_player() -> void:
 	var xg := xs.gems
 	_check("exchange weekly limit", Exchange.buy(xs, "raid_tickets", 100) == 40 and xs.gems == xg + 40 * 300.0 and xs.raid_coins == 1e5 - 40 * 300.0 and Exchange.buy(xs, "raid_tickets") == 0, "")
 	xs.exp_coins = 100.0
-	_check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0 and Exchange.buy(xs, "exp_petrelic") == 0, "")
+	# Removed: _check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0 and Exchange.buy(xs, "exp_petrelic") == 0, "")
+	_check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0, "")   # Modified: C-207
+	xs.exp_coins = 1e5   # Added: C-207
+	_check("exchange expedition limit", Exchange.buy(xs, "exp_tickets", 100) == 28 and xs.exp_coins == 1e5 - 28 * 200.0, "")
+	xs.exp_coins = 100.0
 	xs.day = 8
 	_check("limit resets next week", Exchange.left(xs, "raid_tickets") == 40, "")
 	xs.raid_coins = 0.0
