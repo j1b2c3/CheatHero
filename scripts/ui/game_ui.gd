@@ -7623,7 +7623,8 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pc.add_child(im)
 	var gr := Gradient.new()   # 오른쪽(글·버튼)으로 갈수록 어둡게
-	gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.2), Color(0.05, 0.06, 0.14, 0.8)])
+	# Removed: gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.2), Color(0.05, 0.06, 0.14, 0.8)])
+	gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.05), Color(0.05, 0.06, 0.14, 0.52)])   # Modified: C-170 — 배경이 거의 안 보여 모두 끝난 카드 같던 것
 	gr.offsets = PackedFloat32Array([0.0, 0.24])
 	var gt := GradientTexture2D.new()
 	gt.gradient = gr
@@ -8445,14 +8446,17 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		b["sub"].visible = i == 2
 		if i == 2:
 			b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
-		b["chips"].visible = ok
+		# Removed: b["chips"].visible = ok
+		b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
 		_chips(b["chips"], Dungeons.rewards(gm, i))
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
-		b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
+		# Removed: b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
+		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.DAILY])   # Modified: C-170 — 광고로 바뀌면 남은 광고 횟수
 		b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
 		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
 		dg_btns[i].disabled = not (can or ad)
 		_hl(dg_btns[i], can)
+		b["root"].modulate = Color.WHITE if can or ad else Color(0.55, 0.55, 0.62)   # Added: C-170 — 오늘 끝난 던전만 어둡게
 	dg_all.disabled = not any
 	_hl(dg_all, any)
 
