@@ -1671,7 +1671,7 @@ func _build_battle(root: Node) -> void:
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
 	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
-	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false
@@ -6886,10 +6886,11 @@ func _build_traits() -> void:
 	trow.add_theme_constant_override("v_separation", 8)
 	v.add_child(trow)
 	for tid in PlayerGame.TRIALS:
-		trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
+		# Removed: trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
+		trial_buttons[tid] = _btn(trow, "", func(): game.pick_trial(tid); _refresh())   # Modified: C-186
 		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: _pic_btn(trial_buttons[tid], tid)   # Added: C-82
-		_scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid)   # Modified: C-145
+		_scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186
 	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
 	# Removed: chk_auto = CheckBox.new()
@@ -10791,6 +10792,7 @@ func _refresh() -> void:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+			"trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp_val": gm.cp() * gm.ad_buff(),   # Modified: C-63 — 몇 초짜리 스킬 버프까지 곱해 6배씩 출렁이던 것
@@ -11198,10 +11200,13 @@ func _refresh() -> void:
 	pt_bars[1].value = Daily.wpoints(gm)
 	for tid in trial_buttons:
 		# Removed: trial_buttons[tid].disabled = not gm.can_start_trial()
-		trial_buttons[tid].disabled = not gm.can_start_trial() and gm.trial != tid   # Modified: C-82 — 진행 중인 시련이 흐리게 보이던 것
-		_hl(trial_buttons[tid], gm.trial == tid)   # Added: C-82
+		# Removed: trial_buttons[tid].disabled = not gm.can_start_trial() and gm.trial != tid   # Modified: C-82 — 진행 중인 시련이 흐리게 보이던 것
+		trial_buttons[tid].disabled = false   # Modified: C-186 — 언제든 골라 두면 다음 환생부터
+		# Removed: _hl(trial_buttons[tid], gm.trial == tid)   # Added: C-82
+		_hl(trial_buttons[tid], gm.trial == tid or gm.trial_next == tid)   # Modified: C-186
 		# Removed: trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
-		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
+		# Removed: trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
+		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  다음 환생" if gm.trial_next == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"] if gm.trial != tid else "목표 " + Formulas.label(gm.trial_goal())]   # Modified: C-47 / C-186
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
 		_refresh_contents()
 	# Removed: C-27
@@ -11389,6 +11394,9 @@ func _refresh() -> void:
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
+	if gm.trial_news != "":   # Added: C-186
+		battle_view.toast("시련 완료   특성 포인트 +1")
+		gm.trial_news = ""
 	if gm.exp_news > 0.0:   # Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
 		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
 		gm.exp_news = 0.0
@@ -11751,7 +11759,8 @@ func _refresh() -> void:
 		if ord == 2:
 			trait_info.get_parent().move_child(trait_info, 0)
 			trait_info.get_parent().move_child(tbox[3], 1)
-	trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
+	# Removed: trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
+	trait_th.text = "시련   특성 포인트 +1"   # Modified: C-186
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]

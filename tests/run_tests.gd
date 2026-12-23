@@ -1583,6 +1583,22 @@ func _test_player() -> void:
 	pts = tr.trait_points_earned
 	tr.prestige()
 	_check("repeat clear no reward", tr.trait_points_earned == pts + 1, "")
+	tr.g = 5000   # Added: C-186 — 달리는 중에 고르면 다음 환생부터
+	tr.best = 4999
+	tr.pick_trial("solo")
+	var tr_wait: bool = tr.trial == "" and tr.trial_next == "solo"
+	tr.pick_trial("solo")
+	var tr_off: bool = tr.trial_next == ""
+	tr.pick_trial("walk")
+	tr.prestige()
+	_check("trial reserved for next rebirth", tr_wait and tr_off and tr.trial == "walk" and tr.trial_next == "", "%s %s" % [tr.trial, tr.trial_next])
+	pts = tr.trait_points_earned
+	tr.g = tr.trial_goal() - 1
+	tr._clear()
+	var tr_mid: bool = tr.trial == "walk"
+	tr.g = tr.trial_goal()
+	tr._clear()
+	_check("trial ends at goal", tr_mid and tr.trial == "" and tr.trial_news == "walk" and tr.trait_points_earned == pts + 1, "%s %d" % [tr.trial, tr.trait_points_earned - pts])
 	var wk := PlayerGame.new(13)
 	wk.trial = "walk"
 	wk._cp = 1e30

@@ -519,6 +519,8 @@ const TRIALS := {
 }
 var trial := ""
 var trials_done := {}
+var trial_next := ""   # Added: C-186 — 다음 환생부터 시작할 시련 (환생 0.15초 뒤면 이미 수십 스테이지를 지나 누를 틈이 없던 것)
+var trial_news := ""   # Added: C-186 — 방금 완료한 시련 이름 (화면에 알리고 비움, 저장 안 함)
 
 
 func can_start_trial() -> bool:
@@ -531,6 +533,27 @@ func start_trial(id: String) -> bool:
 	trial = id
 	_cp = -1.0
 	return true
+
+
+func pick_trial(id: String) -> void:   # Added: C-186 — 지금 시작할 수 있으면 바로, 아니면 다음 환생에 예약 (다시 누르면 취소)
+	if trial == id or not traits.has("trial") or start_trial(id):
+		return
+	trial_next = "" if trial_next == id else id
+
+
+func trial_goal() -> int:   # Added: C-186 — 기록의 80% (맨몸·홀로는 하루를 돌려도 기록을 못 넘어 자동 환생까지 멈추던 것)
+	return maxi(1, int(record_start * 0.8))
+
+
+func _finish_trial() -> void:   # Added: C-186 — 첫 완료만 보상, 제약을 풀고 그대로 이어서 달림
+	if trial == "":
+		return
+	if not trials_done.has(trial):
+		trials_done[trial] = true
+		trait_points_earned += 1
+		trial_news = trial
+	trial = ""
+	_cp = -1.0
 
 
 func abandon_trial() -> void:   # 보상·포인트 없음
@@ -946,6 +969,8 @@ func hero_level() -> Array:
 
 
 func _clear() -> void:
+	if trial != "" and g >= trial_goal():   # Added: C-186
+		_finish_trial()
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
 	# Removed: hero_exp += 1.0 + Formulas.world_of(g)
 	hero_exp += 1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
@@ -1447,12 +1472,13 @@ func prestige() -> bool:
 	trait_points_earned += 1
 	say("prestige")
 	Daily.add(self, "record")   # Added: 일일 미션 집계
-	if trial != "":   # Added: 시련 완료 (첫 완료만 보상)
-		if not trials_done.has(trial):
-			trials_done[trial] = true
-			trait_points_earned += 1
-		trial = ""
-		_cp = -1.0
+	# Removed: if trial != "":   # Added: 시련 완료 (첫 완료만 보상)
+	# Removed: 	if not trials_done.has(trial):
+	# Removed: 		trials_done[trial] = true
+	# Removed: 		trait_points_earned += 1
+	# Removed: 	trial = ""
+	# Removed: 	_cp = -1.0
+	_finish_trial()   # Modified: C-186
 	loop_log.append([play_sec, best])
 	record_start = best
 	g = start_stage()   # Modified: 출발 지점 특성 (기존: 항상 1)
@@ -1465,6 +1491,8 @@ func prestige() -> bool:
 	blocked = false
 	farming = false   # Added: C-21 — 환생 직후 "막힘" 표시가 남지 않게
 	_carry = 0.0
+	trial = trial_next   # Added: C-186
+	trial_next = ""
 	_cp = -1.0
 	if traits.has("batch"):
 		run_batch()
@@ -1711,7 +1739,8 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
-		"trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
+		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
+		"trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 
 
