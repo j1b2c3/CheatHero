@@ -8788,7 +8788,10 @@ func _build_dungeons() -> void:   # Modified: C-27 — 배경 그림 배너 카�
 	dg_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hd.add_child(dg_info)
 	dg_all = _btn(hd, "모두 소탕", func(): _claim("소탕 완료", func(): Dungeons.sweep_all(game)))
+	# Removed: dg_all.custom_minimum_size.x = 150
 	dg_all.custom_minimum_size.x = 150
+	dg_info.custom_minimum_size.y = 48   # Added: C-206 — 단추가 사라져도 카드가 밀리지 않게
+	dg_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for i in range(Dungeons.NAMES.size()):
 		var b := _banner(dg_box, DG_BG[i], UiTheme.icon("res://assets/icons/dg_%d.png" % i, 128), Dungeons.NAMES[i])
 		dg_ui.append(b)
@@ -8822,29 +8825,45 @@ func _build_dungeons() -> void:   # Modified: C-27 — 배경 그림 배너 카�
 func _refresh_dungeons() -> void:   # Modified: C-27
 	var gm := game
 	var ok := Dungeons.max_level(gm) >= 1
-	dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm) if ok else "1-100 개방"
+	# Removed: dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm) if ok else "1-100 개방"
+	var any_ad := range(Dungeons.NAMES.size()).any(func(k): return Dungeons.ad_target(gm, k) == k)   # Added: C-206 — 던전이 함께 쓰는 광고 횟수는 머리에 한 번만
+	dg_info.text = "소탕 Lv.%d%s" % [Dungeons.max_level(gm), "   광고 %d / %d" % [Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if any_ad else ""] if ok else "1-100 개방"
+	var next_dg := range(Dungeons.OPEN.size()).filter(func(k): return gm.max_g < Dungeons.OPEN[k])   # Added: C-206 — 다음에 열릴 던전 하나는 미리 보임
 	var any := false
 	for i in range(Dungeons.NAMES.size()):
 		var b: Dictionary = dg_ui[i]
 		var left := Dungeons.left(gm, i)
 		var can := Dungeons.can_run(gm, i)
 		any = any or can
-		b["root"].visible = gm.max_g >= Dungeons.OPEN[i]
-		b["sub"].visible = i == 2
+		# Removed: b["root"].visible = gm.max_g >= Dungeons.OPEN[i]
+		var capped: bool = i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP
+		var locked: bool = gm.max_g < Dungeons.OPEN[i]
+		b["root"].visible = not capped and (not locked or i == next_dg[0])   # Modified: C-206 — 다 끝낸 스탯 던전은 숨김
+		# Removed: b["sub"].visible = i == 2
+		b["sub"].visible = i == 2 or locked   # Modified: C-206
 		if i == 2:
-			b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
+			# Removed: b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
+			b["sub"].text = "전투력 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-206
 		# Removed: b["chips"].visible = ok
-		b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
+		# Removed: b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
+		b["chips"].visible = ok and i != 2   # Modified: C-206 — 스탯 던전은 위의 글로 충분
 		_chips(b["chips"], Dungeons.rewards(gm, i))
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		# Removed: b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
 		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.DAILY])   # Modified: C-170 — 광고로 바뀌면 남은 광고 횟수
-		b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
+		# Removed: b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
+		b["cnt"].visible = not ad   # Modified: C-206 — 같은 "5 / 5" 가 카드마다 되풀이되던 것
 		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
 		dg_btns[i].disabled = not (can or ad)
 		_hl(dg_btns[i], can)
-		b["root"].modulate = Color.WHITE if can or ad else Color(0.55, 0.55, 0.62)   # Added: C-170 — 오늘 끝난 던전만 어둡게
-	dg_all.disabled = not any
+		# Removed: b["root"].modulate = Color.WHITE if can or ad else Color(0.55, 0.55, 0.62)   # Added: C-170 — 오늘 끝난 던전만 어둡게
+		b["root"].modulate = Color.WHITE if can or ad or locked else Color(0.55, 0.55, 0.62)   # Modified: C-206 / C-170 — 오늘 끝난 던전만 어둡게
+		b["side"].visible = true   # Added: C-206
+		b["pic"].modulate = Color.WHITE
+		if locked:
+			_lock(b, Dungeons.OPEN[i])
+	# Removed: dg_all.disabled = not any
+	dg_all.visible = any   # Modified: C-206 — 하루 종일 눌리지 않던 단추
 	_hl(dg_all, any)
 
 
