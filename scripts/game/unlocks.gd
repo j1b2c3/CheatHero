@@ -236,6 +236,7 @@ static func ad_finish_target(p, s: int) -> String:
 static func _collect(p, id: String) -> float:
 	var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
 	p.gems += tk * TICKET_GEMS
+	p.exp_news += tk * TICKET_GEMS   # Added: C-182
 	p.exp_total += 1
 	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
 	Options.add_mat(p, 2, 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]])   # Added: 영혼석 (동료 초월)

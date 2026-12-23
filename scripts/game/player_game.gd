@@ -285,6 +285,7 @@ var exp_teams := {}               # 팀 id → {hours, left}
 var exp_clock := 0.0              # 게임 시계 (시간). 실제 1초 = 게임 1분, 하루 종료 = 24시간
 var mine_cycles := 0
 var exp_total := 0
+var exp_news := 0.0   # Added: C-182 — 방금 끝난 원정의 다이아 (화면에 알리고 0 으로, 저장 안 함)
 
 # Added: 엔딩 연출 (16 문서 2장). 마왕전 피날레 → 컷신 → 리포트, 운영팀 메일 3통
 const FINALE_LEFT := 10.0

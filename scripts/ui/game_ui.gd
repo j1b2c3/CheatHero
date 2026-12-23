@@ -1670,7 +1670,8 @@ func _build_battle(root: Node) -> void:
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
-	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
+	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false
@@ -8119,7 +8120,10 @@ func _build_contents() -> void:   # Modified: C-27
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor)))
 	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
 	ct["exp"] = e
-	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func(): Ads.watch(game, "exp", -1)))
+	# Removed: e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func(): Ads.watch(game, "exp", -1)))
+	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func():
+		Ads.watch(game, "exp", -1)
+		game.exp_news = 0.0))   # Modified: C-182 — 보상 창이 뜨니 알림은 뺌
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	e["body"].add_child(slots)
@@ -8256,7 +8260,14 @@ func _refresh_contents() -> void:   # Added: C-27
 		var idle := Unlocks.idle_teams(gm)
 		for hb in e["hrow"].get_children():
 			hb.disabled = idle.is_empty()
-			_hl(hb, not hb.disabled)   # Added: C-74
+			# Removed: _hl(hb, not hb.disabled)   # Added: C-74
+			var hrs: int = Unlocks.HOUR_OPTIONS[hb.get_index()]
+			_hl(hb, hrs == 8 and not hb.disabled)   # Modified: C-182 — 셋 다 금색이던 것 → 카드의 보상과 같은 8분만
+			var hsum := 0.0
+			for tid in idle:
+				hsum += Unlocks.exp_reward(gm, tid, hrs) * Unlocks.TICKET_GEMS
+			hb.text = "%d분   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # 받을 다이아
+			hb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 		var next_seen := false
 		for id in Unlocks.TEAMS:
 			var t: Array = Unlocks.TEAMS[id]
@@ -11365,6 +11376,9 @@ func _refresh() -> void:
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
+	if gm.exp_news > 0.0:   # Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
+		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
+		gm.exp_news = 0.0
 	if mr and not _mission_ready and _ready_done:
 		# Removed: battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 		battle_view.toast("미션 완료")   # Modified: C-53 — 글 줄임 (누르면 미션 화면)

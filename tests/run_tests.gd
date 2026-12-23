@@ -1242,6 +1242,12 @@ func _test_player() -> void:
 	var exc := PlayerGame.new(7)   # Added: C-175
 	exc.excl[0] = 3
 	var exk: Array = Options.excl_cost(exc, 0)
+	var exn := PlayerGame.new(7)   # Added: C-182
+	exn.best = 2000
+	Unlocks.dispatch(exn, "t1", 4)
+	var exn0: float = exn.gems
+	Unlocks.advance(exn, 5.0)
+	_check("expedition news", exn.exp_news > 0.0 and is_equal_approx(exn.exp_news, exn.gems - exn0) and exn.exp_teams.is_empty(), str(exn.exp_news))
 	var dgw := PlayerGame.new(7)   # Added: C-178
 	dgw.best = 190
 	dgw.max_g = 190
