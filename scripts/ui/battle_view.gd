@@ -495,9 +495,11 @@ func cp_up(pct: float) -> void:
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
-func rebirth(gain: int) -> void:   # Added: C-115 — 환생 순간 암전 (월드 이동 연출 재사용)
+# Removed: func rebirth(gain: int) -> void:   # Added: C-115 — 환생 순간 암전 (월드 이동 연출 재사용)
+func rebirth(got: String) -> void:   # Modified: C-195 — 얻은 것을 글로 받음 / C-115 — 환생 순간 암전 (월드 이동 연출 재사용)
 	_world_t = 2.2
-	_world_txt = "환생\n증표 +%d" % gain
+	# Removed: _world_txt = "환생\n증표 +%d" % gain
+	_world_txt = "환생\n" + got   # Modified: C-195
 
 
 func banner(txt: String) -> void:

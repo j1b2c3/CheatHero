@@ -1070,7 +1070,15 @@ func _mid_text(ci: CanvasItem, y: float, w: float, t: String, fs: int, col: Colo
 	_pic_text(ci, Vector2((w - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0, y), t, fs, col)
 
 
-func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C-146 — 별하늘 아래 빛기둥 속 용사와 얻는 증표
+# Removed: func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C-146 — 별하늘 아래 빛기둥 속 용사와 얻는 증표
+func _rebirth_got() -> String:   # Added: C-195 — 얻는 증표가 없으면 "증표 +0" 대신
+	var n := game.marks_preview()
+	if n > 0:
+		return "증표 +%d" % n
+	return "증표 최대" if game.marks >= Formulas.mark_cap(game.tier) else "특성 포인트 +1"
+
+
+func _rebirth_draw(ci: CanvasItem, sz: Vector2, got: String) -> void:   # Modified: C-195 / C-146 — 별하늘 아래 빛기둥 속 용사와 얻는 증표
 	var bg: Texture2D = load("res://assets/art/season_1.jpg")
 	ci.set_meta("bg", bg)
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
@@ -1092,7 +1100,8 @@ func _rebirth_draw(ci: CanvasItem, sz: Vector2, gain: int) -> void:   # Added: C
 	for i in range(16):   # 솟는 빛 알갱이
 		var q := fmod(t * 0.35 + i * 0.618, 1.0)
 		ci.draw_circle(Vector2(at.x + sin(i * 2.4) * 95.0, sz.y * (1.0 - q)), 3.0 * (1.0 - q) + 1.0, Color(1.0, 0.95, 0.7, 0.9 * (1.0 - q)))
-	_mid_text(ci, sz.y - 16.0, sz.x, "증표 +%d" % gain, 40, UiTheme.GOLD)
+	# Removed: _mid_text(ci, sz.y - 16.0, sz.x, "증표 +%d" % gain, 40, UiTheme.GOLD)
+	_mid_text(ci, sz.y - 16.0, sz.x, got, 40, UiTheme.GOLD)   # Modified: C-195
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
 
@@ -1117,6 +1126,7 @@ func _prestige_popup() -> void:
 	if not game.can_prestige():
 		return
 	var gain := game.marks_preview()
+	var got := _rebirth_got()   # Added: C-195
 	var rs := game.record_start   # 환생 뒤 시작 스테이지 (출발 지점 특성 반영)
 	game.record_start = game.best
 	var st := game.start_stage()
@@ -1158,7 +1168,8 @@ func _prestige_popup() -> void:
 	# Removed: 	l.add_theme_font_size_override("font_size", r[1])
 	# Removed: 	l.add_theme_color_override("font_color", r[2])
 	# Removed: 	vb.add_child(l)
-	_pop_scene(vb, Vector2(480, 280), func(ci, sz): _rebirth_draw(ci, sz, gain))   # Modified: C-146
+	# Removed: _pop_scene(vb, Vector2(480, 280), func(ci, sz): _rebirth_draw(ci, sz, gain))   # Modified: C-146
+	_pop_scene(vb, Vector2(480, 280), func(ci, sz): _rebirth_draw(ci, sz, got))   # Modified: C-195
 	# Removed: var big := Label.new()   # Modified: C-55 — 글 세 줄 → 큰 숫자와 표
 	# Removed: big.text = "증표 +%d" % gain
 	# Removed: big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1170,8 +1181,11 @@ func _prestige_popup() -> void:
 	if not game.traits_capped():
 		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD]]
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
+	if gain > 0:   # Added: C-195 — "x1.00" 줄은 뺌
+		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT])
+	# Removed: _rows(vb, ptr + [
+	# Removed: [UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
 	_rows(vb, ptr + [
-		[UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
 		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]] + (   # Added: C-89
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
 	dlg.confirmed.connect(func():
@@ -1179,7 +1193,8 @@ func _prestige_popup() -> void:
 			_sfx("enhance")
 			# Removed: battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
 			# Removed: battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
-			battle_view.rebirth(gain)   # Modified: C-115
+			# Removed: battle_view.rebirth(gain)   # Modified: C-115
+			battle_view.rebirth(got)   # Modified: C-195
 			if game.loops == 1:   # Added: C-72 — 첫 환생 뒤에는 받은 포인트를 쓸 곳으로
 				_refresh()   # 특성 메뉴가 먼저 열려야 함
 				_open_page("특성")
@@ -11675,7 +11690,8 @@ func _refresh() -> void:
 		hint.text += ("\n" if hint.text != "" else "") + tut   # Modified: G-2 — 빈 첫 줄 없이
 	btn_prestige.disabled = not gm.can_prestige()
 	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
-	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생"   # Modified: C-24 — 글 줄임
+	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생"   # Modified: C-24 — 글 줄임
+	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.marks_preview() > 0 else "환생"   # Modified: C-195 / C-24 — 글 줄임
 	btn_promote.disabled = not gm.can_promote()
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
@@ -11692,7 +11708,8 @@ func _refresh() -> void:
 	# Removed: btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
 	_hl(btn_promote, true)
 	# Removed: btn_prestige.modulate = UiTheme.GOLD.lightened(0.4)
-	_hl(btn_prestige, true)
+	# Removed: _hl(btn_prestige, true)
+	_hl(btn_prestige, gm.marks_preview() > 0 and _at_wall())   # Modified: C-195 — 기록을 한 칸만 넘어도 금색이라 일찍 환생하게 떠밀던 것
 	for s in range(Formulas.SYSTEM_COUNT):
 		var best_k := -1
 		for k in range(Formulas.GRADE_COUNT):
