@@ -1239,16 +1239,21 @@ func _grow_guide() -> void:
 	if game.is_boss() and battle_view._b_pic != null:   # Added: C-165 — 못 이긴 보스와 지난 도전에서 남은 체력
 		_pop_scene(vb, Vector2(474, 190), _wall_draw)
 	var mb := Badges.menus(game)   # Added: C-64
+	var rm := pow(Formulas.MARK_MULT, game.marks_preview())   # Added: C-196 — 환생으로 몇 배가 되는지, 두 배 이상이면 소환보다 먼저
+	var rrow := [game.marks_preview() >= 3, "환생   전투력 x%s" % (NumFmt.korean(roundf(rm)) if rm >= 100.0 else _short_pct(rm) if rm >= 2.0 else "%.2f" % rm), "환생"]
 	var rows := [
 		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
 		[game.can_promote(), "승급 시험", "성장"],   # Modified: C-24 — 글 줄임
 		[not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE, "승급 던전", "성장"],   # Added: C-179 — 승급석만 모자랄 때
 		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
 		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
-		[game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
+		# Removed: [game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
+		[rrow[0] and rm >= 2.0, rrow[1], rrow[2]],   # Added: C-196
+		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],   # Modified: C-196 — 무료 소환이 남아 있어도
 		[mb.has("던전"), "던전", "던전"],   # Added: C-86 — 오늘 남은 던전 (첫 개방 뒤에도 알려주는 곳이 없던 것)
 		# Removed: [game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
-		[game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
+		# Removed: [game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
+		[rrow[0] and rm < 2.0, rrow[1], rrow[2]],   # Modified: C-196 / C-21 — 조금 오를 때는 소환이 먼저
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-87 — 골드가 모자라도 ▲ 가 뜨던 것   # Modified: C-24 — 글 줄임
 		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
@@ -1256,7 +1261,10 @@ func _grow_guide() -> void:
 		[mb.has("장비"), "장비 강화", "장비"],   # Modified: C-64 — 할 수 있으면 금색
 		# Removed: [false, "동료·펫 키우기", "동료"],
 		# Removed: [false, "동료 강화", "동료"],   # Modified: C-24 — 글 줄임
+		# Removed: [mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
 		[mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
+		[mb.has("스킬"), "스킬 강화", "스킬"],   # Added: C-196
+		[mb.has("특성"), "특성", "특성"],   # Added: C-196
 		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 		# Removed: [false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # Added: C-165 — 공짜 골드
@@ -1307,15 +1315,18 @@ func _grow_guide() -> void:
 		# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Removed: _tile(b, Vector2(154, 126), 60)   # Modified: C-84
 		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)   # Modified: C-165
+		b.add_theme_font_size_override("font_size", 17)   # Added: C-196
 		# Removed: _hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
 		_hl(b, r[0] and b.get_index() == 0)   # Modified: C-84
 		# Removed: _tile_state(b, "추천" if r[0] and b.get_index() == 0 else "", r[0] and b.get_index() > 0, -1.0)
 		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)   # Modified: C-165
 		if not r[0] and page != "상점":   # Added: C-87 — 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2", "빠른 사냥": "tab_사냥"}.get(page, "tab_" + page)
+		# Removed: var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2", "빠른 사냥": "tab_사냥"}.get(page, "tab_" + page)
+		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "동료": "sys_2", "빠른 사냥": "tab_사냥"}.get(page, "tab_" + page)   # Modified: C-196 — 특성과 같은 그림이던 것
 		# Removed: if ResourceLoader.exists(gic):
-		if ResourceLoader.exists(gic) or page == "빠른 사냥":   # Modified: C-165 — 이 그림은 assets/art 에만 있음
+		# Removed: if ResourceLoader.exists(gic) or page == "빠른 사냥":   # Modified: C-165 — 이 그림은 assets/art 에만 있음
+		if ResourceLoader.exists(gic) or ResourceLoader.exists(gic.replace("/icons/", "/art/")):   # Modified: C-196
 			# Removed: b.icon = UiTheme.icon(gic, 30)
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
 		b.expand_icon = false
