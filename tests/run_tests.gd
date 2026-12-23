@@ -1242,6 +1242,11 @@ func _test_player() -> void:
 	var exc := PlayerGame.new(7)   # Added: C-175
 	exc.excl[0] = 3
 	var exk: Array = Options.excl_cost(exc, 0)
+	var dgw := PlayerGame.new(7)   # Added: C-178
+	dgw.best = 190
+	dgw.max_g = 190
+	Dungeons.run(dgw, 1)
+	_check("dungeon whole rewards", dgw.runes == 1.0 and dgw.mats[0] >= 1.0 and Dungeons.rewards(dgw, 1)[1][1] == 1.0, "%s %s" % [dgw.runes, dgw.mats])
 	_check("excl cost whole", exk.all(func(x): return x == floorf(x)), str(exk))
 	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
 	# Added: 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회

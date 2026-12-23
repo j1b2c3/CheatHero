@@ -31,6 +31,10 @@ static func ad_target(p, s: int) -> int:
 	return -1
 
 
+static func _up(x: float) -> float:   # Added: C-178 — 초반 보상이 "룬 0.1"처럼 소수로 나오던 것 → 적어도 1개
+	return ceilf(x - 1e-6)
+
+
 static func run(p, i: int) -> bool:
 	if not can_run(p, i):
 		return false
@@ -46,15 +50,20 @@ static func run(p, i: int) -> bool:
 		1:
 			for s in range(Formulas.SYSTEM_COUNT):
 				p.frag[s] = float(p.frag[s]) + lv * 1.0
-				Options.add_mat(p, s, lv * 0.2)
-			p.runes += lv * 0.1
+				# Removed: Options.add_mat(p, s, lv * 0.2)
+				Options.add_mat(p, s, _up(lv * 0.2))   # Modified: C-178
+			# Removed: p.runes += lv * 0.1
+			p.runes += _up(lv * 0.1)   # Modified: C-178
 		3:   # Added: 펫 둥지 — 펫 조각 + 펫 먹이
 			p.frag[3] = float(p.frag[3]) + lv * 4.0
-			Options.add_mat(p, 3, lv * 0.6)
+			# Removed: Options.add_mat(p, 3, lv * 0.6)
+			Options.add_mat(p, 3, _up(lv * 0.6))   # Modified: C-178
 		4:   # Added: 유물 지하묘지 — 유물 조각 + 유물 재료 + 룬
 			p.frag[4] = float(p.frag[4]) + lv * 4.0
-			Options.add_mat(p, 4, lv * 0.4)
-			p.runes += lv * 0.1
+			# Removed: Options.add_mat(p, 4, lv * 0.4)
+			Options.add_mat(p, 4, _up(lv * 0.4))   # Modified: C-178
+			# Removed: p.runes += lv * 0.1
+			p.runes += _up(lv * 0.1)   # Modified: C-178
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
@@ -75,14 +84,17 @@ static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1�
 		# Removed: 0: return "1회: 골드 %s" % NumFmt.korean(gold_reward(p))
 		0: return "골드 %s" % NumFmt.korean(gold_reward(p))   # Modified: C-24 — 글 줄임
 		# Removed: 1: return "1회: 5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]
-		1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
+		# Removed: 1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(lv * 0.2), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
+		1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(_up(lv * 0.2)), NumFmt.korean(_up(lv * 0.1))]   # Modified: C-24 — 글 줄임 / C-178
 		# Removed: 2: return "1회: 영구 전투력 +0.05%% ..."
 		# Removed: 2: return "1회: 영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차
 		2: return "영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차   # Modified: C-24 — 글 줄임
 		# Removed: 3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
-		3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]   # Modified: C-24 — 글 줄임
+		# Removed: 3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]   # Modified: C-24 — 글 줄임
+		3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(_up(lv * 0.6))]   # Modified: C-24 — 글 줄임 / C-178
 		# Removed: 4: return "1회: 유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]
-		4: return "유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
+		# Removed: 4: return "유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.4), NumFmt.korean(lv * 0.1)]   # Modified: C-24 — 글 줄임
+		4: return "유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(_up(lv * 0.4)), NumFmt.korean(_up(lv * 0.1))]   # Modified: C-24 — 글 줄임 / C-178
 	return ""
 
 
@@ -91,10 +103,13 @@ static func rewards(p, i: int) -> Array:   # Added: C-27 — 카드에 그림으
 	var mg := Options.mat_gain(p)
 	match i:
 		0: return [[["cur_gold"], gold_reward(p)]]
-		1: return [[["frag"], lv], [["rune"], lv * 0.1], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], lv * 0.2 * mg]]
+		# Removed: 1: return [[["frag"], lv], [["rune"], lv * 0.1], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], lv * 0.2 * mg]]
+		1: return [[["frag"], lv], [["rune"], _up(lv * 0.1)], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], _up(lv * 0.2) * mg]]   # Modified: C-178
 		2: return [[["stat_0"], "+1%"]]
-		3: return [[["sys_3"], lv * 4.0], [["mat_3"], lv * 0.6 * mg]]
-	return [[["sys_4"], lv * 4.0], [["mat_4"], lv * 0.4 * mg], [["rune"], lv * 0.1]]
+		# Removed: 3: return [[["sys_3"], lv * 4.0], [["mat_3"], lv * 0.6 * mg]]
+		3: return [[["sys_3"], lv * 4.0], [["mat_3"], _up(lv * 0.6) * mg]]   # Modified: C-178
+	# Removed: return [[["sys_4"], lv * 4.0], [["mat_4"], lv * 0.4 * mg], [["rune"], lv * 0.1]]
+	return [[["sys_4"], lv * 4.0], [["mat_4"], _up(lv * 0.4) * mg], [["rune"], _up(lv * 0.1)]]   # Modified: C-178
 
 
 static func cp_mult(p) -> float:

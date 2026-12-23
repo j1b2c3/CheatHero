@@ -6554,7 +6554,8 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 	if ex.has("pick"):
 		items.append([["sys_%d" % int(ex["pick"][0])], "확정 %d" % int(ex["pick"][1])])
 	if id in PlayerGame.ONE_TIME:
-		items.append([[PKG_ART[id]], "영구"])
+		# Removed: items.append([[PKG_ART[id]], "영구"])
+		items.append([["perk", id], "영구"])   # Modified: C-178 — 작은 아이콘 → 입은 모습
 	_gain_popup(nm, items)
 
 
@@ -7922,7 +7923,8 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
 #   # Added: C-32 — _gain_popup 에서 떼어 냄
 	var g := GridContainer.new()
-	g.columns = 3 if items.size() in [5, 6, 9] else mini(items.size(), 4)   # Modified: C-150 — 아랫줄이 왼쪽에 쏠리지 않게
+	# Removed: g.columns = 3 if items.size() in [5, 6, 9] else mini(items.size(), 4)   # Modified: C-150 — 아랫줄이 왼쪽에 쏠리지 않게
+	g.columns = 5 if items.size() > 12 else 3 if items.size() in [5, 6, 9] else mini(items.size(), 4)   # Modified: C-178 — 모두 소탕 13칸의 마지막 칸이 홀로 남던 것 / C-150 — 아랫줄이 왼쪽에 쏠리지 않게
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -7930,6 +7932,12 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 	for it in items:
 		var cv := _card(g)
 		cv.custom_minimum_size = Vector2(h * 2, 0)
+		if it[0][0] == "perk":   # Added: C-178 — 영구 상품
+			var pk := Control.new()
+			pk.custom_minimum_size = Vector2(220, 190)
+			pk.draw.connect(func(): _perk_draw(pk, it[0][1], Vector2(110, 186), 1.2))
+			cv.add_child(pk)
+			continue
 		var ic := TextureRect.new()
 		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], h)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -8005,7 +8013,8 @@ func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified
 		UiTheme.ribbon(crest, at, tw0 * lerpf(0.4, 1.0, q), 62.0, Color("b8322c") if win else Color("4a5270"), q))   # Modified: C-177
 	crest.set_meta("t0", Time.get_ticks_msec())
 	crest.create_tween().set_loops().tween_callback(crest.queue_redraw).set_delay(0.03)
-	_gain_cards(v, items, 76 if items.size() < 4 else 60)
+	# Removed: _gain_cards(v, items, 76 if items.size() < 4 else 60)
+	_gain_cards(v, items, 76 if items.size() < 4 else 52 if items.size() > 12 else 60)   # Modified: C-178
 	var hint := Label.new()
 	hint.text = "화면을 눌러 닫기"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
