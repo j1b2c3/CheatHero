@@ -1637,15 +1637,31 @@ func _skill_slot(b: Button) -> void:   # Added: C-43 — 네모 스킬 칸 (장�
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(sh)
+	var on := Panel.new()   # Added: C-200 — 효과가 도는 동안 빛나는 테두리
+	on.name = "on"
+	on.visible = false
+	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	on.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color("7dff9a"), 10, 4))
+	b.add_child(on)
 	var l := Label.new()
 	l.name = "sec"
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 22)
+	# Removed: l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # Modified: C-200 — 숫자가 얼굴·그림 가운데를 가리던 것
+	# Removed: l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_font_size_override("font_size", 20)   # Modified: C-200
 	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))
 	b.add_child(l)
+
+
+func _skill_slot_col(b: Button, col: Color) -> void:   # Added: C-200 — 등급 색 바탕 (어두운 남색 위에서 그림이 묻히던 것)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb := UiTheme.box(col.darkened(0.5 if st == "hover" else 0.62), col, 10, 2)
+		sb.set_content_margin_all(5)
+		b.add_theme_stylebox_override(st, sb)
 
 
 func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void:   # left: 효과가 남은 초
@@ -1656,6 +1672,7 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 	l.text = "%.0f" % ceilf(left if left > 0.0 else cd) if left > 0.0 or cd > 0.0 else ""
 	l.add_theme_color_override("font_color", Color("7dff9a") if left > 0.0 else Color.WHITE)
 	b.disabled = cd > 0.0
+	(b.get_node("on") as Panel).visible = left > 0.0   # Added: C-200
 
 
 var _side_cols: Array[Control] = []   # Added: C-118 — 전투 화면 양옆 버튼 열
@@ -1888,6 +1905,14 @@ func _build_battle(root: Node) -> void:
 	skill_auto_btn.text = "AUTO"
 	skill_auto_btn.toggled.connect(func(on): game.skill_auto = on)
 	sk.add_child(skill_auto_btn)
+	skill_auto_btn.size_flags_vertical = Control.SIZE_SHRINK_END   # Added: C-200 — 화면에서 가장 크고 밝던 금색 단추 → 옆 칩과 같은 모양
+	UiTheme.overlay(skill_auto_btn, false)
+	for ast in ["pressed", "hover_pressed"]:
+		var asb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+		asb.set_content_margin_all(6)
+		skill_auto_btn.add_theme_stylebox_override(ast, asb)
+	for acn in ["font_pressed_color", "font_hover_pressed_color"]:
+		skill_auto_btn.add_theme_color_override(acn, UiTheme.GOLD)
 	for i in range(PlayerGame.SKILLS.size()):
 		var sb := _btn(sk, "", func():
 			game.cast_skill(i)   # Modified: 연출은 _refresh 에서 발동 감지로 (자동 스킬도 연출)
@@ -11673,6 +11698,7 @@ func _refresh() -> void:
 			skill_btns[i].set_meta("sid", sid)
 			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
 			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 50) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)   # Modified: C-43
+			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))   # Added: C-200
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
 		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]   # Modified: C-24 — 글 줄임
@@ -11704,6 +11730,7 @@ func _refresh() -> void:
 			# Removed: cb.icon = ImageTexture.create_from_image(cimg)
 			# Removed: cb.icon = UiTheme.icon(Companions.face(gm, cid), 40)   # Modified: 그래픽 개편 — 얼굴 초상화
 			cb.icon = UiTheme.icon(Companions.face(gm, cid), 54)   # Modified: C-43
+			_skill_slot_col(cb, Codex.rarities[int(cinf["rarity"])]["color"])   # Added: C-200
 		var cleft := Companions.active_left(gm, cid)
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
 		# Removed: cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
