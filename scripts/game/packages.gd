@@ -92,6 +92,21 @@ static func bought(p, id: String) -> int:
 	return int(r[1]) if r[0] == period_key(p, CATALOG[id][2]) else 0
 
 
+static func again(p, id: String) -> String:   # Added: C-183 — 다 산 상품을 다시 살 수 있는 때
+	match CATALOG[id][2]:
+		"day":
+			return "내일"
+		"week":
+			return "%d일 뒤" % Daily.week_days_left(p)
+		"month":
+			return "%d일 뒤" % (30 - (p.day - 1) % 30)
+		"tier":
+			return "다음 승급"
+		"world":
+			return "다음 월드"
+	return "구매 완료"
+
+
 static func left(p, id: String) -> int:
 	return int(CATALOG[id][1]) - bought(p, id)
 

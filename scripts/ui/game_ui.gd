@@ -6328,12 +6328,15 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	pics.alignment = BoxContainer.ALIGNMENT_CENTER if big or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # 좁은 카드에서 할인표가 그림을 가리지 않게
 	pics.custom_minimum_size.y = 104
 	cv.add_child(pics)
+	box.set_meta("pics", pics)   # Added: C-183
 	# Removed: _pkg_slots(pics, id, big)
 	if id in PlayerGame.ONE_TIME:   # Modified: C-176 — 영구 상품은 작은 아이콘 대신 용사가 입은 모습
 		pics.custom_minimum_size.y = 150
 	else:
 		_pkg_slots(pics, id, big)
 	box.draw.connect(func():
+		if not pics.visible:   # Added: C-183 — 다 산 칸은 그림을 접음
+			return
 		var bg := UiTheme.backdrop(world)
 		box.set_meta("bg", bg)
 		var r := Rect2(4, 4, box.size.x - 8, pics.position.y + pics.size.y + 8)
@@ -6504,7 +6507,8 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		r[1].autowrap_mode = TextServer.AUTOWRAP_OFF   # 창 안의 줄바꿈 글은 창을 길게 늘림
 		r[1].text = _pkg_text(id)
 		var ok := Packages.can_buy(game, id)
-		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"
+		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"
+		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id)   # Modified: C-183
 		r[2].disabled = not ok
 		_hl(r[2], ok)
 		if not ok:
@@ -11684,7 +11688,16 @@ func _refresh() -> void:
 			# Removed: row[0].custom_minimum_size.y = 170 if page_big and shop_tab == "추천" else 0   # Added: C-131 — 세 줄뿐이라 크게 볼 때 아래가 비던 것
 		if row[2].has_meta("badge") and row[2].get_meta("badge") != null:   # Added: C-131 — 다 산 상품은 할인표를 뺌
 			row[2].get_meta("badge").visible = not row[2].disabled
-		row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
+		# Removed: row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
+		var sold: bool = row[2].disabled and Packages.left(gm, id) <= 0
+		row[2].text = Packages.again(gm, id) if sold else "₩" + _won(Packages.price(gm, id))   # Modified: C-183 — "구매 완료" → 다시 살 수 있는 날
+		if row[0].has_meta("pics"):   # Added: C-183 — 다 산 칸은 이름과 날짜만 작게
+			var mates := Packages.ids(pkg_cat[id]).filter(func(x): return Packages.shown(gm, x) and not _pkg_owned(gm, x))
+			var open_n: int = mates.filter(func(x): return Packages.can_buy(gm, x)).size()
+			var pair: bool = open_n % 2 == 1 and mates.filter(func(x): return not Packages.can_buy(gm, x)).find(id) == 0   # 살 수 있는 칸 옆자리는 높이가 같으니 그림을 남김
+			(row[0].get_meta("pics") as Control).visible = not sold or pair
+			if sold:
+				row[1].text = str(gm.products[id]["name"])
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
 	for cat in pkg_heads:   # Added: C-38 — 다 산 상품은 분류 맨 아래로 (살 수 있는 것이 사이에 묻히던 것)

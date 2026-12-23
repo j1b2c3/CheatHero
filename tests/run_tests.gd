@@ -1242,6 +1242,19 @@ func _test_player() -> void:
 	var exc := PlayerGame.new(7)   # Added: C-175
 	exc.excl[0] = 3
 	var exk: Array = Options.excl_cost(exc, 0)
+	var agp := PlayerGame.new(7)   # Added: C-183 — 적힌 날이 지나면 정말 다시 살 수 있는지
+	agp.day = 33
+	var ag_ok := true
+	for agid in ["daily_growth", "weekly_growth", "monthly_growth"]:
+		agp.day = 33
+		agp.pkg_buys[agid] = [Packages.period_key(agp, Packages.CATALOG[agid][2]), 1]
+		var agt := Packages.again(agp, agid)
+		var agn := 1 if agt == "내일" else int(agt)
+		agp.day = 33 + agn - 1
+		ag_ok = ag_ok and Packages.left(agp, agid) == 0
+		agp.day = 33 + agn
+		ag_ok = ag_ok and Packages.left(agp, agid) == 1
+	_check("package again day", ag_ok, "")
 	var exn := PlayerGame.new(7)   # Added: C-182
 	exn.best = 2000
 	Unlocks.dispatch(exn, "t1", 4)
