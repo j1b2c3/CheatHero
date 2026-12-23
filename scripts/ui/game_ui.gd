@@ -8514,10 +8514,15 @@ func _build_options() -> void:
 			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ol.add_theme_font_size_override("font_size", 18)
 			h.add_child(ol)
-			var cb := CheckBox.new()
-			cb.text = "잠금"
+			# Removed: var cb := CheckBox.new()
+			# Removed: cb.text = "잠금"
+			# Removed: cb.toggled.connect(func(on): game.opt_locks[si][i] = on)
+			# Removed: h.add_child(cb)
+			var cb := _btn(h, "", func(): _refresh())   # Modified: C-168 — "잠금" 체크 상자 → 자물쇠 단추 (잠기면 금색, 풀리면 고리가 열림)
+			cb.toggle_mode = true
 			cb.toggled.connect(func(on): game.opt_locks[si][i] = on)
-			h.add_child(cb)
+			cb.custom_minimum_size.x = 56
+			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
 			var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			rb.custom_minimum_size.x = 130
@@ -10264,6 +10269,14 @@ func _apply_tab_open(gm) -> void:
 		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
 
+func _draw_lock(ci: CanvasItem, m: Vector2, z: float, shut: bool) -> void:   # Added: C-168 — 자물쇠 (z: 크기, shut: 잠김)
+	var hinge := m + (Vector2(0, -5) if shut else Vector2(8, -7)) * z
+	for o: Array in [[Color(0.05, 0.05, 0.14), 3.0], [UiTheme.GOLD if shut else Color("9aa3c0"), 0.0]]:   # 테두리 먼저
+		ci.draw_arc(hinge, 6.0 * z, PI, TAU, 12, o[0], 3.5 * z + o[1] * 2.0, true)
+		ci.draw_rect(Rect2(m - Vector2(9, 5) * z, Vector2(18, 14) * z).grow(o[1]), o[0])
+	ci.draw_circle(m + Vector2(0, 2) * z, 2.5 * z, Color(0.05, 0.05, 0.14))
+
+
 func _menu_lock(nm: String, stage: int) -> void:   # Added: C-161 — 아직 안 열린 메뉴: 어둡게 + 자물쇠 (stage 0 이면 열림)
 	var b: Button = menu_btns[nm]
 	b.set_meta("lock", Formulas.label(stage) if stage > 0 else "")
@@ -10277,11 +10290,12 @@ func _menu_lock(nm: String, stage: int) -> void:   # Added: C-161 — 아직 안
 		k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		k.set_anchors_preset(Control.PRESET_FULL_RECT)
 		k.draw.connect(func():
-			var m := Vector2(k.size.x / 2.0 + 16.0, k.size.y * 0.42)
-			for o: Array in [[Color(0.05, 0.05, 0.14), 3.0], [UiTheme.GOLD, 0.0]]:   # 테두리 먼저
-				k.draw_arc(m - Vector2(0, 5), 6.0, PI, TAU, 12, o[0], 3.5 + o[1] * 2.0, true)
-				k.draw_rect(Rect2(m - Vector2(9, 5), Vector2(18, 14)).grow(o[1]), o[0])
-			k.draw_circle(m + Vector2(0, 2), 2.5, Color(0.05, 0.05, 0.14)))
+			# Removed: var m := Vector2(k.size.x / 2.0 + 16.0, k.size.y * 0.42)
+			# Removed: for o: Array in [[Color(0.05, 0.05, 0.14), 3.0], [UiTheme.GOLD, 0.0]]:   # 테두리 먼저
+			# Removed: k.draw_arc(m - Vector2(0, 5), 6.0, PI, TAU, 12, o[0], 3.5 + o[1] * 2.0, true)
+			# Removed: k.draw_rect(Rect2(m - Vector2(9, 5), Vector2(18, 14)).grow(o[1]), o[0])
+			# Removed: k.draw_circle(m + Vector2(0, 2), 2.5, Color(0.05, 0.05, 0.14)))
+			_draw_lock(k, Vector2(k.size.x / 2.0 + 16.0, k.size.y * 0.42), 1.0, true))   # Modified: C-168 — 옵션 잠금과 함께 씀
 		b.add_child(k)
 	k.visible = stage > 0
 
