@@ -357,7 +357,8 @@ func _ready() -> void:
 	# Removed: pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
 	pkg_head_btn = _btn(head, "패키지", func(): _vip_popup() if page_title.text == "상점" else _menu_packages())   # Modified: C-189 — 상점에서는 VIP
 	# Removed: pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
-	_hl(pkg_head_btn, true)
+	# Removed: _hl(pkg_head_btn, true)
+
 	for hb in [btn_promote, btn_prestige]:   # Added: C-39 — 혼자 한 줄을 차지해 강화 목록을 밀어내던 것 → 성장 제목 줄 안으로
 		hb.reparent(head)
 		head.move_child(hb, pkg_head_btn.get_index())
@@ -365,7 +366,11 @@ func _ready() -> void:
 		page_big = not page_big
 		_cfg_save("view", "page_big", page_big)   # Added: C-120 — 다음에 켤 때도 고른 크기로
 		_layout_page(true))
-	page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
+	# Removed: page_close_btn = _btn(head, "✕ 닫기", func(): _close_page())   # Modified: 변수로 (기본 탭 성장에선 숨김)
+	page_close_btn = _btn(head, "", func(): _close_page())   # Modified: C-204 — 글 → 그림 / 변수로 (기본 탭 성장에선 숨김)
+	for hb2 in [page_big_btn, page_close_btn]:
+		hb2.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hb2.custom_minimum_size.x = 52
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -10585,7 +10590,10 @@ func _layout_page(open: bool) -> void:
 		bp.custom_minimum_size.y = bp.get_meta("big") if big else bp.get_meta("small", 92)   # Modified: C-132 — small
 	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
 	page_big_btn.visible = page_title.text != HOME_PAGE and not full   # Modified: C-119
-	page_big_btn.text = "작게" if page_big else "크게"
+	# Removed: page_big_btn.text = "작게" if page_big else "크게"
+	page_big_btn.text = ""   # Modified: C-204
+	page_big_btn.icon = UiTheme.icon("res://assets/art/%s.png" % ("ui_down" if page_big else "ui_up"), 24)
+	page_big_btn.tooltip_text = "작게" if page_big else "크게"
 	# Removed: battle_view.size_flags_vertical = Control.SIZE_FILL
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Modified: C-43 — 메뉴를 닫으면 아래 절반이 빈 상자이던 것 → 전투를 크게
 	# hint.visible = not open   # Removed
@@ -10596,7 +10604,10 @@ func _layout_page(open: bool) -> void:
 	msg_box.visible = false   # Modified: C-43
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL   # Added
 	# Removed: page_close_btn.visible = page_title.text != HOME_PAGE   # Added
-	page_close_btn.text = "전투 보기" if page_title.text == HOME_PAGE else "✕ 닫기"   # Modified: C-44 — 전투를 크게 보는 버튼 (성장을 한 번 더 눌러야만 하던 것)
+	# Removed: page_close_btn.text = "전투 보기" if page_title.text == HOME_PAGE else "✕ 닫기"   # Modified: C-44 — 전투를 크게 보는 버튼 (성장을 한 번 더 눌러야만 하던 것)
+	page_close_btn.text = "전투 보기" if page_title.text == HOME_PAGE else ""   # Modified: C-204 / C-44
+	page_close_btn.icon = null if page_title.text == HOME_PAGE else UiTheme.icon("res://assets/art/ui_close.png", 24)
+	page_close_btn.tooltip_text = "" if page_title.text == HOME_PAGE else "닫기"
 	if gift_btn != null:
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # Added: 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
@@ -10647,6 +10658,10 @@ func _set_tab_on(b: Button, on: bool) -> void:   # Added: 선택된 탭 강조 �
 func _flat(b: Button) -> void:   # Added: C-39 — 켜고 끄는 고르기 버튼: 꺼지면 짙은 칸, 켜지면 금색
 	for st in ["normal", "hover"]:
 		b.add_theme_stylebox_override(st, UiTheme.tex("tab_off"))
+	for st in ["pressed", "hover_pressed"]:   # Added: C-204 — 고른 칸도 탭과 같은 모양 (금색은 눌러야 할 단추에만)
+		b.add_theme_stylebox_override(st, UiTheme.tex("tab_on"))
+	for fcn in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(fcn, UiTheme.GOLD)
 
 
 var _more_hl := false   # Added: 지금 열린 페이지가 더보기 안 메뉴인지 (금색 강조 복원용)
@@ -12006,7 +12021,10 @@ func _refresh() -> void:
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
 	pkg_head_btn.text = "VIP %d" % gm.vip_level() if page_title.text == "상점" else "패키지"   # Added: C-189
-	_dot_on(pkg_head_btn, page_title.text == "상점" and gm.vip_level() > gm.vip_gift)
+	# Removed: _dot_on(pkg_head_btn, page_title.text == "상점" and gm.vip_level() > gm.vip_gift)
+	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
+	_dot_on(pkg_head_btn, vg)
+	_hl(pkg_head_btn, vg)   # Modified: C-204 — 어느 메뉴에서나 금색이라 눌러야 할 단추와 헷갈리던 것
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]

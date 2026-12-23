@@ -327,7 +327,19 @@ def fast(a):   # Added: C-199 — 배속: 겹친 삼각형 둘
     paint(a, soft(poly([(50, 90), (270, 256), (50, 422)]) | poly([(250, 90), (470, 256), (250, 422)]), 10), (170, 240, 255), (40, 140, 236))
 
 
-SYMBOLS = {"moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def chev(up):   # Added: C-204 — 메뉴 크게/작게
+    def d(a):
+        k = -1 if up else 1
+        paint(a, soft(poly([(70, 256 - 110 * k), (256, 256 + 70 * k), (442, 256 - 110 * k), (442, 256 + 10 * k), (256, 256 + 190 * k), (70, 256 + 10 * k)]), 8), (255, 255, 255), (206, 220, 250), 20, False)
+    return d
+
+
+def close(a):   # Added: C-204 — 닫기
+    m = poly([(90, 150), (150, 90), (422, 362), (362, 422)]) | poly([(362, 90), (422, 150), (150, 422), (90, 362)])
+    paint(a, soft(m, 8), (255, 255, 255), (206, 220, 250), 20, False)
+
+
+SYMBOLS = {"ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
