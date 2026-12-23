@@ -349,6 +349,10 @@ const QH_FREE := 2
 const QH_MAX := 7
 
 
+static func qh_free(p) -> int:   # Added: C-189 — VIP 5·15 에서 한 번씩 더
+	return QH_FREE + int(p.vip_level() >= 5) + int(p.vip_level() >= 15)
+
+
 static func qh_used(p) -> int:
 	return int(p.daily.get("qh", 0))
 
@@ -357,7 +361,8 @@ static func qh_cost(p) -> float:   # 다음 빠른 사냥 다이아 (무료면 0
 	var u := qh_used(p)
 	if u >= QH_MAX:
 		return -1.0
-	return 0.0 if u < QH_FREE else 100.0 * (u - QH_FREE + 1)
+	# Removed: return 0.0 if u < QH_FREE else 100.0 * (u - QH_FREE + 1)
+	return 0.0 if u < qh_free(p) else 100.0 * (u - qh_free(p) + 1)   # Modified: C-189
 
 
 static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)

@@ -57,6 +57,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			if Codex.can_up(p, it["id"]):
 				out[PlayerGame.SYSTEM_NAMES[s]] = true
 				break
+	if p.vip_level() > p.vip_gift:   # Added: C-189 — 안 받은 VIP 선물
+		out["상점"] = true
 	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
 		if Packages.can_buy(p, id):
 			out["상점"] = true

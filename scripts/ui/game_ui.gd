@@ -349,7 +349,8 @@ func _ready() -> void:
 	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hsp)
 	# Removed: pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
-	pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
+	# Removed: pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
+	pkg_head_btn = _btn(head, "패키지", func(): _vip_popup() if page_title.text == "상점" else _menu_packages())   # Modified: C-189 — 상점에서는 VIP
 	# Removed: pkg_head_btn.modulate = UiTheme.GOLD.lightened(0.3)
 	_hl(pkg_head_btn, true)
 	for hb in [btn_promote, btn_prestige]:   # Added: C-39 — 혼자 한 줄을 차지해 강화 목록을 밀어내던 것 → 성장 제목 줄 안으로
@@ -6493,6 +6494,54 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 	return "%s\n%s %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]   # Modified: C-46 — "한도" 뺌
 
 
+func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜택
+	var dlg := AcceptDialog.new()
+	dlg.title = "VIP"
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	dlg.add_child(vb)
+	_pop_scene(vb, Vector2(630, 180), func(ci, sz): _shop_draw(ci, sz))
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	vb.add_child(g)
+	var lv := game.vip_level()
+	for n in range(1, 16):
+		var got := n <= game.vip_gift
+		var open := n <= lv and not got
+		var pc := PanelContainer.new()
+		pc.custom_minimum_size = Vector2(121, 132)
+		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("6a4a14") if open else Color("2a3350"), UiTheme.GOLD if open or n == lv else Color(1, 1, 1, 0.15), 10, 2))
+		pc.modulate = Color(0.65, 0.65, 0.72) if got else Color.WHITE
+		g.add_child(pc)
+		var tv := VBoxContainer.new()
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		pc.add_child(tv)
+		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else str(100 * n), 18, Color.WHITE], [str(PlayerGame.VIP_PERKS.get(n, "")), 15, Color("7dff8a")]]:
+			if q[0] == "":
+				continue
+			var l := Label.new()
+			l.text = q[0]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.add_theme_font_size_override("font_size", q[1])
+			l.add_theme_color_override("font_color", q[2])
+			l.add_theme_constant_override("line_spacing", -4)
+			tv.add_child(l)
+		var ic := TextureRect.new()
+		ic.texture = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		tv.add_child(ic)
+		tv.move_child(ic, 1)
+	var can := lv > game.vip_gift
+	dlg.ok_button_text = "모두 받기" if can else "닫기"
+	if can:
+		dlg.confirmed.connect(func(): _claim.call_deferred("VIP 선물", func(): game.vip_claim()))
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
 func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마다 구매 버튼 → 결제창
 	var key := _menu_key(page_title.text)
 	var dlg := AcceptDialog.new()
@@ -9953,7 +10002,8 @@ func _open_page(nm: String) -> void:
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	# Removed: pkg_head_btn.visible = nm != "상점"   # Added: 상점 페이지는 이미 패키지 목록
-	pkg_head_btn.visible = not nm in ["상점", "설정", "기록", "도감", "리포트"]   # Modified: C-81 — 살 것과 상관없는 화면에서는 숨김
+	# Removed: pkg_head_btn.visible = not nm in ["상점", "설정", "기록", "도감", "리포트"]   # Modified: C-81 — 살 것과 상관없는 화면에서는 숨김
+	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]   # Modified: C-189
 	# main_area.visible = false   # Removed: 전투 화면은 위에 계속 보이고, 페이지는 아래 패널로 열림
 	# main_area.visible = false   # Removed: 전체 화면 전환(P148) — 세로 화면 장르 표준(사용자 결정 2026-12-20)에서는 전투 화면이 위에 늘 보이고 메뉴는 아래 패널
 	page_area.visible = true
@@ -11705,6 +11755,8 @@ func _refresh() -> void:
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
+	pkg_head_btn.text = "VIP %d" % gm.vip_level() if page_title.text == "상점" else "패키지"   # Added: C-189
+	_dot_on(pkg_head_btn, page_title.text == "상점" and gm.vip_level() > gm.vip_gift)
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]

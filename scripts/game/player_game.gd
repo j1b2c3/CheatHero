@@ -187,7 +187,9 @@ var last_settle := ""        # 최근 정산 결과 글 (저장 안 함)
 # Added: VIP 등급 (11 문서 2.6) — 누적 결제(쓴 V₩) 기준. 문서는 VIP 1(1만)·5(100만)·10(1억)·15(100억)만 정의, 사이 등급은 로그 보간 (근사)
 var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없음, 10월드 한정 1회)
 const DEMON_WON := 99000.0
-const VIP_TITLES := {1: "칭호 · 오프라인 +1시간", 5: "소탕 연출 생략", 10: "프로필 테두리 · 오프라인 +6시간", 15: "전설의 후원자"}
+# Removed: const VIP_TITLES := {1: "칭호 · 오프라인 +1시간", 5: "소탕 연출 생략", 10: "프로필 테두리 · 오프라인 +6시간", 15: "전설의 후원자"}
+const VIP_PERKS := {1: "오프라인\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "오프라인\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-189 — 실제로 되는 혜택만
+var vip_gift := 0   # Added: C-189 — 선물을 받은 단계
 
 
 static func vip_threshold(n: int) -> float:
@@ -203,6 +205,15 @@ func vip_level() -> int:
 	while lv < 15 and spent_total >= vip_threshold(lv + 1):
 		lv += 1
 	return lv
+
+
+func vip_claim() -> float:   # Added: C-189 — 안 받은 단계의 선물(단계 × 다이아 100)을 모두 받음
+	var got := 0.0
+	while vip_gift < vip_level():
+		vip_gift += 1
+		got += 100.0 * vip_gift
+	gems += got
+	return got
 
 
 func buy_demon() -> bool:
@@ -1755,7 +1766,7 @@ func report_lines() -> Array:
 # ── 저장 / 불러오기 ─────────────────────────────────────────────
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
-		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "days_skipped",
+		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",

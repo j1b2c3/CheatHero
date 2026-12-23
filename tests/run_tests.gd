@@ -493,6 +493,9 @@ func _test_player() -> void:
 	_check("vip 1", vp.vip_level() == 1, "")
 	vp.spent_total = 1e10
 	_check("vip 15 and achievement", vp.vip_level() == 15 and Achievements.list(vp).filter(func(a): return a[0] == "vip15")[0][2], "")
+	var vpg := vp.gems   # Added: C-189 — 단계 선물은 한 번만, 무료 빠른 사냥은 5·15단계에서 늘어남
+	_check("vip gift once", vp.vip_claim() == 12000.0 and vp.vip_claim() == 0.0 and vp.gems == vpg + 12000.0 and vp.to_dict()["vip_gift"] == 15, "")
+	_check("vip quick hunt", Daily.qh_free(vp) == 4 and Daily.qh_free(PlayerGame.new(1)) == 2, "")
 	vp.cheat_charge(1e6)
 	_check("demon shop needs world 10", not vp.buy_demon(), "")
 	vp.max_g = 9 * Formulas.STAGES + 1
