@@ -212,6 +212,7 @@ var mail_btn: Button   # Added: 전투 화면 오른쪽 — 우편함
 var mail_dot: Panel
 var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
 var dshop_box: GridContainer   # Added: C-97
+var pkg_soon := {}   # Added: C-205 — 분류 → 다 산 상품이 다시 나오는 날 한 줄
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
 var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
 var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
@@ -6027,6 +6028,11 @@ func _build_shop() -> void:
 			for id in Packages.ids(cat):
 				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2, func(): _buy_package(id))
 				pkg_cat[id] = cat
+			var sl := Label.new()   # Added: C-205
+			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sl.add_theme_color_override("font_color", Color("9aa3cc"))
+			v.add_child(sl)
+			pkg_soon[cat] = sl
 			continue
 		for id in Packages.ids(cat):
 			var prow := HBoxContainer.new()
@@ -12020,7 +12026,8 @@ func _refresh() -> void:
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
-	pkg_head_btn.text = "VIP %d" % gm.vip_level() if page_title.text == "상점" else "패키지"   # Added: C-189
+	# Removed: pkg_head_btn.text = "VIP %d" % gm.vip_level() if page_title.text == "상점" else "패키지"   # Added: C-189
+	pkg_head_btn.text = "패키지" if page_title.text != "상점" else "VIP %d" % gm.vip_level() if gm.vip_level() > 0 else "VIP"   # Modified: C-205 / C-189
 	# Removed: _dot_on(pkg_head_btn, page_title.text == "상점" and gm.vip_level() > gm.vip_gift)
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
 	_dot_on(pkg_head_btn, vg)
@@ -12051,13 +12058,15 @@ func _refresh() -> void:
 		# Removed: row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 		var sold: bool = row[2].disabled and Packages.left(gm, id) <= 0
 		row[2].text = Packages.again(gm, id) if sold else "₩" + _won(Packages.price(gm, id))   # Modified: C-183 — "구매 완료" → 다시 살 수 있는 날
-		if row[0].has_meta("pics"):   # Added: C-183 — 다 산 칸은 이름과 날짜만 작게
-			var mates := Packages.ids(pkg_cat[id]).filter(func(x): return Packages.shown(gm, x) and not _pkg_owned(gm, x))
-			var open_n: int = mates.filter(func(x): return Packages.can_buy(gm, x)).size()
-			var pair: bool = open_n % 2 == 1 and mates.filter(func(x): return not Packages.can_buy(gm, x)).find(id) == 0   # 살 수 있는 칸 옆자리는 높이가 같으니 그림을 남김
-			(row[0].get_meta("pics") as Control).visible = not sold or pair
-			if sold:
-				row[1].text = str(gm.products[id]["name"])
+		# Removed: if row[0].has_meta("pics"):   # Added: C-183 — 다 산 칸은 이름과 날짜만 작게
+		# Removed: 	var mates := Packages.ids(pkg_cat[id]).filter(func(x): return Packages.shown(gm, x) and not _pkg_owned(gm, x))
+		# Removed: 	var open_n: int = mates.filter(func(x): return Packages.can_buy(gm, x)).size()
+		# Removed: 	var pair: bool = open_n % 2 == 1 and mates.filter(func(x): return not Packages.can_buy(gm, x)).find(id) == 0   # 살 수 있는 칸 옆자리는 높이가 같으니 그림을 남김
+		# Removed: 	(row[0].get_meta("pics") as Control).visible = not sold or pair
+		# Removed: 	if sold:
+		# Removed: 		row[1].text = str(gm.products[id]["name"])
+		if sold and pkg_soon.has(pkg_cat[id]):   # Modified: C-205 — 다 산 칸이 화면 절반을 차지하던 것 → 숨기고 날짜만 한 줄 (pkg_soon)
+			row[0].visible = false
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
 	for cat in pkg_heads:   # Added: C-38 — 다 산 상품은 분류 맨 아래로 (살 수 있는 것이 사이에 묻히던 것)
@@ -12065,6 +12074,16 @@ func _refresh() -> void:
 		# Removed: if not pks.is_empty():
 		if not pks.is_empty() and cat != "다이아":   # Modified: C-156 — 다이아는 늘 양 순서
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
+	for cat in pkg_soon:   # Added: C-205
+		var ids := Packages.ids(cat).filter(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))
+		var open_ids := ids.filter(func(id): return Packages.can_buy(gm, id))
+		var when := {}
+		for id in ids:
+			if not id in open_ids:
+				when[Packages.again(gm, id)] = int(when.get(Packages.again(gm, id), 0)) + 1
+		pkg_soon[cat].text = "다음 입고   " + " · ".join(when.keys().map(func(k): return "%s %d개" % [k, when[k]]))
+		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty()
+		(pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
 	if not perm.is_empty():
 		(pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
