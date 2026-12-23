@@ -6967,9 +6967,15 @@ func _build_traits() -> void:
 	chk_batch_cheat.visible = false   # Added: 재설계 — 치트 없음
 	# Removed: _btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
 	# Removed: trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
-	trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
-	chk_batch = _switch(v, "환생·새 월드에서 자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Added: C-192
-	trait_rows["batch"].append(chk_batch)
+	# Removed: trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
+	var bh: Label = hd.call("소환·강화")   # Modified: C-193 — "자동 환생" 제목 아래 섞여 있던 것
+	var brow: HBoxContainer = hrow.call()
+	# Removed: chk_batch = _switch(v, "환생·새 월드에서 자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Added: C-192
+	chk_batch = _switch(brow, "환생·새 월드에서 자동으로", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-193
+	chk_batch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn(brow, "지금 하기", _batch_now).custom_minimum_size = Vector2(170, 50)
+	# Removed: trait_rows["batch"].append(chk_batch)
+	trait_rows["batch"] = [bh, brow]   # Modified: C-193
 	# Removed: trait_rows["path"] = [row2]
 	trait_rows["path"] = [ph, prow]   # Modified: C-47
 	# Removed: trait_rows["trial"] = [trow]
@@ -7179,6 +7185,23 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 func _claim_all_season() -> void:
 	for lv in range(1, 31):
 		Passes.claim_season(game, lv)
+	_refresh()
+
+
+func _batch_now() -> void:   # Added: C-193 — 다이아를 다 쓰고도 아무 표시가 없던 것
+	var n0 := game.total_pulls
+	var c0 := game.cp()
+	game.run_batch()
+	var items := []
+	if game.total_pulls > n0:
+		items.append([["tab_소환"], "소환 %s회" % NumFmt.korean(game.total_pulls - n0)])
+	if game.cp() > c0 * 1.0001:
+		var up := game.cp() / c0
+		items.append([["stat_0"], "전투력 x%s" % NumFmt.korean(roundf(up)) if up >= 10.0 else "전투력 +%s%%" % _short_pct((up - 1.0) * 100.0)])
+	if items.is_empty():
+		battle_view.flash("더 할 것이 없습니다")
+	else:
+		_gain_popup("소환·강화", items)
 	_refresh()
 
 
