@@ -41,7 +41,8 @@ const QUESTS := [
 	["upg", "골드 강화 %s회", 10, 2, 30, "성장"],   # Modified: C-65 — 돌파와 자리 바꿈 (강화·소환 없이는 1-50 에서 막혀 첫 퀘스트를 못 끝냄)
 	["pulls", "소환 %s회", 10, 0, 10, "소환"],
 	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
-	["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
+	# Removed: ["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
+	["kill", "몬스터 %s마리 처치", 40, 30, 500, "성장"],   # Modified: C-164 — 100, 20 (첫날 4분 넘게 멈춰 있던 것)
 	# Removed: ["grow", "장비·스킬·동료 강화 %s회", 3, 1, 5, "동료"],
 	["grow", "장비·스킬·동료 강화 %s회", 3, 0, 3, "동료"],   # Modified: C-31 — 5회까지 늘면 환생 직후(수입은 줄고 비용은 최고 기록 기준) 한 시간 넘게 막힘
 ]
@@ -59,7 +60,8 @@ const QUESTS := [
 static func quest_def(p) -> Array:
 	var lap: int = p.quest_idx / QUESTS.size()
 	if p.quest_idx % QUESTS.size() == 1 and lap > 0:
-		return ["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전"] if lap % 2 == 1 else ["pulls", "소환 %s회", 5, 0, 5, "소환"]
+		# Removed: return ["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전"] if lap % 2 == 1 else ["pulls", "소환 %s회", 5, 0, 5, "소환"]
+		return ["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전"] if lap % 2 == 1 and p.best >= 100 else ["pulls", "소환 %s회", 5, 0, 5, "소환"]   # Modified: C-164 — 던전이 열리기 전에는 소환
 	if p.quest_idx % QUESTS.size() == 4 and lap > 0:   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물던 것
 		return ["grow", "장비·스킬·동료 강화 %s회", 1, 0, 1, "동료"]
 	return QUESTS[p.quest_idx % QUESTS.size()]
@@ -69,7 +71,8 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	var q: Array = quest_def(p)   # Modified: C-114
 	var lap: int = p.quest_idx / QUESTS.size()
 	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
-		var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
+		# Removed: var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
+		var t := mini(Formulas.TOTAL, (int(p.quest_got) / 50 + 1) * 50)   # Modified: C-164 — 최소 1-100 → 바로 다음 보스 (첫날 24초에 받아 4분 넘게 멈춰 있던 것)
 		return [q[1] % Formulas.label(t), mini(p.best, t), t]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)

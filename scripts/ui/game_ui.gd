@@ -6011,7 +6011,8 @@ func _check_offers(gm) -> void:
 		if Daily.attend_ready(gm):
 			_attend_popup()
 			return
-	if gm.quest_idx < 5 and gm.loops == 0:   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
+	# Removed: if gm.quest_idx < 5 and gm.loops == 0:   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
+	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:   # Modified: C-164 — 퀘스트가 빨라져도 패키지 창은 1-100 뒤에   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 		return
 	for o in OFFERS:
 		var id: String = o[0]
@@ -8065,6 +8066,9 @@ func _refresh_contents() -> void:   # Added: C-27
 	ct["raid"]["title"].text = Unlocks.RAID_NAMES[boss]
 	# Removed: ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
 	ct["raid"]["pic"].set_meta("boss", boss)   # Modified: C-142
+	var rpc: Control = ct["raid"]["pic"]   # Added: C-164 — 레이드만 열린 동안은 그림을 크게 (아래가 비던 것)
+	rpc.set_meta("big", 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)
+	rpc.custom_minimum_size.y = rpc.get_meta("big" if page_big else "small")
 	ct["raid"]["pic"].queue_redraw()
 	ct["tower"]["pic"].queue_redraw()
 	if ct["raid"]["open"]:

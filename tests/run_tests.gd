@@ -130,12 +130,22 @@ func _test_player() -> void:
 	var qt0: Array = Tutorial.quest(bd)
 	bd.total_pulls = 10.0
 	var qt1 := Tutorial.claim_quest(bd)
-	bd.best = 99   # Modified: C-65
+	# Removed: bd.best = 99   # Modified: C-65
+	bd.best = 49   # Modified: C-164 — 첫 돌파 목표가 1-100 → 1-50
 	var qt2 := Tutorial.quest_ready(bd)
 	bd.best = 100
 	_check("quest counts from receipt", qt0[1] == 0 and qt1 and not qt2 and Tutorial.claim_quest(bd) and Tutorial.quest(bd)[1] == 0, str(Tutorial.quest(bd)))
 	bd.blocked = true
 	bd._farm_gold(100000.0)
+	var qnb := PlayerGame.new(3)   # Added: C-164 — 첫 돌파 퀘스트는 바로 다음 보스, 던전이 열리기 전엔 소탕 퀘스트가 안 나옴
+	qnb.best = 38
+	qnb.quest_idx = 2
+	qnb.quest_got = 38
+	_check("quest next boss", Tutorial.quest(qnb)[2] == 50, str(Tutorial.quest(qnb)))
+	qnb.quest_idx = 6
+	var qk0: String = Tutorial.quest_def(qnb)[0]
+	qnb.best = 100
+	_check("quest dungeon after unlock", qk0 == "pulls" and Tutorial.quest_def(qnb)[0] == "dungeon", qk0)
 	var qld := PlayerGame.new(3)
 	qld.from_dict(bd.to_dict())
 	_check("quest kill while farming + save", Tutorial.quest_ready(bd) and qld.quest_got == bd.quest_got and qld.quest_idx == 3, "%s %s" % [bd.quest_got, qld.quest_got])
