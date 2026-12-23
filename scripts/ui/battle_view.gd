@@ -277,6 +277,8 @@ var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연�
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
+var _fail_g := 0   # Added: C-197 — 마지막으로 진 보스
+var _fail_new := true   # Added: C-197 — 이 보스에게 처음 짐: 화면을 어둡게 하고 리본, 되풀이되면 남은 체력 막대만
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # Added: 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # Added: 화면에 보이는 전투력 (목표값까지 굴러감)
@@ -713,6 +715,9 @@ func _process(dt: float) -> void:
 		_boss_hp = bhp if bhp > _boss_hp else move_toward(_boss_hp, bhp, dt * maxf(0.1, (_boss_hp - bhp) * 10.0))
 		if int(info.get("boss_fails", 0)) > _fails_seen:
 			_fail_t = 2.0
+			_warn_t = 0.0   # Added: C-197 — 등장 띠와 겹치지 않게
+			_fail_new = _fail_g != int(info.get("g", 0))   # Added: C-197
+			_fail_g = int(info.get("g", 0))
 			if on_fail.is_valid():   # Added: C-85
 				on_fail.call()
 	_fails_seen = int(info.get("boss_fails", 0))
@@ -1384,21 +1389,36 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)   # Added: C-6
 	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
+		# Removed: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
+		if _fail_new:   # Modified: C-197 — 30초마다 질 때마다 어두워지던 것
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
 		var fy := size.y * 0.36
 		# Removed: var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var flx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
 		# Removed: draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
 		# Removed: _strip(fy, 70, Color(0.15, 0.02, 0.05, 0.85 * fa2))   # Modified: C-76
-		UiTheme.ribbon(self, Vector2(flx + _sw() / 2.0, fy + 24.0), 250.0, 58.0, Color("5a2238"), fa2)   # Modified: C-150 — 승리와 같은 리본, 어두운 색
+		# Removed: UiTheme.ribbon(self, Vector2(flx + _sw() / 2.0, fy + 24.0), 250.0, 58.0, Color("5a2238"), fa2)   # Modified: C-150 — 승리와 같은 리본, 어두운 색
+		if _fail_new:   # Modified: C-197
+			UiTheme.ribbon(self, Vector2(flx + _sw() / 2.0, fy + 24.0), 250.0, 58.0, Color("5a2238"), fa2)   # Modified: C-150 — 승리와 같은 리본, 어두운 색
 		# Removed: draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
-		draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		# Removed: draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		if _fail_new:   # Modified: C-197
+			draw_string_outline(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, 6, Color(0, 0, 0, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		# Removed: draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, w - flx, 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
-		draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		# Removed: draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
+		if _fail_new:   # Modified: C-197
+			draw_string(font, Vector2(flx, fy + 34), "도전 실패", HORIZONTAL_ALIGNMENT_CENTER, _sw(), 30, Color(1, 0.35, 0.35, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요  →  [⚡ 강해지기]", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, w - flx, _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, w - flx - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 		# (C-150 — 설명 글 뺌)
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, _sw() - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
+		var fl := float(info.get("boss_left", 1.0))   # Added: C-197 — 얼마나 모자랐는지
+		var fr := Rect2(flx + _sw() / 2.0 - 110.0, fy + (64.0 if _fail_new else 0.0), 220.0, 26.0)
+		draw_rect(fr.grow(2.0), Color(0.03, 0.03, 0.08, 0.9 * fa2))
+		draw_rect(Rect2(fr.position, Vector2(fr.size.x * fl, fr.size.y)), Color(0.85, 0.2, 0.18, fa2))
+		var ftx := "남은 체력 %d%%" % ceili(fl * 100.0)
+		draw_string_outline(font, fr.position + Vector2(0, 20), ftx, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, 5, Color(0, 0, 0, fa2))
+		draw_string(font, fr.position + Vector2(0, 20), ftx, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # Added: 보스 등장 경고 띠 (깜빡임) / Modified: 새 월드 띠가 떠 있으면 숨김
 		# Removed: var wa := clampf(_warn_t, 0.0, 1.0) * (0.6 + 0.4 * absf(sin(_t * 12.0)))
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)   # Modified: C-140 — 깜빡여서 반쯤 안 보이던 것

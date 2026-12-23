@@ -1699,7 +1699,11 @@ func _build_battle(root: Node) -> void:
 		var gk := "guide%d" % game.g
 		if game.best < 1000 and game.gems >= 1000.0 and not _offered.has(gk) and not _modal_open() and (not page_area.visible or page_title.text == HOME_PAGE):   # Modified: C-124 — 소환하는 중에 끼어들던 것
 			_offered[gk] = true
-			_grow_guide()
+			# Removed: _grow_guide()
+			while battle_view._fail_t > 0.0:   # Modified: C-197 — "도전 실패" 연출을 덮던 것 → 끝나면 엶
+				await get_tree().process_frame
+			if _at_wall() and not _modal_open() and (not page_area.visible or page_title.text == HOME_PAGE):
+				_grow_guide()
 	battle_view.on_stage = func(): _open_page("도감")   # Added: 스테이지 글 → 월드 지도(도감)
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
@@ -10969,7 +10973,7 @@ func _refresh() -> void:
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			"buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
 			"trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
