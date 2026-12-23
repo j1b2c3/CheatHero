@@ -221,6 +221,17 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if not shut or b.get_meta("lock") != "" or not _s.page_area.visible:
 		fails += 1
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
+	_s._close_page()   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
+	_s.game.quest_idx = 6
+	_s.game.g = 150
+	_s.game.best = 149
+	_s.game.blocked = true
+	_s.game.gems = 5000.0
+	var h1: Button = _s._hand_target()
+	_s.game.gems = 100.0
+	if h1 != _s.grow_btn or _s._hand_target() != null:
+		fails += 1
+		print("FAIL wall hand ", h1)
 	_s.game = keep
 	_s._apply_tab_open(keep)
 

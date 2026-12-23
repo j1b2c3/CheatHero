@@ -1101,7 +1101,8 @@ func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:   # Added: C-14
 		var q := fmod(t * 0.45 + i * 0.618, 1.0)
 		ci.draw_texture(sm, Vector2(x - 12.0 + sin(i * 2.4) * 118.0, q * (sz.y + 24.0) - 24.0), Color(1, 1, 1, 0.75))
 	ci.draw_texture(ic, Vector2(x, sz.y * 0.36) - ic.get_size() / 2.0)
-	var tx := "+" + NumFmt.short(gold)
+	# Removed: var tx := "+" + NumFmt.short(gold)
+	var tx := "+" + NumFmt.korean(gold)   # Modified: C-166 — 골드는 다른 화면처럼 "4.04만" (k 는 대미지에만)
 	_pic_text(ci, Vector2(x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x / 2.0, sz.y * 0.76), tx, 34, UiTheme.GOLD)
 	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "2시간", 20, Color.WHITE)
 
@@ -6133,8 +6134,17 @@ var guide_hand: TextureRect   # Added: C-151 — 첫 퀘스트 다섯 개 동안
 
 
 func _hand_target() -> Button:
-	if game.quest_idx >= 5 or game.loops > 0 or battle_view.in_contest() or _modal_open():
+	# Removed: if game.quest_idx >= 5 or game.loops > 0 or battle_view.in_contest() or _modal_open():
+	if game.loops > 0 or battle_view.in_contest() or _modal_open():   # Modified: C-166
 		return null
+	if game.quest_idx >= 5:   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
+		if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
+			return null
+		for wb in pull_btns:
+			if wb[1] == 10 and wb[0].is_visible_in_tree():
+				return wb[0]
+		return grow_btn
+		# Removed: return null
 	if Tutorial.quest_ready(game):
 		return quest_btn
 	var k: String = Tutorial.quest_def(game)[0]
