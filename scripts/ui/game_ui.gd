@@ -7264,7 +7264,9 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		var cells: Array = []
 		for k in keys:
 			var cb := _btn(h, "", func(): _claim("%s 패스" % kind, func(): Passes.claim_season(game, i + 1) if season else Passes.claim_growth(game, i + 1)))
-			cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
+			# Removed: cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
+			cb.set_meta("ic", Passes.item(game, i + 1, k, [1.0, 1.0])[0] if season else "cur_gem")   # Added: C-209
+			cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cb.custom_minimum_size.y = 56
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
@@ -7273,7 +7275,10 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		if rw["free"] >= 400.0 and season:   # Added: C-111 — 10단계마다 큰 보상 칸
 			nl.add_theme_font_size_override("font_size", 28)
 			for cb in cells:
-				if cb == cells[0]:   # Modified: C-132 — 양이 그대로인 칸까지 큰 그림이던 것
+				# Removed: if cb == cells[0]:   # Modified: C-132 — 양이 그대로인 칸까지 큰 그림이던 것
+				if cb != cells[0]:   # Modified: C-209
+					cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 46)
+				else:   # C-132 — 양이 그대로인 칸까지 큰 그림이던 것
 					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
 				cb.custom_minimum_size.y = 74
 				cb.set_meta("big", true)
@@ -7299,6 +7304,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 				n += 1
 	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
 	ui["buy"].text = ("일반 ₩33,000" if gm.season_owned == 0 else "슈퍼 ₩66,000") if kind == "시즌" else "%d구간 ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
+	var bs := Passes.base(gm) if kind == "시즌" and pass_pic.is_visible_in_tree() else []   # Added: C-209
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
 		var st: Array = ui["keys"].map(func(k): return Passes.cell(gm, kind, i + 1, k))
@@ -7307,6 +7313,9 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 		r[1].add_theme_color_override("font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)
 		for k in range(st.size()):
 			var cb: Button = r[2][k]
+			# Removed: cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
+			if not bs.is_empty():   # Added: C-209 — 골드·재료 양은 지금 진행에 맞춤
+				cb.set_meta("amt", _amt(Passes.item(gm, i + 1, ui["keys"][k], bs)[1]))
 			cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
@@ -7360,18 +7369,35 @@ func _buy_gold_box() -> void:   # Added: C-192 — 무엇이 얼마나 오르는
 
 
 func _pass_checkout(sup: bool) -> void:   # Added: C-191 — 결제창에 무엇을 받는지: 모든 단계의 다이아 합
-	var sum := 0.0
-	for r in Passes.rows("시즌"):
-		sum += r["super" if sup else "normal"]
+	# Removed: var sum := 0.0
+	# Removed: for r in Passes.rows("시즌"):
+	# Removed: sum += r["super" if sup else "normal"]
+	var sums := {}   # Modified: C-209 — 종류별 합
+	var bs := Passes.base(game)
+	for lv in range(1, 31):
+		var it := Passes.item(game, lv, "s" if sup else "n", bs)
+		var nk: String = "mat_0" if str(it[0]).begins_with("mat_") else it[0]
+		sums[nk] = float(sums.get(nk, 0.0)) + it[1]
+	var pics := []
+	for q in ["cur_gem", "tab_패스", "cur_gold", "mat_0"]:
+		pics.append([_gem_art(sums[q]) if q == "cur_gem" else q, _amt(sums[q])])
 	var nm := "시즌 패스 %s" % ("슈퍼" if sup else "일반")
-	_checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", [[_gem_art(sum), NumFmt.korean(sum)]])
+	# Removed: _checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", [[_gem_art(sum), NumFmt.korean(sum)]])
+	_checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", pics)   # Modified: C-209
 
 
 func _pass_paid(nm: String, buy: Callable, claim: Callable) -> void:   # Added: C-191 — 결제해도 아무 일이 없던 것 → 이미 도달한 단계는 바로 받고 보상 창
 	buy.call()
-	var g0 := game.gems
+	var p0 := _purse()   # Added: C-209 — 다이아 말고도 받으므로
+	# Removed: var g0 := game.gems
 	claim.call()
-	_gain_popup(nm, [[["tab_패스"], "구매 완료"]] + ([[["cur_gem"], game.gems - g0]] if game.gems > g0 else []))
+	# Removed: _gain_popup(nm, [[["tab_패스"], "구매 완료"]] + ([[["cur_gem"], game.gems - g0]] if game.gems > g0 else []))
+	var p1 := _purse()
+	var got := [[["tab_패스"], "구매 완료"]]
+	for i in range(p1.size()):
+		if p1[i][1] - p0[i][1] > 0.001:
+			got.append([p1[i][0], "등급 선택권" if p1[i][0][0] == "tab_패스" else p1[i][1] - p0[i][1]])
+	_gain_popup(nm, got)   # Modified: C-209
 
 
 func _buy_all_growth() -> void:
@@ -7687,7 +7713,8 @@ func _build_daily() -> void:
 	dp.draw.connect(func():
 		_team_draw(dp, dp.size)
 		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD)
-		_pic_text(dp, Vector2(16, 72), "출석 %d일" % game.attend_count, 18, UiTheme.TEXT))
+		# Removed: _pic_text(dp, Vector2(16, 72), "출석 %d일" % game.attend_count, 18, UiTheme.TEXT)
+		pass)   # Modified: C-209 — 바로 위의 "33일차" 와 같은 뜻
 	v.add_child(day_pic)
 	v.move_child(day_pic, 0)
 	daily_label = Label.new()
@@ -11149,7 +11176,8 @@ func _refresh() -> void:
 			gl += 1
 	# Removed: hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	# Removed: hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
-	hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
+	# Removed: hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
+	hero_btn.text = "이벤트 영웅   %s%s" % ["전투력 +2%   " if gm.hero_count < 5 else "", "받기" if Passes.hero_ready(gm) else "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]]   # Modified: C-209 — "500점 전투력 x1.00" 이 무슨 뜻인지 모르던 것
 	_hl(hero_btn, Passes.hero_ready(gm))
 	hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
 	# Removed: if hero_btn.is_visible_in_tree():

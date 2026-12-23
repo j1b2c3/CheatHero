@@ -95,6 +95,32 @@ static func new_season_check(p, auto: bool) -> void:
 		p.season_owned = 0
 
 
+# Added: C-209 — 90칸이 모두 같은 다이아이던 시즌 패스 → 칸마다 다이아·골드·재료·등급 선택권 [그림 이름, 양]
+static func base(p) -> Array:   # [골드 1시간, 강화 던전 1회 재료]
+	return [Daily.gold_hours(p, 1.0), maxf(Dungeons.rewards(p, 1)[2][1], 15.0)]
+
+
+static func item(p, level: int, key: String, bs := []) -> Array:
+	if key != "f" and level % 10 == 0:
+		return ["tab_패스", 1.0]
+	var n := float({"f": 1, "n": 2, "s": 4}[key])
+	if level % 5 == {"f": 3, "n": 2, "s": 4}[key]:
+		return ["mat_%d" % ((level / 5 + level) % 5), n * float((base(p) if bs.is_empty() else bs)[1])]
+	if level % 5 == {"f": 4, "n": 4, "s": 2}[key]:
+		return ["cur_gold", n * float((base(p) if bs.is_empty() else bs)[0])]
+	return ["cur_gem", float(rows("시즌")[level - 1][{"f": "free", "n": "normal", "s": "super"}[key]])]
+
+
+static func _give(p, it: Array) -> void:   # Added: C-209
+	match it[0]:
+		"cur_gem": p.gems += it[1]
+		"cur_gold": p.gold += it[1]
+		"tab_패스": p.bonus_tickets += int(it[1])
+		_:
+			var k := int(str(it[0]).trim_prefix("mat_"))
+			p.mats[k] = float(p.mats[k]) + it[1]
+
+
 static func claim_season(p, level: int) -> float:
 	var row: Dictionary = rows("시즌")[level - 1]
 	if season_points(p) < row["req"]:
@@ -103,13 +129,17 @@ static func claim_season(p, level: int) -> float:
 	if not p.season_claimed.has("f%d" % level):
 		p.season_claimed["f%d" % level] = true
 		got += row["free"]
+		_give(p, item(p, level, "f"))   # Added: C-209
 	if p.season_owned >= 1 and not p.season_claimed.has("n%d" % level):
 		p.season_claimed["n%d" % level] = true
 		got += row["normal"]
+		_give(p, item(p, level, "n"))   # Added: C-209
 	if p.season_owned >= 2 and not p.season_claimed.has("s%d" % level):
 		p.season_claimed["s%d" % level] = true
 		got += row["super"]
-	p.gems += got
+		_give(p, item(p, level, "s"))   # Added: C-209
+	# Removed: p.gems += got
+	# Modified: C-209 — 받는 것은 _give 가 넣고, 돌려주는 값은 다이아로 친 값
 	return got
 
 

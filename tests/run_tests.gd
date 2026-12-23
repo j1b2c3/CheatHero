@@ -412,6 +412,15 @@ func _test_player() -> void:
 	_check("buy normal then super", Passes.buy_season(ps, false) and not Passes.buy_season(ps, false) and Passes.buy_season(ps, true) and ps.season_owned == 2, "")
 	pg = ps.gems
 	_check("paid lines retroactive", Passes.claim_season(ps, 1) == 330.0 + 600.0 and ps.gems == pg + 930.0, "")
+	ps.season_banked = 900   # Added: C-209 — 칸에 적힌 것 = 받는 것
+	var psi := [Passes.item(ps, 3, "f"), Passes.item(ps, 4, "f"), Passes.item(ps, 10, "n")]
+	var psb := [float(ps.mats[int(str(psi[0][0]).trim_prefix("mat_"))]), ps.gold, ps.grade_tickets()]
+	Passes.claim_season(ps, 10)
+	_check("pass ticket cells", psi[2][0] == "tab_패스" and ps.grade_tickets() == psb[2] + 2, str(psi))
+	ps.season_owned = 0
+	Passes.claim_season(ps, 3)
+	Passes.claim_season(ps, 4)
+	_check("pass item cells", psi[0][1] >= 15.0 and psi[1][1] > 0.0 and is_equal_approx(float(ps.mats[int(str(psi[0][0]).trim_prefix("mat_"))]), psb[0] + psi[0][1]) and is_equal_approx(ps.gold, psb[1] + psi[1][1]), str(psi))
 	ps.tier = 5
 	_check("growth pass", Passes.growth_level_open(ps, 1) and not Passes.growth_level_open(ps, 2) and Passes.claim_growth(ps, 1) == 900.0 and Passes.buy_growth(ps, 1) and Passes.claim_growth(ps, 1) == 5000.0 and Passes.claim_growth(ps, 1) == 0.0, "")
 	ps.cheat_end_day(28)
