@@ -259,6 +259,7 @@ var boss_auto := true   # Added: G-3 — 장르 공통 [자동 도전]. 끄면 �
 var farming := false   # Added: G-3 — 보스에 져서 반복 사냥 중 (저장 안 함)
 var boss_g := -1         # Added: C-115 — 지금 싸우는 보스 (아래 넷은 저장 안 함)
 var boss_dmg := 0.0      # 이번 도전에서 깎은 비율
+var boss_last := [0, 0.0]   # Added: C-165 — 마지막으로 진 보스 [스테이지, 남은 체력 비율] (강해지는 방법 창)
 var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
 var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
 var skill_auto := true   # Modified: 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
@@ -911,6 +912,7 @@ func step(dt: float) -> void:
 				_farm_gold(use)
 			if boss_dmg < 1.0 - 1e-9:
 				if boss_t >= Formulas.T_BOSS - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
+					boss_last = [g, 1.0 - boss_dmg]   # Added: C-165
 					boss_dmg = 0.0
 					boss_t = 0.0
 					boss_fails += 1

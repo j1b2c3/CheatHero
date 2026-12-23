@@ -815,6 +815,12 @@ func _test_player() -> void:
 		bw3.step(0.1)
 		b3e += bw3.ratio() * 0.1 / 30.0
 	var b3d := bw3.boss_dmg
+	var bwl := PlayerGame.new(5)   # Added: C-165 — 진 보스의 남은 체력이 남음
+	bwl.g = 100
+	bwl.boss_auto = true
+	for bi in range(330):
+		bwl.step(0.1)
+	_check("boss left recorded", bwl.boss_last[0] == 100 and bwl.boss_last[1] > 0.0 and bwl.boss_last[1] < 1.0, str(bwl.boss_last))
 	_check("boss damage adds up", b3r < 1.0 and b3r > 0.5 and absf(b3d - b3e) < 0.05 and bw3.g == 50, "%s %s %s" % [b3r, b3d, b3e])
 	bw3.boss_dmg = 0.9
 	for bi in range(60):

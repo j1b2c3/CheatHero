@@ -1192,6 +1192,8 @@ func _first_prestige_tick(dt: float) -> void:
 
 # Added: 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
 func _weak_system() -> int:   # Added: C-85 — 공짜 소환이 남은 종류, 없으면 가장 적게 뽑은 종류
+	if Companions.discovered(game) == 0:   # Added: C-165 — 동료가 한 명도 없으면 동료부터
+		return Companions.SYS
 	var o := range(Formulas.SYSTEM_COUNT)
 	for s in o:
 		if Ads.free_pull_ready(game, s):
@@ -1208,6 +1210,8 @@ func _grow_guide() -> void:
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size = Vector2(460, 0)
 	dlg.add_child(vb)
+	if game.is_boss() and battle_view._b_pic != null:   # Added: C-165 — 못 이긴 보스와 지난 도전에서 남은 체력
+		_pop_scene(vb, Vector2(474, 190), _wall_draw)
 	var mb := Badges.menus(game)   # Added: C-64
 	var rows := [
 		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
@@ -1227,10 +1231,15 @@ func _grow_guide() -> void:
 		# Removed: [false, "동료 강화", "동료"],   # Modified: C-24 — 글 줄임
 		[mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
 		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
-		[false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
+		# Removed: [false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
+		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # Added: C-165 — 공짜 골드
+		[true, "패키지", "상점"],   # Modified: C-165 — 늘 맨 끝
 	]
 	# Removed: rows.sort_custom(func(a, b): return a[0] and not b[0])
-	rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and not a[2] in ["환생", "던전"])   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
+	# Removed: rows = rows.filter(func(a): return a[0]) + rows.filter(func(a): return not a[0] and not a[2] in ["환생", "던전"])   # Modified: C-21 — 위 순서를 지키며 ★ 먼저 (sort_custom 은 같은 값의 순서를 섞음)
+	rows = rows.filter(func(a): return a[0])   # Modified: C-165 — 지금 할 수 있는 것만 (어두운 칸을 눌러도 할 일이 없던 것)
+	if rows.size() == 1:   # 할 것이 없으면 골드가 모이는 대로 할 능력치 강화
+		rows.push_front([true, "능력치 강화", "성장"])
 	var bp := Items.boss_pet(game)   # Added: 보스 피해 펫 바로 편성 (맨 위)
 	if bp != "":
 		var bv := bp.split("_")
@@ -1243,10 +1252,14 @@ func _grow_guide() -> void:
 			_refresh())
 		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bb.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
-	if rows.size() % 3 == 1:   # Added: C-84 — 마지막 [패키지] 하나만 셋째 줄에 남지 않게 (화면 머리에도 있음)
+	# Removed: if rows.size() % 3 == 1:   # Added: C-84 — 마지막 [패키지] 하나만 셋째 줄에 남지 않게 (화면 머리에도 있음)
+	# Removed: 	rows.pop_back()
+	rows = rows.slice(0, 6)   # Modified: C-165 — 두 줄까지
+	if rows.size() == 5:   # 한 자리가 비지 않게 (패키지는 화면 머리에도 있음)
 		rows.pop_back()
 	var gg := GridContainer.new()   # Added: C-84 — 긴 버튼 여섯 줄 → 그림 칸, 금색은 먼저 할 것 하나만
-	gg.columns = 3
+	# Removed: gg.columns = 3
+	gg.columns = rows.size() if rows.size() < 4 else (2 if rows.size() == 4 else 3)   # Modified: C-165
 	gg.add_theme_constant_override("h_separation", 6)
 	gg.add_theme_constant_override("v_separation", 6)
 	vb.add_child(gg)
@@ -1255,21 +1268,27 @@ func _grow_guide() -> void:
 		# Removed: var b := _btn(vb, ("★ " if r[0] else "· ") + r[1], func():
 		var b := _btn(gg, str(r[1]).replace("   ", "\n"), func():   # Modified: C-24 — 글 줄임
 			dlg.hide()
-			if page == "환생":   # Added: C-21
+			# Removed: if page == "환생":   # Added: C-21
+			if page == "빠른 사냥":   # Added: C-165
+				_qh_popup.call_deferred()
+			elif page == "환생":   # Added: C-21
 				_prestige_popup()
 			elif page == "소환":   # Added: C-85 — 늘 동료 소환만 열려 나머지 네 종류가 놀던 것
 				_open_summon(_weak_system())
 			else:
 				_open_page(page))
 		# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_tile(b, Vector2(154, 126), 60)   # Modified: C-84
+		# Removed: _tile(b, Vector2(154, 126), 60)   # Modified: C-84
+		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)   # Modified: C-165
 		# Removed: _hl(b, r[0])   # Modified: C-32 — ★·금색 글자 → 금색 버튼 + 메뉴 그림
 		_hl(b, r[0] and b.get_index() == 0)   # Modified: C-84
-		_tile_state(b, "추천" if r[0] and b.get_index() == 0 else "", r[0] and b.get_index() > 0, -1.0)
+		# Removed: _tile_state(b, "추천" if r[0] and b.get_index() == 0 else "", r[0] and b.get_index() > 0, -1.0)
+		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)   # Modified: C-165
 		if not r[0] and page != "상점":   # Added: C-87 — 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2"}.get(page, "tab_" + page)
-		if ResourceLoader.exists(gic):
+		var gic := "res://assets/icons/%s.png" % {"환생": "tab_특성", "장비": "sys_0", "동료": "sys_2", "빠른 사냥": "tab_사냥"}.get(page, "tab_" + page)
+		# Removed: if ResourceLoader.exists(gic):
+		if ResourceLoader.exists(gic) or page == "빠른 사냥":   # Modified: C-165 — 이 그림은 assets/art 에만 있음
 			# Removed: b.icon = UiTheme.icon(gic, 30)
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if r[1] == "승급 시험" else gic, 60)   # Modified: C-64 — 능력치 강화와 같은 그림이던 것
 		b.expand_icon = false
@@ -1280,6 +1299,21 @@ func _grow_guide() -> void:
 
 
 # Added: 출석판 창 (상용 공통) — 7일 주기 칸, 받은 날은 ✔, 오늘 칸은 금색 테두리. [출석 받기]
+
+
+func _wall_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-165 — 막힌 보스 앞의 용사, 위에 지난 도전에서 남은 체력
+	_stage_draw(ci, sz, 110.0, 1.0)
+	var t: Texture2D = battle_view._b_pic
+	ci.set_meta("kept", [t])
+	var bs := t.get_size() * minf(220.0 / t.get_width(), 132.0 / t.get_height()) * Vector2(1.0, 1.0 + 0.012 * sin(Time.get_ticks_msec() * 0.003))
+	ci.draw_texture_rect(t, Rect2(sz.x - 130.0 - bs.x / 2.0, sz.y - 12.0 - bs.y, -bs.x, bs.y), false, battle_view._b_tint)
+	if game.boss_last[0] == game.g:
+		var r := Rect2(12, 12, sz.x - 24.0, 28)
+		ci.draw_rect(r, Color(0.05, 0.05, 0.12, 0.9))
+		ci.draw_rect(Rect2(r.position, Vector2(r.size.x * game.boss_last[1], r.size.y)), Color("d8342e"))
+		_mid_text(ci, 33.0, sz.x, "남은 체력 %d%%" % ceili(game.boss_last[1] * 100.0), 20, Color.WHITE)
+
+
 func _attend_popup() -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "출석 보상 (누적 %d일)" % game.attend_count
@@ -3600,7 +3634,8 @@ func _build_comp(v: VBoxContainer) -> void:
 	# (C-68: 역할 고르기 줄 오른쪽에 붙임)
 	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
-	_btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
+	# Removed: _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
+	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())   # Modified: C-165
 	var cupb := _btn(acts, "모두 강화", func():
 		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x))   # Added: C-148
 		var was: Array = lvs.call()
@@ -3656,7 +3691,7 @@ func _build_comp(v: VBoxContainer) -> void:
 			_tile(b, Vector2(120, 152), 84)   # Modified: C-120 — 한 줄에 다섯
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 74)
 			cells.append([b, id])
-	comp_ui = {"go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
+	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
 
 
 func _refresh_comp() -> void:
@@ -3670,6 +3705,9 @@ func _refresh_comp() -> void:
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
 	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
 	_hl(comp_ui["up"], Badges.comp_up(game))
+	comp_ui["up"].visible = Companions.discovered(game) > 0   # Added: C-165 — 동료가 없을 때는 [소환] 하나만
+	comp_ui["auto"].visible = comp_ui["up"].visible
+	_hl(comp_ui["go"], not comp_ui["up"].visible)
 	for i in range(comp_ui["filter"].size()):
 		# Removed: comp_ui["filter"][i].modulate = Color.WHITE if comp_filter == i - 1 else Color(0.62, 0.62, 0.7)
 		_set_tab_on(comp_ui["filter"][i], comp_filter == i - 1)   # Modified: C-39
@@ -6102,6 +6140,10 @@ func _hand_target() -> Button:
 	var k: String = Tutorial.quest_def(game)[0]
 	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
 		return quest_btn if _at_wall() else null
+	if k == "grow" and Companions.discovered(game) == 0:   # Added: C-165 — 동료를 뽑으러 온 소환 화면에서 [바로 가기]로 되돌려 보내던 것
+		for gb in pull_btns:
+			if gb[1] == 10 and gb[0].is_visible_in_tree():
+				return gb[0]
 	if quest_btn.visible and not (k == "upg" and page_area.visible):
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
