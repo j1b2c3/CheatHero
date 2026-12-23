@@ -74,6 +74,7 @@ var pkg_heads: Dictionary = {}   # Added: 분류 제목
 var shop_tab := "추천"   # Modified: C-156 — [전체]는 없앰
 var shop_tab_btns: Array = []
 var pkg_cat: Dictionary = {}   # Added: G-18 — 패키지 id → 분류
+var chk_batch: CheckButton   # Added: C-192
 var _vip_seen := -1   # Added: C-190 — 마지막으로 알린 VIP 단계
 var pkg_head_btn: Button   # Added: 페이지 머리 [패키지] 버튼
 var _offered := {}   # Added: 이미 띄운 한정 제안 (id + 기간 키) — 같은 제안을 두 번 띄우지 않음
@@ -1673,7 +1674,8 @@ func _build_battle(root: Node) -> void:
 	# Removed: battle_view.on_toast = func(txt: String): _open_page("업적" if txt.begins_with("업적") else "일일")
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
 	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
-	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
+	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") or txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182   # Modified: C-192
 	battle_view.on_goblin = func(): _event_press(0)   # Added: C-188
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
@@ -5742,7 +5744,8 @@ func _build_growth() -> void:
 		elif game.dungeon_available():
 			_claim("승급 던전", func(): game.run_dungeon(), func(): battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!"))
 		else:
-			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))
+			# Removed: _checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "입장권 1장 (승급석)", func(): game.buy_ticket()))
+			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "", func(): game.buy_ticket(); _gain_popup("승급 던전 입장권", [[["tab_던전"], "입장권 1"]]), "", [["tab_던전", "입장권 1"]]))   # Modified: C-192
 	grow_dg_btn.custom_minimum_size = Vector2(160, 54)
 
 
@@ -5975,7 +5978,8 @@ func _build_shop() -> void:
 		shop_buttons[id] = b
 	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음, 10월드 한정 1회)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유
 	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000 (아무 효과 없음)", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: 결제창(0원) 경유   # Modified: C-24 — 글 줄임
-	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: C-46 — 효과 없음은 결제창에 적힘
+	# Removed: btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon()))   # Modified: C-46 — 효과 없음은 결제창에 적힘
+	btn_demon = _btn(v, "마왕의 상점 패키지 ₩99,000", func(): _checkout("마왕의 상점 패키지", PlayerGame.DEMON_WON, "아무 효과 없음", func(): game.buy_demon(); _gain_popup("마왕의 상점 패키지", [[["cur_gem"], "0"]]), "", [["cur_gem", "0"]]))   # Modified: C-192 / C-46 — 효과 없음은 결제창에서
 	# Removed: _btn(v, "골드 상자: 골드 능력치 상한까지 채우기 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 상한까지 채우기", func(): game.buy_gold_box()))
 	# Removed: _btn(v, "골드 상자: 골드 능력치를 승급 단계 기준 레벨까지 (₩1,100)", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치를 승급 단계 기준 레벨(100 x 단계)까지 채우기", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨
 	# Removed: _btn(v, "골드 상자 ₩1,100", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: 능력치 무제한 — 상한 대신 기준 레벨   # Modified: C-24 — 글 줄임
@@ -5986,7 +5990,8 @@ func _build_shop() -> void:
 	var gbl := Label.new()
 	gbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gbr.add_child(gbl)
-	gold_box_btn = _btn(gbr, "₩" + _won(PlayerGame.GOLD_BOX_WON), func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))
+	# Removed: gold_box_btn = _btn(gbr, "₩" + _won(PlayerGame.GOLD_BOX_WON), func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))
+	gold_box_btn = _btn(gbr, "₩" + _won(PlayerGame.GOLD_BOX_WON), _buy_gold_box)   # Modified: C-192
 	gold_box_btn.custom_minimum_size = Vector2(150, 48)
 	gold_box_btn.set_meta("l", gbl)
 	# Removed: gold_box_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 26)
@@ -6961,7 +6966,10 @@ func _build_traits() -> void:
 	v.add_child(chk_batch_cheat)
 	chk_batch_cheat.visible = false   # Added: 재설계 — 치트 없음
 	# Removed: _btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
+	# Removed: trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
 	trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
+	chk_batch = _switch(v, "환생·새 월드에서 자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Added: C-192
+	trait_rows["batch"].append(chk_batch)
 	# Removed: trait_rows["path"] = [row2]
 	trait_rows["path"] = [ph, prow]   # Modified: C-47
 	# Removed: trait_rows["trial"] = [trow]
@@ -7172,6 +7180,15 @@ func _claim_all_season() -> void:
 	for lv in range(1, 31):
 		Passes.claim_season(game, lv)
 	_refresh()
+
+
+func _buy_gold_box() -> void:   # Added: C-192 — 무엇이 얼마나 오르는지 결제 앞뒤로
+	var g := game.gold_box_gain()
+	var pics := []
+	for i in range(4):
+		if g[i] > 0:
+			pics.append(["stat_%d" % i, "+%s" % NumFmt.korean(g[i])])
+	_checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "능력치 레벨", func(): game.buy_gold_box(); _gain_popup("골드 상자", pics.map(func(q): return [[q[0]], "Lv " + q[1]])), "", pics)
 
 
 func _pass_checkout(sup: bool) -> void:   # Added: C-191 — 결제창에 무엇을 받는지: 모든 단계의 다이아 합
@@ -11496,6 +11513,9 @@ func _refresh() -> void:
 	if gm.trial_news != "":   # Added: C-186
 		battle_view.toast("시련 완료   특성 포인트 +1")
 		gm.trial_news = ""
+	if gm.batch_news > 0:   # Added: C-192 — 다이아가 말없이 줄어들던 것
+		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
+		gm.batch_news = 0
 	if gm.exp_news > 0.0:   # Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
 		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
 		gm.exp_news = 0.0
@@ -11834,7 +11854,8 @@ func _refresh() -> void:
 	# Removed: shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
 	# Removed: gold_box_btn.text = "골드 상자  ₩1,100   재고 %d" % gm.gold_box_stock   # Modified: C-46
 	(gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 충전  %d개" % gm.gold_box_stock   # Modified: C-70
-	gold_box_btn.disabled = gm.gold_box_stock <= 0
+	# Removed: gold_box_btn.disabled = gm.gold_box_stock <= 0
+	gold_box_btn.disabled = gm.gold_box_stock <= 0 or gm.gold_box_gain().max() <= 0   # Modified: C-192 — 오를 것이 없는데 팔던 것
 	# Removed: gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
 	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
 	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장"   # Modified: C-156
@@ -11908,6 +11929,7 @@ func _refresh() -> void:
 		path_btns[pth].set_pressed_no_signal(gm.path == pth)
 	for rb in ratio_btns:
 		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
+	chk_batch.set_pressed_no_signal(gm.batch_on)   # Added: C-192
 	chk_auto.set_pressed_no_signal(gm.auto_on)   # 불러온 값이 화면에 안 맞던 것
 	# Removed: path_pick.select(["", "idle", "hand"].find(gm.path))
 	pass

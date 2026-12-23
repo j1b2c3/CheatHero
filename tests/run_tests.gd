@@ -1492,6 +1492,18 @@ func _test_player() -> void:
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
 	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
+	var bon := PlayerGame.new(3)   # Added: C-192 — 새 월드 자동 소환은 끄면 다이아를 안 씀, 골드 상자는 오를 것이 있을 때만
+	bon.gems = 5000.0
+	bon.batch_on = false
+	bon._auto_batch()
+	var bon_g := bon.gems
+	bon.batch_on = true
+	bon._auto_batch()
+	_check("auto batch switch", bon_g == 5000.0 and bon.gems < 5000.0 and bon.batch_news == int(bon.total_pulls) and bon.batch_news > 0, "")
+	bon.tier = 3
+	var bon_n: int = bon.gold_box_gain().max()
+	bon.won = 1e6
+	_check("gold box gain", bon_n > 0 and bon.buy_gold_box() and bon.gold_box_gain().max() == 0, "")
 	var fst := PlayerGame.new(3)   # Added: C-187 — 놓친 업적은 목록에 남지 않음, 월드 미션 보상은 모두 실제로 줌
 	var fst_ids := func(): return Achievements.list(fst).map(func(a): return a[0])
 	var fst_a: bool = fst_ids.call().has("fast_ending")

@@ -72,6 +72,8 @@ var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
 var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
 var path := ""                   # "idle" | "hand" | ""
+var batch_on := true   # Added: C-192 — 환생·새 월드에서 저절로 소환·강화 (다이아를 쓰므로 끌 수 있게)
+var batch_news := 0   # Added: C-192 — 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
 var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
 var auto_cheat_days := true      # 승급석이 모자라면 필요한 만큼 하루 종료 (치트를 쓴 적이 있을 때만)
@@ -1288,6 +1290,10 @@ func upgrade_all() -> int:
 
 
 # 골드 상자: V₩1,100 "상한까지 채우기" (환생마다 재입고)
+func gold_box_gain() -> Array:   # Added: C-192 — 골드 상자로 오르는 능력치 레벨 [공격력, 체력, 치명 확률, 치명 피해]
+	return range(4).map(func(i): return maxi(old_cap(i) - int(stats[i]), 0))
+
+
 func buy_gold_box() -> bool:
 	if gold_box_stock <= 0 or won < GOLD_BOX_WON:
 		return false
@@ -1526,7 +1532,8 @@ func prestige() -> bool:
 	trial_next = ""
 	_cp = -1.0
 	if traits.has("batch"):
-		run_batch()
+		# Removed: run_batch()
+		_auto_batch()   # Modified: C-192
 	return true
 
 
@@ -1626,6 +1633,14 @@ func summon_star5(s: int, use_cheat := false) -> Dictionary:
 	return {"system": s, "n": n, "got": got}
 
 
+func _auto_batch() -> void:   # Added: C-192
+	if not batch_on:
+		return
+	var n0 := total_pulls
+	run_batch()
+	batch_news += int(total_pulls - n0)
+
+
 func run_batch() -> void:
 	if batch_cheat:
 		for id in ONE_TIME:   # 배속·광고 제거·외형은 한 번만 사면 되는 영구 상품
@@ -1671,7 +1686,8 @@ func _auto() -> void:
 	# Removed: (우편 월드 축하 — _auto 는 일괄 특성이 있을 때만 불려서 step 으로 옮김)
 	if pool_world() > _batched_world:
 		_batched_world = pool_world()
-		run_batch()
+		# Removed: run_batch()
+		_auto_batch()   # Modified: C-192
 	if not traits.has("auto") or not auto_on:
 		return
 	# 승급 시험 자동: 치트를 쓰는 중이면 승급석이 찰 때까지 하루 종료
@@ -1767,7 +1783,7 @@ func report_lines() -> Array:
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
-		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
