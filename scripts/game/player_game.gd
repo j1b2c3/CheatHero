@@ -814,7 +814,8 @@ func event_options() -> Array:
 			return ["좌", "우"]
 		"merchant":
 			# Removed: return MERCHANT_OPTIONS
-			return ["다이아 100", "골드 " + NumFmt.korean(event["gold"])]   # Modified: C-188 — 골드 상자(유료 재고)·스킨 염색(아무것도 없음)을 뺌
+			# Removed: return ["다이아 100", "골드 " + NumFmt.korean(event["gold"])]   # Modified: C-188 — 골드 상자(유료 재고)·스킨 염색(아무것도 없음)을 뺌
+			return ["받기 100", "받기 " + NumFmt.korean(event["gold"])]   # Modified: C-202 — 내는 값으로 읽히던 것 (화면에서는 앞에 다이아·골드 그림)
 		"fairy":
 			return FAIRY_PRICES
 	return []

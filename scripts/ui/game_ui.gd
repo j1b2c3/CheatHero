@@ -36,6 +36,8 @@ var battle_view: BattleView
 var hint: Label
 var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
+var quest_num: Label   # Added: C-202
+var quest_gem: HBoxContainer
 var quest_prog: ProgressBar   # Added: 퀘스트 진행 막대
 var skill_btns: Array = []   # Added: 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
@@ -1965,6 +1967,12 @@ func _build_battle(root: Node) -> void:
 	event_box = HBoxContainer.new()   # Added: C-30 — 돌발 이벤트는 퀘스트 줄 자리에 (환생 버튼과 한 줄이라 화면보다 넓어져 오른쪽이 잘리고, 뜰 때마다 아래가 밀리던 것)
 	event_card = _card(root).get_parent()
 	event_card.get_child(0).add_child(event_box)
+	var esb := UiTheme.box(Color("4a2f6e"), UiTheme.GOLD, 10, 2)   # Added: C-202 — 퀘스트 줄과 같은 색이라 온 줄 모르던 것
+	esb.content_margin_left = 12
+	esb.content_margin_right = 12
+	esb.content_margin_top = 8
+	esb.content_margin_bottom = 8
+	event_card.add_theme_stylebox_override("panel", esb)
 	event_card.visible = false
 	quest_label = Label.new()
 	quest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1977,14 +1985,28 @@ func _build_battle(root: Node) -> void:
 	qcol.add_child(quest_label)
 	quest_prog = ProgressBar.new()
 	quest_prog.show_percentage = false
-	quest_prog.custom_minimum_size.y = 6
+	# Removed: quest_prog.custom_minimum_size.y = 6
+	quest_prog.custom_minimum_size.y = 20   # Modified: C-202 — 가늘어 안 보이던 막대 → 안에 "3 / 10"
+	qcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	var qfill := StyleBoxFlat.new()
 	qfill.bg_color = UiTheme.GOLD
 	quest_prog.add_theme_stylebox_override("fill", qfill)
 	var qbg := StyleBoxFlat.new()
 	qbg.bg_color = Color(0.05, 0.05, 0.12)
 	quest_prog.add_theme_stylebox_override("background", qbg)
+	# Removed: qcol.add_child(quest_prog)
 	qcol.add_child(quest_prog)
+	for qsb in [qfill, qbg]:   # Added: C-202
+		qsb.set_corner_radius_all(6)
+	quest_num = _bar_text(quest_prog)
+	quest_gem = HBoxContainer.new()   # Added: C-202 — 끝내기 전에도 보상이 보이게
+	quest_gem.add_theme_constant_override("separation", 3)
+	qrow.add_child(quest_gem)
+	_pic(quest_gem, UiTheme.icon("res://assets/icons/cur_gem.png", 24), 24)
+	var qgl := Label.new()
+	qgl.text = str(int(Tutorial.QUEST_GEMS))
+	qgl.add_theme_font_size_override("font_size", 16)
+	quest_gem.add_child(qgl)
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
@@ -2100,6 +2122,18 @@ var opt_titles: Array = []
 
 
 # Added: 카드 — 둥근 패널 안에 세로 상자. 반환값에 자식을 붙인다
+func _bar_text(b: ProgressBar) -> Label:   # Added: C-202 — 막대 가운데 글
+	var l := Label.new()
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
+	b.add_child(l)
+	return l
+
+
 func _card(parent: Node) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))   # Modified: 픽셀 틀
@@ -11517,19 +11551,41 @@ func _refresh() -> void:
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: C-30 — 길어도 화면 폭 안
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pl.add_theme_color_override("font_color", UiTheme.GOLD)
-			event_box.add_child(pl)
+			# Removed: event_box.add_child(pl)
+			var evc := VBoxContainer.new()   # Modified: C-202 — 퀘스트 줄처럼 글 아래에 남은 시간 막대
+			evc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			evc.alignment = BoxContainer.ALIGNMENT_CENTER
+			evc.add_theme_constant_override("separation", 2)
+			event_box.add_child(evc)
+			evc.add_child(pl)
+			var evp := ProgressBar.new()
+			evp.show_percentage = false
+			evp.custom_minimum_size.y = 20
+			evp.add_theme_stylebox_override("fill", UiTheme.box(Color("d2662e"), Color(0, 0, 0, 0), 6))
+			evp.add_theme_stylebox_override("background", UiTheme.box(Color(0.05, 0.05, 0.12), Color(0, 0, 0, 0), 6))
+			evc.add_child(evp)
+			event_box.set_meta("bar", evp)
+			event_box.set_meta("sec", _bar_text(evp))
 			var opts := gm.event_options()
 			for i in range(opts.size()):
 				# Removed: _btn(event_box, opts[i], func(): game.event_act(i); _refresh())
 				# Removed: _btn(event_box, opts[i], func(): game.event_act(i); _refresh()).custom_minimum_size.x = 52   # Modified: C-30
-				_btn(event_box, opts[i], func(): _event_press(i)).custom_minimum_size.x = 52   # Modified: C-188
+				# Removed: _btn(event_box, opts[i], func(): _event_press(i)).custom_minimum_size.x = 52   # Modified: C-188
+				var evb := _btn(event_box, opts[i], func(): _event_press(i))   # Modified: C-202 — 받을 것의 그림, 금색
+				evb.custom_minimum_size.x = 84
+				_hl(evb, true)
+				if eid in ["goblin", "intruder", "merchant"]:
+					evb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if i == 1 else "cur_gem"), 24)
 	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # Added: C-30 — 같은 높이로 바꿔 끼움
 	event_card.visible = not gm.event.is_empty()
 	quest_card.visible = not event_card.visible
 	# Removed: if not gm.event.is_empty() and event_box.get_child_count() > 0:
 	if not gm.event.is_empty() and event_box.has_meta("lab"):   # Modified: C-169 — 첫 칸은 이제 그림
 		# Removed: event_box.get_child(0).text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]
-		event_box.get_meta("lab").text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]   # Modified: C-169
+		# Removed: event_box.get_meta("lab").text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]   # Modified: C-169
+		event_box.get_meta("lab").text = gm.event_prompt()   # Modified: C-202 / C-169
+		event_box.get_meta("sec").text = "%d초" % int(gm.event["left"])
+		event_box.get_meta("bar").value = float(gm.event["left"]) / (float(PlayerGame.EVENT_TIME[gm.event["id"]]) * gm.event_time_mult) * 100.0
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
 	if report_grid.is_visible_in_tree():   # Added: G-24 — 보일 때만 표 갱신 (줄 수가 같으면 글만 바꿈)
@@ -11744,11 +11800,15 @@ func _refresh() -> void:
 # Removed: cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
 		cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
-	quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	# Removed: quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	quest_label.text = "퀘스트   %s" % qq[0]   # Modified: C-202
+	quest_num.text = "%s / %s" % [NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	quest_gem.visible = not Tutorial.quest_ready(gm)
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
 	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
 	# Removed: quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
-	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
+	# Removed: quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
+	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "이동"   # Modified: C-202 / C-72 — 무엇을 받는지
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # Added: C-124 — 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
