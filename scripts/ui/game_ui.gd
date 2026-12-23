@@ -2422,6 +2422,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
 	dlg.title = "%s 소환 %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]   # Modified: C-24 — 글 줄임
+	var plus: float = r["got"].reduce(func(a, x): return a + float(x), 0.0) - float(r["n"])   # Added: C-172 — 소환 레벨 덤 (10회에 카드가 12장 나와 이상하던 것)
+	if plus > 0.0:
+		dlg.title += " +%s" % _cnt(plus)
 	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
 		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
 		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-24 — 글 줄임
@@ -2495,7 +2498,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				gb.icon = UiTheme.icon(Codex.icon(id), 60)
 			# Removed: _tile(gb, Vector2(104, 132), 72 if is_cg else 60)
 			# Removed: var big := 200 if ids.size() == 1 else 120 if ids.size() <= 6 else 72 if is_cg else 60   # Modified: C-66 — 몇 장 안 될 때는 크게
-			var big := 220 if shown.size() == 1 else 112 if single else 84   # Modified: C-66 — 몇 장 안 될 때는 크게. C-138: 한 줄에 다섯
+			# Removed: var big := 220 if shown.size() == 1 else 112 if single else 84   # Modified: C-66 — 몇 장 안 될 때는 크게. C-138: 한 줄에 다섯
+			var big := 220 if shown.size() == 1 else 112 if shown.size() <= 15 else 84   # Modified: C-172 — 100회도 열다섯 종까지는 큰 카드(동료는 전신)로, 아래 절반이 비던 것
 			# Removed: _tile(gb, Vector2(104, 132) if big < 100 else Vector2(big + 40, big + 70), big)
 			_tile(gb, Vector2(134, 142) if big < 100 else Vector2(134 if big == 112 else 260, big + 62), big)   # Modified: C-138
 			if big >= 100:
