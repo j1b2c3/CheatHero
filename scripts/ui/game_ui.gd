@@ -6247,7 +6247,8 @@ func _hand_tick() -> void:
 		guide_hand.z_index = 30
 		guide_hand.rotation = -0.35
 		add_child(guide_hand)
-	guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree()
+	# Removed: guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree()
+	guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-180 — 더보기 위에 겹치던 것
 	if guide_hand.visible:
 		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
@@ -9774,7 +9775,9 @@ func _build_menu() -> void:
 	more_grid.columns = MENU_MORE.size()
 	more_grid.add_theme_constant_override("h_separation", 4)
 	more_grid.visible = false
-	main_area.get_parent().add_child(more_grid)
+	# Removed: main_area.get_parent().add_child(more_grid)
+	add_child(more_grid)   # Modified: C-180 — 줄이 끼어들어 위 화면이 밀리고 잘리던 것 → 위에 덮임
+	more_grid.draw.connect(func(): more_grid.draw_style_box(UiTheme.box(Color(0.07, 0.08, 0.2, 0.97), UiTheme.GOLD, 10, 2), Rect2(Vector2.ZERO, more_grid.size).grow(8)))
 	var grid := GridContainer.new()
 	grid.columns = MENU_ORDER.size() - MENU_MORE.size() + 1   # Modified: 15칸 → 핵심 9칸 + [더보기] (보편적인 방치형 RPG 하단 탭)
 	grid.add_theme_constant_override("h_separation", 4)
@@ -9863,9 +9866,10 @@ func _build_menu() -> void:
 		more_btn.icon = UiTheme.icon("res://assets/art/tab_더보기.png", 46)   # Modified: C-71
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
-		more_grid.visible = not more_grid.visible
+		# Removed: more_grid.visible = not more_grid.visible
+		_more_show(not more_grid.visible)   # Modified: C-180
 		# more_btn.modulate = UiTheme.GOLD if more_grid.visible or _more_hl else Color.WHITE   # Added: 격자가 열려 있는 동안 [더보기]도 선택된 탭처럼 금색 / Removed
-		_set_tab_on(more_btn, more_grid.visible or _more_hl)   # Modified: 금색 테두리 강조
+		# Removed: _set_tab_on(more_btn, more_grid.visible or _more_hl)   # Modified: 금색 테두리 강조
 		# Removed: if not page_area.visible:   # Added: 더보기 격자를 펼치면 소식 칸을 접어 그 자리를 씀 (전투 화면이 줄어 왼쪽 칩 열이 잘리던 것)
 		if false:   # Modified: C-43 — 소식 칸은 이제 늘 숨김
 			msg_box.visible = not more_grid.visible)
@@ -9943,6 +9947,23 @@ func _notification(what: int) -> void:
 			if _ready_done:
 				_save()
 			get_tree().quit()
+
+
+func _more_show(on: bool) -> void:   # Added: C-180 — 더보기 격자를 하단 탭 바로 위에 띄움
+	more_grid.visible = on
+	_set_tab_on(more_btn, on or _more_hl)
+	if on:
+		var bar: Control = more_btn.get_parent()
+		move_child(more_grid, -1)
+		more_grid.size = Vector2(bar.size.x - 16.0, 0)
+		more_grid.global_position = bar.global_position + Vector2(8, -more_grid.get_combined_minimum_size().y - 14.0)
+
+
+func _input(ev: InputEvent) -> void:   # Added: C-180 — 바깥을 누르면 더보기를 접음 (누른 것은 그대로 전달)
+	if more_grid != null and more_grid.visible and ev is InputEventMouseButton and ev.pressed:
+		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
+		if not more_grid.get_global_rect().grow(8).has_point(at) and not more_btn.get_global_rect().has_point(at):
+			_more_show(false)
 
 
 func _unhandled_input(ev: InputEvent) -> void:
