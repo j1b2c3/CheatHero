@@ -7185,9 +7185,9 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 		fc.add_child(pic)
 		var fb := _btn(fc, "", func():
 			var r := {}
-			_claim("대전 보상", func(): r.merge(League.duel(game, k)), func():
+			_claim("승리", func(): r.merge(League.duel(game, k)), func():   # Modified: C-177 — "대전 보상"
 				var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
-				battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
+				battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
 		fb.set_meta("pic", pic)
 	league_box = VBoxContainer.new()
 	v.add_child(league_box)
@@ -7897,7 +7897,7 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 # 버튼을 누르면 fn 을 하고, 늘어난 것을 보상 창으로 (장르 공통 — 예전에는 아무 표시가 없거나 화면 맨 아래에 글로만 나왔음)
 # Removed: func _claim(title: String, fn: Callable) -> void:
 # Removed: func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modified: C-35 — show: 보상 창 전에 보여 줄 전투 장면
-func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0) -> void:   # Modified: C-93 — paid: 입장료로 낸 다이아 (보상 창에서 빼고 보이던 것) / C-35 — show: 보상 창 전에 보여 줄 전투 장면
+func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res := {}) -> void:   # Modified: C-177 — res: fn 이 채운 결과 (win 이 false 면 패배 창)   # Modified: C-93 — paid: 입장료로 낸 다이아 (보상 창에서 빼고 보이던 것) / C-35 — show: 보상 창 전에 보여 줄 전투 장면
 	if battle_view.in_contest():
 		return
 	var b := _purse()
@@ -7914,7 +7914,9 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0) -> voi
 		if battle_view.in_contest():
 			await battle_view.contest_done
 	if not got.is_empty():
-		_gain_popup(title, got)
+		# Removed: _gain_popup(title, got)
+		var win: bool = res.get("win", true)
+		_gain_popup(title if win else "패배", got, win)   # Modified: C-177 — 져도 이긴 것처럼 축하하던 것
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
@@ -7939,7 +7941,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 		cv.add_child(l)
 
 
-func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
+func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
 	var dlg := AcceptDialog.new()
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().get_parent().hide()
@@ -7966,10 +7968,12 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 	band.texture = gt
 	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	area.add_child(band)
+	var edge := UiTheme.GOLD if win else Color("8d97b8")   # Added: C-177 — 패배는 빛살 없이 회색
 	var gl := gt.duplicate()   # 띠 위아래 금색 선
 	gl.gradient = Gradient.new()
 	gl.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	gl.gradient.colors = PackedColorArray([Color(UiTheme.GOLD, 0.0), UiTheme.GOLD, Color(UiTheme.GOLD, 0.0)])
+	# Removed: gl.gradient.colors = PackedColorArray([Color(UiTheme.GOLD, 0.0), UiTheme.GOLD, Color(UiTheme.GOLD, 0.0)])
+	gl.gradient.colors = PackedColorArray([Color(edge, 0.0), edge, Color(edge, 0.0)])   # Modified: C-177
 	var lines: Array = []
 	for i in range(2):
 		var ln := TextureRect.new()
@@ -7986,15 +7990,19 @@ func _gain_popup(title: String, items: Array) -> void:   # Modified: C-129 — �
 	hd.text = title
 	hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hd.add_theme_font_size_override("font_size", 34)
-	hd.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: hd.add_theme_color_override("font_color", UiTheme.GOLD)
+	hd.add_theme_color_override("font_color", UiTheme.GOLD if win else Color.WHITE)   # Modified: C-177
 	hd.add_theme_constant_override("outline_size", 10)
 	v.add_child(hd)
 	var tw0 := maxf(300.0, get_theme_default_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 90.0)
 	crest.draw.connect(func():
 		var q := minf((Time.get_ticks_msec() - int(crest.get_meta("t0"))) / 180.0, 1.0)
 		var at := v.position + hd.position + hd.size / 2.0
-		UiTheme.rays(crest, at, 340.0 * q, Color(1.0, 0.85, 0.4, 0.55), Time.get_ticks_msec() / 1000.0)
-		UiTheme.ribbon(crest, at, tw0 * lerpf(0.4, 1.0, q), 62.0, Color("b8322c"), q))
+		# Removed: UiTheme.rays(crest, at, 340.0 * q, Color(1.0, 0.85, 0.4, 0.55), Time.get_ticks_msec() / 1000.0)
+		if win:   # Modified: C-177
+			UiTheme.rays(crest, at, 340.0 * q, Color(1.0, 0.85, 0.4, 0.55), Time.get_ticks_msec() / 1000.0)
+		# Removed: UiTheme.ribbon(crest, at, tw0 * lerpf(0.4, 1.0, q), 62.0, Color("b8322c"), q))
+		UiTheme.ribbon(crest, at, tw0 * lerpf(0.4, 1.0, q), 62.0, Color("b8322c") if win else Color("4a5270"), q))   # Modified: C-177
 	crest.set_meta("t0", Time.get_ticks_msec())
 	crest.create_tween().set_loops().tween_callback(crest.queue_redraw).set_delay(0.03)
 	_gain_cards(v, items, 76 if items.size() < 4 else 60)
