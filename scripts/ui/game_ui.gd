@@ -6004,7 +6004,8 @@ func _build_shop() -> void:
 
 # Added: 재설계 — 공통 결제창. 정가를 보여 주고 결제 금액은 Packages.CHECKOUT_MULT 배(0원)
 # Removed: func _checkout(title: String, list_price: float, what: String, on_paid: Callable) -> void:
-func _checkout(title: String, list_price: float, what: String, on_paid: Callable, id := "") -> void:   # Modified: C-59 — id: 패키지면 구성품을 그림 칸으로
+# Removed: func _checkout(title: String, list_price: float, what: String, on_paid: Callable, id := "") -> void:   # Modified: C-59 — id: 패키지면 구성품을 그림 칸으로
+func _checkout(title: String, list_price: float, what: String, on_paid: Callable, id := "", pics := []) -> void:   # Modified: C-191 — pics: 패스처럼 패키지가 아닌 상품의 구성 그림 / C-59 — id: 패키지면 구성품을 그림 칸으로
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "결제"
 	var pay := Packages.pay_amount(list_price)
@@ -6026,7 +6027,8 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 		# Removed: ic.add_child(tl)
 	# Removed: if id != "":   # Added: C-59
 		# Removed: _pkg_pics(ic, id)
-	_pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else [], id))   # Modified: C-157 — 작은 칸과 글 → 상품이 크게 보이는 장면
+	# Removed: _pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else [], id))   # Modified: C-157 — 작은 칸과 글 → 상품이 크게 보이는 장면
+	_pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else pics, id))   # Modified: C-191 / C-157 — 작은 칸과 글 → 상품 그림
 	if what != "":
 		var tl := Label.new()
 		tl.text = what
@@ -7075,9 +7077,11 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		if not season:
 			_buy_all_growth()
 		elif game.season_owned == 0:
-			_checkout("시즌 패스 (일반)", Passes.SEASON_NORMAL_WON, "일반 보상", func(): Passes.buy_season(game, false))
+			# Removed: _checkout("시즌 패스 (일반)", Passes.SEASON_NORMAL_WON, "일반 보상", func(): Passes.buy_season(game, false))
+			_pass_checkout(false)   # Modified: C-191
 		else:
-			_checkout("시즌 패스 (슈퍼)", Passes.SEASON_SUPER_WON, "슈퍼 보상", func(): Passes.buy_season(game, true)))
+			# Removed: _checkout("시즌 패스 (슈퍼)", Passes.SEASON_SUPER_WON, "슈퍼 보상", func(): Passes.buy_season(game, true)))
+			_pass_checkout(true))   # Modified: C-191
 	for b in [all_b, buy_b]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var keys: Array = ["f", "n", "s"] if season else ["f", "n"]
@@ -7170,13 +7174,29 @@ func _claim_all_season() -> void:
 	_refresh()
 
 
+func _pass_checkout(sup: bool) -> void:   # Added: C-191 — 결제창에 무엇을 받는지: 모든 단계의 다이아 합
+	var sum := 0.0
+	for r in Passes.rows("시즌"):
+		sum += r["super" if sup else "normal"]
+	var nm := "시즌 패스 %s" % ("슈퍼" if sup else "일반")
+	_checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", [[_gem_art(sum), NumFmt.korean(sum)]])
+
+
+func _pass_paid(nm: String, buy: Callable, claim: Callable) -> void:   # Added: C-191 — 결제해도 아무 일이 없던 것 → 이미 도달한 단계는 바로 받고 보상 창
+	buy.call()
+	var g0 := game.gems
+	claim.call()
+	_gain_popup(nm, [[["tab_패스"], "구매 완료"]] + ([[["cur_gem"], game.gems - g0]] if game.gems > g0 else []))
+
+
 func _buy_all_growth() -> void:
 	var n := 0   # Added: 결제창(0원) 경유 — 열린 미구매 구간 수만큼 정가 표시
 	for lv in range(1, 21):
 		if Passes.growth_level_open(game, lv) and not game.growth_bought.has("%d" % lv):
 			n += 1
 	if n > 0:
-		_checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "열린 성장 구간 %d개" % n, func(): _buy_all_growth_paid())
+		# Removed: _checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "열린 성장 구간 %d개" % n, func(): _buy_all_growth_paid())
+		_checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "", func(): _pass_paid("성장 패스", _buy_all_growth_paid, _claim_all_growth), "", [[_gem_art(5000.0 * n), NumFmt.korean(float(Passes.rows("성장")[0]["normal"]) * n)]])   # Modified: C-191
 
 
 func _buy_all_growth_paid() -> void:   # Modified: 원래 _buy_all_growth 본문 (결제 뒤 실행)
