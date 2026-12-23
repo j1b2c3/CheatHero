@@ -7916,6 +7916,7 @@ func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어�
 
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
+	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
 	for i in range(Formulas.SYSTEM_COUNT):
@@ -7936,7 +7937,8 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	for i in range(a.size()):
 		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
 		if d > 0.001:
-			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
+			# Removed: got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
+			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d])   # Modified: C-187
 	_refresh()
 	if not got.is_empty() and show.is_valid():   # Added: C-35
 		show.call()
@@ -11136,7 +11138,8 @@ func _refresh() -> void:
 		var got: bool = gm.wopen_claimed.has(i)
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
 		wopen_bars[i][1].text = "%d / %d" % wp
-		wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
+		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
+		wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else NumFmt.korean(WorldOpen.MISSIONS[i][1]))   # Modified: C-187
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]

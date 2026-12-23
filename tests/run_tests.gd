@@ -1489,6 +1489,12 @@ func _test_player() -> void:
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
 	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
+	var fst := PlayerGame.new(3)   # Added: C-187 — 놓친 업적은 목록에 남지 않음, 월드 미션 보상은 모두 실제로 줌
+	var fst_ids := func(): return Achievements.list(fst).map(func(a): return a[0])
+	var fst_a: bool = fst_ids.call().has("fast_ending")
+	fst.play_sec = Achievements.FAST_SEC + 1.0
+	_check("missed achievement hidden", fst_a and not fst_ids.call().has("fast_ending"), "")
+	_check("world missions all pay", range(1, WorldOpen.MISSIONS.size()).all(func(k): return WorldOpen.MISSIONS[k][1] > 0.0), "")
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)
 	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))
