@@ -3,7 +3,21 @@
 class_name Achievements
 extends RefCounted
 
-const REWARD := 100.0
+# Removed: const REWARD := 100.0
+const REWARD := 100.0   # 기본. 어려운 업적은 아래
+# Added: C-211 — "마왕 처치"도 "승급 10단"도 똑같이 100이던 것 → 어려울수록 크게
+const GEMS := {"stage_1": 200.0, "stage_2": 500.0, "stage_3": 2000.0, "stage_4": 10000.0,
+	"world_3": 200.0, "world_4": 300.0, "world_5": 500.0, "world_6": 1000.0, "world_7": 1500.0, "world_8": 2000.0, "world_9": 3000.0, "world_10": 5000.0,
+	"tier_30": 200.0, "tier_50": 500.0, "tier_70": 1000.0, "tier_99": 3000.0, "tier_100": 5000.0, "prestige_10": 300.0, "prestige_30": 1000.0,
+	"pull_100만": 1000.0, "pull_1억": 3000.0, "pull_10억": 5000.0, "event_1000": 1000.0, "raid_20": 1000.0, "tower_200": 1000.0, "vip15": 3000.0,
+	"ending": 10000.0, "fast_ending": 10000.0}
+
+
+static func reward(id: String) -> float:
+	return GEMS.get(id, REWARD)
+
+
+
 const EVENT_N := 300.0   # Added: C-187
 const FAST_SEC := 40.0 * 3600.0   # Added: C-187
 
@@ -34,7 +48,8 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	L.append(["event_1000", "돌발 이벤트 %d회 처리" % int(EVENT_N), p.ev_done >= EVENT_N])   # Modified: C-187 — 1,000 → 300 (약 2분에 하나라 엔딩까지 하나도 안 놓쳐야 1,000)
 	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])
 	L.append(["tower_200", "무한의 탑 200층", p.tower_floor >= 200])
-	L.append(["trial_all", "시련 4종 모두 완료", p.trials_done.size() >= 4])
+	# C-211 — 길·시련 없앰
+	# Removed: L.append(["trial_all", "시련 4종 모두 완료", p.trials_done.size() >= 4])
 	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
 	L.append(["attend_7", "출석 7일", p.attend_count >= 7])
 	return L
@@ -56,7 +71,8 @@ static func check(p) -> Array:
 	for a in list(p):
 		if a[2] and not p.ach_done.has(a[0]):
 			p.ach_done[a[0]] = true
-			p.gems += REWARD
+			# Removed: p.gems += REWARD
+			p.gems += reward(a[0])   # Modified: C-211
 			fresh.append(a[1])
 	for m in milestones(p):
 		var paid := float(p.ms_paid.get(m[0], 0.0))
@@ -80,8 +96,9 @@ static func progress(p, id: String) -> String:
 		return "지금 %d" % p.ev_done
 	if id == "raid_20":   # Added: C-29
 		return "지금 %d단계" % p.raid_best.max()
-	if id == "trial_all":
-		return "지금 %d/4" % p.trials_done.size()
+	# C-211 — 길·시련 없앰
+	# Removed: if id == "trial_all":
+	# Removed: 	return "지금 %d/4" % p.trials_done.size()
 	if id == "vip15":
 		return "지금 VIP %d" % p.vip_level()
 	if id == "tower_200":
@@ -104,7 +121,8 @@ static func ratio(p, id: String) -> float:
 		"event": return minf(p.ev_done / EVENT_N, 1.0)   # Modified: C-187
 		"raid": return minf(p.raid_best.max() / 20.0, 1.0)
 		"tower": return minf(p.tower_floor / 200.0, 1.0)
-		"trial": return minf(p.trials_done.size() / 4.0, 1.0)
+		# C-211 — 길·시련 없앰
+		# Removed: "trial": return minf(p.trials_done.size() / 4.0, 1.0)
 		"vip15": return minf(p.vip_level() / 15.0, 1.0)
 		"attend": return minf(p.attend_count / 7.0, 1.0)
 	return -1.0

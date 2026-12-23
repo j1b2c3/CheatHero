@@ -29,8 +29,9 @@ static func slot_info(p, i: int) -> Array:
 	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
 		# Removed: return ["골드 강화 60회", "upg", 60]   (2번 칸 "골드 강화 30회"와 같은 집계)
 		return ["스테이지 300개 돌파", "kill", 300]   # Modified: 루프 39회차 — 겹치지 않는 대체 칸 (장르 공통 "몬스터 처치" 미션)
-	if i == 5 and p.path == "idle":   # Added: C-169 — 방치의 길은 돌발 이벤트가 없음
-		return ["골드 강화 60회", "upg", 60]
+	# C-211 — 길·시련 없앰
+	# Removed: if i == 5 and p.path == "idle":   # Added: C-169 — 방치의 길은 돌발 이벤트가 없음
+	# Removed: 	return ["골드 강화 60회", "upg", 60]
 	return s
 
 
@@ -80,8 +81,9 @@ static func wslot_info(p, i: int) -> Array:
 	if i == 4 and p.best < 3000:
 		# Removed: return ["보스 100마리 처치", "boss", 100]   (5번 칸 "보스 50마리"와 같은 집계라 둘이 동시에 끝남)
 		return ["빠른 사냥 10회", "qh", 10]   # Modified: 루프 38회차 — 겹치지 않는 대체 칸
-	if i == 7 and p.path == "idle":   # Added: C-169
-		return ["골드 강화 200회", "upg", 200]
+	# C-211 — 길·시련 없앰
+	# Removed: if i == 7 and p.path == "idle":   # Added: C-169
+	# Removed: 	return ["골드 강화 200회", "upg", 200]
 	return s
 
 
@@ -112,7 +114,8 @@ static func claim_wchest(p, i: int) -> bool:
 
 # Added: 주간 처치 레이스 (25 문서 3장). 처치 = 스테이지 클리어 수, 구간 7개(문서 1만~30만의 1/10 근사), 봇 순위표·고등급 상자는 차기
 const RACE_KILLS := [1000, 3000, 6000, 10000, 15000, 22000, 30000]
-const RACE_GEMS := [200.0, 250.0, 250.0, 300.0, 350.0, 400.0, 250.0]
+# Removed: const RACE_GEMS := [200.0, 250.0, 250.0, 300.0, 350.0, 400.0, 250.0]
+const RACE_GEMS := [150.0, 200.0, 250.0, 300.0, 350.0, 350.0, 400.0]   # Modified: C-211 — 마지막 칸이 앞 칸보다 적던 것 (합계 2000 은 그대로)
 
 
 static func claim_race(p, i: int) -> bool:

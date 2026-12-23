@@ -446,7 +446,8 @@ static var sim_off := false   # Added: 밸런스 원인 분리 실험용 (tests/
 
 
 static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 동료 효과 없음
-	return p.batch_cheat or p.trial == "solo" or sim_off   # Modified: 실험 스위치
+	# Removed: return p.batch_cheat or p.trial == "solo" or sim_off   # Modified: 실험 스위치
+	return p.batch_cheat or sim_off   # Modified: 실험 스위치   # Modified: C-211
 
 
 static func passive_mult(p, t: int) -> float:

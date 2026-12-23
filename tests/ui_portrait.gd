@@ -245,10 +245,12 @@ func _check_contest() -> void:
 	_s.game.tier = 5
 	_s.game.growth_claimed["f1"] = true
 	_s._refresh()
-	var c1: String = pu["rows"][0][2][0].text
+	# Removed: var c1: String = pu["rows"][0][2][0].text
+	var c1: bool = pu["rows"][0][2][0].get_node("ok").visible   # Modified: C-211
 	_s.game.growth_claimed.erase("f1")
 	_s._refresh()
-	if c1 != "✔" or pu["rows"][0][2][0].text == "✔":
+	# Removed: if c1 != "✔" or pu["rows"][0][2][0].text == "✔":
+	if not c1 or pu["rows"][0][2][0].get_node("ok").visible:
 		fails += 1
 		print("FAIL growth pass refresh ", c1)
 	_s.game.tier = pt

@@ -1,7 +1,7 @@
 # Added: 도트 → 매끈한 일러스트 그림체. 이 컴퓨터의 ComfyUI(기본 http://127.0.0.1:8189)로 그리고, 배경을 지워 원본을 raw 폴더에 둔다.
 # 사용: python tools/gen_art.py <raw 폴더> [이름 일부 ...]   (이미 있는 그림은 건너뜀, 다시 그리려면 파일을 지우거나 SEED 를 바꿈)
 import io, json, os, subprocess, sys, time, urllib.parse, urllib.request, zlib
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 URL = os.environ.get("COMFY_URL", "http://127.0.0.1:8189")
 CKPT = "novaAnimeXL_ilV160.safetensors"
@@ -290,8 +290,107 @@ for _n in ("tab_상점", "cur_gold", "stat_1", "stat_3", "tab_설정", "tab_성�
     del JOBS[_n]   # 단순한 기호는 tools/gen_symbol.py 가 코드로 그림
 
 
-def graph(pos, neg, w, h, seed):
-    return {
+# Added: C-211 — 그림체 통일. 동료는 모두 같은 몸 틀(2.5등신)에서 그리고, 보스도 몬스터와 같은 굵은 외곽선·단순한 모양으로. 결과는 <raw 폴더>/통일 에 저장 (옛 원본은 그대로 둠)
+STYLE2 = "mobile idle rpg game asset, casual fantasy, clean cel shading, bold dark outline, thick lineart, vibrant colors, "
+NEG2 = NEG + "(realistic proportions, tall, long legs, mature:1.2), (ground, grass, floor, dirt, rock, shadow, drop shadow, pedestal, water puddle:1.3), painterly, "
+COLORS = {"brown": (120, 80, 56), "blonde": (236, 206, 130), "golden": (232, 190, 96), "gold": (232, 190, 96), "yellow": (240, 210, 90), "cream": (240, 226, 200), "black": (52, 50, 62), "auburn": (150, 74, 46), "orange": (232, 130, 56),
+          "red": (190, 50, 50), "crimson": (160, 36, 44), "green": (80, 140, 90), "olive": (120, 130, 80), "mint": (160, 226, 200), "silver": (206, 212, 224), "platinum": (236, 236, 240), "white": (240, 240, 244), "navy": (50, 60, 100),
+          "pink": (240, 170, 190), "purple": (130, 90, 170), "lavender": (190, 170, 220), "blue": (110, 160, 220), "sky": (150, 200, 240), "indigo": (70, 70, 140), "peach": (244, 200, 160), "teal": (50, 140, 140), "steel": (170, 180, 196),
+          "bronze": (170, 120, 70), "grey": (120, 120, 130), "leather": (130, 90, 60)}
+
+
+def tone(text, d):   # 설명에 처음 나오는 색
+    return next((COLORS[w] for w in text.replace(",", " ").split() if w in COLORS), d)
+
+
+def dummy(hair, cloth):   # 모든 동료가 같은 비율로 서게 하는 몸 틀
+    im = Image.new("RGB", (832, 1024), "white")
+    d = ImageDraw.Draw(im)
+    skin, dark = (240, 212, 196), tuple(v * 6 // 10 for v in cloth)
+    d.rounded_rectangle((345, 520, 520, 760), 50, fill=cloth)
+    for x in (350, 445):
+        d.rounded_rectangle((x, 720, x + 75, 930), 26, fill=dark)
+        d.rounded_rectangle((x - 5, 870, x + 100, 950), 24, fill=(100, 84, 84))
+    d.rounded_rectangle((300, 540, 365, 740), 30, fill=cloth)
+    d.rounded_rectangle((500, 540, 640, 600), 30, fill=cloth)
+    d.ellipse((610, 535, 680, 610), fill=skin)
+    d.ellipse((235, 110, 625, 540), fill=hair)
+    d.ellipse((350, 230, 615, 535), fill=skin)
+    return im.filter(ImageFilter.GaussianBlur(6))
+
+
+INIT = {}   # 이름 → (밑그림을 만드는 함수, 다시 그리는 정도)
+for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
+    for _suf, _w in (("", _wear), ("_cos", _cos)):
+        _tag = "1girl" if _who in ("girl", "woman") else "1boy"
+        JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE2 + f"solo, (chibi:1.3), (super deformed:1.1), big head, small body, short legs, {_tag}, young adult {_who}, ({_look}:1.15), {_w}, fully clothed, holding {_arm}, confident pose, standing, " + SOLO, NEG2 + "revealing clothes, cleavage, swimsuit, ", 832, 1024)
+        INIT[f"comp_{_id}{_suf}"] = (lambda a=tone(_look, (150, 130, 120)), b=tone(_w, (150, 160, 190)): dummy(a, b), 0.9)
+
+
+def hero_init(name, y0, x=()):   # 원본의 발밑(y0 아래에서 신발이 아닌 곳)을 흰색으로
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), name + ".png")).convert("RGB")
+    w = Image.new("RGB", im.size, (253, 253, 253))
+    keep = Image.new("L", im.size, 0)
+    d = ImageDraw.Draw(keep)
+    d.rectangle((0, 0, im.width, y0), fill=255)
+    for q in x:
+        d.rounded_rectangle(q, 24, fill=255)
+    w.paste(im, (0, 0), keep)
+    return w
+
+
+for _n, _d in {   # 비율이 어긋났던 동료: 설명을 단순하게
+    "comp_c46_cos": "1boy, young man, brown hair, tan skin, (white and grey stone knight armor, long pants, long cape:1.2), holding big round stone shield",
+    "comp_c55": "1girl, young adult woman, long blonde hair, pink flower crown, (long white and gold priestess robe:1.2), holding golden scepter with rose",
+}.items():
+    JOBS[_n] = (Q + STYLE2 + "solo, (chibi:1.3), (super deformed:1.1), big head, small body, short legs, " + _d + ", fully clothed, confident pose, standing, " + SOLO, NEG2 + "revealing clothes, bare legs, topless male, halo, sun, circle, magic circle, ", 832, 1024)
+
+
+def boss2(desc):
+    return (Q + STYLE2 + "no humans, (chibi:1.2), giant boss monster, big head, stocky body, solo creature, intimidating glare, simple shapes, " + desc + ", " + SOLO, NEG2 + NEG_CREATURE, 1024, 1024)
+
+
+for _n, _d in {
+    "boss_1": "king slime, big round green jelly body, golden crown with rubies, red royal cape, wide evil grin, big round eyes",
+    "boss_2": "goblin chieftain, muscular green body, bone crown, fur cape, spiked club, tusks",
+    "boss_3": "sphinx, golden lion body, egyptian pharaoh headdress, blue and gold ornaments, golden wings",
+    "boss_4": "frost giant king, blue ice skin, white beard, crown of ice, big ice hammer, fur armor",
+    "boss_5": "kraken, purple octopus, thick tentacles, glowing yellow eyes, pirate hat",
+    "boss_6": "fire dragon king, red scales, wings, golden horns, orange belly, small flames",
+    "boss_7": "(griffin, eagle head, yellow beak, white feathers:1.3), golden lion body, spread wings, golden armor, small lightning",
+    "boss_8": "lich emperor, skeleton sorcerer, purple and gold robe, golden crown, glowing green eyes, skull staff",
+    "boss_9": "demon archduke, dark red skin, large curved horns, black wings, black armor, flaming sword",
+    "boss_10": "demon king, black and crimson armor, huge horns, golden crown, long torn cape, purple aura, demonic sword",
+    "raid_boss_0": "ancient stone golem, grey stone body, green moss, glowing blue runes, huge fists",
+    "raid_boss_1": "leviathan sea serpent dragon, dark blue scales, glowing teal fins, fangs",
+    "raid_boss_2": "demon army commander, massive black armor, horned helmet, big axe, red cape",
+    "zone_boss_0": "gargoyle warrior guard, grey stone skin, bat wings, silver armor, tower shield, spear",
+    "zone_boss_1": "werewolf hunter, grey fur, leather hood, crossbow, sharp claws",
+    "zone_boss_2": "armored rhinoceros, silver grey hide, huge horn, spiked armor back",
+    "zone_boss_3": "ghost sorcerer, hooded white robe, black face with glowing eyes, staff with blue crystal orb",
+    "zone_boss_4": "living armor knight commander, silver plate armor, blue plume helmet, lance, shield, cape",
+    "zone_boss_5": "executioner ogre, grey hood mask, big axe, chains",
+    "zone_boss_6": "guardian dragon, silver white scales, ivory horns, wings, blue eyes",
+    "zone_boss_7": "minotaur general, steel armor, big curved horns, double axe, standing on two legs",
+    "zone_boss_8": "skeleton king, silver crown, fur trimmed grey cloak, big sword, blue eyes",
+}.items():
+    JOBS[_n] = boss2(_d)
+
+
+# Added: C-211 — 엉뚱하게 나왔거나 가장자리가 잘린 아이콘
+for _n, _d in {
+    "e02": "round wooden shield, iron rim, shield", "e04": "hand axe, axe, wooden handle, diagonal", "e05": "pair of beige knit gloves, gloves, mittens", "e06": "waraji, straw sandals, flat, pair", "e12": "steel kite shield, plain, blue cross, shield",
+    "e23": "wizard staff, wooden, blue crystal on top, diagonal", "e26": "pair of black leather gloves, gloves", "e32": "ice staff, blue ice crystal on top, silver shaft, diagonal", "e33": "red breastplate, dragon scales, armor, cuirass",
+    "sys_0": "sword crossed over round shield, emblem", "ga_c03": "prayer beads, wooden bead bracelet", "ga_c05": "claw necklace, single claw pendant, leather cord", "ga_c11": "small blue shield brooch, gold trim, badge",
+    "ga_c13": "fang necklace, single white fang pendant, leather cord", "ga_c21": "silver star medal, blue ribbon, medal", "ga_c32": "round glasses, golden frame, eyewear", "gw_c13": "longbow, wooden bow \\(weapon\\), bowstring",
+    "gw_c24": "white and gold holy staff, blue orb on top, diagonal", "gw_c26": "silver kite shield, golden cross, shield", "gw_c37": "blue ice shield, crystal, shield",
+}.items():
+    JOBS[_n] = (f"({_d}:1.3), no humans, single object, simple game icon, " + STYLE2 + "glossy, no background, white background, centered, full view, " + Q,
+                NEG2 + NEG_CREATURE + "animal, creature, character, face, hand, letters, cropped, close-up, realistic, ", 896, 896)
+
+
+def graph(pos, neg, w, h, seed, init="", dn=1.0):   # Modified: C-211 — init: 밑그림 파일 이름
+    g = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
         "3": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["1", 1]}},
@@ -300,6 +399,11 @@ def graph(pos, neg, w, h, seed):
         "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
         "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "art"}},
     }
+    if init:   # Added: C-211
+        g["8"] = {"class_type": "LoadImage", "inputs": {"image": init}}
+        g["9"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["8", 0], "vae": ["1", 2]}}
+        g["5"]["inputs"].update(latent_image=["9", 0], denoise=dn)
+    return g
 
 
 def post(path, data):
@@ -332,7 +436,12 @@ def main():
             while game_running():
                 time.sleep(20)
         pos, neg, w, h = JOBS[n]
-        pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt)})["prompt_id"]
+        init = ""   # Added: C-211 — COMFY_IN: ComfyUI 입력 폴더
+        if n in INIT:
+            init = n + ".png"
+            INIT[n][0]().save(os.path.join(os.environ["COMFY_IN"], init))
+        # Removed: pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt)})["prompt_id"]
+        pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt, init, INIT[n][1] if init else 1.0)})["prompt_id"]
         hist = None
         while not hist:
             time.sleep(0.5)

@@ -1548,7 +1548,8 @@ func _draw() -> void:
 	if not in_contest():   # Added: C-118 — 레이드·탑에서 사냥터 이름은 숨김
 		draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # Added: 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
-	var tag := "시련 " + str(info["trial"]) if str(info.get("trial", "")) != "" and not in_contest() else ""   # Added: C-186 — 진행 중인 시련
+	# Removed: var tag := "시련 " + str(info["trial"]) if str(info.get("trial", "")) != "" and not in_contest() else ""   # Added: C-186 — 진행 중인 시련
+	var tag := ""   # Modified: C-211 — 길·시련 없앰
 	if str(info.get("buff", "")) != "" and not in_contest():   # Added: C-188
 		tag += ("  " if tag != "" else "") + str(info["buff"])
 	if tsv > 1.0:

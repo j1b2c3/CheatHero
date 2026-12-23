@@ -87,8 +87,21 @@ func _test_player() -> void:
 	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-71 — 특성 점: 안 고른 길, 남은 포인트
 		cg.traits[tid] = true
 	var cg_dot: bool = Badges.menus(cg).has("특성")
-	cg.set_path("idle")
-	_check("trait badge", cg_dot and not cg.repeat_available() and not Badges.menus(cg).has("특성"), "%d" % cg.trait_points())
+	# Removed: cg.set_path("idle")
+	# Removed: _check("trait badge", cg_dot and not cg.repeat_available() and not Badges.menus(cg).has("특성"), "%d" % cg.trait_points())
+	cg.trait_points_earned = PlayerGame.trait_total() + 1   # Added: C-211 — 남은 포인트가 있으면 점, 없으면 없음
+	var cg_on: bool = Badges.menus(cg).has("특성")
+	cg.trait_points_earned = PlayerGame.trait_total()
+	_check("trait badge", not cg_dot and cg_on and not Badges.menus(cg).has("특성"), "%d" % cg.trait_points())
+	var olds := PlayerGame.new(6)   # Added: C-211 — 길·시련을 배운 옛 저장: 특성이 빠지고 쓴 포인트가 돌아옴
+	var oldd := olds.to_dict()
+	oldd["traits"] = {"batch": true, "auto": true, "path": true, "trial": true}
+	oldd["trait_points_earned"] = 11
+	oldd["path"] = "idle"
+	oldd["trial"] = "strong"
+	olds.from_dict(oldd)
+	_check("old save drops paths and trials", olds.traits.size() == 2 and olds.trait_points() == 7 and Achievements.list(olds).all(func(q): return not str(q[1]).contains("시련")), str(olds.traits))
+	_check("achievement gems grow", Achievements.reward("tier_10") == 100.0 and Achievements.reward("ending") > Achievements.reward("tier_70") and Achievements.list(olds).all(func(q): return Achievements.reward(q[0]) >= 100.0) and Daily.RACE_GEMS == Daily.RACE_GEMS.duplicate().filter(func(q): return q <= Daily.RACE_GEMS[-1]), "")
 	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 400 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))   # Added: C-70
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
@@ -538,7 +551,7 @@ func _test_player() -> void:
 	# Added: 처치 레이스 — 구간 달성 전 불가, 달성 후 1회, 새 주에 초기화
 	Daily.add(wm, "kill", 3000)
 	var rg0: float = wm.gems
-	_check("race claim", not Daily.claim_race(wm, 2) and Daily.claim_race(wm, 1) and not Daily.claim_race(wm, 1) and wm.gems == rg0 + 250.0, str(wm.gems))
+	_check("race claim", not Daily.claim_race(wm, 2) and Daily.claim_race(wm, 1) and not Daily.claim_race(wm, 1) and wm.gems == rg0 + Daily.RACE_GEMS[1], str(wm.gems))   # Modified: C-211
 	# Added: 행운 룰렛 — 하루 2회 제한, 완주 상자는 10번째에 한 번
 	var rm := PlayerGame.new()
 	rm.gems = 0.0
@@ -837,8 +850,8 @@ func _test_player() -> void:
 		if not evw.event.is_empty() and evw.claim_event(0):
 			evn += 1
 	_check("wall events", evn == PlayerGame.WALL_EVENTS and Daily.slot_done(evw, 5), str(evn))
-	evw.path = "idle"
-	_check("idle path mission", Daily.slot_info(evw, 5)[1] == "upg" and Daily.wslot_info(evw, 7)[1] == "upg", "")
+	# Removed: evw.path = "idle"
+	# Removed: _check("idle path mission", Daily.slot_info(evw, 5)[1] == "upg" and Daily.wslot_info(evw, 7)[1] == "upg", "")
 	var bwl := PlayerGame.new(5)   # Added: C-165 — 진 보스의 남은 체력이 남음
 	bwl.g = 100
 	bwl.boss_auto = true
@@ -1505,14 +1518,14 @@ func _test_player() -> void:
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
 	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
-	var tcp := PlayerGame.new(3)   # Added: C-194 — 포인트를 쓸 곳이 없으면 시련은 다이아
-	tcp.trait_points_earned = PlayerGame.trait_total() + PlayerGame.REPEAT_MAX - 1
-	tcp.trial = "walk"
-	tcp._finish_trial()
-	var tcp_g := tcp.gems
-	tcp.trial = "bare"
-	tcp._finish_trial()
-	_check("trial pays gems when traits full", tcp.traits_capped() and tcp.trait_points_earned == PlayerGame.trait_total() + PlayerGame.REPEAT_MAX and tcp.gems == tcp_g + PlayerGame.TRIAL_GEMS, "")
+	# Removed: var tcp := PlayerGame.new(3)   # Added: C-194 — 포인트를 쓸 곳이 없으면 시련은 다이아
+	# Removed: tcp.trait_points_earned = PlayerGame.trait_total() + PlayerGame.REPEAT_MAX - 1
+	# Removed: tcp.trial = "walk"
+	# Removed: tcp._finish_trial()
+	# Removed: var tcp_g := tcp.gems
+	# Removed: tcp.trial = "bare"
+	# Removed: tcp._finish_trial()
+	# Removed: _check("trial pays gems when traits full", tcp.traits_capped() and tcp.trait_points_earned == PlayerGame.trait_total() + PlayerGame.REPEAT_MAX and tcp.gems == tcp_g + PlayerGame.TRIAL_GEMS, "")
 	var bgm := PlayerGame.new(3)   # Added: C-198 — 보스 첫 승리 다이아는 준 만큼 표시, 다시 이기면 0
 	bgm.g = 500
 	bgm.best = 499
@@ -1609,64 +1622,64 @@ func _test_player() -> void:
 	vs.day = 120
 	_check("virtual spend monotonic", v0 > 1.5e6 and vs.virtual_spend() > v0 and vs.virtual_spend() > 9e11 and vs.card_lines().size() > 5, "%s %s" % [v0, vs.virtual_spend()])
 	# 시련: 제약 효과, 시작 조건, 첫 완료 보상(1회), 포기
-	var tr := PlayerGame.new(12)
-	tr.holdings[2][3] = 20
-	tr.holdings[0][3] = 20
-	tr.stats = [100, 100, 300, 150]
-	var base_cp := tr.cp()
-	_check("trial needs trait", not tr.start_trial("bare"), "")
-	tr.trait_points_earned = 10
-	for id in ["batch", "auto", "trial"]:
-		tr.buy_trait(id)
-	_check("start bare", tr.start_trial("bare") and tr.cp() < base_cp * 0.5, "")
-	tr.abandon_trial()
-	_check("abandon restores", absf(tr.cp() / base_cp - 1.0) < 1e-9 and tr.trial == "", "")
-	tr.start_trial("solo")
-	_check("solo drops companion", tr.cp() < base_cp, "")
-	tr.abandon_trial()
-	tr.start_trial("strong")
+	# Removed: var tr := PlayerGame.new(12)
+	# Removed: tr.holdings[2][3] = 20
+	# Removed: tr.holdings[0][3] = 20
+	# Removed: tr.stats = [100, 100, 300, 150]
+	# Removed: var base_cp := tr.cp()
+	# Removed: _check("trial needs trait", not tr.start_trial("bare"), "")
+	# Removed: tr.trait_points_earned = 10
+	# Removed: for id in ["batch", "auto", "trial"]:
+	# Removed: 	tr.buy_trait(id)
+	# Removed: _check("start bare", tr.start_trial("bare") and tr.cp() < base_cp * 0.5, "")
+	# Removed: tr.abandon_trial()
+	# Removed: _check("abandon restores", absf(tr.cp() / base_cp - 1.0) < 1e-9 and tr.trial == "", "")
+	# Removed: tr.start_trial("solo")
+	# Removed: _check("solo drops companion", tr.cp() < base_cp, "")
+	# Removed: tr.abandon_trial()
+	# Removed: tr.start_trial("strong")
 	# Removed: _check("strong doubles req", absf(tr.req() / Formulas.req_cp(tr.g) - 2.0) < 1e-9, "")
-	_check("strong doubles req", absf(tr.req() / (Formulas.req_cp(tr.g) * tr.wall(tr.g)) - 2.0) < 1e-9, "")   # Modified: C-1 — 초반 완화 포함한 원래 값 대비
+	# Removed: _check("strong doubles req", absf(tr.req() / (Formulas.req_cp(tr.g) * tr.wall(tr.g)) - 2.0) < 1e-9, "")   # Modified: C-1 — 초반 완화 포함한 원래 값 대비
 	var nb := PlayerGame.new(5)   # Added: C-1 — 새 용사는 소환 없이도 3분 안에 첫 보스(1-50)까지 가고, 거기서 막혀야 함
 	for _i in range(3600):
 		nb.step(0.05)
 	_check("newbie reaches first boss", nb.g == 50 and nb.blocked and nb.gold > 100.0, Formulas.label(nb.g))
 	_check("early ease joins curve", PlayerGame.early_ease(300) == 1.0 and PlayerGame.early_ease(5000) == 1.0 and absf(Formulas.req_cp(1) * PlayerGame.early_ease(1) - PlayerGame.EARLY_REQ) < 1e-6, "")
-	tr.g = 300
-	_check("cannot start mid-loop", not tr.start_trial("walk"), "")
-	tr.trial = "strong"
-	tr.g = 3000
-	tr.best = 2999
-	var pts := tr.trait_points_earned
-	tr.prestige()
-	_check("first trial clear rewards", tr.trial == "" and tr.trials_done.has("strong") and tr.trait_points_earned == pts + 2, str(tr.trait_points_earned - pts))
-	tr.trial = "strong"
-	tr.g = 4000
-	tr.best = 3999
-	pts = tr.trait_points_earned
-	tr.prestige()
-	_check("repeat clear no reward", tr.trait_points_earned == pts + 1, "")
-	tr.g = 5000   # Added: C-186 — 달리는 중에 고르면 다음 환생부터
-	tr.best = 4999
-	tr.pick_trial("solo")
-	var tr_wait: bool = tr.trial == "" and tr.trial_next == "solo"
-	tr.pick_trial("solo")
-	var tr_off: bool = tr.trial_next == ""
-	tr.pick_trial("walk")
-	tr.prestige()
-	_check("trial reserved for next rebirth", tr_wait and tr_off and tr.trial == "walk" and tr.trial_next == "", "%s %s" % [tr.trial, tr.trial_next])
-	pts = tr.trait_points_earned
-	tr.g = tr.trial_goal() - 1
-	tr._clear()
-	var tr_mid: bool = tr.trial == "walk"
-	tr.g = tr.trial_goal()
-	tr._clear()
-	_check("trial ends at goal", tr_mid and tr.trial == "" and tr.trial_news == "walk" and tr.trait_points_earned == pts + 1, "%s %d" % [tr.trial, tr.trait_points_earned - pts])
-	var wk := PlayerGame.new(13)
-	wk.trial = "walk"
-	wk._cp = 1e30
-	wk.step(2.0)
-	_check("walk has no dash", wk.g < 20, str(wk.g))
+	# Removed: tr.g = 300
+	# Removed: _check("cannot start mid-loop", not tr.start_trial("walk"), "")
+	# Removed: tr.trial = "strong"
+	# Removed: tr.g = 3000
+	# Removed: tr.best = 2999
+	# Removed: var pts := tr.trait_points_earned
+	# Removed: tr.prestige()
+	# Removed: _check("first trial clear rewards", tr.trial == "" and tr.trials_done.has("strong") and tr.trait_points_earned == pts + 2, str(tr.trait_points_earned - pts))
+	# Removed: tr.trial = "strong"
+	# Removed: tr.g = 4000
+	# Removed: tr.best = 3999
+	# Removed: pts = tr.trait_points_earned
+	# Removed: tr.prestige()
+	# Removed: _check("repeat clear no reward", tr.trait_points_earned == pts + 1, "")
+	# Removed: tr.g = 5000   # Added: C-186 — 달리는 중에 고르면 다음 환생부터
+	# Removed: tr.best = 4999
+	# Removed: tr.pick_trial("solo")
+	# Removed: var tr_wait: bool = tr.trial == "" and tr.trial_next == "solo"
+	# Removed: tr.pick_trial("solo")
+	# Removed: var tr_off: bool = tr.trial_next == ""
+	# Removed: tr.pick_trial("walk")
+	# Removed: tr.prestige()
+	# Removed: _check("trial reserved for next rebirth", tr_wait and tr_off and tr.trial == "walk" and tr.trial_next == "", "%s %s" % [tr.trial, tr.trial_next])
+	# Removed: pts = tr.trait_points_earned
+	# Removed: tr.g = tr.trial_goal() - 1
+	# Removed: tr._clear()
+	# Removed: var tr_mid: bool = tr.trial == "walk"
+	# Removed: tr.g = tr.trial_goal()
+	# Removed: tr._clear()
+	# Removed: _check("trial ends at goal", tr_mid and tr.trial == "" and tr.trial_news == "walk" and tr.trait_points_earned == pts + 1, "%s %d" % [tr.trial, tr.trait_points_earned - pts])
+	# Removed: var wk := PlayerGame.new(13)
+	# Removed: wk.trial = "walk"
+	# Removed: wk._cp = 1e30
+	# Removed: wk.step(2.0)
+	# Removed: _check("walk has no dash", wk.g < 20, str(wk.g))
 	# 엔딩 연출: 피날레는 마왕 앞에서 전투를 멈추고, 취소하지 않으면 자동 결제되며, 끝나면 엔딩
 	var fp := PlayerGame.new(4)
 	fp.cheat_charge(1e12)
@@ -1734,16 +1747,16 @@ func _test_player() -> void:
 				if ev.buff_cp_left > 0.0:
 					_check("battle awakening x1.5", absf(ev.ratio() / cp_before - 1.5) < 0.01, "%s" % (ev.ratio() / cp_before))
 	_check("events appear every ~90s while progressing", ev.ev_shown >= 3 and ev.ev_shown <= 21, str(ev.ev_shown))
-	var idle := PlayerGame.new(31)
-	idle.path = "idle"
-	idle.cheat_charge(1e12)
-	idle.batch_cheat = true
-	idle.run_batch()
-	ev_t = 0.0
-	while ev_t < 1800.0:
-		idle.step(0.25)
-		ev_t += 0.25
-	_check("no events on idle path", idle.ev_shown == 0, str(idle.ev_shown))
+	# Removed: var idle := PlayerGame.new(31)
+	# Removed: idle.path = "idle"
+	# Removed: idle.cheat_charge(1e12)
+	# Removed: idle.batch_cheat = true
+	# Removed: idle.run_batch()
+	# Removed: ev_t = 0.0
+	# Removed: while ev_t < 1800.0:
+	# Removed: 	idle.step(0.25)
+	# Removed: 	ev_t += 0.25
+	# Removed: _check("no events on idle path", idle.ev_shown == 0, str(idle.ev_shown))
 	print("events in 30 min: %d shown, %d done; stage %s" % [ev.ev_shown, ev.ev_done, Formulas.label(ev.g)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv + ".bak"))

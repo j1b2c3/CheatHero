@@ -90,13 +90,15 @@ var _autosave := 0.0
 var trait_info: Label
 var trait_ban: Control   # Added: C-145
 var trait_go: Button   # Added: C-162
-var trait_th: Label   # Added: C-58
+# C-211 — 길·시련 없앰
+# Removed: var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
 var btn_respec: Button
 # Removed: var path_pick: OptionButton
-var path_lbl: Label   # Added: C-71
-var path_btns := {}   # Modified: C-47 — 드롭다운 → 나란한 버튼
+# C-211 — 길·시련 없앰
+# Removed: var path_lbl: Label   # Added: C-71
+# Removed: var path_btns := {}   # Modified: C-47 — 드롭다운 → 나란한 버튼
 # Removed: var ratio_pick: OptionButton
 var ratio_btns := {}   # Modified: C-47
 var chk_auto: CheckButton   # Modified: C-154
@@ -112,7 +114,8 @@ var event_box: HBoxContainer
 var event_card: Control   # Added: C-30
 var quest_card: Control   # Added: C-30
 var _event_sig := ""
-var trial_buttons: Dictionary = {}
+# C-211 — 길·시련 없앰
+# Removed: var trial_buttons: Dictionary = {}
 var shop_labels: Dictionary = {}
 var pass_label: Label
 var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
@@ -1188,7 +1191,8 @@ func _prestige_popup() -> void:
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
 	var ptr := []   # Added: C-194 — 쓸 곳이 없으면 빼는 줄
 	if not game.traits_capped():
-		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD]]
+		# Removed: ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD]]
+		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+1", UiTheme.GOLD]]   # Modified: C-211
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
 	if gain > 0:   # Added: C-195 — "x1.00" 줄은 뺌
 		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT])
@@ -1735,7 +1739,8 @@ func _build_battle(root: Node) -> void:
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
 	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
 	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
-	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") or txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182   # Modified: C-192
+	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") or txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182   # Modified: C-192
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182   # Modified: C-192   # Modified: C-211
 	battle_view.on_goblin = func(): _event_press(0)   # Added: C-188
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
@@ -6823,56 +6828,61 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 
 
 # ── 특성 탭 ──
-const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장", "path": "tab_던전", "trial": "tab_업적"}   # Added: C-47
+# Removed: const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장", "path": "tab_던전", "trial": "tab_업적"}   # Added: C-47
+const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장"}   # Added: C-47   # Modified: C-211
 
 
-const PATH_ICON := {"idle": "tab_사냥", "hand": "e26", "walk": "e16", "bare": "face_hero", "solo": "cos_mount", "strong": "boss_10"}   # Added: C-82
+# C-211 — 길·시련 없앰
+# Removed: const PATH_ICON := {"idle": "tab_사냥", "hand": "e26", "walk": "e16", "bare": "face_hero", "solo": "cos_mount", "strong": "boss_10"}   # Added: C-82
 
 
-func _pic_btn(b: Button, id: String) -> void:   # Added: C-82 — 길·시련: 글자뿐이던 버튼 → 왼쪽 그림 + 글
-	b.icon = UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 52)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 72
-	b.add_theme_constant_override("h_separation", 12)
-	b.add_theme_constant_override("icon_max_width", 52)
-	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+# C-211 — 길·시련 없앰
+# Removed: func _pic_btn(b: Button, id: String) -> void:   # Added: C-82 — 길·시련: 글자뿐이던 버튼 → 왼쪽 그림 + 글
+# Removed: 	b.icon = UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 52)
+# Removed: 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+# Removed: 	b.custom_minimum_size.y = 72
+# Removed: 	b.add_theme_constant_override("h_separation", 12)
+# Removed: 	b.add_theme_constant_override("icon_max_width", 52)
+# Removed: 	b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
-const PATH_ART := {"idle": ["bg_1", "cos_mount"], "hand": ["bg_6", "hero_atk"], "walk": ["bg_3", ""], "bare": ["bg_4", "hero"], "solo": ["bg_7", ""], "strong": ["bg_10", "boss_10"]}
+# C-211 — 길·시련 없앰
+# Removed: const PATH_ART := {"idle": ["bg_1", "cos_mount"], "hand": ["bg_6", "hero_atk"], "walk": ["bg_3", ""], "bare": ["bg_4", "hero"], "solo": ["bg_7", ""], "strong": ["bg_10", "boss_10"]}
 
 
-func _scene_btn(b: Button, id: String, small: int, big: int, on: Callable) -> void:   # Added: C-145 — 글자 단추 → 배경과 인물이 있는 그림 카드 (글은 단추의 text 를 그대로 그림)
-	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color", "font_outline_color"]:
-		b.add_theme_color_override(st, Color.TRANSPARENT)
-	b.icon = null
-	b.set_meta("small", small)
-	b.set_meta("big", big)
-	b.custom_minimum_size.y = small
-	banner_pics.append(b)
-	var bg: Texture2D = load("res://assets/art/%s.jpg" % PATH_ART[id][0])
-	var pic: Texture2D = UiTheme.sprite(PATH_ART[id][1]) if PATH_ART[id][1] != "" else UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 128)
-	var ov := Control.new()
-	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.clip_contents = true
-	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	b.add_child(ov)
-	b.draw.connect(ov.queue_redraw)
-	ov.draw.connect(func():
-		var sz := ov.size - Vector2(6, 6)
-		var dim := Color(0.5, 0.5, 0.58) if b.disabled else Color.WHITE
-		var bh := bg.get_width() * sz.y / sz.x
-		ov.draw_texture_rect_region(bg, Rect2(Vector2(3, 3), sz), Rect2(0, maxf(0.0, (bg.get_height() - bh) * 0.8), bg.get_width(), minf(bh, bg.get_height())), dim * Color(0.8, 0.8, 0.85))
-		var ph := sz.y - 12.0
-		var pw := ph * pic.get_width() / pic.get_height()
-		if pw > sz.x * 0.5:
-			ph *= sz.x * 0.5 / pw
-			pw = sz.x * 0.5
-		ov.draw_texture_rect(pic, Rect2(sz.x - pw - 8.0, sz.y - ph, pw, ph), false, dim)
-		var ln := b.text.split("\n")
-		_pic_text(ov, Vector2(16, sz.y - 36.0), ln[0], 22, UiTheme.GOLD if on.call() else Color("c3c8e6") if b.disabled else Color.WHITE)
-		if ln.size() > 1:
-			_pic_text(ov, Vector2(16, sz.y - 12.0), ln[1], 16, Color("a9afd4") if b.disabled else Color(0.88, 0.9, 1.0))
-		ov.draw_style_box(UiTheme.box(Color.TRANSPARENT, UiTheme.GOLD if on.call() else Color("5a66ad"), 10, 3), Rect2(Vector2.ZERO, ov.size)))
+# C-211 — 길·시련 없앰
+# Removed: func _scene_btn(b: Button, id: String, small: int, big: int, on: Callable) -> void:   # Added: C-145 — 글자 단추 → 배경과 인물이 있는 그림 카드 (글은 단추의 text 를 그대로 그림)
+# Removed: 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color", "font_outline_color"]:
+# Removed: 		b.add_theme_color_override(st, Color.TRANSPARENT)
+# Removed: 	b.icon = null
+# Removed: 	b.set_meta("small", small)
+# Removed: 	b.set_meta("big", big)
+# Removed: 	b.custom_minimum_size.y = small
+# Removed: 	banner_pics.append(b)
+# Removed: 	var bg: Texture2D = load("res://assets/art/%s.jpg" % PATH_ART[id][0])
+# Removed: 	var pic: Texture2D = UiTheme.sprite(PATH_ART[id][1]) if PATH_ART[id][1] != "" else UiTheme.icon("res://assets/icons/%s.png" % PATH_ICON[id], 128)
+# Removed: 	var ov := Control.new()
+# Removed: 	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+# Removed: 	ov.clip_contents = true
+# Removed: 	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+# Removed: 	b.add_child(ov)
+# Removed: 	b.draw.connect(ov.queue_redraw)
+# Removed: 	ov.draw.connect(func():
+# Removed: 		var sz := ov.size - Vector2(6, 6)
+# Removed: 		var dim := Color(0.5, 0.5, 0.58) if b.disabled else Color.WHITE
+# Removed: 		var bh := bg.get_width() * sz.y / sz.x
+# Removed: 		ov.draw_texture_rect_region(bg, Rect2(Vector2(3, 3), sz), Rect2(0, maxf(0.0, (bg.get_height() - bh) * 0.8), bg.get_width(), minf(bh, bg.get_height())), dim * Color(0.8, 0.8, 0.85))
+# Removed: 		var ph := sz.y - 12.0
+# Removed: 		var pw := ph * pic.get_width() / pic.get_height()
+# Removed: 		if pw > sz.x * 0.5:
+# Removed: 			ph *= sz.x * 0.5 / pw
+# Removed: 			pw = sz.x * 0.5
+# Removed: 		ov.draw_texture_rect(pic, Rect2(sz.x - pw - 8.0, sz.y - ph, pw, ph), false, dim)
+# Removed: 		var ln := b.text.split("\n")
+# Removed: 		_pic_text(ov, Vector2(16, sz.y - 36.0), ln[0], 22, UiTheme.GOLD if on.call() else Color("c3c8e6") if b.disabled else Color.WHITE)
+# Removed: 		if ln.size() > 1:
+# Removed: 			_pic_text(ov, Vector2(16, sz.y - 12.0), ln[1], 16, Color("a9afd4") if b.disabled else Color(0.88, 0.9, 1.0))
+# Removed: 		ov.draw_style_box(UiTheme.box(Color.TRANSPARENT, UiTheme.GOLD if on.call() else Color("5a66ad"), 10, 3), Rect2(Vector2.ZERO, ov.size)))
 
 
 func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — 배우는 동안: 별하늘 아래 용사와 남은 포인트
@@ -7063,29 +7073,30 @@ func _build_traits() -> void:
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return pb
 	# Removed: var ph: Label = hd.call("길")
-	var ph: Label = hd.call("길")
-	path_lbl = ph   # Added: C-71
-	var prow: HBoxContainer = hrow.call()
-	for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
-		path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
+	# C-211 — 길·시련 없앰
+	# Removed: var ph: Label = hd.call("길")
+	# Removed: path_lbl = ph   # Added: C-71
+	# Removed: var prow: HBoxContainer = hrow.call()
+	# Removed: for p in [["idle", "방치의 길\n질주 x1.15"], ["hand", "손의 길\n돌발 버프 2배"]]:
+	# Removed: 	path_btns[p[0]] = pick.call(prow, p[1], func(): game.set_path(p[0]); _refresh())
 		# Removed: _pic_btn(path_btns[p[0]], p[0])   # Added: C-82
 		# Removed: _scene_btn(path_btns[p[0]], p[0], 104, 180, func(): return game.path == p[0])   # Modified: C-145
-		_scene_btn(path_btns[p[0]], p[0], 104, 216, func(): return game.path == p[0])   # Modified: C-145, C-210 — 180
-	var th: Label = hd.call("시련")
-	trait_th = th   # Added: C-58
-	var trow := GridContainer.new()
-	trow.columns = 2
-	trow.add_theme_constant_override("h_separation", 8)
-	trow.add_theme_constant_override("v_separation", 8)
-	v.add_child(trow)
-	for tid in PlayerGame.TRIALS:
+	# Removed: 	_scene_btn(path_btns[p[0]], p[0], 104, 216, func(): return game.path == p[0])   # Modified: C-145, C-210 — 180
+	# Removed: var th: Label = hd.call("시련")
+	# Removed: trait_th = th   # Added: C-58
+	# Removed: var trow := GridContainer.new()
+	# Removed: trow.columns = 2
+	# Removed: trow.add_theme_constant_override("h_separation", 8)
+	# Removed: trow.add_theme_constant_override("v_separation", 8)
+	# Removed: v.add_child(trow)
+	# Removed: for tid in PlayerGame.TRIALS:
 		# Removed: trial_buttons[tid] = _btn(trow, "", func(): game.start_trial(tid); _refresh())
-		trial_buttons[tid] = _btn(trow, "", func(): game.pick_trial(tid); _refresh())   # Modified: C-186
-		trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: 	trial_buttons[tid] = _btn(trow, "", func(): game.pick_trial(tid); _refresh())   # Modified: C-186
+	# Removed: 	trial_buttons[tid].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: _pic_btn(trial_buttons[tid], tid)   # Added: C-82
 		# Removed: _scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186
-		_scene_btn(trial_buttons[tid], tid, 80, 168, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186, C-210 — 112
-	trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
+	# Removed: 	_scene_btn(trial_buttons[tid], tid, 80, 168, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186, C-210 — 112
+	# Removed: trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
 	var ah: Label = hd.call("자동 환생")
 	# Removed: chk_auto = CheckBox.new()
 	# Removed: chk_auto.text = "자동 환생·승급"
@@ -7112,9 +7123,11 @@ func _build_traits() -> void:
 	# Removed: trait_rows["batch"].append(chk_batch)
 	trait_rows["batch"] = [bh, brow]   # Modified: C-193
 	# Removed: trait_rows["path"] = [row2]
-	trait_rows["path"] = [ph, prow]   # Modified: C-47
+	# C-211 — 길·시련 없앰
+	# Removed: trait_rows["path"] = [ph, prow]   # Modified: C-47
 	# Removed: trait_rows["trial"] = [trow]
-	trait_rows["trial"] = [th, trow]   # Modified: C-47
+	# C-211 — 길·시련 없앰
+	# Removed: trait_rows["trial"] = [th, trow]   # Modified: C-47
 	# Removed: trait_rows["auto"] = [chk_auto, row3]
 	trait_rows["auto"] = [ah, chk_auto, arow]   # Modified: C-47
 
@@ -7217,6 +7230,9 @@ func _build_pass() -> void:
 	pass
 
 
+const PASS_GAP := 12   # Added: C-211
+
+
 func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added: C-29 — [단계 | 무료 | 일반 | 슈퍼] 보상표 (장르 공통 패스 화면)
 	var season := kind == "시즌"
 	var bar := HBoxContainer.new()
@@ -7235,6 +7251,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var keys: Array = ["f", "n", "s"] if season else ["f", "n"]
 	var hd := HBoxContainer.new()
+	hd.add_theme_constant_override("separation", PASS_GAP)   # Added: C-211
 	v.add_child(hd)
 	for t in ["단계" if season else "승급"] + (["무료", "일반", "슈퍼"] if season else ["무료", "구매"]):
 		var hl := Label.new()
@@ -7252,11 +7269,16 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		else:
 			hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hd.add_child(hl)
+	var gv := VBoxContainer.new()   # Added: C-211 — 가로·세로 간격을 같게
+	gv.add_theme_constant_override("separation", PASS_GAP)
+	v.add_child(gv)
 	var rows: Array = []
 	for i in range(Passes.rows(kind).size()):
 		var rw: Dictionary = Passes.rows(kind)[i]
 		var h := HBoxContainer.new()
-		v.add_child(h)
+		h.add_theme_constant_override("separation", PASS_GAP)   # Added: C-211 — 상자끼리 붙어 있던 것
+		# Removed: v.add_child(h)
+		gv.add_child(h)   # Modified: C-211
 		var nl := Label.new()
 		nl.text = str(rw["level"] if season else rw["req"])
 		nl.custom_minimum_size.x = 76
@@ -7268,9 +7290,26 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			var cb := _btn(h, "", func(): _claim("%s 패스" % kind, func(): Passes.claim_season(game, i + 1) if season else Passes.claim_growth(game, i + 1)))
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
 			cb.set_meta("ic", Passes.item(game, i + 1, k, [1.0, 1.0])[0] if season else "cur_gem")   # Added: C-209
-			cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
+			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
+			cb.custom_minimum_size.y = 96   # Modified: C-211 — 가운데 큰 그림, 오른쪽 아래 작은 수량
+			cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			for nd in [["amt", 17, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
+				var al := Label.new()
+				al.name = nd[0]
+				al.add_theme_font_size_override("font_size", nd[1])
+				al.add_theme_color_override("font_color", nd[5])
+				al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
+				al.add_theme_constant_override("outline_size", 6)
+				al.horizontal_alignment = nd[3]
+				al.vertical_alignment = nd[4]
+				al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cb.add_child(al)
+				al.set_anchors_and_offsets_preset(nd[2])
+				al.offset_right = -9.0 if nd[0] == "amt" else 0.0
+				al.offset_bottom = -4.0 if nd[0] == "amt" else 0.0
+			cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 60)
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cb.custom_minimum_size.y = 56
+			# Removed: cb.custom_minimum_size.y = 56
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 			cb.set_meta("amt", NumFmt.korean(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
 			cells.append(cb)
@@ -7279,10 +7318,13 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			for cb in cells:
 				# Removed: if cb == cells[0]:   # Modified: C-132 — 양이 그대로인 칸까지 큰 그림이던 것
 				if cb != cells[0]:   # Modified: C-209
-					cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 46)
+					# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 46)
+					cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 76)   # Modified: C-211
 				else:   # C-132 — 양이 그대로인 칸까지 큰 그림이던 것
-					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
-				cb.custom_minimum_size.y = 74
+					# Removed: cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
+					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 76)   # Modified: C-211
+				# Removed: cb.custom_minimum_size.y = 74
+				cb.custom_minimum_size.y = 108   # Modified: C-211
 				cb.set_meta("big", true)
 		rows.append([h, nl, cells])
 	pass_ui[kind] = {"all": all_b, "buy": buy_b, "rows": rows, "keys": keys, "tab": tab}
@@ -7318,7 +7360,10 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			# Removed: cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
 			if not bs.is_empty():   # Added: C-209 — 골드·재료 양은 지금 진행에 맞춤
 				cb.set_meta("amt", _amt(Passes.item(gm, i + 1, ui["keys"][k], bs)[1]))
-			cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
+			# Removed: cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
+			(cb.get_node("amt") as Label).text = cb.get_meta("amt")   # Modified: C-211
+			(cb.get_node("ok") as Label).text = "✔"
+			(cb.get_node("ok") as Label).visible = st[k] == 2
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
 			cb.modulate.a = 0.55 if kind == "시즌" and k > gm.season_owned else 1.0   # Added: C-111 — 아직 안 산 칸
@@ -7558,7 +7603,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(gc)
-	_chips(gc, [[["cur_gem"], Achievements.REWARD]], 26)
+	# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 26)
+	_chips(gc, [[["cur_gem"], Achievements.reward(a[0])]], 26)   # Modified: C-211
 
 
 func _build_ach() -> void:
@@ -11113,7 +11159,8 @@ func _refresh() -> void:
 				bk = kk
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
 	var team := []   # Added: 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
-	if gm.trial != "solo":   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움
+	# Removed: if gm.trial != "solo":   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움
+	if true:   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움   # Modified: C-211
 		# Removed: for cid in Companions.party(gm): team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55])
 		var line_up := Companions.party(gm)   # Modified: C-25 — 딜러·지원 → 힐러 → 탱커 순으로 세움 (탱커가 맨 앞, 힐러가 맨 뒤), 스킬 중이면 역할 색으로 빛남
 		for want in [["딜러", "지원"], ["힐러"], ["탱커"]]:
@@ -11125,7 +11172,8 @@ func _refresh() -> void:
 		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]))   # Modified: C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트
 	gm.comp_casts.clear()
 	# Removed: for ts in [2, 3]:
-	if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
+	# Removed: if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
+	if true:   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님   # Modified: C-211
 		# Removed: var pbest := ""
 		# Removed: for pit in Codex.list(3):
 		# Removed: 	if Codex.copies(gm, pit["id"]) > 0 and (pbest == "" or [pit["rarity"], Codex.lv(gm, pit["id"])] > [Codex.item(pbest)["rarity"], Codex.lv(gm, pbest)]):
@@ -11137,7 +11185,8 @@ func _refresh() -> void:
 	for ts in []:   # Modified: 펫은 위 도감 펫
 		for tk in Items.team(gm, ts):
 			var tkv: PackedStringArray = str(tk).split("_")
-			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
+			# Removed: if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0 and not (gm.trial == "solo"):
+			if Items.count(gm, ts, int(tkv[0]), int(tkv[1])) > 0:   # Modified: C-211
 				team.append([Items.icon(ts, int(tkv[0]), int(tkv[1])), GRADE_COLORS[int(tkv[0])], ts == 3])
 	var gear := []   # Added: 편성한 장비·유물 그림 — 용사 주위를 떠다님
 	for gs in [0, 4]:   # Modified: 펫은 따라다니는 쪽(team) / Added: 장비·유물 도감에서 가장 좋은 것(등급 → 강화) 하나씩
@@ -11157,7 +11206,8 @@ func _refresh() -> void:
 			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
-			"trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
+			# C-211 — 길·시련 없앰
+			# Removed: "trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp_val": gm.cp() * gm.ad_buff(),   # Modified: C-63 — 몇 초짜리 스킬 버프까지 곱해 6배씩 출렁이던 것
@@ -11574,15 +11624,16 @@ func _refresh() -> void:
 		pass
 	pt_bars[0].value = Daily.points(gm)   # Added: G-17
 	pt_bars[1].value = Daily.wpoints(gm)
-	for tid in trial_buttons:
+	# C-211 — 길·시련 없앰
+	# Removed: for tid in trial_buttons:
 		# Removed: trial_buttons[tid].disabled = not gm.can_start_trial()
 		# Removed: trial_buttons[tid].disabled = not gm.can_start_trial() and gm.trial != tid   # Modified: C-82 — 진행 중인 시련이 흐리게 보이던 것
-		trial_buttons[tid].disabled = false   # Modified: C-186 — 언제든 골라 두면 다음 환생부터
+	# Removed: 	trial_buttons[tid].disabled = false   # Modified: C-186 — 언제든 골라 두면 다음 환생부터
 		# Removed: _hl(trial_buttons[tid], gm.trial == tid)   # Added: C-82
-		_hl(trial_buttons[tid], gm.trial == tid or gm.trial_next == tid)   # Modified: C-186
+	# Removed: 	_hl(trial_buttons[tid], gm.trial == tid or gm.trial_next == tid)   # Modified: C-186
 		# Removed: trial_buttons[tid].text = "%s (%s)%s%s" % [PlayerGame.TRIALS[tid]["name"], PlayerGame.TRIALS[tid]["desc"], " ✔" if gm.trials_done.has(tid) else "", " [진행 중]" if gm.trial == tid else ""]
 		# Removed: trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"]]   # Modified: C-47
-		trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  다음 환생" if gm.trial_next == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"] if gm.trial != tid else "목표 " + Formulas.label(gm.trial_goal())]   # Modified: C-47 / C-186
+	# Removed: 	trial_buttons[tid].text = "%s%s\n%s" % [PlayerGame.TRIALS[tid]["name"], "  진행 중" if gm.trial == tid else "  다음 환생" if gm.trial_next == tid else "  ✔" if gm.trials_done.has(tid) else "", PlayerGame.TRIALS[tid]["desc"] if gm.trial != tid else "목표 " + Formulas.label(gm.trial_goal())]   # Modified: C-47 / C-186
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # Added: C-27 — 도전 탭은 보고 있을 때만 갱신
 		_refresh_contents()
 	# Removed: C-27
@@ -11793,14 +11844,16 @@ func _refresh() -> void:
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # Added: 업적 달성 알림 띠
 		for an in gm.last_ach:
 			# Removed: battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
-			battle_view.toast("%s   다이아 +%d" % [an, Achievements.REWARD])   # Modified: C-24 — 글 줄임
+			# Removed: battle_view.toast("%s   다이아 +%d" % [an, Achievements.REWARD])   # Modified: C-24 — 글 줄임
+			battle_view.toast("%s   다이아 +%d" % [an, Achievements.reward(Achievements.list(gm).filter(func(q): return q[1] == an)[0][0])])   # Modified: C-24 — 글 줄임 / C-211
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = Badges.menus(gm).has("미션")   # Added: 미션 보상이 새로 생기면 알림 띠
-	if gm.trial_news != "":   # Added: C-186
+	# C-211 — 길·시련 없앰
+	# Removed: if gm.trial_news != "":   # Added: C-186
 		# Removed: battle_view.toast("시련 완료   특성 포인트 +1")
-		battle_view.toast("시련 완료   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련 완료   특성 포인트 +1")   # Modified: C-194
-		gm.trial_news = ""
+	# Removed: 	battle_view.toast("시련 완료   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련 완료   특성 포인트 +1")   # Modified: C-194
+	# Removed: 	gm.trial_news = ""
 	if gm.batch_news > 0:   # Added: C-192 — 다이아가 말없이 줄어들던 것
 		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
 		gm.batch_news = 0
@@ -11882,7 +11935,8 @@ func _refresh() -> void:
 		pass
 		# Removed: skill_btns[i].disabled = gm.skill_cd[i] > 0.0
 		pass
-	var cpid: Array = Companions.party(gm) if gm.trial != "solo" else []   # Added: 편성 동료 스킬 버튼 갱신
+	# Removed: var cpid: Array = Companions.party(gm) if gm.trial != "solo" else []   # Added: 편성 동료 스킬 버튼 갱신
+	var cpid: Array = Companions.party(gm)   # Added: 편성 동료 스킬 버튼 갱신   # Modified: C-211
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
 		cb.visible = ci < cpid.size()
@@ -12177,31 +12231,38 @@ func _refresh() -> void:
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	trait_info.text = "환생 증표" if gm.repeat_count >= PlayerGame.REPEAT_MAX else "특성 포인트 %d" % gm.trait_points()   # Modified: C-194 — 쓸 곳이 없으면 숫자를 뺌
 	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
-	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
-	tgr.columns = 3 if tall else 2
-	tgr.visible = not tall   # Added: C-210 — 다 배운 뒤엔 누를 수 없는 이름표 여섯 칸뿐이라 뺌
-	tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
-	trait_ban.visible = not tall and page_big
+	# Removed: var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
+	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145
+	var fold := tall and not page_big   # Added: C-211 — 다 배웠고 반쪽 화면이면 나무를 접음
+	# C-211 — 길·시련 없앰
+	# Removed: tgr.columns = 3 if tall else 2
+	# Removed: tgr.visible = not tall   # Added: C-210 — 다 배운 뒤엔 누를 수 없는 이름표 여섯 칸뿐이라 뺌
+	# Removed: tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
+	tgr.visible = not fold   # Modified: C-211
+	# Removed: trait_ban.visible = not tall and page_big
+	trait_ban.visible = page_big   # Modified: C-211
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	trait_info.visible = not trait_ban.visible
-	var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
+	# C-211 — 길·시련 없앰
+	# Removed: var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
 	# Removed: if tall != (trait_info.get_index() > 1):   # Modified: C-145
 	# Removed: for ti in range(4):
 	# Removed: trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
-	var ord := 0   # Modified: C-171 — 포인트가 남으면 쓰는 단추를 맨 위로 (작은 화면에서 아래로 숨던 것). 연타 중 자리가 바뀌지 않게 닫을 때까지 그대로
-	if tall:
-		ord = 2 if gm.repeat_available() or trait_ban.get_meta("ord") == 2 else 1
-	if ord != trait_ban.get_meta("ord"):
-		trait_ban.set_meta("ord", ord)
-		for ti in range(4):
-			trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
-		if ord == 2:
-			trait_info.get_parent().move_child(trait_info, 0)
-			trait_info.get_parent().move_child(tbox[3], 1)
+	# Removed: var ord := 0   # Modified: C-171 — 포인트가 남으면 쓰는 단추를 맨 위로 (작은 화면에서 아래로 숨던 것). 연타 중 자리가 바뀌지 않게 닫을 때까지 그대로
+	# Removed: if tall:
+	# Removed: 	ord = 2 if gm.repeat_available() or trait_ban.get_meta("ord") == 2 else 1
+	# Removed: if ord != trait_ban.get_meta("ord"):
+	# Removed: 	trait_ban.set_meta("ord", ord)
+	# Removed: 	for ti in range(4):
+	# Removed: 		trait_info.get_parent().move_child(tbox[ti], -1 if tall else ti)
+	# Removed: 	if ord == 2:
+	# Removed: 		trait_info.get_parent().move_child(trait_info, 0)
+	# Removed: 		trait_info.get_parent().move_child(tbox[3], 1)
 	# Removed: trait_th.text = "시련" if gm.can_start_trial() or gm.trial != "" else "시련   환생한 직후 시작"   # Added: C-58 — 왜 못 누르는지
 	# Removed: trait_th.text = "시련   특성 포인트 +1"   # Modified: C-186
-	trait_th.text = "시련   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련   특성 포인트 +1"   # Modified: C-194
+	# C-211 — 길·시련 없앰
+	# Removed: trait_th.text = "시련   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련   특성 포인트 +1"   # Modified: C-194
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
@@ -12214,8 +12275,10 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 112.0
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
-		tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
-		(tcd.get_meta("ds") as Label).visible = not tall
+		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
+		tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
+		# Removed: (tcd.get_meta("ds") as Label).visible = not tall
+		(tcd.get_meta("ds") as Label).visible = true   # Modified: C-211
 		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
 		tb.visible = not learned
 		if tcd.get_meta("on", false) != learned:
@@ -12239,11 +12302,13 @@ func _refresh() -> void:
 	# Removed: btn_respec.disabled = not gm.respec_free
 	# Removed: btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
 	btn_respec.visible = gm.respec_free and not gm.traits.is_empty() and gm.trait_points_earned < PlayerGame.trait_total()   # Modified: C-194 — 다 배울 수 있으면 되돌릴 까닭이 없음
-	trait_rows["giveup"].visible = gm.trial != ""
+	# C-211 — 길·시련 없앰
+	# Removed: trait_rows["giveup"].visible = gm.trial != ""
 	# Removed: path_pick.disabled = not gm.traits.has("path")
-	path_lbl.text = "길   하나를 고르세요" if gm.path == "" else "길"   # Added: C-71
-	for pth in path_btns:   # Modified: C-47
-		path_btns[pth].set_pressed_no_signal(gm.path == pth)
+	# C-211 — 길·시련 없앰
+	# Removed: path_lbl.text = "길   하나를 고르세요" if gm.path == "" else "길"   # Added: C-71
+	# Removed: for pth in path_btns:   # Modified: C-47
+	# Removed: 	path_btns[pth].set_pressed_no_signal(gm.path == pth)
 	for rb in ratio_btns:
 		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
 	chk_batch.set_pressed_no_signal(gm.batch_on)   # Added: C-192

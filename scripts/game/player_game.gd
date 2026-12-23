@@ -61,18 +61,22 @@ const TRAITS := {
 	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "기록의 50%에서 시작"},   # Modified: C-47 — 글 줄임
 	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길(질주 x1.15, 돌발 이벤트 없음) / 손의 길(돌발 이벤트 버프 효과 2배)"},
 	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길: 질주 x1.15 / 손의 길: 돌발 버프 2배"},   # Modified: C-24 — 글 줄임
-	"path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길·손의 길"},   # Modified: C-47 — 효과는 아래 버튼에
+	# C-211 — 길·시련 없앰
+	# Removed: "path": {"name": "길 선택", "cost": 5, "req": ["auto"], "desc": "방치의 길·손의 길"},   # Modified: C-47 — 효과는 아래 버튼에
 	# Removed: "trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종(걸어서·맨몸·홀로·강적): 새 회차 시작 때 고르고, 기록을 갱신하면 첫 완료마다 포인트 1 + 칭호"},
-	"trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종 개방"},   # Modified: C-24 — 글 줄임
+	# Removed: "trial": {"name": "시련 개방", "cost": 2, "req": ["auto"], "desc": "시련 4종 개방"},   # Modified: C-24 — 글 줄임
 }
-const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
-const TRIAL_GEMS := 1000.0   # Added: C-194
+# Removed: const TRAIT_ORDER := ["batch", "start1", "auto", "start2", "path", "trial"]
+const TRAIT_ORDER := ["batch", "start1", "auto", "start2"]   # Modified: C-211 — 길·시련 없앰 (쓴 포인트는 저절로 돌아옴)
+# C-211 — 길·시련 없앰
+# Removed: const TRIAL_GEMS := 1000.0   # Added: C-194
 const REPEAT_MAX := 20
 var traits := {}                 # 구매한 노드 id → true
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
 var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
-var path := ""                   # "idle" | "hand" | ""
+# C-211 — 길·시련 없앰
+# Removed: var path := ""                   # "idle" | "hand" | ""
 var batch_on := true   # Added: C-192 — 환생·새 월드에서 저절로 소환·강화 (다이아를 쓰므로 끌 수 있게)
 var batch_news := 0   # Added: C-192 — 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
@@ -447,10 +451,12 @@ func cp() -> float:
 			Companions.sync(self)   # Added: 동료
 		var m := BASE_CP
 		for s in range(Formulas.SYSTEM_COUNT):
-			if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
-				continue
+			# C-211 — 길·시련 없앰
+			# Removed: if trial == "solo" and (s == 2 or s == 3):   # Added: 홀로 시련 — 동료·펫 효과 없음
+			# Removed: 	continue
 			m *= system_mult(s) * complete_mult(s)
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
 	return _cp
 
 
@@ -459,12 +465,14 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	var out: Array = [["기본", BASE_CP]]
 	for s in range(Formulas.SYSTEM_COUNT):
 		var m := system_mult(s) * complete_mult(s)
-		if trial == "solo" and (s == 2 or s == 3):
-			m = 1.0
+		# C-211 — 길·시련 없앰
+		# Removed: if trial == "solo" and (s == 2 or s == 3):
+		# Removed: 	m = 1.0
 		# Removed: out.append([SYSTEM_NAMES[s], m])
 		out.append(["%s 소환 누적" % SYSTEM_NAMES[s], m])   # Modified: 루프 23회차 — 도감 행과 헷갈리지 않게 (뽑은 등급 누적 배율)
 	out.append(["승급 %d단" % tier, pow(Formulas.TIER_MULT, tier)])
-	out.append(["골드 능력치", gold_part([0, 0, 0, 0] if trial == "bare" else stats)])
+	# Removed: out.append(["골드 능력치", gold_part([0, 0, 0, 0] if trial == "bare" else stats)])
+	out.append(["골드 능력치", gold_part(stats)])   # Modified: C-211
 	out.append(["외형", cosmetic_mult()])
 	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
 	out.append(["이벤트 영웅", Passes.hero_mult(self)])
@@ -518,7 +526,8 @@ static func early_ease(gx: int) -> float:
 
 func req() -> float:
 	# Removed: return Formulas.req_cp(g) * (2.0 if trial == "strong" else 1.0)
-	return Formulas.req_cp(g) * wall(g) * (2.0 if trial == "strong" else 1.0)   # Modified: 월드 벽 / 강적 시련 — 보스 체력 x2
+	# Removed: return Formulas.req_cp(g) * wall(g) * (2.0 if trial == "strong" else 1.0)   # Modified: 월드 벽 / 강적 시련 — 보스 체력 x2
+	return Formulas.req_cp(g) * wall(g)   # Modified: 월드 벽 / 강적 시련 — 보스 체력 x2   # Modified: C-211
 
 
 func ratio() -> float:
@@ -527,63 +536,71 @@ func ratio() -> float:
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
-const TRIALS := {
-	"walk": {"name": "걸어서", "desc": "질주 없음", "title": "뚜벅이"},
-	"bare": {"name": "맨몸", "desc": "골드 능력치 없음", "title": "맨몸 용사"},
-	"solo": {"name": "홀로", "desc": "동료·펫 효과 없음", "title": "외로운 늑대"},
-	"strong": {"name": "강적", "desc": "보스 체력 x2", "title": "강적 사냥꾼"},
-}
-var trial := ""
-var trials_done := {}
-var trial_next := ""   # Added: C-186 — 다음 환생부터 시작할 시련 (환생 0.15초 뒤면 이미 수십 스테이지를 지나 누를 틈이 없던 것)
-var trial_news := ""   # Added: C-186 — 방금 완료한 시련 이름 (화면에 알리고 비움, 저장 안 함)
+# C-211 — 길·시련 없앰
+# Removed: const TRIALS := {
+# Removed: 	"walk": {"name": "걸어서", "desc": "질주 없음", "title": "뚜벅이"},
+# Removed: 	"bare": {"name": "맨몸", "desc": "골드 능력치 없음", "title": "맨몸 용사"},
+# Removed: 	"solo": {"name": "홀로", "desc": "동료·펫 효과 없음", "title": "외로운 늑대"},
+# Removed: 	"strong": {"name": "강적", "desc": "보스 체력 x2", "title": "강적 사냥꾼"},
+# Removed: }
+# Removed: var trial := ""
+# Removed: var trials_done := {}
+# Removed: var trial_next := ""   # Added: C-186 — 다음 환생부터 시작할 시련 (환생 0.15초 뒤면 이미 수십 스테이지를 지나 누를 틈이 없던 것)
+# Removed: var trial_news := ""   # Added: C-186 — 방금 완료한 시련 이름 (화면에 알리고 비움, 저장 안 함)
 
 
-func can_start_trial() -> bool:
-	return traits.has("trial") and trial == "" and g == start_stage()
+# C-211 — 길·시련 없앰
+# Removed: func can_start_trial() -> bool:
+# Removed: 	return traits.has("trial") and trial == "" and g == start_stage()
 
 
-func start_trial(id: String) -> bool:
-	if not TRIALS.has(id) or not can_start_trial():
-		return false
-	trial = id
-	_cp = -1.0
-	return true
+# C-211 — 길·시련 없앰
+# Removed: func start_trial(id: String) -> bool:
+# Removed: 	if not TRIALS.has(id) or not can_start_trial():
+# Removed: 		return false
+# Removed: 	trial = id
+# Removed: 	_cp = -1.0
+# Removed: 	return true
 
 
-func pick_trial(id: String) -> void:   # Added: C-186 — 지금 시작할 수 있으면 바로, 아니면 다음 환생에 예약 (다시 누르면 취소)
-	if trial == id or not traits.has("trial") or start_trial(id):
-		return
-	trial_next = "" if trial_next == id else id
+# C-211 — 길·시련 없앰
+# Removed: func pick_trial(id: String) -> void:   # Added: C-186 — 지금 시작할 수 있으면 바로, 아니면 다음 환생에 예약 (다시 누르면 취소)
+# Removed: 	if trial == id or not traits.has("trial") or start_trial(id):
+# Removed: 		return
+# Removed: 	trial_next = "" if trial_next == id else id
 
 
-func trial_goal() -> int:   # Added: C-186 — 기록의 80% (맨몸·홀로는 하루를 돌려도 기록을 못 넘어 자동 환생까지 멈추던 것)
-	return maxi(1, int(record_start * 0.8))
+# C-211 — 길·시련 없앰
+# Removed: func trial_goal() -> int:   # Added: C-186 — 기록의 80% (맨몸·홀로는 하루를 돌려도 기록을 못 넘어 자동 환생까지 멈추던 것)
+# Removed: 	return maxi(1, int(record_start * 0.8))
 
 
-func _finish_trial() -> void:   # Added: C-186 — 첫 완료만 보상, 제약을 풀고 그대로 이어서 달림
-	if trial == "":
-		return
-	if not trials_done.has(trial):
-		trials_done[trial] = true
+# C-211 — 길·시련 없앰
+# Removed: func _finish_trial() -> void:   # Added: C-186 — 첫 완료만 보상, 제약을 풀고 그대로 이어서 달림
+# Removed: 	if trial == "":
+# Removed: 		return
+# Removed: 	if not trials_done.has(trial):
+# Removed: 		trials_done[trial] = true
 		# Removed: trait_points_earned += 1
-		if traits_capped():   # Modified: C-194 — 쓸 곳 없는 포인트 대신 다이아
-			gems += TRIAL_GEMS
-		else:
-			trait_points_earned += 1
-		trial_news = trial
-	trial = ""
-	_cp = -1.0
+# Removed: 		if traits_capped():   # Modified: C-194 — 쓸 곳 없는 포인트 대신 다이아
+# Removed: 			gems += TRIAL_GEMS
+# Removed: 		else:
+# Removed: 			trait_points_earned += 1
+# Removed: 		trial_news = trial
+# Removed: 	trial = ""
+# Removed: 	_cp = -1.0
 
 
-func abandon_trial() -> void:   # 보상·포인트 없음
-	trial = ""
-	_cp = -1.0   # Modified: 전투 각성 반영
+# C-211 — 길·시련 없앰
+# Removed: func abandon_trial() -> void:   # 보상·포인트 없음
+# Removed: 	trial = ""
+# Removed: 	_cp = -1.0   # Modified: 전투 각성 반영
 
 
 # 손의 길이면 이벤트 버프 효과 2배 (21 문서), 방치의 길이면 이벤트가 나오지 않음
 func _buff_gain(base: float) -> float:
-	return 1.0 + (base - 1.0) * (CheatModel.HAND_EVENT if path == "hand" else 1.0)
+	# Removed: return 1.0 + (base - 1.0) * (CheatModel.HAND_EVENT if path == "hand" else 1.0)
+	return 1.0 + (base - 1.0)   # Modified: C-211
 
 
 func cast_skill(i: int) -> bool:   # Added
@@ -666,7 +683,8 @@ func _tick_events(dt: float) -> void:
 			event = {}   # Modified: C-188 — 난입은 누르면 바로 전투 장면
 		return
 	# Removed: if path == "idle" or not _active:
-	if path == "idle" or (not _active and Daily.count(self, "events") >= WALL_EVENTS):   # Modified: C-169 — 보스에 막힌 날은 하나도 안 나와 일일·주간 미션을 못 끝내던 것
+	# Removed: if path == "idle" or (not _active and Daily.count(self, "events") >= WALL_EVENTS):   # Modified: C-169 — 보스에 막힌 날은 하나도 안 나와 일일·주간 미션을 못 끝내던 것
+	if not _active and Daily.count(self, "events") >= WALL_EVENTS:   # Modified: C-169 — 보스에 막힌 날은 하나도 안 나와 일일·주간 미션을 못 끝내던 것   # Modified: C-211
 		return
 	if quest_idx < 5 and loops == 0:   # Added: C-169 — 첫 퀘스트 안내 줄을 가리지 않게
 		return
@@ -949,7 +967,8 @@ func step(dt: float) -> void:
 			_auto()
 		var r := ratio()
 		var cost: float
-		if r >= CheatModel.DASH_RATIO and trial != "walk":   # Modified: 걸어서 시련 — 질주 없음
+		# Removed: if r >= CheatModel.DASH_RATIO and trial != "walk":   # Modified: 걸어서 시련 — 질주 없음
+		if r >= CheatModel.DASH_RATIO:   # Modified: 걸어서 시련 — 질주 없음   # Modified: C-211
 			cost = 0.2 if is_boss() else 1.0 / dash_speed()   # Modified: 길 선택 반영
 		elif farming and not boss_auto and is_boss():   # Added: G-3 — 자동 도전 꺼짐: [보스 도전]을 누를 때까지 반복 사냥
 			blocked = true
@@ -1009,8 +1028,9 @@ func hero_level() -> Array:
 
 
 func _clear() -> void:
-	if trial != "" and g >= trial_goal():   # Added: C-186
-		_finish_trial()
+	# C-211 — 길·시련 없앰
+	# Removed: if trial != "" and g >= trial_goal():   # Added: C-186
+	# Removed: 	_finish_trial()
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
 	# Removed: hero_exp += 1.0 + Formulas.world_of(g)
 	hero_exp += 1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
@@ -1526,7 +1546,8 @@ func prestige() -> bool:
 	# Removed: 		trait_points_earned += 1
 	# Removed: 	trial = ""
 	# Removed: 	_cp = -1.0
-	_finish_trial()   # Modified: C-186
+	# C-211 — 길·시련 없앰
+	# Removed: _finish_trial()   # Modified: C-186
 	loop_log.append([play_sec, best])
 	record_start = best
 	g = start_stage()   # Modified: 출발 지점 특성 (기존: 항상 1)
@@ -1539,8 +1560,9 @@ func prestige() -> bool:
 	blocked = false
 	farming = false   # Added: C-21 — 환생 직후 "막힘" 표시가 남지 않게
 	_carry = 0.0
-	trial = trial_next   # Added: C-186
-	trial_next = ""
+	# C-211 — 길·시련 없앰
+	# Removed: trial = trial_next   # Added: C-186
+	# Removed: trial_next = ""
 	_cp = -1.0
 	if traits.has("batch"):
 		# Removed: run_batch()
@@ -1599,9 +1621,10 @@ func buy_repeat() -> bool:
 	return true
 
 
-func set_path(p: String) -> void:
-	if traits.has("path") and (p == "idle" or p == "hand"):
-		path = p
+# C-211 — 길·시련 없앰
+# Removed: func set_path(p: String) -> void:
+# Removed: 	if traits.has("path") and (p == "idle" or p == "hand"):
+# Removed: 		path = p
 
 
 # 새 월드에 들어갈 때 한 번 무료로 전부 되돌려 다시 찍을 수 있다
@@ -1610,13 +1633,15 @@ func respec() -> bool:
 		return false
 	traits.clear()
 	repeat_count = 0
-	path = ""
+	# C-211 — 길·시련 없앰
+	# Removed: path = ""
 	respec_free = false
 	return true
 
 
 func dash_speed() -> float:
-	return CheatModel.DASH_PER_SEC * (CheatModel.IDLE_DASH if path == "idle" else 1.0) * event_dash_mult()   # Modified: 질풍 반영
+	# Removed: return CheatModel.DASH_PER_SEC * (CheatModel.IDLE_DASH if path == "idle" else 1.0) * event_dash_mult()   # Modified: 질풍 반영
+	return CheatModel.DASH_PER_SEC * event_dash_mult()   # Modified: 질풍 반영   # Modified: C-211
 
 
 # ── 일괄 처리 · ★5까지 · 자동 환생 ──────────────────────────────
@@ -1783,7 +1808,8 @@ func report_lines() -> Array:
 	L.append("돌발 이벤트: %d / %d" % [ev_done, ev_shown])   # Modified: C-33 — 종류별 숫자 생략
 	L.append("리그: %s (최고 %s) · 정산 %d회 · 승급 %d회 · 1위 %d회" % [League.NAMES[maxi(league_tier, 0)] if league_tier >= 0 else "미참여", League.NAMES[league_best_tier], league_settles, league_up, league_firsts])
 	L.append("업적: %d개 달성" % ach_done.size())
-	L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
+	# C-211 — 길·시련 없앰
+	# Removed: L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))
 	# Removed: L.append("해금 콘텐츠: 레이드 %d회 (최고 단계 %s) · 탑 %d층 (누적 +%d) · 원정 %d회" % [raid_total, "/".join(raid_best.map(func(x): return str(int(x)))), tower_floor, tower_total, exp_total])
 	L.append("레이드: %d회   무한의 탑: %d층   원정: %d회" % [raid_total, tower_floor, exp_total])   # Modified: C-33
 	# Removed: if true:   # Modified: 잘못 들어간 조건 제거 (항상 표시)
@@ -1805,11 +1831,13 @@ func report_lines() -> Array:
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
-		"traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",   # Modified: C-211
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
-		"trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
+		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
+		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 
 

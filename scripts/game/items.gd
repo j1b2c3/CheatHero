@@ -210,8 +210,9 @@ static func auto_form(p, s: int) -> void:
 static func _mult(p, eff: int) -> float:
 	var m := 1.0
 	for s in SYS:
-		if p.trial == "solo" and (s == 2 or s == 3):
-			continue
+		# C-211 — 길·시련 없앰
+		# Removed: if p.trial == "solo" and (s == 2 or s == 3):
+		# Removed: 	continue
 		for kk in team(p, s):
 			var kv: PackedStringArray = str(kk).split("_")
 			var k := int(kv[0])
@@ -327,8 +328,9 @@ const SYNERGY_PCT := 0.05
 
 static func synergy(p) -> bool:
 	return false   # Modified: 파티 시너지는 동료(companions.gd)로 옮김 — 아래는 옛 코드
-	if p.trial == "solo":
-		return false
+	# C-211 — 길·시련 없앰
+	# Removed: if p.trial == "solo":
+	# Removed: 	return false
 	var vs := {}
 	for kk in team(p, 2):
 		var kv: PackedStringArray = str(kk).split("_")

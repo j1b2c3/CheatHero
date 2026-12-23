@@ -3,7 +3,7 @@
 import os, re, sys
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage as nd
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "art")
@@ -15,14 +15,20 @@ FLIP = {"raid_boss_1", "zone_boss_1", "zone_boss_2", "zone_boss_5", "zone_boss_7
         "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}   # Modified: C-99 — 둘째 줄부터 왼쪽을 보던 동료 18장
         # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
 BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53_cos": 0.66}   # Added: C-99 — 머리가 커서 얼굴 칸에서 눈이 잘리던 그림 (그림 높이에 대한 얼굴 칸 비율)
-KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
+KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin", "c26_cos", "c33_cos", "c21_cos", "c36")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
-FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|comp_(c01_cos|c14|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
+FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|(r06|r13|r24|r25|r44|r51|e04|e23|gw_c37|cur_gem)$|comp_(c01_cos|c14|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
+NEW = "통일"   # Added: C-211 — raw 폴더 안 이 폴더에 같은 이름이 있으면 그것을 씀 (gen_art.py 의 새 그림체)
+FLIP2 = {"comp_c24_cos", "boss_7", "raid_boss_0", "raid_boss_1", "raid_boss_2", "zone_boss_1", "zone_boss_2", "zone_boss_5"}
+GROUND = {"hero": 0.8, "hero_atk": 0.75, "mon_cactus_3": 0.85, "mon_goblin_1": 0.88, "mon_goblin_2": 0.85, "mon_mimic_10": 0.85, "npc_shop": 0.88, "comp_c15_cos": 0.93, "comp_c17": 0.93, "comp_c27_cos": 0.94, "comp_c36_cos": 0.94, "comp_c47_cos": 0.94, "boss_9": 0.9,
+          **{"p%02d" % _i: 0.75 for _i in (4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 22, 27)}}
+GRASS = {"p01": 0.72, "p02": 0.72, "p03": 0.72}   # 몸 외곽선이 끊긴 그림: 풀빛과 꽃만 지움
 ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
-def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이보다 큰 흰 빈틈만 뚫음
+# Removed: def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이보다 큰 흰 빈틈만 뚫음
+def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, grass=False):   # hole = 이보다 큰 흰 빈틈만 뚫음   # Modified: C-211 — ground: 땅을 지우기 시작할 높이 비율
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
@@ -43,6 +49,15 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이�
         gray = low & (a.max(axis=2) - a.min(axis=2) < 34) & (a.min(axis=2) > 135)
         lab, n = nd.label(back | gray)
         back = back | (gray & np.isin(lab, np.unique(lab[back])))
+    if ground:   # Added: C-211 — 용사 발밑의 흙·풀·먼지: 신발의 검은 외곽선 바깥에서 이어진 아래쪽은 색이 있어도 모두 배경
+        ys = np.where((~back).any(axis=1))[0]
+        low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * ground
+        soil = low & (nd.minimum_filter(a.max(axis=2), 3) > 78)
+        if grass:
+            soil &= nd.binary_dilation((a[..., 1] > a[..., 2] + 18) & (a[..., 1] >= a[..., 0] - 6), iterations=4)
+        lab, n = nd.label(back | soil)
+        back = back | (soil & np.isin(lab, np.unique(lab[back & low])))
+        back = back | (low & nd.binary_closing(back, iterations=6))   # 남은 가는 선 (풀잎·먼지 테두리)
     fg = nd.binary_opening(~back, iterations=1)
     lab, n = nd.label(fg)
     if n > 1:                            # 떨어져 나온 잎·반짝이 버리고 몸통만
@@ -53,6 +68,19 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이�
     rgba = np.dstack([a.astype(np.uint8), (al * 255).astype(np.uint8)])
     ys, xs = np.where(al > 0.05)
     return Image.fromarray(rgba, "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+INK = (38, 28, 56)   # Added: C-211 — tools/gen_symbol.py 아이콘과 같은 남색
+
+
+def outline(im, k):   # Added: C-211 — 그림마다 선 굵기가 다르던 것 → 모두 같은 남색 외곽선 k px
+    im = ImageOps.expand(im, k + 1, (0, 0, 0, 0))
+    p = np.asarray(im).astype(np.float32)
+    al = p[..., 3] / 255
+    d = nd.distance_transform_edt(al < 0.5)
+    ring = np.maximum(np.clip(k + 0.5 - d, 0, 1), al)
+    rgb = (p[..., :3] * al[..., None] + np.array(INK) * (1 - al[..., None]))
+    return Image.fromarray(np.dstack([rgb, ring * 255]).clip(0, 255).astype(np.uint8), "RGBA")
 
 
 def main_part(im):   # Added: C-106 — 얼굴 칸 가장자리에 잘린 무기 조각이 따로 떠 있던 것: 얼굴과 이어진 곳만 남김
@@ -90,27 +118,34 @@ def one(job):
     if name.startswith(("bg_", "season_")):   # Modified: C-111
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
-    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
-    if name in FLIP:
+    # Removed: im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)) or (NEW in src and name not in ("comp_c33_cos", "comp_c21_cos")), GROUND.get(name, GRASS.get(name, 0.0)), name in GRASS)   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)   # Modified: C-211
+    # Removed: if name in FLIP:
+    if name in (FLIP2 if NEW in src else FLIP):   # Modified: C-211
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
         if re.match(r"(e|gw_|s\d|stat_|skill_|ct_raid)", name) and im.height > im.width * 1.9:   # 가늘고 긴 검·창은 비스듬히 눕혀 칸을 채움
             im = im.rotate(-42, Image.BICUBIC, expand=True)
             im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
-        k = 124 / max(im.size)
-        im = shrink(im, max(1, round(im.height * k)))
+        # Removed: k = 124 / max(im.size)
+        k = 118 / max(im.size)   # Modified: C-211 — 외곽선 자리
+        im = outline(shrink(im, max(1, round(im.height * k))), 3)   # Modified: C-211
         sq = Image.new("RGBA", (128, 128))
         sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
         sq.save(f"{OUT}/{name}.png", optimize=True)
         return name
     if name == "hero":
-        shrink(im, 700).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
+        # Removed: shrink(im, 700).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
+        outline(shrink(im, 700), 8).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)   # Modified: C-211
     if name.startswith("comp_") or name == "hero":
-        shrink(face(im, BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)
+        # Removed: shrink(face(im, BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)
+        shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-211
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))
     if im.width > im.height * 1.3:   # 옆으로 긴 그림은 폭 기준으로 (너무 커지지 않게)
         h = round(h * 1.3 * im.height / im.width)
-    shrink(im, h).save(f"{OUT}/{name}.png", optimize=True)
+    # Removed: shrink(im, h).save(f"{OUT}/{name}.png", optimize=True)
+    k = max(2, round(h / 75))   # Added: C-211
+    outline(shrink(im, h - 2 * k - 2), k).save(f"{OUT}/{name}.png", optimize=True)   # Modified: C-211
     return name
 
 
@@ -118,5 +153,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     pick = sys.argv[2:]
     jobs = [(os.path.join(sys.argv[1], f), f[:-4]) for f in sorted(os.listdir(sys.argv[1])) if f.endswith(".png") and (not pick or any(p in f for p in pick))]
+    jobs = [(q if os.path.exists(q) else r, n) for r, n in jobs for q in [os.path.join(sys.argv[1], NEW, n + ".png")]]   # Added: C-211
     with Pool(4) as p:
         print("ok", len(p.map(one, jobs)))
