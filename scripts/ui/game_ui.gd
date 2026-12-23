@@ -84,6 +84,7 @@ const SAVE_PATH := "user://save.json"   # Added: 저장 위치와 자동 저장 
 var _autosave := 0.0
 var trait_info: Label
 var trait_ban: Control   # Added: C-145
+var trait_go: Button   # Added: C-162
 var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
@@ -6576,7 +6577,8 @@ func _build_traits() -> void:
 	trait_ban = Control.new()   # Added: C-145
 	trait_ban.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	trait_ban.set_meta("small", 0)
-	trait_ban.set_meta("big", 170)
+	# Removed: trait_ban.set_meta("big", 170)
+	trait_ban.set_meta("big", 250)   # Modified: C-162 — 아래가 비던 것
 	trait_ban.draw.connect(func(): _trait_banner(trait_ban, trait_ban.size))
 	banner_pics.append(trait_ban)
 	v.add_child(trait_ban)
@@ -6641,6 +6643,9 @@ func _build_traits() -> void:
 		# Removed: d.text = PlayerGame.TRAITS[id]["desc"]
 		# Removed: row.add_child(d)
 	# Removed: btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
+	trait_go = _btn(v, "환생   특성 포인트 +1", _prestige_popup)   # Added: C-162 — 점수를 어디서 얻는지 알 수 없던 것
+	trait_go.custom_minimum_size.y = 64
+	_hl(trait_go, true)
 	var rrow := HBoxContainer.new()   # Added: C-41 — 화면 폭 버튼 두 줄 → 한 줄에 나란히
 	rrow.add_theme_constant_override("separation", 8)
 	v.add_child(rrow)
@@ -10856,7 +10861,8 @@ func _refresh() -> void:
 	# Removed: wopen_box.visible = wopen_label.visible   # Modified: C-42
 	wopen_box.visible = WorldOpen.active(gm)   # Modified: C-158 — 없을 때는 다음 월드 예고
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
-	wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
+	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
+	wopen_label.set_meta("big", 170 if wopen_box.visible else 470)   # Modified: C-162 — 330
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
@@ -11448,6 +11454,7 @@ func _refresh() -> void:
 	tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
 	trait_ban.visible = not tall and page_big
 	trait_ban.queue_redraw()
+	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	trait_info.visible = not trait_ban.visible
 	var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
 	if tall != (trait_info.get_index() > 1):   # Modified: C-145
@@ -11465,7 +11472,8 @@ func _refresh() -> void:
 		var tcd: Control = tb.get_meta("card")   # Added: C-116 — 다 배우기 전에는 크게, 앞 특성을 안 배운 칸은 흐리게
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 112.0
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
-		tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
+		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
+		tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
 		(tcd.get_meta("ds") as Label).visible = not tall
 		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
 		tb.visible = not learned
