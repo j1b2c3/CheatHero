@@ -1810,6 +1810,8 @@ func _build_battle(root: Node) -> void:
 	side_extra.append(sleep_btn)   # Added
 	UiTheme.overlay(speed_btn, false)   # Added: C-5
 	UiTheme.overlay(sleep_btn, false)
+	for si in [[speed_btn, "fast"], [sleep_btn, "moon"]]:   # Added: C-199 — 글자만 있던 칩에 그림
+		si[0].icon = UiTheme.icon("res://assets/art/%s.png" % si[1], 20)
 	gift_btn = _btn(side, "", func():   # Added: 접속 선물 칩 — 남은 시간 / 받기
 		# Removed: var gg := Daily.claim_gift(game)
 		# Removed: if gg > 0.0:
@@ -1825,11 +1827,13 @@ func _build_battle(root: Node) -> void:
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
 		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
-		bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		# Removed: bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		bb.custom_minimum_size = Vector2(74, 36)   # Modified: C-199 — "118분" 이 들어가도 폭이 안 바뀌게
 		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		# Removed: buff_btns[key] = bb
 		buff_btns[key] = bb
-		bb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if key == "gold" else "stat_0"), 20)   # Added: C-43
+		# Removed: bb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if key == "gold" else "stat_0"), 20)   # Added: C-43
+		bb.icon = UiTheme.icon("res://assets/icons/cur_gold.png" if key == "gold" else "res://assets/art/role_1.png", 20)   # Modified: C-199 — 가는 칼은 작게 보면 안 읽힘
 		UiTheme.overlay(bb, false)   # Added: C-5
 		side_extra.append(bb)   # Added
 	# Removed: var cpb := _btn(battle_view, "캐릭터 정보 ▸", func(): _show_cp_detail())   # Modified: 전투력 상세 → 캐릭터 정보 (장착 슬롯 창)
@@ -9604,6 +9608,20 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	_pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
 
 
+func _chip_lit(b: Button, on: bool) -> void:   # Added: C-199 — 전투 화면 칩: 켜져 있으면 금색 테두리와 글자
+	if int(b.get_meta("lit", -1)) == int(on):
+		return
+	b.set_meta("lit", int(on))
+	UiTheme.overlay(b, false)
+	if on:
+		for st in ["normal", "hover", "pressed"]:
+			var sb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+			sb.set_content_margin_all(6)
+			b.add_theme_stylebox_override(st, sb)
+	for cn in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(cn, UiTheme.GOLD if on else Color.WHITE)
+
+
 func _dot_on(b: Control, on: bool) -> void:   # Added: C-111 — 단추 오른쪽 위 빨간 점 (글자 "▲" 대신)
 	var d := b.get_node_or_null("dot") as Panel
 	if d == null:
@@ -10751,7 +10769,9 @@ func _refresh() -> void:
 	# side_dots["업적"].visible = false
 	# Removed: side_dots["이벤트"].visible = false   # Modified: G-4
 	side_dots["이벤트"].visible = badge.has("이벤트")   # Modified: C-57 — 늘 꺼져 있던 것
-	speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "x2 구매"   # Modified: "▶ x1 (x2 구매)" 는 오른쪽 줄에 너무 김
+	# Removed: speed_btn.text = ("▶▶ x2" if gm.speed_on else "▶ x1") if gm.owned["speed2x"] else "x2 구매"   # Modified: "▶ x1 (x2 구매)" 는 오른쪽 줄에 너무 김
+	speed_btn.text = ("x2" if gm.speed_on else "x1") if gm.owned["speed2x"] else "구매"   # Modified: C-199 — 화살표는 그림으로
+	_chip_lit(speed_btn, gm.owned["speed2x"] and gm.speed_on)   # Added: C-199
 	if not _icons_done:
 		_icons_done = true
 		_apply_tab_icons()
@@ -11346,13 +11366,18 @@ func _refresh() -> void:
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
 	# Removed: gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
 	gift_btn.text = "받기" if gw == 0.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]   # Modified: C-24 — 글 줄임
-	gift_btn.modulate = Color(1.3, 1.2, 0.6) if gw == 0.0 else Color(0.8, 0.8, 0.8)
+	# Removed: gift_btn.modulate = Color(1.3, 1.2, 0.6) if gw == 0.0 else Color(0.8, 0.8, 0.8)
+	_chip_lit(gift_btn, gw == 0.0)   # Modified: C-199 — 흐린 색은 못 누르는 단추로 보임
+	_dot_on(gift_btn, gw == 0.0)
 	for bk in buff_btns:   # Added: 버프 칩 갱신
 		var left_s: float = gm.ad_gold_left if bk == "gold" else gm.ad_atk_left
 		var nm: String = "골드x2" if bk == "gold" else "공격x1.5"
 		# Removed: buff_btns[bk].text = ("%s %d:%02d" % [nm, int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm + " ▶"
-		buff_btns[bk].text = "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60] if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-43 — 그림 + 배수
-		buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
+		# Removed: buff_btns[bk].text = "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60] if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-43 — 그림 + 배수
+		buff_btns[bk].text = (("%d분" % int(left_s / 60.0)) if left_s >= 600.0 else "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-199 — 두 시간까지 쌓이면 칩이 넓어지던 것
+		# Removed: buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
+		_chip_lit(buff_btns[bk], left_s > 0.0)   # Modified: C-199 — 켜짐: 금색, 켤 수 있음: 흰색, 오늘 횟수 끝: 흐림
+		buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 else 1.0
 		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
