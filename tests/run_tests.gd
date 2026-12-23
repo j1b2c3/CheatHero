@@ -1515,12 +1515,17 @@ func _test_player() -> void:
 	# 이벤트 조작: 종류별 성공/실패
 	var em := PlayerGame.new(40)
 	em.event = em._new_event("goblin")
-	var wk0: Array = em.event["weak"]
-	em.event_act(([0, 1, 2, 3, 4].filter(func(i): return not wk0.has(i)))[0])   # 약점이 아닌 곳: 무효
-	_check("goblin miss ignored", em.event["hit"].size() == 0 and em.ev_done == 0, "")
-	for spot in wk0:
-		em.event_act(spot)
-	_check("goblin 3 weak spots", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
+	# Removed: var wk0: Array = em.event["weak"]
+	# Removed: em.event_act(([0, 1, 2, 3, 4].filter(func(i): return not wk0.has(i)))[0])   # 약점이 아닌 곳: 무효
+	# Removed: _check("goblin miss ignored", em.event["hit"].size() == 0 and em.ev_done == 0, "")
+	# Removed: for spot in wk0:
+		# Removed: em.event_act(spot)
+	# Removed: _check("goblin 3 weak spots", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
+	em.event_act(0)   # Modified: C-188 — 세 번 때리면 잡힘
+	em.event_act(0)
+	_check("goblin needs three hits", not em.event.is_empty() and em.ev_done == 0, "")
+	em.event_act(0)
+	_check("goblin caught", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
 	em.event = em._new_event("rift")
 	var seq: Array = em.event["seq"]
 	for s in seq:
@@ -1530,9 +1535,13 @@ func _test_player() -> void:
 	em.event_act(1 - em.event["seq"][0])
 	_check("rift wrong fails", em.event.is_empty() and em.ev_done == 2, "")
 	em.event = em._new_event("merchant")
-	var gb := em.gold_box_stock
+	# Removed: var gb := em.gold_box_stock
+	# Removed: em.event_act(1)
+	# Removed: _check("merchant picks gold box", em.gold_box_stock == gb + 1 and em.ev_done == 3, "")
+	var mgold := em.gold   # Modified: C-188
+	var mget: float = em.event["gold"]
 	em.event_act(1)
-	_check("merchant picks gold box", em.gold_box_stock == gb + 1 and em.ev_done == 3, "")
+	_check("merchant gives gold", mget > 0.0 and absf(em.gold - mgold - mget) < 1.0 and em.ev_done == 3, "")
 	em.event = em._new_event("fairy")
 	em.event_act((em.event["correct"] + 1) % 3)
 	_check("fairy wrong fails", em.event.is_empty() and em.ev_done == 3, "")
@@ -1540,11 +1549,14 @@ func _test_player() -> void:
 	em.event_act(em.event["correct"])
 	_check("fairy right", em.ev_done == 4, "")
 	em.event = em._new_event("intruder")
-	em._cp = 1e30
+	# Removed: em._cp = 1e30
+	# Removed: em.event_act(0)
+	# Removed: _check("intruder fight starts", em.event.get("fight", false) and em.ev_done == 4, "")
+	# Removed: em.step(31.0)
+	# Removed: _check("intruder won after 30s", em.event.is_empty() and em.ev_done == 5, "")
+	var igem := em.gems   # Modified: C-188 — 누르면 바로 승부
 	em.event_act(0)
-	_check("intruder fight starts", em.event.get("fight", false) and em.ev_done == 4, "")
-	em.step(31.0)
-	_check("intruder won after 30s", em.event.is_empty() and em.ev_done == 5, "")
+	_check("intruder beaten", em.event.is_empty() and em.ev_done == 5 and em.gems == igem + 200.0, "")
 	# 가상 결제액: 고정 상품만으로 시작, 소환이 늘면 단조 증가
 	var vs := PlayerGame.new(14)
 	var v0 := vs.virtual_spend()

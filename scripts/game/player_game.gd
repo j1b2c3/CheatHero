@@ -80,7 +80,8 @@ var batch_cheat := false         # 일괄 처리가 치트(충전·구매·골�
 # Added: 돌발 이벤트 (24 문서). 조작 미니게임은 차기이고 지금은 [처리] 한 번 클릭 = 성공
 const EVENTS := {
 	"goblin": {"name": "보물 고블린", "gems": 100.0, "box": 0, "buff": "cp"},
-	"intruder": {"name": "보스 난입", "gems": 100.0, "box": 1, "buff": "cp"},
+	# Removed: "intruder": {"name": "보스 난입", "gems": 100.0, "box": 1, "buff": "cp"},
+	"intruder": {"name": "보스 난입", "gems": 200.0, "box": 0, "buff": "cp"},   # Modified: C-188 — 골드 상자는 유료 상품 재고일 뿐이라 다이아로
 	"rift": {"name": "결계 균열", "gems": 0.0, "box": 0, "buff": "dash"},
 	"merchant": {"name": "떠돌이 상인", "gems": 100.0, "box": 0, "buff": "dash"},
 	"fairy": {"name": "상점 요정의 부탁", "gems": 100.0, "box": 0, "buff": "cp"},
@@ -640,10 +641,10 @@ func _tick_events(dt: float) -> void:
 	if not event.is_empty():
 		event["left"] -= dt
 		if event["left"] <= 0.0:
-			if event.get("fight", false) and ratio() >= 1.0:   # Added: 보스 난입 30초 자동 전투 — 이길 수 있으면 보상
-				claim_event()
-			else:
-				event = {}
+			# Removed: if event.get("fight", false) and ratio() >= 1.0:   # Added: 보스 난입 30초 자동 전투 — 이길 수 있으면 보상
+				# Removed: claim_event()
+			# Removed: else:
+			event = {}   # Modified: C-188 — 난입은 누르면 바로 전투 장면
 		return
 	# Removed: if path == "idle" or not _active:
 	if path == "idle" or (not _active and Daily.count(self, "events") >= WALL_EVENTS):   # Modified: C-169 — 보스에 막힌 날은 하나도 안 나와 일일·주간 미션을 못 끝내던 것
@@ -653,10 +654,13 @@ func _tick_events(dt: float) -> void:
 	_ev_timer += dt if _active else dt / 3.0   # Modified: C-169 — 막혔을 때는 뜸하게
 	if _ev_timer >= CheatModel.EVENT_EVERY:
 		_ev_timer = 0.0
-		var ids: Array = EVENTS.keys()
+		# Removed: var ids: Array = EVENTS.keys()
+		var ids: Array = EVENT_SPAWN   # Modified: C-188
 		var id: String = ids[_rng.randi() % ids.size()]
-		if id == "rift" and ratio() < CheatModel.DASH_RATIO:
-			id = "goblin"   # 결계 균열은 질주 중에만
+		# Removed: if id == "rift" and ratio() < CheatModel.DASH_RATIO:
+		# Removed: 	id = "goblin"   # 결계 균열은 질주 중에만
+		if id == "intruder" and ratio() < 1.0:   # Modified: C-188 — 못 이길 때는 난입하지 않음
+			id = "goblin"
 		event = _new_event(id)
 		ev_shown += 1
 		ev_shown_by_type[id] = ev_shown_by_type.get(id, 0) + 1
@@ -749,7 +753,10 @@ func cutscene_lines() -> Array:
 
 
 # Added: 이벤트 조작 (24 문서 3장). 제한 시간 안에 1~5번 클릭. 옵션은 event_options() 순서의 번호로 event_act(i)
-const EVENT_TIME := {"goblin": 10.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}
+# Removed: const EVENT_TIME := {"goblin": 10.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}
+const EVENT_TIME := {"goblin": 20.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}   # Modified: C-188 — 고블린 10 → 20초
+const EVENT_SPAWN := ["goblin", "intruder", "merchant"]   # Added: C-188 — 글이 시키는 단추를 누르는 균열·요정은 나오지 않음
+const GOBLIN_HITS := 3   # Added: C-188
 const MERCHANT_OPTIONS := ["다이아 100", "골드 상자 1개", "스킨 염색"]
 const FAIRY_PRICES := ["₩1,100", "₩3,300", "₩5,500"]   # Modified: V₩(치트 충전 화폐) 표기 삭제
 
@@ -758,10 +765,13 @@ func _new_event(id: String) -> Dictionary:
 	var e := {"id": id, "left": EVENT_TIME[id] * event_time_mult}
 	match id:
 		"goblin":   # 약점 5곳 중 무작위 3곳을 모두 클릭
-			var spots := [0, 1, 2, 3, 4]
-			spots.shuffle()
-			e["weak"] = spots.slice(0, 3)
-			e["hit"] = []
+			# Removed: var spots := [0, 1, 2, 3, 4]
+			# Removed: spots.shuffle()
+			# Removed: e["weak"] = spots.slice(0, 3)
+			# Removed: e["hit"] = []
+			e["hit"] = 0   # Modified: C-188 — 숫자 단추 찍기 → 뛰어다니는 고블린을 세 번 때리기
+		"merchant":   # Added: C-188
+			e["gold"] = maxf(gold_per_min() * 30.0, 1.0)
 		"rift":   # 좌/우 회피 3번
 			e["seq"] = [_rng.randi() % 2, _rng.randi() % 2, _rng.randi() % 2]
 			e["idx"] = 0
@@ -776,13 +786,16 @@ func event_options() -> Array:
 	match event["id"]:
 		"goblin":
 			# Removed: return ["약점 1", "약점 2", "약점 3", "약점 4", "약점 5"]
-			return ["1", "2", "3", "4", "5"]   # Modified: C-30
+			# Removed: return ["1", "2", "3", "4", "5"]   # Modified: C-30
+			return ["잡기"]   # Modified: C-188 — 화면을 크게 덮은 메뉴에서도 잡을 수 있게
 		"intruder":
-			return [] if event.get("fight", false) else ["도전"]
+			# Removed: return [] if event.get("fight", false) else ["도전"]
+			return ["도전"]   # Modified: C-188
 		"rift":
 			return ["좌", "우"]
 		"merchant":
-			return MERCHANT_OPTIONS
+			# Removed: return MERCHANT_OPTIONS
+			return ["다이아 100", "골드 " + NumFmt.korean(event["gold"])]   # Modified: C-188 — 골드 상자(유료 재고)·스킨 염색(아무것도 없음)을 뺌
 		"fairy":
 			return FAIRY_PRICES
 	return []
@@ -795,11 +808,13 @@ func event_prompt() -> String:
 		"goblin":
 			# Removed: return "보물 고블린! 약점 3곳을 모두 누르세요 (%d/3)" % event["hit"].size()
 			# Removed: return "보물 고블린! 약점을 누르세요 (%d/3)" % event["hit"].size()   # Modified: C-24 — 글 줄임
-			return "보물 고블린   약점 찾기 %d/3" % event["hit"].size()   # Modified: C-30 — 한 줄에 들어가게
+			# Removed: return "보물 고블린   약점 찾기 %d/3" % event["hit"].size()   # Modified: C-30 — 한 줄에 들어가게
+			return "보물 고블린   %d/%d" % [event["hit"], GOBLIN_HITS]   # Modified: C-188
 		"intruder":
 			# Removed: return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입! 도전하시겠습니까?"
 			# Removed: return "엘리트 보스가 난입했습니다. 전투 중… (30초)" if event.get("fight", false) else "보스 난입!"   # Modified: C-24 — 글 줄임
-			return "난입 보스와 전투 중" if event.get("fight", false) else "보스 난입!"   # Modified: C-30
+			# Removed: return "난입 보스와 전투 중" if event.get("fight", false) else "보스 난입!"   # Modified: C-30
+			return "보스 난입!"   # Modified: C-188
 		"rift":
 			# Removed: return "결계 균열! 피하세요: %s (%d/3)" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]
 			return "결계 균열   %s로 피하기 %d/3" % ["좌" if event["seq"][event["idx"]] == 0 else "우", event["idx"]]   # Modified: C-30
@@ -819,13 +834,17 @@ func event_act(i: int) -> bool:
 		return false
 	match event["id"]:
 		"goblin":
-			if event["weak"].has(i) and not event["hit"].has(i):
-				event["hit"].append(i)
-			if event["hit"].size() >= 3:
+			# Removed: if event["weak"].has(i) and not event["hit"].has(i):
+				# Removed: event["hit"].append(i)
+			# Removed: if event["hit"].size() >= 3:
+				# Removed: return claim_event()
+			event["hit"] += 1   # Modified: C-188
+			if event["hit"] >= GOBLIN_HITS:
 				return claim_event()
 		"intruder":
-			event["fight"] = true
-			event["left"] = 30.0 * event_time_mult
+			# Removed: event["fight"] = true
+			# Removed: event["left"] = 30.0 * event_time_mult
+			return claim_event()   # Modified: C-188
 		"rift":
 			if i == event["seq"][event["idx"]]:
 				event["idx"] += 1
@@ -848,7 +867,8 @@ func claim_event(choice: int = -1) -> bool:   # Modified: 상인 선택(choice) 
 	var e: Dictionary = EVENTS[event["id"]]
 	if event["id"] == "merchant":
 		gems += 100.0 if choice == 0 else 0.0
-		gold_box_stock += 1 if choice == 1 else 0
+		# Removed: gold_box_stock += 1 if choice == 1 else 0
+		gold += float(event.get("gold", 0.0)) if choice == 1 else 0.0   # Modified: C-188
 	else:
 		gems += e["gems"]
 		gold_box_stock += e["box"]

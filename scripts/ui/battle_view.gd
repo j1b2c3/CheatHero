@@ -257,12 +257,22 @@ func _gui_input(ev: InputEvent) -> void:   # Added: 전투 화면 탭 → 탭 �
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(size.x - 220, 0, 220, 48).has_point(ev.position):   # Added: C-54 — 전투력을 누르면 캐릭터 정보
 		on_cp.call()
 		return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _gob_r.has_area() and _gob_r.grow(26.0).has_point(ev.position):   # Added: C-188 — 보물 고블린
+		_gob_hit = 0.25
+		for i in range(8):
+			_sparks.append([_gob_r.get_center(), Vector2(randf_range(-220, 220), randf_range(-320, -80)), 0.7])
+		sfx.call("hit")
+		on_goblin.call()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and on_tap.call():
 		_floats.append(["탭!", 0.5, ev.position + Vector2(-12, -10), Color(1, 0.9, 0.4), 16])
 		sfx.call("hit")
 
 
 var on_cp := func(): pass   # Added: C-54
+var on_goblin := func(): pass   # Added: C-188
+var _gob_r := Rect2()   # Added: C-188 — 고블린을 그린 자리 (없으면 빈 칸)
+var _gob_hit := 0.0   # Added: C-188 — 맞고 번쩍이는 남은 시간
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
@@ -646,6 +656,7 @@ func _process(dt: float) -> void:
 		else:
 			m[2] = minf(m[2] + dt * 4.0, 1.0)
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
+	_gob_hit = maxf(_gob_hit - dt, 0.0)   # Added: C-188
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
 	if _toast_on():   # Added: 알림 띠는 하나씩 차례로
@@ -781,6 +792,21 @@ func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
 	# Removed: return size.y - 64.0 - maxf(size.y - 600.0, 0.0) * 0.4
 	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.4)   # Modified: C-100 — 작은 화면에서 발과 펫이 스킬 단추에 가리던 것
+
+
+func _draw_goblin(w: float, ground: float, k: float) -> void:   # Added: C-188 — 보물 고블린이 앞쪽을 뛰어다님 (누르면 on_goblin)
+	_gob_r = Rect2()
+	if not info.get("goblin", false) or in_contest():
+		return
+	var t := _tex("mon_goblin_1")
+	var gh := 74.0 * k
+	var gw := gh * t.get_width() / t.get_height()
+	var at := Vector2(w * (0.5 + 0.34 * sin(_t * 1.1)), ground + 26.0 * k - absf(sin(_t * 9.0)) * 12.0 * k)
+	var face := 1.0 if cos(_t * 1.1) > 0.0 else -1.0
+	draw_ellipse_shadow(Vector2(at.x, ground + 26.0 * k), 26.0 * k)
+	_glow(at - Vector2(0, gh * 0.5), gh * 0.75, Color(1.0, 0.8, 0.25, 0.5 + 0.2 * sin(_t * 6.0)))
+	_gob_r = Rect2(at.x - gw / 2.0, at.y - gh, gw, gh)
+	draw_texture_rect(t, Rect2(_gob_r.position, Vector2(gw * face, gh)), false, HIT_LIT if _gob_hit > 0.0 else Color(1.25, 1.1, 0.6))
 
 
 func _draw() -> void:
@@ -1186,6 +1212,7 @@ func _draw() -> void:
 		else:
 			# Removed: draw_string(font, Vector2(0, ground - 150), "보스에 막힘 — 반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
+	_draw_goblin(w, ground, k)   # Added: C-188
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):   # Added: C-123   # Modified: C-128 — 끝난 뒤에도 휘두르던 것
 		_draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
 	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
@@ -1441,6 +1468,8 @@ func _draw() -> void:
 		draw_string(font, Vector2(14, 34), str(info.get("stage", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # Added: 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
 	var tag := "시련 " + str(info["trial"]) if str(info.get("trial", "")) != "" and not in_contest() else ""   # Added: C-186 — 진행 중인 시련
+	if str(info.get("buff", "")) != "" and not in_contest():   # Added: C-188
+		tag += ("  " if tag != "" else "") + str(info["buff"])
 	if tsv > 1.0:
 		tag = (tag + "  " if tag != "" else "") + "▶▶ x%d" % int(tsv)
 	if tag != "":   # Modified: C-186 (if tsv > 1.0)

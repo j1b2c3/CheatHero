@@ -1672,6 +1672,7 @@ func _build_battle(root: Node) -> void:
 	# Removed: battle_view.on_toast = func(txt: String): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면
 	# Removed: battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page(txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로
 	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("시련") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # Modified: 새 아이템 발견 알림 → 그 시스템 화면   # Added: 알림 띠 누르면 해당 화면   # Modified: C-161 — 잠금 안내는 눌러도 그대로 / C-182
+	battle_view.on_goblin = func(): _event_press(0)   # Added: C-188
 	battle_view.on_tap = func() -> bool:   # Added: 탭 공격 (Modified: 첫 탭에 안내 끄고 기억)
 		if battle_view.tap_hint:
 			battle_view.tap_hint = false
@@ -7914,6 +7915,20 @@ func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어�
 	b["side"].visible = false
 
 
+func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블린은 알림만, 보스는 전투 장면, 상인은 보상 창
+	match game.event.get("id", ""):
+		"goblin":
+			if game.event_act(i) and game.event.is_empty():
+				battle_view.toast("보물 고블린   다이아 +100")
+				_sfx("enhance")
+		"intruder":
+			var wd := Formulas.world_of(game.g)
+			_claim("보스 난입", func(): game.event_act(i), func(): battle_view.contest(wd, ["boss_%d" % wd], "보스 난입", 0, 1, "", "승리!"))
+		_:
+			_claim("떠돌이 상인", func(): game.event_act(i))
+	_refresh()
+
+
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
 	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
@@ -10794,6 +10809,8 @@ func _refresh() -> void:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+			"buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
+			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
 			"trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
 			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
@@ -11289,7 +11306,8 @@ func _refresh() -> void:
 			var opts := gm.event_options()
 			for i in range(opts.size()):
 				# Removed: _btn(event_box, opts[i], func(): game.event_act(i); _refresh())
-				_btn(event_box, opts[i], func(): game.event_act(i); _refresh()).custom_minimum_size.x = 52   # Modified: C-30
+				# Removed: _btn(event_box, opts[i], func(): game.event_act(i); _refresh()).custom_minimum_size.x = 52   # Modified: C-30
+				_btn(event_box, opts[i], func(): _event_press(i)).custom_minimum_size.x = 52   # Modified: C-188
 	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # Added: C-30 — 같은 높이로 바꿔 끼움
 	event_card.visible = not gm.event.is_empty()
 	quest_card.visible = not event_card.visible
@@ -11528,7 +11546,8 @@ func _refresh() -> void:
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # Added: G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home   # Modified: G-8
 # Removed: 	promo_row.visible = btn_promote.visible or (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and gm.can_prestige() and on_home or buff_label.text != ""   # Added: G-8 — 보일 것이 없으면 빈 줄도 숨김   # Modified: C-30 — 이벤트는 따로
-	promo_row.visible = buff_label.text != ""   # Modified: C-39
+	# Removed: promo_row.visible = buff_label.text != ""   # Modified: C-39
+	promo_row.visible = false   # Modified: C-188
 	# btn_prestige.visible = not btn_prestige.disabled   # Removed: G-5
 	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home   # Modified: G-8   # Modified: G-5 — 장르 공통: 환생은 벽에 막혔을 때 나타남 (첫 화면부터 보이던 것)
 	# Removed: btn_promote.modulate = UiTheme.GOLD.lightened(0.4)
