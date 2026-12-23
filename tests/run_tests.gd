@@ -1500,6 +1500,15 @@ func _test_player() -> void:
 	tcp.trial = "bare"
 	tcp._finish_trial()
 	_check("trial pays gems when traits full", tcp.traits_capped() and tcp.trait_points_earned == PlayerGame.trait_total() + PlayerGame.REPEAT_MAX and tcp.gems == tcp_g + PlayerGame.TRIAL_GEMS, "")
+	var bgm := PlayerGame.new(3)   # Added: C-198 — 보스 첫 승리 다이아는 준 만큼 표시, 다시 이기면 0
+	bgm.g = 500
+	bgm.best = 499
+	var bgm_a := bgm.gems
+	bgm._clear()
+	var bgm_ok: bool = bgm.boss_gem == 500.0 and bgm.gems == bgm_a + 500.0
+	bgm.g = 500
+	bgm._clear()
+	_check("first boss reward shown", bgm_ok and bgm.boss_gem == 0.0 and bgm.gems == bgm_a + 500.0, "%s %s" % [bgm.boss_gem, bgm.gems - bgm_a])
 	var bon := PlayerGame.new(3)   # Added: C-192 — 새 월드 자동 소환은 끄면 다이아를 안 씀, 골드 상자는 오를 것이 있을 때만
 	bon.gems = 5000.0
 	bon.batch_on = false

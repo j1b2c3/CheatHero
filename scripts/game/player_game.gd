@@ -277,6 +277,7 @@ var boss_g := -1         # Added: C-115 — 지금 싸우는 보스 (아래 넷�
 var boss_dmg := 0.0      # 이번 도전에서 깎은 비율
 var boss_last := [0, 0.0]   # Added: C-165 — 마지막으로 진 보스 [스테이지, 남은 체력 비율] (강해지는 방법 창)
 var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
+var boss_gem := 0.0   # Added: C-198 — 방금 쓰러뜨린 보스의 첫 승리 다이아 (화면 표시용, 이미 이겼던 보스는 0)
 var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
 var skill_auto := true   # Modified: 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
 var speed_on := true   # Added: 2배속(구매 시) 켜짐 여부
@@ -1020,8 +1021,12 @@ func _clear() -> void:
 			say("zone_clear")
 	if g > best:
 		Daily.add(self, "record")
+	if is_boss():   # Added: C-198
+		boss_gem = 0.0
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
-		gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
+		# Removed: gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
+		boss_gem = 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)   # Modified: C-198
+		gems += boss_gem
 	# gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Removed: 골드 수입을 훈련소 기준(Training.income)으로 교체
 	gold += Training.income(g) * gold_mult()   # Modified: 광고 골드 버프·옵션·훈련 반영
 	best = maxi(best, g)

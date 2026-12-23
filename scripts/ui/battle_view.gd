@@ -103,7 +103,8 @@ var on_toast := func(_txt: String): pass   # Added: 알림 띠를 누르면 (gam
 
 func _toast_on() -> bool:   # Added: 보스에 막힌 동안엔 알림 띠가 경고·실패 띠와 같은 높이 — 띠가 끝날 때까지 기다렸다 보여 줌
 	# Removed: return not _toasts.is_empty() and not in_contest() and not (info.get("blocked", false) and maxf(_warn_t, _fail_t) > 0.0)
-	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(_warn_t, _fail_t)) <= 0.0   # Modified: C-53 — 큰 띠(월드 이름·개방·경고·실패)가 떠 있으면 언제나 기다림
+	# Removed: return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(_warn_t, _fail_t)) <= 0.0   # Modified: C-53 — 큰 띠(월드 이름·개방·경고·실패)가 떠 있으면 언제나 기다림
+	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(maxf(_warn_t, _fail_t), _win_t)) <= 0.0   # Modified: C-53 — 큰 띠(월드 이름·개방·경고·실패)가 떠 있으면 언제나 기다림   # Modified: C-198 — 승리 띠 다음에
 
 
 func _toast_y() -> float:   # Added: 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
@@ -277,6 +278,10 @@ var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연�
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
 var opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
+var _win_t := 0.0   # Added: C-198 — 보스 승리 띠 남은 시간
+var _win_txt := ""
+var _win_big := false   # 구역·월드 보스: 리본
+var _win_gem := 0.0
 var _fail_g := 0   # Added: C-197 — 마지막으로 진 보스
 var _fail_new := true   # Added: C-197 — 이 보스에게 처음 짐: 화면을 어둡게 하고 리본, 되풀이되면 남은 체력 막대만
 var _fail_t := 0.0   # Added: 보스 도전 실패 띠 남은 시간
@@ -458,7 +463,8 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 					var q := fmod(p * 1.3 + i * 0.29, 1.0)
 					var c := Vector2(hx + (15.0 - 30.0 * i) * k, ground - (10.0 + 95.0 * q) * k)
 					draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
-	if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
+	# Removed: if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
+	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:   # Modified: C-198 — 큰 띠가 떠 있으면 초상화 띠는 생략
 		return
 	var ct: Array = _cfx[-1]
 	var cp: float = clampf(ct[3] / CFX_T, 0.0, 1.0)
@@ -581,6 +587,48 @@ func _drop(at: Vector2) -> void:   # 동전·연기·파편
 		_sparks.append([at, Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
 
 
+func _win(txt: String, big: bool, gem: float) -> void:   # Added: C-198 — 보스 승리 띠와 받은 다이아 (전에는 다이아가 말없이 들어옴)
+	_win_t = 2.2
+	_win_txt = txt
+	_win_big = big
+	_win_gem = gem
+	_warn_t = 0.0
+
+
+func _draw_win() -> void:   # Added: C-198
+	if _win_t <= 0.0 or in_contest() or _banner_t > 0.0:
+		return
+	var font := get_theme_default_font()
+	var a := clampf(_win_t * 2.0, 0.0, 1.0)
+	var pop := 1.0 + 0.25 * clampf(1.0 - (2.2 - _win_t) / 0.15, 0.0, 1.0)   # 처음에 톡 커짐
+	var cx := _sx0() + _sw() / 2.0
+	var y := size.y * 0.36 + 24.0
+	var gy := y + (62.0 if _win_big else 42.0)
+	if _world_t > 0.0:   # 새 월드 장막 위: 월드 이름 위쪽과 몬스터 줄 아래쪽
+		cx = size.x / 2.0
+		y = size.y * 0.42 - 66.0
+		gy = size.y * 0.42 + 172.0
+	var fs := int((30 if _win_big else 34) * pop)
+	if _win_big:
+		UiTheme.ribbon(self, Vector2(cx, y), 300.0 * pop, 62.0 * pop, Color("b8322c"), a)
+	for o in [true, false]:
+		if o:
+			draw_string_outline(font, Vector2(cx - 200.0, y + fs * 0.36), _win_txt, HORIZONTAL_ALIGNMENT_CENTER, 400.0, fs, 8, Color(0.03, 0.03, 0.08, a))
+		else:
+			draw_string(font, Vector2(cx - 200.0, y + fs * 0.36), _win_txt, HORIZONTAL_ALIGNMENT_CENTER, 400.0, fs, Color(1.0, 0.92, 0.5, a))
+	if _win_gem <= 0.0:
+		return
+	var t := "+%s" % NumFmt.korean(_win_gem)
+	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var r := Rect2(cx - (tw + 66.0) / 2.0, gy - 21.0, tw + 66.0, 42.0)
+	var bx := UiTheme.box(Color(0.06, 0.07, 0.18, 0.92 * a), Color(UiTheme.GOLD, a), 21, 2)
+	draw_style_box(bx, r)
+	var ic := _tex("cur_gem")
+	var isz := ic.get_size() * 34.0 / ic.get_height()
+	draw_texture_rect(ic, Rect2(Vector2(r.position.x + 30.0, gy) - isz / 2.0, isz), false, Color(1, 1, 1, a))
+	draw_string(font, Vector2(r.position.x + 50.0, gy + 9.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 1, a))
+
+
 func update_state(d: Dictionary) -> void:
 	var g: int = d["g"]
 	if _last_g >= 0 and g > _last_g and not in_contest():   # Modified: C-128
@@ -589,12 +637,16 @@ func update_state(d: Dictionary) -> void:
 			var kkind: String = str(info.get("boss_kind", ""))   # Added: 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
 			if kkind != "" and not d.get("dash", false):
 				# Removed: _floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.0, Vector2(size.x * 0.34, size.y * (0.32 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.55, 0.45) if kkind == "월드 보스" else Color(1, 0.85, 0.3), 42])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로
-				_floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.6, Vector2(size.x * 0.27, size.y * (0.32 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.88, 0.3), 54])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로   # Modified: C-140 — 흐린 분홍 → 큰 금색
+				# Removed: _floats.append(["월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", 2.6, Vector2(size.x * 0.27, size.y * (0.32 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.88, 0.3), 54])   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로   # Modified: C-140 — 흐린 분홍 → 큰 금색
+				_win("월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", true, float(d.get("boss_gem", 0.0)))   # Modified: C-198
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
 				# Removed: _floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.38 + randf() * 0.06), size.y * (0.3 + randf() * 0.1 + (0.1 if _narrow() else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: 세로 화면은 0.1 아래로 (위쪽 알림 띠 y 92~132 와 겹침)   # Modified: x 0.64~0.78 → 0.38~0.44 (피해 숫자 구역 x 0.58~0.78 왼쪽으로 옮겨 겹침 방지, 위쪽은 미션 알림 띠와 겹침)   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
-				_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로
+				if d.get("dash", false):   # Modified: C-198
+					_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])   # Modified: C-54 — 피해 숫자 자리와 겹치지 않게 왼쪽 고정   # Modified: C-108 — 낮은 화면에서 용사 이름과 겹치던 것   # Modified: C-117 — 커진 용사 이름과 겹치지 않게 위로
+				else:
+					_win("보스 처치!", false, float(d.get("boss_gem", 0.0)))
 #			_floats.append(["보스 처치!", 1.4, Vector2(size.x * (0.64 + randf() * 0.14), size.y * (0.3 + randf() * 0.2)), Color(1, 0.95, 0.4), 34])   # Removed
 		_boss_hp = 1.0
 		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # Added: 보물상자 드롭 (질주 중엔 생략)
@@ -659,7 +711,9 @@ func _process(dt: float) -> void:
 				m[0] = 1.0; m[1] = 1.0; m[2] = 0.0; m[3] = 0.0
 		else:
 			m[2] = minf(m[2] + dt * 4.0, 1.0)
+	# Removed: _fail_t = maxf(_fail_t - dt, 0.0)   # Added
 	_fail_t = maxf(_fail_t - dt, 0.0)   # Added
+	_win_t = maxf(_win_t - dt, 0.0)   # Added: C-198
 	_gob_hit = maxf(_gob_hit - dt, 0.0)   # Added: C-188
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
@@ -1295,7 +1349,7 @@ func _draw() -> void:
 		_bar.bg_color = Color(0.1, 0.12, 0.25, slide)
 		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0, ty, tw, 40))
 		# Removed: draw_rect(Rect2(w * 0.5 - tw / 2.0, ty, tw, 40), Color(1.0, 0.8, 0.3, slide), false, 2.0)
-		
+
 		# Removed: draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
 		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), ttx, HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	_draw_cfx(font, hx, ground, k)   # Added: C-34
@@ -1364,7 +1418,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
 		if _banner_t > 0.0 or not _cfx.is_empty():   # Added: C-76 — 개방 띠·동료 스킬 띠와 같은 높이라 겹치던 것
 			sa = 0.0
-		if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
+		# Removed: if _warn_t > 0.0 or _fail_t > 0.0:   # Added: C-14 — 경고·실패 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
+		if _warn_t > 0.0 or _fail_t > 0.0 or _win_t > 0.0:   # Modified: C-198 / C-14 — 경고·실패·승리 띠가 떠 있으면 큰 스킬 이름은 생략 (띠와 겹침)
 			sa = 0.0
 		# Removed: if _warn_t > 0.0 or _fail_t > 0.0 or blocked:   # Added: C-6 — 경고·실패 띠, [보스 도전] 줄과 같은 높이라, 떠 있으면 스킬 이름은 아래(몬스터 머리 위)로
 		sa = minf(1.0, sa * 2.5)   # Added: C-125 — 뜨자마자 흐려지던 것
@@ -1518,16 +1573,21 @@ func _draw() -> void:
 	if nar:
 		bx0 = 170.0
 		bw = w - bx0 - 175.0
-	draw_rect(Rect2(bx0, 12, bw, 16), Color(0, 0, 0, 0.5))
+	# Removed: draw_rect(Rect2(bx0, 12, bw, 16), Color(0, 0, 0, 0.5))
+
 	# Removed: draw_rect(Rect2(bx0, 12, bw * float(info.get("progress", 0.0)), 16), Color(1.0, 0.75, 0.2) if boss else Color(0.4, 0.8, 1.0))
 	var ended: bool = info.get("ended", false)   # Added: 엔딩 뒤엔 게이지를 가득 찬 금색 "원정 완료"로
-	draw_rect(Rect2(bx0, 12, bw * (1.0 if ended else float(info.get("progress", 0.0))), 16), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.4, 0.8, 1.0))
+	# Removed: draw_rect(Rect2(bx0, 12, bw * (1.0 if ended else float(info.get("progress", 0.0))), 16), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.4, 0.8, 1.0))
+	_hp_bar(Rect2(bx0, 10, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.25, 0.6, 0.95))   # Modified: C-198 — 글자가 읽히게 굵고 둥글게
 	# Added: 마왕성까지의 전체 진행도 (월드 10칸 눈금)
 	var cf: float = float(info.get("castle", 0.0))
-	draw_rect(Rect2(bx0, 32, bw, 8), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
+	# Removed: draw_rect(Rect2(bx0, 32, bw, 8), Color(0, 0, 0, 0.5))
+
+	# Removed: draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
+	_hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))   # Modified: C-198
 	for wi in range(1, 10):
-		draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
+		# Removed: draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
+		draw_rect(Rect2(bx0 + bw * wi / 10.0, 36, 1, 7), Color(1, 1, 1, 0.45))   # Modified: C-198
 	# Removed: if nar:   # Added: 세로 화면 — 마왕성 진행 막대 바로 아래, 막대 오른쪽 끝에 맞춤 (전투력 아래는 캐릭터 정보 버튼에 가림)
 	if true:
 		pass
@@ -1565,7 +1625,10 @@ func _draw() -> void:
 			# Removed: draw_string(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, bs[2])
 			draw_string(font, Vector2(hx0 + 10, 33), bs[0], bs[1], hw - 20, 21, bs[2])
 	else:
-		draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else "보스까지 %d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)
+		# Removed: draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else "보스까지 %d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)
+		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % CheatModel.BOSS_EVERY, CheatModel.BOSS_EVERY]   # Modified: C-198 — "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
+		draw_string_outline(font, Vector2(bx0, 26), ptx, HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
+		draw_string(font, Vector2(bx0, 26), ptx, HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
 	# Removed: if boss and float(info.get("boss_mult", 1.0)) > 1.0:   # Added: 보스 피해 펫 발동 중 (막대 안 오른쪽 끝 — 보스 이름과 안 겹치게)
 	if false:   # Modified: C-30
 		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))
@@ -1610,6 +1673,7 @@ func _draw() -> void:
 		var cbt := _tex("boss_%d" % cw)
 		# Modified: C-2 와 같은 좌표 오류(음수 폭은 그 자리에서 뒤집힘) — 폭만큼 더하던 것 뺌, 새 그림이 커서 4 → 3배
 		draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60, cy + 54 - cbt.get_height() * 3.0, -cbt.get_width() * 3.0, cbt.get_height() * 3.0), false, Color(1, 1, 1, ta))
+	_draw_win()   # Added: C-198
 
 var _bar := StyleBoxFlat.new()   # Added: 둥근 막대
 
