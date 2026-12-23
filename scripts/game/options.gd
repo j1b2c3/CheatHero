@@ -118,7 +118,8 @@ static func excl_cost(p, s: int) -> Array:
 	var lv := excl_lv(p, s)
 	if lv == 0:
 		return [500.0, 100.0, 50.0]
-	return [300.0 * pow(1.4, lv), 0.0, 20.0 * pow(1.3, lv)]
+	# Removed: return [300.0 * pow(1.4, lv), 0.0, 20.0 * pow(1.3, lv)]
+	return [ceilf(300.0 * pow(1.4, lv)), 0.0, ceilf(20.0 * pow(1.3, lv))]   # Modified: C-175 — "룬 43.9" 처럼 소수로 나오던 것
 
 
 static func excl_can(p, s: int) -> bool:

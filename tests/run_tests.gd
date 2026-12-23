@@ -1239,6 +1239,10 @@ func _test_player() -> void:
 	var o1 := olm.offline_reward(3600.0)
 	var o2 := olm.offline_reward(100.0 * 3600.0)
 	var o3 := olm.offline_reward(12.0 * 3600.0)
+	var exc := PlayerGame.new(7)   # Added: C-175
+	exc.excl[0] = 3
+	var exk: Array = Options.excl_cost(exc, 0)
+	_check("excl cost whole", exk.all(func(x): return x == floorf(x)), str(exk))
 	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
 	# Added: 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회
 	var adm := PlayerGame.new()

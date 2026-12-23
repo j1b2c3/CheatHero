@@ -2052,6 +2052,7 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # Added: C-28 �
 		var b := _btn(row, names[i], func():
 			for k in range(vs.size()):
 				vs[k].visible = k == i
+				bs[k].set_meta("on_seg", k == i)   # Added: C-175
 				_set_tab_on(bs[k], k == i))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.append(b)
@@ -2076,7 +2077,8 @@ func _refresh_stage() -> void:
 		if si < opt_rows.size():
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
-				sl[4].custom_minimum_size.y = 74 if page_big else 40
+				# Removed: sl[4].custom_minimum_size.y = 74 if page_big else 40
+				sl[3].custom_minimum_size.y = 74 if page_big else 40   # Modified: C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
 		box.visible = on
 		if not box.is_visible_in_tree():
 			continue
@@ -8500,6 +8502,7 @@ var opt_info: Label
 var opt_head: Label   # Added: G-23 — 룬 보유 큰 글
 var opt_excl: Array = []
 var opt_runes: Array = []   # Added: C-28
+var opt_xlbl: Array = []   # Added: C-175 — 전용 장비 이름과 효과
 var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
 
 
@@ -8519,19 +8522,37 @@ func _build_options() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):
 		var row0 := HBoxContainer.new()   # Modified: C-28 — 전용 장비 한 줄 + 옵션 칸마다 한 줄
 		row0.add_theme_constant_override("separation", 14)
-		opt_box.add_child(row0)
-		var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
-		xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		xb.custom_minimum_size.y = 64
-		xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
-		opt_excl.append(xb)
-		xb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)   # Added: C-61
-		xb.add_theme_color_override("icon_normal_color", Color.WHITE)
-		xb.add_theme_color_override("icon_disabled_color", Color.WHITE)
+		# Removed: opt_box.add_child(row0)
+		var xw := VBoxContainer.new()   # Modified: C-175 — 전용 장비만 버튼 통째라 옆 줄과 모양이 다르던 것 → 그림, 이름, 효과, 룬, 버튼 한 줄
+		opt_box.add_child(xw)
+		var xcv := _card(xw)
+		xcv.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL
+		xcv.alignment = BoxContainer.ALIGNMENT_CENTER
+		xcv.add_child(row0)
+		_pic(row0, UiTheme.icon("res://assets/icons/sys_%d.png" % si, 40), 40)
+		var xl := Label.new()
+		xl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		xl.add_theme_font_size_override("font_size", 18)
+		row0.add_child(xl)
+		opt_xlbl.append(xl)
 		var rc := HBoxContainer.new()
-		rc.custom_minimum_size.x = 96
 		row0.add_child(rc)
 		opt_runes.append(rc)
+		var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
+		# Removed: xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		xb.custom_minimum_size.x = 210   # Modified: C-175
+		# Removed: xb.custom_minimum_size.y = 64
+		xb.custom_minimum_size.y = 56   # Modified: C-175
+		xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+		opt_excl.append(xb)
+		# Removed: xb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)   # Added: C-61
+		xb.add_theme_font_size_override("font_size", 16)   # Modified: C-175
+		xb.add_theme_color_override("icon_normal_color", Color.WHITE)
+		xb.add_theme_color_override("icon_disabled_color", Color.WHITE)
+		# Removed: var rc := HBoxContainer.new()
+		# Removed: rc.custom_minimum_size.x = 96
+		# Removed: row0.add_child(rc)
+		# Removed: opt_runes.append(rc)
 		var rows := VBoxContainer.new()
 		opt_box.add_child(rows)
 		var sl: Array = []
@@ -8549,6 +8570,7 @@ func _build_options() -> void:
 			h.add_child(otl)
 			var ol := Label.new()
 			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER   # Added: C-175
 			ol.add_theme_font_size_override("font_size", 18)
 			h.add_child(ol)
 			# Removed: var cb := CheckBox.new()
@@ -8569,7 +8591,8 @@ func _build_options() -> void:
 			# Removed: sl.append([rb, cb, pb, ol])
 			sl.append([rb, cb, pb, ol, oic, otl])   # Modified: C-61
 		opt_slots.append(sl)
-		opt_rows.append([row0, rows])
+		# Removed: opt_rows.append([row0, rows])
+		opt_rows.append([xw, rows])   # Modified: C-175
 		# Removed: var row0 := HBoxContainer.new()   # Modified: 전용 장비 줄 / 옵션 줄 분리
 		# Removed: opt_box.add_child(row0)
 		# Removed: opt_excl.append(_btn(row0, "", func(): Options.excl_buy(game, si)))
@@ -8608,16 +8631,20 @@ func _refresh_options() -> void:
 		var enm: String = Options.EXCL_NAMES[si] + (" +%d   전투력 +%d%%" % [lv, roundi((Options.excl_mult(gm, si) - 1.0) * 100.0)] if lv > 0 else "")   # Modified: C-61 — 무엇이 좋아지는지
 		if lv >= Options.EXCL_MAX:
 			# Removed: eb.text = enm + "  최대"
-			eb.text = enm + "   최대"
+			# Removed: eb.text = enm + "   최대"
+			eb.text = "최대"   # Modified: C-175
 			if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
 				eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
 				eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
 		elif not Options.excl_open(gm, si):
-			eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
+			# Removed: eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
+			eb.text = "%s부터" % _gname(Options.EXCL_GRADE)   # Modified: C-175
 		else:
 			var xc := Options.excl_cost(gm, si)
-			eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
+			# Removed: eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
+			eb.text = "%s\n조각 %s · %s룬 %s" % ["강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]   # Modified: C-175 — 이름은 왼쪽에
 		eb.disabled = not Options.excl_can(gm, si)
+		opt_xlbl[si].text = enm   # Added: C-175
 		_hl(eb, not eb.disabled)
 		for i in range(3):
 			var o: Array = gm.opts[si][i]
@@ -10302,6 +10329,9 @@ func _apply_tab_open(gm) -> void:
 			gc.tabs_visible = open_n > 1   # Added: C-51 — 하나뿐인 탭 줄은 숨김
 	for si in range(enh_titles.size()):   # Added: C-51 — [도감] 하나만 남은 나누기 줄도 숨김
 		enh_titles[si].get_parent().visible = enh_titles[si].visible or opt_titles[si].visible
+		for tb: Button in [enh_titles[si], opt_titles[si]]:   # Added: C-175 — 옵션 탭을 연 채 [새 게임] 하면 탭만 숨고 화면이 비던 것 → 첫 탭으로
+			if not tb.visible and tb.get_meta("on_seg", false):
+				(tb.get_parent().get_child(0) as Button).pressed.emit()
 	for mg: GridContainer in [more_btn.get_parent(), more_grid]:   # Added: 비판 평가 C-13 — 아직 안 열린 메뉴만큼 오른쪽이 비던 것 (격자는 빈 열도 자리를 차지함)
 		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
