@@ -3012,6 +3012,11 @@ func _build_guild() -> void:
 	cic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	slr.add_child(cic)
 	slr.add_child(coin)
+	coin.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-208
+	var gall := _btn(slr, "모두 구매", func(): _claim("길드 상점", func():   # Added: C-208 — 매일 여섯 칸을 하나씩 누르던 것
+		for k in range(Guild.SHOP.size()):
+			Guild.buy(game, k)))
+	gall.custom_minimum_size = Vector2(130, 44)
 	# Removed: var shop := HFlowContainer.new()
 	var shop := _grid3(null)   # Modified: C-97
 	shop.add_theme_constant_override("h_separation", 6)
@@ -3058,6 +3063,7 @@ func _build_guild() -> void:
 	_lock(lk, Guild.OPEN_STAGE)
 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
 	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
+	guild_ui["all"] = gall   # Added: C-208
 	guild_ui["pic"] = gp   # Added: C-160
 
 
@@ -3119,7 +3125,14 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	_card(box).add_child(row)
+	# Removed: _card(box).add_child(row)
+	var rcv := _card(box)
+	rcv.add_child(row)
+	if me:   # Added: C-208 — 내 줄이 글자색만 달라 찾기 어려웠음
+		var sb := UiTheme.box(Color("3d3f7a"), UiTheme.GOLD, 10, 2)
+		for sd in 4:
+			sb.set_content_margin(sd, (rcv.get_parent() as Control).get_theme_stylebox("panel").get_margin(sd))
+		rcv.get_parent().add_theme_stylebox_override("panel", sb)
 	var col := Color(1, 0.86, 0.4) if me else UiTheme.TEXT
 	if rank != "":
 		var rl := Label.new()
@@ -3191,6 +3204,7 @@ func _refresh_guild() -> void:
 # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
 		guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
+	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
@@ -11196,9 +11210,12 @@ func _refresh() -> void:
 		# Removed: league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
 		league_head.text = "%s 리그  %d위" % [League.NAMES[gm.league_tier].replace(" 리그", ""), rk]   # Modified: C-110
 		# Removed: league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
-		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
+		# Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
+		var gap_r := rv / League.power(gm)   # Added: C-208 — "다음 순위 x1.02" → "5위까지 전투력 +2%"
+		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   %d위까지 전투력 %s" % [rk - 1, "x" + NumFmt.korean(gap_r) if gap_r >= 10.0 else "+%s%%" % _short_pct((gap_r - 1.0) * 100.0)] if rv > 0.0 else "")
 		# Removed: lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
-		lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
+		# Removed: lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
+		lg_ui["cnt"].text = "대전  %d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-208 / C-110
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		# Removed: var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
 		# Removed: var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
