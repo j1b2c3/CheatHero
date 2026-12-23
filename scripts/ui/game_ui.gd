@@ -5763,8 +5763,10 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
 		var b := PlayerGame.vip_threshold(lv + 1)
 		var bar := Rect2(r.position + Vector2(16, 50), Vector2(r.size.x - 32, 18))
 		ci.draw_style_box(UiTheme.box(Color(0.02, 0.02, 0.08), Color(0, 0, 0, 0), 9), bar)
+		var vf := clampf((game.spent_total - a) / (b - a), 0.0, 1.0)   # Added: C-176
 		bar.size.x = maxf(18.0, bar.size.x * clampf((game.spent_total - a) / (b - a), 0.0, 1.0))
-		ci.draw_style_box(UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 9), bar)
+		if vf > 0.0:   # Added: C-176 — 0원인데 조금 찬 것처럼 보이던 것
+			ci.draw_style_box(UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 9), bar)
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
 		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
@@ -6006,7 +6008,7 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 		# Removed: ic.add_child(tl)
 	# Removed: if id != "":   # Added: C-59
 		# Removed: _pkg_pics(ic, id)
-	_pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else []))   # Modified: C-157 — 작은 칸과 글 → 상품이 크게 보이는 장면
+	_pop_scene(cv, Vector2(460, 230), func(ci, sz): _pay_draw(ci, sz, title, _pkg_items(id, true) if id != "" else [], id))   # Modified: C-157 — 작은 칸과 글 → 상품이 크게 보이는 장면
 	if what != "":
 		var tl := Label.new()
 		tl.text = what
@@ -6123,14 +6125,38 @@ func _check_offers(gm) -> void:
 		return   # 한 번에 하나만
 
 
-func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array) -> void:   # Added: C-157 — 결제창: 배경, 빛살, 큰 구성품(없으면 상점 주인), 리본 이름
+func _perk_draw(ci: CanvasItem, id: String, foot: Vector2, k: float) -> void:   # Added: C-176 — 영구 상품 그림: 용사가 입은 모습, 배속 화살표, 지운 광고판
+	if id in ["costume", "wings", "mount"]:
+		battle_view.draw_hero(ci, foot, k, {id: true})
+		return
+	var m := foot - Vector2(0, 72.0 * k)
+	if id == "speed2x":
+		for d: float in [-46.0, 6.0]:
+			var tri := PackedVector2Array([m + Vector2(d, -44) * k, m + Vector2(d + 48.0, 0) * k, m + Vector2(d, 44) * k])
+			ci.draw_colored_polygon(tri, UiTheme.GOLD)
+			tri.append(tri[0])
+			ci.draw_polyline(tri, Color("5a3208"), 4.0 * k, true)
+		_pic_text(ci, m + Vector2(30, 56) * k, "x2", roundi(34 * k), Color.WHITE)
+		return
+	ci.draw_style_box(UiTheme.box(Color("f4ecd8"), Color("5a3208"), 10, 4), Rect2(m - Vector2(62, 38) * k, Vector2(124, 76) * k))
+	var fs := roundi(46 * k)
+	var w := get_theme_default_font().get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(get_theme_default_font(), m + Vector2(-w / 2.0, 17.0 * k), "AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("4a3a5c"))
+	ci.draw_arc(m, 54.0 * k, 0.0, TAU, 40, Color("e23b30"), 10.0 * k, true)
+	ci.draw_line(m + Vector2.from_angle(-2.4) * 54.0 * k, m + Vector2.from_angle(0.74) * 54.0 * k, Color("e23b30"), 10.0 * k, true)
+
+
+func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") -> void:   # Added: C-157 — 결제창: 배경, 빛살, 큰 구성품(없으면 상점 주인), 리본 이름
 	var bg := UiTheme.backdrop(game.pool_world())
 	var kept := [bg]
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
 	var t := Time.get_ticks_msec() / 1000.0
 	UiTheme.rays(ci, Vector2(sz.x / 2.0, sz.y * 0.4), sz.x * 0.6, Color(1.0, 0.85, 0.4, 0.7), t)
-	if items.is_empty():
+	if id in PlayerGame.ONE_TIME:   # Added: C-176 — 입은 모습
+		items = []
+		_perk_draw(ci, id, Vector2(sz.x / 2.0, sz.y - 58.0), 1.1)
+	elif items.is_empty():
 		var npc := UiTheme.sprite("npc_shop")
 		kept.append(npc)
 		var ns := npc.get_size() * (sz.y - 30.0) / npc.get_height()
@@ -6286,14 +6312,22 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	pics.alignment = BoxContainer.ALIGNMENT_CENTER if big or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN   # 좁은 카드에서 할인표가 그림을 가리지 않게
 	pics.custom_minimum_size.y = 104
 	cv.add_child(pics)
-	_pkg_slots(pics, id, big)
+	# Removed: _pkg_slots(pics, id, big)
+	if id in PlayerGame.ONE_TIME:   # Modified: C-176 — 영구 상품은 작은 아이콘 대신 용사가 입은 모습
+		pics.custom_minimum_size.y = 150
+	else:
+		_pkg_slots(pics, id, big)
 	box.draw.connect(func():
 		var bg := UiTheme.backdrop(world)
 		box.set_meta("bg", bg)
 		var r := Rect2(4, 4, box.size.x - 8, pics.position.y + pics.size.y + 8)
 		var ts := bg.get_size()
-		var hh := ts.x * r.size.y / r.size.x
-		box.draw_texture_rect_region(bg, r, Rect2(0, minf(ts.y * 0.45, ts.y - hh), ts.x, hh), Color(0.7, 0.65, 0.85)))
+		# Removed: var hh := ts.x * r.size.y / r.size.x
+		var ww := minf(ts.x, ts.y * r.size.x / r.size.y)   # Modified: C-176 — 높은 칸에서 배경 밖까지 잘라 줄무늬가 생기던 것
+		var hh := ww * r.size.y / r.size.x
+		box.draw_texture_rect_region(bg, r, Rect2((ts.x - ww) / 2.0, minf(ts.y * 0.45, ts.y - hh), ww, hh), Color(0.7, 0.65, 0.85))
+		if id in PlayerGame.ONE_TIME:   # Added: C-176
+			_perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95))
 	var l := Label.new()
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -11554,6 +11588,8 @@ func _refresh() -> void:
 		for b in shop_tab_btns:
 			if cat == SHOP_TABS[b.get_meta("k")][-1]:
 				b.visible = has or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")
+				if not has and SHOP_TABS[shop_tab] == [cat]:   # Added: C-176 — 마지막 상품을 사면 빈 탭에 남던 것
+					_shop_go.call_deferred("추천")
 	dshop_lbl.visible = shop_tab == "추천"
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
