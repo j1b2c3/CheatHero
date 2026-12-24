@@ -1229,6 +1229,13 @@ func _test_player() -> void:
 	var cmu: String = Companions.all.filter(func(x): return not Companions.owned(cm, x["id"]))[0]["id"]   # Added: C-17 — 못 얻은 동료도 이름·스킬을 미리 보여 줌
 	_check("comp preview", Companions.describe(cm, cmu).contains(Companions.info(cmu)["name"]) and Companions.describe(cm, cmu).contains(Companions.info(cmu)["skill"]), "")
 	_check("comp data", Companions.all.size() >= 40 and Companions.describe(cm, cmi).contains(Companions.info(cmi)["skill"]), str(Companions.all.size()))
+	var cdg := PlayerGame.new()   # Added: C-253 — 창에 적힌 쿨타임 감소가 실제 스킬 쿨타임과 같은지
+	var cdi: String = Companions.all.filter(func(x): return x["passive2_type"] == Companions.CDR)[0]["id"]
+	cdg.comp[cdi] = [1, 0, Companions.SECOND_STAR]
+	var cd0 := Companions.skill_cd(cdg, cdi)
+	Companions.toggle(cdg, cdi)
+	var cdt := "-%.1f%%" % ((1.0 - Companions.skill_cd(cdg, cdi) / cd0) * 100.0)
+	_check("comp cooldown text", cdt != "-0.0%" and Companions.passive_text(cdg, cdi, true).ends_with(cdt), Companions.passive_text(cdg, cdi, true) + " / " + cdt)
 	var stu := PlayerGame.new()   # Added: 능력치 강화 무제한 (Modified: C-23 치명 확률도), 치트 경로는 예전 상한
 	stu.gold = 1e60   # Modified: 상한 초과분 비용 가중 (x1.15)
 	stu.upgrade_stat(0, 500)

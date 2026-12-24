@@ -639,8 +639,14 @@ static func role_name(id: String) -> String:   # Added: C-25
 
 static func passive_text(p, id: String, second := false) -> String:
 	var c := info(id)
-	return "%s +%.1f%%" % [PASSIVE_NAMES[c["passive2_type"] if second else c["passive_type"]], passive(p, id) * (SECOND_RATE if second else 1.0) * 100.0] \
-		if (c["passive2_type"] if second else c["passive_type"]) != CDR else "스킬 쿨타임 감소"
+	# Removed: return "%s +%.1f%%" % [PASSIVE_NAMES[c["passive2_type"] if second else c["passive_type"]], passive(p, id) * (SECOND_RATE if second else 1.0) * 100.0] \
+	# Removed: if (c["passive2_type"] if second else c["passive_type"]) != CDR else "스킬 쿨타임 감소"
+	var ty: int = c["passive2_type"] if second else c["passive_type"]
+	return "%s %s" % [PASSIVE_NAMES[ty], passive_num(ty, passive(p, id) * (SECOND_RATE if second else 1.0))]
+
+
+static func passive_num(ty: int, v: float) -> String:   # Added: C-253 — 쿨타임 패시브만 수치가 없던 것 (혼자일 때 줄어드는 만큼, skill_cd 와 같은 식)
+	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else "+%.1f%%" % (v * 100.0)
 
 
 static func skill_text(p, id: String) -> String:

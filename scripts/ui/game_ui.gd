@@ -4422,7 +4422,7 @@ func _comp_detail(first: String) -> void:
 		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-		acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)
+		# Removed: acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)   # C-253 — 다이아가 모자라도 옷은 볼 수 있게 (구매만 막음)
 		var pt := Companions.party(game)
 		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.SLOTS else "교체")
 	dlg.set_meta("upd", upd)
@@ -4494,7 +4494,9 @@ func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입�
 	var tex: Texture2D = load("res://assets/art/comp_%s_cos.png" % id)
 	_pop_scene(vb, Vector2(420, 384), func(ci, sz): _show_draw(ci, sz, tex, Companions.color(id), true, sz.x / 2.0, 0.0))
 	var l := Label.new()
-	l.text = "%s  ▶  +%.1f%%" % [Companions.passive_text(game, id), Companions.passive(game, id) * Companions.COSTUME_MULT * 100.0]
+	# Removed: l.text = "%s  ▶  +%.1f%%" % [Companions.passive_text(game, id), Companions.passive(game, id) * Companions.COSTUME_MULT * 100.0]
+	l.text = "%s  ▶  %s" % [Companions.passive_text(game, id), Companions.passive_num(c["passive_type"], Companions.passive(game, id) * Companions.COSTUME_MULT)]   # Modified: C-253
+	dlg.get_ok_button().disabled = game.gems < Companions.costume_cost(id)   # Added: C-253
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(l)
 	dlg.confirmed.connect(func():
