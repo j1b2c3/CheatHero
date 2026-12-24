@@ -254,6 +254,7 @@ func _ready() -> void:
 		if n.has_meta("hooked"):   # Modified: C-214 — 자리를 옮겨 다시 붙은 것
 			return
 		if n is Window:
+			n.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # Added: C-283 — 창 안의 크게 줄인 그림이 거칠던 것 (본 화면과 같게)
 			if n is AcceptDialog and n.ok_button_text == "닫기":   # Added: C-282 — 닫기는 어느 창이나 오른쪽 위 X 하나로
 				n.get_ok_button().hide()
 			n.set_meta("hooked", true)
@@ -4567,7 +4568,8 @@ func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입�
 func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체할 동료 고르기
 	var dlg := AcceptDialog.new()
 	dlg.title = "교체할 동료"
-	dlg.ok_button_text = "취소"
+	# Removed: dlg.ok_button_text = "취소"
+	dlg.ok_button_text = "닫기"   # Modified: C-283 — [취소] 를 금색으로 권하던 것 → 오른쪽 위 X 하나로
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	dlg.add_child(row)
