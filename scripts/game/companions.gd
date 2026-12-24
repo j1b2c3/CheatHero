@@ -182,6 +182,10 @@ static func can_up(p, id: String, key: String) -> bool:
 	return owned(p, id) and up_lv(p, id, key) < up_cap(p, id, key) and float(p.mats[MAT[key]]) >= up_cost(p, id, key)
 
 
+static func can_grow(p, id: String, key: String) -> bool:   # Added: C-327 — [모두 강화]와 빨간 점이 함께 쓰는 기준: 재료 절반은 초월 몫으로 남김
+	return can_up(p, id, key) and up_cost(p, id, key) <= float(p.mats[MAT[key]]) * 0.5
+
+
 static func up(p, id: String, key: String) -> bool:
 	if not can_up(p, id, key):
 		return false
@@ -251,13 +255,15 @@ static func grow_all(p, part := 0.05) -> int:   # Modified: C-86 — 직접 누�
 			budget -= lv_cost(p, id) / 1.07
 			n += 1
 	for key in _IDX:
-		var keep: float = float(p.mats[MAT[key]]) * 0.5
+		# Removed: var keep: float = float(p.mats[MAT[key]]) * 0.5
 		while true:
 			var best := ""
 			for id in pt:
-				if can_up(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):
+				# Removed: if can_up(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):
+				if can_grow(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):   # Modified: C-327
 					best = id
-			if best == "" or float(p.mats[MAT[key]]) - up_cost(p, best, key) < keep or not up(p, best, key):
+			# Removed: if best == "" or float(p.mats[MAT[key]]) - up_cost(p, best, key) < keep or not up(p, best, key):
+			if best == "" or not up(p, best, key):   # Modified: C-327
 				break
 			n += 1
 	return n
@@ -393,6 +399,21 @@ static func team_value(p, ids: Array) -> float:   # Added: C-25 — 자동 편�
 	for id in ids:
 		m *= pow(1.0 + skill_value(p, id), 0.3 if info(id)["skill_type"] != 2 else 0.1)
 	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SLOTS else 1.0)
+
+
+static func swap_gain(p, i: int, id: String) -> float:   # Added: C-327 — 편성 i번째를 id 로 바꾸고 계승까지 하면 달라지는 비율
+	var ids := party(p)
+	var was := team_value(p, ids)
+	var comp0: Dictionary = p.comp
+	var mats0: Array = p.mats
+	p.comp = comp0.duplicate(true)
+	p.mats = mats0.duplicate()
+	inherit(p, ids[i], id)
+	ids[i] = id
+	var v := team_value(p, ids) / was - 1.0
+	p.comp = comp0
+	p.mats = mats0
+	return v
 
 
 static func auto_form(p) -> void:   # 역할마다 센 동료 3명씩만 추려 모든 조합을 비교 (최대 220가지)

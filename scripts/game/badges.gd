@@ -148,4 +148,5 @@ static func claim_all(p) -> int:
 static func comp_up(p) -> bool:   # Added: C-25 — 지금 키울 수 있는 동료가 있음 (별은 전체, 재료 강화는 편성 동료)
 	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):
 		return true
-	return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_up(p, id, k)))
+	# Removed: return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_up(p, id, k)))
+	return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))   # Modified: C-327 — 눌러도 꺼지지 않던 점

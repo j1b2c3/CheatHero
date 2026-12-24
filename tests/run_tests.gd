@@ -401,6 +401,11 @@ func _test_player() -> void:
 	while Companions.grow_all(gr86) > 0:
 		pass
 	_check("companion grow by hand", Companions.grow_all(gr86, 0.5) > 0, str(gr86.gold))
+	for mk in Companions.MAT.values():   # Added: C-327 — [모두 강화]를 누르면 버튼과 빨간 점이 함께 꺼짐
+		gr86.mats[mk] = 1000.0
+	var dot327 := Badges.comp_up(gr86)
+	Companions.grow_all(gr86, 0.5)
+	_check("comp badge off after grow", dot327 and not Badges.comp_up(gr86), str(gr86.mats))
 	var pr89 := PlayerGame.new(3)   # Added: C-89 — 첫 환생 선물은 한 번만
 	var pg89: Array = []
 	for b89 in [1200, 2400]:

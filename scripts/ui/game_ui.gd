@@ -4192,7 +4192,8 @@ func _build_comp(v: VBoxContainer) -> void:
 	# Removed: _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())   # Modified: C-165
 	var cupb := _btn(acts, "모두 강화", func():
-		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x))   # Added: C-148
+		# Removed: var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x))   # Added: C-148
+		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.lv(game, x) + Companions.star(game, x)))   # Modified: C-327 — 레벨 말고 다른 강화만 되면 아무 표시가 없던 것
 		var was: Array = lvs.call()
 		var n := Companions.grow_all(game, 0.5)   # Modified: C-86 — 골드 5% 로는 모자라 "재료가 부족합니다"만 나오던 것
 		# Removed: battle_view.flash("동료 강화 %d회" % n if n > 0 else "재료가 부족합니다")
@@ -4708,7 +4709,9 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 	var pt := Companions.party(game)
 	for i in range(pt.size()):
 		var old: String = pt[i]
-		var b := _btn(row, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], func():
+		var gain := Companions.swap_gain(game, i, id)
+		# Removed: var b := _btn(row, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], func():
+		var b := _btn(row, "%s  Lv%d\n%+.1f%%" % [_comp_short(old), Companions.lv(game, old), gain * 100.0], func():   # Modified: C-327 — 바꾸면 얼마나 달라지는지
 			Companions.inherit(game, old, id)   # 키운 만큼 이어받음
 			var np := Companions.party(game)
 			np[i] = id
@@ -4718,7 +4721,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 			dlg.hide()
 			done.call()
 			_refresh())
-		_tile(b, Vector2(190, 166), 118)
+		# Removed: _tile(b, Vector2(190, 166), 118)
+		_tile(b, Vector2(190, 190), 118)   # Modified: C-327
 		b.icon = UiTheme.icon(Companions.illust(game, old), 116)
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
@@ -4729,7 +4733,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 		_tile_state(b, "역할 3종" if Companions._roles(np2) >= Companions.SLOTS else "", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, 190, 24))
 		b.add_theme_font_size_override("font_size", 16)
-		b.add_theme_color_override("font_color", Color.WHITE)
+		# Removed: b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_color", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)   # Modified: C-327 — 스킬 교체 창과 같은 색
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
