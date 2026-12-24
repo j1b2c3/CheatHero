@@ -3957,6 +3957,10 @@ func _build_comp(v: VBoxContainer) -> void:
 			if i < pt.size():
 				_comp_detail(pt[i])
 			else:
+				var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) and not pt.has(x))   # Added: C-243 — 쉬는 동료가 있으면 소환 대신 그 동료 창 ([편성])
+				if not rest.is_empty():
+					_comp_detail(rest[0])
+					return
 				_open_summon(Companions.SYS))   # Modified: C-56 — 동료 소환 탭으로
 		# Removed: _tile(b, Vector2(200, 180), 118)
 		# Removed: _tile(b, Vector2(200, 166), 118)   # Modified: C-44 — 아래 빈 자리만큼 줄여 목록이 더 보이게
@@ -3967,6 +3971,16 @@ func _build_comp(v: VBoxContainer) -> void:
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
 		slots[-1][1].position = Vector2(6, 6)
+		var plus := Label.new()   # Added: C-243 — 빈 칸의 "+" 가 이름 줄에 깨알만 하던 것
+		plus.text = "+"
+		plus.set_anchors_preset(Control.PRESET_FULL_RECT)
+		plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		plus.add_theme_font_size_override("font_size", 72)
+		plus.add_theme_constant_override("outline_size", 10)
+		plus.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
+		b.add_child(plus)
+		slots[-1].append(plus)
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
 	# Removed: pc.add_child(acts)
@@ -4062,6 +4076,7 @@ func _refresh_comp() -> void:
 			continue
 		b.set_meta("sig", sig)
 		rp.visible = id != ""
+		comp_ui["slots"][i][2].visible = id == ""   # Added: C-243
 		(b.get_node("tag") as Label).visible = false
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
@@ -4088,7 +4103,8 @@ func _refresh_comp() -> void:
 			# Removed: b.text = "빈 칸"
 			# Removed: _ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), 118)   # Modified: C-101 — 방패·칼·지팡이 실루엣
 			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), ih)   # Modified: C-120
-			b.text = "+"
+			# Removed: b.text = "+"
+			b.text = " "   # Modified: C-243 — "+" 는 가운데 큰 글자로 (줄 높이는 그대로)
 			# Removed: b.add_theme_font_size_override("font_size", 30)
 			b.add_theme_font_size_override("font_size", 16)   # Modified: C-120 — 옆 칸 이름 줄과 높이가 어긋나던 것
 			b.remove_theme_color_override("font_color")
@@ -4286,8 +4302,11 @@ func _comp_detail(first: String) -> void:
 	acts["cos"] = _btn(foot, "", func():
 		if Companions.has_costume(game, cur[0]):
 			Companions.toggle_wear(game, cur[0])
-		elif Companions.buy_costume(game, cur[0]):
-			_sfx("enhance")
+		# Removed: elif Companions.buy_costume(game, cur[0]):
+			# Removed: _sfx("enhance")
+		else:   # Modified: C-243 — 보여 주지도 묻지도 않고 다이아가 빠지던 것
+			_ask_costume(cur[0], dlg.get_meta("upd"))
+			return
 		dlg.get_meta("upd").call()
 		_refresh())
 	for b in foot.get_children():
@@ -4440,6 +4459,30 @@ func _show_draw(ci: CanvasItem, sz: Vector2, tex: Texture2D, col: Color, own: bo
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), col, false, 3.0)
 
 
+func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입은 모습과 오르는 수치를 보고 구매
+	var c := Companions.info(id)
+	var dlg := ConfirmationDialog.new()
+	dlg.title = c["costume"]
+	dlg.ok_button_text = "구매  다이아 %s" % NumFmt.korean(Companions.costume_cost(id))
+	dlg.cancel_button_text = "취소"
+	var vb := VBoxContainer.new()
+	dlg.add_child(vb)
+	var tex: Texture2D = load("res://assets/art/comp_%s_cos.png" % id)
+	_pop_scene(vb, Vector2(420, 384), func(ci, sz): _show_draw(ci, sz, tex, Companions.color(id), true, sz.x / 2.0, 0.0))
+	var l := Label.new()
+	l.text = "%s  ▶  +%.1f%%" % [Companions.passive_text(game, id), Companions.passive(game, id) * Companions.COSTUME_MULT * 100.0]
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(l)
+	dlg.confirmed.connect(func():
+		if Companions.buy_costume(game, id):
+			_sfx("enhance")
+		done.call()
+		_refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
 func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체할 동료 고르기
 	var dlg := AcceptDialog.new()
 	dlg.title = "교체할 동료"
@@ -4465,6 +4508,10 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
 		_tile_state(b, "", false, -1.0)
+		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # Added: C-243 — 바꾸면 역할 3종 효과가 남는지
+		var np2 := pt.duplicate()
+		np2[i] = id
+		_tile_state(b, "역할 3종" if Companions._roles(np2) >= Companions.SLOTS else "", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, 190, 24))
 		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", Color.WHITE)
