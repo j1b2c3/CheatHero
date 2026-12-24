@@ -254,6 +254,8 @@ func _ready() -> void:
 		if n.has_meta("hooked"):   # Modified: C-214 — 자리를 옮겨 다시 붙은 것
 			return
 		if n is Window:
+			if n is AcceptDialog and n.ok_button_text == "닫기":   # Added: C-282 — 닫기는 어느 창이나 오른쪽 위 X 하나로
+				n.get_ok_button().hide()
 			n.set_meta("hooked", true)
 			n.size_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
 			n.visibility_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)

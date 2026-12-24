@@ -77,6 +77,9 @@ func _process(_dt: float) -> bool:
 				if w is AcceptDialog and not (w.ok_button_text in ["닫기", "나중에"]) and not w.find_children("*", "Button", true, false).any(func(b): return b.get_meta("hl", false)) and not w.get_ok_button().get_meta("hl", false) and not w.get_ok_button().get_parent().get_children().any(func(b): return b.get_meta("hl", false)):   # Added: C-32 — 눌러야 할 버튼이 금색인지
 					_bad += 1
 					print("FAIL %s: 강조 버튼 없음" % _q[_i][0])
+				if w is AcceptDialog and w.ok_button_text == "닫기" and w.get_ok_button().is_visible_in_tree():   # Added: C-282
+					_bad += 1
+					print("FAIL %s: X 와 닫기가 함께 있음" % _q[_i][0])
 				if w.size.x > 720 or w.size.y > (1280 if w.borderless else 1240):   # 제목 줄 40 만큼 여유
 					_bad += 1
 					print("FAIL %s: 창 %s 이 화면보다 큼" % [_q[_i][0], w.size])
