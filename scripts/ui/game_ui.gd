@@ -6891,7 +6891,8 @@ func _hand_tick() -> void:
 		guide_hand.rotation = -0.35
 		add_child(guide_hand)
 	# Removed: guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree()
-	guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-180 — 더보기 위에 겹치던 것
+	# Removed: guide_hand.visible = b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-180 — 더보기 위에 겹치던 것
+	guide_hand.visible = not (sleep_layer != null and sleep_layer.visible) and b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-291 — 절전 화면 위에 손이 떠 있던 것
 	if guide_hand.visible:
 		# Removed: guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
 		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.86) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것

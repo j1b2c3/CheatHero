@@ -619,7 +619,8 @@ func _draw_win() -> void:   # Added: C-198
 	var pop := 1.0 + 0.25 * clampf(1.0 - (2.2 - _win_t) / 0.15, 0.0, 1.0)   # 처음에 톡 커짐
 	var cx := _sx0() + _sw() / 2.0
 	# Removed: var y := size.y * 0.36 + 24.0
-	var y := size.y * 0.36 + 24.0 if size.y >= 600.0 else 80.0   # Modified: C-200 — 나눠 보기에서 용사 이름·체력 막대와 겹치던 것
+	# Removed: var y := size.y * 0.36 + 24.0 if size.y >= 600.0 else 80.0   # Modified: C-200 — 나눠 보기에서 용사 이름·체력 막대와 겹치던 것
+	var y := size.y * 0.30 + 24.0 if size.y >= 600.0 else 80.0   # Modified: C-291 — 받은 다이아가 용사 체력 막대를 덮던 것
 	var gy := y + (62.0 if _win_big else 42.0)
 	if _world_t > 0.0:   # 새 월드 장막 위: 월드 이름 위쪽과 몬스터 줄 아래쪽
 		cx = size.x / 2.0
