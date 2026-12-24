@@ -801,7 +801,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	# Removed: roulette_msg = "  → 다이아 +%d" % got
 	# Removed: _refresh()
 	var dlg := AcceptDialog.new()
-	dlg.title = "행운 룰렛"
+	# Removed: dlg.title = "행운 룰렛"
+	dlg.title = "룰렛"   # Modified: C-315 — 이벤트 화면·보상 창과 같은 이름
 	# Removed: dlg.ok_button_text = "확인"
 	# Removed: # Removed: 	var grid := GridContainer.new()
 	# Removed: # Removed: 	grid.columns = 4
@@ -3065,7 +3066,9 @@ func _mail_popup() -> void:
 		for mk in [[2, "cur_gem"], [3, "cur_gold"]]:
 			if float(m[mk[0]]) > 0.0:
 				mit.append([[mk[1]], float(m[mk[0]])])
-		_pic(row, UiTheme.icon("res://assets/icons/tab_우편.png", 60), 60)   # Added: C-179 — 봉투, 제목 아래에 보상
+		# Removed: _pic(row, UiTheme.icon("res://assets/icons/tab_우편.png", 60), 60)   # Added: C-179 — 봉투, 제목 아래에 보상
+		var mart: String = "tab_우편" if mit.is_empty() else _gem_art(mit[0][1]) if mit[0][0][0] == "cur_gem" else mit[0][0][0]   # Added: C-315 — 줄마다 같은 봉투 → 받을 보상 그림 (공지는 봉투)
+		_pic(row, UiTheme.icon("res://assets/icons/%s.png" % mart, 60), 60)   # Modified: C-315 / C-179
 		var mcol := VBoxContainer.new()
 		mcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mcol.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -3085,7 +3088,15 @@ func _mail_popup() -> void:
 		# Removed: row.add_child(l)
 		mcol.add_child(l)   # Modified: C-179
 		mcol.add_child(mch)
-		_chips(mch, mit, 28)
+		# Removed: _chips(mch, mit, 28)
+		if mit.size() == 1:   # Modified: C-315 — 그림은 왼쪽에 있으니 받는 양만 크게
+			var ma := Label.new()
+			ma.text = "+" + _amt(mit[0][1])
+			ma.add_theme_font_size_override("font_size", 22)
+			ma.add_theme_color_override("font_color", UiTheme.GOLD)
+			mch.add_child(ma)
+		else:
+			_chips(mch, mit, 28)
 		var ix := i
 		# Removed: _btn(row, "받기", func():
 		var gbt := _btn(row, "받기", func():
