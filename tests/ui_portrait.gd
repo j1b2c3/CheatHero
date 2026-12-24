@@ -380,6 +380,18 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	var gdm: int = _s.game.best   # Added: C-269 — 크게 본 길드 화면이 스크롤 없이 들어오는지 (720x1280 에서 940 까지)
+	var gdb: bool = _s.page_big
+	_s.game.best = maxi(gdm, Guild.OPEN_STAGE)
+	_s.page_big = true
+	_s._refresh_guild()
+	var gdh: float = (_s.guild_ui["mem"].get_parent() as Control).get_combined_minimum_size().y
+	if gdh > 940.0 or gdh < 600.0 or _s.guild_ui["mem"].get_child_count() != 10:
+		fails += 1
+		print("FAIL guild fits ", gdh, " ", _s.guild_ui["mem"].get_child_count())
+	_s.game.best = gdm
+	_s.page_big = gdb
+	_s._refresh_guild()
 	var gbt: Control = _s.gold_box_btn.get_parent().get_parent().get_parent()   # Added: C-268 — 골드 상자는 오를 것이 있을 때만
 	var gbs: Array = _s.game.stats.duplicate()
 	var gbk: int = _s.game.gold_box_stock
