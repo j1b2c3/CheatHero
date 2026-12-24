@@ -230,6 +230,14 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if sc[0][0].get_node("stars").text != "":
 		fails += 1
 		print("FAIL stale stars ", sc[0][1])
+	_s.game.gems = 1e6   # Added: C-229 — 5종 균등 소환은 묻고 나서 다이아를 씀
+	_s._ask_summon_five()
+	var ask: Array = _s.get_children().filter(func(q): return q is ConfirmationDialog and q.visible and q.title == "소환 확인")
+	if _s.game.gems != 1e6 or ask.size() != 1:
+		fails += 1
+		print("FAIL ask five ", _s.game.gems, " ", ask.size())
+	for q in ask:
+		q.hide()
 	_s.game.quest_idx = 7   # Modified: C-219 — 6번(첫 던전 소탕)은 던전으로 안내
 	_s.game.g = 150
 	_s.game.best = 149

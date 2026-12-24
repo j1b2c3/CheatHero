@@ -2773,7 +2773,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			# Removed: _tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)   # Modified: C-138
 			seen[id] = true
-			_tile_state(gb, ("NEW" if nw else "") if single else ("NEW x%s" if nw else "x%s") % _cnt(gain[id]), false, -1.0)
+			# Removed: _tile_state(gb, ("NEW" if nw else "") if single else ("NEW x%s" if nw else "x%s") % _cnt(gain[id]), false, -1.0)
+			_tile_state(gb, _n_tag(1.0 if single else float(gain[id]), nw), false, -1.0)   # Modified: C-229
 			reveal.append([gb, rar.call(id)])   # Added: C-36
 		if ids.size() > 20:
 			var more := Label.new()
@@ -2798,7 +2799,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	# Removed: nl.text = ("NEW! 동료 %d명 합류" if si == Companions.SYS else "NEW! 도감 %d종 발견") % fresh.size() if not fresh.is_empty() else "새로 만난 것 없음 — 중복은 조각이 되어 강화에 쓰입니다"   # Modified: 동료 문구
 	nl.text = ("NEW 동료 %d명" if si == Companions.SYS else "NEW %d종") % fresh.size() if not fresh.is_empty() else ""   # Modified: 동료 문구   # Modified: C-24 — 글 줄임
 	# Removed: nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.visible = not fresh.is_empty()   # Added: C-49 — 빈 줄이 자리를 차지하던 것
+	# Removed: nl.visible = not fresh.is_empty()   # Added: C-49 — 빈 줄이 자리를 차지하던 것
+	nl.visible = not fresh.is_empty() and (gain.is_empty() or gain.size() > 20)   # Modified: C-229 — 카드마다 NEW 가 있으면 같은 말
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
@@ -3620,6 +3622,10 @@ func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕
 		sb.content_margin_top = 8
 		sb.content_margin_bottom = 16 if b.has_node("bar") else 6
 		b.add_theme_stylebox_override(st, sb)
+
+
+func _n_tag(n: float, fresh: bool) -> String:   # Added: C-229 — 소환 결과 딱지: 한 장이면 "x1" 은 뺌
+	return " ".join((["NEW"] if fresh else []) + (["x%s" % _cnt(n)] if n > 1.0 else []))
 
 
 func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # frac < 0 이면 막대 숨김
@@ -5406,7 +5412,8 @@ func _build_summon() -> void:
 	ticket_btn.custom_minimum_size = Vector2(120, 48)   # Modified: C-52
 	var allrow := HBoxContainer.new()
 	v.add_child(allrow)
-	_btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: _btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn(allrow, "5종 균등 소환", _ask_summon_five).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-229 — 묻지 않고 다이아를 다 쓰던 것
 	# Removed: _btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	# Removed: _btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_result = Label.new()
@@ -5428,13 +5435,36 @@ func _show_summon_all_one(s: int) -> void:   # Added: 카드의 최대 버튼
 	if n < SUMMON_CONFIRM_N:   # Added: 루프 14회차 — 장르 공통: 큰 소비는 확인 창 (실수로 다이아 전부 소모 방지)
 		_show_summon(game.summon_max(s))
 		return
+	_ask_spend("%s 소환" % PlayerGame.SYSTEM_NAMES[s], n, func(): _show_summon(game.summon_max(s)))   # Modified: C-229 — 확인 창을 5종 균등 소환과 함께 씀
+	# Removed: var dlg := ConfirmationDialog.new()
+	# Removed: dlg.title = "소환 확인"
+	# Removed: # Removed: dlg.dialog_text = "%s 소환 %s회 — 다이아 %s개를 모두 씁니다.\n계속할까요?" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
+	# Removed: dlg.dialog_text = "%s 소환 %s회\n다이아 %s개를 모두 사용합니다." % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]   # Modified: C-24 — 글 줄임
+	# Removed: dlg.ok_button_text = "소환"
+	# Removed: dlg.cancel_button_text = "취소"
+	# Removed: dlg.confirmed.connect(func(): _show_summon(game.summon_max(s)))
+	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	# Removed: add_child(dlg)
+	# Removed: dlg.popup_centered()
+
+
+func _ask_summon_five() -> void:   # Added: C-229
+	var n := int(game.gems / PlayerGame.PULL_GEMS)
+	if n < 1:
+		battle_view.flash("다이아가 부족합니다")
+	elif n < SUMMON_CONFIRM_N:
+		_show_summon_all(game.summon_all_max())
+	else:
+		_ask_spend("5종 균등 소환", n, func(): _show_summon_all(game.summon_all_max()))
+
+
+func _ask_spend(what: String, n: int, go: Callable) -> void:   # Added: C-229 — 다이아를 모두 쓰기 전에 확인
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "소환 확인"
-	# Removed: dlg.dialog_text = "%s 소환 %s회 — 다이아 %s개를 모두 씁니다.\n계속할까요?" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
-	dlg.dialog_text = "%s 소환 %s회\n다이아 %s개를 모두 사용합니다." % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]   # Modified: C-24 — 글 줄임
+	dlg.dialog_text = "%s %s회\n다이아 %s개를 모두 사용합니다." % [what, NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
 	dlg.ok_button_text = "소환"
 	dlg.cancel_button_text = "취소"
-	dlg.confirmed.connect(func(): _show_summon(game.summon_max(s)))
+	dlg.confirmed.connect(go)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -5780,7 +5810,8 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60)
 			_tile(b, Vector2(116, 92), 60)   # Modified: C-138 — 화면 폭에 맞춤
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
-			_tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
+			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
+			_tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
 			b.text = Codex.rarities[rar.call(id)]["name"]
 			b.add_theme_color_override("font_color", Color.WHITE)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -5794,7 +5825,8 @@ func _odds_popup() -> void:   # Added: C-52
 	var rows: Array = []
 	for ri in range(rr.size() - 1, -1, -1):
 		if rr[ri] > 0.0:
-			rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
+			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
+			rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 2 if rr[ri] >= 0.01 else 4) + "%", Codex.rarities[ri]["color"]])   # Modified: C-229 — "91.0002%"
 	_rows_popup("소환 확률", rows)
 
 
