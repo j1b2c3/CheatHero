@@ -54,7 +54,8 @@ const CATALOG := {
 # Removed: const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1}}
 # Modified: pick = 그 시스템 종류 선택권 N장 (사용자 방향: 픽업 소환 대신 패키지로 선택권)
 const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
-		"sys_equip": {"pick": [0, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}
+		# Removed: "sys_equip": {"pick": [0, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}
+		"sys_equip": {"pick": [0, 1]}, "sys_skill": {"pick": [1, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}   # Modified: C-333 — 같은 값인데 스킬만 확정 1장이 없던 것
 # Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
 	"장비": ["sys_equip", "summon_up", "daily_growth"], "스킬": ["sys_skill", "summon_up", "daily_growth"],

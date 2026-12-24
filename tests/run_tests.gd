@@ -1477,6 +1477,19 @@ func _test_player() -> void:
 	for _i in range(20):
 		Ads.watch(gbm, "gold")
 	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 16 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
+	var pkx := PlayerGame.new(1)   # Added: C-333 — 성장 패키지 다섯은 모두 확정 1, 다이아만 주는 상품은 다른 것을 준다고 적지 않음
+	var pkb := []
+	for pid in ["sys_equip", "sys_skill", "sys_comp", "sys_pet", "sys_relic"]:
+		if Packages.EXTRA.get(pid, {}).get("pick", [0, 0])[1] != 1:
+			pkb.append(pid)
+	for pid in Packages.CATALOG:
+		if not Packages.EXTRA.has(pid) and ["소환권", "확률업", "고등급", "이벤트 영웅"].any(func(w): return String(pkx.products[pid]["name"]).contains(w)):
+			pkb.append(pid)
+	var pkh: int = pkx.holdings[1][maxi(pkx.pool_top() - 1, 0)]
+	Packages.purchase(pkx, "sys_skill")
+	if pkx.holdings[1][maxi(pkx.pool_top() - 1, 0)] != pkh + 1:
+		pkb.append("sys_skill holdings")
+	_check("package names match contents", pkb.is_empty(), str(pkb))
 	var hmx := PlayerGame.new(1)   # Added: C-332 — 5번을 다 받아 더 오를 것이 없으면 받기·빨간 점도 없음
 	hmx.season_banked = 600
 	hmx.hero_count = 5
