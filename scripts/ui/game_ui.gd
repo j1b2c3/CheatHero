@@ -2793,7 +2793,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		dlg.title += " +%s" % _cnt(plus)
 	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
 		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[si]
-		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-24 — 글 줄임
+		# Removed: dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-24 — 글 줄임
+		dlg.title = "%s 등급 선택권" % PlayerGame.SYSTEM_NAMES[si]   # Modified: C-306
 	dlg.ok_button_text = "확인"
 	# Removed: var vb := VBoxContainer.new()
 	# Removed: dlg.add_child(vb)
@@ -5777,9 +5778,19 @@ func _ask_summon_five() -> void:   # Added: C-229
 
 func _ask_spend(what: String, n: int, go: Callable) -> void:   # Added: C-229 — 다이아를 모두 쓰기 전에 확인
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "소환 확인"
-	dlg.dialog_text = "%s %s회\n다이아 %s개를 모두 사용합니다." % [what, NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
-	dlg.ok_button_text = "소환"
+	# Removed: dlg.title = "소환 확인"
+	dlg.title = what   # Modified: C-306
+	# Removed: dlg.dialog_text = "%s %s회\n다이아 %s개를 모두 사용합니다." % [what, NumFmt.korean(n), NumFmt.korean(n * PlayerGame.PULL_GEMS)]
+	var l := Label.new()   # Modified: C-306 — 작은 창의 긴 문장 → 큰 횟수와 버튼의 다이아 값
+	l.text = "%s회" % NumFmt.korean(n)
+	l.custom_minimum_size = Vector2(380, 96)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 40)
+	dlg.add_child(l)
+	# Removed: dlg.ok_button_text = "소환"
+	dlg.ok_button_text = "소환  %s" % NumFmt.korean(n * PlayerGame.PULL_GEMS)   # Modified: C-306
+	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Added: C-306
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(go)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -6002,7 +6013,8 @@ func _summon_popup(r: Dictionary) -> void:
 	dlg.title = "%s 소환 %s회" % [PlayerGame.SYSTEM_NAMES[r["system"]], _cnt(r["n"])]   # Modified: 작은 수는 정수로   # Modified: C-24 — 글 줄임
 	if r.has("ticket"):   # Added: 루프 22회차 — 등급 선택권 결과는 제목도 선택권으로
 		# Removed: dlg.title = "등급 선택권 사용 — %s" % PlayerGame.SYSTEM_NAMES[r["system"]]
-		dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[r["system"]]   # Modified: C-24 — 글 줄임
+		# Removed: dlg.title = "등급 선택권 (%s)" % PlayerGame.SYSTEM_NAMES[r["system"]]   # Modified: C-24 — 글 줄임
+		dlg.title = "%s 등급 선택권" % PlayerGame.SYSTEM_NAMES[r["system"]]   # Modified: C-306
 	dlg.ok_button_text = "확인"
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size = Vector2(560, 0)
