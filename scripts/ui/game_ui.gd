@@ -6082,7 +6082,8 @@ func _odds_popup() -> void:   # Added: C-52
 func _rows_popup(title: String, rows: Array) -> void:   # Added: C-52 — 줄마다 [그림, 왼쪽 글, 오른쪽 글, 색]
 	var dlg := AcceptDialog.new()
 	dlg.title = title
-	dlg.ok_button_text = "확인"
+	# Removed: dlg.ok_button_text = "확인"
+	dlg.ok_button_text = "닫기"   # Modified: C-284 — 보기만 하는 창이라 오른쪽 위 X 하나로
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 480
 	dlg.add_child(v)
