@@ -7152,12 +7152,13 @@ func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜�
 		var open := n <= lv and not got
 		var pc := PanelContainer.new()
 		pc.custom_minimum_size = Vector2(121, 132)
-		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("6a4a14") if open else Color("2a3350"), UiTheme.GOLD if open or n == lv else Color(1, 1, 1, 0.15), 10, 2))
+		# Removed: pc.add_theme_stylebox_override("panel", UiTheme.box(Color("6a4a14") if open else Color("2a3350"), UiTheme.GOLD if open or n == lv else Color(1, 1, 1, 0.15), 10, 2))
+		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("34407e") if open else Color("2a3350"), UiTheme.GOLD if open or n == lv else Color(1, 1, 1, 0.15), 10, 2))   # Modified: C-289 — 갈색 바탕 → 화면과 같은 남색
 		pc.modulate = Color(0.65, 0.65, 0.72) if got else Color.WHITE
 		g.add_child(pc)
 		var tv := VBoxContainer.new()
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
-		pc.add_child(tv)
+		# Removed: tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		pc.add_child(tv)   # Modified: C-289 — 혜택이 적힌 칸만 이름이 위로 올라가 줄이 안 맞던 것 → 위에서부터
 		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else str(100 * n), 18, Color.WHITE], [str(PlayerGame.VIP_PERKS.get(n, "")), 15, Color("7dff8a")]]:
 			if q[0] == "":
 				continue
@@ -13109,6 +13110,14 @@ func _refresh() -> void:
 		var sgp := pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer   # Modified: C-278 — 영구 상품은 격자가 아님
 		if sgp != null:
 			sgp.columns = 1 if open_ids.size() == 1 else 2
+	var said := []   # Added: C-289 — 한 탭에 같은 입고 날짜가 두 번 적히던 것 → 칸이 있으면 줄은 숨김
+	for cat in pkg_soon:
+		if pkg_soon[cat].get_meta("cell").get_parent().get_parent().visible:
+			said.append(pkg_soon[cat].text)
+	for cat in pkg_soon:
+		if pkg_soon[cat].visible:
+			pkg_soon[cat].visible = not pkg_soon[cat].text in said
+			said.append(pkg_soon[cat].text)
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
 	# Removed: if not perm.is_empty():
 		# Removed: (pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
