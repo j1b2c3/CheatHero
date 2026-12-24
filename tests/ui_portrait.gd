@@ -522,6 +522,10 @@ func _check_contest() -> void:
 		print("FAIL 던전 카드 ", dgw, " ", dgn, " ", _s.dg_btns[1].text)
 	_s.game = dgo
 	_s._refresh_dungeons()
+	var wgo: Array = _s.world_cells.map(func(x): return x.has_meta("go") and not x.get_meta("go").disabled)   # Added: C-334 — 열린 월드만 눌러서 볼 수 있음
+	if not wgo[0] or wgo.count(true) != _s.game.pool_world():
+		fails += 1
+		print("FAIL 도감 월드 누르기 ", wgo)
 	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
 	hbg.season_banked = 600
 	var hbo = _s.game

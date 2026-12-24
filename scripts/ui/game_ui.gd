@@ -5912,6 +5912,39 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 
 
 # Added: 월드 개방 신규 캐릭터 공개 — 이번 월드에서 새로 열린 등급의 시스템별 이름 5종을 카드로, [소환하러 가기]
+func _world_view(world: int) -> void:   # Added: C-334 — 도감에서 누른 월드
+	var dlg := AcceptDialog.new()
+	dlg.title = "월드 %d  %s" % [world, WorldData.world_name(world)]
+	dlg.ok_button_text = "닫기"
+	var vb := VBoxContainer.new()
+	dlg.add_child(vb)
+	var bg := UiTheme.backdrop(world)
+	var pics: Array = BattleView.world_mons(world).map(func(m): return [UiTheme.sprite("mon_%s_%d" % [m, world]), BattleView.MON_NAMES.get(m, m)])
+	var boss := [UiTheme.sprite("boss_%d" % world), WorldData.boss_name(world * Formulas.STAGES)]
+	_pop_scene(vb, Vector2(620, 520), func(ci: Control, sz: Vector2):
+		var t := Time.get_ticks_msec() / 1000.0
+		var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+		ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false)
+		_world_mon(ci, boss, Vector2(sz.x * 0.5, 296), Vector2(330, 260), t, 26, UiTheme.GOLD)
+		for i in range(3):
+			_world_mon(ci, pics[i], Vector2(sz.x * (0.18 + 0.32 * i), 470), Vector2(150, 120), t + i + 1.0, 20, Color.WHITE)
+		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0))
+	add_child(dlg)
+	dlg.popup_centered()
+	dlg.visibility_changed.connect(func():
+		if not dlg.visible:
+			dlg.queue_free())
+
+
+func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float, fs: int, col: Color) -> void:   # Added: C-334 — 발밑에 이름
+	var tx: Texture2D = m[0]
+	var d := tx.get_size() * minf(box.x / tx.get_width(), box.y / tx.get_height())
+	d.y *= 1.0 + 0.02 * sin(t * 2.4)
+	ci.draw_texture_rect(tx, Rect2(foot - Vector2(d.x / 2.0, d.y), Vector2(-d.x, d.y)), false)
+	var w := get_theme_default_font().get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_pic_text(ci, foot + Vector2(-w / 2.0, fs + 6.0), m[1], fs, col)
+
+
 func _world_reveal(world: int) -> AcceptDialog:
 	var k := Formulas.max_grade(world)
 	var cr := Codex.rarity_of_grade(k)
@@ -10514,6 +10547,12 @@ func _build_codex() -> void:
 			wmt.set_meta("mon", mn)   # Added: 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
 			wmr.add_child(wmt)
+		var wgo := Button.new()   # Added: C-334 — 누르면 큰 그림과 몬스터 이름 (이름이 마우스 설명글에만 있던 것)
+		wgo.flat = true
+		wgo.focus_mode = Control.FOCUS_NONE
+		wgo.pressed.connect(_world_view.bind(w))
+		wp.add_child(wgo)
+		wp.set_meta("go", wgo)
 		world_cells.append(wp)
 	codex_label = Label.new()
 	codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -12216,6 +12255,7 @@ func _refresh() -> void:
 		pass   # Modified: G-20   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
 		for wi in range(world_cells.size()):   # Added: 그림 칸 상태 — 지나온/지금/잠김
 			var wcp: PanelContainer = world_cells[wi]
+			wcp.get_meta("go").disabled = wi + 1 > gm.pool_world()   # Added: C-334
 			var wst := StyleBoxFlat.new()
 			wst.bg_color = Color(0, 0, 0, 0)
 			wst.set_border_width_all(3 if wi + 1 == gm.pool_world() else 1)
