@@ -938,7 +938,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			res.text = "다이아 +%s" % NumFmt.korean(got)
 			paint.call()
 			_refresh()
-			_gain_popup("룰렛", [[["cur_gem"], got]])))
+			# Removed: _gain_popup("룰렛", [[["cur_gem"], got]])))
+			_box_popup("룰렛", got, Daily.ROULETTE_BOX if got > base else 0.0)))   # Modified: C-337 — 완주 상자를 받아도 숫자에 섞여 안 보이던 것
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())   # Modified: C-304
@@ -1061,13 +1062,21 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)
 			# Removed: _boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
 			_gem_hold = false   # Added: C-304
-			_gain_popup("완주" if got >= Daily.DICE_BOX else "주사위", [[["cur_gem"], got]])   # Modified: C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
+			# Removed: _gain_popup("완주" if got >= Daily.DICE_BOX else "주사위", [[["cur_gem"], got]])   # Modified: C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
+			_box_popup("주사위", got, Daily.DICE_BOX if got >= Daily.DICE_BOX else 0.0)   # Modified: C-337 / C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
 			paint.call()
 			_refresh()))
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())   # Modified: C-304
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
+
+
+func _box_popup(title: String, got: float, box: float) -> void:   # Added: C-337 — 룰렛·주사위·빙고: 완주 상자는 상자 그림으로 따로
+	var items: Array = [[["cur_gem"], got - box]]
+	if box > 0.0:
+		items.append([["chest_open"], box])
+	_gain_popup("완주" if box > 0.0 else title, items)
 
 
 func _corner_text(ci: CanvasItem, r: Rect2, t: String) -> void:   # Added: C-222 — 칸 오른쪽 아래 작은 수량 (_draw 에서)
@@ -1164,6 +1173,7 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	for i in range(25):
 		var cb := _btn(grid, "", func():
 			var g0 := game.gems
+			var was := Daily.bingo_lines(Daily.bingo_cells(game))   # Added: C-337
 			if not Daily.open_bingo(game, i):
 				return
 			_sfx("enhance" if game.gems > g0 else "click")
@@ -1172,7 +1182,8 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 			res.text = _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-304 — 줄 보상은 보상 창으로
 			paint.call()
 			if game.gems > g0:   # Added: C-304 — 600이 구석의 작은 글로만 나오던 것
-				_gain_popup("빙고", [[["cur_gem"], game.gems - g0]])
+				# Removed: _gain_popup("빙고", [[["cur_gem"], game.gems - g0]])
+				_box_popup("빙고", game.gems - g0, Daily.BINGO_BOX if was < 5 and Daily.bingo_lines(Daily.bingo_cells(game)) >= 5 else 0.0)   # Modified: C-337
 			cells[i].pivot_offset = cells[i].size / 2.0
 			cells[i].scale = Vector2(0.6, 0.6)
 			cells[i].create_tween().tween_property(cells[i], "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
