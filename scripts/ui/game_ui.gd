@@ -6230,6 +6230,10 @@ const SHOP_TABS := {"추천": ["일일", "추천"], "다이아": ["다이아", "
 const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
 
 
+func _soon_day(t: String) -> int:   # Added: C-259 — "내일"·"3일 뒤" → 날 수, 승급·월드처럼 날이 없으면 맨 뒤
+	return 1 if t == "내일" else int(t) if t.contains("일 뒤") else 999
+
+
 var shop_ban: Control   # Added: C-143
 
 
@@ -6393,6 +6397,11 @@ func _build_shop() -> void:
 				pkg_cat[id] = cat
 			var svb := _card(g2)   # Added: C-226 — 상품이 홀수면 빈칸에 다음 입고
 			svb.alignment = BoxContainer.ALIGNMENT_CENTER
+			var sci := TextureRect.new()   # Added: C-259 — 글자뿐이라 비어 보이던 칸
+			sci.texture = UiTheme.icon("res://assets/art/chest.png", 84)
+			sci.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			sci.modulate = Color(0.5, 0.52, 0.75, 0.8)
+			svb.add_child(sci)
 			var scl := Label.new()
 			scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			scl.add_theme_color_override("font_color", Color("9aa3cc"))
@@ -12910,11 +12919,15 @@ func _refresh() -> void:
 		for id in ids:
 			if not id in open_ids:
 				when[Packages.again(gm, id)] = int(when.get(Packages.again(gm, id), 0)) + 1
-		pkg_soon[cat].text = "다음 입고   " + " · ".join(when.keys().map(func(k): return "%s %d개" % [k, when[k]]))
+		# Removed: pkg_soon[cat].text = "다음 입고   " + " · ".join(when.keys().map(func(k): return "%s %d개" % [k, when[k]]))
+		var wk := when.keys()   # Modified: C-259 — 날짜마다 몇 개인지까지 적던 것 → 가장 빠른 때 하나
+		wk.sort_custom(func(x, y): return _soon_day(x) < _soon_day(y))
+		pkg_soon[cat].text = "다음 입고   " + ("" if wk.is_empty() else str(wk[0]))
 		# Removed: pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty()
 		var odd: bool = open_ids.size() > 1 and open_ids.size() % 2 == 1   # Added: C-226
 		var cell: Label = pkg_soon[cat].get_meta("cell")
-		cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n\n").replace(" · ", "\n")
+		# Removed: cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n\n").replace(" · ", "\n")
+		cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n")   # Modified: C-259
 		cell.get_parent().get_parent().visible = odd and cat in SHOP_TABS[shop_tab] and not when.is_empty()
 		cell.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd   # Modified: C-226

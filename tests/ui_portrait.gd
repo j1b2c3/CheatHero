@@ -368,6 +368,11 @@ func _check_contest() -> void:
 		print("FAIL growth pass refresh ", c1)
 	_s.game.tier = pt
 	_s.game.growth_claimed = gc
+	var sdk := ["다음 승급", "28일 뒤", "내일", "3일 뒤"]   # Added: C-259 — 다음 입고는 가장 빠른 때부터
+	sdk.sort_custom(func(x, y): return _s._soon_day(x) < _s._soon_day(y))
+	if sdk != ["내일", "3일 뒤", "28일 뒤", "다음 승급"]:
+		fails += 1
+		print("FAIL restock order ", sdk)
 	_s._open_page("도전")
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
