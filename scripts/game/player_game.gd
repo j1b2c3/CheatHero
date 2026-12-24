@@ -1123,7 +1123,8 @@ func summon(s: int, n: int) -> Dictionary:
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	if not batch_cheat and int(sumlv[s]) > 0:   # Added: 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
-		var extra := int(n * 0.015 * int(sumlv[s]) + _rng.randf())
+		# Removed: var extra := int(n * 0.015 * int(sumlv[s]) + _rng.randf())
+		var extra := int(n * sumlv_bonus(s) + _rng.randf())   # Modified: C-254
 		if extra > 0:
 			var eg := PullSampler.sample_pulls(_rng, extra, pool_world())
 			for k in range(got.size()):
@@ -1159,6 +1160,10 @@ func summon(s: int, n: int) -> Dictionary:
 # Added: 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
 func sumlv_cap() -> int:
 	return mini(60, 5 + 5 * pool_world())
+
+
+func sumlv_bonus(s: int) -> float:   # Added: C-254 — 추가 소환 비율 (화면에도 같은 값)
+	return 0.015 * int(sumlv[s])
 
 
 func sumlv_cost(s: int) -> float:

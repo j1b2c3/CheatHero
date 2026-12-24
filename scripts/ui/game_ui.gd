@@ -5174,6 +5174,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # Added: 아이템 상세
 # ── 소환 탭 ──
 var wish_btns: Array = []
 var sumlv_btns: Array = []
+var sumlv_ex: Array = []   # Added: C-254 — 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # Added: C-30 — [버튼, 횟수]
 # Added: C-30 — 광고 칸 [이름, 그림]
 const AD_LOOK := {"gold": ["골드 x2 · 30분", "cur_gold"], "atk": ["공격 x1.5 · 30분", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
@@ -5479,12 +5480,26 @@ func _build_summon() -> void:
 			var t := Label.new()
 			t.custom_minimum_size.x = 116
 			t.add_theme_color_override("font_color", UiTheme.GOLD)
-			hb.add_child(t)
+			# Removed: hb.add_child(t)
+			var tv := VBoxContainer.new()   # Modified: C-254 — 소환 레벨이 무엇을 올리는지 어디에도 없던 것 → 레벨 아래에 추가 소환 비율
+			tv.alignment = BoxContainer.ALIGNMENT_CENTER
+			tv.add_theme_constant_override("separation", -4)
+			hb.add_child(tv)
+			tv.add_child(t)
+			if k == 0:
+				var ex := Label.new()
+				ex.add_theme_font_size_override("font_size", 15)
+				ex.add_theme_color_override("font_color", Color("7dff8a"))
+				tv.add_child(ex)
+				sumlv_ex.append(ex)
 			parts.append_array(_bar(hb) + [t])
 			var b := _btn(hb, "레벨 업" if k == 0 else "등급 변경", (func():
 				var n0: int = game.item_tickets.size()
 				var lv0: int = int(game.sumlv[s])
-				game.sumlv_up(s)
+				# Removed: game.sumlv_up(s)
+				if game.sumlv_up(s):   # Modified: C-254 — 눌러도 소리도 반응도 없던 것
+					_sfx("enhance")
+					_boost(sumlv_btns[s].get_parent(), "추가 소환 +%.1f%%" % (game.sumlv_bonus(s) * 100.0))
 				# Removed: if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
 					# Removed: battle_view.flash("소환 Lv%d   다이아 +%s" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
 				# Removed: if game.item_tickets.size() > n0:
@@ -5671,7 +5686,8 @@ func _world_reveal(world: int) -> AcceptDialog:
 	var fresh := world < 2 or Codex.rarity_of_grade(Formulas.max_grade(world - 1)) != cr   # Added: C-88 — 앞 월드와 같은 등급이면 새 카드가 아님 (월드 3 에서 월드 2 와 같은 아홉 장을 또 보여 주던 것)
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
-	dlg.title = "월드 %d 개방!  [%s] 등급 등장" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
+	# Removed: dlg.title = "월드 %d 개방!  [%s] 등급 등장" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
+	dlg.title = "월드 %d 개방!  %s 등급 등장" % [world, _gname(k)]   # Modified: C-254 — 대괄호 뺌
 	dlg.ok_button_text = "소환하러 가기 ▶"
 	if not fresh:   # Added: C-88
 		dlg.title = "월드 %d 개방!" % world
@@ -12703,6 +12719,8 @@ func _refresh() -> void:
 		summon_bars[s][0].value = 1.0 if smx else float(gm.frag[s]) / maxf(gm.sumlv_cost(s), 1.0)
 		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]
 		summon_bars[s][2].text = "소환 Lv %d" % gm.sumlv[s]
+		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
+		sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
 		sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
 		_hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
@@ -13004,7 +13022,8 @@ func _refresh() -> void:
 			gww += 1
 		next_world_label.text = "월드 %d  %s" % [nw, WorldData.world_name(nw)]
 		if gww <= Formulas.WORLDS:
-			next_world_label.text += "\n[%s] 등급 등장" % _gname(Formulas.max_grade(gww)) if gww == nw else "\n월드 %d  [%s] 등급 등장" % [gww, _gname(Formulas.max_grade(gww))]
+			# Removed: next_world_label.text += "\n[%s] 등급 등장" % _gname(Formulas.max_grade(gww)) if gww == nw else "\n월드 %d  [%s] 등급 등장" % [gww, _gname(Formulas.max_grade(gww))]
+			next_world_label.text += "\n%s 등급 등장" % _gname(Formulas.max_grade(gww)) if gww == nw else "\n월드 %d  %s 등급 등장" % [gww, _gname(Formulas.max_grade(gww))]   # Modified: C-254 — 대괄호 뺌
 		# Removed: next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
 		pass   # Added: 다음 월드에서 만날 몬스터 예고   # Modified: C-24 — 글 줄임
 		if next_world_mons_w != nw:   # Added: 몬스터 그림 (월드가 바뀔 때만 다시 만듦)

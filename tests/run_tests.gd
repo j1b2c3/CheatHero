@@ -1515,6 +1515,13 @@ func _test_player() -> void:
 	var slx := PlayerGame.new(5)
 	slx.frag[0] = 1e6
 	_check("summon level up uses system frag", slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.frag[0] < 1e6 and slx.frag[1] == 0.0, str(slx.sumlv))
+	var sbx := PlayerGame.new()   # Added: C-254 — 화면에 적는 추가 소환 비율이 실제로 더 나오는 수와 같은지
+	sbx.sumlv[0] = 10
+	sbx.gems = 1000.0 * PlayerGame.PULL_GEMS
+	var sbn := 0
+	for sbq in sbx.summon(0, 1000)["got"]:
+		sbn += int(sbq)
+	_check("summon level bonus", absi(sbn - 1000 - roundi(1000 * sbx.sumlv_bonus(0))) <= 1, str(sbn))
 	slx.gems = 1e8
 	var sl_f0: float = slx.frag[0]
 	slx.summon(0, 1000)
