@@ -247,6 +247,19 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		fails += 1
 		print("FAIL guide hand ", h2, " ", h3)
 	_s._close_page()
+	_s.game.best = 1600   # Added: C-220 — 1-1000 뒤에도 첫 환생까지 안내, 환생 뒤에는 첫 특성
+	_s.game.g = 1600
+	_s.game.gems = 100.0
+	_s.game.gold = 0.0
+	for w in _s.get_children():
+		if w is Window and w.visible:
+			w.hide()
+	var h4: Button = _s._hand_target()
+	_s.game.prestige()
+	var h5: Button = _s._hand_target()
+	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"]:
+		fails += 1
+		print("FAIL rebirth hand ", h4, " ", h5)
 	_s.game = keep
 	_s._apply_tab_open(keep)
 

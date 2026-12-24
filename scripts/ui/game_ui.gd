@@ -6434,6 +6434,10 @@ var guide_hand: TextureRect   # Added: C-151 — 첫 퀘스트 다섯 개 동안
 
 func _hand_target() -> Button:
 	# Removed: if game.quest_idx >= 5 or game.loops > 0 or battle_view.in_contest() or _modal_open():
+	if game.loops == 1 and game.traits.is_empty() and not _modal_open():   # Added: C-220 — 첫 환생 뒤 열린 특성 화면에서 첫 포인트 쓸 곳
+		for tid in PlayerGame.TRAIT_ORDER:
+			if game.can_buy_trait(tid):
+				return trait_buttons[tid]
 	if game.loops > 0 or battle_view.in_contest() or _modal_open():   # Modified: C-166
 		return null
 	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # Added: C-219 — 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
@@ -6444,8 +6448,12 @@ func _hand_target() -> Button:
 		return quest_btn
 	if game.quest_idx >= 5:   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
 		# Removed: if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
-		if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
+		# Removed: if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
+			# Removed: return null
+		if not _at_wall():   # Modified: C-220 — 1-1000 뒤로 손이 사라져 다이아 4천을 쥔 채 첫 환생도 못 하던 것 → 첫 환생까지
 			return null
+		if game.gems < 1000.0 and not _gold_rich():
+			return btn_prestige if game.marks_preview() >= 3 else null
 		# Removed: for wb in pull_btns:
 			# Removed: if wb[1] == 10 and wb[0].is_visible_in_tree():
 				# Removed: return wb[0]
@@ -7033,7 +7041,8 @@ func _build_traits() -> void:
 	v.add_child(trait_info)
 	trait_ban = Control.new()   # Added: C-145
 	trait_ban.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trait_ban.set_meta("small", 0)
+	# Removed: trait_ban.set_meta("small", 0)
+	trait_ban.set_meta("small", 150)   # Modified: C-220 — 첫 특성을 배우기 전 반쪽 화면 아래가 비던 것
 	# Removed: trait_ban.set_meta("big", 170)
 	trait_ban.set_meta("big", 250)   # Modified: C-162 — 아래가 비던 것
 	trait_ban.draw.connect(func(): _trait_banner(trait_ban, trait_ban.size))
@@ -12464,7 +12473,8 @@ func _refresh() -> void:
 	# Removed: tgr.add_theme_constant_override("v_separation", 8 if tall else 30)
 	tgr.visible = not fold   # Modified: C-211
 	# Removed: trait_ban.visible = not tall and page_big
-	trait_ban.visible = page_big   # Modified: C-211
+	# Removed: trait_ban.visible = page_big   # Modified: C-211
+	trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	# Removed: trait_info.visible = not trait_ban.visible
