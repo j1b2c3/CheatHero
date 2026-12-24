@@ -3507,13 +3507,15 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
 	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
 	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
-	guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
 	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
-	guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
+	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
+	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
@@ -3525,7 +3527,8 @@ func _refresh_guild() -> void:
 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
 	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
-	guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
 		_hl(guild_ui[gk], not guild_ui[gk].disabled)

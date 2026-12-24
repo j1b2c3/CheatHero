@@ -114,7 +114,20 @@ static func rank(p) -> int:
 
 
 # Added: 루프 70회차 — 순위표 (장르 공통): 1~3위 + 내 앞뒤 1명. [순위, 이름, 전투력, 나인지]
-const BOARD_NAMES := ["검은늑대", "달빛기사", "푸른용", "강철주먹", "별헤는밤", "붉은여우", "은빛날개", "폭풍검", "새벽별", "고요한숲"]
+# Removed: const BOARD_NAMES := ["검은늑대", "달빛기사", "푸른용", "강철주먹", "별헤는밤", "붉은여우", "은빛날개", "폭풍검", "새벽별", "고요한숲"]
+const BOARD_NAMES := ["검은늑대", "달빛기사", "푸른용", "강철주먹", "별헤는밤", "붉은여우", "은빛날개", "폭풍검", "새벽별", "고요한숲",   # Modified: C-325 — 열 개를 돌려 써 "붉은여우86"처럼 번호가 붙던 것 → 99명 모두 다른 이름
+	"감자튀김", "새벽두시", "치즈냥이", "월요병환자", "국밥한그릇", "졸린곰", "라면물조절", "딸기우유", "퇴근하자", "집에갈래", "뚱냥이", "콩나물",
+	"두부한모", "바다거북", "솜사탕", "구름모자", "민트사탕", "매운만두", "아침노을", "밤도깨비", "잠꾸러기", "느린거북", "찹쌀떡", "호두과자",
+	"번개발", "돌주먹", "바람개비", "종이비행기", "작은고래", "하얀여우", "노을빛", "겨울비", "소나기", "무지개떡", "보리차", "단팥빵",
+	"군고구마", "눈사람", "왕만두", "도토리묵", "초코범벅", "김치볶음밥", "계란말이", "무명검객", "무쇠팔", "천둥소리", "바위산", "은하수",
+	"유성우", "달토끼", "별사탕", "참새떼", "부엉이", "고등어", "문어발", "꽃게탕", "해바라기", "민들레", "선인장", "나무늘보",
+	"오소리", "너구리굴", "다람쥐", "코알라", "하마입", "물수제비", "모래성", "등대지기", "뱃사공", "방랑자", "떠돌이검사", "마지막화살",
+	"늦잠대장", "야식금지", "내일부터", "한판만더", "지각대장", "용돈부족", "통장텅텅", "과자도둑", "양말한짝", "이불속", "베개싸움", "알람다섯개",
+	"커피두잔", "불멍중", "장작패기", "낚시꾼", "텃밭지기"]
+
+
+static func bot_name(i: int) -> String:   # Added: C-325 — 순위표와 대전 칸이 같은 이름을 씀
+	return BOARD_NAMES[i % BOARD_NAMES.size()]
 
 
 static func board(p) -> Array:
@@ -124,7 +137,8 @@ static func board(p) -> Array:
 	var pc := pace(p)   # Added: C-79
 	for i in range(p.league_bots.size()):
 		# Removed: all.append([float(p.league_bots[i]), BOARD_NAMES[i % BOARD_NAMES.size()] + str(i % 97 + 1), false])
-		all.append([float(p.league_bots[i]) * pc, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
+		# Removed: all.append([float(p.league_bots[i]) * pc, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), false])   # Modified: C-47 — 이름마다 붙던 번호는 겹칠 때만
+		all.append([float(p.league_bots[i]) * pc, bot_name(i), false])   # Modified: C-325
 	# Removed: all.append([mine, "나 (용사)", true])
 	all.append([mine, p.nick, true])   # Modified: C-155 — 정한 이름으로
 	all.sort_custom(func(a, b): return a[0] > b[0])
@@ -172,7 +186,8 @@ static func foes(p) -> Array:
 	var d := mini(int(p.daily.get("duel", 0)), 2)
 	return range(3).map(func(k):
 		var i: int = from + k * 3 + d
-		return [i, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), float(p.league_bots[i]) * pace(p), FOE_GEMS[k]])
+		# Removed: return [i, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), float(p.league_bots[i]) * pace(p), FOE_GEMS[k]])
+		return [i, bot_name(i), float(p.league_bots[i]) * pace(p), FOE_GEMS[k]])   # Modified: C-325
 
 
 static func best_foe(p) -> int:   # Added: C-235 — 권할 상대: 나보다 세지 않은 상대 중 보상이 가장 큰 쪽 (foes 는 보상이 큰 순서, 없으면 -1)

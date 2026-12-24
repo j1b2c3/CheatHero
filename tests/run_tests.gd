@@ -526,6 +526,10 @@ func _test_player() -> void:
 	var res := League.settle(lg)
 	_check("settle promotes first place", lg.league_tier == 1 and lg.league_firsts == 1 and lg.gems == lgems + 60.0 * 100.0 + 3000.0 and res.begins_with("브론즈 1위"), res)
 	_check("league result kept", lg.league_result == [0, 1, 1, 9000.0] and Badges.menus(lg).has("리그"), str(lg.league_result))   # Added: C-213
+	var lbn := {}   # Added: C-325 — 순위표 이름에 번호가 붙거나 겹치지 않음
+	for k in range(99):
+		lbn[League.bot_name(k)] = k
+	_check("league names unique", lbn.size() == 99 and lbn.keys().all(func(x): return x.length() <= 6 and x == x.rstrip("0123456789")), str(lbn.size()))
 	lg._cp = 1e-300
 	lg.league_tier = 2
 	League.settle(lg)
