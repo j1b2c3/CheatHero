@@ -6602,7 +6602,8 @@ func _build_shop() -> void:
 	# Removed: gold_box_btn = _btn(v, "", func(): _checkout("골드 상자", PlayerGame.GOLD_BOX_WON, "골드 능력치 레벨 충전", func(): game.buy_gold_box()))   # Modified: C-46 — 재고도 버튼 안에
 	var gbr := HBoxContainer.new()   # Modified: C-70 — 혼자 긴 버튼이던 것 → 다른 상품과 같은 카드
 	_card(v).add_child(gbr)
-	_pic(gbr, UiTheme.icon("res://assets/icons/cur_gold.png", 48), 66)
+	# Removed: _pic(gbr, UiTheme.icon("res://assets/icons/cur_gold.png", 48), 66)
+	_pic(gbr, UiTheme.icon("res://assets/icons/cur_gold.png", 48), 56)   # Modified: C-300 — 한 화면에 들어오게
 	var gbl := Label.new()
 	gbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gbr.add_child(gbl)
@@ -7154,7 +7155,8 @@ func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
 func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보여 주는 것
 	var note := ""
 	if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
-		note = "\n10% 확률로 3배"
+		# Removed: note = "\n10% 확률로 3배"
+		note = "  ·  10% 확률로 3배"   # Modified: C-300 — 세 줄 → 두 줄
 	elif id in PlayerGame.ONE_TIME:   # Modified: C-70
 		# Removed: note = "\n" + Packages.contents(game, id)
 		note = _pkg_note(id)   # Modified: C-156 — "2배속 / 2배속 영구" 처럼 이름이 두 번 / C-157
@@ -13094,7 +13096,8 @@ func _refresh() -> void:
 			# Removed: pkg_heads[cat].visible = false
 	# Removed: dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
 		var secs: Array = SHOP_TABS[shop_tab]   # Modified: C-156 — 두 분류가 한 탭에 있을 때만 제목
-		pkg_heads[cat].visible = has and cat in secs and secs.size() > 1
+		# Removed: pkg_heads[cat].visible = has and cat in secs and secs.size() > 1
+		pkg_heads[cat].visible = has and cat in secs and secs.size() > 1 and shop_tab == "추천"   # Modified: C-300 — 탭 이름과 겹치는 소제목을 빼 한 화면에
 		for b in shop_tab_btns:
 			if cat == SHOP_TABS[b.get_meta("k")][-1]:
 				b.visible = has or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")
