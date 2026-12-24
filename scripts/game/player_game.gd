@@ -19,7 +19,8 @@ const GOLD_BOX_WON := 1100.0
 const STONE_TICKET_WON := 5500.0
 const TICKETS_PER_DAY := 2
 const START_GEMS := 37000.0 # Modified: 60000 → 37000 (40개 시드 측정으로 15분 첫 벽 중앙값을 문서의 1-750 근처로 맞춤)         # 신규 1일차 소환권(시스템당 100회) + 튜토리얼 보상 (시뮬레이션 F2P_PULLS_FIRST15 = 120회)
-const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings", "mount"]
+# Removed: const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings", "mount"]
+const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings"]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 
 var won := 0.0
 var gems := START_GEMS
@@ -38,7 +39,8 @@ var loops := 0
 var dungeon_runs := 0
 var ticket_runs := 0
 var gold_box_stock := 1
-var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false, "mount": false}
+# Removed: var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false, "mount": false}
+var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 var auto_tickets := true     # 하루 종료 때 승급 던전 입장권 자동 구매 (14 문서 2.3 자동 구매 목록 기본값)
 var charged_total := 0.0     # 치트로 충전한 V₩
 var spent_total := 0.0       # 상점에서 쓴 V₩
@@ -444,10 +446,12 @@ static func gold_part(lv: Array) -> float:
 
 func cosmetic_mult() -> float:
 	var n := 0
-	for k in ["costume", "wings", "mount"]:
+	# Removed: for k in ["costume", "wings", "mount"]:
+	for k in ["costume", "wings"]:   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 		if owned[k]:
 			n += 1
-	return pow(1.5, n)
+	# Removed: return pow(1.5, n)
+	return pow(1.5, n * 1.5)   # Modified: C-340 — 셋이 나눠 갖던 3.375배를 둘이 (각각 x1.8)
 
 
 func cp() -> float:

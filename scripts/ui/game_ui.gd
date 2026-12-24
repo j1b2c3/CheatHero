@@ -1572,7 +1572,8 @@ func _grow_guide() -> void:
 
 
 func _wall_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-165 — 막힌 보스 앞의 용사, 위에 지난 도전에서 남은 체력
-	_stage_draw(ci, sz, 110.0, 0.8 if game.owned.get("mount", false) else 1.0, Formulas.world_of(game.g))   # C-167 — 그 보스의 월드, 탈것을 타도 막대에 안 가리게
+	# Removed: _stage_draw(ci, sz, 110.0, 0.8 if game.owned.get("mount", false) else 1.0, Formulas.world_of(game.g))   # C-167 — 그 보스의 월드, 탈것을 타도 막대에 안 가리게
+	_stage_draw(ci, sz, 110.0, 1.0, Formulas.world_of(game.g))   # C-167 — 그 보스의 월드   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	var t: Texture2D = battle_view._b_pic
 	ci.set_meta("kept", [t])
 	var bs := t.get_size() * minf(220.0 / t.get_width(), 132.0 / t.get_height()) * Vector2(1.0, 1.0 + 0.012 * sin(Time.get_ticks_msec() * 0.003))
@@ -3432,7 +3433,7 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
 			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
 			var foot := game.owned.duplicate()   # Modified: C-292 — 탈것이 키를 차지해 1위인 용사가 2·3위보다 작던 것 → 걸어서 섬
-			foot["mount"] = false
+			# Removed: foot["mount"] = false
 			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.04, foot))
 		var st := Panel.new()
 		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
@@ -6949,7 +6950,8 @@ func _check_offers(gm) -> void:
 
 
 func _perk_draw(ci: CanvasItem, id: String, foot: Vector2, k: float) -> void:   # Added: C-176 — 영구 상품 그림: 용사가 입은 모습, 배속 화살표, 지운 광고판
-	if id in ["costume", "wings", "mount"]:
+	# Removed: if id in ["costume", "wings", "mount"]:
+	if id in ["costume", "wings"]:   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 		battle_view.draw_hero(ci, foot, k, {id: true})
 		return
 	var m := foot - Vector2(0, 72.0 * k)
@@ -7123,7 +7125,8 @@ func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 
 
 
 # Added: C-22 — 패키지 구성품을 [그림 + 수량] 칸으로 (상점 줄·메뉴 패키지 창 공용)
-const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "cos_mount"}
+# Removed: const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "hero_ride"}
+const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings"}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 
 func _pkg_value(parent: Node, id: String) -> Control:   # Added: C-70 — 어느 상품이 이득인지 (장르 공통 "효율 n%" 표시)
 	var n := Packages.value(game, id)
@@ -7611,9 +7614,10 @@ func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — �
 	var rs := sz * minf(bg.get_width() / sz.x, bg.get_height() / sz.y)   # Modified: C-319 — 그림보다 높은 칸이면 양옆을 자름 (위아래가 줄무늬로 늘어나던 것)
 	ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2((bg.get_size() - rs) * Vector2(0.5, 0.6), rs))
 	# Removed: var hh := sz.y - 16.0
-	var mt: bool = game.owned.get("mount", false)
+	# Removed: var mt: bool = game.owned.get("mount", false)
 	# Removed: var hw := hh * hero.get_width() / hero.get_height()
-	battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * (0.0058 if mt else 0.0078), game.owned)   # Modified: C-239 — 이 화면만 산 외형을 벗은 용사이던 것
+	# Removed: battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * (0.0058 if mt else 0.0078), game.owned)   # Modified: C-239 — 이 화면만 산 외형을 벗은 용사이던 것
+	battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * 0.0078, game.owned)   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	# Removed: ci.draw_texture_rect(hero, Rect2(sz.x * 0.72, sz.y - hh, hw, hh), false)
 	if game.repeat_count >= PlayerGame.REPEAT_MAX and PlayerGame.TRAIT_ORDER.all(func(t): return game.traits.has(t)):   # Added: C-239 — 쓸 곳이 없는 포인트는 안 보임
 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
@@ -10841,7 +10845,8 @@ func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 		return
 	# Removed: _stage_draw(ci, sz, sz.x / 2.0, 1.5)
 	var low := sz.y < 200.0   # Added: C-167 — 기본 크기: 한 줄로
-	_stage_draw(ci, sz, sz.x / 2.0, (0.75 if game.owned.get("mount", false) else 1.0) if low else 1.5)   # Modified: C-167
+	# Removed: _stage_draw(ci, sz, sz.x / 2.0, (0.75 if game.owned.get("mount", false) else 1.0) if low else 1.5)   # Modified: C-167
+	_stage_draw(ci, sz, sz.x / 2.0, 1.0 if low else 1.5)   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	var own := Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) > 0)
 	own.sort_custom(func(a, b): return [a["rarity"], Codex.lv(game, a["id"])] > [b["rarity"], Codex.lv(game, b["id"])])
 	own += Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) == 0)   # Added: C-167 — 모자란 자리는 아직 없는 유물의 그림자
@@ -10875,7 +10880,7 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
 	var foot := game.owned.duplicate()   # Modified: C-292 — 탈것 때문에 길드원보다 작던 용사 → 걸어서 섬
-	foot["mount"] = false
+	# Removed: foot["mount"] = false
 	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u * 1.2, foot)
 	if not Guild.is_open(game):   # Added: C-160
 		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
@@ -11010,7 +11015,8 @@ func _switch(parent: Node, txt: String, on: bool, f: Callable) -> CheckButton:  
 
 
 func _profile_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-153 — 설정 맨 위: 월드 배경, 용사, 이름·VIP
-	_stage_draw(ci, sz, 118.0, 1.0 if game.owned.get("mount", false) else 1.35)
+	# Removed: _stage_draw(ci, sz, 118.0, 1.0 if game.owned.get("mount", false) else 1.35)
+	_stage_draw(ci, sz, 118.0, 1.35)   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	_pic_text(ci, Vector2(232, 76), game.nick, 34, Color.WHITE)
 	# Removed: _pic_text(ci, Vector2(232, 116), "Lv.%d   VIP %d" % [game.hero_level()[0], game.vip_level()], 24, UiTheme.GOLD)
 	_pic_text(ci, Vector2(232, 116), "Lv.%d%s" % [game.hero_level()[0], "   VIP %d" % game.vip_level() if game.vip_level() > 0 else ""], 24, UiTheme.GOLD)   # Modified: C-217 — VIP 0 은 숨김
@@ -12328,7 +12334,8 @@ func _refresh() -> void:
 		for want in [["딜러", "지원"], ["힐러"], ["탱커"]]:
 			for cid in line_up:
 				if want.has(Companions.role_name(cid)):
-					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])
+					# Removed: team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])
+					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])   # Modified: C-340 — 어른 비율 그림에 맞춰 크게
 	for cc in gm.comp_casts:   # Added: 동료 스킬 발동 알림
 		# Removed: battle_view.skill_pop(cc)
 		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]))   # Modified: C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트

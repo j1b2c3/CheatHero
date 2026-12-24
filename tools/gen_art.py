@@ -395,6 +395,92 @@ for _n, _d in {
                 NEG2 + NEG_CREATURE + "animal, creature, character, face, hand, letters, cropped, close-up, realistic, ", 896, 896)
 
 
+# Added: C-340 — 머리가 큰 치비 그림체가 너무 어려 보여서 → 어른 비율의 용사 일행 그림체 (용사·동료·코스튬). 하지 말라는 것을 본문에 적으면 오히려 그려지므로 NEG3 에만 적음
+STYLE3 = "korean webtoon style, manhwa, fantasy webtoon character illustration, elegant detailed costume design, young adult, tall slender body, long legs, small head, sharp beautiful eyes, defined jawline, glossy hair, dignified heroic expression, natural skin color, balanced colors, crisp clean lineart, cel shading, hard edged shadows, "   # 웹툰 그림체
+POSE3 = "solo, fully clothed, dynamic heroic standing pose, three-quarter view, body turned to the right, looking to the right, visible face, full body, head to toe, simple background, plain white background, centered, "
+NEG3 = "painterly, oil painting, 3d, photorealistic, moe, round face, speech bubble, text, cast shadow, limited color, color tint, dual wielding, two weapons, chibi, child, loli, shota, young girl, big head, multiple heads, extra faces, old, " + NEG + "revealing clothes, cleavage, (side slit, bare legs, thighs, barefoot, feet, short skirt:1.3), miniskirt, bodysuit, wooden floor, midriff, swimsuit, topless male, 2girls, 2boys, monochrome, limited palette, oversaturated, back view, pedestal, platform, stone circle, magic circle, fire on ground, face covered, copyright text, "
+HERO3 = "1boy, male focus, handsome young man, legendary hero swordsman, (short hair:1.2), messy brown hair, golden circlet, royal blue tunic, silver plate armor with gold trim, long flowing red cape, brown boots, "
+W3, M3 = "1girl, beautiful young woman, mature female, ", "1boy, male focus, handsome young man, "
+LS = "(long skirt, long dress:1.3), petticoat, "   # 치마가 있는 옷
+COMP3 = {   # [성별, 생김새, 기본 옷, 무기, 코스튬]
+    "c01": [M3, "swordsman, short brown hair, brown scarf", "brown leather armor, long pants, boots", "steel sword", "korean traditional festival clothes, white jeogori, blue vest, long pants, straw hat on back"],
+    "c02": [W3, "archer, long blonde hair, purple ribbon", "green tunic, brown leather corset, brown cape, long pants, boots", "longbow", LS + "long white dress with wildflower embroidery, flower crown, green shawl"],
+    "c03": [W3, "priestess, cream colored hair, prayer beads", LS + "white and gold hooded priest robe", "wooden staff with white crystal", LS + "white nun habit, white veil, gold cross necklace"],
+    "c04": [M3, "rogue, black hair, green eyes", "dark grey assassin leather outfit, green hood, belts, long pants", "dagger", "black wide brim hat, long black cloak, black outfit with silver buckles"],
+    "c05": [M3, "warrior, short dark brown hair, broad shoulders, muscular", "padded leather and iron armor, long pants", "large round wooden shield", "brown bear fur armor, bear head hood, fur cloak, long pants"],
+    "c11": [M3, "knight, auburn hair, sturdy", "steel plate armor, blue tabard with crest", "large kite shield and lance", "ornate silver ceremonial armor, white cape, medals"],
+    "c12": [W3, "fire mage, wavy long red hair, large red witch hat", LS + "long red and black wizard robe with gold trim", "ruby staff with flame", LS + "red summer yukata with firework pattern, wide obi, long kimono"],
+    "c13": [M3, "hunter, dark green hair, green hood", "brown ranger leather armor with fur, quiver, long pants", "large longbow", "white winter fur hunting coat, white fur hood, long pants, boots"],
+    "c14": [W3, "blacksmith, orange ponytail, goggles on head", "leather apron over brown work shirt, thick gloves, long pants, boots", "large blacksmith war hammer", LS + "elegant orange evening ball gown, gold jewelry"],
+    "c15": [W3, "herbalist, olive green braided hair, headscarf", LS + "green and beige herbalist dress, satchel of herbs", "wooden staff with green leaves", LS + "yellow long dress, white apron with flower pattern"],
+    "c16": [M3, "martial artist, black short spiky hair, muscular", "red martial arts uniform, black belt, long pants", "huge steel gauntlets on fists", "orange tiger stripe pattern martial arts uniform, long sleeves, tiger fur collar, long pants"],
+    "c17": [M3, "bard, light brown wavy hair, feathered beret", "teal bard doublet, short cape, long pants, boots", "wooden lute", "royal court musician outfit, white ruffle collar, navy and gold coat"],
+    "c21": [M3, "knight, short silver hair, silver circlet", "shining silver plate armor, long blue cape", "silver longsword", "(black plate armor, dark knight:1.4), narrow short dark red cape"],
+    "c22": [W3, "wind mage, mint green long hair, gold circlet", LS + "flowing green and white robe", "wind staff with green crystal", LS + "long light blue summer dress, straw hat, white shawl"],
+    "c23": [M3, "ninja, dark navy hair", "black ninja outfit, long dark scarf, armor plates, long pants", "two short swords", "dark blue festival kimono, white fox mask on side of head, long hakama"],
+    "c24": [W3, "healer, light pink long hair, ribbon", LS + "white and gold healer robe, small angel wing ornament", "golden staff with blue crystal", LS + "white long nurse uniform with cape, white nurse cap, red cross emblem"],
+    "c25": [M3, "berserker, wild dark red hair, muscular, scar on face", "barbarian fur and iron armor, long pants", "huge battle axe", "pirate captain long coat, tricorn hat, long pants, boots"],
+    "c26": [W3, "battle nun, black hair, white nun veil", LS + "silver plate armor over long nun habit", "large silver kite shield with cross", LS + "pure white ceremonial robe with gold trim, white veil"],
+    "c27": [W3, "water shrine maiden, long blue hair, white ribbon", "white and blue shrine maiden outfit, long hakama", "blue folding fan with water", "light blue summer shrine maiden outfit with flower pattern, long hakama"],
+    "c28": [M3, "alchemist, (short messy orange hair:1.2), brass goggles on head", "brown alchemist long coat, potion belt, long pants", "glowing golden potion flask", "long white laboratory coat, gloves, dark shirt, long pants"],
+    "c31": [W3, "swordmaster, fiery orange long ponytail", "red and gold samurai armor, long hakama", "flaming katana", LS + "red and white korean hanbok, long chima"],
+    "c32": [M3, "archmage, long purple hair, glasses", "starry indigo archmage coat, wizard hat, dark long pants, boots", "star staff", "navy royal academy uniform, long coat with cape, long pants"],
+    "c33": [W3, "holy knight, golden long hair, circlet", LS + "white and gold holy knight plate armor, white cape", "long white and gold spear", LS + "white wedding gown, bridal veil, wide ball gown"],
+    "c34": [W3, "star archer, pale blue long hair, star hair ornament", LS + "navy and white archer outfit with silver star embroidery", "large silver longbow, archery", LS + "sparkling blue and silver stage gown, layered long dress"],
+    "c35": [M3, "merchant prince, golden hair, sly smile", "luxurious dark green and gold merchant coat, feathered hat, gold necklace, long pants", "golden dagger", "casino dealer, black vest, white shirt, bow tie, long pants"],
+    "c36": [W3, "moon priestess, silver white long hair, crescent moon circlet", LS + "dark blue robe with silver stars", "crescent moon staff", LS + "midnight blue evening gown with silver embroidery, shawl"],
+    "c37": [M3, "ice knight, ash blue short hair", "icy blue heavy plate armor with white fur collar", "huge ice crystal shield", "white winter patrol long coat with fur, gloves, long pants, boots"],
+    "c38": [W3, "musician, pink wavy long hair, music note hairpin", LS + "cream and gold long dress", "golden harp", "black orchestra suit, tailcoat, white shirt, long black pants"],
+    "c41": [W3, "lightning knight, bright yellow short hair, silver circlet", "dark navy and silver plate armor with gold trim, white cape, dark blue long pants, armored boots", "huge greatsword", "heavy white knight plate armor with yellow lightning emblem, yellow cape, white long pants, armored boots"],
+    "c42": [W3, "ice queen, ice blue very long hair, ice crystal crown", "(victorian ball gown, wide hoop skirt, long skirt:1.3), light blue and white dress with silver embroidery, white fur cape, high collar, long sleeves", "ice scepter", "(victorian ball gown, wide hoop skirt, long skirt:1.3), pure white winter gown with snowflake lace, white gloves, long sleeves"],
+    "c43": [M3, "dragon knight, dark red hair, crimson dragon horns headgear", "crimson dragon scale full armor, dark cape", "red dragon fang spear", "(black dragon scale full armor, black armor:1.3), short black cape"],
+    "c44": [W3, "high priestess, pale gold long hair, white veil, golden tiara", LS + "white and gold high priestess robe", "golden goddess scepter", LS + "white angel robe, large white feather wings, golden halo"],
+    "c45": [W3, "fairy queen, mint long hair, flower crown, pointed ears, butterfly wings", LS + "leaf green royal gown", "flower scepter", LS + "pink cherry blossom royal gown"],
+    "c46": [M3, "heavy knight guardian, dark skin, brown long hair, muscular", "bronze stone titan armor with glowing orange runes, long pants", "gigantic stone shield", "(full golden plate armor:1.2), red sash, golden armored boots"],
+    "c47": [W3, "world tree priestess, deep green very long hair, sprout crown", LS + "white and green sacred robe", "wooden branch staff with glowing leaves", LS + "white winter robe with snowflake pattern, white fur shawl"],
+    "c51": [W3, "time witch, lavender long hair, black witch hat", LS + "black and purple witch dress with gold clockwork, hourglass pendant", "clock staff", LS + "black gothic long dress with lace and roses"],
+    "c52": [M3, "sun king, radiant golden hair, sun crown", "golden sun king armor, red cape", "blazing golden sword", "royal white open coat over shirt with gold ornaments, sash, long white pants, sandals"],
+    "c53": [M3, "gambler, white hair, black top hat", "black gambler suit with long coat, red vest", "playing cards", "white tuxedo, red bow tie, white long pants"],
+    "c54": [W3, "celestial valkyrie, platinum white long hair, winged helmet", LS + "sky blue and white celestial plate armor", "huge radiant golden winged shield", "white military dress uniform, long white coat, gold epaulettes, long white pants, white boots"],
+    "c55": [W3, "goddess of life, peach golden very long hair, golden halo, flower crown", LS + "elegant white and rose goddess gown", "golden scepter with rose", LS + "dawn colored pink and orange gradient gown, shawl"],
+}
+# 여자 동료 의상: 서브컬처 게임풍 (비대칭·분리형 소매·겹치마에 불투명 타이츠와 롱부츠). 모두 성인, 다리는 옷으로 덮음
+SK, BT = "asymmetrical layered knee-length skirt, ", "opaque %s tights, %s knee-high boots, "
+STYLISH = "intricate asymmetrical fantasy gacha outfit, layered fabric, gold filigree ornaments, ribbons and belts, jewel accents"
+WEAR3 = {   # [기본 옷, 코스튬] — None 이면 COMP3 그대로
+    "c02": ["emerald green and white archer coat, detached sleeves, leather corset belt, short feathered cape, " + SK + BT % ("brown", "tan leather"), "white off-shoulder long dress with wildflower embroidery, flower crown, green shawl, " + LS],
+    "c12": ["black and crimson mage dress with choker and v-neckline, wide sleeves with flame embroidery, corset belt, asymmetrical ruffled skirt above knee, long open overskirt, black knee-high laced boots", "red and white festival kimono with firework pattern, wide obi, long wide kimono skirt, " + LS],
+    "c26": ["black and silver battle nun dress with breastplate and white veil, armored gauntlets, long split coat, " + SK + BT % ("black", "silver armored"), None],
+    "c27": ["blue and white modern shrine maiden outfit, detached wide sleeves with water pattern, blue long hakama, sash", "navy and light blue festival kimono with flower pattern, detached sleeves, wide obi, blue long hakama"],
+    "c31": ["red samurai coat worn open with single gold pauldron, black high collar cropped top, bare midriff, wide belt, black long hakama, armored boots", None],
+    "c33": [None, "(victorian ball gown, wide hoop skirt:1.2), white wedding gown with lace long sleeves, bridal veil, flowers, " + LS],
+    "c34": ["navy and white long archer coat with silver star embroidery, short cape, white long pants, silver armored boots", "sparkling blue and silver idol stage suit, star ornaments, ribbons, long coat tails, white long pants, silver boots"],
+    "c36": ["dark blue priestess dress with silver stars, crescent ornaments, detached wide sleeves, sheer shawl, " + LS, "(victorian ball gown, wide hoop skirt:1.3), midnight blue gown with silver embroidery, high collar, long gloves, shawl"],
+    "c38": ["cream and gold musician dress with treble clef ornaments, frilled capelet, " + SK + BT % ("black", "white"), None],
+    "c41": ["navy and white armored long coat with glowing yellow lightning lines, single large pauldron, armored gauntlets, asymmetrical coat tails, dark long pants, silver armored boots", "heavy white knight plate armor with yellow lightning emblem, long white tabard, yellow cape, armored boots"],
+    "c42": ["pale blue royal ice gown with chest cutout, translucent sleeves, fur trimmed long cape, crystal ornaments, asymmetrical long skirt, silver knee-high boots", None],
+    "c44": [None, "(victorian ball gown, wide hoop skirt:1.3), white angel gown with gold ornaments, large white feather wings, golden halo"],
+    "c45": ["leaf green and white royal dress with leaf shaped layers, puffy sleeves, flower ornaments, " + LS, None],
+    "c54": ["sky blue and white armor dress with breastplate, armored pleated skirt above knee, long blue tabard, silver armored thigh-high boots", None],
+    "c55": ["white and rose goddess dress, golden rose ornaments, long wide sleeves, " + LS, "dawn colored pink and orange gradient dress, golden sun ornaments, shawl, long sleeves, " + LS],
+    "c14": ["cropped brown leather work jacket with rolled sleeves, cropped top, bare midriff, tool belts, thick gloves, dark work pants, heavy boots", None],
+    "c51": ["black and purple witch dress with gold clockwork gears, high collar with chest cutout, detached sleeves, layered ruffled skirt above knee, long open overskirt, black knee-high laced boots", None],
+}
+for _id, _w in WEAR3.items():
+    _c = COMP3[_id]
+    COMP3[_id] = [_c[0], _c[1], _w[0] + ", " + STYLISH if _w[0] else _c[2], _c[3], _w[1] or _c[4]]
+for _id, (_g, _look, _wear, _arm, _cos) in COMP3.items():
+    for _suf, _w in (("", _wear), ("_cos", _cos)):
+        JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE3 + f"{_g}{_look}, {_w}, holding {_arm}, " + POSE3, NEG3, 832, 1216)
+        INIT.pop(f"comp_{_id}{_suf}", None)
+for _n, _d in {"hero": "holding holy longsword and round shield", "hero_atk": "swinging holy longsword forward, lunging attack, dynamic action pose"}.items():
+    JOBS[_n] = (Q + STYLE3 + HERO3 + _d + ", " + POSE3, NEG3, 832, 1216)
+    INIT.pop(_n, None)
+
+
+JOBS["cos_wings"] = (Q + "fantasy game asset, (two large white feathered angel wings:1.2), gold feather tips, spread open, wings only, no humans, clean lineart, delicate shading, simple background, plain white background, centered", NEG_CREATURE + "bird, animal, emblem, ornament, staff, sword, crest, gem, metal, ", 1024, 1024)
+
+
 def graph(pos, neg, w, h, seed, init="", dn=1.0):   # Modified: C-211 — init: 밑그림 파일 이름
     g = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": CKPT}},

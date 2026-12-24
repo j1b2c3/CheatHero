@@ -411,22 +411,49 @@ func _strip(y: float, h: float, col: Color, edge := Color(0, 0, 0, 0)) -> void: 
 			draw_polygon(PackedVector2Array([Vector2(q[0], r[0]), Vector2(q[1], r[0]), Vector2(q[1], r[0] + r[1]), Vector2(q[0], r[0] + r[1])]), PackedColorArray([q[2], q[3], q[3], q[2]]))
 
 
-func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void:   # Added: C-77 — 메뉴에서 쓰는 용사 그림 (산 날개·탈것·왕관을 전투 화면처럼 입힘)
-	var ht := _tex("hero")
-	var hh := 105.0 * k
-	var hw := hh * ht.get_width() / ht.get_height()
-	var lift := 34.0 * k if own.get("mount", false) else 0.0
-	var hp := foot - Vector2(hw / 2.0, hh + lift)
+# Added: C-340 — 용사 그림마다 [키 배율, 발 x, 머리 x, 머리 위 y, 등 x, 등 y, 머리 폭] (그림 크기에 대한 비율, 키 배율과 머리 폭은 용사 키 기준)
+const HERO_PIC := {"hero": [1.0, 0.5, 0.51, 0.05, 0.5, 0.27, 0.13], "hero_atk": [1.0, 0.45, 0.6, 0.13, 0.62, 0.3, 0.13]}
+
+
+func _hero_rect(pic: String, foot: Vector2, k: float) -> Rect2:   # Added: C-340
+	var tx := _tex(pic)
+	var h: float = 105.0 * k * HERO_PIC[pic][0]
+	var w: float = h * tx.get_width() / tx.get_height()
+	return Rect2(foot - Vector2(w * HERO_PIC[pic][1], h), Vector2(w, h))
+
+
+func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, own: Dictionary, k: float, flap := 0.0) -> void:   # Added: C-340 — 날개는 등에, 왕관은 머리에
+	var a: Array = HERO_PIC[pic]
+	var tx := func(n: String) -> Texture2D: return _tex(n) if ci == self else UiTheme.sprite(n)   # 전투는 도트, 메뉴는 일러스트
 	if own.get("wings", false):
-		var ws := 5.0 * k * _tex("cos_wings").get_size()
-		ci.draw_texture_rect(_tex("cos_wings"), Rect2(Vector2(foot.x - 10.0 * k - ws.x / 2.0, hp.y + hh * 0.52 - ws.y / 2.0), ws), false)
-	if own.get("mount", false):
-		var ms := 5.0 * k * _tex("cos_mount").get_size()
-		ci.draw_texture_rect(_tex("cos_mount"), Rect2(Vector2(foot.x - 34.0 * k, foot.y - ms.y + 2.0), ms), false)
-	ci.draw_texture_rect(ht, Rect2(hp, Vector2(hw, hh)), false)
+		var wt: Texture2D = tx.call("cos_wings")
+		var ws := Vector2(118.0, 118.0 * wt.get_height() / wt.get_width() * (1.0 + flap)) * k
+		ci.draw_texture_rect(wt, Rect2(r.position + r.size * Vector2(a[4], a[5]) - ws * Vector2(0.5, 0.75), ws), false)
+	ci.draw_texture_rect(tx.call(pic), r, false)
 	if own.get("costume", false):
-		var cs := 5.0 * k * _tex("cos_crown").get_size()
-		ci.draw_texture_rect(_tex("cos_crown"), Rect2(Vector2(foot.x - cs.x / 2.0, hp.y - cs.y * 0.7), cs), false)
+		var ct: Texture2D = tx.call("cos_crown")
+		var cw: float = 105.0 * k * a[6]
+		var cs := Vector2(cw, cw * ct.get_height() / ct.get_width())
+		ci.draw_texture_rect(ct, Rect2(r.position + r.size * Vector2(a[2], a[3]) - Vector2(cs.x * 0.5, cs.y * 0.72), cs), false)
+
+
+func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void:   # Added: C-77 — 메뉴에서 쓰는 용사 그림 (산 날개·탈것·왕관을 전투 화면처럼 입힘)
+	_hero_draw(ci, "hero", _hero_rect("hero", foot, k), own, k)   # Modified: C-340 — 탈것 없앰
+	# Removed: var ht := _tex("hero")
+	# Removed: var hh := 105.0 * k
+	# Removed: var hw := hh * ht.get_width() / ht.get_height()
+	# Removed: var lift := 34.0 * k if own.get("mount", false) else 0.0
+	# Removed: var hp := foot - Vector2(hw / 2.0, hh + lift)
+	# Removed: if own.get("wings", false):
+	# Removed: var ws := 5.0 * k * _tex("cos_wings").get_size()
+	# Removed: ci.draw_texture_rect(_tex("cos_wings"), Rect2(Vector2(foot.x - 10.0 * k - ws.x / 2.0, hp.y + hh * 0.52 - ws.y / 2.0), ws), false)
+	# Removed: if own.get("mount", false):
+	# Removed: var ms := 5.0 * k * _tex("cos_mount").get_size()
+	# Removed: ci.draw_texture_rect(_tex("cos_mount"), Rect2(Vector2(foot.x - 34.0 * k, foot.y - ms.y + 2.0), ms), false)
+	# Removed: ci.draw_texture_rect(ht, Rect2(hp, Vector2(hw, hh)), false)
+	# Removed: if own.get("costume", false):
+	# Removed: var cs := 5.0 * k * _tex("cos_crown").get_size()
+	# Removed: ci.draw_texture_rect(_tex("cos_crown"), Rect2(Vector2(foot.x - cs.x / 2.0, hp.y - cs.y * 0.7), cs), false)
 
 
 # Added: C-123 — 용사 앞을 가르는 초승달. 앞쪽 끝이 먼저 지나가고 꼬리가 따라 사라짐
@@ -901,8 +928,21 @@ func _gold_icon() -> Texture2D:   # Added
 func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 	if not _cache.has(name):
 		# Removed: _cache[name] = load("res://assets/pixel/%s.png" % name)
-		_cache[name] = UiTheme.sprite(name, true)   # Modified: 그래픽 개편
+		_cache[name] = _px(name) if ResourceLoader.exists("res://assets/pixel/px_%s.png" % name) else UiTheme.sprite(name, true)   # Modified: C-340 — 전투는 일러스트를 도트로 바꾼 그림   # Modified: 그래픽 개편
 	return _cache[name]
+
+
+func _px(name: String, lh := 0) -> Texture2D:   # Added: C-340 — 전투용 도트 (tools/illust_to_pixel.py battle). 여섯 배로 키워 두어 어떤 배율에서도 도트가 고름. lh: 논리 높이 (0 이면 일러스트와 같게)
+	var img: Image = (load("res://assets/pixel/px_%s.png" % name) as Texture2D).get_image()
+	if lh == 0:
+		lh = roundi((load("res://assets/art/%s.png" % name.trim_suffix("_big")) as Texture2D).get_height() / 10.0)
+	var sz := img.get_size()
+	img.resize(sz.x * 6, sz.y * 6, Image.INTERPOLATE_NEAREST)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	var s := float(lh) / (sz.y - 2)   # 도트 테두리 두 줄은 크기에서 뺌
+	t.set_size_override(Vector2i(roundi(sz.x * s), roundi(sz.y * s)))
+	return t
 
 
 func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
@@ -1031,17 +1071,19 @@ func _draw() -> void:
 	# Removed: var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))
 	if h >= 700.0:   # Added: C-117
 		hx = w * 0.375 + lunge
-	var ht := _tex("hero_atk" if _atk_t > 0.0 else "hero")   # Modified: 그래픽 개편 —   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
+	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else "hero")   # Modified: 그래픽 개편 —   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
 	# Removed: var hsc := 5.0 * k * 16.0 / _tex("hero_px").get_height()
-	var hsc := 5.0 * k * 21.0 / _tex("hero").get_height()   # Modified: 16 → 21 (조금 크게)   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
+	# Removed: var hsc := 5.0 * k * 26.0 / _tex("hero").get_height()   # Modified: 16 → 21 (조금 크게)   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
 	# Added: 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
 	# Removed: const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
-	var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
+	# Removed: var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]
+	var tpos := [[-84.0, 10.0], [-142.0, 6.0], [-114.0, -46.0], [-50.0, 14.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
 		# Removed: tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
-		tpos = [[-58.0, 30.0], [-98.0, 6.0], [-66.0, -36.0], [-14.0, 50.0]]   # Modified: C-117 — 커진 만큼 앞뒤로 겹쳐 섬
+		# Removed: tpos = [[-58.0, 30.0], [-98.0, 6.0], [-66.0, -36.0], [-14.0, 50.0]]   # Modified: C-117 — 커진 만큼 앞뒤로 겹쳐 섬
+		tpos = [[-54.0, 38.0], [-112.0, 18.0], [-90.0, -50.0], [-10.0, 54.0]]   # Modified: C-340 — 키가 커진 동료 셋의 얼굴이 모두 보이게 벌림
 	var order := range(team.size())   # Added: C-100 — 뒤에 선 동료부터 그림 (뒤쪽 동료가 앞사람을 덮던 것)
 	var slot_of := func(i: int) -> int: return 3 if team[i][2] else mini(i, 2)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
@@ -1050,7 +1092,8 @@ func _draw() -> void:
 		var tm: Array = team[ti]
 		var slot: int = 3 if tm[2] else mini(ti, 2)
 		if not _cache.has(tm[0]):
-			_cache[tm[0]] = UiTheme.icon(tm[0], 30 if tm[2] else 48)   # Modified: 그래픽 개편 — 펫 30, 동료 48 (논리 높이)
+			var pn: String = tm[0].get_file().get_basename()   # Added: C-340
+			_cache[tm[0]] = _px(pn, 30 if tm[2] else 48) if ResourceLoader.exists("res://assets/pixel/px_%s.png" % pn) else UiTheme.icon(tm[0], 30 if tm[2] else 48)   # Modified: C-340   # Modified: 그래픽 개편 — 펫 30, 동료 48 (논리 높이)
 		var tt: Texture2D = _cache[tm[0]]
 		# Removed: var tsz := 1.9 * k
 		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
@@ -1112,10 +1155,12 @@ func _draw() -> void:
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
-	var lift := 34.0 * k if cos_.get("mount", false) else 0.0
+	# Removed: var lift := 34.0 * k if cos_.get("mount", false) else 0.0
 	# Removed: var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
 	# Removed: var hr := Rect2(hx - 40 * k, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())
-	var hr := Rect2(hx - hsc * ht.get_width() / 2.0, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 가운데 맞춤 (공격 그림이 더 넓음)   # Modified: 새 스프라이트 배율
+	# Removed: var hr := Rect2(hx - hsc * ht.get_width() / 2.0, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 가운데 맞춤 (공격 그림이 더 넓음)   # Modified: 새 스프라이트 배율
+	var hpic := "hero_atk" if _atk_t > 0.0 else "hero"   # Modified: C-340
+	var hr := _hero_rect(hpic, Vector2(hx, ground + 10 + bob), k * 1.19)   # Modified: C-340 — 어른 비율이라 조금 크게
 	var lose: float = 0.0   # Added: C-128 — 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
 	if in_contest() and not _ct["win"]:
 		lose = clampf((float(_ct["t"]) - CT_T + CT_END) / 0.35, 0.0, 1.0)
@@ -1123,17 +1168,17 @@ func _draw() -> void:
 		var pv := Vector2(hx, ground + 8.0)
 		var la := -1.15 * lose * lose
 		draw_set_transform(shk + pv - pv.rotated(la), la)
-	if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
-		var wt := _tex("cos_wings")
-		var fl := sin(_t * 9.0) * 6.0 * k
-		# Removed: draw_texture_rect(wt, Rect2(hr.position + Vector2(-38 * k, 6 * k + fl), Vector2(5.0 * k * wt.get_width(), 5.0 * k * wt.get_height())), false)
-		var wsz := 5.0 * k * wt.get_size()
-		draw_texture_rect(wt, Rect2(Vector2(hx - 10 * k - wsz.x / 2.0, hr.position.y + hr.size.y * 0.52 - wsz.y / 2.0 + fl), wsz), false)   # Modified: 그래픽 개편 — 좌우 한 쌍 날개, 등 가운데
-	if cos_.get("mount", false):   # 탈것: 늑대 (달릴 때 살짝 들썩)
-		var mt := _tex("cos_mount")
-		var mh := 5.0 * k * mt.get_height()
-		# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
-		draw_texture_rect(mt, Rect2(Vector2(hx - 34 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)   # Modified: 그래픽 개편 — 늑대 등(그림 왼쪽 1/3)이 용사 발밑에 오게
+	# Removed: if cos_.get("wings", false):   # 날개: 등 뒤, 위아래로 퍼덕임
+	# Removed: var wt := _tex("cos_wings")
+	# Removed: var fl := sin(_t * 9.0) * 6.0 * k
+	# Removed: draw_texture_rect(wt, Rect2(hr.position + Vector2(-38 * k, 6 * k + fl), Vector2(5.0 * k * wt.get_width(), 5.0 * k * wt.get_height())), false)
+	# Removed: var wsz := 5.0 * k * wt.get_size()
+	# Removed: draw_texture_rect(wt, Rect2(Vector2(hx - 10 * k - wsz.x / 2.0, hr.position.y + hr.size.y * 0.52 - wsz.y / 2.0 + fl), wsz), false)   # Modified: 그래픽 개편 — 좌우 한 쌍 날개, 등 가운데
+	# Removed: if cos_.get("mount", false):   # 탈것: 늑대 (달릴 때 살짝 들썩)
+	# Removed: var mt := _tex("cos_mount")
+	# Removed: var mh := 5.0 * k * mt.get_height()
+	# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
+	# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 34 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)   # Modified: 그래픽 개편 — 늑대 등(그림 왼쪽 1/3)이 용사 발밑에 오게
 	# Added: 장비 오라 — 장비 최고 등급 색으로 용사 뒤가 빛남 (희귀 이상), 전설 이상은 빛 알갱이가 피어오름
 	if allies.size() > 2 and int(allies[2][0]) >= 2:
 		var gk := int(allies[2][0])
@@ -1149,7 +1194,8 @@ func _draw() -> void:
 				var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
 				# Removed: draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
 				_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
-	draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
+	# Removed: draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
+	_hero_draw(self, hpic, hr, cos_, k * 1.19, sin(_t * 9.0) * 0.08)   # Modified: C-340
 	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):   # Removed: range(gear.size()) — 비판 평가 C-11, 떠다니는 장비가 용사를 가림
 		if not _cache.has(gear[gi]):
@@ -1159,11 +1205,11 @@ func _draw() -> void:
 		var gp := Vector2(hr.end.x + 14.0 * k + sin(_t * 2.0 + gi) * 3.0 * k, hr.position.y + hr.size.y * 0.3 + gi * 30.0 * k + sin(_t * 2.5 + gi) * 4.0 * k)   # Modified: 용사 앞쪽 세로 줄로 둥둥
 		var gsz := 1.1 * k * gtx.get_width()
 		draw_texture_rect(gtx, Rect2(gp - Vector2(gsz, gsz) / 2.0, Vector2(gsz, gsz)), false, Color(1, 1, 1, 0.9))
-	if cos_.get("costume", false):   # 코스튬: 왕관
-		var ct := _tex("cos_crown")
-		# Removed: draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
-		var csz := 5.0 * k * ct.get_size()
-		draw_texture_rect(ct, Rect2(Vector2(hx - csz.x / 2.0, hr.position.y - csz.y * 0.7), csz), false)   # Modified: 그래픽 개편 — 머리 가운데에 살짝 걸침
+	# Removed: if cos_.get("costume", false):   # 코스튬: 왕관
+	# Removed: var ct := _tex("cos_crown")
+	# Removed: draw_texture_rect(ct, Rect2(hr.position + Vector2(12 * k, -16 * k), Vector2(5.0 * k * ct.get_width(), 5.0 * k * ct.get_height())), false)
+	# Removed: var csz := 5.0 * k * ct.get_size()
+	# Removed: draw_texture_rect(ct, Rect2(Vector2(hx - csz.x / 2.0, hr.position.y - csz.y * 0.7), csz), false)   # Modified: 그래픽 개편 — 머리 가운데에 살짝 걸침
 	if lose > 0.0:   # Added: C-128
 		draw_set_transform(shk)
 	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
@@ -1171,7 +1217,8 @@ func _draw() -> void:
 	var hp := 0.15 + 0.85 * _boss_time / BOSS_TIME if blocked and info.get("boss", false) else 1.0   # Modified: C-108 — 오르내리던 것 → 제한 시간에 맞춰 줄어듦
 	if in_contest():   # Added: C-128 — 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
-	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
+	# Removed: var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
+	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - (20.0 * k if cos_.get("costume", false) else 6.0 * k) - 12   # Modified: C-340 — 칼끝이 아니라 머리 위에
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	# C-270: 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	# Removed: draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
@@ -1191,7 +1238,8 @@ func _draw() -> void:
 			# Removed: var nbn: String = nbs[(int(info.get("g", 0)) / 50) % nbs.size()]
 			# Removed: bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])
 			var wbm := world_mons(wd)   # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
-			bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
+			# Removed: bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
+			bt = _tex("mon_%s_%d_big" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])   # Modified: C-340 — 크게 그려도 도트 크기가 같게
 			bsc = 9.0
 		if h >= 700.0:   # Added: C-117 — 옆으로 넓은 보스(개구리 등)가 화면 밖으로 잘리지 않게
 			bsc = minf(bsc, w * 0.5 / (k * bt.get_width()))

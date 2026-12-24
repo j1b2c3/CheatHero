@@ -45,12 +45,20 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, gras
         # Removed: back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
         low = nd.mean(np.arange(a.shape[0])[:, None] * np.ones(a.shape[1]), lab, idx) > a.shape[0] * keep_head   # Added: C-338
         back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2) & low])
-    if floor:   # Added: C-144 — 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
+    if floor is True:   # Added: C-144 — 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.72
         gray = low & (a.max(axis=2) - a.min(axis=2) < 34) & (a.min(axis=2) > 135)
         lab, n = nd.label(back | gray)
         back = back | (gray & np.isin(lab, np.unique(lab[back])))
+    if floor == "cool":   # Added: C-340 — 웹툰 그림체의 푸르스름한 발밑 그림자 (외곽선이 몸을 막아 줌)
+        ys = np.where((~back).any(axis=1))[0]
+        low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.86
+        cool = a[..., 2] - a[..., 0]
+        gray = low & (cool > 1) & (cool < 60) & (a.min(axis=2) > 120)
+        lab, n = nd.label(back | gray)
+        back = back | (gray & np.isin(lab, np.unique(lab[back])))
+        back = back | (low & nd.binary_closing(back, iterations=4))   # 그림자 가장자리의 가는 선
     if ground:   # Added: C-211 — 용사 발밑의 흙·풀·먼지: 신발의 검은 외곽선 바깥에서 이어진 아래쪽은 색이 있어도 모두 배경
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * ground
@@ -124,8 +132,48 @@ def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱
     return Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), "RGBA")
 
 
+PARTY = "일행"   # Added: C-340 — raw 폴더 안 이 폴더의 그림은 어른 비율의 용사·동료 (gen_art.py 의 STYLE3)
+FLIP3 = set()   # 왼쪽을 보고 그려진 그림
+WHITE3 = set()   # 몸이 흰색이라 안쪽 흰 곳이 뚫리는 그림
+FLOOR3 = {"comp_c33_cos"}   # 그림자를 지우면 옷자락까지 지워지는 그림
+HEAD3 = {"comp_c12": (0.55, 0.18), "comp_c05_cos": (0.42, 0.115), "comp_c47_cos": (0.48, 0.165), "comp_c45": (0.49, 0.09), "comp_c45_cos": (0.47, 0.135), "comp_c46": (0.6, 0.08), "comp_c54": (0.51, 0.18), "comp_c31": (0.51, 0.135), "comp_c54_cos": (0.5, 0.135), "comp_c24": (0.51, 0.12), "comp_c14": (0.49, 0.075), "comp_c46_cos": (0.41, 0.08)}   # 얼굴을 못 찾는 그림: 이름 → (x, y) 자른 그림에 대한 비율
+
+
+def head(im):   # Added: C-340 — 얼굴 가운데: 위쪽에서 가장 그럴듯한 살색 덩어리
+    a = np.asarray(im).astype(int)
+    h = a.shape[0]
+    r, g, b, al = (a[..., i] for i in range(4))
+    m = (al > 200) & (r > 175) & (r - b > 14) & (r - b < 110) & (r >= g) & (g - b > -4) & (g > 120)
+    m[int(h * 0.42):] = False
+    lab, n = nd.label(nd.binary_closing(nd.binary_opening(m, iterations=2), iterations=3))
+    best = (0, im.width / 2, h * 0.12)
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) > h * h * 0.0004 and 0.5 < (np.ptp(xs) + 1) / (np.ptp(ys) + 1) < 1.9:
+            best = max(best, (len(ys) * (1.6 - ys.mean() / (h * 0.42)), xs.mean(), ys.mean()))
+    return best[1:]
+
+
+def party(src, name):   # Added: C-340
+    im = cut(Image.open(src), name in WHITE3, 700, 0.3 if name.startswith("comp_") else 0.12, floor=False if name in FLOOR3 or name == "cos_wings" else "cool")
+    if name in FLIP3:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if name == "hero":
+        outline(shrink(im, 900), 6).save(f"{OUT}/hero_big.png", optimize=True)
+    if name.startswith("comp_") or name == "hero":
+        x, y = (HEAD3[name][0] * im.width, HEAD3[name][1] * im.height) if name in HEAD3 else head(im)
+        k, side = im.height // 160, int(im.height * 0.235)
+        o = outline(im, k)
+        box = (int(x) + k + 1 - side // 2, int(y) + k + 1 - int(side * 0.56))
+        fade(shrink(main_part(o.crop((*box, box[0] + side, box[1] + side))), 160)).save(f"{OUT}/face_{name}.png", optimize=True)
+    outline(shrink(im, (560 if name.startswith("comp_") else 300 if name == "cos_wings" else 480) - 8), 3).save(f"{OUT}/{name}.png", optimize=True)
+    return name
+
+
 def one(job):
     src, name = job
+    if PARTY in src:   # Added: C-340
+        return party(src, name)
     im = Image.open(src)
     if name.startswith(("bg_", "season_")):   # Modified: C-111
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
@@ -167,5 +215,9 @@ if __name__ == "__main__":
     pick = sys.argv[2:]
     jobs = [(os.path.join(sys.argv[1], f), f[:-4]) for f in sorted(os.listdir(sys.argv[1])) if f.endswith(".png") and (not pick or any(p in f for p in pick))]
     jobs = [(q if os.path.exists(q) else r, n) for r, n in jobs for q in [os.path.join(sys.argv[1], NEW, n + ".png")]]   # Added: C-211
+    done = os.path.join(sys.argv[1], PARTY)   # Added: C-340
+    if os.path.isdir(done):
+        have = {f[:-4] for f in os.listdir(done)}
+        jobs = [j for j in jobs if j[1] not in have] + [(os.path.join(done, n + ".png"), n) for n in sorted(have) if not pick or any(p in n for p in pick)]
     with Pool(4) as p:
         print("ok", len(p.map(one, jobs)))

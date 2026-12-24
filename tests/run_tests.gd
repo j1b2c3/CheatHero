@@ -198,7 +198,7 @@ func _test_player() -> void:
 	p.stats = [100, 100, 300, 150]
 	p.owned["costume"] = true
 	p.owned["wings"] = true
-	p.owned["mount"] = true
+	# Removed: p.owned["mount"] = true
 	p.batch_cheat = true   # Modified: 수집 세트(sets.gd)는 치트 경로에서 꺼져 있어 시뮬레이션 공식과 직접 비교 가능
 	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
 	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
