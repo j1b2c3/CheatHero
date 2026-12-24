@@ -779,6 +779,10 @@ func _sleep_text() -> void:
 	_chips(sleep_gain, got.slice(0, 5), 34)
 
 
+func _left_text(fmt: String, left: int) -> String:   # Added: C-293 — 하루 횟수를 다 쓰면 언제 다시 되는지
+	return fmt % left if left > 0 else "내일 다시"
+
+
 func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤 (Modified: 주간 행운 룰렛 spin_roulette 에 연결)
 	# Removed: var got := Daily.spin_roulette(game)
 	# Removed: if got < 0.0:
@@ -891,7 +895,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 		goal[0].value = float(n10) / Daily.ROULETTE_GOAL
 		goal[1].text = "%d / %d" % [n10, Daily.ROULETTE_GOAL]
 		chest.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n10 >= Daily.ROULETTE_GOAL else "chest"), 56)
-		go.text = "돌리기  %d회" % left
+		# Removed: go.text = "돌리기  %d회" % left
+		go.text = _left_text("돌리기  %d회", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
 		go.disabled = left <= 0
 		_hl(go, left > 0)
 	paint.call()
@@ -1005,7 +1010,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	# Removed: vb.add_child(res)   # Modified: C-159 — 굴리기 줄이 왼쪽으로 쏠리던 것
 	var paint := func():
 		var left := Daily.dice_left(game)
-		go.text = "굴리기  %d회" % left
+		# Removed: go.text = "굴리기  %d회" % left
+		go.text = _left_text("굴리기  %d회", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
 		go.disabled = left <= 0
 		_hl(go, left > 0)
 	paint.call()
@@ -1136,7 +1142,8 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 			if not Daily.open_bingo(game, i):
 				return
 			_sfx("enhance" if game.gems > g0 else "click")
-			res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else "%d회 남음" % Daily.bingo_left(game)
+			# Removed: res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else "%d회 남음" % Daily.bingo_left(game)
+			res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
 			paint.call()
 			cells[i].pivot_offset = cells[i].size / 2.0
 			cells[i].scale = Vector2(0.6, 0.6)
@@ -1152,7 +1159,8 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	hold.add_child(over)
 	grid.resized.connect(func(): over.position = Vector2(0, -grid.size.y - vb.get_theme_constant("separation")); over.queue_redraw())
 	paint.call()
-	res.text = "%d회 남음" % Daily.bingo_left(game)
+	# Removed: res.text = "%d회 남음" % Daily.bingo_left(game)
+	res.text = _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -3085,7 +3093,8 @@ func _qh_popup() -> void:
 		# Removed: battle_view.flash("오늘 빠른 사냥을 모두 썼습니다 (하루 %d회)" % Daily.QH_MAX)
 		battle_view.flash("오늘은 모두 사용했습니다")   # Modified: C-24 — 글 줄임
 		return
-	var dlg := ConfirmationDialog.new()
+	# Removed: var dlg := ConfirmationDialog.new()
+	var dlg := AcceptDialog.new()   # Modified: C-293 — 오른쪽 위 X 와 겹치는 [취소] 뺌
 	dlg.title = "빠른 사냥"
 	# Removed: dlg.dialog_text = "지금 스테이지에서 2시간 동안 사냥한 골드를 바로 받습니다.\n받을 골드: %s\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d회 사용 (무료 %d회)\n비용: %s" % [Daily.qh_used(game), Daily.QH_MAX, Daily.QH_FREE, "무료" if qc == 0.0 else "다이아 %d (보유 %s)" % [int(qc), NumFmt.korean(game.gems)]]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)
 	# Removed: dlg.dialog_text = "2시간 사냥\n골드 +%s\n\n" % NumFmt.korean(game.farm_preview(Daily.QH_SEC)) + "오늘 %d / %d\n%s" % [Daily.qh_used(game), Daily.QH_MAX, "무료" if qc == 0.0 else "다이아 %d" % int(qc)]   # Modified: 루프 74회차 — 받을 골드 미리 보기 (장르 공통) / 루프 75회차 — 실제와 같은 계산(farm_preview)   # Modified: C-24 — 글 줄임
@@ -3100,9 +3109,10 @@ func _qh_popup() -> void:
 	ql.custom_minimum_size.x = 340
 	qv.add_child(ql)
 	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "다이아 %d" % int(qc)   # Modified: C-32 — 값을 버튼에
-	dlg.ok_button_text = "무료" if qc == 0.0 else "%d" % int(qc)   # Modified: C-217 / C-32 — 값을 버튼에
+	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "%d" % int(qc)   # Modified: C-217 / C-32 — 값을 버튼에
+	dlg.ok_button_text = "무료 사냥" if qc == 0.0 else "사냥   %d" % int(qc)   # Modified: C-293 — 무엇을 하는 단추인지
 	dlg.get_ok_button().icon = null if qc == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-	dlg.cancel_button_text = "취소"
+	# Removed: dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func():
 		var got := Daily.quick_hunt(game)
 		if got < 0.0:
@@ -10378,7 +10388,8 @@ func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # Added: C-15
 	ci.draw_texture_rect(tex, Rect2(-d / 2.0, -d / 2.0, d, d), false, Color(dim, dim, dim))
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.05, 0.05, 0.16, 0.82))
-	_mid_text(ci, sz.y - 10.0, sz.x, "%s  %d회" % [["룰렛", "주사위", "빙고"][k], left], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
+	# Removed: _mid_text(ci, sz.y - 10.0, sz.x, "%s  %d회" % [["룰렛", "주사위", "빙고"][k], left], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
+	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left), 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
 
 
 func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 월드 이벤트가 없을 때: 다음 월드 예고 (그림자 몬스터, 미션 보상 합, 남은 길)

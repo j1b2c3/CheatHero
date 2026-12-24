@@ -951,6 +951,15 @@ func _test_player() -> void:
 	var qhr_b: float = qhr.gold
 	qhr._farm_gold(1e9)
 	_check("quick hunt preview exact", qhq_prev == qhq_got and qhr_prev == qhr.gold - qhr_b and qhr_prev > 0.0, "%s %s / %s %s" % [qhq_prev, qhq_got, qhr_prev, qhr.gold - qhr_b])
+	# Added: C-293 — 보스를 막 잡은 뒤(51)에도 사냥 골드가 보스 앞(50)보다 줄지 않아야 함
+	var qhb := PlayerGame.new()
+	qhb.g = 50
+	var qhb_a := [qhb.farm_preview(1e9), Daily.gold_hours(qhb, 100.0)]
+	qhb.g = 51
+	var qhb_g: float = qhb.gold
+	var qhb_b := [qhb.farm_preview(1e9), Daily.gold_hours(qhb, 100.0)]
+	qhb._farm_gold(1e9)
+	_check("farm gold after boss", qhb_b[0] >= qhb_a[0] and qhb_b[1] >= qhb_a[1] and qhb.gold - qhb_g == qhb_b[0], "%s %s" % [qhb_a, qhb_b])
 	# Removed: # Added: 루프 74회차 — 빠른 사냥 창의 예상 골드가 실제와 맞는지
 	# Removed: var qhp := PlayerGame.new()
 	# Removed: qhp.g = 2   # 한 판이 2시간보다 짧은 스테이지 (사냥 횟수가 정수라 아주 느린 판은 0)

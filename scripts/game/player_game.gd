@@ -1082,24 +1082,32 @@ func _clear() -> void:
 		say("ending")
 
 
+func farm_stage() -> int:   # Added: C-293 — 반복 사냥하는 스테이지. 보스를 막 잡은 뒤면 그 보스 앞 (빠른 사냥·패키지 골드가 21분의 1로 줄던 것)
+	var prev := maxi(g - 1, 1)
+	return prev - 1 if prev % CheatModel.BOSS_EVERY == 0 else prev
+
+
 # Added: 분당 골드 (현재 스테이지 사냥 속도 기준, _farm_gold 와 같은 식). 막혀 있어도 이전 스테이지를 반복 사냥
 func gold_per_min() -> float:
-	var prev := maxi(g - 1, 1)
-	if prev % CheatModel.BOSS_EVERY == 0:   # Modified: C-63 — 보스 바로 다음 스테이지에서 분당 골드가 10분의 1로 떨어져 보이던 것
-		prev -= 1
+	# Removed: var prev := maxi(g - 1, 1)
+	# Removed: if prev % CheatModel.BOSS_EVERY == 0:   # Modified: C-63 — 보스 바로 다음 스테이지에서 분당 골드가 10분의 1로 떨어져 보이던 것
+	# Removed: 	prev -= 1
+	var prev := farm_stage()   # Modified: C-293
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # Modified: 월드 벽
 	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
 
 
 # Added: 루프 75회차 — dt 초 사냥하면 받을 골드 (_farm_gold 와 같은 계산, 상태는 안 바꿈) — 빠른 사냥 창 미리 보기
 func farm_preview(dt: float) -> float:
-	var prev := maxi(g - 1, 1)
+	# Removed: var prev := maxi(g - 1, 1)
+	var prev := farm_stage()   # Modified: C-293
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())
 	return 0.0 if per <= 0.0 else int((_farm + dt) / per) * Training.income(prev) * gold_mult()
 
 
 func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
-	var prev := maxi(g - 1, 1)
+	# Removed: var prev := maxi(g - 1, 1)
+	var prev := farm_stage()   # Modified: C-293
 	_farm += dt
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # Modified: 월드 벽
 	var n := int(_farm / per)

@@ -411,10 +411,12 @@ static func shop_item(p, i: int) -> Array:
 
 static func gold_hours(p, h: float) -> float:   # Added: 루프 25회차 — 지금 사냥 속도로 h 시간분 골드 (교환소 골드 주머니와 같은 식)
 	# Removed: var per: float = CheatModel.stage_seconds(maxf(p.ratio(), 0.01), maxi(p.g - 1, 1), p.speed())
-	var pg := maxi(p.g - 1, 1)   # Modified: C-74 — 스킬이 켜질 때마다 골드 양이 몇 배씩 바뀌던 것 → 실제 반복 사냥(_farm_gold)과 같은 속도
+	# Removed: var pg := maxi(p.g - 1, 1)   # Modified: C-74 — 스킬이 켜질 때마다 골드 양이 몇 배씩 바뀌던 것 → 실제 반복 사냥(_farm_gold)과 같은 속도
+	var pg: int = p.farm_stage()   # Modified: C-293
 	var per: float = CheatModel.stage_seconds(maxf(p.cp() * p.ad_buff() / (Formulas.req_cp(pg) * p.wall(pg)), 0.01), pg, p.speed())
 	# Removed: return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1))
-	return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1)) * p.gold_mult()   # Modified: 루프 50회차 — 골드 배수 빠져 실제 사냥 1시간치보다 적었음
+	# Removed: return h * 3600.0 / per * Training.income(maxi(p.g - 1, 1)) * p.gold_mult()   # Modified: 루프 50회차 — 골드 배수 빠져 실제 사냥 1시간치보다 적었음
+	return h * 3600.0 / per * Training.income(pg) * p.gold_mult()   # Modified: C-293
 
 
 static func shop_buy(p, i: int) -> bool:
