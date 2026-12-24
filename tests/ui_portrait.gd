@@ -371,6 +371,12 @@ func _check_contest() -> void:
 	_s._open_page("도전")
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
+	_s.battle_view._bin = 1.0   # Added: C-256 — 뒤 사냥이 보스에 닿아도 싸우던 적이 다시 등장하지 않음
+	_s.battle_view.info = {"g": 49, "boss": false}
+	_s.battle_view.update_state({"g": 50, "boss": true})
+	if _s.battle_view._bin < 1.0:
+		fails += 1
+		print("FAIL contest boss re-entry")
 	_s.battle_view._ct = {}
 	_s.battle_view.contest_done.emit()
 	if not hid or not _s.page_area.visible or _s.page_title.text != "도전":

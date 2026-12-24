@@ -72,6 +72,14 @@ static func donate(p) -> bool:
 	return true
 
 
+static func boss_world(p) -> int:   # Added: C-256 — 늘 같은 해골이던 길드 보스 → 월드 보스 열이 주마다 돌아가며 나옴
+	return (int(p.day) / 7) % Formulas.WORLDS + 1
+
+
+static func boss_name(p) -> String:
+	return WorldData.zone_info(boss_world(p) * Formulas.STAGES)["name"]
+
+
 static func boss_coin(p) -> int:   # 승급 단계가 높을수록 많이
 	return 20 + 2 * int(p.tier)
 
@@ -132,7 +140,8 @@ static func on_new_day(p, week_changed: bool) -> void:
 		return
 	_add_exp(p, BOT_EXP)
 	if week_changed:
-		Mailbox.send(p, "길드 주간 보상", "%s Lv %d — 이번 주도 수고했어요!" % [NAME, lv(p)], 100.0 * lv(p))
+		# Removed: Mailbox.send(p, "길드 주간 보상", "%s Lv %d — 이번 주도 수고했어요!" % [NAME, lv(p)], 100.0 * lv(p))
+		Mailbox.send(p, "길드 주간 보상", "%s Lv %d" % [NAME, lv(p)], 100.0 * lv(p))   # Modified: C-256 — 글 줄임
 
 
 static func member_rows(p) -> Array:   # [[이름, 승급 단계, 오늘 기여]] — 봇은 플레이어 근처 단계

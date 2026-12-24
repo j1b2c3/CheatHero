@@ -1522,6 +1522,11 @@ func _test_player() -> void:
 	for sbq in sbx.summon(0, 1000)["got"]:
 		sbn += int(sbq)
 	_check("summon level bonus", absi(sbn - 1000 - roundi(1000 * sbx.sumlv_bonus(0))) <= 1, str(sbn))
+	var gbn := {}   # Added: C-256 — 길드 보스는 주마다 바뀌고, 이름은 그 월드 보스의 것
+	for gbk in range(Formulas.WORLDS):
+		sbx.day = gbk * 7 + 3
+		gbn[Guild.boss_name(sbx)] = WorldData.zone_info(Guild.boss_world(sbx) * Formulas.STAGES)["kind"]
+	_check("guild boss weekly", gbn.size() == Formulas.WORLDS and gbn.values().all(func(x): return x == "월드 보스"), str(gbn))
 	slx.gems = 1e8
 	var sl_f0: float = slx.frag[0]
 	slx.summon(0, 1000)

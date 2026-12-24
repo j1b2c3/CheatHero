@@ -676,7 +676,8 @@ func update_state(d: Dictionary) -> void:
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
 		_boss_time = BOSS_TIME
-		_bin = 0.0   # Added: C-127
+		# Removed: _bin = 0.0   # Added: C-127
+		_bin = _bin if in_contest() else 0.0   # Modified: C-256 — 레이드·길드 보스와 싸우는 중 뒤 사냥이 보스에 닿으면 싸우던 적이 사라졌다 다시 나오던 것
 		if not d.get("dash", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8   # Modified: 월드 보스는 경고 더 길게
 	if info.get("boss", false) and not d.get("boss", false):   # Added: C-107 — 이미 쓰러진 보스의 등장 띠가 남던 것

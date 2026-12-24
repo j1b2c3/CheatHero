@@ -3154,7 +3154,8 @@ func _build_guild() -> void:
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
 		_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
-			battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
+			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
+			battle_view.contest(Guild.boss_world(game), ["boss_%d" % Guild.boss_world(game)], Guild.boss_name(game), 0, 1, "", "승리!")))   # Modified: C-256
 	# Removed: for b in [b_check, b_don, b_boss]:
 	for b in [b_check, b_don]:   # Modified: C-58
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3363,8 +3364,13 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
 	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
-	guild_ui["bb"]["sub"].visible = false   # Modified: C-225
+	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
+	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
 	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
+	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
+	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
+	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
+	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
 	guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
