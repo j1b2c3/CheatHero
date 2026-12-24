@@ -6160,7 +6160,14 @@ func _build_shop() -> void:
 			for id in Packages.ids(cat):
 				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2, func(): _buy_package(id))
 				pkg_cat[id] = cat
+			var svb := _card(g2)   # Added: C-226 — 상품이 홀수면 빈칸에 다음 입고
+			svb.alignment = BoxContainer.ALIGNMENT_CENTER
+			var scl := Label.new()
+			scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			scl.add_theme_color_override("font_color", Color("9aa3cc"))
+			svb.add_child(scl)
 			var sl := Label.new()   # Added: C-205
+			sl.set_meta("cell", scl)   # Added: C-226
 			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			sl.add_theme_color_override("font_color", Color("9aa3cc"))
 			v.add_child(sl)
@@ -6851,6 +6858,7 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 	vb.custom_minimum_size = Vector2(620, 0)
 	dlg.add_child(vb)
 	var pids: Array = Packages.MENU_PKG.get(key, ["today_deal", "daily", "weekly"]).filter(func(q): return Packages.shown(game, q))   # Modified: C-157 — 줄 → 상점과 같은 카드
+	pids = pids.filter(func(q): return Packages.can_buy(game, q)) + pids.filter(func(q): return not Packages.can_buy(game, q))   # Added: C-226 — 살 수 있는 것부터
 	var hb: HBoxContainer
 	for i in range(pids.size()):
 		if i % (2 if pids.size() == 4 else 3) == 0:   # 셋씩 (넷이면 둘씩)
@@ -12541,7 +12549,13 @@ func _refresh() -> void:
 			if not id in open_ids:
 				when[Packages.again(gm, id)] = int(when.get(Packages.again(gm, id), 0)) + 1
 		pkg_soon[cat].text = "다음 입고   " + " · ".join(when.keys().map(func(k): return "%s %d개" % [k, when[k]]))
-		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty()
+		# Removed: pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty()
+		var odd: bool = open_ids.size() > 1 and open_ids.size() % 2 == 1   # Added: C-226
+		var cell: Label = pkg_soon[cat].get_meta("cell")
+		cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n\n").replace(" · ", "\n")
+		cell.get_parent().get_parent().visible = odd and cat in SHOP_TABS[shop_tab] and not when.is_empty()
+		cell.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd   # Modified: C-226
 		(pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
 	if not perm.is_empty():
