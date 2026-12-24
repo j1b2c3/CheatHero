@@ -123,6 +123,8 @@ var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
 var pass_pic: Control   # Added: C-111
 var pass_bar: ProgressBar   # Added: G-22 — 시즌 포인트 막대
 var claim_ev_btn: Button   # Added: C-62
+var hero_row: HBoxContainer   # Added: C-216
+var hero_bar: Array = []   # [막대, 글, 이름]
 var hero_btn: Button
 var league_label: Label
 var league_head: Label   # Added: G-21 — 리그 이름·내 순위 큰 글
@@ -5951,7 +5953,8 @@ func _build_growth() -> void:
 
 
 # ── 상점 탭 ──
-const SHOP_TABS := {"추천": ["일일", "추천"], "재화": ["메뉴"], "다이아": ["다이아", "정기"], "성장": ["성장"], "영구": ["영구"]}   # Added: C-156 — 탭 여덟 → 다섯 (반쯤 빈 칸끼리 합침)
+const SHOP_TABS := {"추천": ["일일", "추천"], "다이아": ["다이아", "정기"], "성장": ["메뉴", "성장"], "영구": ["영구"]}   # Modified: C-216 — 반쯤 빈 재화 탭을 성장에 합침
+# Removed: const SHOP_TABS := {"추천": ["일일", "추천"], "재화": ["메뉴"], "다이아": ["다이아", "정기"], "성장": ["성장"], "영구": ["영구"]}   # Added: C-156 — 탭 여덟 → 다섯 (반쯤 빈 칸끼리 합침)
 const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
 
 
@@ -7272,12 +7275,24 @@ func _build_pass() -> void:
 	pass_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pass_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
-	hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
-	hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
+	# Removed: hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
+	hero_row = HBoxContainer.new()   # Modified: C-216 — 두 패스 위에 떠 있던 회색 글 단추 → 시즌 배너 아래 막대, 다 모으면 [받기]
+	hero_row.add_theme_constant_override("separation", 10)
+	var hic := TextureRect.new()
+	hic.texture = UiTheme.icon("res://assets/icons/sys_2.png", 34)
+	hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hero_row.add_child(hic)
+	var hnl := Label.new()
+	hero_row.add_child(hnl)
+	hero_bar = _bar(hero_row) + [hnl]
+	hero_btn = _btn(hero_row, "받기", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))
+	hero_btn.custom_minimum_size.x = 120
+	# Removed: hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
 	var seg := _segments(v, ["시즌 패스", "성장 패스"])
 	var pcd: Node = psc.get_parent()   # Added: C-132 — 시즌 배너는 시즌 패스 칸 안으로 (성장 패스에서는 상관없는 그림이 자리를 차지하던 것)
 	v.remove_child(pcd)
 	seg[1][0].add_child(pcd)
+	seg[1][0].add_child(hero_row)   # Added: C-216
 	_pass_table(seg[1][0], "시즌", seg[0][0])
 	var gp := Control.new()   # Added: C-158 — 숫자표만 있던 성장 패스에 머리 배너
 	gp.custom_minimum_size.y = 180
@@ -7365,6 +7380,9 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			var cb := _btn(h, "", func(): _claim("%s 패스" % kind, func(): Passes.claim_season(game, i + 1) if season else Passes.claim_growth(game, i + 1)))
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
 			cb.set_meta("ic", Passes.item(game, i + 1, k, [1.0, 1.0])[0] if season else "cur_gem")   # Added: C-209
+			cb.draw.connect(func():   # Added: C-216 — 아직 안 산 칸은 왼쪽 위에 자물쇠
+				if cb.get_meta("lk", false):
+					_draw_lock(cb, Vector2(22, 24), 0.9, true))
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
 			cb.custom_minimum_size.y = 96   # Modified: C-211 — 가운데 큰 그림, 오른쪽 아래 작은 수량
 			cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -7442,7 +7460,12 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			(cb.get_node("ok") as Label).visible = st[k] == 2
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
-			cb.modulate.a = 0.55 if kind == "시즌" and k > gm.season_owned else 1.0   # Added: C-111 — 아직 안 산 칸
+			# Removed: cb.modulate.a = 0.55 if kind == "시즌" and k > gm.season_owned else 1.0   # Added: C-111 — 아직 안 산 칸
+			var lk: bool = k > 0 and (k > gm.season_owned if kind == "시즌" else not gm.growth_bought.has("%d" % (i + 1)))   # Added: C-216
+			if cb.get_meta("lk", false) != lk:
+				cb.set_meta("lk", lk)
+				cb.queue_redraw()
+			cb.modulate.a = 0.75 if kind == "시즌" and lk else 1.0   # Modified: C-216
 			_wait_look(cb, st[k] != 1 and st[k] != 2)   # Added: C-73
 
 
@@ -11346,9 +11369,14 @@ func _refresh() -> void:
 	# Removed: hero_btn.text = "이벤트 영웅 받기 (시즌 포인트 %d 이상, 받은 수 %d명, 전투력 x%.2f)" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]
 	# Removed: hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
 	# Removed: hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
-	hero_btn.text = "이벤트 영웅   %s%s" % ["전투력 +2%   " if gm.hero_count < 5 else "", "받기" if Passes.hero_ready(gm) else "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]]   # Modified: C-209 — "500점 전투력 x1.00" 이 무슨 뜻인지 모르던 것
+	# Removed: hero_btn.text = "이벤트 영웅   %s%s" % ["전투력 +2%   " if gm.hero_count < 5 else "", "받기" if Passes.hero_ready(gm) else "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]]   # Modified: C-209 — "500점 전투력 x1.00" 이 무슨 뜻인지 모르던 것
+	hero_bar[2].text = "이벤트 영웅%s" % ("  전투력 +2%" if gm.hero_count < 5 else "")   # Modified: C-216
+	hero_bar[0].value = float(sp) / Passes.HERO_POINTS
+	hero_bar[1].text = "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]
 	_hl(hero_btn, Passes.hero_ready(gm))
-	hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
+	# Removed: hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
+	hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-216
+	hero_btn.visible = Passes.hero_ready(gm)
 	# Removed: if hero_btn.is_visible_in_tree():
 	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
 	# Removed: if pass_bar.is_visible_in_tree():   # Modified: C-111
