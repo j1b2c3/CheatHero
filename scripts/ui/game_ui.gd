@@ -7912,6 +7912,7 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	v.name = "리그"
 	tabs.add_child(v)
 	lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
+	lg_ui["root"].get_child(0).modulate = Color(0.6, 0.6, 0.75)   # Added: C-247 — 밝은 하늘에 글이 묻히던 것, 아래 시상대와 같은 색조로
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
 	lg_ui["zone"] = Label.new()   # Added: C-213 — 이대로 정산되면 승급·강등인지

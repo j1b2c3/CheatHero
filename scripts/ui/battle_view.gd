@@ -900,6 +900,8 @@ func _draw() -> void:
 	var bgt := UiTheme.backdrop(wd)
 	var bgw := bgt.get_width() * h / bgt.get_height()
 	var bgo := fmod(_t * (90.0 if dash else 30.0), bgw * 2.0)
+	if in_contest():   # Added: C-247 — 서서 싸우는데 배경이 흘러 화분 위에 서던 것 → 그림 한가운데(길)에 고정
+		bgo = maxf((bgw - w) / 2.0, 0.0)
 	for bi in range(ceili((w + bgo) / bgw)):
 		var bgx := bi * bgw - bgo
 		if bgx > -bgw:
