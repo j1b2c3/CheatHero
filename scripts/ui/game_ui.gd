@@ -9227,6 +9227,10 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		if locked:
 			_lock(b, Dungeons.OPEN[i])
 	# Removed: dg_all.disabled = not any
+	var shown: int = dg_ui.filter(func(q): return q["root"].visible).size()   # Added: C-224 — 던전이 다섯보다 적으면 크게 볼 때 아래가 비던 것 → 카드와 그림을 키움
+	for b in dg_ui:
+		b["pic"].set_meta("big", 138 if shown >= 5 else 186)
+		b["pic"].custom_minimum_size = Vector2(100 if shown >= 5 or not page_big else 150, b["pic"].get_meta("big") if page_big else 92)
 	dg_all.visible = any   # Modified: C-206 — 하루 종일 눌리지 않던 단추
 	_hl(dg_all, any)
 
