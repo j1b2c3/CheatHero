@@ -148,7 +148,8 @@ static func board(p) -> Array:
 			me = i
 	for i in range(all.size()):
 		# Removed: if i < 3 or absi(i - me) <= 1:
-		if i < 3 or absi(i - me) <= 2 or (me < 8 and i < 8):   # Modified: C-33 — 1위면 세 줄뿐이라 화면이 비던 것
+		# Removed: if i < 3 or absi(i - me) <= 2 or (me < 8 and i < 8):   # Modified: C-33 — 1위면 세 줄뿐이라 화면이 비던 것
+		if i < 3 or absi(i - mini(me, all.size() - 3)) <= 2 or (me < 8 and i < 8):   # Modified: C-336 — 꼴찌 근처면 세 줄뿐이라 화면이 비던 것
 			rows.append([i + 1, all[i][1], all[i][0], all[i][2]])
 	return rows
 

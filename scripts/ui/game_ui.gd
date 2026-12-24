@@ -3276,14 +3276,16 @@ func _build_guild() -> void:
 			# Removed: _sfx("click")
 		# Removed: _refresh())
 		_sfx("click")
-		_claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-133 — 글 → 보상 창
+		# Removed: _claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-133 — 글 → 보상 창
+		_guild_claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-336 — 길드 레벨이 올라도 알리지 않던 것
 	var b_don := _btn(acts, "", func():
 		# Removed: if Guild.donate(game):
 			# Removed: battle_view.flash("길드 기부! 코인 +5 · 길드 경험치 +20")
 			# Removed: _sfx("click")
 		# Removed: _refresh())
 		_sfx("click")
-		_claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-133
+		# Removed: _claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-133
+		_guild_claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-336
 	# Removed: var b_boss := _btn(acts, "", func():
 	var b_boss := _btn(bb["side"], "도전", func():   # Modified: C-58
 		# Removed: var n := Guild.boss(game)
@@ -3293,7 +3295,8 @@ func _build_guild() -> void:
 			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "코인 +%d" % n)   # Modified: C-35 — 전투 장면
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
-		_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
+		# Removed: _claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
+		_guild_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-336
 			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
 			battle_view.contest(Guild.boss_world(game), ["boss_%d" % Guild.boss_world(game)], Guild.boss_name(game), 0, 1, "", "승리!")))   # Modified: C-256
 	# Removed: for b in [b_check, b_don, b_boss]:
@@ -3495,6 +3498,10 @@ func _refresh_guild() -> void:
 	guild_ui["pic"].set_meta("big", 118 if op else 940)   # Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
 	guild_ui["pic"].set_meta("small", 104 if op else 380)
 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
+	var gsig := str([op, Guild.lv(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
+	if guild_ui["pic"].get_meta("sig", "") != gsig:
+		guild_ui["pic"].set_meta("sig", gsig)
+		guild_ui["pic"].queue_redraw()
 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
@@ -9208,7 +9215,8 @@ func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블
 
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
-	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5)]]   # Modified: C-332 — 시즌 보너스 전투력도 보상 창에
+	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5)]]   # Modified: C-332 — 시즌 보너스 전투력도 보상 창에
+	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5) + (Guild.BUFF_STEP * 100.0 * (Guild.lv(game) - 1) if Guild.is_open(game) else 0.0)]]   # Modified: C-336 — 길드 레벨 전투력도
 	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
@@ -9244,6 +9252,15 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		var win: bool = res.get("win", true)
 		# Removed: _gain_popup(title if win else "패배", got, win)   # Modified: C-177 — 져도 이긴 것처럼 축하하던 것
 		_gain_popup(res.get("title", title) if win else "패배", got, win)   # Modified: C-318 — 도달한 층·단계를 제목에 / C-177 — 져도 이긴 것처럼 축하하던 것
+
+
+func _guild_claim(title: String, fn: Callable, show := Callable()) -> void:   # Added: C-336 — 길드 레벨이 오르면 보상 창 제목에
+	var r := {}
+	var was := Guild.lv(game)
+	_claim(title, func():
+		fn.call()
+		if Guild.lv(game) > was:
+			r["title"] = "길드 Lv %d" % Guild.lv(game), show, 0.0, r)
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이

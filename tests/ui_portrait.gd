@@ -537,6 +537,27 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 피해 숫자 겹침 ", drs)
 	bvd._floats.clear()
+	var glg := PlayerGame.new(1)   # Added: C-336 — 출석으로 길드 레벨이 오르면 보상 창과 배너에 바로 보임
+	glg.best = 1200
+	glg.guild["exp"] = Guild.exp_need(glg) - 5
+	var glo = _s.game
+	_s.game = glg
+	_s._apply_tab_open(glg)
+	_s._open_page("길드")
+	_s._refresh()
+	var gls: String = _s.guild_ui["pic"].get_meta("sig", "")
+	_s.guild_ui["check"].pressed.emit()
+	var glt: bool = _s.find_children("*", "Label", true, false).any(func(q): return q.text == "길드 Lv 2")
+	if Guild.lv(glg) != 2 or _s.guild_ui["pic"].get_meta("sig", "") == gls or not glt:
+		fails += 1
+		print("FAIL 길드 레벨 업 ", Guild.lv(glg), " ", gls, " ", glt)
+	for gld in _s.find_children("*", "AcceptDialog", true, false):
+		if gld.visible:
+			gld.hide()
+	_s._close_page()
+	_s.game = glo
+	_s._apply_tab_open(glo)
+	_s._refresh()
 	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
 	hbg.season_banked = 600
 	var hbo = _s.game

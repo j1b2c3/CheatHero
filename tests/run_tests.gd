@@ -1017,6 +1017,9 @@ func _test_player() -> void:
 		if lbr[3]:
 			lb_me = lbr[0]
 	_check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 8, "%d %d" % [lb_me, League.rank(lbp)])
+	var lbl := PlayerGame.new()   # Added: C-336 — 꼴찌여도 시상대 아래 다섯 줄
+	lbl.league_bots = range(99).map(func(i): return 1e12 - i)
+	_check("league board full at bottom", League.board(lbl).size() == 8 and League.board(lbl)[7][3], str(League.board(lbl).size()))
 	# Added: 루프 60회차 — 일괄 승급 목표
 	var ptp := PlayerGame.new()
 	ptp.best = 3 * CheatModel.ZONE
