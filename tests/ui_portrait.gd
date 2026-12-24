@@ -407,6 +407,12 @@ func _check_contest() -> void:
 	_s.game.best = tb_best
 	_s.game.max_g = tb_max
 	_s._apply_tab_open(_s.game)
+	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-275 — 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
+		var tds: Label = (_s.trait_buttons[tid].get_meta("card") as Control).get_meta("ds")
+		var tdw: float = tds.get_theme_font("font").get_string_size(PlayerGame.TRAITS[tid]["desc"], HORIZONTAL_ALIGNMENT_LEFT, -1, tds.get_theme_font_size("font_size")).x
+		if tdw > 110.0:
+			fails += 1
+			print("FAIL trait desc ", tid, " ", tdw)
 	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # Added: C-272 — [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
 		var ffl := HFlowContainer.new()
 		_s.add_child(ffl)

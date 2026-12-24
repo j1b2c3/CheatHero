@@ -13060,7 +13060,8 @@ func _refresh() -> void:
 	tgr.visible = not fold   # Modified: C-211
 	# Removed: trait_ban.visible = not tall and page_big
 	# Removed: trait_ban.visible = page_big   # Modified: C-211
-	trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
+	# Removed: trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
+	trait_ban.visible = page_big or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Modified: C-275 — 다 배우면 반쪽 화면 아래가 비던 것 / C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
@@ -13100,13 +13101,16 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
 		tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
-		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
+		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
+		var tics := 104.0 if gm.traits.has(id) else 84.0   # Added: C-275 — 단추가 있는 칸은 설명이 한 줄에 들어가게 그림을 조금 작게
+		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(tics, tics) if page_big else Vector2(64, 64)   # Modified: C-275
 		# Removed: (tcd.get_meta("ds") as Label).visible = not tall
 		(tcd.get_meta("ds") as Label).visible = true   # Modified: C-211
 		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
 		tb.visible = not learned
 		var dst: String = PlayerGame.TRAITS[id]["desc"]   # Added: C-260 — 큰 그림과 단추 사이에서 낱말 가운데가 끊기지 않게
-		(tcd.get_meta("ds") as Label).text = dst if learned or not page_big else dst.substr(0, dst.rfind(" ")) + "\n" + dst.substr(dst.rfind(" ") + 1)
+		# Removed: (tcd.get_meta("ds") as Label).text = dst if learned or not page_big else dst.substr(0, dst.rfind(" ")) + "\n" + dst.substr(dst.rfind(" ") + 1)
+		(tcd.get_meta("ds") as Label).text = dst   # Modified: C-275 — 글을 줄여 나눌 필요가 없음
 		if tcd.get_meta("on", false) != learned:
 			tcd.set_meta("on", learned)
 			(tcd.get_meta("nm") as Label).add_theme_color_override("font_color", UiTheme.GOLD if learned else UiTheme.TEXT)
