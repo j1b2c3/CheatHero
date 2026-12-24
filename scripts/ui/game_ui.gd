@@ -3306,7 +3306,10 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 		if x[3]:   # Added: C-133 — 날개·탈것 없는 맨 용사가 서 있던 것
 			pic.texture = null
 			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
-			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
+			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
+			var foot := game.owned.duplicate()   # Modified: C-292 — 탈것이 키를 차지해 1위인 용사가 2·3위보다 작던 것 → 걸어서 섬
+			foot["mount"] = false
+			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.04, foot))
 		var st := Panel.new()
 		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
 		sb.corner_radius_bottom_left = 0
@@ -10560,7 +10563,10 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	for k in range(4):
 		var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
 		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
-	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
+	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
+	var foot := game.owned.duplicate()   # Modified: C-292 — 탈것 때문에 길드원보다 작던 용사 → 걸어서 섬
+	foot["mount"] = false
+	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u * 1.2, foot)
 	if not Guild.is_open(game):   # Added: C-160
 		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
 		_pic_text(ci, Vector2(16, 44), "길드", 32, UiTheme.GOLD)
@@ -10571,7 +10577,8 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	var ty := minf(76.0, sz.y - 14.0)   # Added: C-281 — 반쪽 화면에서 아래 글이 테두리에 닿던 것
 	_pic_text(ci, Vector2(16, ty - 32.0), Guild.NAME, 32, UiTheme.GOLD)   # Modified: C-281
 	# Removed: _pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
-	_pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
+	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
+	_pic_text(ci, Vector2(16, ty), "Lv %d   전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-292 / C-281
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
