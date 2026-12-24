@@ -371,9 +371,12 @@ func _ready() -> void:
 	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
 	page_toast.add_theme_font_size_override("font_size", 18)
 	head.add_child(page_toast)
-	var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
-	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hsp)
+	page_toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-246 — 긴 알림이 화면 전체를 옆으로 밀어내던 것 → 남는 자리만 쓰고 넘치면 줄임
+	page_toast.clip_text = true
+	page_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Removed: var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
+	# Removed: hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: head.add_child(hsp)
 	# Removed: pkg_head_btn = _btn(head, "🎁 패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지
 	# Removed: pkg_head_btn = _btn(head, "패키지", func(): _menu_packages())   # Added: 재설계 — 모든 메뉴에 그 메뉴용 패키지   # Modified: C-24 — 글 줄임
 	pkg_head_btn = _btn(head, "패키지", func(): _vip_popup() if page_title.text == "상점" else _menu_packages())   # Modified: C-189 — 상점에서는 VIP

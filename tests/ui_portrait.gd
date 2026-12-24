@@ -231,6 +231,11 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if ab.size() < 5 or _s.page_title.text != "성장":
 		fails += 1
 		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
+	_s.page_toast.text = "긴 알림 ".repeat(40)   # Added: C-246 — 긴 알림이 화면을 옆으로 밀어내지 않음
+	if _s.page_area.get_combined_minimum_size().x > 720.0:
+		fails += 1
+		print("FAIL long toast ", _s.page_area.get_combined_minimum_size().x)
+	_s.page_toast.text = ""
 	_s._open_page("상점")   # Added: C-236 — 상점 탭 줄은 목록 밖에 고정되고, 탭을 바꾸면 맨 위부터, 다른 화면에선 안 보임
 	var sbar: Control = _s.shop_tab_btns[0].get_parent()
 	var ssc: ScrollContainer = _s._find_page("상점")

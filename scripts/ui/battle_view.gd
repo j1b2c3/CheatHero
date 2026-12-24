@@ -718,7 +718,11 @@ func _process(dt: float) -> void:
 	_gob_hit = maxf(_gob_hit - dt, 0.0)   # Added: C-188
 	_shake_t = maxf(_shake_t - dt, 0.0)   # Added
 	_world_t = maxf(_world_t - dt, 0.0)   # Added
-	if _toast_on():   # Added: 알림 띠는 하나씩 차례로
+	# Removed: if _toast_on():   # Added: 알림 띠는 하나씩 차례로
+	if _toast_on() or (not _toasts.is_empty() and not is_visible_in_tree()):   # Modified: C-246 — 가려져 있으면 큰 띠를 기다리지 않음
+		if _toasts[0].size() < 3 and not is_visible_in_tree():   # Added: C-246 — 메뉴를 크게 펼친 동안 알림이 아무도 못 본 채 지나가던 것 → 제목 줄에
+			_toasts[0].append(true)
+			on_hidden_flash.call(str(_toasts[0][0]))
 		_toasts[0][1] -= dt
 		if _toasts[0][1] <= 0.0:
 			_toasts.pop_front()
