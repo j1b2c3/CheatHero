@@ -247,6 +247,16 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 			print("FAIL pass cell ", far, " ", pays.size())
 		for q in pays:
 			q.hide()
+	_s.game.wopen_world = 2   # Added: C-249 — 월드 미션은 받을 것, 하는 중, 받은 것 차례
+	_s.game.wopen_day = _s.game.day
+	_s.game.wopen_claimed = [0]
+	_s.game.wprog = {"kill": 50, "dungeon": 3}
+	_s._open_page("이벤트")
+	_s._refresh()
+	var word: Array = range(7).map(func(k): return _s.wopen_buttons[k].get_parent().get_parent().get_parent().get_index())
+	if word != [6, 1, 2, 3, 0, 4, 5]:
+		fails += 1
+		print("FAIL wopen order ", word)
 	_s.page_toast.text = "긴 알림 ".repeat(40)   # Added: C-246 — 긴 알림이 화면을 옆으로 밀어내지 않음
 	if _s.page_area.get_combined_minimum_size().x > 720.0:
 		fails += 1

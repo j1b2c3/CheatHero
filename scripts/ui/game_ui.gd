@@ -12166,6 +12166,15 @@ func _refresh() -> void:
 		# Removed: _hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_wait_look(wopen_buttons[i], not got and wopen_buttons[i].disabled)   # Added: C-212
+	var word := range(wopen_buttons.size())   # Added: C-249 — 다 받은 줄이 위를 차지하던 것 → 받을 것, 하는 중, 받은 것 차례로
+	word.sort_custom(func(x, y):
+		var rx := 2 if gm.wopen_claimed.has(x) else 0 if WorldOpen.done(gm, x) else 1
+		var ry := 2 if gm.wopen_claimed.has(y) else 0 if WorldOpen.done(gm, y) else 1
+		return rx * 10 + x < ry * 10 + y)
+	for k in range(word.size()):
+		var wrow_: Node = wopen_buttons[word[k]].get_parent().get_parent().get_parent()
+		if wrow_.get_index() != k:
+			wopen_box.move_child(wrow_, k)
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
 	# Removed: ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"   # Modified: C-52
