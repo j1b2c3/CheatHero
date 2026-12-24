@@ -2693,7 +2693,8 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 		for k in range(8):
 			# Removed: rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025)))
 			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025))
-		var gt := NumFmt.korean(game.gems)   # Added: C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
+		# Removed: var gt := NumFmt.korean(game.gems)   # Added: C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
+		var gt := NumFmt.korean(floorf(game.gems))   # Modified: C-264 — "66.2" / C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
 		var gx := rays.size.x - 18.0 - get_theme_default_font().get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, 12, 38, 38), false)
 		_pic_text(rays, Vector2(gx, 41), gt, 26, Color.WHITE))
@@ -5544,6 +5545,7 @@ func _build_summon() -> void:
 			pull_btns.append([gb, n, s])   # Modified: C-245 — 종류 추가
 		# Removed: _btn(pr, "최대", func(): _show_summon_all_one(s))
 		pull_btns.append([_btn(pr, "최대", func(): _show_summon_all_one(s)), 1, s])   # Modified: C-245 — 다이아가 없으면 옆 단추들처럼 꺼짐
+		pull_btns[-1][0].set_meta("all", "최대\n")   # Added: C-264
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
@@ -5606,6 +5608,7 @@ func _build_summon() -> void:
 	# Removed: _btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: _btn(allrow, "5종 균등 소환", _ask_summon_five).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-229 — 묻지 않고 다이아를 다 쓰던 것
 	pull_btns.append([_btn(allrow, "5종 균등 소환", _ask_summon_five), 1, 0])   # Modified: C-245
+	pull_btns[-1][0].set_meta("all", "5종 균등 소환  ")   # Added: C-264 — 다이아를 모두 쓰는 단추에는 횟수를 보여 줌
 	pull_btns[-1][0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: _btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	# Removed: _btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6006,7 +6009,8 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			_tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
-			b.text = Codex.rarities[rar.call(id)]["name"]
+			# Removed: b.text = Codex.rarities[rar.call(id)]["name"]
+			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]   # Modified: C-264 — "N, N, N, N" 만 반복되던 것 → 이름 (등급은 칸 색)
 			b.add_theme_color_override("font_color", Color.WHITE)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -12318,6 +12322,8 @@ func _refresh() -> void:
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
+		if pb[0].has_meta("all"):   # Added: C-264
+			pb[0].text = pb[0].get_meta("all") + NumFmt.count(floorf(gm.gems / PlayerGame.PULL_GEMS)) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
 		# Removed: _hl(pb[0], pb[1] == pn and not pb[0].disabled)
 		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))   # Modified: C-245 — 무료가 남아 있으면 무료만 금색
 	for s in range(ad_free_buttons.size()):

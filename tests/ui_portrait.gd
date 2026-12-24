@@ -368,6 +368,18 @@ func _check_contest() -> void:
 		print("FAIL growth pass refresh ", c1)
 	_s.game.tier = pt
 	_s.game.growth_claimed = gc
+	var agm: float = _s.game.gems   # Added: C-264 — 다이아를 모두 쓰는 단추의 횟수
+	_s.game.gems = 1766.2
+	_s._refresh()
+	var amx := []
+	for apb in _s.pull_btns:
+		if apb[0].has_meta("all"):
+			amx.append(apb[0].text)
+	if amx.size() != 6 or amx.count("최대\n17회") != 5 or not amx.has("5종 균등 소환  17회"):
+		fails += 1
+		print("FAIL pull all label ", amx)
+	_s.game.gems = agm
+	_s._refresh()
 	var rpg = _s.game   # Added: C-260 — 환생 증표는 남은 포인트를 한 번에, 상한까지만
 	var rps := [rpg.traits.duplicate(), rpg.trait_points_earned, rpg.repeat_count]
 	for rid in PlayerGame.TRAIT_ORDER:
