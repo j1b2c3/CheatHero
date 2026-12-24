@@ -12169,6 +12169,7 @@ func _refresh() -> void:
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
 	claim_all_btn.visible = any_r   # Added: C-73
+	day_pic.custom_minimum_size.y = 114 if any_r else 170   # Added: C-266 — [모두 받기]가 있을 때 맨 아래 주간 보상이 잘리던 것
 	claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")   # Added: C-62
 	_hl(claim_ev_btn, claim_ev_btn.visible)
 	# Removed: btn_attend.disabled = not Daily.attend_ready(gm)
@@ -12293,6 +12294,10 @@ func _refresh() -> void:
 		var wrow_: Node = wopen_buttons[word[k]].get_parent().get_parent().get_parent()
 		if wrow_.get_index() != k:
 			wopen_box.move_child(wrow_, k)
+	var rcp: Node = race_label.get_parent().get_parent()   # Added: C-266 — 월드 미션을 다 받으면 처치 레이스를 위로
+	var evo: Array = [rcp, wopen_box] if gm.wopen_claimed.size() >= WorldOpen.MISSIONS.size() else [wopen_box, rcp]
+	if evo[0].get_index() > evo[1].get_index():
+		rcp.get_parent().move_child(evo[0], evo[1].get_index())
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
 	# Removed: ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"   # Modified: C-52

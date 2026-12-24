@@ -380,6 +380,18 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	var evw: Array = _s.game.wopen_claimed.duplicate()   # Added: C-266 — 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
+	var evr: Node = _s.race_label.get_parent().get_parent()
+	_s.game.wopen_claimed.assign(range(WorldOpen.MISSIONS.size()))
+	_s._refresh()
+	var ev1: bool = evr.get_index() < _s.wopen_box.get_index()
+	_s.game.wopen_claimed.clear()
+	_s._refresh()
+	if not ev1 or evr.get_index() < _s.wopen_box.get_index():
+		fails += 1
+		print("FAIL race order")
+	_s.game.wopen_claimed.assign(evw)
+	_s._refresh()
 	var rpg = _s.game   # Added: C-260 — 환생 증표는 남은 포인트를 한 번에, 상한까지만
 	var rps := [rpg.traits.duplicate(), rpg.trait_points_earned, rpg.repeat_count]
 	for rid in PlayerGame.TRAIT_ORDER:
