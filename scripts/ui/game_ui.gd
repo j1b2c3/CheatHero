@@ -10523,7 +10523,8 @@ func _build_settings() -> void:
 	v.add_child(srow)   # Modified: C-153 — 그림 칸 네 개
 	srow.add_theme_constant_override("separation", 8)
 	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
-	_btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
+	# C-250 — 60초마다 자동 저장이라 쓸 일이 없고, 누르면 확인 없이 방금 얻은 것이 사라지던 것
+	# Removed: _btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
 	# Removed: 끄기 체크박스 2개 → 음량 막대로 교체 (0이면 끔, 저장됨)
 	# var mute_cb := CheckBox.new()   # Added: 효과음 음소거
 	# mute_cb.text = "효과음 끄기"
@@ -10615,10 +10616,12 @@ func _build_settings() -> void:
 	_flat(ngb)   # Added: C-41 — 지우는 동작은 어둡게
 	for b in srow.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for bi in range(4):   # Added: C-153
+	# Removed: for bi in range(4):   # Added: C-153
+	for bi in range(3):   # Modified: C-250 — 저장, 쿠폰, 새 게임
 		var sb: Button = srow.get_child(bi)
 		_tile(sb, Vector2(0, 104), 52)
-		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
+		# Removed: sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
+		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "tab_패스", "set_new"][bi], 52)   # Modified: C-250
 		_tile_state(sb, "", false, -1.0)
 		_tile_look(sb, Color("39406080"), false)
 		sb.add_theme_font_size_override("font_size", 16)
