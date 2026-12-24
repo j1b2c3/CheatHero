@@ -1594,7 +1594,8 @@ func _attend_popup() -> void:
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
 		_sfx("enhance")
-		_claim("출석 %d일째" % (game.attend_count + 1), func(): Daily.claim_attend(game)))   # Modified: C-130 — 글 → 보상 창
+		# Removed: _claim("출석 %d일째" % (game.attend_count + 1), func(): Daily.claim_attend(game)))   # Modified: C-130 — 글 → 보상 창
+		_claim("출석 보상", func(): Daily.claim_attend(game)))   # Modified: C-310 — 창에는 "5일째"인데 받으면 "33일째"라던 것
 	if Ads.left(game, "attend") > 0:   # Added: [광고 보고 2배] — 출석 전에만
 		dlg.add_button("광고 보고 2배 ▶", true, "x2")
 		dlg.custom_action.connect(func(_a):
@@ -1607,7 +1608,8 @@ func _attend_popup() -> void:
 			dlg.hide()   # Modified: C-130 — 글 → 보상 창
 			dlg.queue_free()
 			_sfx("enhance")
-			_claim("출석 %d일째" % (game.attend_count + 1), func(): Ads.watch(game, "attend")))
+			# Removed: _claim("출석 %d일째" % (game.attend_count + 1), func(): Ads.watch(game, "attend")))
+			_claim("출석 보상", func(): Ads.watch(game, "attend")))   # Modified: C-310 — 창에는 "5일째"인데 받으면 "33일째"라던 것
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)
@@ -8536,6 +8538,7 @@ func _build_daily() -> void:
 	dp.draw.connect(func():
 		_team_draw(dp, dp.size)
 		dp.draw_rect(Rect2(Vector2.ONE, dp.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277
+		_left_shade(dp, dp.size, 170.0)   # Added: C-310
 		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD)
 		# Removed: _pic_text(dp, Vector2(16, 72), "출석 %d일" % game.attend_count, 18, UiTheme.TEXT)
 		pass)   # Modified: C-209 — 바로 위의 "33일차" 와 같은 뜻
@@ -10465,6 +10468,11 @@ func _build_report() -> void:
 	rb.add_child(card_msg)
 
 
+func _left_shade(ci: CanvasItem, sz: Vector2, w := 340.0) -> void:   # Added: C-310 — 배너 왼쪽 글자 뒤를 어둡게 (밝은 벚꽃 위의 금색 글이 안 읽히던 것)
+	var a := Color(0.04, 0.05, 0.16, 0.75)
+	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, sz.y), Vector2(0, sz.y)]), PackedColorArray([a, Color(a, 0.0), Color(a, 0.0), a]))
+
+
 func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> void:   # Added: C-104 — 테두리 있는 글
 	var ft := get_theme_default_font()
 	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1, col.a))   # Modified: C-147 — 글이 옅어지면 테두리도
@@ -10543,6 +10551,7 @@ func _growth_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 성
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false, Color(0.8, 0.75, 0.95))
 	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 38.0), minf(0.95, sz.y / 190.0), game.owned)
 	var big := sz.y > 140.0
+	_left_shade(ci, sz)   # Added: C-310
 	_pic_text(ci, Vector2(16, 34 if big else 26), "성장 패스", 20 if big else 17, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 74 if big else 58), "승급 %d단" % game.tier, 34 if big else 25, UiTheme.GOLD)
 	for rw in Passes.rows("성장"):
@@ -10566,6 +10575,7 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 		x -= mw
 		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
 	# Removed: _pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
+	_left_shade(ci, sz)   # Added: C-310
 	_pic_text(ci, Vector2(16, 36), "월드 %d 오픈  ·  %d일 남음" % [w, maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)   # Modified: C-132
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
 	# Removed: _pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
@@ -10580,6 +10590,7 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시
 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), 1.0, game.owned)
 	# Removed: _pic_text(ci, Vector2(16, 36), "시즌 %d" % (game.season_idx + 1), 20, UiTheme.TEXT)
 	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), minf(1.0, sz.y / 180.0), game.owned)   # Modified: C-132 — 낮은 배너
+	_left_shade(ci, sz)   # Added: C-310
 	_pic_text(ci, Vector2(16, 36), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
 	# Removed: _pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
@@ -10741,7 +10752,8 @@ func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배�
 	var pet := Codex.pet(game)
 	if pet != "":
 		team.append("pet")
-	var u := minf(sz.y / 260.0, sz.x / (team.size() * 112.0 + 30.0))   # Modified: C-146 — 세로로 긴 그림에서 양 끝이 잘리지 않게
+	# Removed: var u := minf(sz.y / 260.0, sz.x / (team.size() * 112.0 + 30.0))   # Modified: C-146 — 세로로 긴 그림에서 양 끝이 잘리지 않게
+	var u := minf(sz.y / (200.0 if sz.x > sz.y * 4.5 else 260.0), sz.x / (team.size() * 112.0 + 30.0))   # Modified: C-310 — 낮은 배너에서 사람이 너무 작던 것 / C-146 — 세로로 긴 그림에서 양 끝이 잘리지 않게
 	for k in range(team.size()):
 		var foot := Vector2(sz.x * 0.5 + (k - (team.size() - 1) / 2.0) * 112.0 * u, sz.y - 20.0 * u)
 		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
