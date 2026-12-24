@@ -182,7 +182,8 @@ static func make() -> Theme:
 		t.set_stylebox(cs, "CheckBox", box(Color(0.05, 0.06, 0.14, 0.55), Color(1, 1, 1, 0.1), 10, 1))
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀
 	var wb := tex("panel", 14, 10)   # Added: 팝업 창(오프라인 보상·소환 결과·전투력 상세) 픽셀 틀 — 제목 줄까지 감싸도록 위로 확장
-	wb.expand_margin_top = 34
+	# Removed: wb.expand_margin_top = 34
+	wb.expand_margin_top = 48   # Modified: C-212 — 제목 줄 높이에 맞춤
 	wb.expand_margin_left = 6
 	wb.expand_margin_right = 6
 	wb.expand_margin_bottom = 6
@@ -190,6 +191,17 @@ static func make() -> Theme:
 	t.set_stylebox("embedded_unfocused_border", "Window", wb)
 	t.set_color("title_color", "Window", GOLD)
 	t.set_constant("title_outline_size", "Window", 4)
+	t.set_constant("title_height", "Window", 48)   # Added: C-212 — 창 닫기 X 가 손가락으로 누르기에 너무 작던 것
+	t.set_font_size("title_font_size", "Window", 22)
+	var xi := Image.new()
+	xi.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M11 11L29 29M29 11L11 29" stroke="#080a18" stroke-width="9" stroke-linecap="round"/><path d="M11 11L29 29M29 11L11 29" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/></svg>', 2.0)
+	xi.generate_mipmaps()
+	var xt := ImageTexture.create_from_image(xi)
+	xt.set_size_override(Vector2i(40, 40))
+	for k in ["close", "close_pressed"]:
+		t.set_icon(k, "Window", xt)
+	t.set_constant("close_h_offset", "Window", 46)
+	t.set_constant("close_v_offset", "Window", 44)
 	t.set_color("title_outline_modulate", "Window", Color(0.03, 0.03, 0.08))
 	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
 	t.set_constant("buttons_min_height", "AcceptDialog", 48)   # Added: 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서

@@ -246,6 +246,13 @@ func _ready() -> void:
 	child_entered_tree.connect(func(n: Node):   # Added: C-32 — 창마다 눌러야 할 버튼 하나를 금색으로
 		if n is AcceptDialog:
 			_gold_ok.call_deferred(n))   # 나중에 붙는 버튼까지 본 뒤
+	get_tree().node_added.connect(func(n: Node):   # Added: C-212 — 모든 창의 글자와 그림이 흐리던 것
+		if n is Window:
+			n.size_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
+			n.visibility_changed.connect(_crisp.bind(n), CONNECT_DEFERRED))
+	get_window().size_changed.connect(func():
+		for w in get_window().find_children("*", "Window", true, false):
+			_crisp(w), CONNECT_DEFERRED)
 	get_tree().quit_on_go_back = false   # Added: 출시 폴리싱 — 뒤로 가기는 _notification 에서 처리 (기본값은 곧바로 종료)
 	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
 	# AudioServer.set_bus_mute(0, true)   # Removed: R-4 — 아래 원래 줄 — 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
@@ -522,6 +529,19 @@ func _gold_ok(d: AcceptDialog) -> void:   # Added: C-32 — [닫기]·[확인]�
 	_hl(pick, true)
 
 
+# Added: C-212 — 안에 띄운 창은 720 기준 크기로 그린 뒤 화면 비율로 늘이거나 줄여 흐려짐 → 처음부터 실제 화면 크기로 그림 (입력 좌표는 그대로)
+func _crisp(w) -> void:   # 창이 이미 닫혀 없어졌을 수 있어 형을 적지 않음
+	if not is_instance_valid(w) or not w.visible or not w.is_embedded():
+		return
+	var k := get_window().get_final_transform().get_scale() * 2.0   # 두 배로 그려 줄임 (창 자리가 화면 점과 어긋나면 작은 글자가 번짐)
+	if k.x > 2.5:
+		k /= 2.0   # 화면이 크면 한 배로 충분
+	w.oversampling_override = k.x
+	var px := Vector2i((Vector2(w.size) * k).ceil())
+	RenderingServer.viewport_set_size(w.get_viewport_rid(), px.x, px.y)
+	RenderingServer.viewport_set_global_canvas_transform(w.get_viewport_rid(), Transform2D().scaled(Vector2(px) / Vector2(w.size)))
+
+
 func _hl(b: Button, on: bool) -> void:
 	if b.get_meta("hl", false) == on:
 		return
@@ -726,6 +746,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	# Removed: # Removed: 		_sfx("enhance")
 	# Removed: # Removed: 		battle_view.flash(("룰렛 당첨!  다이아 +%s" % NumFmt.korean(got)) + ("  (완주 상자 포함)" if got > base else "")))
 	dlg.ok_button_text = "닫기"   # Modified: C-159 — 카드를 누르자마자 횟수를 쓰던 것 → 창 안의 [돌리기]
+	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	# Added: C-90 — 4+3 칸짜리 표 → 돌아가는 돌림판
 	var n := Daily.ROULETTE_GEMS.size()
 	var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음
@@ -833,6 +854,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	var dlg := AcceptDialog.new()
 	dlg.title = "주사위"
 	dlg.ok_button_text = "닫기"
+	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
@@ -933,6 +955,7 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	var dlg := AcceptDialog.new()
 	dlg.title = "빙고"
 	dlg.ok_button_text = "닫기"
+	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
@@ -7293,20 +7316,21 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
 			cb.custom_minimum_size.y = 96   # Modified: C-211 — 가운데 큰 그림, 오른쪽 아래 작은 수량
 			cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			for nd in [["amt", 17, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
-				var al := Label.new()
-				al.name = nd[0]
-				al.add_theme_font_size_override("font_size", nd[1])
-				al.add_theme_color_override("font_color", nd[5])
-				al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
-				al.add_theme_constant_override("outline_size", 6)
-				al.horizontal_alignment = nd[3]
-				al.vertical_alignment = nd[4]
-				al.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cb.add_child(al)
-				al.set_anchors_and_offsets_preset(nd[2])
-				al.offset_right = -9.0 if nd[0] == "amt" else 0.0
-				al.offset_bottom = -4.0 if nd[0] == "amt" else 0.0
+			# Removed: for nd in [["amt", 17, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
+			# Removed: var al := Label.new()
+			# Removed: al.name = nd[0]
+			# Removed: al.add_theme_font_size_override("font_size", nd[1])
+			# Removed: al.add_theme_color_override("font_color", nd[5])
+			# Removed: al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
+			# Removed: al.add_theme_constant_override("outline_size", 6)
+			# Removed: al.horizontal_alignment = nd[3]
+			# Removed: al.vertical_alignment = nd[4]
+			# Removed: al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# Removed: cb.add_child(al)
+			# Removed: al.set_anchors_and_offsets_preset(nd[2])
+			# Removed: al.offset_right = -9.0 if nd[0] == "amt" else 0.0
+			# Removed: al.offset_bottom = -4.0 if nd[0] == "amt" else 0.0
+			_cell_labels(cb)   # Modified: C-212 — 다른 보상 칸도 같이 쓰게
 			cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 60)
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Removed: cb.custom_minimum_size.y = 56
@@ -7645,9 +7669,29 @@ func _build_ach() -> void:
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
+func _cell_labels(b: Button, low := 4.0) -> void:   # Added: C-212 — 보상 칸 공통: 오른쪽 아래 작은 수량(amt), 가운데 ✔(ok)
+	for nd in [["amt", 17, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
+		var al := Label.new()
+		al.name = nd[0]
+		al.add_theme_font_size_override("font_size", nd[1])
+		al.add_theme_color_override("font_color", nd[4])
+		al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
+		al.add_theme_constant_override("outline_size", 6)
+		al.horizontal_alignment = nd[2]
+		al.vertical_alignment = nd[3]
+		al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(al)
+		al.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		al.offset_right = -9.0 if nd[0] == "amt" else 0.0
+		al.offset_bottom = -low if nd[0] == "amt" else 4.0 - low
+
+
 func _reward_tile(b: Button, h: int) -> void:   # Added: C-29 — 다이아 그림 + 양 + 조건 칸
-	_tile(b, Vector2(0, h), 34)
-	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+	# Removed: _tile(b, Vector2(0, h), 34)
+	# Removed: b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+	_tile(b, Vector2(0, h), 46)   # Modified: C-212 — 패스 칸처럼 큰 그림 + 작은 수량, 조건은 아래
+	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 46)
+	_cell_labels(b, 36.0)
 	b.add_theme_font_size_override("font_size", 16)
 	b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7675,14 +7719,20 @@ func _rw_icon(n: float, px: int) -> Texture2D:   # Added: C-112 — 보상 다�
 
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0) -> void:   # Added: C-29
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
-	b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
+	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
+	b.text = cond   # Modified: C-212
+	(b.get_node("amt") as Label).text = NumFmt.korean(amount)
+	(b.get_node("ok") as Label).text = "✔"
+	(b.get_node("ok") as Label).visible = got
 	if b.get_meta("amt", -1.0) != amount:   # Added: C-112
 		b.set_meta("amt", amount)
-		b.icon = _rw_icon(amount, 34)
+		# Removed: b.icon = _rw_icon(amount, 34)
+		b.icon = _rw_icon(amount, 46)   # Modified: C-212
 	b.disabled = not can
 	_hl(b, can)
 	_wait_look(b, not got and not can)
-	_tile_state(b, "✔" if got else "", false, -1.0 if got else frac)
+	# Removed: _tile_state(b, "✔" if got else "", false, -1.0 if got else frac)
+	_tile_state(b, "", false, -1.0 if got else frac)   # Modified: C-212
 
 
 const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_훈련소",
@@ -7750,7 +7800,7 @@ func _build_daily() -> void:
 	_card(v).add_child(arow)
 	for i in range(Daily.ATTEND_CYCLE.size()):
 		var at := _btn(arow, "", func(): _claim("출석 보상", func(): Daily.claim_attend(game)))
-		_reward_tile(at, 92)
+		_reward_tile(at, 100)   # Modified: C-212 — 92
 		if i == Daily.ATTEND_CYCLE.size() - 1:   # Added: C-112 — 마지막 날은 금테
 			at.set_meta("big", true)
 		attend_tiles.append(at)
@@ -7935,9 +7985,14 @@ func _build_daily() -> void:
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
 		var wb := _btn(wr, "", func(): _claim("월드 미션", func(): WorldOpen.claim(game, i)))
-		wb.custom_minimum_size = Vector2(150, 56)
-		if WorldOpen.MISSIONS[i][1] > 0.0:
-			wb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
+		# Removed: wb.custom_minimum_size = Vector2(150, 56)
+		# Removed: if WorldOpen.MISSIONS[i][1] > 0.0:
+		# Removed: wb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
+		wb.custom_minimum_size = Vector2(92, 68)   # Modified: C-212 — 그림과 수량이 양 끝으로 떨어져 있던 것 → 보상 칸
+		wb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wb.icon = _rw_icon(WorldOpen.MISSIONS[i][1], 50) if i > 0 else UiTheme.icon("res://assets/icons/tab_패스.png", 50)
+		wb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+		_cell_labels(wb)
 		wopen_buttons.append(wb)
 	race_label = Label.new()   # Added: 주간 처치 레이스
 	var rcard := _card(v)   # Modified: 카드
@@ -7954,7 +8009,8 @@ func _build_daily() -> void:
 		race_buttons.append(_btn(rrow, "", func(): _claim("처치 레이스", func(): Daily.claim_race(game, i))))
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # Added: 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
 		# Removed: cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_reward_tile(cb, 84)   # Modified: C-29
+		# Removed: _reward_tile(cb, 84)   # Modified: C-29
+		_reward_tile(cb, 100)   # Modified: C-212
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -11557,9 +11613,14 @@ func _refresh() -> void:
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
 		wopen_bars[i][1].text = "%d / %d" % wp
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
-		wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else NumFmt.korean(WorldOpen.MISSIONS[i][1]))   # Modified: C-187
+		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else NumFmt.korean(WorldOpen.MISSIONS[i][1]))   # Modified: C-187
+		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.MISSIONS[i][1]) if i > 0 else "1"   # Modified: C-212
+		(wopen_buttons[i].get_node("ok") as Label).text = "✔"
+		(wopen_buttons[i].get_node("ok") as Label).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
+		# Removed: _hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
+		_wait_look(wopen_buttons[i], not got and wopen_buttons[i].disabled)   # Added: C-212
 	# Removed: ticket_btn.text = "등급 선택권 사용 (보유 %d장, 마일리지 %d/1000)" % [gm.grade_tickets(), gm.mileage % 1000]
 	# Removed: ticket_btn.text = "등급 선택권 %d장   마일리지 %d/1000" % [gm.grade_tickets(), gm.mileage % 1000]   # Modified: C-24 — 글 줄임
 	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"   # Modified: C-52
