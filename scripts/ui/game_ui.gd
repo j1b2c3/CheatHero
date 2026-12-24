@@ -529,6 +529,8 @@ func _flash_if(c: CanvasItem, n: int) -> void:
 # Added: 꾹 누르기 연속 실행 — 0.4초 누르고 있으면 0.08초마다 다시 누름 (상용 공통 "꾹 눌러 연속 강화")
 # Added: C-28 — 지금 누를 만한 버튼은 금색 버튼으로 (파란 버튼에 금색을 곱해 탁한 녹색이 되던 것 대신)
 func _gold_ok(d: AcceptDialog) -> void:   # Added: C-32 — [닫기]·[확인]뿐인 창은 그대로, 덧붙인 버튼(다시 소환·모두 받기 …)이 있으면 그 버튼
+	if d.has_meta("warn"):   # Added: C-239 — 되돌릴 수 없는 일은 금색으로 권하지 않음
+		return
 	var pick := d.get_ok_button()
 	if d.ok_button_text in ["닫기", "확인", "나중에"]:
 		# Removed: var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not (d is ConfirmationDialog and x == d.get_cancel_button()))
@@ -1118,7 +1120,9 @@ func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
 	dlg.cancel_button_text = "취소"
 	var le := LineEdit.new()
 	le.placeholder_text = "쿠폰 코드"
-	le.custom_minimum_size = Vector2(260, 0)
+	# Removed: le.custom_minimum_size = Vector2(260, 0)
+	le.custom_minimum_size = Vector2(440, 56)   # Modified: C-239
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dlg.add_child(le)
 	dlg.register_text_enter(le)
 	dlg.confirmed.connect(func():
@@ -1140,7 +1144,9 @@ func _rename() -> void:
 	le.max_length = 8
 	le.text = game.nick
 	le.placeholder_text = "최대 8자"
-	le.custom_minimum_size = Vector2(260, 0)
+	# Removed: le.custom_minimum_size = Vector2(260, 0)
+	le.custom_minimum_size = Vector2(440, 56)   # Modified: C-239
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dlg.add_child(le)
 	dlg.register_text_enter(le)
 	dlg.confirmed.connect(func():
@@ -7135,13 +7141,20 @@ func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — �
 	if sz.y < 40.0:
 		return
 	var bg: Texture2D = load("res://assets/art/season_1.jpg")
-	var hero := UiTheme.sprite("hero")
-	ci.set_meta("tex", [bg, hero])
+	# Removed: var hero := UiTheme.sprite("hero")
+	ci.set_meta("tex", [bg])   # Modified: C-239
+	# Removed: ci.set_meta("tex", [bg, hero])
+	# C-239 — 용사는 아래에서 battle_view.draw_hero 로
 	var bh := bg.get_width() * sz.y / sz.x
 	ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2(0, (bg.get_height() - bh) * 0.6, bg.get_width(), bh))
-	var hh := sz.y - 16.0
-	var hw := hh * hero.get_width() / hero.get_height()
-	ci.draw_texture_rect(hero, Rect2(sz.x * 0.72, sz.y - hh, hw, hh), false)
+	# Removed: var hh := sz.y - 16.0
+	var mt: bool = game.owned.get("mount", false)
+	# Removed: var hw := hh * hero.get_width() / hero.get_height()
+	battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * (0.0058 if mt else 0.0078), game.owned)   # Modified: C-239 — 이 화면만 산 외형을 벗은 용사이던 것
+	# Removed: ci.draw_texture_rect(hero, Rect2(sz.x * 0.72, sz.y - hh, hw, hh), false)
+	if game.repeat_count >= PlayerGame.REPEAT_MAX and PlayerGame.TRAIT_ORDER.all(func(t): return game.traits.has(t)):   # Added: C-239 — 쓸 곳이 없는 포인트는 안 보임
+		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+		return
 	_pic_text(ci, Vector2(20, 44), "특성 포인트", 20, Color.WHITE)
 	_pic_text(ci, Vector2(20, 100), str(game.trait_points()), 52, UiTheme.GOLD)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
@@ -7244,7 +7257,8 @@ func _build_traits() -> void:
 	# Removed: btn_repeat = _btn(v, "", func(): game.buy_repeat(); _refresh())
 	trait_go = _btn(v, "환생   특성 포인트 +1", _prestige_popup)   # Added: C-162 — 점수를 어디서 얻는지 알 수 없던 것
 	trait_go.custom_minimum_size.y = 64
-	_hl(trait_go, true)
+	# Removed: _hl(trait_go, true)
+	# C-239 — 금색은 _refresh 에서 (막혔을 때만)
 	var rrow := HBoxContainer.new()   # Added: C-41 — 화면 폭 버튼 두 줄 → 한 줄에 나란히
 	rrow.add_theme_constant_override("separation", 8)
 	v.add_child(rrow)
@@ -10392,6 +10406,7 @@ func _build_settings() -> void:
 		tb.toggle_mode = true
 		tb.button_group = tsg
 		tb.button_pressed = is_equal_approx(time_scale, m)
+		_flat(tb)   # Added: C-239 — 고른 칸 모양을 다른 화면과 같게
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	var srow := HBoxContainer.new()
 	# Removed: v.add_child(srow)
@@ -10474,6 +10489,7 @@ func _build_settings() -> void:
 	var ngb := _btn(srow, "새 게임", func():   # Modified: C-41
 		var nd := ConfirmationDialog.new()
 		nd.title = "새 게임"
+		nd.set_meta("warn", true)   # Added: C-239
 		# Removed: nd.dialog_text = "지금까지의 진행이 모두 지워지고 처음부터 시작합니다.\n되돌릴 수 없습니다. 정말 새로 시작할까요?"
 		nd.dialog_text = "모든 진행이 지워지고 되돌릴 수 없습니다.\n새로 시작할까요?"   # Modified: C-24 — 글 줄임
 		nd.ok_button_text = "새로 시작"
@@ -12740,6 +12756,7 @@ func _refresh() -> void:
 	trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
+	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
 	# Removed: trait_info.visible = not trait_ban.visible
 	trait_info.visible = not trait_ban.visible and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215
 	# C-211 — 길·시련 없앰

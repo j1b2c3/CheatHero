@@ -210,6 +210,19 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	b.pressed.emit()
 	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
 	_s._refresh()   # Added: C-230 — "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
+	var tb0: bool = _s.game.blocked   # Added: C-239 — 특성 화면의 [환생]은 막혔을 때만 금색
+	var tf0: bool = _s.game.farming
+	_s.game.farming = false
+	_s.game.blocked = false
+	_s._refresh()
+	var tg0: bool = _s.trait_go.get_meta("hl", false)
+	_s.game.blocked = true
+	_s._refresh()
+	if tg0 or _s.trait_go.get_meta("hl", false) != (_s.game.marks_preview() > 0):
+		fails += 1
+		print("FAIL trait go gold")
+	_s.game.blocked = tb0
+	_s.game.farming = tf0
 	_s._open_page("업적")   # Added: C-238 — 업적 칸을 누르면 그 업적을 하러 가는 화면으로
 	_s._refresh()
 	var ab: Array = _s.ach_box.find_children("*", "Button", true, false)

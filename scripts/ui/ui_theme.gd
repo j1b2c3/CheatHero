@@ -182,6 +182,11 @@ static func make() -> Theme:
 		t.set_icon(gi, "HSlider", icon("res://assets/art/knob.png", 34))
 	for cs in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:   # Added: 설정의 체크 항목이 납작한 파란 버튼처럼 보이던 것 → 짙은 칸
 		t.set_stylebox(cs, "CheckBox", box(Color(0.05, 0.06, 0.14, 0.55), Color(1, 1, 1, 0.1), 10, 1))
+	for le in ["normal", "focus"]:   # Added: C-239 — 기본 모양 그대로이던 입력 칸
+		var lb := box(Color("0e1122"), BORDER if le == "normal" else GOLD, 8, 2)
+		lb.set_content_margin_all(12)
+		t.set_stylebox(le, "LineEdit", lb)
+	t.set_font_size("font_size", "LineEdit", 22)
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))   # Modified: 픽셀 틀
 	var wb := tex("panel", 14, 10)   # Added: 팝업 창(오프라인 보상·소환 결과·전투력 상세) 픽셀 틀 — 제목 줄까지 감싸도록 위로 확장
 	# Removed: wb.expand_margin_top = 34
