@@ -32,6 +32,26 @@ const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린"
 const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Added: 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
 
 
+func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # Added: C-335 — 피해 숫자가 차지하는 자리 (at 은 글자 아래 가운데)
+	var fw := get_theme_default_font().get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return Rect2(minf(at.x - fw / 2.0, size.x - 84.0 - fw), at.y - fs * 0.8, fw, fs * 0.85)
+
+
+func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # Added: C-335 — 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
+	for _i in range(4):
+		var r := _dmg_rect(txt, fs, at)
+		var y := at.y
+		for f in _floats:
+			if f.size() > 5:
+				var o := _dmg_rect(f[0], f[4], f[2] - Vector2(0, (DMG_T - f[1]) * DMG_V))
+				if o.intersects(r):
+					y = minf(y, o.position.y - fs * 0.05 - 4.0)
+		if y == at.y:
+			break
+		at.y = y
+	_floats.append([txt, DMG_T, at, col, fs, true])
+
+
 func _boss_label(info: Dictionary) -> String:   # Added: 일반 보스(50마다)는 그 월드 몬스터 거대판으로 그리므로 이름도 "월드명 거대 몬스터" (구역·월드 보스는 데이터 이름 그대로)
 	if str(info.get("boss_kind", "")) != "":
 		return str(info.get("boss_name", "보스"))
@@ -838,7 +858,8 @@ func _process(dt: float) -> void:
 		# Removed: if not info.get("boss", false) and not in_contest() and _mon_top[_hit_i] != Vector2.ZERO:
 		if normal and _mon_top[_hit_i] != Vector2.ZERO:
 			dpos = _mon_top[_hit_i]
-		_floats.append([hit, DMG_T, dpos, ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])
+		# Removed: _floats.append([hit, DMG_T, dpos, ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4), true])
+		_add_dmg(hit, dpos, ccol, 24 if ck == 0 else 32 + 3 * mini(ck, 4))   # Modified: C-335 — 치명타 위에 다른 숫자가 겹치던 것
 		if normal:   # Added: C-126
 			_hit_mon()
 		# Removed: C-115 — 실제 체력을 보여 주므로 필요 없음
@@ -1282,7 +1303,8 @@ func _draw() -> void:
 			var sc: Color = sh[1]
 			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # Added: C-139 — 동료가 맞힌 피해도 작은 숫자로
 				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
-				_floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22, true])   # Modified: C-201 — 동료 셋과 펫이 각자 다른 줄에 (서로 겹치던 것), 하늘색: 치명타 색과 안 헷갈리게
+				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22, true])   # Modified: C-201 — 동료 셋과 펫이 각자 다른 줄에 (서로 겹치던 것), 하늘색: 치명타 색과 안 헷갈리게
+				_add_dmg(NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)   # Modified: C-335
 			_shot_ph[sh[2]] = ph
 			if ph < 0.8:
 				var q := ph / 0.8

@@ -526,6 +526,17 @@ func _check_contest() -> void:
 	if not wgo[0] or wgo.count(true) != _s.game.pool_world():
 		fails += 1
 		print("FAIL 도감 월드 누르기 ", wgo)
+	var bvd = _s.battle_view   # Added: C-335 — 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
+	bvd._floats.clear()
+	var drs: Array = []
+	if bvd.has_method("_add_dmg"):
+		for dk in range(3):
+			bvd._add_dmg("402aj", Vector2(300, 300), Color.WHITE, 24 + 8 * dk)
+		drs = bvd._floats.map(func(q): return bvd._dmg_rect(q[0], q[4], q[2]))
+	if drs.size() != 3 or drs[0].intersects(drs[1]) or drs[1].intersects(drs[2]) or drs[0].intersects(drs[2]):
+		fails += 1
+		print("FAIL 피해 숫자 겹침 ", drs)
+	bvd._floats.clear()
 	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
 	hbg.season_banked = 600
 	var hbo = _s.game

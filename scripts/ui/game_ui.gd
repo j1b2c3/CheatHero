@@ -2124,6 +2124,7 @@ func _build_battle(root: Node) -> void:
 	boss_auto_btn = CheckButton.new()
 	boss_auto_btn.text = "자동 도전"
 	boss_auto_btn.custom_minimum_size.y = BTN_MIN_H
+	_toggle_chip(boss_auto_btn)   # Added: C-335 — 켜 둔 스위치가 [강해지기]와 똑같은 금색 단추로 보이던 것
 	boss_auto_btn.toggled.connect(func(on: bool): game.boss_auto = on)
 	bbox.add_child(boss_auto_btn)
 	grow_btn.get_parent().remove_child(grow_btn)   # Added: G-6 — [⚡ 강해지기]를 오른쪽 위(우편 버튼과 겹침) → 보스 도전 줄로
@@ -2142,13 +2143,14 @@ func _build_battle(root: Node) -> void:
 	skill_auto_btn.toggled.connect(func(on): game.skill_auto = on)
 	sk.add_child(skill_auto_btn)
 	skill_auto_btn.size_flags_vertical = Control.SIZE_SHRINK_END   # Added: C-200 — 화면에서 가장 크고 밝던 금색 단추 → 옆 칩과 같은 모양
-	UiTheme.overlay(skill_auto_btn, false)
-	for ast in ["pressed", "hover_pressed"]:
-		var asb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
-		asb.set_content_margin_all(6)
-		skill_auto_btn.add_theme_stylebox_override(ast, asb)
-	for acn in ["font_pressed_color", "font_hover_pressed_color"]:
-		skill_auto_btn.add_theme_color_override(acn, UiTheme.GOLD)
+	# Removed: 	UiTheme.overlay(skill_auto_btn, false)
+	# Removed: 	for ast in ["pressed", "hover_pressed"]:
+	# Removed: 		var asb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+	# Removed: 		asb.set_content_margin_all(6)
+	# Removed: 		skill_auto_btn.add_theme_stylebox_override(ast, asb)
+	# Removed: 	for acn in ["font_pressed_color", "font_hover_pressed_color"]:
+	# Removed: 		skill_auto_btn.add_theme_color_override(acn, UiTheme.GOLD)
+	_toggle_chip(skill_auto_btn)   # Modified: C-335
 	for i in range(PlayerGame.SKILLS.size()):
 		var sb := _btn(sk, "", func():
 			game.cast_skill(i)   # Modified: 연출은 _refresh 에서 발동 감지로 (자동 스킬도 연출)
@@ -3666,6 +3668,16 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 
 
 # Added: C-36 — 처음 만난 SR 이상 동료의 등장 장면 (빛줄기 + 전신 그림). 누르거나 2.5초 뒤 다음
+func _toggle_chip(b: Button) -> void:   # Added: C-335 — 전투 화면 위의 켜고 끄는 단추 (AUTO, 자동 도전)
+	UiTheme.overlay(b, false)
+	for st in ["pressed", "hover_pressed"]:
+		var sb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+		sb.set_content_margin_all(6)
+		b.add_theme_stylebox_override(st, sb)
+	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(cn, UiTheme.GOLD)
+
+
 func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸: 금빛이 훑고 지나가고 불티와 글이 떠오름
 	battle_view.power_up()
 	var ov: Control = c.get_meta("boost") if c.has_meta("boost") and is_instance_valid(c.get_meta("boost")) else null
