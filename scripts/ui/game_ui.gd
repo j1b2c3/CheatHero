@@ -7675,6 +7675,14 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 				if cb.get_meta("lk", false):
 					_draw_lock(cb, Vector2(22, 24), 0.9, true))
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
+			if k != "f":   # Added: C-248 — 목록을 내리면 구매 버튼이 안 보임 → 잠긴 칸을 눌러도 결제창 (끌어서 넘긴 것은 빼고)
+				cb.gui_input.connect(func(ev: InputEvent):
+					if not (ev is InputEventMouseButton) or ev.button_index != MOUSE_BUTTON_LEFT:
+						return
+					if ev.pressed:
+						cb.set_meta("at", ev.global_position)
+					elif cb.get_meta("lk", false) and buy_b.visible and ev.global_position.distance_to(cb.get_meta("at", Vector2.INF)) < 12.0:
+						buy_b.pressed.emit())
 			cb.custom_minimum_size.y = 96   # Modified: C-211 — 가운데 큰 그림, 오른쪽 아래 작은 수량
 			cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			# Removed: for nd in [["amt", 17, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, Control.PRESET_FULL_RECT, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
@@ -7732,7 +7740,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			if kind == "성장" and not gm.growth_bought.has("%d" % lv):
 				n += 1
 	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
-	ui["buy"].text = ("일반 패스  ₩33,000" if gm.season_owned == 0 else "슈퍼 패스  ₩66,000") if kind == "시즌" else "%d구간 ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
+	ui["buy"].text = ("일반 패스  ₩33,000" if gm.season_owned == 0 else "슈퍼 패스  ₩66,000") if kind == "시즌" else "성장 패스 %d구간  ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
 	var bs := Passes.base(gm) if kind == "시즌" and pass_pic.is_visible_in_tree() else []   # Added: C-209
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
@@ -10168,7 +10176,8 @@ func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float) -> void:   # Added:
 	ci.draw_style_box(UiTheme.box(Color(0.03, 0.03, 0.1, 0.9), Color(0, 0, 0, 0), 9), r)
 	var f := r
 	f.size.x = maxf(r.size.y, r.size.x * clampf(a / b, 0.0, 1.0))
-	ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
+	if a > 0.0:   # Added: C-248 — 0인데 조금 찬 것처럼 보이던 것
+		ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
 	var t := "%d / %d" % [int(a), int(b)]
 	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
 

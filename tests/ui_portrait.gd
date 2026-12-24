@@ -231,6 +231,22 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if ab.size() < 5 or _s.page_title.text != "성장":
 		fails += 1
 		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
+	_s._open_page("패스")   # Added: C-248 — 잠긴 유료 칸을 누르면 결제창, 끌어서 넘기면 안 열림
+	_s._refresh_pass("시즌")
+	var pcell: Button = _s.pass_ui["시즌"]["rows"][20][2][1]
+	for far in [60.0, 0.0]:
+		for dn in [true, false]:
+			var me := InputEventMouseButton.new()
+			me.button_index = MOUSE_BUTTON_LEFT
+			me.pressed = dn
+			me.global_position = Vector2(100, 100 if dn else 100 + far)
+			pcell.gui_input.emit(me)
+		var pays: Array = _s.find_children("*", "Window", true, false).filter(func(q): return q.visible and q.title == "결제")
+		if pays.size() != (0 if far > 0.0 else 1):
+			fails += 1
+			print("FAIL pass cell ", far, " ", pays.size())
+		for q in pays:
+			q.hide()
 	_s.page_toast.text = "긴 알림 ".repeat(40)   # Added: C-246 — 긴 알림이 화면을 옆으로 밀어내지 않음
 	if _s.page_area.get_combined_minimum_size().x > 720.0:
 		fails += 1
