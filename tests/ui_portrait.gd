@@ -209,6 +209,13 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	var b: Button = _s.menu_btns["모험"]
 	b.pressed.emit()
 	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
+	_s._refresh()   # Added: C-230 — "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
+	var dm: Array = _s.mission_rows.filter(func(q): return q["key"] == "dungeon")
+	if dm.size() == 1:
+		dm[0]["go"].pressed.emit()
+	if dm.size() != 1 or dm[0]["go"].text != "1-100" or _s.page_title.text == "던전":
+		fails += 1
+		print("FAIL mission lock ", dm.size(), " ", _s.page_title.text)
 	_s.game.best = 100
 	_s._apply_tab_open(_s.game)
 	b.pressed.emit()

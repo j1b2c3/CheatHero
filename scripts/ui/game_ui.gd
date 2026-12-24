@@ -2898,7 +2898,8 @@ func _mail_popup() -> void:
 	var sc := ScrollContainer.new()
 	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
 	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 76, 80, 456))   # Modified: C-45
-	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 96, 96, 480))   # Modified: C-179 / C-45
+	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 96, 96, 480))   # Modified: C-179 / C-45
+	sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 80, 80, 480))   # Modified: C-230 — 우편 아래 빈칸
 	dlg.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2932,10 +2933,12 @@ func _mail_popup() -> void:
 		mcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mcol.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(mcol)
-		var mch := VBoxContainer.new()
+		# Removed: var mch := VBoxContainer.new()
 		# Removed: mch.custom_minimum_size.x = 120
 		# Removed: row.add_child(mch)
-		mch.alignment = BoxContainer.ALIGNMENT_CENTER   # Added: C-45 — 그림과 글 높이 맞춤
+		# Removed: mch.alignment = BoxContainer.ALIGNMENT_CENTER   # Added: C-45 — 그림과 글 높이 맞춤
+		var mch := HBoxContainer.new()   # Modified: C-230 — 다이아와 골드를 한 줄에 (두 줄이면 목록 끝이 잘림)
+		mch.add_theme_constant_override("separation", 14)
 		# Removed: row.add_child(mch)
 		# Removed: _chips(mch, mit, 34)
 		var l := Label.new()
@@ -2966,6 +2969,7 @@ func _mail_popup() -> void:
 				_gain_popup.call_deferred(mt, mg))
 		# Removed: vb.add_child(HSeparator.new())
 		gbt.custom_minimum_size = Vector2(96, 48)   # Modified: C-45
+		_hl(gbt, true)   # Added: C-230 — 다른 [받기] 와 같은 금색
 		gbt.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # Added: C-179
 	if not game.inbox.is_empty():
 		# Removed: dlg.add_button("모두 받기", true, "all")
@@ -8025,7 +8029,8 @@ func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # Added: 
 		if pg == "@qh":
 			_qh_popup()
 		elif pg != "":
-			_open_page(pg))
+			# Removed: _open_page(pg))
+			_go_page(pg))   # Modified: C-230 — 새 게임의 "던전 소탕" 이 잠긴 던전을 그대로 열던 것
 	b.custom_minimum_size = Vector2(72, 48)
 	return {"card": card.get_parent(), "icon": ic, "name": l, "bar": bar, "go": b, "key": ""}
 
@@ -8037,6 +8042,9 @@ func _mission_set(r: Dictionary, info: Array, n: int, done: bool) -> void:   # A
 	r["bar"][1].text = "%d / %d" % [mini(n, info[2]), info[2]]
 	r["go"].disabled = not MISSION_GO.has(info[1])
 	r["go"].modulate.a = 1.0 if MISSION_GO.has(info[1]) else 0.0   # 갈 곳이 없어도 자리는 남겨 줄을 맞춤
+	var at := _page_lock(MISSION_GO.get(info[1], ""))   # Added: C-230 — 잠긴 곳은 여는 스테이지를 어둡게
+	r["go"].text = "이동" if at == "" else at
+	r["go"].self_modulate = Color.WHITE if at == "" else Color(0.72, 0.72, 0.82)
 	if r["key"] != info[1]:
 		r["key"] = info[1]
 		r["icon"].texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON.get(info[1], "icons/tab_일일"), 40)
@@ -8244,7 +8252,8 @@ func _build_daily() -> void:
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
 		var wgo: String = ["", "raid", "", "pulls", "dungeon", "promo", ""][i]   # Added: C-222 — 일일 미션처럼 할 곳으로
-		var wg := _btn(wr, "이동", func(): _open_page(MISSION_GO[wgo]))
+		# Removed: var wg := _btn(wr, "이동", func(): _open_page(MISSION_GO[wgo]))
+		var wg := _btn(wr, "이동", func(): _go_page(MISSION_GO[wgo]))   # Modified: C-230
 		wg.custom_minimum_size = Vector2(72, 48)
 		wg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		wg.modulate.a = 1.0 if wgo != "" else 0.0   # 갈 곳이 없어도 자리는 남겨 줄을 맞춤
@@ -10572,11 +10581,12 @@ func _build_menu() -> void:
 		# Removed: b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		b.pressed.connect(func():   # Modified: C-161 — 잠긴 메뉴는 여는 곳만 알려 줌
 			if b.get_meta("lock", "") != "":
-				var lt := "%s  %s 개방" % [nm, b.get_meta("lock")]
-				if battle_view.is_visible_in_tree():
-					battle_view.toast(lt)
-				else:
-					battle_view.on_hidden_flash.call(lt)
+				_say_locked(nm, b.get_meta("lock"))   # Modified: C-230
+				# Removed: var lt := "%s  %s 개방" % [nm, b.get_meta("lock")]
+				# Removed: if battle_view.is_visible_in_tree():
+				# Removed: battle_view.toast(lt)
+				# Removed: else:
+				# Removed: battle_view.on_hidden_flash.call(lt)
 				return
 			_close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		(more_grid if in_more else grid).add_child(b)   # Modified: 더보기 메뉴는 위쪽 격자로
@@ -10643,6 +10653,30 @@ func _build_menu() -> void:
 	more_dot = menu_dots[MENU_MORE[0]].duplicate()
 	more_dot.visible = false
 	more_btn.add_child(more_dot)
+
+
+func _page_lock(nm: String) -> String:   # Added: C-230 — 아직 안 열린 화면이면 여는 곳("1-100"), 열렸으면 ""
+	if _tab_hidden.get(nm, false):
+		for t in TAB_OPEN:
+			if t[0] == nm:
+				return Formulas.label(t[1]) if t[1] > 0 else "%d일차" % t[2]
+	return ""
+
+
+func _say_locked(nm: String, at: String) -> void:   # Added: C-230 — 잠긴 메뉴와 미션 [이동] 이 함께 씀
+	var lt := "%s  %s 개방" % [nm, at]
+	if battle_view.is_visible_in_tree():
+		battle_view.toast(lt)
+	else:
+		battle_view.on_hidden_flash.call(lt)
+
+
+func _go_page(nm: String) -> void:   # Added: C-230 — 미션에서 이동: 잠긴 화면은 열지 않음
+	var at := _page_lock(nm)
+	if at != "":
+		_say_locked(nm, at)
+	else:
+		_open_page(nm)
 
 
 func _open_page(nm: String) -> void:
