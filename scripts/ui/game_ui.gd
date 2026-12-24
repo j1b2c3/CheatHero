@@ -2351,13 +2351,15 @@ func _refresh_stage() -> void:
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
-				tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
+				# Removed: tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
+				tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
 		if si < opt_rows.size():
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
 				# Removed: sl[4].custom_minimum_size.y = 74 if page_big else 40
 				# Removed: sl[3].custom_minimum_size.y = 74 if page_big else 40
-				sl[3].custom_minimum_size.y = 98 if page_big else 40   # Modified: C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
+				# Removed: sl[3].custom_minimum_size.y = 98 if page_big else 40   # Modified: C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
+				sl[3].custom_minimum_size.y = (128 if si == 1 else 112) if page_big else 40   # Modified: C-261 / C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
 		box.visible = on
 		if not box.is_visible_in_tree():
 			continue
@@ -4683,7 +4685,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	# Removed: _btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
 	# Removed: _btn(hb, "소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Modified: C-60 — 그 종류의 소환으로
 	var gob := _btn(hb, "소환", func(): _open_summon(si))   # Modified: C-244 / C-60 — 그 종류의 소환으로
-	gob.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: gob.add_theme_color_override("font_color", UiTheme.GOLD)   # C-261 — 파란 단추 가운데 혼자 금색 글자이던 것
 	var own_only := CheckButton.new()
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
@@ -9763,7 +9765,8 @@ func _refresh_options() -> void:
 				opc.remove_theme_stylebox_override("panel")
 				var osb: StyleBox = UiTheme.tex("panel_light", 12, 8)
 				if tier >= 0:
-					osb = UiTheme.box((TIER_COL[tier] as Color).darkened(0.72), TIER_COL[tier], 10, 2)
+					# Removed: osb = UiTheme.box((TIER_COL[tier] as Color).darkened(0.72), TIER_COL[tier], 10, 2)
+					osb = UiTheme.box(Color("34407e"), TIER_COL[tier], 10, 2)   # Modified: C-261 — 전설 줄의 올리브색 바탕 → 화면과 같은 남색, 등급은 테두리와 글자로
 					osb.set_content_margin_all(8)
 				opc.add_theme_stylebox_override("panel", osb)
 			rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
