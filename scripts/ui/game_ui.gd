@@ -8048,7 +8048,8 @@ func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 �
 		var v := VBoxContainer.new()
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ach_got.add_child(v)
-		_ach_medal(v, fam, rank[fam], 60)
+		# Removed: _ach_medal(v, fam, rank[fam], 60)
+		_ach_medal(v, "ending" if q[0] == "stage_4" else fam, rank[fam], 60)   # Modified: C-258 — 마왕 처치는 마왕 그림
 		var l := Label.new()
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8077,7 +8078,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	# Removed: ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), 52)
 	# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	# Removed: md.add_child(ic)
-	_ach_medal(v, fam, n, 78)   # Modified: C-223
+	# Removed: _ach_medal(v, fam, n, 78)   # Modified: C-223
+	_ach_medal(v, "ending" if a[0] == "stage_4" else fam, n, 78)   # Modified: C-258 / C-223
 	if ACH_GO.has(fam):   # Added: C-238 — 눌러도 아무 일이 없던 칸
 		var gb := Button.new()
 		for st in ["normal", "hover", "focus"]:
@@ -12034,9 +12036,11 @@ func _refresh() -> void:
 	al.append_array(al_done)
 	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
 	# Removed: ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
-	ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
+	# Removed: ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
+	ach_label.text = "달성 %d / %d" % [Achievements.got(gm), ach_total]   # Modified: C-258
 	ach_bar.max_value = ach_total   # Added: C-132
-	ach_bar.value = gm.ach_done.size()
+	# Removed: ach_bar.value = gm.ach_done.size()
+	ach_bar.value = Achievements.got(gm)   # Modified: C-258
 	_ach_got_fill(gm)   # Added: C-223
 	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
 		ach_sig = "\n".join(al)
@@ -12465,7 +12469,7 @@ func _refresh() -> void:
 		# Removed: report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
 		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
 		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
-			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
+			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % Achievements.got(gm)], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
 			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/tab_콘텐츠", "원정", "%d회" % gm.exp_total],   # Modified: C-231 — 원정 그림
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
 		if report_grid.get_meta("sig", "") != str(tiles):

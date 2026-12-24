@@ -25,7 +25,8 @@ const FAST_SEC := 40.0 * 3600.0   # Added: C-187
 static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	var L: Array = []
 	var stages := [[1000, "스테이지 1-1000 돌파", "stage_0"], [5000, "스테이지 1-5000 돌파", "stage_1"], [10000, "스테이지 2-5000 돌파", "stage_2"],
-		[25000, "스테이지 5-5000 돌파", "stage_3"], [50000, "스테이지 10-5000 돌파", "stage_4"]]
+		# Removed: [25000, "스테이지 5-5000 돌파", "stage_3"], [50000, "스테이지 10-5000 돌파", "stage_4"]]
+		[25000, "스테이지 5-5000 돌파", "stage_3"], [Formulas.TOTAL, "마왕 처치", "stage_4"]]   # Modified: C-258 — "10-5000 돌파"와 "마왕 처치"가 같은 순간에 이뤄지던 것 → 하나로
 	for s in stages:
 		L.append([s[2], s[1], p.best >= s[0]])
 	for w in range(2, 11):
@@ -40,7 +41,7 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	# Removed: L.append(["normal_hero", "평범한 용사: 첫 벽 도달", not cheated and p.blocked and p.best >= 300])   # Modified: 치트 문구 삭제
 	# Removed: 이름이 "첫 벽 도달"   (C-217 — "벽"은 개발할 때 쓰던 말)
 	L.append(["normal_hero", "보스에게 첫 패배", (p.blocked or p.farming) and p.best >= 300])   # Modified: C-187 — 한 번 놓치면 영영 못 얻는 조건을 뺌
-	L.append(["ending", "마왕 처치", p.ended])
+	# Removed: L.append(["ending", "마왕 처치", p.ended])
 	# L.append(["no_cheat_end", "치트 없이 엔딩", ...])   # Removed: 치트는 게임 밖 요소
 	# Removed: L.append(["fast_ending", "최단 엔딩 (4시간 미만)", p.ended and p.play_sec < 4.0 * 3600.0])
 	if p.ach_done.has("fast_ending") or p.play_sec < FAST_SEC:   # Modified: C-187 — 4시간은 불가능(패키지 구매자도 약 32시간), 놓치면 목록에서 뺌
@@ -55,6 +56,10 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
 	L.append(["attend_7", "출석 7일", p.attend_count >= 7])
 	return L
+
+
+static func got(p) -> int:   # Added: C-258 — 달성 수 (옛 저장에 남은, 지금은 없는 업적은 빼고)
+	return list(p).filter(func(a): return p.ach_done.has(a[0])).size()
 
 
 # 반복 마일스톤: [이름, 단위당 다이아, 현재 단위 수]

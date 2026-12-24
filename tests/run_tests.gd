@@ -1606,6 +1606,10 @@ func _test_player() -> void:
 	Achievements.check(ac)
 	_check("incremental milestone", ac.gems == ag1 + 250.0, "")
 	# _check("no-cheat ending needs no cheat", ...)   # Removed: 업적 no_cheat_end 삭제 (치트는 게임 밖 요소)
+	ac.best = Formulas.TOTAL   # Added: C-258 — 마왕 처치는 스테이지 업적의 마지막 단계 하나, 옛 저장의 없는 업적은 세지 않음
+	ac.ach_done["ending"] = true
+	Achievements.check(ac)
+	_check("one ending achievement", Achievements.list(ac).filter(func(a): return a[1] == "마왕 처치").size() == 1 and ac.ach_done.has("stage_4") and Achievements.got(ac) == ac.ach_done.size() - 1 and Achievements.ratio(ac, "stage_4") == 1.0, str(ac.ach_done.keys()))
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
 	# Removed: var tcp := PlayerGame.new(3)   # Added: C-194 — 포인트를 쓸 곳이 없으면 시련은 다이아
 	# Removed: tcp.trait_points_earned = PlayerGame.trait_total() + PlayerGame.REPEAT_MAX - 1
