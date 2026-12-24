@@ -2990,7 +2990,8 @@ func _refresh_extras(gm) -> void:
 		var b: Button = dshop_btns[di]
 		var bought := Daily.shop_bought(gm, di)
 		# Removed: b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
-		b.text = "구매 완료" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-97
+		# Removed: b.text = "구매 완료" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-97
+		b.text = "내일 다시" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-303 / C-97
 		(b.get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if bought else Color.WHITE
 		b.disabled = bought or gm.gems < float(it[1])
 		# Removed: b.modulate = UiTheme.GOLD if float(it[1]) == 0.0 and not bought else Color.WHITE   # Added: 루프 87회차 — 안 받은 무료 상자 강조 (장르 공통) (버튼 전체가 어둡게 보여서)
@@ -3463,7 +3464,10 @@ func _refresh_guild() -> void:
 		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
 # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
-		guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
+		# Removed: guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
+		guild_ui["shop"][i].text = "내일 다시" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])   # Modified: C-303 — 언제 다시 살 수 있는지
+		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
+		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
 	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
@@ -8170,7 +8174,8 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 
 func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: 새 리그 메달과 받은 다이아
 	var to := int(r[2])
-	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
+	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
+	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + " 리그"], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-303 — "다이아"만 적혀 보석으로 읽히던 것
 
 
 # ── 업적 탭 ──
