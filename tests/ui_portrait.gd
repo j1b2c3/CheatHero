@@ -380,6 +380,17 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # Added: C-272 — [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
+		var ffl := HFlowContainer.new()
+		_s.add_child(ffl)
+		for fi in range(ff[0]):
+			ffl.add_child(Button.new())
+		ffl.size.x = 640.0
+		_s._fit_flow(ffl, ff[1])
+		if floori((640.0 + 4.0) / ((ffl.get_child(0) as Control).custom_minimum_size.x + 4.0)) != ff[2]:
+			fails += 1
+			print("FAIL fit flow ", ff, " ", (ffl.get_child(0) as Control).custom_minimum_size.x)
+		ffl.free()
 	for tw in [["별을 가르는 검", "별을\n가르는 검"], ["금고 열쇠 동전", "금고 열쇠\n동전"], ["시간의 모래시계", "시간의\n모래시계"], ["화염검", "화염검"]]:   # Added: C-271
 		if _s._two_line(tw[0]) != tw[1]:
 			fails += 1

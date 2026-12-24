@@ -4241,7 +4241,8 @@ func _refresh_comp() -> void:
 			# Removed: b.text = "%s\n%s Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
 			# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36
 			b.text = _comp_short(id) + ("\nLv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")   # Modified: C-95 — 안 키운 동료마다 붙던 Lv0 을 뺌
-			_stars(b, Companions.star(game, id), Rect2(28, 74, 90, 24))
+			# Removed: _stars(b, Companions.star(game, id), Rect2(28, 74, 90, 24))
+			_stars(b, Companions.star(game, id), Rect2(20, 79, 98, 24))   # Modified: C-272 — 얼굴을 덜 가리게 아래로
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 			# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.3))
 			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
@@ -4250,7 +4251,8 @@ func _refresh_comp() -> void:
 		else:
 			# Removed: b.text = "%s\n미보유" % _comp_short(id)
 			b.text = _comp_short(id)   # Modified: C-101 — 어두운 그림이면 충분
-			_stars(b, 0, Rect2(28, 74, 90, 24))   # Added: C-228 — 새 게임·불러오기 뒤에 이전 게임의 별이 남던 것
+			# Removed: _stars(b, 0, Rect2(28, 74, 90, 24))   # Added: C-228 — 새 게임·불러오기 뒤에 이전 게임의 별이 남던 것
+			_stars(b, 0, Rect2(20, 79, 98, 24))   # Modified: C-272 / Added: C-228 — 새 게임·불러오기 뒤에 이전 게임의 별이 남던 것
 			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))
@@ -4771,7 +4773,9 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 # Removed: func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
 	# Removed: var n := clampi(flow.get_child_count(), 5, 6)
 func _fit_flow(flow: HFlowContainer, most := 6) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게. C-137: most
-	var n := clampi(flow.get_child_count(), 5, most)
+	# Removed: var n := clampi(flow.get_child_count(), 5, most)
+	var n := flow.get_child_count()
+	n = ceili(n / 2.0) if n > most else maxi(n, 5)   # Modified: C-272 — 일곱, 여덟이면 다섯 + 둘 대신 고르게 두 줄
 	var cw := floorf((flow.size.x - 4.0 * (n - 1)) / n)
 	for b in flow.get_children():
 		b.custom_minimum_size.x = cw
