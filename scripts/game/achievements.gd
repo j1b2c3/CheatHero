@@ -30,7 +30,8 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	for s in stages:
 		L.append([s[2], s[1], p.best >= s[0]])
 	for w in range(2, 11):
-		L.append(["world_%d" % w, "%d월드 진입" % w, p.max_g > (w - 1) * Formulas.STAGES])
+		# Removed: L.append(["world_%d" % w, "%d월드 진입" % w, p.max_g > (w - 1) * Formulas.STAGES])
+		L.append(["world_%d" % w, "%s 진입" % WorldData.world_name(w), p.max_g > (w - 1) * Formulas.STAGES])   # Modified: C-267 — "5월드" → "심해 왕국"
 	for t in [10, 30, 50, 70, 99, 100]:
 		L.append(["tier_%d" % t, "승급 %d단" % t, p.tier >= t])
 	for n in [1, 10, 30]:

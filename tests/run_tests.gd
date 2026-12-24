@@ -1614,6 +1614,8 @@ func _test_player() -> void:
 	ac.ach_done["ending"] = true
 	Achievements.check(ac)
 	_check("one ending achievement", Achievements.list(ac).filter(func(a): return a[1] == "마왕 처치").size() == 1 and ac.ach_done.has("stage_4") and Achievements.got(ac) == ac.ach_done.size() - 1 and Achievements.ratio(ac, "stage_4") == 1.0, str(ac.ach_done.keys()))
+	_check("achievement names unique", Achievements.list(ac).map(func(a): return a[1]).all(func(nm): return Achievements.list(ac).filter(func(a): return a[1] == nm).size() == 1), "")   # Added: C-267
+	_check("world medal pictures", range(2, Formulas.WORLDS + 1).all(func(w): return ResourceLoader.exists("res://assets/art/boss_%d.png" % w)), "")   # Added: C-267
 	_check("no cheat achievement in game", Achievements.list(ac).filter(func(a): return "치트" in a[1]).is_empty(), "")   # Added
 	# Removed: var tcp := PlayerGame.new(3)   # Added: C-194 — 포인트를 쓸 곳이 없으면 시련은 다이아
 	# Removed: tcp.trait_points_earned = PlayerGame.trait_total() + PlayerGame.REPEAT_MAX - 1

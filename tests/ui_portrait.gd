@@ -380,6 +380,15 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	var mdb := HBoxContainer.new()   # Added: C-267 — 월드 보스 메달이 모두 둥근지
+	_s.add_child(mdb)
+	for mw in range(2, Formulas.WORLDS + 1):
+		_s._ach_medal(mdb, "world_%d" % mw, 1, 60)
+	for md in mdb.get_children():
+		if md.get_combined_minimum_size() != Vector2(60, 60):
+			fails += 1
+			print("FAIL medal round ", md.get_combined_minimum_size())
+	mdb.free()
 	var evw: Array = _s.game.wopen_claimed.duplicate()   # Added: C-266 — 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
 	var evr: Node = _s.race_label.get_parent().get_parent()
 	_s.game.wopen_claimed.assign(range(WorldOpen.MISSIONS.size()))

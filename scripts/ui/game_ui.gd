@@ -8066,8 +8066,13 @@ func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # Added
 	md.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(md)
 	var ic := TextureRect.new()
-	ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), int(sz * 0.67))
+	# Removed: ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), int(sz * 0.67))
+	var wboss := fam.begins_with("world_")   # Added: C-267 — 월드마다 같은 지도 그림이던 것 → 그 월드 보스
+	ic.texture = UiTheme.icon("res://assets/%s.png" % (fam.replace("world_", "art/boss_") if wboss else ACH_ICON.get(fam, "icons/tab_업적")), int(sz * (0.8 if wboss else 0.67)))
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	if wboss:   # Added: C-267 — 옆으로 넓은 보스가 메달을 타원으로 늘리지 않게
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	md.add_child(ic)
 
 
@@ -8087,7 +8092,8 @@ func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 �
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ach_got.add_child(v)
 		# Removed: _ach_medal(v, fam, rank[fam], 60)
-		_ach_medal(v, "ending" if q[0] == "stage_4" else fam, rank[fam], 60)   # Modified: C-258 — 마왕 처치는 마왕 그림
+		# Removed: _ach_medal(v, "ending" if q[0] == "stage_4" else fam, rank[fam], 60)   # Modified: C-258 — 마왕 처치는 마왕 그림
+		_ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 60)   # Modified: C-267 / C-258 — 마왕 처치는 마왕 그림
 		var l := Label.new()
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8117,7 +8123,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	# Removed: md.add_child(ic)
 	# Removed: _ach_medal(v, fam, n, 78)   # Modified: C-223
-	_ach_medal(v, "ending" if a[0] == "stage_4" else fam, n, 78)   # Modified: C-258 / C-223
+	# Removed: _ach_medal(v, "ending" if a[0] == "stage_4" else fam, n, 78)   # Modified: C-258 / C-223
+	_ach_medal(v, "ending" if a[0] == "stage_4" else str(a[0]) if fam == "world" else fam, n, 78)   # Modified: C-267 / C-258 / C-223
 	if ACH_GO.has(fam):   # Added: C-238 — 눌러도 아무 일이 없던 칸
 		var gb := Button.new()
 		for st in ["normal", "hover", "focus"]:
@@ -10119,7 +10126,8 @@ func _build_codex() -> void:
 		wsk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # Modified: C-41
 		wsk.clip_contents = true
 		# Removed: wsk.custom_minimum_size = Vector2(104, 64)
-		wsk.custom_minimum_size = Vector2(0, 118)   # Modified: C-81   # Modified: C-41
+		# Removed: wsk.custom_minimum_size = Vector2(0, 118)   # Modified: C-81   # Modified: C-41
+		wsk.custom_minimum_size = Vector2(0, 126)   # Modified: C-267 — 아래가 조금 비던 것 / C-81 / C-41
 		wp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wp.add_child(wsk)
 		var wbo := TextureRect.new()
