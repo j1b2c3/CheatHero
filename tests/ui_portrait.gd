@@ -222,16 +222,31 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		fails += 1
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
 	_s._close_page()   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
-	_s.game.quest_idx = 6
+	# Removed: _s.game.quest_idx = 6
+	_s.game.quest_idx = 7   # Modified: C-219 — 6번(첫 던전 소탕)은 던전으로 안내
 	_s.game.g = 150
 	_s.game.best = 149
 	_s.game.blocked = true
 	_s.game.gems = 5000.0
+	_s.grow_btn.show()   # Added: C-219 — 막히면 다음 갱신에서 나타나는 단추와 그 줄
+	(_s.grow_btn.get_parent() as Control).show()
 	var h1: Button = _s._hand_target()
+	var v1: bool = _s.grow_btn.is_visible_in_tree()
 	_s.game.gems = 100.0
 	if h1 != _s.grow_btn or _s._hand_target() != null:
 		fails += 1
-		print("FAIL wall hand ", h1)
+		print("FAIL wall hand ", h1, " ", v1)
+	_s.game.quest_idx = 6   # Added: C-219 — 첫 던전 소탕은 [이동]으로, 막힌 채 소환 화면이면 무료 소환부터
+	_s.game.quest_got = 0
+	var h2: Button = _s._hand_target()
+	_s.game.quest_idx = 7
+	_s.game.gems = 5000.0
+	_s._open_summon(0)
+	var h3: Button = _s._hand_target()
+	if h2 != _s.quest_btn or h3 != _s.ad_free_buttons[0]:
+		fails += 1
+		print("FAIL guide hand ", h2, " ", h3)
+	_s._close_page()
 	_s.game = keep
 	_s._apply_tab_open(keep)
 

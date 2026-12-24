@@ -6436,6 +6436,12 @@ func _hand_target() -> Button:
 	# Removed: if game.quest_idx >= 5 or game.loops > 0 or battle_view.in_contest() or _modal_open():
 	if game.loops > 0 or battle_view.in_contest() or _modal_open():   # Modified: C-166
 		return null
+	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # Added: C-219 — 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
+		if not Tutorial.quest_ready(game):
+			for db in dg_btns:
+				if db.is_visible_in_tree() and not db.disabled:
+					return db
+		return quest_btn
 	if game.quest_idx >= 5:   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
 		# Removed: if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
 		if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
@@ -6474,6 +6480,12 @@ func _gold_rich() -> bool:   # Added: C-218 — 능력치를 여덟 번쯤 올�
 
 
 func _wall_pull(go: Button) -> Button:   # Added: C-218 — 막혔을 때 소환 화면이면 지금 살 수 있는 가장 큰 소환, 아니면 go
+	for sys in range(ad_free_buttons.size()):   # Added: C-219 — 다이아를 모두 한 종류에 쓰던 것 → 무료부터, 그다음은 가장 적게 뽑은 종류의 탭
+		if ad_free_buttons[sys].is_visible_in_tree() and game.gems >= 1000.0:
+			if Ads.free_pull_ready(game, sys):
+				return ad_free_buttons[sys]
+			if _weak_system() != sys:
+				return summon_tabs[SUMMON_ORDER.find(_weak_system())]
 	for n in [100, 10]:
 		for pb in pull_btns:
 			if pb[1] == n and pb[0].is_visible_in_tree() and game.gems >= n * PlayerGame.PULL_GEMS:
