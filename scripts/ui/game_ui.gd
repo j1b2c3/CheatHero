@@ -4654,6 +4654,8 @@ func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
 	sl.anchor_right = 1.0
 	sl.offset_left = 0.0
 	sl.offset_right = 0.0
+	sl.offset_top = 64.0 if t.contains("\n") else 74.0   # Added: C-276 — 별이 신발·장갑 그림을 덮던 것 → 이름 바로 위로
+	sl.offset_bottom = sl.offset_top + 22.0
 	b.add_theme_color_override("font_color", Color.WHITE if id != "" else UiTheme.TEXT_DIM)
 	b.add_theme_color_override("icon_normal_color", Color.WHITE)
 
@@ -4670,7 +4672,8 @@ func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함�
 	var cv := Control.new()
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pet_pn.add_child(cv)
-	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	# Removed: cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # Modified: C-276 — 단추 테두리 대신 장비·유물과 같은 금색 테두리
 	cv.clip_contents = true
 	cv.draw.connect(func():
 		var id := Codex.pet(game)
@@ -4684,6 +4687,7 @@ func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함�
 		cv.draw_set_transform(Vector2(cv.size.x * 0.44, y), 0.0, Vector2(1.0, 0.25))
 		cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
 		cv.draw_set_transform(Vector2.ZERO)
+		cv.draw_rect(Rect2(Vector2.ONE, cv.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-276
 		battle_view.draw_hero(cv, Vector2(cv.size.x * 0.2, y), 0.88 * u, game.owned)
 		var pt := UiTheme.icon(Codex.icon(id if id != "" else Codex.list(3)[0]["id"]), roundi(116.0 * u))
 		cv.draw_texture_rect(pt, Rect2(cv.size.x * 0.44 - 58.0 * u, y - 116.0 * u, 116.0 * u, 116.0 * u), false, Color.WHITE if id != "" else Color(0.1, 0.12, 0.24, 0.85))
