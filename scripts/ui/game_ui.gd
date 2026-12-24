@@ -8214,7 +8214,9 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: 새 리그 메달과 받은 다이아
 	var to := int(r[2])
 	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
-	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + " 리그"], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-303 — "다이아"만 적혀 보석으로 읽히던 것
+	var chg := " 승급" if to > int(r[0]) else " 강등" if to < int(r[0]) else " 리그"   # Added: C-314 — 올랐는지 내렸는지 안 보이던 것
+	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + " 리그"], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-303 — "다이아"만 적혀 보석으로 읽히던 것
+	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + chg], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-314 / C-303
 
 
 # ── 업적 탭 ──
@@ -12260,7 +12262,8 @@ func _refresh() -> void:
 	var bf := League.best_foe(gm)   # Added: C-235
 	for k in range(foes.size()):
 		var fb: Button = lg_ui["foes"].get_child(k).find_children("*", "Button", true, false)[0]
-		fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
+		# Removed: fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
+		fb.text = "대전" if League.duel_left(gm) > 0 else "내일 다시"   # Modified: C-314 — 하루 횟수를 다 쓰면 다른 화면처럼 / 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
 		fb.disabled = League.duel_left(gm) <= 0
 		# Removed: _hl(fb, not fb.disabled)
 		_hl(fb, not fb.disabled and k == bf)   # Modified: C-235 — 셋 다 금색이던 것 → 가장 나은 상대만
@@ -12316,10 +12319,11 @@ func _refresh() -> void:
 			_podium(league_box, League.board(gm).slice(0, 3))   # Added: C-98
 			var lprev := 3   # Modified: C-98 — 0 → 3
 			for lbr in League.board(gm).slice(3):   # Modified: C-98 — 1~3위는 시상대에
-				if lbr[0] - lprev > 1:
-					var gap := Label.new()
-					gap.text = "   …"
-					league_box.add_child(gap)
+				# Removed: C-314 — 1~3위는 시상대에 따로 있어 "…" 줄이 필요 없고, 그 높이만큼 마지막 줄이 잘리던 것
+				# if lbr[0] - lprev > 1:
+				# 	var gap := Label.new()
+				# 	gap.text = "   …"
+				# 	league_box.add_child(gap)
 				lprev = lbr[0]
 # Removed: 				var row := HBoxContainer.new()
 # Removed: 				_card(league_box).add_child(row)
