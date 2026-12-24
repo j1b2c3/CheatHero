@@ -3706,7 +3706,14 @@ func _reveal(cards: Array) -> void:   # Added: C-36 — 낮은 등급부터 한 
 
 
 func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 긴 이름은 마지막 낱말을 다음 줄로
-	return nm if nm.length() <= 7 or not nm.contains(" ") else nm.substr(0, nm.rfind(" ")) + "\n" + nm.substr(nm.rfind(" ") + 1)
+	# Removed: return nm if nm.length() <= 7 or not nm.contains(" ") else nm.substr(0, nm.rfind(" ")) + "\n" + nm.substr(nm.rfind(" ") + 1)
+	if nm.length() <= 7 or not nm.contains(" "):
+		return nm
+	var cut := nm.rfind(" ")   # Modified: C-271 — "별을 가르는 / 검" 처럼 한 글자만 떨어지던 것 → 두 줄이 비슷한 곳에서
+	for i in range(cut):
+		if nm[i] == " " and maxi(i, nm.length() - i - 1) < maxi(cut, nm.length() - cut - 1):
+			cut = i
+	return nm.substr(0, cut) + "\n" + nm.substr(cut + 1)
 
 
 static func _deep(col: Color, k := 0.68) -> Color:   # Added: C-221 — 등급 색의 어두운 바탕. 금색(SSR)은 그대로 어둡게 하면 탁한 올리브색이라 주황 쪽으로
@@ -4866,7 +4873,8 @@ func _refresh_codex(si: int) -> void:
 			# Removed: _tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			_tile_state(b, "장착" if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지
 			# Removed: _stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
-			_stars(b, Codex.lv(game, id), Rect2(0, 68, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
+			# Removed: _stars(b, Codex.lv(game, id), Rect2(0, 68, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
+			_stars(b, Codex.lv(game, id), Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))   # Modified: C-271 — 그림을 덜 가리게 이름 바로 위로 / C-60 — 동료 카드처럼 그림 아래쪽에
 			# Removed: b.add_theme_color_override("font_color", Codex.color(id).lightened(0.3))
 			b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -4874,7 +4882,8 @@ func _refresh_codex(si: int) -> void:
 		else:
 			# Removed: b.text = "???\n%s" % Codex.rarity_name(id)
 			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-69 — 못 얻은 것도 이름과 그림을 보여 줌 (동료 목록처럼 무엇을 노릴지 알게)
-			_stars(b, 0, Rect2(0, 68, b.custom_minimum_size.x, 22))
+			# Removed: _stars(b, 0, Rect2(0, 68, b.custom_minimum_size.x, 22))
+			_stars(b, 0, Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))   # Modified: C-271
 			_tile_state(b, "", false, -1.0)   # Added: C-18
 			b.remove_theme_color_override("font_color")
 			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣

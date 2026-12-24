@@ -380,6 +380,10 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	for tw in [["별을 가르는 검", "별을\n가르는 검"], ["금고 열쇠 동전", "금고 열쇠\n동전"], ["시간의 모래시계", "시간의\n모래시계"], ["화염검", "화염검"]]:   # Added: C-271
+		if _s._two_line(tw[0]) != tw[1]:
+			fails += 1
+			print("FAIL two line ", tw[0], " ", _s._two_line(tw[0]).c_escape())
 	var gdm: int = _s.game.best   # Added: C-269 — 크게 본 길드 화면이 스크롤 없이 들어오는지 (720x1280 에서 940 까지)
 	var gdb: bool = _s.page_big
 	_s.game.best = maxi(gdm, Guild.OPEN_STAGE)
