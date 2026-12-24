@@ -8316,7 +8316,8 @@ func _cell_labels(b: Button, low := 4.0) -> void:   # Added: C-212 — 보상 �
 func _reward_tile(b: Button, h: int) -> void:   # Added: C-29 — 다이아 그림 + 양 + 조건 칸
 	# Removed: _tile(b, Vector2(0, h), 34)
 	# Removed: b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
-	_tile(b, Vector2(0, h), 46)   # Modified: C-212 — 패스 칸처럼 큰 그림 + 작은 수량, 조건은 아래
+	# Removed: _tile(b, Vector2(0, h), 46)   # Modified: C-212 — 패스 칸처럼 큰 그림 + 작은 수량, 조건은 아래
+	_tile(b, Vector2(0, h), 64)   # Modified: C-288 — 넓은 보석 더미 그림이 폭에 걸려 낮아져 글이 위로 밀리던 것 / C-212 — 패스 칸처럼 큰 그림 + 작은 수량, 조건은 아래
 	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 46)
 	_cell_labels(b, 36.0)
 	b.add_theme_font_size_override("font_size", 16)
@@ -8362,7 +8363,8 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	_tile_state(b, "", false, -1.0 if got else frac)   # Modified: C-212
 
 
-const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_훈련소",
+# Removed: const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_훈련소",
+const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_사냥",   # Modified: C-288 — 횃불 그림이던 것 → 전투 화면의 빠른 사냥 단추와 같은 그림
 	"kill": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # Added: C-50 / C-231 — 원정 그림
 
 
