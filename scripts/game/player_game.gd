@@ -200,7 +200,8 @@ var league_result: Array = []   # Added: C-213 — 아직 안 본 정산 [지난
 var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없음, 10월드 한정 1회)
 const DEMON_WON := 99000.0
 # Removed: const VIP_TITLES := {1: "칭호 · 오프라인 +1시간", 5: "소탕 연출 생략", 10: "프로필 테두리 · 오프라인 +6시간", 15: "전설의 후원자"}
-const VIP_PERKS := {1: "오프라인\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "오프라인\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-189 — 실제로 되는 혜택만
+# Removed: const VIP_PERKS := {1: "오프라인\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "오프라인\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-189 — 실제로 되는 혜택만
+const VIP_PERKS := {1: "방치\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "방치\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-309 — 방치 보상 창과 같은 말로
 var vip_gift := 0   # Added: C-189 — 선물을 받은 단계
 
 

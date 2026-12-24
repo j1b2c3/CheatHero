@@ -11,7 +11,8 @@ const SLOTS := 3
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
 # Removed: const PASSIVE_NAMES := ["전투력", "골드 획득", "보스 피해", "오프라인 시간"]
 # Modified: C-25 역할군 — 같은 종류끼리는 더하고, 공격력·체력·회복력·보스 피해는 서로 곱함 → 탱·딜·힐을 섞을수록 강함
-const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "오프라인 시간", "스킬 쿨타임", "체력", "회복력"]
+# Removed: const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "오프라인 시간", "스킬 쿨타임", "체력", "회복력"]
+const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "방치 시간", "스킬 쿨타임", "체력", "회복력"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
 const ROLES := ["탱커", "딜러", "힐러", "지원"]
 const ROLE_SKILL := {"탱커": [16.0, 0.6], "딜러": [8.0, 1.0], "힐러": [8.0, 0.6], "지원": [12.0, 0.7]}   # [스킬 지속 초, 스킬 세기]

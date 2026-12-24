@@ -14,7 +14,8 @@ const VARIANTS := 5
 # Removed: const EFFECT_NAMES := ["전투력", "골드 획득"]
 # Removed: const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 0]}
 # Removed: const EFFECT_NAMES := ["전투력", "골드 획득", "오프라인 시간"]   # Modified: 오프라인 시간 (자리 비움 보상 한도)
-const EFFECT_NAMES := ["전투력", "골드 획득", "오프라인 시간", "보스 피해"]   # Modified: 보스 피해 (보스전에서만 전투력 배율)
+# Removed: const EFFECT_NAMES := ["전투력", "골드 획득", "오프라인 시간", "보스 피해"]   # Modified: 보스 피해 (보스전에서만 전투력 배율)
+const EFFECT_NAMES := ["전투력", "골드 획득", "방치 시간", "보스 피해"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 # Removed: const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 0, 1], 4: [0, 1, 0, 1, 2]}   # [시스템][종류] → 효과 (Modified: 유물 모래시계 = 오프라인 시간)
 const EFFECT := {0: [0, 0, 0, 1, 1], 2: [0, 0, 0, 1, 0], 3: [1, 0, 1, 3, 1], 4: [0, 1, 0, 1, 2]}   # [시스템][종류] → 효과 (Modified: 펫 4번째 종류 = 보스 피해)
 const MAX_LV := 20

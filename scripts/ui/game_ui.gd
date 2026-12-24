@@ -9887,7 +9887,12 @@ func _build_options() -> void:
 			# Removed: cb.custom_minimum_size.x = 56
 			cb.custom_minimum_size.x = 48   # Modified: C-287
 			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
-			var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
+			# Removed: var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
+			var rb := _btn(h, "", func():   # Modified: C-309 — 전설이 나와도 아무 반응이 없던 것
+				if Options.reroll(game, si, i) and int(game.opts[si][i][1]) == 3:
+					_sfx("enhance")
+					_boost(h.get_parent(), "전설")
+				_refresh())
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			# Removed: rb.custom_minimum_size.x = 130
 			rb.custom_minimum_size.x = 112   # Modified: C-287 — 연마 단추가 함께 있으면 줄이 옆으로 넘치던 것

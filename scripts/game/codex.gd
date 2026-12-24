@@ -11,7 +11,8 @@ extends RefCounted
 # Removed: const SYS := [0, 4]   # 장비 · 유물
 # Removed: const SYS := [0, 3, 4]   # 장비 · 펫 · 유물
 const SYS := [0, 1, 3, 4]   # Modified: 장비 · 스킬 · 펫 · 유물 (루프 2회차 — 스킬도 N~EX 도감: 베기·찌르기·폭발·낙뢰·회오리 x 6등급)
-const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
+# Removed: const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
+const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 const CP_EFFECTS := [0, 1, 2]
 const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배
 const LV_STEP := 0.25   # 강화 1단계당 기본 효과 +25%

@@ -1470,6 +1470,19 @@ func _test_player() -> void:
 	_check("opt reroll costs runes", Options.reroll(opx, 0, 0) and opx.runes == 140.0 and opx.opts[0][0].size() == 2, str(opx.opts[0]))
 	opx.opt_locks[0][0] = true
 	_check("opt lock blocks reroll", not Options.reroll(opx, 0, 0), "")
+	var olk := PlayerGame.new()   # Added: C-309 — 전설이 나온 칸은 저절로 잠김 (연달아 누르다 날리지 않게)
+	olk.enh[0][2] = 1
+	olk.runes = 1e9
+	for k in range(5000):
+		if not Options.reroll(olk, 0, 0) or int(olk.opts[0][0][1]) == 3:
+			break
+	_check("opt legendary locks on reroll", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
+	olk.opt_locks[0][0] = false
+	olk.opts[0][0] = [0, 2]
+	for k in range(5000):
+		if Options.polish(olk, 0, 0):
+			break
+	_check("opt legendary locks on polish", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
 	opx.opts[0][0] = [1, 3]
 	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
 	var opy := PlayerGame.new(7)

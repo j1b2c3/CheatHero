@@ -3,7 +3,8 @@
 class_name Options
 extends RefCounted
 
-const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
+# Removed: const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
+const TYPES := ["전투력", "골드 획득", "재료 획득", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
 const TIER_RATE := [0.60, 0.28, 0.10, 0.02]
 const VALUE := [[0.02, 0.04, 0.07, 0.12], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
@@ -40,6 +41,8 @@ static func reroll(p, s: int, i: int) -> bool:
 		return false
 	p.runes -= reroll_cost(p, s)
 	p.opts[s][i] = [p._rng.randi() % 4, roll_tier(p)]
+	if int(p.opts[s][i][1]) == 3:   # Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
+		p.opt_locks[s][i] = true
 	p._cp = -1.0
 	return true
 
@@ -91,6 +94,8 @@ static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하�
 	p.runes -= polish_cost(p, s, i)
 	if p._rng.randf() < POLISH_RATE[t]:
 		p.opts[s][i][1] = t + 1
+		if t + 1 == 3:   # Added: C-309
+			p.opt_locks[s][i] = true
 		p._cp = -1.0
 		return true
 	return false
