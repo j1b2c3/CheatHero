@@ -2358,6 +2358,12 @@ func _refresh_stage() -> void:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
 				# Removed: tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
 				tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
+				if tb.get_meta("wide", false) != page_big:   # Added: C-287 — 칸만 커지고 그림과 글은 작은 화면 크기 그대로이던 것
+					tb.set_meta("wide", page_big)
+					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 46)
+					tb.add_theme_constant_override("icon_max_width", 76 if page_big else 52)
+					tb.add_theme_font_size_override("font_size", 21 if page_big else 17)
+					(tb.get_node("gain") as Label).add_theme_font_size_override("font_size", 22 if page_big else 18)
 		if si < opt_rows.size():
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
@@ -2365,6 +2371,15 @@ func _refresh_stage() -> void:
 				# Removed: sl[3].custom_minimum_size.y = 74 if page_big else 40
 				# Removed: sl[3].custom_minimum_size.y = 98 if page_big else 40   # Modified: C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
 				sl[3].custom_minimum_size.y = (128 if si == 1 else 112) if page_big else 40   # Modified: C-261 / C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
+				if sl[3].get_meta("wide", false) != page_big:   # Added: C-287 — 줄만 높아지고 내용은 그대로, 단추는 세로로 길쭉하던 것
+					sl[3].set_meta("wide", page_big)
+					sl[3].add_theme_font_size_override("font_size", 21 if page_big else 18)
+					sl[4].custom_minimum_size.x = 60 if page_big else 40
+					sl[0].custom_minimum_size.x = 100 if page_big else 112
+					sl[2].custom_minimum_size.x = 100 if page_big else 112
+					for wb in [sl[0], sl[1], sl[2]]:
+						wb.custom_minimum_size.y = 64 if page_big else 0
+						wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER if page_big else Control.SIZE_FILL
 		box.visible = on
 		if not box.is_visible_in_tree():
 			continue
@@ -9767,14 +9782,17 @@ func _build_options() -> void:
 			cb.toggle_mode = true
 			cb.toggled.connect(func(on): game.opt_locks[si][i] = on)
 			_flat(cb)   # Added: C-241 — 잠근 상태가 화면에서 가장 큰 금색 단추로 보이던 것
-			cb.custom_minimum_size.x = 56
+			# Removed: cb.custom_minimum_size.x = 56
+			cb.custom_minimum_size.x = 48   # Modified: C-287
 			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
 			var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
-			rb.custom_minimum_size.x = 130
+			# Removed: rb.custom_minimum_size.x = 130
+			rb.custom_minimum_size.x = 112   # Modified: C-287 — 연마 단추가 함께 있으면 줄이 옆으로 넘치던 것
 			var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
 			pb.icon = rb.icon
-			pb.custom_minimum_size.x = 150
+			# Removed: pb.custom_minimum_size.x = 150
+			pb.custom_minimum_size.x = 112   # Modified: C-287
 			# Removed: sl.append([rb, cb, pb, ol])
 			sl.append([rb, cb, pb, ol, oic, otl])   # Modified: C-61
 		opt_slots.append(sl)
@@ -9856,7 +9874,8 @@ func _refresh_options() -> void:
 			oic.visible = open and o.size() == 2
 			otl.visible = oic.visible
 			if oic.visible:
-				oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "cur_gold", "mat_%d" % si, "tab_일일"][int(o[0])], 36)
+				# Removed: oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "cur_gold", "mat_%d" % si, "tab_일일"][int(o[0])], 36)
+				oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "cur_gold", "mat_%d" % si, "tab_사냥"][int(o[0])], 58 if page_big else 36)   # Modified: C-287 — 오프라인 시간이 달력 그림이던 것 → 모래시계, 큰 화면에서는 크게
 				otl.text = Options.TIER_NAMES[int(o[1])]
 				otl.add_theme_color_override("font_color", TIER_COL[int(o[1])])
 			# Removed: ol.add_theme_color_override("font_color", TIER_COL[int(o[1])] if open and o.size() == 2 else UiTheme.TEXT_DIM)
@@ -9873,10 +9892,12 @@ func _refresh_options() -> void:
 					osb = UiTheme.box(Color("34407e"), TIER_COL[tier], 10, 2)   # Modified: C-261 — 전설 줄의 올리브색 바탕 → 화면과 같은 남색, 등급은 테두리와 글자로
 					osb.set_content_margin_all(8)
 				opc.add_theme_stylebox_override("panel", osb)
-			rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
+			# Removed: rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
+			rb.text = "재설정%s%d" % ["\n" if page_big else " ", int(Options.reroll_cost(gm, si))]   # Modified: C-287 — 큰 화면에서는 두 줄로
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
 			if pb.visible:
-				pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+				# Removed: pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+				pb.text = "연마 %d%%%s%d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), "\n" if page_big else " ", int(Options.polish_cost(gm, si, i))]   # Modified: C-287
 				pb.disabled = not Options.polish_can(gm, si, i)
 	# Removed: for si in range(Formulas.SYSTEM_COUNT):
 	# Removed: var lv := Options.excl_lv(gm, si)

@@ -47,6 +47,7 @@ func _process(_dt: float) -> bool:
 		_check_contest()   # Added: C-118
 		_check_quest()   # Added: C-124
 		_check_lock()   # Added: C-161
+		_check_opts()   # Added: C-287
 		_check_mon()   # Added: C-126
 		_check_doll()   # Added: C-134
 		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
@@ -520,3 +521,29 @@ func _check_contest() -> void:
 	if not hid or not _s.page_area.visible or _s.page_title.text != "도전":
 		fails += 1
 		print("FAIL contest page")
+
+
+func _check_opts() -> void:   # Added: C-287 — 연마 단추가 있는 옵션 줄이 큰 화면에서 옆으로 넘치던 것 (칸 폭 640)
+	var g = _s.game
+	var kept := [g.opts[0], g.runes, _s.page_big]
+	var lv0: Array = g.enh[0].duplicate()
+	g.enh[0][2] = 10   # 세 칸 모두 열림
+	g.runes = 5000.0
+	for big in [false, true]:
+		for tier in [0, 2]:
+			g.opts[0] = [[3, tier], [2, tier], [3, tier]]
+			_s.page_big = big
+			_s.opt_excl[0].text = ""   # 안 보이는 탭도 다시 그리게
+			_s._refresh_options()
+			_s._refresh_stage()
+			var w: float = (_s.opt_rows[0][1] as Control).get_combined_minimum_size().x
+			if w > 640.0:
+				fails += 1
+				print("FAIL option row ", big, " ", tier, " ", w)
+	g.opts[0] = kept[0]
+	g.runes = kept[1]
+	g.enh[0] = lv0
+	_s.page_big = kept[2]
+	_s.opt_excl[0].text = ""
+	_s._refresh_options()
+	_s._refresh_stage()
