@@ -2707,6 +2707,7 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	sb.modulate_color = Color(0.2, 0.18, 0.36)
 	sb.set_content_margin_all(14)
 	sb.content_margin_bottom = 120
+	sb.content_margin_top = 56   # Added: C-295 — 카드가 많으면 제목 띠가 오른쪽 위 다이아를 가리던 것
 	dlg.add_theme_stylebox_override("panel", sb)
 	var gem_ic := UiTheme.icon("res://assets/icons/cur_gem.png", 38)   # Added: C-245
 	var rays := Control.new()
@@ -2724,8 +2725,10 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 		# Removed: var gt := NumFmt.korean(game.gems)   # Added: C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
 		var gt := NumFmt.korean(floorf(game.gems))   # Modified: C-264 — "66.2" / C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
 		var gx := rays.size.x - 18.0 - get_theme_default_font().get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, 12, 38, 38), false)
-		_pic_text(rays, Vector2(gx, 41), gt, 26, Color.WHITE))
+		# Removed: rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, 12, 38, 38), false)
+		rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, -30, 38, 38), false)   # Modified: C-295 — 위 여백만큼 올림
+		# Removed: _pic_text(rays, Vector2(gx, 41), gt, 26, Color.WHITE))
+		_pic_text(rays, Vector2(gx, -1), gt, 26, Color.WHITE))   # Modified: C-295 — 위 여백만큼 올림
 	rays.ready.connect(func(): rays.create_tween().set_loops().tween_callback(rays.queue_redraw).set_delay(0.03))
 	dlg.add_child(rays)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2745,6 +2748,13 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 		_mid_text(hd, 47.0, hd.size.x, title, 32, Color(1.0, 0.95, 0.75)))
 	v.add_child(hd)
 	dlg.get_ok_button().custom_minimum_size = Vector2(200, 60)
+
+
+func _use_ticket(si: int) -> void:   # Added: C-295 — 소환 화면 단추와 결과 창의 [다시 사용]이 같이 씀
+	if game.use_grade_ticket(si):
+		_sfx("summon")
+		_summon_popup(game.last_ticket)
+	_refresh()
 
 
 func _codex_summon_popup(r: Dictionary) -> void:
@@ -2930,6 +2940,11 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			_show_summon(game.summon(si, int(r["n"]))))
+	if r.has("ticket") and game.grade_tickets() > 0:   # Added: C-295 — 여러 장이면 한 장마다 창을 닫고 다시 눌러야 하던 것
+		dlg.add_button("다시 사용  %d" % game.grade_tickets(), true, "again").custom_minimum_size = Vector2(240, 60)
+		dlg.custom_action.connect(func(_a):
+			dlg.hide()
+			_use_ticket(si))
 	# Removed: dlg.popup_centered()
 	# Removed: _reveal(reveal)   # Added: C-36
 	dlg.popup(Rect2i(Vector2i.ZERO, dlg.min_size))   # Modified: C-138
@@ -5683,10 +5698,10 @@ func _build_summon() -> void:
 	# Removed: tkrow.add_child(ad_sys_pick)
 	# Removed: ticket_btn = _btn(v, "", func(): game.use_grade_ticket(ad_system); _refresh())
 	ticket_btn = _btn(tkrow, "", func():   # Modified: 루프 20회차 — 받은 아이템을 결과 창으로
-		if game.use_grade_ticket(ad_system):
-			_sfx("summon")
-			_summon_popup(game.last_ticket)
-		_refresh())   # Added: 등급 선택권 (위 드롭다운의 시스템)
+		# Removed: if game.use_grade_ticket(ad_system):
+		# Removed: _sfx("summon")
+		# Removed: _summon_popup(game.last_ticket)
+		_use_ticket(ad_system))   # Modified: C-295   # Added: 등급 선택권 (위 드롭다운의 시스템)
 	# Removed: _btn(v, "다이아 전부 5종 균등 최대 소환", func(): _show_summon_all(game.summon_all_max()))
 	# Removed: ticket_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ticket_btn.custom_minimum_size = Vector2(120, 48)   # Modified: C-52

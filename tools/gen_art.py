@@ -414,7 +414,7 @@ def post(path, data):
         return json.loads(a.read() or b"{}")
 
 
-GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe")   # Modified: C-141
+GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe", "EternalReturn.exe")   # Modified: C-295 / C-141
 
 
 def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼
