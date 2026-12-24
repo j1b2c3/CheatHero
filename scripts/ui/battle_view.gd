@@ -610,6 +610,8 @@ func _drop(at: Vector2) -> void:   # 동전·연기·파편
 
 
 func _win(txt: String, big: bool, gem: float) -> void:   # Added: C-198 — 보스 승리 띠와 받은 다이아 (전에는 다이아가 말없이 들어옴)
+	if _banner_t > 0.0 and not big:   # Added: C-313 — 2초마다 보스를 잡으면 기다리던 개방 띠가 끝없이 밀림
+		return
 	_win_t = 2.2
 	_win_txt = txt
 	_win_big = big
@@ -618,7 +620,8 @@ func _win(txt: String, big: bool, gem: float) -> void:   # Added: C-198 — 보�
 
 
 func _draw_win() -> void:   # Added: C-198
-	if _win_t <= 0.0 or in_contest() or _banner_t > 0.0:
+	# Removed: if _win_t <= 0.0 or in_contest() or _banner_t > 0.0:
+	if _win_t <= 0.0 or in_contest():   # Modified: C-313 — 새 던전이 열리면 보스 승리 글과 받은 다이아가 안 보이던 것 → 승리 글 먼저, 개방 띠는 그다음
 		return
 	var font := get_theme_default_font()
 	var a := clampf(_win_t * 2.0, 0.0, 1.0)
@@ -775,7 +778,8 @@ func _process(dt: float) -> void:
 		if absf(_cp_shown - cpt) / cpt < 0.002:
 			_cp_shown = cpt
 	# Removed: _banner_t = maxf(_banner_t - dt, 0.0)
-	if _world_t <= 0.0:   # Modified: C-33 — 월드 이름 카드가 끝난 뒤에
+	# Removed: if _world_t <= 0.0:   # Modified: C-33 — 월드 이름 카드가 끝난 뒤에
+	if _world_t <= 0.0 and _win_t <= 0.0:   # Modified: C-313 — 승리 글이 끝날 때까지 기다림 / C-33 — 월드 이름 카드가 끝난 뒤에
 		# Removed: _banner_t = maxf(_banner_t - dt, 0.0)
 		_banner_t = maxf(_banner_t - dt, 0.0)
 		if _banner_t <= 0.0 and not _banner_q.is_empty():   # Added: C-53
@@ -1317,7 +1321,8 @@ func _draw() -> void:
 		if (ct_over or not opt["dmg"]) and f.size() > 5:   # Modified: C-153   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
 			continue
 		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
-		if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
+		# Removed: if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
+		if (_toast_on() or in_contest() or maxf(maxf(_warn_t, _fail_t), maxf(_banner_t, _win_t)) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-313 — 개방 띠·승리 글과도 겹치지 않게 / C-34: 동료 스킬 띠 / C-22: 보스 경고 띠
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
@@ -1550,7 +1555,8 @@ func _draw() -> void:
 		var wfs := _fit_fs(font, wtxt, 36 if wbig else 26, _sw() - 40)
 		draw_string_outline(font, Vector2(wlx, wy + (77 if wbig else 33)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), wfs, 8, Color(0.03, 0.0, 0.02, wa))
 		draw_string(font, Vector2(wlx, wy + (77 if wbig else 33)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), wfs, Color(1, 1, 1, wa))
-	if _banner_t > 0.0 and _world_t <= 0.0 and not in_contest():   # Modified: C-33
+	# Removed: if _banner_t > 0.0 and _world_t <= 0.0 and not in_contest():   # Modified: C-33
+	if _banner_t > 0.0 and _world_t <= 0.0 and _win_t <= 0.0 and not in_contest():   # Modified: C-313 — 승리 글 다음에 / C-33
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		# Removed: var bh := 90.0
 		var bh := 60.0   # Modified: C-34
