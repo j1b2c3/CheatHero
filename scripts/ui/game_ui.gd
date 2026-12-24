@@ -247,9 +247,15 @@ func _ready() -> void:
 		if n is AcceptDialog:
 			_gold_ok.call_deferred(n))   # 나중에 붙는 버튼까지 본 뒤
 	get_tree().node_added.connect(func(n: Node):   # Added: C-212 — 모든 창의 글자와 그림이 흐리던 것
+		if n.has_meta("hooked"):   # Modified: C-214 — 자리를 옮겨 다시 붙은 것
+			return
 		if n is Window:
+			n.set_meta("hooked", true)
 			n.size_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
-			n.visibility_changed.connect(_crisp.bind(n), CONNECT_DEFERRED))
+			n.visibility_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
+		elif n.get_class() == "Button":   # Added: C-214
+			n.set_meta("hooked", true)
+			n.draw.connect(_hug.bind(n)))
 	get_window().size_changed.connect(func():
 		for w in get_window().find_children("*", "Window", true, false):
 			_crisp(w), CONNECT_DEFERRED)
@@ -540,6 +546,40 @@ func _crisp(w) -> void:   # 창이 이미 닫혀 없어졌을 수 있어 형을 
 	var px := Vector2i((Vector2(w.size) * k).ceil())
 	RenderingServer.viewport_set_size(w.get_viewport_rid(), px.x, px.y)
 	RenderingServer.viewport_set_global_canvas_transform(w.get_viewport_rid(), Transform2D().scaled(Vector2(px) / Vector2(w.size)))
+
+
+# Added: C-214 — 값 단추의 그림이 왼쪽 끝에, 글자는 가운데에 따로 놀던 것 → 그림을 글자 바로 앞에 그림 (둘을 합쳐 가운데)
+const HUG := ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color", "icon_disabled_color"]
+
+
+func _hug(b: Button) -> void:
+	var on := b.icon != null and b.text != "" and b.alignment == HORIZONTAL_ALIGNMENT_CENTER and b.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT and not b.expand_icon and b.autowrap_mode == TextServer.AUTOWRAP_OFF
+	if on != b.has_meta("hug"):   # 엔진이 그리는 그림은 투명하게 (자리는 그대로 차지)
+		if on:
+			b.set_meta("hug", HUG.map(func(k): return b.get_theme_color(k) if b.has_theme_color_override(k) else null))
+			for k in HUG:
+				b.add_theme_color_override(k, Color.TRANSPARENT)
+		else:
+			var old: Array = b.get_meta("hug")
+			b.remove_meta("hug")
+			for i in range(HUG.size()):
+				if old[i] == null:
+					b.remove_theme_color_override(HUG[i])
+				else:
+					b.add_theme_color_override(HUG[i], old[i])
+		b.queue_redraw.call_deferred()   # 그리는 도중 바꾼 색은 다음 그리기부터 (바로 부르면 무시됨)
+		return
+	if not on:
+		return
+	var sb := b.get_theme_stylebox("disabled" if b.disabled else "normal")
+	var isz := b.icon.get_size()
+	var mx := b.get_theme_constant("icon_max_width")
+	if mx > 0 and isz.x > mx:
+		isz *= mx / isz.x
+	var tw := b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_CENTER, -1, b.get_theme_font_size("font_size")).x
+	var x := sb.get_margin(SIDE_LEFT) + maxf(0.0, (b.size.x - sb.get_minimum_size().x - isz.x - b.get_theme_constant("h_separation") - tw) / 2.0)
+	var y := sb.get_margin(SIDE_TOP) + (b.size.y - sb.get_minimum_size().y - isz.y) / 2.0
+	b.draw_texture_rect(b.icon, Rect2(Vector2(x, y), isz), false, Color(1, 1, 1, 0.45) if b.disabled else Color.WHITE)
 
 
 func _hl(b: Button, on: bool) -> void:
@@ -8672,9 +8712,10 @@ func _refresh_contents() -> void:   # Added: C-27
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
-		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "%d층   다음 전투력 %s" % [gm.tower_floor, NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))]   # Modified: C-113 — NumFmt.cp
+		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "다음 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-214 / C-113 — NumFmt.cp
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-67 — 도전 버튼이 왜 꺼졌는지
-			ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
+			# Removed: ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
+			ct["tower"]["sub"].text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])   # Modified: C-214 — 층은 바로 위 그림에 있음
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
 		btn_tower.text = "광고 ▶" if ad and can else "도전"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
