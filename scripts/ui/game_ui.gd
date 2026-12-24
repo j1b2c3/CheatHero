@@ -9137,7 +9137,8 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	if not got.is_empty():
 		# Removed: _gain_popup(title, got)
 		var win: bool = res.get("win", true)
-		_gain_popup(title if win else "패배", got, win)   # Modified: C-177 — 져도 이긴 것처럼 축하하던 것
+		# Removed: _gain_popup(title if win else "패배", got, win)   # Modified: C-177 — 져도 이긴 것처럼 축하하던 것
+		_gain_popup(res.get("title", title) if win else "패배", got, win)   # Modified: C-318 — 도달한 층·단계를 제목에 / C-177 — 져도 이긴 것처럼 축하하던 것
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
@@ -9321,8 +9322,10 @@ func _build_contents() -> void:   # Modified: C-27
 		# Removed: _claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
 		var r := {}   # Modified: C-35 — 제목을 싸우기 전에 정해 "신기록!" 이 한 번도 안 나오던 것
 		var fee := maxf(Unlocks.raid_cost(game), 0.0)   # Added: C-93
-		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
-			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0))   # Modified: C-93
+		# Removed: _claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
+		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)); r["title"] = "레이드 %d단계" % r.get("level", 0), func():   # Modified: C-318 — 보상 창 제목에 단계
+			# Removed: battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0))   # Modified: C-93
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))   # Modified: C-318 / C-93
 	# Removed: ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)   # Modified: C-142
 	btn_tower = _btn(ct["tower"]["side"], "", func():
@@ -9330,10 +9333,13 @@ func _build_contents() -> void:   # Modified: C-27
 			return
 		# Removed: _claim("무한의 탑", func(): Unlocks.run_tower(game)))
 		var f0 := game.tower_floor
-		_claim("무한의 탑", func(): Unlocks.run_tower(game), func():   # Modified: C-35 — 층을 오르는 전투 장면
+		var tr := {}   # Added: C-318
+		# Removed: _claim("무한의 탑", func(): Unlocks.run_tower(game), func():   # Modified: C-35 — 층을 오르는 전투 장면
+		_claim("무한의 탑", func(): Unlocks.run_tower(game); tr["title"] = "무한의 탑 %d층" % game.tower_floor, func():   # Modified: C-318 — 보상 창 제목에 층 / C-35 — 층을 오르는 전투 장면
 			var tw := (f0 / 10) % 10 + 1
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
-			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor)))
+			# Removed: battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor)))
+			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr))   # Modified: C-318
 	# Removed: var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
 	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 128), "원정대")   # Modified: C-231 — 곡괭이는 채굴장으로
 	ct["exp"] = e
