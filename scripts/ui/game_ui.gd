@@ -123,6 +123,7 @@ var pass_head: Label   # Added: G-22 — 시즌 이름·남은 날 큰 글
 var pass_pic: Control   # Added: C-111
 var pass_bar: ProgressBar   # Added: G-22 — 시즌 포인트 막대
 var claim_ev_btn: Button   # Added: C-62
+var _gem_hold := false   # Added: C-304 — 룰렛·주사위가 도는 동안 위쪽 다이아 수를 멈춤
 var hero_row: HBoxContainer   # Added: C-216
 var hero_bar: Array = []   # [막대, 글, 이름]
 var hero_btn: Button
@@ -907,6 +908,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 		var base := got - Daily.ROULETTE_BOX if got > Daily.ROULETTE_GEMS.max() else got   # 완주 상자 몫을 뺀 칸 값
 		var to: float = -arc * (ord.find(Daily.ROULETTE_GEMS.find(base)) + 0.5)
 		go.disabled = true
+		_gem_hold = true   # Added: C-304
 		res.text = " "
 		_sfx("click")
 		var tw := dlg.create_tween()
@@ -914,13 +916,15 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			rot[0] = x
 			wh.queue_redraw(), rot[0], rot[0] + TAU * 5.0 + fposmod(to - rot[0], TAU), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_callback(func():
+			_gem_hold = false   # Added: C-304
 			_sfx("enhance")
 			res.text = "다이아 +%s" % NumFmt.korean(got)
 			paint.call()
 			_refresh()
 			_gain_popup("룰렛", [[["cur_gem"], got]])))
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())   # Modified: C-304
 	add_child(dlg)
 	dlg.popup_centered()
 
@@ -1024,6 +1028,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		# Removed: var to := float(Daily.dice_pos(game))
 		var to := float(Daily.wcount(game, "dicepos"))   # Modified: C-222
 		go.disabled = true
+		_gem_hold = true   # Added: C-304
 		# Removed: res.text = " "
 		_sfx("click")
 		var tw := dlg.create_tween()
@@ -1037,10 +1042,13 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		tw.tween_callback(func():
 			_sfx("enhance")
 			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)
-			_boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
+			# Removed: _boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
+			_gem_hold = false   # Added: C-304
+			_gain_popup("완주" if got >= Daily.DICE_BOX else "주사위", [[["cur_gem"], got]])   # Modified: C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
 			paint.call()
 			_refresh()))
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())   # Modified: C-304
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
 
@@ -1143,8 +1151,11 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 				return
 			_sfx("enhance" if game.gems > g0 else "click")
 			# Removed: res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else "%d회 남음" % Daily.bingo_left(game)
-			res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
+			# Removed: res.text = "다이아 +%s" % NumFmt.korean(game.gems - g0) if game.gems > g0 else _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
+			res.text = _left_text("%d회 남음", Daily.bingo_left(game))   # Modified: C-304 — 줄 보상은 보상 창으로
 			paint.call()
+			if game.gems > g0:   # Added: C-304 — 600이 구석의 작은 글로만 나오던 것
+				_gain_popup("빙고", [[["cur_gem"], game.gems - g0]])
 			cells[i].pivot_offset = cells[i].size / 2.0
 			cells[i].scale = Vector2(0.6, 0.6)
 			cells[i].create_tween().tween_property(cells[i], "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -11906,7 +11917,8 @@ func _refresh() -> void:
 		_vip_seen = gm.vip_level()
 	gold_rate.visible = gm.best >= 100 or gm.loops > 0   # Added: C-184 — 첫 3분은 나아갈수록 줄어들기만 하는 숫자라 뺌
 	# Removed: chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
-	if not battle_view.in_contest():   # Modified: C-296 — 싸움이 끝나기 전에 보상 다이아가 먼저 오르던 것
+	# Removed: if not battle_view.in_contest():
+	if not battle_view.in_contest() and not _gem_hold:   # Modified: C-304 — 룰렛·주사위가 멈추기 전에도 / C-296 — 싸움이 끝나기 전에 보상 다이아가 먼저 오르던 것
 		chip_gem.text = NumFmt.korean(floorf(gm.gems))
 	chip_stone.text = NumFmt.korean(gm.stones)
 	chip_won.text = NumFmt.korean(gm.won)
