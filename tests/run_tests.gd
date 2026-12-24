@@ -415,6 +415,12 @@ func _test_player() -> void:
 	up2.from_dict(up.to_dict())
 	_check("contents save roundtrip", up2.raid_total == up.raid_total and up2.tower_floor == up.tower_floor and up2.exp_total == up.exp_total, "")
 	# 패스: CSV 파싱, 포인트 적립, 무료·일반·슈퍼 줄, 성장 패스, 시즌 교체
+	var pss := PlayerGame.new()   # Added: C-237 — 시즌 패스 막대: 다음 단계까지
+	var pss_r: Array = Passes.rows("시즌")
+	pss.season_banked = int(pss_r[2]["req"]) + 10 - Passes.season_points(pss)
+	var pss_a := Passes.season_step(pss)
+	pss.season_banked = 99999
+	_check("season step", pss_a == [3, 10.0, float(pss_r[3]["req"] - pss_r[2]["req"])] and Passes.season_step(pss)[0] == 30, str(pss_a))
 	_check("pass tables", Passes.rows("시즌").size() == 30 and Passes.rows("성장").size() == 20 and Passes.rows("시즌")[29]["free"] == 500.0 and Passes.rows("시즌")[0]["req"] == 90 and Passes.rows("성장")[0]["req"] == 5, str(Passes.rows("시즌")[29]))
 	var ps := PlayerGame.new(120)
 	ps.season_banked = 180

@@ -75,6 +75,16 @@ static func season_points(p) -> int:
 	return p.season_banked + Daily.points(p) + Daily.wpoints(p)
 
 
+static func season_step(p) -> Array:   # Added: C-237 — [도달한 단계, 다음 단계까지 모은 점수, 다음 단계에 드는 점수], 다 채우면 [30, 1, 1]
+	var last := 0.0
+	var sp := float(season_points(p))
+	for rw in rows("시즌"):
+		if sp < rw["req"]:
+			return [int(rw["level"]) - 1, sp - last, float(rw["req"]) - last]
+		last = rw["req"]
+	return [rows("시즌").size(), 1.0, 1.0]
+
+
 # 하루가 끝날 때(미션 초기화 직전) 포인트 적립, 주가 끝날 때 주간 포인트 적립
 static func bank(p, week_ends: bool) -> void:
 	p.season_banked += Daily.points(p)

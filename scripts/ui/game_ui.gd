@@ -2278,7 +2278,12 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # Added: C-28 �
 			for k in range(vs.size()):
 				vs[k].visible = k == i
 				bs[k].set_meta("on_seg", k == i)   # Added: C-175
-				_set_tab_on(bs[k], k == i))
+				_set_tab_on(bs[k], k == i)
+			var up: Node = row   # Added: C-237 — 앞 칸에서 내린 자리 그대로 열리던 것
+			while up != null and not up is ScrollContainer:
+				up = up.get_parent()
+			if up != null:
+				(up as ScrollContainer).scroll_vertical = 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.append(b)
 	for bx in vs:
@@ -7446,6 +7451,8 @@ func _build_pass() -> void:
 	pass_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pass_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pass_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pass_label.add_theme_constant_override("outline_size", 6)   # Added: C-237 — 금색 막대 위의 흰 글자
+	pass_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
 	# var r := HBoxContainer.new()   # Removed: 한 줄이 1280 화면보다 넓어 오른쪽이 잘림
 	# Removed: hero_btn = _btn(v, "", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))   # Modified: C-29 — 글 버튼 나열 → 단계별 보상표
 	hero_row = HBoxContainer.new()   # Modified: C-216 — 두 패스 위에 떠 있던 회색 글 단추 → 시즌 배너 아래 막대, 다 모으면 [받기]
@@ -7492,6 +7499,7 @@ func _build_pass() -> void:
 	pass
 
 
+const PASS_COL := [Color("4a5a7a"), Color("2f6fd6"), Color("8a3fd1")]   # Added: C-237 — 무료·일반·슈퍼
 const PASS_GAP := 12   # Added: C-211
 
 
@@ -7525,7 +7533,8 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 		var hi := hd.get_child_count()   # Modified: C-132 — 회색 글 → 열마다 색 다른 머리 칸
 		hl.add_theme_font_size_override("font_size", 18)
 		if hi > 0:
-			hl.add_theme_stylebox_override("normal", UiTheme.box([Color("4a5a7a"), Color("2f6fd6"), Color("8a3fd1")][hi - 1], Color(1, 1, 1, 0.25), 8, 1))
+			# Removed: hl.add_theme_stylebox_override("normal", UiTheme.box([Color("4a5a7a"), Color("2f6fd6"), Color("8a3fd1")][hi - 1], Color(1, 1, 1, 0.25), 8, 1))
+			hl.add_theme_stylebox_override("normal", UiTheme.box(PASS_COL[hi - 1], Color(1, 1, 1, 0.25), 8, 1))   # Modified: C-237
 		if hi == 0:
 			hl.custom_minimum_size.x = 76
 		else:
@@ -7553,6 +7562,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 30)
 			cb.set_meta("ic", Passes.item(game, i + 1, k, [1.0, 1.0])[0] if season else "cur_gem")   # Added: C-209
 			cb.draw.connect(func():   # Added: C-216 — 아직 안 산 칸은 왼쪽 위에 자물쇠
+				cb.draw_style_box(UiTheme.box(PASS_COL[keys.find(k)].lightened(0.25), Color(0, 0, 0, 0), 3), Rect2(10, 3, cb.size.x - 20, 6))   # Added: C-237 — 머리 줄이 화면 밖이어도 어느 열인지
 				if cb.get_meta("lk", false):
 					_draw_lock(cb, Vector2(22, 24), 0.9, true))
 			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 32)   # Modified: C-209
@@ -7613,7 +7623,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			if kind == "성장" and not gm.growth_bought.has("%d" % lv):
 				n += 1
 	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
-	ui["buy"].text = ("일반 ₩33,000" if gm.season_owned == 0 else "슈퍼 ₩66,000") if kind == "시즌" else "%d구간 ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
+	ui["buy"].text = ("일반 패스  ₩33,000" if gm.season_owned == 0 else "슈퍼 패스  ₩66,000") if kind == "시즌" else "%d구간 ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
 	var bs := Passes.base(gm) if kind == "시즌" and pass_pic.is_visible_in_tree() else []   # Added: C-209
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
@@ -11677,11 +11687,15 @@ func _refresh() -> void:
 	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # Added: G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
 	pass_head.text = psp[0]
 	# Removed: pass_label.text = psp[1] if psp.size() > 1 else ""
-	pass_label.text = "%d / 2700" % sp   # Modified: C-111
+	# Removed: pass_label.text = "%d / 2700" % sp   # Modified: C-111
+	var pst := Passes.season_step(gm)   # Modified: C-237 — 전체 점수(580 / 2700) → 다음 단계까지
+	pass_label.text = "%d단계   %d / %d" % pst if pst[0] < 30 else "30단계"
 	if pass_pic.get_meta("sig", "") != str([gm.season_idx, gm.day, gm.owned]):   # 바뀔 때만 다시 그림
 		pass_pic.set_meta("sig", str([gm.season_idx, gm.day, gm.owned]))
 		pass_pic.queue_redraw()
-	pass_bar.value = sp
+	# Removed: pass_bar.value = sp
+	pass_bar.max_value = pst[2]   # Modified: C-237
+	pass_bar.value = pst[1]
 	var srows: Array = Passes.rows("시즌")   # Added: 루프 41회차 — 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
 		var nr: Dictionary = srows[done_lv]
