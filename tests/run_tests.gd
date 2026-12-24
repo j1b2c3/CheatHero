@@ -1114,8 +1114,16 @@ func _test_player() -> void:
 	var rc0: float = rwp.raid_coins
 	var rwg0: float = rwp.gems
 	var rrr := Unlocks.run_raid(rwp)
-	rw_ok = rw_ok and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rrr["first"] * 100.0 - rr0[0][1]) < 0.01
-	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], "")
+	# Removed: rw_ok = rw_ok and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rrr["first"] * 100.0 - rr0[0][1]) < 0.01
+	rw_ok = rw_ok and rrr["first"] > 0 and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rr0[0][1]) < 0.01   # Modified: C-231 — 첫 돌파 다이아도 카드에 포함
+	var c231_twp := PlayerGame.new()   # Added: C-231 — 탑 카드도 이번 도전에서 받을 만큼
+	c231_twp.best = Unlocks.TOWER_UNLOCK[0]; c231_twp.stats = [20000, 20000, 3000, 1000]; c231_twp.tier = 60
+	var c231_tw0: Array = Unlocks.rewards(c231_twp, "tower")
+	var c231_twg: float = c231_twp.gems
+	var c231_twm: float = c231_twp.mats[1]
+	var c231_twr := Unlocks.run_tower(c231_twp)
+	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and absf(c231_twp.mats[1] - c231_twm - c231_tw0[1][1]) < 0.01
+	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], str([rrr, c231_twr, c231_tw0]))
 	_check("damage units", NumFmt.short(950.0) == "950" and NumFmt.short(1234.0) == "1.23k" and NumFmt.short(45.6e6) == "45.6m" and NumFmt.short(7.89e9) == "7.89b" and NumFmt.short(1e12) == "1t" and NumFmt.short(2.5e15) == "2.50aa" and NumFmt.short(999999.0) == "1m", "")
 	var cm_old := PlayerGame.new()   # 옛 저장(8칸) — 읽고 강화해도 문제 없음, 이미 강화한 전용 장비는 유지
 	cm_old.comp = {"c31": [5, 0, 0, 0, 12, 0, 0, 0]}

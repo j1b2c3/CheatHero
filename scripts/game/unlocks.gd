@@ -162,6 +162,14 @@ static func tower_can(p) -> bool:
 	return tower_sections(p) > 0 and p.tower_floor < tower_max_floor(p) and p.cp() * p.ad_buff() * p.event_cp_mult() >= tower_floor_req(p.tower_floor + 1)
 
 
+static func tower_reach(p) -> int:   # Added: C-231 — 지금 도전하면 닿는 층
+	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult()
+	var f: int = p.tower_floor
+	while f < tower_max_floor(p) and power >= tower_floor_req(f + 1):
+		f += 1
+	return f
+
+
 static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요한 전투력
 	return 0.1 * Formulas.boss_hp(maxi(p.best, 1)) / Formulas.T_BOSS
 
@@ -183,9 +191,15 @@ static func rewards(p, kind: String) -> Array:   # Added: C-27 — 카드에 그
 			var boss: int = open[-1] if not open.is_empty() else 0
 			# Removed: var lv := maxi(raid_level(raid_damage_mult(p)), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
 			var lv := maxi(raid_lv(p), 1)   # Modified: C-74   # 아직 못 이기면 1단계 보상을 보여 줌
-			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
+			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
+			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0   # Modified: C-231 — 새 단계 첫 돌파 다이아가 카드에 빠져 있던 것 (2250 → 실제 2450)
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS + fresh], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
 		"tower":
-			return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
+			# Removed: return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
+			var top := maxi(tower_reach(p), int(p.tower_floor) + 1)   # Modified: C-231 — 한 층 몫만 보이던 것 → 이번 도전에서 받을 만큼 (못 오르면 다음 한 층)
+			var tens: int = top / 10 - int(p.tower_floor) / 10
+			var ups: int = top - int(p.tower_floor)
+			return [[["cur_gem"], ups * 30.0 + tens * 10.0 * TICKET_GEMS], [["mat_1"], ups * 1.5 * mg]]
 		"mine":
 			return [[["cur_gem"], 100.0], [["mat_4"], 10.0 * mg]]
 	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))

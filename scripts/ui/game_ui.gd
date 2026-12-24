@@ -7999,7 +7999,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 
 
 const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_훈련소",
-	"kill": "icons/stat_0", "exp": "icons/ct_expe", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # Added: C-50
+	"kill": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # Added: C-50 / C-231 — 원정 그림
 
 
 func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # Added: C-50 — 미션 한 줄: 그림, 이름, 막대(안에 진행 수), 점수, [이동]
@@ -8813,7 +8813,8 @@ func _build_contents() -> void:   # Modified: C-27
 			var tw := (f0 / 10) % 10 + 1
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor)))
-	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
+	# Removed: var e := _banner(v, 3, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "원정대")
+	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 128), "원정대")   # Modified: C-231 — 곡괭이는 채굴장으로
 	ct["exp"] = e
 	# Removed: e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func(): Ads.watch(game, "exp", -1)))
 	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func():
@@ -8854,7 +8855,8 @@ func _build_contents() -> void:   # Modified: C-27
 				Unlocks.dispatch(game, id, h)
 			_refresh())
 		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/mat_4.png", 128), "채굴장")
+	# Removed: ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/mat_4.png", 128), "채굴장")
+	ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "채굴장")   # Modified: C-231
 	var mb := ProgressBar.new()
 	mb.show_percentage = false
 	mb.custom_minimum_size.y = 12
@@ -12186,7 +12188,7 @@ func _refresh() -> void:
 		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
 		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
 			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
-			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/ct_expe", "원정", "%d회" % gm.exp_total],
+			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/tab_콘텐츠", "원정", "%d회" % gm.exp_total],   # Modified: C-231 — 원정 그림
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
 		if report_grid.get_meta("sig", "") != str(tiles):
 			report_grid.set_meta("sig", str(tiles))
