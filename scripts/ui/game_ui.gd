@@ -814,6 +814,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	res.add_theme_font_size_override("font_size", 30)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(res)
+	res.visible = false   # Added: C-240 — 바로 뜨는 보상 창과 같은 말이고, 돌리기 전에는 빈 줄이던 것
 	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 52)
 	var arc := TAU / n
 	var rot := [0.0]
@@ -938,6 +939,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			# Removed: bd.draw_texture_rect(chest, Rect2(r.position + Vector2(5, 5), Vector2(60, 60)), false)
 			# Removed: else:
 			# Removed: bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발" if i == 0 else str(i), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
+			if i == now and fmod(at[0], 1.0) == 0.0:   # Added: C-240 — 말 뒤로 숫자가 비치던 것
+				continue
 			if i == 0:   # Modified: C-222 — 칸 번호 → 그 칸의 다이아
 				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발", HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
 			else:
@@ -1060,7 +1063,19 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	res.add_theme_font_size_override("font_size", 26)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
-	vb.add_child(res)
+	# Removed: vb.add_child(res)
+	var brow := HBoxContainer.new()   # Added: C-240 — 한 줄에 무엇을 받는지 어디에도 없던 것
+	vb.add_child(brow)
+	brow.add_child(res)
+	res.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var bl := Label.new()
+	bl.text = "1줄"
+	bl.add_theme_font_size_override("font_size", 22)
+	brow.add_child(bl)
+	var bg := HBoxContainer.new()   # _chips 는 받은 상자를 비우고 채움
+	brow.add_child(bg)
+	_chips(bg, [[["cur_gem"], Daily.BINGO_LINE_GEMS]], 34)
 	var cells: Array = []
 	var over := Control.new()   # 완성한 줄 위에 긋는 선
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
