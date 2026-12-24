@@ -103,6 +103,16 @@ def face(im, k=0.46):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 
     return main_part(im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side)))   # Modified: C-106
 
 
+def fade(im, w=26):   # Added: C-263 — 잘려 나간 가장자리(칼로 자른 듯한 면)만 부드럽게 흐림
+    p = np.asarray(im).copy()
+    for k in range(4):   # 위·오른쪽·아래·왼쪽을 차례로 위로 돌려서
+        p = np.rot90(p)
+        if (p[0, :, 3] > 128).sum() > 3:
+            t = np.linspace(0, 1, w)[:, None]
+            p[:w, :, 3] = p[:w, :, 3] * (t * t * (3 - 2 * t))
+    return Image.fromarray(p.copy(), "RGBA")
+
+
 def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱해 줄임
     p = np.asarray(im).astype(np.float32)
     p[..., :3] *= p[..., 3:] / 255
@@ -139,7 +149,8 @@ def one(job):
         outline(shrink(im, 700), 8).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)   # Modified: C-211
     if name.startswith("comp_") or name == "hero":
         # Removed: shrink(face(im, BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)
-        shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-211
+        # Removed: shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-211
+        fade(shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160)).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-263 / C-211
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))
     if im.width > im.height * 1.3:   # 옆으로 긴 그림은 폭 기준으로 (너무 커지지 않게)
         h = round(h * 1.3 * im.height / im.width)

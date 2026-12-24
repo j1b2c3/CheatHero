@@ -3945,7 +3945,8 @@ var comp_filter := -1   # -1 전체, 0~3 역할
 
 
 func _role_icon(role: int, h: int) -> Texture2D:
-	return UiTheme.icon("res://assets/art/role_%d.png" % role, h)
+	# Removed: return UiTheme.icon("res://assets/art/role_%d.png" % role, h)
+	return UiTheme.icon("res://assets/art/%s.png" % ("role_buff" if role == 3 else "role_%d" % role), h)   # Modified: C-263 — 지원 역할의 금색 별이 옆의 별 등급과 이어져 보이던 것
 
 
 func _pic(parent: Node, tex: Texture2D, sz: float) -> TextureRect:   # 누르기를 막지 않는 작은 그림
@@ -4161,7 +4162,7 @@ func _refresh_comp() -> void:
 		# Removed: b.text = "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)]   # Modified: C-36 — 별은 그림 위 색 별로
 		# Removed: b.add_theme_color_override("font_color", Companions.color(id).lightened(0.35))
 		b.add_theme_color_override("font_color", Color.WHITE)   # Modified: C-44 — 등급 색 바탕에 등급 색 글자라 이름이 안 읽히던 것 (등급은 테두리로)
-		b.tooltip_text = Companions.describe(game, id)
+		# Removed: b.tooltip_text = Companions.describe(game, id)   # C-263 — 누르면 상세 창이 뜨는데 풍선 글이 옆 칸을 덮던 것
 	var order: Array = []   # 가진 등급이 위로
 	for row in comp_ui["rows"]:
 		var n := 0
@@ -4202,7 +4203,7 @@ func _refresh_comp() -> void:
 			continue
 		b.set_meta("sig", sig)
 		b.icon = _comp_face(game, id)
-		b.tooltip_text = Companions.describe(game, id)
+		# Removed: b.tooltip_text = Companions.describe(game, id)   # C-263 — 누르면 상세 창이 뜨는데 풍선 글이 옆 칸을 덮던 것
 		_tile_look(b, Companions.color(id), own)
 		if own:
 			# Removed: b.text = "%s\n%s Lv%d" % [_comp_short(id), Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)]
@@ -4831,7 +4832,7 @@ func _refresh_codex(si: int) -> void:
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
-		b.tooltip_text = Codex.describe(game, id)
+		# Removed: b.tooltip_text = Codex.describe(game, id)   # C-263 — 누르면 상세 창이 뜨는데 풍선 글이 옆 칸을 덮던 것
 		_tile_look(b, Codex.color(id), own)   # Added: C-18
 		if own:
 			# Removed: b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)

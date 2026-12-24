@@ -339,7 +339,12 @@ def close(a):   # Added: C-204 — 닫기
     paint(a, soft(m, 8), (255, 255, 255), (206, 220, 250), 20, False)
 
 
-SYMBOLS = {"ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+def buff(a):   # Added: C-263 — 지원 역할 (별 등급과 헷갈리지 않게 금색 겹화살표)
+    for y in (200, 40):
+        paint(a, soft(poly([(256, y), (456, y + 170), (456, y + 270), (256, y + 110), (56, y + 270), (56, y + 170)]), 9), *GOLD, 20)
+
+
+SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
 
 
 if __name__ == "__main__":
