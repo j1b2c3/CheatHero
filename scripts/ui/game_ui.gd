@@ -991,14 +991,14 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 				die.draw_circle(Vector2(42 + q[1] * 21, 42 + q[2] * 21), 8.0, Color("d8372c") if n == 1 else Color("2a2a3a")))
 	var go := _btn(low, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
 	go.custom_minimum_size = Vector2(190, 70)
-	var res := Label.new()
+	# Removed: var res := Label.new()
 	# Removed: res.custom_minimum_size.x = 170
-	res.text = " "
-	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	res.add_theme_font_size_override("font_size", 26)
-	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: res.text = " "
+	# Removed: res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Removed: res.add_theme_font_size_override("font_size", 26)
+	# Removed: res.add_theme_color_override("font_color", UiTheme.GOLD)
 	# Removed: low.add_child(res)
-	vb.add_child(res)   # Modified: C-159 — 굴리기 줄이 왼쪽으로 쏠리던 것
+	# Removed: vb.add_child(res)   # Modified: C-159 — 굴리기 줄이 왼쪽으로 쏠리던 것
 	var paint := func():
 		var left := Daily.dice_left(game)
 		go.text = "굴리기  %d회" % left
@@ -1014,7 +1014,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		# Removed: var to := float(Daily.dice_pos(game))
 		var to := float(Daily.wcount(game, "dicepos"))   # Modified: C-222
 		go.disabled = true
-		res.text = " "
+		# Removed: res.text = " "
 		_sfx("click")
 		var tw := dlg.create_tween()
 		for k in range(9):
@@ -1026,7 +1026,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			bd.queue_redraw(), at[0], to, 0.01 + 0.16 * (to - at[0]))
 		tw.tween_callback(func():
 			_sfx("enhance")
-			res.text = "다이아 +%s" % NumFmt.korean(got)
+			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)
+			_boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
 			paint.call()
 			_refresh()))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
@@ -1093,6 +1094,8 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	var bg := HBoxContainer.new()   # _chips 는 받은 상자를 비우고 채움
 	brow.add_child(bg)
 	_chips(bg, [[["cur_gem"], Daily.BINGO_LINE_GEMS]], 34)
+	var nums := range(25)   # Added: C-257 — 번호 자리는 주마다 섞임
+	nums.sort_custom(func(x, y): return hash([game.day / 7, x]) < hash([game.day / 7, y]))
 	var cells: Array = []
 	var over := Control.new()   # 완성한 줄 위에 긋는 선
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1113,7 +1116,13 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 		box.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n >= 5 else "chest"), 64)
 		for i in range(25):
 			_hl(cells[i], have.has(i))
-			cells[i].icon = UiTheme.icon("res://assets/art/check_on.png" if have.has(i) else "res://assets/icons/tab_이벤트.png", 56)
+			# Removed: cells[i].icon = UiTheme.icon("res://assets/art/check_on.png" if have.has(i) else "res://assets/icons/tab_이벤트.png", 56)
+			cells[i].icon = UiTheme.icon("res://assets/art/check_on.png", 56) if have.has(i) else null   # Modified: C-257 — 열어도 나오는 것이 없는 선물 상자 → 번호 칸
+			cells[i].text = "" if have.has(i) else str(nums.find(i) + 1)
+			cells[i].add_theme_font_size_override("font_size", 28)
+			var near: bool = not have.has(i) and Daily.bingo_lines(have + [i]) > n   # 누르면 줄이 완성되는 칸
+			for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
+				cells[i].add_theme_color_override(fc, UiTheme.GOLD if near else Color.WHITE)
 			cells[i].disabled = left <= 0 and not have.has(i)
 			cells[i].mouse_filter = Control.MOUSE_FILTER_IGNORE if have.has(i) else Control.MOUSE_FILTER_STOP
 		over.queue_redraw()

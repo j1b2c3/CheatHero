@@ -46,7 +46,8 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	if p.ach_done.has("fast_ending") or p.play_sec < FAST_SEC:   # Modified: C-187 — 4시간은 불가능(패키지 구매자도 약 32시간), 놓치면 목록에서 뺌
 		L.append(["fast_ending", "40시간 안에 엔딩", p.ended and p.play_sec < FAST_SEC])
 	# Removed: L.append(["event_1000", "돌발 이벤트 1,000회 처리", p.ev_done >= 1000])
-	L.append(["event_1000", "돌발 이벤트 %d회 처리" % int(EVENT_N), p.ev_done >= EVENT_N])   # Modified: C-187 — 1,000 → 300 (약 2분에 하나라 엔딩까지 하나도 안 놓쳐야 1,000)
+	# Removed: L.append(["event_1000", "돌발 이벤트 %d회 처리" % int(EVENT_N), p.ev_done >= EVENT_N])   # C-257 글 줄임
+	L.append(["event_1000", "돌발 이벤트 %d회" % int(EVENT_N), p.ev_done >= EVENT_N])   # Modified: C-187 — 1,000 → 300 (약 2분에 하나라 엔딩까지 하나도 안 놓쳐야 1,000)
 	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])
 	L.append(["tower_200", "무한의 탑 200층", p.tower_floor >= 200])
 	# C-211 — 길·시련 없앰
