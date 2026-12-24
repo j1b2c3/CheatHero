@@ -6291,7 +6291,8 @@ func _build_shop() -> void:
 	sban.clip_contents = true
 	sban.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sban.set_meta("small", 0)
-	sban.set_meta("big", 180)
+	# Removed: sban.set_meta("big", 180)
+	sban.set_meta("big", 140)   # Modified: C-268 — 추천 상품 세 번째가 잘리던 것
 	sban.draw.connect(func(): _shop_draw(sban, sban.size))
 	banner_pics.append(sban)
 	v.add_child(sban)
@@ -6356,7 +6357,8 @@ func _build_shop() -> void:
 		ic.set_meta("small", 78)
 		# Removed: ic.set_meta("big", 104)
 		# Removed: banner_pics.append(ic)
-		ic.set_meta("big", 84)   # Modified: C-156 — 아래 추천 상품까지 한 화면에
+		# Removed: ic.set_meta("big", 84)   # Modified: C-156 — 아래 추천 상품까지 한 화면에
+		ic.set_meta("big", 76)   # Modified: C-268 / C-156 — 아래 추천 상품까지 한 화면에
 		banner_pics.append(ic)
 		cv.add_child(ic)
 		var nl := Label.new()
@@ -12989,12 +12991,15 @@ func _refresh() -> void:
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
 	# Removed: shop_info.text = "골드 상자 %d개" % gm.gold_box_stock   # Modified: V₩ 표기 삭제   # Modified: C-24 — 글 줄임
 	# Removed: gold_box_btn.text = "골드 상자  ₩1,100   재고 %d" % gm.gold_box_stock   # Modified: C-46
-	(gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 충전  %d개" % gm.gold_box_stock   # Modified: C-70
+	# Removed: (gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 충전  %d개" % gm.gold_box_stock   # Modified: C-70
+	var gbg: int = gm.gold_box_gain().reduce(func(a, b): return a + b, 0)   # Added: C-268 — "능력치 레벨 충전 1개" → 실제로 오르는 만큼
+	(gold_box_btn.get_meta("l") as Label).text = "골드 상자\n능력치 레벨 +%s" % NumFmt.korean(gbg)
 	# Removed: gold_box_btn.disabled = gm.gold_box_stock <= 0
 	gold_box_btn.disabled = gm.gold_box_stock <= 0 or gm.gold_box_gain().max() <= 0   # Modified: C-192 — 오를 것이 없는데 팔던 것
 	# Removed: gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
 	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
-	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장"   # Modified: C-156
+	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장"   # Modified: C-156
+	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" and gm.gold_box_stock > 0 and gbg > 0   # Modified: C-268 — 살 수 없으면 숨김 / C-156
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임

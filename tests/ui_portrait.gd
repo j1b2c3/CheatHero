@@ -380,6 +380,26 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	var gbt: Control = _s.gold_box_btn.get_parent().get_parent().get_parent()   # Added: C-268 — 골드 상자는 오를 것이 있을 때만
+	var gbs: Array = _s.game.stats.duplicate()
+	var gbk: int = _s.game.gold_box_stock
+	_s._open_page("상점")
+	_s._shop_go("성장")
+	_s.game.gold_box_stock = 1
+	_s.game.stats[0] = 0
+	_s._refresh()
+	var gb1: bool = gbt.visible
+	for gi in range(4):
+		_s.game.stats[gi] = _s.game.old_cap(gi)
+	_s._refresh()
+	if not gb1 or gbt.visible:
+		fails += 1
+		print("FAIL gold box row ", gb1, gbt.visible)
+	for gi in range(4):
+		_s.game.stats[gi] = gbs[gi]
+	_s.game.gold_box_stock = gbk
+	_s.game._cp = -1.0
+	_s._shop_go("추천")
 	var mdb := HBoxContainer.new()   # Added: C-267 — 월드 보스 메달이 모두 둥근지
 	_s.add_child(mdb)
 	for mw in range(2, Formulas.WORLDS + 1):
