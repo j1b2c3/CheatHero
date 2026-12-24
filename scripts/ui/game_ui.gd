@@ -8694,7 +8694,8 @@ func _tall(b: Dictionary, draw: Callable) -> Dictionary:   # Added: C-142 — �
 	var gt: GradientTexture2D = (b["root"].get_child(1) as TextureRect).texture
 	gt.fill_to = Vector2(0, 1)
 	gt.gradient.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.1), Color(0.05, 0.06, 0.14, 0.85)])
-	gt.gradient.offsets = PackedFloat32Array([0.4, 0.75])
+	# Removed: gt.gradient.offsets = PackedFloat32Array([0.4, 0.75])
+	gt.gradient.offsets = PackedFloat32Array([0.36, 0.58])   # Modified: C-255 — 이름이 배경의 붉은 문 빛과 섞이던 것
 	var pic := Control.new()
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.custom_minimum_size.y = 110
@@ -8771,10 +8772,23 @@ func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142 — 층�
 	for i in range(3):
 		var base := sz.y - 2.0 - fh * i
 		var r := Rect2(x0, base - fh, w, fh)
-		ci.draw_rect(r, Color(0.2, 0.16, 0.34, 0.92) if i != 1 else Color(0.36, 0.14, 0.24, 0.92))
-		for px: float in [x0 - 8.0, x0 + w - 4.0]:
-			ci.draw_rect(Rect2(px, base - fh, 12, fh), Color(0.36, 0.32, 0.48))
-		ci.draw_rect(Rect2(x0 - 14.0, base - 6.0, w + 28.0, 7), Color(0.56, 0.5, 0.7))
+		# Removed: ci.draw_rect(r, Color(0.2, 0.16, 0.34, 0.92) if i != 1 else Color(0.36, 0.14, 0.24, 0.92))
+		# Removed: for px: float in [x0 - 8.0, x0 + w - 4.0]:
+		# Removed: ci.draw_rect(Rect2(px, base - fh, 12, fh), Color(0.36, 0.32, 0.48))
+		# Removed: ci.draw_rect(Rect2(x0 - 14.0, base - 6.0, w + 28.0, 7), Color(0.56, 0.5, 0.7))
+		var bg := UiTheme.backdrop(((f + i - 1) / 10) % 10 + 1 if f + i > 0 else 1)   # Modified: C-255 — 단색 막대로 그린 탑 → 층마다 그 월드의 풍경, 벽돌 기둥
+		ci.set_meta("bg%d" % i, bg)
+		var bh := bg.get_width() * r.size.y / r.size.x
+		ci.draw_texture_rect_region(bg, r, Rect2(0, (bg.get_height() - bh) * 0.85, bg.get_width(), bh), Color(0.72, 0.72, 0.82) if i == 0 else Color(0.62, 0.42, 0.5))
+		ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(w, 0), r.position + Vector2(w, fh * 0.45), r.position + Vector2(0, fh * 0.45)]), PackedColorArray([Color(0, 0, 0, 0.6), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]))
+		for px: float in [x0 - 10.0, x0 + w - 8.0]:
+			ci.draw_rect(Rect2(px, base - fh, 18, fh), Color(0.3, 0.27, 0.38))
+			ci.draw_rect(Rect2(px, base - fh, 4, fh), Color(0.43, 0.39, 0.52))
+			for q in range(int(fh / 11.0) + 1):   # 벽돌 줄눈
+				ci.draw_rect(Rect2(px, base - fh + q * 11.0, 18, 1.5), Color(0.14, 0.12, 0.2))
+				ci.draw_rect(Rect2(px + (6.0 if q % 2 == 0 else 12.0), base - fh + q * 11.0, 1.5, 11), Color(0.14, 0.12, 0.2))
+		ci.draw_rect(Rect2(x0 - 16.0, base - 6.0, w + 32.0, 8), Color(0.24, 0.21, 0.31))
+		ci.draw_rect(Rect2(x0 - 16.0, base - 6.0, w + 32.0, 2.5), Color(0.55, 0.5, 0.66))
 		if i == 1:
 			var tw := (f / 10) % 10 + 1
 			var m := UiTheme.sprite("boss_%d" % tw if (f + 1) % 10 == 0 else "mon_%s_%d" % [BattleView.world_mons(tw)[f % 3], tw])
