@@ -641,6 +641,14 @@ func skill_power(i: int, of := "") -> float:   # Modified: C-60 — of: 그 도�
 	return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
 
 
+func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움. 다른 칸에 있던 스킬이면 두 칸을 맞바꿈
+	var j := range(SKILLS.size()).map(func(i): return active_skill(i)).find(id)
+	var old := active_skill(k)
+	skill_pick[k] = id
+	if j >= 0 and j != k:
+		skill_pick[j] = old
+
+
 func skill_better(id: String) -> bool:   # Added: C-234 — 어느 칸이든 끼우면 지금보다 세지는 스킬인지
 	return range(SKILLS.size()).any(func(i): return skill_power(i, id) > skill_power(i))
 

@@ -4119,6 +4119,9 @@ func _refresh_comp() -> void:
 		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])   # Modified: C-51
 	var at: int = comp_ui["at"]
 	# Removed: for want in [0, 1]:
+	var far: Array = order.filter(func(o): return o[0] == 2)   # Added: C-242 — 잠긴 등급은 먼저 열리는 것부터
+	far.reverse()
+	order = order.filter(func(o): return o[0] < 2) + far
 	for want in [0, 1, 2]:   # Modified: C-51
 		for o in order:
 			if o[0] == want:
@@ -4712,6 +4715,9 @@ func _refresh_codex(si: int) -> void:
 # Removed: 					at += 1
 	var ws: Array = []   # Modified: C-38 — 상점과 같은 정렬 함수로
 	# Removed: for want in [0, 1]:
+	var far: Array = order.filter(func(o): return o[0] == 2)   # Added: C-242 — 잠긴 등급은 먼저 열리는 것부터
+	far.reverse()
+	order = order.filter(func(o): return o[0] < 2) + far
 	for want in [0, 1, 2]:   # Modified: C-51
 		for o in order:
 			if o[0] == want:
@@ -4775,7 +4781,8 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 	hold.add_child(row)
 	for k in range(PlayerGame.SKILLS.size()):
 		var b := _btn(row, "", func():
-			game.skill_pick[k] = id
+			# Removed: game.skill_pick[k] = id
+			game.skill_put(k, id)   # Modified: C-242
 			_sfx("click")
 			dlg.hide()
 			_refresh())
@@ -4786,6 +4793,9 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 			# Removed: b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
 			_base_skill_tile(b, k)   # Modified: C-234
 		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a") if game.skill_power(k, id) < game.skill_power(k) else Color.WHITE)   # Modified: C-234 — 같으면 흰색 / C-149 — 세지면 초록, 약해지면 빨강
+		if game.active_skill(k) == id:   # Added: C-242 — 지금 있는 칸
+			b.text = "장착 중\n%d초마다" % int(PlayerGame.SKILLS[k][3])
+			b.disabled = true
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -4887,6 +4897,8 @@ func _codex_detail(id: String) -> void:
 		cgo.text = clk
 		cgo.disabled = true
 	# Removed: if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
+	if ski >= 0:   # Added: C-242 — 칸마다 배율이 다른데 끼운 스킬의 칸을 바꿀 수 없던 것
+		dlg.add_button("칸 변경", false, "pet").set_meta("plain", true)
 	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		# Removed: dlg.add_button("장착", false, "pet")
 		var eqb := dlg.add_button("장착", false, "pet")   # Modified: C-234

@@ -857,6 +857,14 @@ func _test_player() -> void:
 	sks.skill_pick[1] = "s16"
 	var sks2 := PlayerGame.new()
 	sks2.from_dict(JSON.parse_string(JSON.stringify(sks.to_dict())))
+	var skw := PlayerGame.new()   # Added: C-242 — 칸 바꾸기: 두 칸이 맞바뀌고, 빈 칸으로 옮기면 원래 칸은 기본으로
+	skw.codex["s16"] = [1, 2, 0]
+	skw.skill_put(1, "s16")
+	var skw_a: bool = skw.active_skill(1) == "s16" and skw.active_skill(0) == ""
+	skw.codex["s17"] = [1, 0, 0]
+	skw.skill_put(0, "s17")
+	skw.skill_put(0, "s16")
+	_check("skill swap", skw_a and skw.active_skill(0) == "s16" and skw.active_skill(1) == "s17", str(skw.skill_pick))
 	# Removed: C-108 의 "blocked boss hp" (화면에서만 흉내 내던 체력)
 	var bw3 := PlayerGame.new(8)   # Added: C-115 — 보스 피해는 30초 동안 쌓임: 모자라면 시간 초과, 중간의 강한 구간은 버려지지 않음
 	bw3.g = 50
