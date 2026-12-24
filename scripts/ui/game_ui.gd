@@ -2296,7 +2296,8 @@ func _refresh_stage() -> void:
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
 				# Removed: sl[4].custom_minimum_size.y = 74 if page_big else 40
-				sl[3].custom_minimum_size.y = 74 if page_big else 40   # Modified: C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
+				# Removed: sl[3].custom_minimum_size.y = 74 if page_big else 40
+				sl[3].custom_minimum_size.y = 98 if page_big else 40   # Modified: C-228 — 아래가 비던 것 / C-175 — 비어 있는 줄은 그림이 숨어 낮아지던 것 → 늘 보이는 글 기준
 		box.visible = on
 		if not box.is_visible_in_tree():
 			continue
@@ -4111,6 +4112,7 @@ func _refresh_comp() -> void:
 		else:
 			# Removed: b.text = "%s\n미보유" % _comp_short(id)
 			b.text = _comp_short(id)   # Modified: C-101 — 어두운 그림이면 충분
+			_stars(b, 0, Rect2(28, 74, 90, 24))   # Added: C-228 — 새 게임·불러오기 뒤에 이전 게임의 별이 남던 것
 			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
 			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))

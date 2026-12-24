@@ -223,6 +223,13 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
 	_s._close_page()   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
 	# Removed: _s.game.quest_idx = 6
+	var sc: Array = _s.comp_ui["cells"].filter(func(q): return not Companions.owned(_s.game, q[1]))   # Added: C-228 — 없는 동료 칸에 이전 게임의 별이 남지 않는지
+	_s._stars(sc[0][0], 3, Rect2())
+	sc[0][0].set_meta("sig", "")
+	_s._refresh_comp()
+	if sc[0][0].get_node("stars").text != "":
+		fails += 1
+		print("FAIL stale stars ", sc[0][1])
 	_s.game.quest_idx = 7   # Modified: C-219 — 6번(첫 던전 소탕)은 던전으로 안내
 	_s.game.g = 150
 	_s.game.best = 149
