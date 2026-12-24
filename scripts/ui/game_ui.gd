@@ -9140,7 +9140,9 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 			cv.add_child(pk)
 			continue
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], h)
+		# Removed: ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], h)
+		var art: String = _gem_art(float(it[1])) if it[0][0] == "cur_gem" and not it[1] is String else it[0][0]   # Added: C-311 — 8만 다이아도 한 알로 보이던 것 → 양에 맞는 그림
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % art, h)   # Modified: C-311
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -9219,7 +9221,8 @@ func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified
 	crest.set_meta("t0", Time.get_ticks_msec())
 	crest.create_tween().set_loops().tween_callback(crest.queue_redraw).set_delay(0.03)
 	# Removed: _gain_cards(v, items, 76 if items.size() < 4 else 60)
-	_gain_cards(v, items, 76 if items.size() < 4 else 52 if items.size() > 12 else 60)   # Modified: C-178
+	# Removed: _gain_cards(v, items, 76 if items.size() < 4 else 52 if items.size() > 12 else 60)   # Modified: C-178
+	_gain_cards(v, items, 116 if items.size() == 1 else 76 if items.size() < 4 else 52 if items.size() > 12 else 60)   # Modified: C-311 — 보상이 하나면 크게 / C-178
 	var hint := Label.new()
 	hint.text = "화면을 눌러 닫기"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
