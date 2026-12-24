@@ -1738,7 +1738,8 @@ func _skill_slot(b: Button) -> void:   # Added: C-43 — 네모 스킬 칸 (장�
 
 func _skill_slot_col(b: Button, col: Color) -> void:   # Added: C-200 — 등급 색 바탕 (어두운 남색 위에서 그림이 묻히던 것)
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := UiTheme.box(col.darkened(0.5 if st == "hover" else 0.62), col, 10, 2)
+		# Removed: var sb := UiTheme.box(col.darkened(0.5 if st == "hover" else 0.62), col, 10, 2)
+		var sb := UiTheme.box(_deep(col, 0.5 if st == "hover" else 0.62), col, 10, 2)   # Modified: C-221
 		sb.set_content_margin_all(5)
 		b.add_theme_stylebox_override(st, sb)
 
@@ -3567,11 +3568,17 @@ func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 �
 	return nm if nm.length() <= 7 or not nm.contains(" ") else nm.substr(0, nm.rfind(" ")) + "\n" + nm.substr(nm.rfind(" ") + 1)
 
 
+static func _deep(col: Color, k := 0.68) -> Color:   # Added: C-221 — 등급 색의 어두운 바탕. 금색(SSR)은 그대로 어둡게 하면 탁한 올리브색이라 주황 쪽으로
+	var c := col.darkened(k)
+	return Color.from_hsv(0.065, 0.78, minf(c.v * 1.5, 1.0)) if col.s > 0.5 and col.h > 0.09 and col.h < 0.17 else c
+
+
 func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕 + 테두리 (없으면 어두운 회색)
 	b.remove_theme_color_override("icon_hover_color")   # Added: C-101 — 빈 칸 실루엣(_ghost) 색 되돌림
 	b.remove_theme_color_override("icon_pressed_color")
 	for st in ["normal", "hover", "pressed"]:
-		var bg := col.darkened(0.68) if own else Color("38416a")
+		# Removed: var bg := col.darkened(0.68) if own else Color("38416a")
+		var bg := _deep(col) if own else Color("38416a")   # Modified: C-221
 		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, col if own else Color("39406080"), 10, 2)
 		sb.content_margin_left = 4
 		sb.content_margin_right = 4
@@ -11254,7 +11261,8 @@ func _refresh() -> void:
 						rl.text = "%s\n%s" % [kv[0], kv[1]]
 						rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 						rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-						rl.add_theme_stylebox_override("normal", UiTheme.box(Color(rk[0]["color"]).darkened(0.68), rk[0]["color"], 8, 2))
+						# Removed: rl.add_theme_stylebox_override("normal", UiTheme.box(Color(rk[0]["color"]).darkened(0.68), rk[0]["color"], 8, 2))
+						rl.add_theme_stylebox_override("normal", UiTheme.box(_deep(Color(rk[0]["color"])), rk[0]["color"], 8, 2))   # Modified: C-221
 						rates.add_child(rl)
 					ln[1] = "\n".join(rest)
 					var ib := Label.new()
@@ -12570,9 +12578,15 @@ func _refresh() -> void:
 	rates.text = "확률 (월드 %d): %s" % [gm.pool_world(), ", ".join(ps)]
 	var nw := gm.pool_world() + 1   # Added: 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
-		var nk := Formulas.max_grade(nw)
+		# Removed: var nk := Formulas.max_grade(nw)
 		# Removed: next_world_label.text = "🔒 다음 업데이트 — 월드 %d [%s] (%s 도달 시 개방 · 진행 %d%%)\n소환 최고 등급 → [%s] (장비·스킬·동료·펫·유물 모두)" % [nw, WorldData.world_name(nw), Formulas.label((nw - 1) * Formulas.STAGES + 1), clampi(int(100.0 * float(gm.max_g - (nw - 2) * Formulas.STAGES) / Formulas.STAGES), 0, 99), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률
-		next_world_label.text = "월드 %d  %s\n[%s] 등급 등장" % [nw, WorldData.world_name(nw), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률   # Modified: C-24 — 글 줄임
+		# Removed: next_world_label.text = "월드 %d  %s\n[%s] 등급 등장" % [nw, WorldData.world_name(nw), _gname(nk)]   # Modified: 루프 18회차 — 옛 15등급·옛 이름표(Roster) 대신 N~EX   # Modified: 다음 월드까지 진행률   # Modified: C-24 — 글 줄임
+		var gww := nw   # Modified: C-221 — 이미 나오는 SSR 을 월드 3 의 새 등급이라 적던 것 → 다음 새 등급이 열리는 월드
+		while gww <= Formulas.WORLDS and _gname(Formulas.max_grade(gww)) == _gname(gm.pool_top()):
+			gww += 1
+		next_world_label.text = "월드 %d  %s" % [nw, WorldData.world_name(nw)]
+		if gww <= Formulas.WORLDS:
+			next_world_label.text += "\n[%s] 등급 등장" % _gname(Formulas.max_grade(gww)) if gww == nw else "\n월드 %d  [%s] 등급 등장" % [gww, _gname(Formulas.max_grade(gww))]
 		# Removed: next_world_label.text += "\n등장 몬스터: %s" % " · ".join(BattleView.world_mons(nw).map(func(m): return BattleView.MON_NAMES.get(m, m)))   # Added: 다음 월드에서 만날 몬스터 예고
 		pass   # Added: 다음 월드에서 만날 몬스터 예고   # Modified: C-24 — 글 줄임
 		if next_world_mons_w != nw:   # Added: 몬스터 그림 (월드가 바뀔 때만 다시 만듦)
