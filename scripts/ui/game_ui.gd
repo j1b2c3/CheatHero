@@ -1209,8 +1209,10 @@ func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
 # Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
 func _rename() -> void:
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "이름 바꾸기"
-	dlg.ok_button_text = "바꾸기"
+	# Removed: dlg.title = "이름 바꾸기"
+	dlg.title = "이름 변경"   # Modified: C-312 — 누른 버튼과 같은 말
+	# Removed: dlg.ok_button_text = "바꾸기"
+	dlg.ok_button_text = "변경"   # Modified: C-312
 	dlg.cancel_button_text = "취소"
 	var le := LineEdit.new()
 	le.max_length = 8
@@ -10300,11 +10302,12 @@ func _build_codex() -> void:
 	tabs.add_child(sc)
 	var cvb := VBoxContainer.new()   # Added: 아이템 도감 요약 + 기존 구역 보스 도감
 	sc.add_child(cvb)
-	item_codex_label = Label.new()
-	item_codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item_codex_label.custom_minimum_size = Vector2(1100, 0)
-	item_codex_label.add_theme_color_override("font_color", UiTheme.GOLD)
-	cvb.add_child(item_codex_label)
+	# Removed: item_codex_label = Label.new()
+	# Removed: item_codex_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Removed: item_codex_label.custom_minimum_size = Vector2(1100, 0)
+	# Removed: item_codex_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	# Removed: cvb.add_child(item_codex_label)
+	item_codex_label = _bar(cvb)[1]   # Modified: C-312 — 작은 글 한 줄 → 업적 화면처럼 모은 만큼 차는 막대
 	cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-81 — 월드 카드 오른쪽이 비던 것
 	var ctr := HBoxContainer.new()   # Added: C-81 — 작은 숫자 줄 → 종류별 칸 (막대는 모은 비율, 누르면 그 화면)
 	ctr.add_theme_constant_override("separation", 4)
@@ -11045,7 +11048,9 @@ func _license_popup() -> void:   # Added: C-217 — MIT·OFL 은 라이선스 �
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", 16)
-	l.text = "Godot Engine\n\n" + Engine.get_license_text() + "\n\nNoto Sans KR\n\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
+	# Removed: l.text = "Godot Engine\n\n" + Engine.get_license_text() + "\n\nNoto Sans KR\n\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
+	var lic := "Godot Engine\n\n" + Engine.get_license_text() + "\n\nNoto Sans KR\n\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
+	l.text = RegEx.create_from_string("([^\\n-][^\\n]{44,})\\n(?=[^\\n-])").sub(lic, "$1 ", true)   # Modified: C-312 — 원문의 줄바꿈과 창 너비가 어긋나 한 단어짜리 줄이 생기던 것
 	sc.add_child(l)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -12080,6 +12085,7 @@ func _refresh() -> void:
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
 		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
 		item_codex_label.text = "도감 %d/%d" % [tot, Codex.items.size() + Companions.all.size()]   # Modified: C-30 — 글 나열 → 그림 + 수
+		(item_codex_label.get_parent() as ProgressBar).value = float(tot) / (Codex.items.size() + Companions.all.size())   # Added: C-312
 		for cs in codex_tiles:   # Added: C-81
 			var cf: int = Companions.discovered(gm) if cs == Companions.SYS else Codex.discovered(gm, cs)
 			var ca: int = Companions.all.size() if cs == Companions.SYS else Codex.list(cs).size()
