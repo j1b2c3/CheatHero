@@ -2337,7 +2337,11 @@ func _build_battle(root: Node) -> void:
 		while game.promote():
 			pn += 1
 		if pn > 0:
-			battle_view.flash("승급 %d단계 → %d단" % [pn, game.tier])
+			# Removed: battle_view.flash("승급 %d단계 → %d단" % [pn, game.tier])
+			battle_view.flash("승급 %d단" % game.tier)   # Modified: C-330 — "1단계 → 1단" 은 무슨 뜻인지 모름
+			_sfx("enhance")   # Added: C-330 — 강화와 같은 소리와 빛 (승급만 조용하던 것)
+			if grow_dg_btn.is_visible_in_tree():
+				_boost(grow_dg_btn.get_parent(), "+%d" % pn)
 		_refresh())
 	# Removed: btn_prestige = _btn(row, "환생", func(): game.prestige(); _refresh())
 	btn_prestige = _btn(row, "환생", func(): _prestige_popup())   # Modified: C-21 — 누르면 바로 초기화되던 것 → 얻는 것·처음으로 돌아가는 것을 보여 주고 확인
@@ -13250,6 +13254,9 @@ func _refresh() -> void:
 	# Removed: grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
 	grow_dg_btn.text = "승급 던전" if gdg else "입장권\n₩5,500" if gtk else "내일 다시"   # Modified: C-232 — 왜 꺼졌는지 (레이드와 같은 말)
 	grow_dg_btn.disabled = not gdg and not gtk
+	if gfar and gm.stones >= gm.stone_need() and not gdg:   # Added: C-330 — 모자란 것은 스테이지인데 유료 입장권이나 "내일 다시"가 나오던 것
+		grow_dg_btn.text = "승급 %d단" % (gm.tier + 1)
+		grow_dg_btn.disabled = true
 	if gm.can_promote():   # Added: C-87
 		grow_dg_btn.text = "승급 %d단" % gm.promote_target()
 		grow_dg_btn.disabled = false

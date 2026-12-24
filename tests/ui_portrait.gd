@@ -522,6 +522,20 @@ func _check_contest() -> void:
 		print("FAIL 던전 카드 ", dgw, " ", dgn, " ", _s.dg_btns[1].text)
 	_s.game = dgo
 	_s._refresh_dungeons()
+	var pmg := PlayerGame.new(1)   # Added: C-330 — 승급석이 충분하고 스테이지만 모자라면 입장권·"내일 다시"가 아니라 꺼진 [승급]
+	pmg.max_g = 600
+	pmg.best = 600
+	pmg.stones = 1000.0
+	pmg.promote()
+	pmg.dungeon_runs = 1
+	var pmo = _s.game
+	_s.game = pmg
+	_s._refresh()
+	if _s.grow_dg_btn.text != "승급 2단" or not _s.grow_dg_btn.disabled:
+		fails += 1
+		print("FAIL 승급 버튼 ", _s.grow_dg_btn.text)
+	_s.game = pmo
+	_s._refresh()
 	if UiTheme.make().get_stylebox("fill", "ProgressBar").get_minimum_size().x > 0.0:   # Added: C-326 — 조금만 차도 여백만큼 많이 차 보이던 막대
 		fails += 1
 		print("FAIL 막대 채움에 좌우 여백")
