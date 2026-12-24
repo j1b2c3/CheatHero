@@ -526,6 +526,18 @@ func _check_contest() -> void:
 	if not wgo[0] or wgo.count(true) != _s.game.pool_world():
 		fails += 1
 		print("FAIL 도감 월드 누르기 ", wgo)
+	var adg = _s.game   # Added: C-339 — 광고 효과가 꽉 차면 못 누름
+	var adf := PlayerGame.new(1)
+	adf.ad_gold_left = 7200.0
+	_s.game = adf
+	_s._open_page("소환")
+	_s._refresh()
+	if not _s.ad_buttons["gold"].disabled or _s.ad_buttons["atk"].disabled or not _s.ad_buttons["summon"].text.ends_with("5/5"):
+		fails += 1
+		print("FAIL 광고 칸 ", _s.ad_buttons["gold"].text, " ", _s.ad_buttons["summon"].text)
+	_s._close_page()
+	_s.game = adg
+	_s._refresh()
 	var bvd = _s.battle_view   # Added: C-335 — 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
 	bvd._floats.clear()
 	var drs: Array = []

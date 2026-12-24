@@ -2090,7 +2090,13 @@ func _build_battle(root: Node) -> void:
 	gift_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 20)   # Added: C-43 — 무엇의 시간인지 그림으로
 	for bk in ["gold", "atk"]:   # Added: 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
-		var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
+		# Removed: var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
+		var bb := _btn(side, "", func():   # Modified: C-339 — 꽉 찼을 때 눌러 광고 횟수를 버리지 않게
+			if Ads.full(game, key):
+				battle_view.flash("최대 2시간")
+			else:
+				Ads.watch(game, key)
+			_refresh())
 		# Removed: bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		bb.custom_minimum_size = Vector2(74, 36)   # Modified: C-199 — "118분" 이 들어가도 폭이 안 바뀌게
 		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
@@ -12779,7 +12785,10 @@ func _refresh() -> void:
 	var gk := Ads.gem_key(gm)   # Modified: C-75 — 광고 4칸
 	for k in ["gold", "atk", "gem", "summon"]:
 		var an := Ads.gem_left(gm) if k == "gem" else Ads.left(gm, k)
-		ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], maxi(an, 0)]
+		# Removed: ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], maxi(an, 0)]
+		var am: int = ["gem_box", "shop", "box"].reduce(func(q, x): return q + Ads.SURFACES[x][1], 0) if k == "gem" else Ads.SURFACES[k][1]
+		ad_buttons[k].text = "%s\n%s" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], "적용 중" if Ads.full(gm, k) else "%d/%d" % [maxi(an, 0), am]]   # Modified: C-339 — "10회 소환 5회" 처럼 무엇의 횟수인지 모르던 것 → 5/5
+		ad_buttons[k].disabled = Ads.full(gm, k)   # Added: C-339
 		ad_buttons[k].visible = an > 0
 	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신

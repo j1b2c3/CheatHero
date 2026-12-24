@@ -45,6 +45,10 @@ static func left(p, key: String) -> int:
 	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
 
 
+static func full(p, key: String) -> bool:   # Added: C-339 — 30분을 더 쌓을 자리가 없음 (최대 2시간인데 더 봐도 횟수만 줄던 것)
+	return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and p.ad_atk_left > 5400.0)
+
+
 static var last_pull := {}   # Added: C-75 — 방금 광고 소환한 결과
 
 

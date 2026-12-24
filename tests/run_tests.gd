@@ -1480,6 +1480,13 @@ func _test_player() -> void:
 	for _i in range(20):
 		Ads.watch(gbm, "gold")
 	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 16 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
+	# Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것. 자리 비운 시간만큼은 줄어듦
+	var gbs := PlayerGame.new()
+	gbs.from_dict(JSON.parse_string(JSON.stringify(gbm.to_dict())))
+	gbs.offline_reward(10.0)
+	var gb1 := gbs.ad_gold_left
+	gbs.offline_reward(8000.0)
+	_check("ad buff saved", is_equal_approx(gb1, 7190.0) and gbs.ad_gold_left == 0.0 and Ads.full(gbm, "gold") and not Ads.full(gbs, "gold"), str([gb1, gbs.ad_gold_left]))
 	var pkx := PlayerGame.new(1)   # Added: C-333 — 성장 패키지 다섯은 모두 확정 1, 다이아만 주는 상품은 다른 것을 준다고 적지 않음
 	var pkb := []
 	for pid in ["sys_equip", "sys_skill", "sys_comp", "sys_pet", "sys_relic"]:

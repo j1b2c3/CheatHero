@@ -102,8 +102,8 @@ const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2�
 var event_time_mult := 1.0
 var event := {}                   # 지금 떠 있는 이벤트 {id, left}
 var buff_cp_left := 0.0
-var ad_gold_left := 0.0          # Added: 광고 골드 버프 남은 시간 (초, 저장 안 함)
-var ad_atk_left := 0.0           # Added: 광고 공격력 버프 남은 시간 (초, 저장 안 함)
+var ad_gold_left := 0.0          # Added: 광고 골드 버프 남은 시간 (초)   # Modified: C-339 — 저장함
+var ad_atk_left := 0.0           # Added: 광고 공격력 버프 남은 시간 (초)   # Modified: C-339 — 저장함
 var buff_dash_left := 0.0
 var ev_shown := 0
 var ev_done := 0
@@ -1485,6 +1485,8 @@ func cheat_end_day(n: int = 1) -> void:
 # Added: 실제 날짜가 지났을 때 (저장 파일을 며칠 뒤에 불러옴). 치트 아님: 출석·상자 자동 수령 없음, 소탕은 자동
 # Added: 오프라인 보상 (13 문서 9장). 현재 스테이지 기준 골드만, 진행 없음. VIP 1 +1시간, VIP 10 +6시간
 func offline_reward(sec: float) -> float:
+	ad_gold_left = maxf(0.0, ad_gold_left - maxf(sec, 0.0))   # Added: C-339 — 자리 비운 동안에도 흐름
+	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
@@ -1874,6 +1876,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
+		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
 
 
