@@ -6437,18 +6437,24 @@ func _hand_target() -> Button:
 	if game.loops > 0 or battle_view.in_contest() or _modal_open():   # Modified: C-166
 		return null
 	if game.quest_idx >= 5:   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
-		if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
+		# Removed: if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
+		if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
 			return null
-		for wb in pull_btns:
-			if wb[1] == 10 and wb[0].is_visible_in_tree():
-				return wb[0]
-		return grow_btn
+		# Removed: for wb in pull_btns:
+			# Removed: if wb[1] == 10 and wb[0].is_visible_in_tree():
+				# Removed: return wb[0]
+		# Removed: return grow_btn
+		# 전투 화면이 가려져 [강해지기]가 안 보이면 퀘스트의 [이동]으로
+		return _wall_pull(grow_btn if grow_btn.is_visible_in_tree() or Tutorial.quest_page(game) != "성장" else quest_btn)   # Modified: C-218
 		# Removed: return null
 	if Tutorial.quest_ready(game):
 		return quest_btn
 	var k: String = Tutorial.quest_def(game)[0]
 	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
-		return quest_btn if _at_wall() else null
+		# Removed: return quest_btn if _at_wall() else null
+		if not _at_wall() and _gold_rich():   # Added: C-218 — 처치를 기다리는 3분 동안 골드 5만이 놀던 것
+			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
+		return _wall_pull(quest_btn) if _at_wall() else null   # Modified: C-218 — 소환 화면에 와 있어도 [이동]만 가리켜 다이아 3만 개를 쥔 채 제자리를 돌던 것
 	if k == "grow" and Companions.discovered(game) == 0:   # Added: C-165 — 동료를 뽑으러 온 소환 화면에서 [바로 가기]로 되돌려 보내던 것
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
@@ -6460,6 +6466,21 @@ func _hand_target() -> Button:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
 	return {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+
+
+func _gold_rich() -> bool:   # Added: C-218 — 능력치를 여덟 번쯤 올릴 골드 (한 번 값마다 손이 깜빡이지 않게)
+	var i := game.best_stat()
+	return i >= 0 and game.gold >= 8.0 * game.stat_cost(i)
+
+
+func _wall_pull(go: Button) -> Button:   # Added: C-218 — 막혔을 때 소환 화면이면 지금 살 수 있는 가장 큰 소환, 아니면 go
+	for n in [100, 10]:
+		for pb in pull_btns:
+			if pb[1] == n and pb[0].is_visible_in_tree() and game.gems >= n * PlayerGame.PULL_GEMS:
+				return pb[0]
+	if game.gems < 1000.0 and grow_all_btn.is_visible_in_tree() and _gold_rich():   # 다이아를 다 썼으면 모인 골드
+		return grow_all_btn
+	return go
 
 
 func _hand_tick() -> void:
