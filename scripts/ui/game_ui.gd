@@ -10496,7 +10496,8 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 	var x := sz.x - 8.0
 	for m in ["boss_%d" % w] + BattleView.world_mons(w).map(func(q): return "mon_%s_%d" % [q, w]):
 		var t := UiTheme.sprite(m)
-		var h := (150.0 if m.begins_with("boss") else 76.0) * minf(1.0, sz.y / 170.0)   # Modified: C-132
+		# Removed: var h := (150.0 if m.begins_with("boss") else 76.0) * minf(1.0, sz.y / 170.0)   # Modified: C-132
+		var h := (150.0 if m.begins_with("boss") else 76.0) * minf(1.5, sz.y / 170.0)   # Modified: C-299 — 그림이 커지면 몬스터도 크게
 		var mw := h * t.get_width() / t.get_height()
 		x -= mw
 		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
@@ -12458,7 +12459,8 @@ func _refresh() -> void:
 	wopen_box.visible = WorldOpen.active(gm)   # Modified: C-158 — 없을 때는 다음 월드 예고
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
 	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
-	wopen_label.set_meta("big", 170 if wopen_box.visible else 470)   # Modified: C-162 — 330
+	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 470)   # Modified: C-162 — 330
+	wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 540) if wopen_box.visible else 540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
@@ -12468,6 +12470,7 @@ func _refresh() -> void:
 # Removed: 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
 		var wp: Array = WorldOpen.prog(gm, i)   # Modified: C-42
 		var got: bool = gm.wopen_claimed.has(i)
+		wopen_buttons[i].get_parent().get_parent().get_parent().visible = not got   # Added: C-299 — 일일 미션처럼 받은 줄은 숨김 (끝난 줄 때문에 스크롤이 길던 것)
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
 		wopen_bars[i][1].text = "%d / %d" % wp
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
