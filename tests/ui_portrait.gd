@@ -380,6 +380,18 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
+	var sbx := HBoxContainer.new()   # Added: C-273 — 소환 배너의 양끝 그림이 액자 안에 들어오는지 (가장 넓은 그림으로)
+	_s.add_child(sbx)
+	var wide: Array = Companions.all.duplicate()
+	wide.sort_custom(func(x, y): return load(Companions.illust(_s.game, x["id"])).get_size().aspect() > load(Companions.illust(_s.game, y["id"])).get_size().aspect())
+	_s._summon_banner(sbx, Companions.SYS, wide.slice(0, 5))
+	for tb in sbx.get_child(0).get_children().filter(func(q): return q is TextureButton):
+		var mid: float = 640.0 * (tb.anchor_left + tb.anchor_right) / 2.0 + (tb.offset_left + tb.offset_right) / 2.0
+		var hw: float = (tb.offset_bottom - tb.offset_top) * tb.texture_normal.get_size().aspect() / 2.0
+		if mid - hw < 0.0 or mid + hw > 640.0:
+			fails += 1
+			print("FAIL summon banner ", mid - hw, " ", mid + hw)
+	sbx.free()
 	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # Added: C-272 — [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
 		var ffl := HFlowContainer.new()
 		_s.add_child(ffl)

@@ -5371,6 +5371,11 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 			q[0].offset_right = q[3]
 			q[0].offset_top = q[1]
 			q[0].offset_bottom = q[2]
+		if at == 0 or at == 4:   # Added: C-273 — 양끝 그림이 넓으면 액자에 잘리던 것 → 넘치는 만큼 안쪽으로
+			# ponytail: 액자 폭 640 고정 (화면 폭 720 고정이라), 폭이 바뀌면 resized 때 다시 계산
+			var over := maxf(0.0, h * tb.texture_normal.get_width() / tb.texture_normal.get_height() / 2.0 + 6.0 - 640.0 * 0.124)
+			tb.offset_left += over if at == 0 else -over
+			tb.offset_right += over if at == 0 else -over
 	if is_c:   # 전신 그림은 발치까지 어둡게 해야 이름이 읽힘
 		grad.offsets = PackedFloat32Array([0.62, 0.9])
 		pn.move_child(shade, -1)
