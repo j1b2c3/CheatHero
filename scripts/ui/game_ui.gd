@@ -6446,8 +6446,15 @@ func _build_shop() -> void:
 					_gem_card(gh, gid)
 			continue
 		if cat != "추천":   # Added: C-156 — 똑같은 줄 → 그림이 큰 두 칸 카드
-			var g2 := _grid3(v)
-			g2.columns = 2
+			# Removed: var g2 := _grid3(v)
+			# Removed: g2.columns = 2
+			var g2: Container = _grid3(v) if cat != "영구" else HFlowContainer.new()   # Modified: C-278 — 영구 상품은 마지막 줄도 폭을 꽉 채우게
+			if g2 is GridContainer:
+				g2.columns = 2
+			else:
+				g2.add_theme_constant_override("h_separation", 6)
+				g2.add_theme_constant_override("v_separation", 6)
+				v.add_child(g2)
 			for id in Packages.ids(cat):
 				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2, func(): _buy_package(id))
 				pkg_cat[id] = cat
@@ -6945,6 +6952,9 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	# Removed: _pkg_slots(pics, id, big)
 	if id in PlayerGame.ONE_TIME:   # Modified: C-176 — 영구 상품은 작은 아이콘 대신 용사가 입은 모습
 		pics.custom_minimum_size.y = 150
+		pics.set_meta("small", 150)   # Added: C-278 — 크게 볼 때 화면 아래 절반이 비던 것
+		pics.set_meta("big", 250)
+		banner_pics.append(pics)
 	else:
 		_pkg_slots(pics, id, big)
 	box.draw.connect(func():
@@ -6959,7 +6969,8 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 		var hh := ww * r.size.y / r.size.x
 		box.draw_texture_rect_region(bg, r, Rect2((ts.x - ww) / 2.0, minf(ts.y * 0.45, ts.y - hh), ww, hh), Color(0.7, 0.65, 0.85))
 		if id in PlayerGame.ONE_TIME:   # Added: C-176
-			_perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95))
+			# Removed: _perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95))
+			_perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95 * minf(pics.size.y / 150.0, 1.5)))   # Modified: C-278
 	var l := Label.new()
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -13037,10 +13048,15 @@ func _refresh() -> void:
 		cell.get_parent().get_parent().visible = odd and cat in SHOP_TABS[shop_tab] and not when.is_empty()
 		cell.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd   # Modified: C-226
-		(pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
+		# Removed: (pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
+		var sgp := pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer   # Modified: C-278 — 영구 상품은 격자가 아님
+		if sgp != null:
+			sgp.columns = 1 if open_ids.size() == 1 else 2
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
-	if not perm.is_empty():
-		(pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
+	# Removed: if not perm.is_empty():
+		# Removed: (pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
+	for q in perm:   # Modified: C-278 — 다섯이면 셋 + 넓은 둘, 셋이면 셋, 나머지는 둘씩
+		pkg_rows[q][0].custom_minimum_size.x = 205.0 if perm.size() in [3, 5] else 300.0
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제
