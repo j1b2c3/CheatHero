@@ -2976,7 +2976,9 @@ func _qh_popup() -> void:
 	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ql.custom_minimum_size.x = 340
 	qv.add_child(ql)
-	dlg.ok_button_text = "무료" if qc == 0.0 else "다이아 %d" % int(qc)   # Modified: C-32 — 값을 버튼에
+	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "다이아 %d" % int(qc)   # Modified: C-32 — 값을 버튼에
+	dlg.ok_button_text = "무료" if qc == 0.0 else "%d" % int(qc)   # Modified: C-217 / C-32 — 값을 버튼에
+	dlg.get_ok_button().icon = null if qc == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(func():
 		var got := Daily.quick_hunt(game)
@@ -4279,7 +4281,9 @@ func _comp_detail(first: String) -> void:
 			b.disabled = not can
 			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
 			(b.get_node("gain") as Label).text = "" if capped else "+%.1f%%" % (Companions.gain(game, id, key) * 100.0)
-		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
+		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
+		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
+		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)
 		var pt := Companions.party(game)
 		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.SLOTS else "교체")
@@ -10061,7 +10065,8 @@ func _switch(parent: Node, txt: String, on: bool, f: Callable) -> CheckButton:  
 func _profile_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-153 — 설정 맨 위: 월드 배경, 용사, 이름·VIP
 	_stage_draw(ci, sz, 118.0, 1.0 if game.owned.get("mount", false) else 1.35)
 	_pic_text(ci, Vector2(232, 76), game.nick, 34, Color.WHITE)
-	_pic_text(ci, Vector2(232, 116), "Lv.%d   VIP %d" % [game.hero_level()[0], game.vip_level()], 24, UiTheme.GOLD)
+	# Removed: _pic_text(ci, Vector2(232, 116), "Lv.%d   VIP %d" % [game.hero_level()[0], game.vip_level()], 24, UiTheme.GOLD)
+	_pic_text(ci, Vector2(232, 116), "Lv.%d%s" % [game.hero_level()[0], "   VIP %d" % game.vip_level() if game.vip_level() > 0 else ""], 24, UiTheme.GOLD)   # Modified: C-217 — VIP 0 은 숨김
 	_pic_text(ci, Vector2(232, 148), "%d일차" % game.day, 20, Color(0.85, 0.9, 1.0))
 
 
@@ -10244,15 +10249,36 @@ func _build_settings() -> void:
 	# Removed: ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
 	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"   # Modified: C-24 — 글 줄임
 	about.add_child(ab)
-	var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
-	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lic.visible = false
-	var lb := _btn(about, "라이선스 전문 보기", func():
-		if lic.text == "":
-			lic.text = "■ Godot Engine\n" + Engine.get_license_text() + "\n\n■ Noto Sans KR\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
-		lic.visible = not lic.visible)
+	# Removed: var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
+	# Removed: lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Removed: lic.visible = false
+	# Removed: var lb := _btn(about, "라이선스 전문 보기", func():
+	# Removed: 	if lic.text == "":
+	# Removed: 		lic.text = "■ Godot Engine\n" + Engine.get_license_text() + "\n\n■ Noto Sans KR\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
+	# Removed: 	lic.visible = not lic.visible)
+	# Removed: lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# Removed: about.add_child(lic)
+	var lb := _btn(about, "라이선스 전문 보기", _license_popup)   # Modified: C-217 — 화면 맨 아래에 펼쳐져 눌러도 달라진 것이 안 보이던 것 → 창
 	lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	about.add_child(lic)
+
+
+func _license_popup() -> void:   # Added: C-217 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함
+	var dlg := AcceptDialog.new()
+	dlg.title = "라이선스"
+	dlg.get_ok_button().hide()
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(620, 860)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dlg.add_child(sc)
+	var l := Label.new()
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 16)
+	l.text = "Godot Engine\n\n" + Engine.get_license_text() + "\n\nNoto Sans KR\n\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
+	sc.add_child(l)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
 
 
 func _process(delta: float) -> void:
@@ -11243,7 +11269,9 @@ func _refresh() -> void:
 			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
 				cgsum += Items.CODEX_GEMS[ci]
 		# Removed: codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
-		codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
+		# Removed: codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
+		codex_btn.text = "도감 보상   %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성   %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-217 — 다이아는 그림으로
+		codex_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cr >= 0 or cn >= 0 else null
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
 		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임

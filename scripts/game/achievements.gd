@@ -38,7 +38,8 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 		L.append(["pull_" + pl[1], "누적 소환 %s회" % pl[1], p.total_pulls >= pl[0]])
 	# Removed: var cheated: bool = p.first_cheat_sec >= 0.0
 	# Removed: L.append(["normal_hero", "평범한 용사: 첫 벽 도달", not cheated and p.blocked and p.best >= 300])   # Modified: 치트 문구 삭제
-	L.append(["normal_hero", "첫 벽 도달", (p.blocked or p.farming) and p.best >= 300])   # Modified: C-187 — 한 번 놓치면 영영 못 얻는 조건을 뺌
+	# Removed: 이름이 "첫 벽 도달"   (C-217 — "벽"은 개발할 때 쓰던 말)
+	L.append(["normal_hero", "보스에게 첫 패배", (p.blocked or p.farming) and p.best >= 300])   # Modified: C-187 — 한 번 놓치면 영영 못 얻는 조건을 뺌
 	L.append(["ending", "마왕 처치", p.ended])
 	# L.append(["no_cheat_end", "치트 없이 엔딩", ...])   # Removed: 치트는 게임 밖 요소
 	# Removed: L.append(["fast_ending", "최단 엔딩 (4시간 미만)", p.ended and p.play_sec < 4.0 * 3600.0])
