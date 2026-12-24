@@ -154,6 +154,8 @@ const DICE_DAILY := 3
 const DICE_TILES := 20
 const DICE_STEP_GEMS := 50.0
 const DICE_BOX := 1000.0
+# Added: C-222 — 어느 칸이든 50 이던 것 → 칸마다 다른 다이아 (1~20번 칸, 평균은 그대로 50)
+const DICE_GEMS := [30.0, 30.0, 50.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 140.0]
 
 
 static func dice_left(p) -> int:
@@ -161,7 +163,12 @@ static func dice_left(p) -> int:
 
 
 static func dice_pos(p) -> int:
-	return mini(wcount(p, "dicepos"), DICE_TILES)
+	# Removed: return mini(wcount(p, "dicepos"), DICE_TILES)
+	return dice_tile(wcount(p, "dicepos"))   # Modified: C-222 — 끝 칸에 멈춰 있던 말이 다시 1번 칸부터 돎
+
+
+static func dice_tile(n: int) -> int:   # Added: C-222 — 이번 주에 간 칸 수 → 말판 칸 (0 은 출발)
+	return 0 if n <= 0 else (n - 1) % DICE_TILES + 1
 
 
 # 던진 눈을 돌려준다. 주사위가 없으면 0
@@ -169,11 +176,14 @@ static func roll_dice(p) -> int:
 	if dice_left(p) <= 0:
 		return 0
 	var n: int = 1 + p._rng.randi() % 6
-	var before := dice_pos(p)
+	# Removed: var before := dice_pos(p)
+	var before := wcount(p, "dicepos")   # Modified: C-222
 	add(p, "dice")
 	p.weekly["dicepos"] = wcount(p, "dicepos") + n
-	p.gems += DICE_STEP_GEMS
-	if before < DICE_TILES and dice_pos(p) >= DICE_TILES:
+	# Removed: p.gems += DICE_STEP_GEMS
+	# Removed: if before < DICE_TILES and dice_pos(p) >= DICE_TILES:
+	p.gems += DICE_GEMS[dice_pos(p) - 1]   # Modified: C-222
+	if before < DICE_TILES and wcount(p, "dicepos") >= DICE_TILES:   # 완주 상자는 한 주에 한 번
 		p.gems += DICE_BOX
 	return n
 

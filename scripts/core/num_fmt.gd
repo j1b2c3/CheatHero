@@ -47,6 +47,8 @@ static func short(v: float) -> String:
 
 
 static func _sig3(m: float) -> String:
+	if absf(m - roundf(m)) < 1e-6:   # Added: C-222 — 다이아 차이 계산의 소수 오차로 "+50.0" 이 나오던 것
+		return str(roundi(m))
 	if m == floor(m):   # Added: 딱 떨어지는 수는 소수점 없이 ("0.00" → "0", "50.0억" → "50억")
 		return str(int(m))
 	if m >= 1000.0:

@@ -564,13 +564,24 @@ func _test_player() -> void:
 	# Added: 주사위 — 하루 3개, 한 바퀴 완주 상자는 한 번
 	var dcm := PlayerGame.new()
 	dcm.gems = 0.0
-	var dn := Daily.roll_dice(dcm) + Daily.roll_dice(dcm) + Daily.roll_dice(dcm)
-	_check("dice daily cap", dn >= 3 and Daily.roll_dice(dcm) == 0 and dcm.gems == 150.0, str(dcm.gems))
+	# Modified: C-222 — 칸마다 다른 다이아
+	var dn := 0
+	var dsum := 0.0
+	for _dk in range(3):
+		dn += Daily.roll_dice(dcm)
+		dsum += Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1]
+	_check("dice daily cap", dn >= 3 and Daily.roll_dice(dcm) == 0 and dcm.gems == dsum, str(dcm.gems))
+	_check("dice tiles average", Daily.DICE_GEMS.size() == Daily.DICE_TILES and Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) == 50.0 * Daily.DICE_TILES, "")
 	dcm.weekly["dicepos"] = 19
 	dcm.daily["dice"] = 0
 	var dg: float = dcm.gems
 	Daily.roll_dice(dcm)
-	_check("dice lap box once", dcm.gems == dg + 1050.0, str(dcm.gems - dg))
+	_check("dice lap box once", dcm.gems == dg + 1000.0 + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1], str(dcm.gems - dg))
+	dg = dcm.gems   # Added: C-222 — 한 바퀴 뒤에도 말이 계속 돌고 상자는 다시 안 나옴
+	dcm.weekly["dicepos"] = 39
+	Daily.roll_dice(dcm)
+	_check("dice second lap", dcm.gems == dg + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1] and Daily.dice_tile(20) == 20 and Daily.dice_tile(21) == 1, str(dcm.gems - dg))
+	_check("korean drift", NumFmt.korean(50.0000000001) == "50" and NumFmt.korean(0.25) == "0.25", NumFmt.korean(50.0000000001))
 	# Added: 빙고 — 하루 3칸, 줄 완성 보상, 같은 칸 재개방 불가
 	var bm := PlayerGame.new()
 	bm.gems = 0.0

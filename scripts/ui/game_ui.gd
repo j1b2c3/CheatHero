@@ -855,6 +855,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	goal[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	goal[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var chest := _pic(top, null, 56)
+	chest.draw.connect(func(): if Daily.wcount(game, "spin") < Daily.ROULETTE_GOAL: _corner_text(chest, Rect2(Vector2.ZERO, chest.size), NumFmt.korean(Daily.ROULETTE_BOX)))   # Added: C-222
 	var go := _btn(vb, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
 	go.custom_minimum_size = Vector2(220, 64)
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -906,7 +907,9 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	vb.add_child(bd)
 	var face := UiTheme.icon("res://assets/icons/face_hero.png", 72)
 	var chest := UiTheme.icon("res://assets/art/chest.png", 64)
-	var at := [float(Daily.dice_pos(game))]   # 말 위치 (칸 사이는 소수)
+	# Removed: var at := [float(Daily.dice_pos(game))]   # 말 위치 (칸 사이는 소수)
+	var at := [float(Daily.wcount(game, "dicepos"))]   # Modified: C-222 — 이번 주에 간 칸 수 (칸 사이는 소수)
+	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 44)   # Added: C-222
 	var eye := [6]
 	var cell := func(i: int) -> Vector2:
 		var row := i / 7
@@ -914,21 +917,33 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	bd.draw.connect(func():
 		for i in range(Daily.DICE_TILES):
 			bd.draw_line(cell.call(i), cell.call(i + 1), Color("e0a91f"), 10.0)
+		var now := Daily.dice_tile(int(at[0]))   # Added: C-222
+		var boxed: bool = at[0] >= Daily.DICE_TILES   # Added: C-222 — 상자는 한 주에 한 번, 그 뒤에는 다이아 칸
 		for i in range(Daily.DICE_TILES + 1):
 			var r := Rect2(cell.call(i) - Vector2(35, 35), Vector2(70, 70))
 			var sb := StyleBoxFlat.new()
 			sb.set_corner_radius_all(12)
 			sb.set_border_width_all(3)
-			sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else (Color("4a63c8") if i <= at[0] else Color("28305f"))
-			sb.border_color = UiTheme.GOLD if i <= at[0] or i == Daily.DICE_TILES else Color("5a6bb5")
+			# Removed: sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else (Color("4a63c8") if i <= at[0] else Color("28305f"))
+			# Removed: sb.border_color = UiTheme.GOLD if i <= at[0] or i == Daily.DICE_TILES else Color("5a6bb5")
+			var rich: bool = i > 0 and Daily.DICE_GEMS[i - 1] >= 100.0   # Modified: C-222
+			sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else Color("6a3fb0") if rich else (Color("4a63c8") if i <= now else Color("28305f"))
+			sb.border_color = UiTheme.GOLD if i <= now or i == Daily.DICE_TILES else Color("5a6bb5")
 			bd.draw_style_box(sb, r)
-			if i == Daily.DICE_TILES:
-				bd.draw_texture_rect(chest, Rect2(r.position + Vector2(5, 5), Vector2(60, 60)), false)
+			# Removed: if i == Daily.DICE_TILES:
+			# Removed: bd.draw_texture_rect(chest, Rect2(r.position + Vector2(5, 5), Vector2(60, 60)), false)
+			# Removed: else:
+			# Removed: bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발" if i == 0 else str(i), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
+			if i == 0:   # Modified: C-222 — 칸 번호 → 그 칸의 다이아
+				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발", HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
 			else:
-				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발" if i == 0 else str(i), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
+				var last: bool = i == Daily.DICE_TILES and not boxed
+				bd.draw_texture_rect(chest if last else gem, Rect2(r.position + (Vector2(5, 3) if last else Vector2(12, 5)), Vector2(60, 60) if last else Vector2(46, 46)), false)
+				_corner_text(bd, r, NumFmt.korean(Daily.DICE_BOX if last else Daily.DICE_GEMS[i - 1]))
 		var lo := int(floor(at[0]))
 		var fr: float = at[0] - lo
-		var p: Vector2 = cell.call(lo).lerp(cell.call(mini(lo + 1, Daily.DICE_TILES)), fr) - Vector2(0, 26.0 * sin(PI * fr))
+		# Removed: var p: Vector2 = cell.call(lo).lerp(cell.call(mini(lo + 1, Daily.DICE_TILES)), fr) - Vector2(0, 26.0 * sin(PI * fr))
+		var p: Vector2 = cell.call(Daily.dice_tile(lo)).lerp(cell.call(Daily.dice_tile(lo + 1)), fr) - Vector2(0, 26.0 * sin(PI * fr))   # Modified: C-222
 		bd.draw_circle(p, 34.0, UiTheme.GOLD)
 		bd.draw_circle(p, 30.0, Color("1b2350"))
 		bd.draw_texture_rect(face, Rect2(p - Vector2(29, 29), Vector2(58, 58)), false))
@@ -972,7 +987,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		if n <= 0:
 			return
 		var got := game.gems - g0
-		var to := float(Daily.dice_pos(game))
+		# Removed: var to := float(Daily.dice_pos(game))
+		var to := float(Daily.wcount(game, "dicepos"))   # Modified: C-222
 		go.disabled = true
 		res.text = " "
 		_sfx("click")
@@ -992,6 +1008,13 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
+
+
+func _corner_text(ci: CanvasItem, r: Rect2, t: String) -> void:   # Added: C-222 — 칸 오른쪽 아래 작은 수량 (_draw 에서)
+	var f := (ci as Control).get_theme_default_font()
+	var at := Vector2(r.position.x, r.end.y - 6.0)
+	ci.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, 6, Color(0.08, 0.06, 0.14))
+	ci.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, Color.WHITE)
 
 
 func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르면 열리고, 줄이 완성되면 선을 그음
@@ -1023,6 +1046,7 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	box.custom_minimum_size = Vector2(56, 56)
 	top.add_child(box)
+	box.draw.connect(func(): if Daily.bingo_lines(Daily.bingo_cells(game)) < 5: _corner_text(box, Rect2(Vector2.ZERO, box.size), NumFmt.korean(Daily.BINGO_BOX)))   # Added: C-222
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
@@ -8120,7 +8144,14 @@ func _build_daily() -> void:
 		wv.add_child(wl)
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
+		var wgo: String = ["", "raid", "", "pulls", "dungeon", "promo", ""][i]   # Added: C-222 — 일일 미션처럼 할 곳으로
+		var wg := _btn(wr, "이동", func(): _open_page(MISSION_GO[wgo]))
+		wg.custom_minimum_size = Vector2(72, 48)
+		wg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wg.modulate.a = 1.0 if wgo != "" else 0.0   # 갈 곳이 없어도 자리는 남겨 줄을 맞춤
+		wg.disabled = wgo == ""
 		var wb := _btn(wr, "", func(): _claim("월드 미션", func(): WorldOpen.claim(game, i)))
+		wb.set_meta("go", wg)
 		# Removed: wb.custom_minimum_size = Vector2(150, 56)
 		# Removed: if WorldOpen.MISSIONS[i][1] > 0.0:
 		# Removed: wb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
@@ -11793,6 +11824,7 @@ func _refresh() -> void:
 		(wopen_buttons[i].get_node("ok") as Label).text = "✔"
 		(wopen_buttons[i].get_node("ok") as Label).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
+		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not WorldOpen.done(gm, i)   # Added: C-222
 		# Removed: _hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_wait_look(wopen_buttons[i], not got and wopen_buttons[i].disabled)   # Added: C-212
@@ -11848,7 +11880,8 @@ func _refresh() -> void:
 		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
 		summon_bars[s][6].visible = fr0
 	# Removed: race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
-	race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
+	# Removed: race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
+	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))   # Modified: C-222
 	for i in range(Daily.RACE_KILLS.size()):
 		# Removed: race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
 		_reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]) + "킬", gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
