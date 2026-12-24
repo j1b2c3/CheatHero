@@ -7528,7 +7528,8 @@ func _build_traits() -> void:
 				_boost(tcv.get_parent(), "")
 			_refresh())
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
-		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
+		# Removed: b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
+		b.custom_minimum_size = Vector2(84, 60)   # Modified: C-297
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.set_meta("grid", tg)   # Added: C-58
 		b.set_meta("card", tcv.get_parent())   # Added: C-116
@@ -7661,7 +7662,7 @@ func _build_traits() -> void:
 		# Removed: _scene_btn(trial_buttons[tid], tid, 80, 112, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186
 	# Removed: 	_scene_btn(trial_buttons[tid], tid, 80, 168, func(): return game.trial == tid or game.trial_next == tid)   # Modified: C-145 / C-186, C-210 — 112
 	# Removed: trait_rows["giveup"] = _btn(trow, "시련 포기", func(): game.abandon_trial(); _refresh())
-	var ah: Label = hd.call("자동 환생")
+	# Removed: var ah: Label = hd.call("자동 환생")
 	# Removed: chk_auto = CheckBox.new()
 	# Removed: chk_auto.text = "자동 환생·승급"
 	# Removed: chk_auto.toggled.connect(func(on): game.auto_on = on)
@@ -7678,14 +7679,16 @@ func _build_traits() -> void:
 	# Removed: _btn(v, "지금 일괄 처리 실행", func(): game.run_batch(); _refresh())
 	# Removed: trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
 	# Removed: trait_rows["batch"] = [_btn(v, "소환·강화 한 번에", func(): game.run_batch(); _refresh())]   # Modified: C-29 — 가진 특성의 줄만 보임
-	var bh: Label = hd.call("소환·강화")   # Modified: C-193 — "자동 환생" 제목 아래 섞여 있던 것
+	# Removed: var bh: Label = hd.call("소환·강화")   # Modified: C-193 — "자동 환생" 제목 아래 섞여 있던 것
 	var brow: HBoxContainer = hrow.call()
 	# Removed: chk_batch = _switch(v, "환생·새 월드에서 자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Added: C-192
-	chk_batch = _switch(brow, "환생·새 월드에서 자동으로", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-193
+	# Removed: chk_batch = _switch(brow, "환생·새 월드에서 자동으로", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-193
+	chk_batch = _switch(brow, "자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-297 — 제목과 줄이 같은 말을 두 번 하던 것
 	chk_batch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn(brow, "지금 하기", _batch_now).custom_minimum_size = Vector2(170, 50)
 	# Removed: trait_rows["batch"].append(chk_batch)
-	trait_rows["batch"] = [bh, brow]   # Modified: C-193
+	# Removed: trait_rows["batch"] = [bh, brow]   # Modified: C-193
+	trait_rows["batch"] = [brow]   # Modified: C-297
 	# Removed: trait_rows["path"] = [row2]
 	# C-211 — 길·시련 없앰
 	# Removed: trait_rows["path"] = [ph, prow]   # Modified: C-47
@@ -7693,7 +7696,8 @@ func _build_traits() -> void:
 	# C-211 — 길·시련 없앰
 	# Removed: trait_rows["trial"] = [th, trow]   # Modified: C-47
 	# Removed: trait_rows["auto"] = [chk_auto, row3]
-	trait_rows["auto"] = [ah, chk_auto, arow]   # Modified: C-47
+	# Removed: trait_rows["auto"] = [ah, chk_auto, arow]   # Modified: C-47
+	trait_rows["auto"] = [chk_auto, arow]   # Modified: C-297
 
 
 # ── 치트 탭 ──
@@ -12790,7 +12794,8 @@ func _refresh() -> void:
 	# Removed: boss_btn.get_parent().visible = gm.blocked   # Added: G-3
 	var bb: Control = boss_btn.get_parent()
 	# Removed: bb.visible = _at_wall() and battle_view._fail_t <= 0.0   # Modified: C-4 — "도전 실패" 띠가 떠 있는 동안은 숨김 (같은 자리)
-	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest()   # Modified: C-35 (C-4: "도전 실패" 띠가 떠 있는 동안은 숨김)
+	# Removed: bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest()   # Modified: C-35 (C-4: "도전 실패" 띠가 떠 있는 동안은 숨김)
+	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0   # Modified: C-297 — 새 월드 이름 위에 단추가 겹치던 것
 	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준   # Modified: C-12 — 172 → 98, 키 큰 보스의 이름·체력 막대 위로
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
@@ -13227,7 +13232,8 @@ func _refresh() -> void:
 	for id in PlayerGame.TRAIT_ORDER:
 		var tb: Button = trait_buttons[id]
 		# Removed: tb.text = "%s (%d점)%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["cost"], "  ✔" if gm.traits.has(id) else ""]
-		tb.text = "✔" if gm.traits.has(id) else "%d점" % PlayerGame.TRAITS[id]["cost"]   # Modified: C-29
+		# Removed: tb.text = "✔" if gm.traits.has(id) else "%d점" % PlayerGame.TRAITS[id]["cost"]   # Modified: C-29
+		tb.text = "✔" if gm.traits.has(id) else "배우기\n%d점" % PlayerGame.TRAITS[id]["cost"]   # Modified: C-297 — 값만 적혀 무엇을 하는 단추인지 모르던 것
 		_hl(tb, gm.can_buy_trait(id))
 		for w in trait_rows.get(id, []):
 			w.visible = gm.traits.has(id)
@@ -13238,7 +13244,8 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
-		tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
+		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
+		tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		var tics := 104.0 if gm.traits.has(id) else 84.0   # Added: C-275 — 단추가 있는 칸은 설명이 한 줄에 들어가게 그림을 조금 작게
 		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(tics, tics) if page_big else Vector2(64, 64)   # Modified: C-275
