@@ -175,6 +175,14 @@ static func foes(p) -> Array:
 		return [i, BOARD_NAMES[i % BOARD_NAMES.size()] + (str(i + 1) if i >= BOARD_NAMES.size() else ""), float(p.league_bots[i]) * pace(p), FOE_GEMS[k]])
 
 
+static func best_foe(p) -> int:   # Added: C-235 — 권할 상대: 나보다 세지 않은 상대 중 보상이 가장 큰 쪽 (foes 는 보상이 큰 순서, 없으면 -1)
+	var fs := foes(p)
+	for k in range(fs.size()):
+		if fs[k][2] <= power(p):
+			return k
+	return -1
+
+
 static func duel(p, pick := -1) -> Dictionary:   # Modified: C-155 — pick: foes 가운데 고른 상대 (-1 은 예전처럼 아무나)
 	if duel_left(p) <= 0:
 		return {}

@@ -484,6 +484,15 @@ func _test_player() -> void:
 		var fd := League.duel(lg, dk)
 		_check("league foe %d" % dk, fo.size() == 3 and fo[0][2] >= fo[1][2] and fo[1][2] >= fo[2][2] and fd["bot"] == int(fo[dk][0]) % League.BOARD_NAMES.size() and is_equal_approx(lg.gems - fg, fo[dk][3] if fd["win"] else 10.0) and (dk == 2 or League.foes(lg)[0][0] != fo[0][0]), str(fo))
 	_check("league foe none left", League.duel(lg, 0).is_empty(), "")
+	var bfb: Array = lg.league_bots   # Added: C-235 — 권하는 상대: 나보다 세지 않은 상대 중 보상이 큰 쪽, 모두 세면 없음
+	var bfp := League.power(lg) / League.pace(lg) * 0.99
+	lg.league_bots = bfb.map(func(_x): return bfp)
+	var bf_even := League.best_foe(lg)
+	lg.league_bots[League.foes(lg)[0][0]] = bfp * 2.0
+	var bf_top := League.best_foe(lg)
+	lg.league_bots = bfb.map(func(_x): return bfp * 2.0)
+	_check("league best foe", bf_even == 0 and bf_top == 1 and League.best_foe(lg) == -1, "%d %d %d" % [bf_even, bf_top, League.best_foe(lg)])
+	lg.league_bots = bfb
 	_check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
 	_check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
 	lg._cp = 1e300

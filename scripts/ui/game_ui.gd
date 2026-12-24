@@ -9317,7 +9317,8 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		b["cnt"].visible = not ad   # Modified: C-206 — 같은 "5 / 5" 가 카드마다 되풀이되던 것
 		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
 		dg_btns[i].disabled = not (can or ad)
-		_hl(dg_btns[i], can)
+		# Removed: _hl(dg_btns[i], can)
+		_hl(dg_btns[i], false)   # Modified: C-235 — 금색은 위의 [모두 소탕] 하나만
 		# Removed: b["root"].modulate = Color.WHITE if can or ad else Color(0.55, 0.55, 0.62)   # Added: C-170 — 오늘 끝난 던전만 어둡게
 		b["root"].modulate = Color.WHITE if can or ad or locked else Color(0.55, 0.55, 0.62)   # Modified: C-206 / C-170 — 오늘 끝난 던전만 어둡게
 		b["side"].visible = true   # Added: C-206
@@ -11697,11 +11698,13 @@ func _refresh() -> void:
 	# Removed: var foes := League.foes(gm)   # Modified: C-155
 	var foes := League.foes(gm)   # Modified: C-155
 	lg_ui["foes"].visible = not foes.is_empty()
+	var bf := League.best_foe(gm)   # Added: C-235
 	for k in range(foes.size()):
 		var fb: Button = lg_ui["foes"].get_child(k).find_children("*", "Button", true, false)[0]
 		fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
 		fb.disabled = League.duel_left(gm) <= 0
-		_hl(fb, not fb.disabled)
+		# Removed: _hl(fb, not fb.disabled)
+		_hl(fb, not fb.disabled and k == bf)   # Modified: C-235 — 셋 다 금색이던 것 → 가장 나은 상대만
 		(fb.get_meta("pic") as Control).queue_redraw()
 	if gm.league_tier < 0:
 		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."

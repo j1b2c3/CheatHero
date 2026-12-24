@@ -12,6 +12,8 @@ const TEXT_DIM := Color("9aa3d0")
 
 
 static func rays(ci: CanvasItem, at: Vector2, r: float, col: Color, t: float) -> void:   # Added: C-150 — 도는 빛살
+	if r < 1.0:   # Added: C-235 — 길이 0 인 빛살은 그리기 오류가 남
+		return
 	for i in range(14):
 		var a := t * 0.25 + i * TAU / 14.0
 		ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * r, at + Vector2.from_angle(a + 0.22) * r]), PackedColorArray([col, Color(col, 0.0), Color(col, 0.0)]))
