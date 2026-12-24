@@ -8195,7 +8195,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 			n += 1
 	var v := _card(ach_box)
 	(v.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Removed: v.alignment = BoxContainer.ALIGNMENT_CENTER   # C-290 — 막대가 없는 칸만 메달이 아래로 처지던 것 → 위에서부터
 	# Removed: var md := PanelContainer.new()
 	# Removed: var rim: Color = [Color("4b4f7d"), Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3)]
 	# Removed: md.add_theme_stylebox_override("panel", UiTheme.box(rim.darkened(0.72), rim, 39, 4))
@@ -8250,6 +8250,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
+	gc.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END   # Added: C-290 — 보상은 늘 칸 맨 아래
 	v.add_child(gc)
 	# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 26)
 	_chips(gc, [[["cur_gem"], Achievements.reward(a[0])]], 26)   # Modified: C-211
@@ -12652,7 +12653,8 @@ func _refresh() -> void:
 		report_label.visible = false   # Modified: C-51 — 칸과 같은 내용이라 뺌
 		# Removed: report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
 		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
-		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
+		# Removed: var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
+		var tiles := [["codex/r24", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],   # Modified: C-290 — 플레이 시간에 달력 → 모래시계
 			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % Achievements.got(gm)], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
 			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/tab_콘텐츠", "원정", "%d회" % gm.exp_total],   # Modified: C-231 — 원정 그림
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
