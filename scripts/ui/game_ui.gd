@@ -255,6 +255,7 @@ func _ready() -> void:
 			return
 		if n is Window:
 			n.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # Added: C-283 — 창 안의 크게 줄인 그림이 거칠던 것 (본 화면과 같게)
+			n.msaa_2d = get_viewport().msaa_2d   # Added: C-286 — 창 안의 빛살·룰렛 같은 도형도 본 화면처럼 가장자리를 매끈하게
 			if n is AcceptDialog and n.ok_button_text == "닫기":   # Added: C-282 — 닫기는 어느 창이나 오른쪽 위 X 하나로
 				n.get_ok_button().hide()
 			n.set_meta("hooked", true)
@@ -13193,7 +13194,8 @@ func _refresh() -> void:
 	repeat_bar[2].visible = tall
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
-	btn_repeat.text = "%d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Added: C-260
+	# Removed: btn_repeat.text = "%d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Added: C-260
+	btn_repeat.text = "강화  %d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Modified: C-286 — 값만 적혀 무엇을 하는 단추인지 모르던 것 / C-260
 	# Removed: btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
 	btn_repeat.visible = tall and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215 — 다 올리면 단추 없음
 	# Removed: btn_respec.disabled = not gm.respec_free
