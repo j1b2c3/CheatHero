@@ -531,7 +531,8 @@ func _flash_if(c: CanvasItem, n: int) -> void:
 func _gold_ok(d: AcceptDialog) -> void:   # Added: C-32 — [닫기]·[확인]뿐인 창은 그대로, 덧붙인 버튼(다시 소환·모두 받기 …)이 있으면 그 버튼
 	var pick := d.get_ok_button()
 	if d.ok_button_text in ["닫기", "확인", "나중에"]:
-		var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not (d is ConfirmationDialog and x == d.get_cancel_button()))
+		# Removed: var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not (d is ConfirmationDialog and x == d.get_cancel_button()))
+		var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not x.has_meta("plain") and not (d is ConfirmationDialog and x == d.get_cancel_button()))   # Modified: C-234 — plain: 권하지 않는 버튼
 		if more.is_empty() and d.ok_button_text != "확인":
 			return
 		if not more.is_empty():
@@ -4471,6 +4472,15 @@ func _ghost(b: Button, path: String, h: int) -> void:   # Added: C-101 — 빈 �
 		b.add_theme_color_override("icon_%s_color" % st, Color(0.16, 0.19, 0.36, 0.9))
 
 
+func _base_skill_tile(b: Button, k: int) -> void:   # Added: C-234 — 처음부터 쓰는 기본 스킬 칸이 잠긴 것처럼 어둡던 것
+	var ic := UiTheme.icon("res://assets/icons/skill_%d.png" % k, 74)
+	if b.icon == ic:
+		return
+	b.icon = ic
+	_tile_look(b, Color("5f74c8"), true)
+	b.add_theme_color_override("font_color", Color.WHITE)
+
+
 func _eq_tile(b: Button, id: String, t: String) -> void:   # Added: C-60
 	var sig := "%s|%s|%d" % [id, t, Codex.lv(game, id) if id != "" else 0]
 	if b.get_meta("sig", "") == sig:
@@ -4745,9 +4755,11 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 			_refresh())
 		_tile(b, Vector2(176, 150), 76)
 		_eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
-		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a"))   # Added: C-149 — 세지면 초록, 약해지면 빨강
+		# Removed: b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a"))   # Added: C-149 — 세지면 초록, 약해지면 빨강   (아래로)
 		if game.active_skill(k) == "":
-			b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
+			# Removed: b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
+			_base_skill_tile(b, k)   # Modified: C-234
+		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a") if game.skill_power(k, id) < game.skill_power(k) else Color.WHITE)   # Modified: C-234 — 같으면 흰색 / C-149 — 세지면 초록, 약해지면 빨강
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -4850,7 +4862,10 @@ func _codex_detail(id: String) -> void:
 		cgo.disabled = true
 	# Removed: if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
 	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
-		dlg.add_button("장착", false, "pet")
+		# Removed: dlg.add_button("장착", false, "pet")
+		var eqb := dlg.add_button("장착", false, "pet")   # Modified: C-234
+		if it["system"] == 1 and not game.skill_better(id):   # Added: C-234 — 지금보다 약한 스킬까지 금색으로 권하던 것
+			eqb.set_meta("plain", true)
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		# Removed: ic.modulate = Color.WHITE if own else Color(0, 0, 0, 0.85)
@@ -12343,7 +12358,8 @@ func _refresh() -> void:
 				sk_slots[0].get_parent().queue_redraw()
 			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])])
 			if sid == "":
-				sk_slots[i].icon = UiTheme.icon("res://assets/icons/skill_%d.png" % i)
+				# Removed: sk_slots[i].icon = UiTheme.icon("res://assets/icons/skill_%d.png" % i)
+				_base_skill_tile(sk_slots[i], i)   # Modified: C-234
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편

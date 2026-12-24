@@ -641,6 +641,10 @@ func skill_power(i: int, of := "") -> float:   # Modified: C-60 — of: 그 도�
 	return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
 
 
+func skill_better(id: String) -> bool:   # Added: C-234 — 어느 칸이든 끼우면 지금보다 세지는 스킬인지
+	return range(SKILLS.size()).any(func(i): return skill_power(i, id) > skill_power(i))
+
+
 func skill_mult() -> float:   # Added: 지금 켜진 스킬 배율의 곱
 	var m := 1.0
 	for i in range(SKILLS.size()):

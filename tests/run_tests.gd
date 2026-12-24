@@ -837,6 +837,7 @@ func _test_player() -> void:
 	var sks_cheat := sks.skill_power(0)
 	sks.batch_cheat = false
 	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
+	_check("skill better", sks.skill_better("s16") and not sks.skill_better("s01"), "%.2f / %.2f" % [sks.skill_power(1, "s16"), sks.skill_power(1, "s01")])   # Added: C-234 — 더 센 스킬만 [장착] 을 권함
 	sks.codex["s17"] = [1, 0, 0]   # Added: C-103 — 다른 갈래를 골라 끼우기, 같은 스킬이 두 칸에 안 들어감, 저장
 	sks.skill_pick[1] = "s16"
 	var sks2 := PlayerGame.new()
