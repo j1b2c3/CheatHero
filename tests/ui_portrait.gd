@@ -210,6 +210,17 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	b.pressed.emit()
 	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
 	_s._refresh()   # Added: C-230 — "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
+	_s._open_page("상점")   # Added: C-236 — 상점 탭 줄은 목록 밖에 고정되고, 탭을 바꾸면 맨 위부터, 다른 화면에선 안 보임
+	var sbar: Control = _s.shop_tab_btns[0].get_parent()
+	var ssc: ScrollContainer = _s._find_page("상점")
+	ssc.scroll_vertical = 40
+	_s._shop_go("성장")
+	var pin: bool = sbar.is_visible_in_tree() and not ssc.is_ancestor_of(sbar) and ssc.scroll_vertical == 0
+	_s._open_page("스킬")
+	if not pin or sbar.visible:
+		fails += 1
+		print("FAIL shop tabs ", pin, " ", sbar.visible)
+	_s._close_page()
 	var dm: Array = _s.mission_rows.filter(func(q): return q["key"] == "dungeon")
 	if dm.size() == 1:
 		dm[0]["go"].pressed.emit()

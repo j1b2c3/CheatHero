@@ -6128,7 +6128,10 @@ func _build_shop() -> void:
 	shop_ban = sban
 	var stb := HBoxContainer.new()   # Added: G-18 — 장르 공통: 상점 맨 위 분류 탭 (누르면 그 분류만)
 	stb.add_theme_constant_override("separation", 2)
-	v.add_child(stb)
+	# Removed: v.add_child(stb)
+	page_area.add_child(stb)   # Modified: C-236 — 긴 목록을 내리면 탭이 사라지던 것 → 목록 위에 고정
+	page_area.move_child(stb, tabs.get_index())
+	stb.visible = false
 	# Removed: for tn in ["전체", "일일"] + Packages.CATS:
 		# Removed: var tk: String = "" if tn == "전체" else tn
 		# Removed: # Removed: var tbn := _btn(stb, tn, func():
@@ -6703,6 +6706,7 @@ func _gem_art(n: float) -> String:   # Added: C-80 — 다이아 양에 맞는 �
 
 func _shop_go(tab: String) -> void:   # Added: C-156 — 상점 탭 고르기
 	shop_tab = tab
+	(_find_page("상점") as ScrollContainer).scroll_vertical = 0   # Added: C-236 — 앞 탭에서 내린 자리 그대로 열리던 것
 	for b in shop_tab_btns:
 		b.button_pressed = b.get_meta("k") == tab
 	_refresh()
@@ -12606,6 +12610,7 @@ func _refresh() -> void:
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
+	shop_tab_btns[0].get_parent().visible = page_title.text == "상점"   # Added: C-236
 	# Removed: pkg_head_btn.text = "VIP %d" % gm.vip_level() if page_title.text == "상점" else "패키지"   # Added: C-189
 	pkg_head_btn.text = "패키지" if page_title.text != "상점" else "VIP %d" % gm.vip_level() if gm.vip_level() > 0 else "VIP"   # Modified: C-205 / C-189
 	# Removed: _dot_on(pkg_head_btn, page_title.text == "상점" and gm.vip_level() > gm.vip_gift)
