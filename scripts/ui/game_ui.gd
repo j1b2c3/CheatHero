@@ -4505,7 +4505,8 @@ func _comp_detail(first: String) -> void:
 			match key:
 				"lv":
 					can = game.gold >= Companions.lv_cost(game, id)
-					b.text = "레벨 %d\n골드 %s" % [Companions.lv(game, id), NumFmt.korean(Companions.lv_cost(game, id))]
+					# Removed: b.text = "레벨 %d\n골드 %s" % [Companions.lv(game, id), NumFmt.korean(Companions.lv_cost(game, id))]
+					b.text = "레벨 %d\n%s" % [Companions.lv(game, id), NumFmt.korean(Companions.lv_cost(game, id))]   # Modified: C-305 — 왼쪽에 금화 그림이 있음 (강화 탭과 같게)
 				"star":
 					var have := Companions.shards(game, id)
 					var need := Companions.star_need(game, id)
@@ -4515,7 +4516,8 @@ func _comp_detail(first: String) -> void:
 					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
 				"skill", "pas":
 					can = Companions.can_up(game, id, key)
-					b.text = "%s 강화 %d\n%s" % [g[1], Companions.up_lv(game, id, key), _mat_text(id, key)]
+					# Removed: b.text = "%s 강화 %d\n%s" % [g[1], Companions.up_lv(game, id, key), _mat_text(id, key)]
+					b.text = "%s 강화 %d\n%s" % [g[1], Companions.up_lv(game, id, key), _mat_text(id, key).get_slice(" ", 1)]   # Modified: C-305 — 왼쪽에 재료 그림이 있음
 				_:
 					b.visible = Companions.has_gear(id)   # SSR 부터
 					if not b.visible:
@@ -4606,7 +4608,9 @@ func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입�
 	var c := Companions.info(id)
 	var dlg := ConfirmationDialog.new()
 	dlg.title = c["costume"]
-	dlg.ok_button_text = "구매  다이아 %s" % NumFmt.korean(Companions.costume_cost(id))
+	# Removed: dlg.ok_button_text = "구매  다이아 %s" % NumFmt.korean(Companions.costume_cost(id))
+	dlg.ok_button_text = "구매  %s" % NumFmt.korean(Companions.costume_cost(id))   # Modified: C-305 — 다른 버튼처럼 다이아는 그림으로
+	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Added: C-305
 	dlg.cancel_button_text = "취소"
 	var vb := VBoxContainer.new()
 	dlg.add_child(vb)
