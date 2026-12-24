@@ -7890,13 +7890,15 @@ func _build_pass() -> void:
 	hero_row = HBoxContainer.new()   # Modified: C-216 — 두 패스 위에 떠 있던 회색 글 단추 → 시즌 배너 아래 막대, 다 모으면 [받기]
 	hero_row.add_theme_constant_override("separation", 10)
 	var hic := TextureRect.new()
-	hic.texture = UiTheme.icon("res://assets/icons/sys_2.png", 34)
+	# Removed: hic.texture = UiTheme.icon("res://assets/icons/sys_2.png", 34)
+	hic.texture = UiTheme.icon("res://assets/icons/stat_0.png", 34)   # Modified: C-332 — 동료를 주는 것처럼 보이던 투구
 	hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero_row.add_child(hic)
 	var hnl := Label.new()
 	hero_row.add_child(hnl)
 	hero_bar = _bar(hero_row) + [hnl]
-	hero_btn = _btn(hero_row, "받기", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))
+	# Removed: hero_btn = _btn(hero_row, "받기", func(): _claim("이벤트 영웅", func(): Passes.claim_hero(game)))
+	hero_btn = _btn(hero_row, "받기", func(): _claim("시즌 보너스", func(): Passes.claim_hero(game)))   # Modified: C-332 — 영웅은 나오지 않고 전투력만 오름
 	hero_btn.custom_minimum_size.x = 120
 	# Removed: hero_btn.icon = UiTheme.icon("res://assets/icons/sys_2.png", 34)
 	var seg := _segments(v, ["시즌 패스", "성장 패스"])
@@ -8049,7 +8051,8 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 func _refresh_pass(kind: String) -> void:   # Added: C-29
 	var gm := game
 	var ui: Dictionary = pass_ui[kind]
-	var rdy := Passes.ready(gm, kind)
+	# Removed: var rdy := Passes.ready(gm, kind)
+	var rdy := Passes.ready(gm, kind) or (kind == "시즌" and Passes.hero_ready(gm))   # Modified: C-332 — 시즌 보너스가 남았는데 점이 꺼지던 것
 	# Removed: ui["tab"].text = "%s 패스%s" % [kind, " ▲" if rdy else ""]
 	_dot_on(ui["tab"], rdy)   # Modified: C-111
 	ui["all"].disabled = not rdy
@@ -8095,6 +8098,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 func _claim_all_season() -> void:
 	for lv in range(1, 31):
 		Passes.claim_season(game, lv)
+	Passes.claim_hero(game)   # Added: C-332
 	_refresh()
 
 
@@ -8164,7 +8168,8 @@ func _pass_paid(nm: String, buy: Callable, claim: Callable) -> void:   # Added: 
 	var got := [[["tab_패스"], "구매 완료"]]
 	for i in range(p1.size()):
 		if p1[i][1] - p0[i][1] > 0.001:
-			got.append([p1[i][0], "등급 선택권" if p1[i][0][0] == "tab_패스" else p1[i][1] - p0[i][1]])
+			# Removed: got.append([p1[i][0], "등급 선택권" if p1[i][0][0] == "tab_패스" else p1[i][1] - p0[i][1]])
+			got.append([p1[i][0], "+%d%%" % int(p1[i][1] - p0[i][1]) if p1[i][0][0] == "stat_0" else "등급 선택권" if p1[i][0][0] == "tab_패스" else p1[i][1] - p0[i][1]])   # Modified: C-332
 	_gain_popup(nm, got)   # Modified: C-209
 
 
@@ -9157,7 +9162,8 @@ func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블
 
 
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
-	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
+	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
+	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5)]]   # Modified: C-332 — 시즌 보너스 전투력도 보상 창에
 	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
@@ -12299,12 +12305,14 @@ func _refresh() -> void:
 	# Removed: hero_btn.text = "이벤트 영웅  %d점 · %d명 · 전투력 x%.2f" % [Passes.HERO_POINTS, gm.hero_count, Passes.hero_mult(gm)]   # Modified: C-24 — 글 줄임
 	# Removed: hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
 	# Removed: hero_btn.text = "이벤트 영웅   %s%s" % ["전투력 +2%   " if gm.hero_count < 5 else "", "받기" if Passes.hero_ready(gm) else "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]]   # Modified: C-209 — "500점 전투력 x1.00" 이 무슨 뜻인지 모르던 것
-	hero_bar[2].text = "이벤트 영웅%s" % ("  전투력 +2%" if gm.hero_count < 5 else "")   # Modified: C-216
+	# Removed: hero_bar[2].text = "이벤트 영웅%s" % ("  전투력 +2%" if gm.hero_count < 5 else "")   # Modified: C-216
+	hero_bar[2].text = "시즌 보너스  전투력 +2%"   # Modified: C-332
 	hero_bar[0].value = float(sp) / Passes.HERO_POINTS
 	hero_bar[1].text = "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]
 	_hl(hero_btn, Passes.hero_ready(gm))
 	# Removed: hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
-	hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-216
+	# Removed: hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-216
+	hero_row.visible = gm.hero_count < 5 and gm.hero_season != gm.season_idx   # Modified: C-332 / C-216
 	hero_btn.visible = Passes.hero_ready(gm)
 	# Removed: if hero_btn.is_visible_in_tree():
 	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단

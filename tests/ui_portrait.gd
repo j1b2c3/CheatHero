@@ -522,6 +522,16 @@ func _check_contest() -> void:
 		print("FAIL 던전 카드 ", dgw, " ", dgn, " ", _s.dg_btns[1].text)
 	_s.game = dgo
 	_s._refresh_dungeons()
+	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
+	hbg.season_banked = 600
+	var hbo = _s.game
+	_s.game = hbg
+	_s._claim_all_season()
+	if hbg.hero_count != 1:
+		fails += 1
+		print("FAIL 시즌 보너스 모두 받기")
+	_s.game = hbo
+	_s._refresh()
 	var pmg := PlayerGame.new(1)   # Added: C-330 — 승급석이 충분하고 스테이지만 모자라면 입장권·"내일 다시"가 아니라 꺼진 [승급]
 	pmg.max_g = 600
 	pmg.best = 600

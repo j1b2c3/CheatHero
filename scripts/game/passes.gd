@@ -51,7 +51,8 @@ static func hero_mult(p) -> float:
 
 
 static func hero_ready(p) -> bool:
-	return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS
+	# Removed: return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS
+	return p.hero_count < 5 and p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS   # Modified: C-332 — 5번이면 더 오르지 않는데 [받기]가 계속 나오던 것
 
 
 static func claim_hero(p) -> bool:

@@ -481,7 +481,8 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["골드 능력치", gold_part(stats)])   # Modified: C-211
 	out.append(["외형", cosmetic_mult()])
 	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
-	out.append(["이벤트 영웅", Passes.hero_mult(self)])
+	# Removed: out.append(["이벤트 영웅", Passes.hero_mult(self)])
+	out.append(["시즌 보너스", Passes.hero_mult(self)])   # Modified: C-332
 	out.append(["강화", Enhance.total_mult(self)])
 	out.append(["옵션", Options.cp_mult(self)])
 	out.append(["스탯 던전", Dungeons.cp_mult(self)])
