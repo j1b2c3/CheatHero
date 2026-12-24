@@ -3267,7 +3267,9 @@ func _refresh_guild() -> void:
 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
 		# Removed: ch.visible = op != (ch == guild_ui["lock"])
 		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"])   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
-	guild_ui["pic"].set_meta("big", 170 if op else 380)
+	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
+	guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
+	guild_ui["pic"].set_meta("small", 104 if op else 380)
 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
@@ -3282,15 +3284,21 @@ func _refresh_guild() -> void:
 	var u := func(k): return int(gm.daily.get(k, 0))
 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
 	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
-	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
+	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
+	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
+	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
+	guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
-	guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
+	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
+	guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
-	guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
+	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
+	guild_ui["bb"]["sub"].visible = false   # Modified: C-225
+	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
 	guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
@@ -7683,7 +7691,8 @@ func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — �
 	var bw := sz.y * bg.get_width() / bg.get_height()
 	ci.draw_texture_rect(bg, Rect2((sz.x - bw) * (0.2 + 0.3 * k), 0, bw, sz.y), false, Color(0.5, 0.5, 0.68))
 	var ts := tex.get_size()
-	ci.draw_texture_rect(tex, Rect2((sz.x - ts.x) / 2.0, 0, -ts.x, ts.y), false)
+	# Removed: ci.draw_texture_rect(tex, Rect2((sz.x - ts.x) / 2.0, 0, -ts.x, ts.y), false)
+	ci.draw_texture_rect(tex, Rect2(minf((sz.x - ts.x) / 2.0 + 26.0, sz.x - ts.x), 0, -ts.x, ts.y), false)   # Modified: C-225 — 얼굴이 다이아 수량과 겹치던 것
 	ci.draw_polygon(PackedVector2Array([Vector2(0, sz.y - 62), Vector2(sz.x, sz.y - 62), sz, Vector2(0, sz.y)]), PackedColorArray([Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0.95), Color(0.04, 0.05, 0.14, 0.95)]))
 	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 	ci.set_meta("gem", gem)
