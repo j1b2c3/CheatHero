@@ -9043,9 +9043,11 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		if d > 0.001:
 			# Removed: got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
 			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d])   # Modified: C-187
-	_refresh()
+	# Removed: _refresh()
 	if not got.is_empty() and show.is_valid():   # Added: C-35
 		show.call()
+	_refresh()   # Modified: C-296 — 전투 장면을 켠 다음에 (보상이 먼저 보이지 않게)
+	if not got.is_empty() and show.is_valid():
 		if battle_view.in_contest():
 			await battle_view.contest_done
 	if not got.is_empty():
@@ -11866,7 +11868,9 @@ func _refresh() -> void:
 	if _vip_seen < 0:   # Added: C-190
 		_vip_seen = gm.vip_level()
 	gold_rate.visible = gm.best >= 100 or gm.loops > 0   # Added: C-184 — 첫 3분은 나아갈수록 줄어들기만 하는 숫자라 뺌
-	chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
+	# Removed: chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
+	if not battle_view.in_contest():   # Modified: C-296 — 싸움이 끝나기 전에 보상 다이아가 먼저 오르던 것
+		chip_gem.text = NumFmt.korean(floorf(gm.gems))
 	chip_stone.text = NumFmt.korean(gm.stones)
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()

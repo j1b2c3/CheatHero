@@ -156,11 +156,16 @@ func _ct_step(dt: float) -> void:
 		_ct["n"] = int(_ct_prog())
 		# Removed: _poofs.append([Vector2(size.x * 0.74, size.y * 0.62), 0.0])
 		var at := _b_rect.get_center()   # Modified: C-128 — 화면 비율 자리 → 쓰러진 적 자리
-		_poofs.append([at, 0.0])
-		_bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
-		_bin = 0.0
+		# Removed: _poofs.append([at, 0.0])
+		# Removed: _bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
+		# Removed: _bin = 0.0
+		# Removed: sfx.call("boss_kill")
+		if _ct["mons"].size() > 1 or int(_ct["n"]) >= clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8):   # Modified: C-296 — 레이드 단계마다 보스가 쓰러지고 같은 보스가 또 나와 둘로 보이던 것
+			_poofs.append([at, 0.0])
+			_bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
+			_bin = 0.0
+			sfx.call("boss_kill")
 		_shake_t = 0.2
-		sfx.call("boss_kill")
 		for i in range(14):
 			# Removed: _sparks.append([Vector2(size.x * 0.74, size.y * 0.55), Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
 			_sparks.append([at, Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
