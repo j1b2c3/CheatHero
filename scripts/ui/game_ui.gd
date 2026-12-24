@@ -259,6 +259,12 @@ func _ready() -> void:
 			n.msaa_2d = get_viewport().msaa_2d   # Added: C-286 — 창 안의 빛살·룰렛 같은 도형도 본 화면처럼 가장자리를 매끈하게
 			if n is AcceptDialog and n.ok_button_text == "닫기":   # Added: C-282 — 닫기는 어느 창이나 오른쪽 위 X 하나로
 				n.get_ok_button().hide()
+			if n is AcceptDialog and n.dialog_text != "":   # Added: C-308 — 글만 있는 확인 창이 다른 창보다 유난히 작던 것
+				var tl: Label = n.get_label()
+				tl.custom_minimum_size = Vector2(440, 120)
+				tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				tl.add_theme_font_size_override("font_size", 24)
 			n.set_meta("hooked", true)
 			n.size_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
 			n.visibility_changed.connect(_crisp.bind(n), CONNECT_DEFERRED)
@@ -453,12 +459,14 @@ func _ready() -> void:
 
 func _offline_popup() -> ConfirmationDialog:
 		var dlg := ConfirmationDialog.new()   # Modified: [받기] / [2배 받기] (상용 접속 보상 창)
-		dlg.title = "돌아오신 것을 환영합니다"
+		# Removed: dlg.title = "돌아오신 것을 환영합니다"
+		dlg.title = "방치 보상"   # Modified: C-308 — 틀에 박힌 인사말
 		var sp: Array = game.offline_span   # Added: 방치 한도 막대 (상용 공통 "최대 ○시간 중")
 		var fill := int(round(10.0 * float(sp[0]) / maxf(float(sp[1]), 1.0)))
 		# Removed: var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 …"
 		# Removed: var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
-		var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+		# Removed: var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+		var gauge := "%d시간 %d분 / %d시간" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0), int(float(sp[1]) / 3600.0)]   # Modified: C-308 — 글 줄임
 		if fill >= 10:   # Modified: C-65 — "최대 18시간 중 18시간 43분" 처럼 앞뒤가 안 맞던 것
 			gauge = "%d시간 %d분" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		if fill >= 10:
