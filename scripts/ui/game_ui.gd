@@ -7488,8 +7488,10 @@ func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — �
 	ci.set_meta("tex", [bg])   # Modified: C-239
 	# Removed: ci.set_meta("tex", [bg, hero])
 	# C-239 — 용사는 아래에서 battle_view.draw_hero 로
-	var bh := bg.get_width() * sz.y / sz.x
-	ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2(0, (bg.get_height() - bh) * 0.6, bg.get_width(), bh))
+	# Removed: var bh := bg.get_width() * sz.y / sz.x
+	# Removed: ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2(0, (bg.get_height() - bh) * 0.6, bg.get_width(), bh))
+	var rs := sz * minf(bg.get_width() / sz.x, bg.get_height() / sz.y)   # Modified: C-319 — 그림보다 높은 칸이면 양옆을 자름 (위아래가 줄무늬로 늘어나던 것)
+	ci.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, sz), Rect2((bg.get_size() - rs) * Vector2(0.5, 0.6), rs))
 	# Removed: var hh := sz.y - 16.0
 	var mt: bool = game.owned.get("mount", false)
 	# Removed: var hw := hh * hero.get_width() / hero.get_height()
@@ -7629,7 +7631,8 @@ func _build_traits() -> void:
 			rn += 1
 		if rn > 0:
 			_sfx("enhance")
-			_boost(rrow, "+%d%%" % rn)
+			# Removed: _boost(rrow, "+%d%%" % rn)
+			_boost(rrow, "")   # Modified: C-319 — 막대 숫자와 겹치던 글 (막대에 같은 값이 있음)
 		_refresh())
 	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7732,10 +7735,13 @@ func _build_traits() -> void:
 	# Removed: chk_auto.text = "자동 환생·승급"
 	# Removed: chk_auto.toggled.connect(func(on): game.auto_on = on)
 	# Removed: v.add_child(chk_auto)
-	chk_auto = _switch(v, "자동 환생·승급", game.auto_on, func(on: bool): game.auto_on = on)   # Modified: C-154 — 체크박스 → 스위치
+	# Removed: chk_auto = _switch(v, "자동 환생·승급", game.auto_on, func(on: bool): game.auto_on = on)   # Modified: C-154 — 체크박스 → 스위치
 	var arow: HBoxContainer = hrow.call()
+	chk_auto = _switch(arow, "자동 환생·승급", game.auto_on, func(on: bool): game.auto_on = on; _refresh())   # Modified: C-319 — 늦게·보통·빨리가 무엇의 설정인지 모르게 떨어져 있던 것 → 같은 줄
 	for r in [[2.0, "늦게"], [4.0, "보통"], [8.0, "빨리"]]:   # 보스를 이만큼 압도하지 못하면 환생: 값이 클수록 일찍
 		ratio_btns[r[0]] = pick.call(arow, r[1], func(): game.auto_ratio = r[0]; _refresh())
+		ratio_btns[r[0]].size_flags_horizontal = Control.SIZE_FILL   # Added: C-319
+		ratio_btns[r[0]].custom_minimum_size = Vector2(88, 50)
 	chk_batch_cheat = CheckBox.new()
 	chk_batch_cheat.text = "일괄 처리가 치트도 사용 (V₩ 충전·★5까지 구매·골드 상자·영구 상품)"
 	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
@@ -13339,6 +13345,8 @@ func _refresh() -> void:
 	# Removed: trait_ban.visible = page_big   # Modified: C-211
 	# Removed: trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	trait_ban.visible = page_big or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Modified: C-275 — 다 배우면 반쪽 화면 아래가 비던 것 / C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
+	if not page_big:   # Added: C-319 — 다 배운 뒤 반쪽 화면 아래가 비던 것
+		trait_ban.custom_minimum_size.y = 320.0 if tall else 150.0
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
@@ -13379,7 +13387,8 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
-		tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
+		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
+		tcd.custom_minimum_size.y = 104.0 if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		var tics := 104.0 if gm.traits.has(id) else 84.0   # Added: C-275 — 단추가 있는 칸은 설명이 한 줄에 들어가게 그림을 조금 작게
 		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(tics, tics) if page_big else Vector2(64, 64)   # Modified: C-275
@@ -13427,6 +13436,7 @@ func _refresh() -> void:
 	# Removed: 	path_btns[pth].set_pressed_no_signal(gm.path == pth)
 	for rb in ratio_btns:
 		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
+		ratio_btns[rb].disabled = not gm.auto_on   # Added: C-319 — 꺼져 있으면 흐리게
 	chk_batch.set_pressed_no_signal(gm.batch_on)   # Added: C-192
 	chk_auto.set_pressed_no_signal(gm.auto_on)   # 불러온 값이 화면에 안 맞던 것
 	# Removed: path_pick.select(["", "idle", "hand"].find(gm.path))
