@@ -1192,14 +1192,33 @@ func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
 	dlg.ok_button_text = "받기"
 	dlg.cancel_button_text = "취소"
 	var le := LineEdit.new()
-	le.placeholder_text = "쿠폰 코드"
+	# Removed: le.placeholder_text = "쿠폰 코드"   # C-323 — 제목과 같은 말이고 커서가 글 가운데에 겹침
 	# Removed: le.custom_minimum_size = Vector2(260, 0)
 	le.custom_minimum_size = Vector2(440, 56)   # Modified: C-239
 	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dlg.add_child(le)
+	# Removed: dlg.add_child(le)
+	var cv := VBoxContainer.new()   # Modified: C-323 — 틀린 까닭을 입력 칸 아래에
+	cv.add_child(le)
+	var msg := Label.new()
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.add_theme_color_override("font_color", Color("ff8a7a"))
+	msg.visible = false
+	cv.add_child(msg)
+	dlg.add_child(cv)
+	dlg.dialog_hide_on_ok = false   # Added: C-323 — 틀려도 창이 닫혀 처음부터 다시 열어야 하던 것
+	dlg.get_ok_button().disabled = true   # Added: C-323 — 빈 칸으로는 못 누름
+	le.text_changed.connect(func(t: String):
+		dlg.get_ok_button().disabled = t.strip_edges() == ""
+		msg.visible = false)
 	dlg.register_text_enter(le)
 	dlg.confirmed.connect(func():
-		battle_view.flash(Daily.redeem(game, le.text))
+		# Removed: battle_view.flash(Daily.redeem(game, le.text))
+		var g0 := game.gems   # Modified: C-323 — 글 한 줄 → 다른 보상처럼 받은 것 창
+		msg.text = Daily.redeem(game, le.text)
+		msg.visible = game.gems <= g0
+		if not msg.visible:
+			dlg.hide()
+			_gain_popup("쿠폰", [[["cur_gem"], game.gems - g0]])
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
