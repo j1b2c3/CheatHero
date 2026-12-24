@@ -9589,6 +9589,7 @@ func _refresh_contents() -> void:   # Added: C-27
 		# Removed: x[2].disabled = no
 		var have := floorf(Exchange.coins(gm, it[0]))   # Added: C-207 — 모자라면 모은 만큼, [최대]는 둘 이상 살 수 있을 때만
 		x[1].text = "%d일 뒤" % Daily.week_days_left(gm) if Exchange.left(gm, id) <= 0 else NumFmt.korean(it[2]) if not no else "%s / %s" % [NumFmt.korean(have), NumFmt.korean(it[2])]
+		x[1].icon = null if Exchange.left(gm, id) <= 0 else UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)   # Added: C-329 — 매진이면 "3일 뒤" 옆에 코인이 남던 것
 		x[2].visible = not no and Exchange.left(gm, id) >= 2 and have >= it[2] * 2.0
 	(ct["shop"] as GridContainer).columns = 3 if ct["exp"]["open"] else 2   # Added: C-207 — 세 가지를 한 줄로
 
@@ -9852,17 +9853,20 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		b["sub"].visible = i == 2 or locked   # Modified: C-206
 		if i == 2:
 			# Removed: b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
-			b["sub"].text = "전투력 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-206
+			# Removed: b["sub"].text = "전투력 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-206
+			b["sub"].text = "전투력 +%d%%   %d / %d" % [mini(maxi(left, 1), Dungeons.STAT_CAP - int(gm.dg_stat)), int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-329 — "+0% / 40%" 는 받는 양이 0 처럼 읽힘
 		# Removed: b["chips"].visible = ok
 		# Removed: b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
 		b["chips"].visible = ok and i != 2   # Modified: C-206 — 스탯 던전은 위의 글로 충분
-		_chips(b["chips"], Dungeons.rewards(gm, i))
+		# Removed: _chips(b["chips"], Dungeons.rewards(gm, i))
+		_chips(b["chips"], Dungeons.rewards(gm, i).map(func(r): return [r[0], r[1] * maxi(left, 1) if r[1] is float else r[1]]))   # Modified: C-329 — [소탕]은 남은 횟수를 한 번에 쓰는데 1회 몫만 적혀 있던 것
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		# Removed: b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
 		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.DAILY])   # Modified: C-170 — 광고로 바뀌면 남은 광고 횟수
 		# Removed: b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
 		b["cnt"].visible = not ad   # Modified: C-206 — 같은 "5 / 5" 가 카드마다 되풀이되던 것
-		dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
+		# Removed: dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
+		dg_btns[i].text = "광고 ▶" if ad else "내일 다시" if left <= 0 else "소탕"   # Modified: C-329 — 다른 화면과 같은 글 (다 모은 스탯 던전은 숨김)
 		dg_btns[i].disabled = not (can or ad)
 		# Removed: _hl(dg_btns[i], can)
 		_hl(dg_btns[i], false)   # Modified: C-235 — 금색은 위의 [모두 소탕] 하나만

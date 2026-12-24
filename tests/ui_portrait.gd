@@ -503,6 +503,25 @@ func _check_contest() -> void:
 	rpg.trait_points_earned = rps[1]
 	rpg.repeat_count = rps[2]
 	_s._refresh()
+	var dgg := PlayerGame.new(1)   # Added: C-329 — 던전 카드의 보상은 [소탕] 한 번에 받는 양, 다 쓰면 "내일 다시"
+	dgg.max_g = 1200
+	dgg.best = 1200
+	var dgo = _s.game
+	_s.game = dgg
+	_s._refresh_dungeons()
+	var dgw: String = _s.dg_ui[1]["chips"].get_meta("sig", "")
+	var dgr: float = dgg.runes
+	while Dungeons.run(dgg, 1):
+		pass
+	var dgn: String = NumFmt.korean(dgg.runes - dgr)
+	while Ads.watch(dgg, "dungeon", 1):
+		pass
+	_s._refresh_dungeons()
+	if not dgw.contains(dgn) or _s.dg_btns[1].text != "내일 다시":
+		fails += 1
+		print("FAIL 던전 카드 ", dgw, " ", dgn, " ", _s.dg_btns[1].text)
+	_s.game = dgo
+	_s._refresh_dungeons()
 	if UiTheme.make().get_stylebox("fill", "ProgressBar").get_minimum_size().x > 0.0:   # Added: C-326 — 조금만 차도 여백만큼 많이 차 보이던 막대
 		fails += 1
 		print("FAIL 막대 채움에 좌우 여백")
