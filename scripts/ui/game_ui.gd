@@ -10098,6 +10098,19 @@ func _build_enhance() -> void:
 					battle_view.flash("분해할 것이 없습니다")))   # Modified: C-130 — 글 → 보상 창
 		if si == 3:
 			evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
+			evo_btn.draw.connect(func():   # Added: C-298 — 재료를 글 대신 그림과 수로
+				if not evo_btn.text.ends_with("\n "):
+					return
+				var ef := evo_btn.get_theme_font("font")
+				var ec := Enhance.evo_cost(game)
+				var es := [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])]
+				var ew: Array = es.map(func(t): return ef.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+				var ex: float = (evo_btn.size.x - ew[0] - ew[1] - 72.0) / 2.0
+				var ecol := Color(1, 1, 1, 0.45 if evo_btn.disabled else 1.0)
+				for k in range(2):
+					evo_btn.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(3, k + 1), 24), Rect2(ex, evo_btn.size.y / 2.0 - 2.0, 24, 24), false, ecol)
+					_pic_text(evo_btn, Vector2(ex + 28.0, evo_btn.size.y / 2.0 + 16.0), es[k], 18, ecol)
+					ex += ew[k] + 44.0)
 		for mb in mrow.get_children():
 			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			mb.custom_minimum_size.y = 56
@@ -10151,7 +10164,8 @@ func _refresh_enhance() -> void:
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
 	var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
-	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	# Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n ")   # Modified: C-298 — 둘째 줄은 그림으로 그림
 	if Enhance.evo_need(gm) >= 0:   # Added: C-241
 		evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
 	_hl(evo_btn, Enhance.evo_can(gm))
