@@ -8065,6 +8065,10 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	# Removed: lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
 	lg_ui = _banner(v, 11, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")   # Modified: C-251
 	lg_ui["root"].get_child(0).modulate = Color(0.6, 0.6, 0.75)   # Added: C-247 — 밝은 하늘에 글이 묻히던 것, 아래 시상대와 같은 색조로
+	var lfr := Panel.new()   # Added: C-281 — 다른 화면 머리 배너와 같은 금색 테두리
+	lfr.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), UiTheme.GOLD, 12, 2))
+	lfr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lg_ui["root"].add_child(lfr)
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
 	lg_ui["zone"] = Label.new()   # Added: C-213 — 이대로 정산되면 승급·강등인지
@@ -10516,8 +10520,11 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 		_pic_text(ci, Vector2(16, 76), "%s 개방" % Formulas.label(Guild.OPEN_STAGE), 18, UiTheme.TEXT)
 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 		return
-	_pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
-	_pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
+	# Removed: _pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
+	var ty := minf(76.0, sz.y - 14.0)   # Added: C-281 — 반쪽 화면에서 아래 글이 테두리에 닿던 것
+	_pic_text(ci, Vector2(16, ty - 32.0), Guild.NAME, 32, UiTheme.GOLD)   # Modified: C-281
+	# Removed: _pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
