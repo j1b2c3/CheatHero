@@ -48,6 +48,13 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, b
 	return s
 
 
+static func bar_fill(bg: Color, radius: int) -> StyleBoxFlat:   # Added: C-326 — 좌우 여백이 있으면 37/1000 도 3분의 1쯤 차 보임
+	var s := box(bg, Color(0, 0, 0, 0), radius)
+	s.content_margin_left = 0
+	s.content_margin_right = 0
+	return s
+
+
 # Added: 픽셀아트 9-슬라이스 틀 (tools/gen_ui.py → assets/ui). 테두리 8px 은 늘지 않고 안쪽만 늘어남
 static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
@@ -163,7 +170,8 @@ static func make() -> Theme:
 	# 글자·막대·체크박스
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("background", "ProgressBar", box(Color("0e1122"), BORDER, 4, 1))
-	t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
+	# Removed: t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
+	t.set_stylebox("fill", "ProgressBar", bar_fill(GOLD, 4))   # Modified: C-326
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_icon("unchecked", "CheckBox", icon("res://assets/art/check_off.png", 28))   # Added: 꺼진 칸이 어두운 배경에 묻혀 안 보이던 것
 	t.set_icon("checked", "CheckBox", icon("res://assets/art/check_on.png", 28))

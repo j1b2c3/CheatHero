@@ -722,6 +722,12 @@ func _test_player() -> void:
 	var cpl := PlayerGame.new()
 	cpl.from_dict(cpg.to_dict())
 	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
+	var mbx := PlayerGame.new(1)   # Added: C-326 — 우편함이 넘쳐도 보상을 잃지 않음
+	mbx.inbox.clear()
+	var mbx_g: float = mbx.gems
+	for k in range(Mailbox.MAX + 7):
+		Mailbox.send(mbx, "선물", "", 10.0)
+	_check("mail overflow keeps reward", mbx.inbox.size() == Mailbox.MAX and is_equal_approx(mbx.gems - mbx_g, 70.0), "%d %f" % [mbx.inbox.size(), mbx.gems - mbx_g])
 	var itg := PlayerGame.new()   # Added: 개별 아이템 — 보유 나눔·강화·편성·저장
 	itg.holdings[2][3] = 7
 	var it_sum := 0

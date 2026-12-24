@@ -13,7 +13,8 @@ static func send(p, title: String, body: String, gems := 0.0, gold := 0.0) -> vo
 		return
 	p.inbox.append([title, body, gems, gold])
 	if p.inbox.size() > MAX:
-		p.inbox.pop_front()
+		# Removed: p.inbox.pop_front()
+		claim(p, 0)   # Modified: C-326 — 넘친 우편의 다이아가 말없이 사라지던 것 → 오래된 것부터 자동으로 받음
 
 
 static func claim(p, i: int) -> String:

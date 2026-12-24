@@ -12823,7 +12823,8 @@ func _refresh() -> void:
 			var evp := ProgressBar.new()
 			evp.show_percentage = false
 			evp.custom_minimum_size.y = 20
-			evp.add_theme_stylebox_override("fill", UiTheme.box(Color("d2662e"), Color(0, 0, 0, 0), 6))
+			# Removed: evp.add_theme_stylebox_override("fill", UiTheme.box(Color("d2662e"), Color(0, 0, 0, 0), 6))
+			evp.add_theme_stylebox_override("fill", UiTheme.bar_fill(Color("d2662e"), 6))   # Modified: C-326
 			evp.add_theme_stylebox_override("background", UiTheme.box(Color(0.05, 0.05, 0.12), Color(0, 0, 0, 0), 6))
 			evc.add_child(evp)
 			event_box.set_meta("bar", evp)

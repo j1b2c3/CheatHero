@@ -503,6 +503,9 @@ func _check_contest() -> void:
 	rpg.trait_points_earned = rps[1]
 	rpg.repeat_count = rps[2]
 	_s._refresh()
+	if UiTheme.make().get_stylebox("fill", "ProgressBar").get_minimum_size().x > 0.0:   # Added: C-326 — 조금만 차도 여백만큼 많이 차 보이던 막대
+		fails += 1
+		print("FAIL 막대 채움에 좌우 여백")
 	var sdk := ["다음 승급", "28일 뒤", "내일", "3일 뒤"]   # Added: C-259 — 다음 입고는 가장 빠른 때부터
 	sdk.sort_custom(func(x, y): return _s._soon_day(x) < _s._soon_day(y))
 	if sdk != ["내일", "3일 뒤", "28일 뒤", "다음 승급"]:
