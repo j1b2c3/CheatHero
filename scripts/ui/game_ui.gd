@@ -94,6 +94,7 @@ var trait_go: Button   # Added: C-162
 # Removed: var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
+var repeat_bar: Array = []   # Added: C-215 — [막대, 글, 이름]
 var btn_respec: Button
 # Removed: var path_pick: OptionButton
 # C-211 — 길·시련 없앰
@@ -5290,7 +5291,9 @@ func _build_summon() -> void:
 		ad_free_buttons.append(_btn(pr, "", func():   # 무료가 있으면 무료 1회, 다 쓰면 다이아 1회
 			_show_summon(Ads.free_pull(game, s) if Ads.free_pull_ready(game, s) else game.summon(s, 1))))
 		for n in [10, 100]:
-			var gb := _btn(pr, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))
+			# Removed: var gb := _btn(pr, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))
+			var gb := _btn(pr, "%d회\n%s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: C-215 — 값은 글 대신 다이아 그림
+			gb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 			pull_btns.append([gb, n])
 		_btn(pr, "최대", func(): _show_summon_all_one(s))
 		for b in pr.get_children():
@@ -6892,7 +6895,8 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 
 # ── 특성 탭 ──
 # Removed: const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장", "path": "tab_던전", "trial": "tab_업적"}   # Added: C-47
-const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장"}   # Added: C-47   # Modified: C-211
+const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_콘텐츠", "auto": "tab_특성", "start2": "tab_콘텐츠"}   # Modified: C-215 — 성장 화살표 → 지도
+# Removed: const TRAIT_ICON := {"batch": "tab_강화", "start1": "tab_성장", "auto": "tab_특성", "start2": "tab_성장"}   # Added: C-47   # Modified: C-211
 
 
 # C-211 — 길·시련 없앰
@@ -7064,9 +7068,17 @@ func _build_traits() -> void:
 	var rrow := HBoxContainer.new()   # Added: C-41 — 화면 폭 버튼 두 줄 → 한 줄에 나란히
 	rrow.add_theme_constant_override("separation", 8)
 	v.add_child(rrow)
-	btn_repeat = _btn(rrow, "", func(): game.buy_repeat(); _refresh())
+	# Removed: btn_repeat = _btn(rrow, "", func(): game.buy_repeat(); _refresh())
+	var rpt := Label.new()   # Added: C-215 — 글 단추 하나 → 이름, 막대, 값 단추
+	rpt.text = "환생 증표"
+	rpt.custom_minimum_size.x = 116
+	rpt.add_theme_color_override("font_color", UiTheme.GOLD)
+	rrow.add_child(rpt)
+	repeat_bar = _bar(rrow) + [rpt]
+	btn_repeat = _btn(rrow, "1점", func(): game.buy_repeat(); _refresh())
 	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_repeat.custom_minimum_size.x = 120   # Modified: C-215
 	_hold_repeat(btn_repeat)   # Added: C-71
 	# Removed: btn_respec = _btn(v, "특성 재배치 (새 월드 진입 때 1회 무료)", func(): game.respec(); _refresh())
 	# Removed: btn_respec = _btn(v, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-29
@@ -11723,7 +11735,9 @@ func _refresh() -> void:
 # Removed: 		_hl(ad_free_buttons[s], Ads.free_pull_ready(gm, s))   # Added: C-19 — 받을 수 있으면 금색
 # Removed: 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # Modified: C-40 — 무료를 다 쓰면 같은 자리가 다이아 1회
-		ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n다이아 %d" % int(PlayerGame.PULL_GEMS)
+		# Removed: ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n다이아 %d" % int(PlayerGame.PULL_GEMS)
+		ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n%d" % int(PlayerGame.PULL_GEMS)   # Modified: C-215
+		ad_free_buttons[s].icon = null if fr0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
 		summon_bars[s][6].visible = fr0
@@ -12150,13 +12164,15 @@ func _refresh() -> void:
 					cb = maxi(cb, int(cc["rarity"]))
 			txt = "아직 없음" if cb < 0 else "최고 %s · 동료 %d/%d명\n배율 x%s" % [Codex.rarities[cb]["name"], Companions.discovered(gm), Companions.all.size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Companions.cp_mult(gm))]
 		if Codex.SYS.has(s) or s == Companions.SYS:   # Added: 루프 8회차 — 내부 "배율 x113" 대신 장르 공통 천장(확정까지 남은 횟수)
-			var wleft := gm.wish_need(s) - int(gm.wish_gauge[s])
+			# Removed: var wleft := gm.wish_need(s) - int(gm.wish_gauge[s])
+			pass   # C-215
 # Removed: 			txt = txt.replace(txt.get_slice("\n", 1), "%s 확정까지 %s회" % [Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]["name"], NumFmt.korean(wleft)]) if txt.contains("\n") else txt
 			txt = txt.replace("\n" + txt.get_slice("\n", 1), "") if txt.contains("\n") else txt   # Modified: C-40 — "UR 확정까지 11.6만회" → 아래 막대
 			_refresh_summon_faces(s)
 			var wr := float(gm.wish_gauge[s]) / maxf(float(gm.wish_need(s)), 1.0)
 			summon_bars[s][3].value = wr
-			summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)
+			# Removed: summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)
+			summon_bars[s][4].text = "%s / %s" % [NumFmt.korean(float(gm.wish_gauge[s])), NumFmt.korean(float(gm.wish_need(s)))]   # Modified: C-215 — 19.8% 가 뽑힐 확률처럼 읽히던 것 → 위 소환 레벨 줄과 같은 꼴
 			var wrr: Dictionary = Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]
 			summon_bars[s][5].text = "%s%s 확정" % [wrr["name"], "+".repeat(gm.wish_grade(s) - int(wrr["min_grade"]))]   # Modified: C-89 — 이름은 같은 SR 인데 확정 횟수만 세 배로 늘어 보이던 것 → 더 센 SR 은 SR+
 			if gm.first_ten(s):   # Added: C-152
@@ -12347,7 +12363,8 @@ func _refresh() -> void:
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임
-	trait_info.text = "환생 증표" if gm.repeat_count >= PlayerGame.REPEAT_MAX else "특성 포인트 %d" % gm.trait_points()   # Modified: C-194 — 쓸 곳이 없으면 숫자를 뺌
+	# Removed: trait_info.text = "환생 증표" if gm.repeat_count >= PlayerGame.REPEAT_MAX else "특성 포인트 %d" % gm.trait_points()   # Modified: C-194 — 쓸 곳이 없으면 숫자를 뺌
+	trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-215 — 이름은 막대에 있음
 	var tall: bool = PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Added: C-58 — 다 배운 뒤엔 길·시련·자동 환생을 위로
 	# Removed: var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145 — 다 배운 나무는 세 칸으로 접음
 	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")   # Added: C-145
@@ -12361,7 +12378,8 @@ func _refresh() -> void:
 	trait_ban.visible = page_big   # Modified: C-211
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
-	trait_info.visible = not trait_ban.visible
+	# Removed: trait_info.visible = not trait_ban.visible
+	trait_info.visible = not trait_ban.visible and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215
 	# C-211 — 길·시련 없앰
 	# Removed: var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
 	# Removed: if tall != (trait_info.get_index() > 1):   # Modified: C-145
@@ -12413,10 +12431,15 @@ func _refresh() -> void:
 	# Removed: btn_repeat.text = "반복 노드: 증표 +1%% (1점, 현재 +%d%%)" % gm.repeat_count
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	# Removed: btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
-	btn_repeat.text = "환생 증표 +%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-194 — 지금 얼마인지
+	# Removed: btn_repeat.text = "환생 증표 +%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-194 — 지금 얼마인지
+	repeat_bar[0].value = float(gm.repeat_count) / PlayerGame.REPEAT_MAX   # Modified: C-215
+	repeat_bar[1].text = "+%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]
+	repeat_bar[0].visible = tall
+	repeat_bar[2].visible = tall
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
-	btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
+	# Removed: btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
+	btn_repeat.visible = tall and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215 — 다 올리면 단추 없음
 	# Removed: btn_respec.disabled = not gm.respec_free
 	# Removed: btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
 	btn_respec.visible = gm.respec_free and not gm.traits.is_empty() and gm.trait_points_earned < PlayerGame.trait_total()   # Modified: C-194 — 다 배울 수 있으면 되돌릴 까닭이 없음
