@@ -9478,6 +9478,7 @@ func _build_options() -> void:
 			var cb := _btn(h, "", func(): _refresh())   # Modified: C-168 — "잠금" 체크 상자 → 자물쇠 단추 (잠기면 금색, 풀리면 고리가 열림)
 			cb.toggle_mode = true
 			cb.toggled.connect(func(on): game.opt_locks[si][i] = on)
+			_flat(cb)   # Added: C-241 — 잠근 상태가 화면에서 가장 큰 금색 단추로 보이던 것
 			cb.custom_minimum_size.x = 56
 			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
 			var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
@@ -9797,6 +9798,8 @@ func _refresh_enhance() -> void:
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
 	var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
 	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	if Enhance.evo_need(gm) >= 0:   # Added: C-241
+		evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
 	_hl(evo_btn, Enhance.evo_can(gm))
 	evo_btn.disabled = not Enhance.evo_can(gm)
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
@@ -9824,7 +9827,8 @@ func _refresh_enhance() -> void:
 				enh_spare[si][q].disabled = spare[q] == 0
 				enh_spare[si][q].visible = spare[q] > 0   # Added: C-227 — 남는 장수가 없으면 늘 꺼진 단추 둘이 자리만 차지하던 것
 			_hl(enh_all[si], Enhance.any(gm, si))
-		_seg_dot(enh_titles, si, Enhance.any(gm, si))
+		# Removed: _seg_dot(enh_titles, si, Enhance.any(gm, si))
+		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si))   # Modified: C-241 — 골드만 있으면 늘 떠 있던 것
 	# Removed: for si in range(Formulas.SYSTEM_COUNT):
 	# Removed: enh_labels[si].text = "x%.2f   조각 %s\n%s %s" % [Enhance.mult(gm, si), NumFmt.korean(gm.frag[si]), Enhance.MAT_NAMES[si], NumFmt.korean(gm.mats[si])]   # Modified: 카드형 두 줄
 	# Removed: for t in range(4):
@@ -11422,7 +11426,8 @@ func _refresh() -> void:
 		# Removed: menu_dots[nm].visible = badge.has(nm)
 		menu_dots[nm].visible = badge.has(nm) and menu_btns[nm].get_meta("lock", "") == ""   # Modified: C-161
 		for sub in GROUPS.get(nm, []):   # Added: G-1 — 묶음 안 메뉴에 점이 있으면 묶음 버튼에도
-			if badge.has(sub):
+			# Removed: if badge.has(sub):
+			if badge.has(sub) and not _tab_hidden.get(sub, false):   # Modified: C-241 — 아직 안 열린 탭은 뺌
 				menu_dots[nm].visible = true
 	var any_free := false   # Added: FREE 딱지 — 시스템별 무료 소환, [소환]은 하나라도 있으면
 	for si in range(PlayerGame.SYSTEM_NAMES.size()):

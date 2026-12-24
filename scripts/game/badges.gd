@@ -23,6 +23,9 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Ads.free_pull_ready(p, s):
 			# Removed: out[PlayerGame.SYSTEM_NAMES[s]] = true
 			out["소환"] = true   # Modified: C-19 — 무료 1연 버튼이 [소환] 화면으로 모임
+	for es in range(Formulas.SYSTEM_COUNT):   # Added: C-241 — 강화 탭의 점과 같은 기준
+		if Enhance.mat_ready(p, es):
+			out[PlayerGame.SYSTEM_NAMES[es]] = true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):
 			out["특성"] = true

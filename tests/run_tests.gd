@@ -976,6 +976,23 @@ func _test_player() -> void:
 	var bd_before: bool = Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0])
 	bdp.codex[bd_id] = [50, 0, 0]
 	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]), "before=%s" % bd_before)
+	var evr := PlayerGame.new()   # Added: C-241 — 펫 진화는 화면에 보이는 등급으로 판정 (3단계: UR 이면 됨)
+	evr.pet_evo = 2
+	evr.frag[3] = 1e9
+	evr.mats[3] = 1e9
+	evr.holdings[3][7] = 1
+	var evr_ssr: int = Enhance.evo_need(evr)
+	evr.holdings[3][8] = 1
+	_check("evo by shown rarity", evr_ssr == Codex.rarity_of_grade(10) and Enhance.evo_can(evr), str(evr_ssr))
+	# Added: C-241 — 강화 점은 재료가 모였을 때만 (골드로는 안 켜지고, 강화 탭이 열리기 전에도 안 켜짐)
+	var emr := PlayerGame.new()
+	emr.best = 100
+	emr.gold = 1e30
+	var emr_gold: bool = Enhance.any(emr, 0) and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0])
+	emr.frag[0] = 1e30
+	var emr_mat: bool = Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0])
+	emr.best = 99
+	_check("badge enhance material", emr_gold and emr_mat and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0]), "%s %s" % [emr_gold, emr_mat])
 	# Added: 루프 48회차 — 주 끝까지 남은 날
 	var wdl := PlayerGame.new()
 	wdl.day = 1

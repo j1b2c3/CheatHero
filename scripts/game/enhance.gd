@@ -53,16 +53,25 @@ static func evo_cost(p) -> Array:   # [펫 조각, 펫 먹이]
 	return [500.0 * pow(3.0, n), 200.0 * pow(3.0, n)]
 
 
+static func evo_need(p) -> int:   # Added: C-241 — 다음 진화에 모자란 도감 등급, 있으면 -1 (옛 15단계로 재서 UR 펫이 있어도 이유 없이 막히던 것)
+	var n := evo_lv(p)
+	if n >= EVO_GRADE.size():
+		return -1
+	var r := Codex.rarity_of_grade(EVO_GRADE[n])
+	return -1 if range(Formulas.GRADE_COUNT).any(func(k): return p.holdings[3][k] > 0 and Codex.rarity_of_grade(k) >= r) else r
+
+
 static func evo_can(p) -> bool:
 	var n := evo_lv(p)
 	if n >= EVO_GRADE.size():
 		return false
-	var top := -1
-	for k in range(Formulas.GRADE_COUNT):
-		if p.holdings[3][k] > 0:
-			top = k
+	# Removed: var top := -1
+	# Removed: for k in range(Formulas.GRADE_COUNT):
+	# Removed: 	if p.holdings[3][k] > 0:
+	# Removed: 		top = k
 	var c := evo_cost(p)
-	return top >= EVO_GRADE[n] and p.frag[3] >= c[0] and p.mats[3] >= c[1]
+	# Removed: return top >= EVO_GRADE[n] and p.frag[3] >= c[0] and p.mats[3] >= c[1]
+	return evo_need(p) < 0 and p.frag[3] >= c[0] and p.mats[3] >= c[1]   # Modified: C-241
 
 
 static func evo_buy(p) -> bool:
@@ -151,6 +160,10 @@ static func all(p, s: int) -> int:
 
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
 	return range(4).any(func(t): return can_buy(p, s, t))
+
+
+static func mat_ready(p, s: int) -> bool:   # Added: C-241 — 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
+	return p.best >= 100 and range(1, 4).any(func(t): return can_buy(p, s, t))
 
 
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)
