@@ -12716,7 +12716,8 @@ func _refresh() -> void:
 		ad_free_buttons[s].icon = null if fr0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
-		summon_bars[s][6].visible = fr0
+		# Removed: summon_bars[s][6].visible = fr0
+		summon_bars[s][6].visible = fr0 or gm.sumlv_ready(s)   # Modified: C-328
 	# Removed: race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	# Removed: race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))   # Modified: C-222
@@ -13173,7 +13174,8 @@ func _refresh() -> void:
 		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
 		sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
 		sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
-		_hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
+		# Removed: _hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
+		_hl(sumlv_btns[s], gm.sumlv_ready(s))   # Modified: C-328
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
 			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
 			if nl <= gm.sumlv_cap():

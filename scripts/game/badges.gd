@@ -22,9 +22,12 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out["모험"] = true
 		out["리그"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
-		if Ads.free_pull_ready(p, s):
+		# Removed: if Ads.free_pull_ready(p, s):
+		if Ads.free_pull_ready(p, s) or p.sumlv_ready(s):   # Modified: C-328 — 소환 레벨
 			# Removed: out[PlayerGame.SYSTEM_NAMES[s]] = true
 			out["소환"] = true   # Modified: C-19 — 무료 1연 버튼이 [소환] 화면으로 모임
+	if p.grade_tickets() > 0:   # Added: C-328 — 안 쓴 등급 선택권
+		out["소환"] = true
 	for es in range(Formulas.SYSTEM_COUNT):   # Added: C-241 — 강화 탭의 점과 같은 기준
 		if Enhance.mat_ready(p, es):
 			out[PlayerGame.SYSTEM_NAMES[es]] = true

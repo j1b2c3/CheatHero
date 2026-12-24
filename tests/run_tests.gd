@@ -232,6 +232,16 @@ func _test_player() -> void:
 	var sfd_on: bool = Badges.menus(sfd).has("상점")
 	Daily.shop_buy(sfd, 0)
 	_check("shop badge on free box", sfd_on and not Badges.menus(sfd).has("상점"), "%s %s" % [sfd_on, Badges.menus(sfd)])
+	var slb := PlayerGame.new(1)   # Added: C-328 — 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점
+	for k in range(Formulas.SYSTEM_COUNT):
+		slb.daily["free1_%d" % k] = 1
+	var slb_off: bool = not Badges.menus(slb).has("소환")
+	slb.frag[1] = slb.sumlv_cost(1)
+	var slb_on: bool = Badges.menus(slb).has("소환")
+	slb.sumlv_up(1)
+	var slb_mid: bool = Badges.menus(slb).has("소환")
+	slb.bonus_tickets += 1
+	_check("summon badge on level up and ticket", slb_off and slb_on and not slb_mid and Badges.menus(slb).has("소환"), "%s %s %s" % [slb_off, slb_on, slb_mid])
 	pk.real_days_passed(1)
 	_check("pkg daily resets next day", Packages.left(pk, "daily") == 1 and Packages.left(pk, "weekly") == 1, "")
 	# 2) 치트 충전 → 다이아 상점 → 소환

@@ -1189,6 +1189,10 @@ func sumlv_auto() -> void:   # Added: 자동 플레이 — 조각이 비용의 2
 			pass
 
 
+func sumlv_ready(s: int) -> bool:   # Added: C-328 — [레벨 업] 버튼과 빨간 점이 함께 쓰는 기준
+	return int(sumlv[s]) < sumlv_cap() and float(frag[s]) >= sumlv_cost(s)
+
+
 func sumlv_up(s: int) -> bool:
 	if int(sumlv[s]) >= sumlv_cap() or float(frag[s]) < sumlv_cost(s):
 		return false
