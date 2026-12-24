@@ -368,6 +368,25 @@ func _check_contest() -> void:
 		print("FAIL growth pass refresh ", c1)
 	_s.game.tier = pt
 	_s.game.growth_claimed = gc
+	var rpg = _s.game   # Added: C-260 — 환생 증표는 남은 포인트를 한 번에, 상한까지만
+	var rps := [rpg.traits.duplicate(), rpg.trait_points_earned, rpg.repeat_count]
+	for rid in PlayerGame.TRAIT_ORDER:
+		rpg.traits[rid] = true
+	rpg.repeat_count = 0
+	rpg.trait_points_earned = PlayerGame.trait_total() + 5
+	_s._refresh()
+	var rpt: String = _s.btn_repeat.text
+	_s.btn_repeat.pressed.emit()
+	var rp5: int = rpg.repeat_count
+	rpg.trait_points_earned += 100
+	_s.btn_repeat.pressed.emit()
+	if rpt != "5점" or rp5 != 5 or rpg.repeat_count != PlayerGame.REPEAT_MAX:
+		fails += 1
+		print("FAIL repeat all ", rpt, " ", rp5, " ", rpg.repeat_count)
+	rpg.traits = rps[0]
+	rpg.trait_points_earned = rps[1]
+	rpg.repeat_count = rps[2]
+	_s._refresh()
 	var sdk := ["다음 승급", "28일 뒤", "내일", "3일 뒤"]   # Added: C-259 — 다음 입고는 가장 빠른 때부터
 	sdk.sort_custom(func(x, y): return _s._soon_day(x) < _s._soon_day(y))
 	if sdk != ["내일", "3일 뒤", "28일 뒤", "다음 승급"]:

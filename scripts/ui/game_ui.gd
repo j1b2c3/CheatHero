@@ -7366,9 +7366,13 @@ func _build_traits() -> void:
 		# Removed: var tl := Label.new()
 		var tic := TextureRect.new()   # Added: C-47 — 특성 그림
 		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 44)
-		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 60)   # Modified: C-116 — 작은 글씨 칸 아래 화면 절반이 비어 있던 것 → 크게
+		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 60)   # Modified: C-116 — 작은 글씨 칸 아래 화면 절반이 비어 있던 것 → 크게
+		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 104)   # Modified: C-260 — 크게 볼 때 칸만 크고 그림은 작던 것 (크기는 _refresh 에서)
+		tic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tcv.get_parent().set_meta("ic", tic)
 		tic.custom_minimum_size = Vector2(64, 64)   # Modified: C-116
-		tic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		# Removed: tic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		tic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED   # Modified: C-260
 		row.add_child(tic)
 		# Removed: var tl := Label.new()
 		# Removed: tl.text = "%s\n%s" % [PlayerGame.TRAITS[id]["name"], PlayerGame.TRAITS[id]["desc"]]
@@ -7391,7 +7395,12 @@ func _build_traits() -> void:
 				tcv.get_parent().set_meta("nm", tl)
 			else:
 				tcv.get_parent().set_meta("ds", tl)   # Added: C-145
-		var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
+		# Removed: var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
+		var b := _btn(row, "", func():   # Modified: C-260 — 배워도 소리도 반응도 없던 것
+			if game.buy_trait(id):
+				_sfx("enhance")
+				_boost(tcv.get_parent(), "")
+			_refresh())
 		# Removed: b.custom_minimum_size = Vector2(96, BTN_MIN_H)
 		b.custom_minimum_size = Vector2(72, BTN_MIN_H)   # Modified: C-41
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -7421,7 +7430,15 @@ func _build_traits() -> void:
 	rpt.add_theme_color_override("font_color", UiTheme.GOLD)
 	rrow.add_child(rpt)
 	repeat_bar = _bar(rrow) + [rpt]
-	btn_repeat = _btn(rrow, "1점", func(): game.buy_repeat(); _refresh())
+	# Removed: btn_repeat = _btn(rrow, "1점", func(): game.buy_repeat(); _refresh())
+	btn_repeat = _btn(rrow, "", func():   # Modified: C-260 — 1점씩 스무 번 누르던 것 → 남은 포인트를 한 번에
+		var rn := 0
+		while game.buy_repeat():
+			rn += 1
+		if rn > 0:
+			_sfx("enhance")
+			_boost(rrow, "+%d%%" % rn)
+		_refresh())
 	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: btn_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_repeat.custom_minimum_size.x = 120   # Modified: C-215
@@ -13001,11 +13018,15 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not tall else 92.0 if page_big else 0.0   # Modified: C-136
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 132.0 if page_big else 104.0   # Modified: C-145
 		# Removed: tcd.custom_minimum_size.y = 0.0 if tall else 168.0 if page_big else 104.0   # Modified: C-145, C-162 — 132
-		tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
+		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
+		tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
+		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		# Removed: (tcd.get_meta("ds") as Label).visible = not tall
 		(tcd.get_meta("ds") as Label).visible = true   # Modified: C-211
 		var learned: bool = gm.traits.has(id)   # Added: C-136 — 배운 특성은 금색 테두리와 이름, 단추 없음
 		tb.visible = not learned
+		var dst: String = PlayerGame.TRAITS[id]["desc"]   # Added: C-260 — 큰 그림과 단추 사이에서 낱말 가운데가 끊기지 않게
+		(tcd.get_meta("ds") as Label).text = dst if learned or not page_big else dst.substr(0, dst.rfind(" ")) + "\n" + dst.substr(dst.rfind(" ") + 1)
 		if tcd.get_meta("on", false) != learned:
 			tcd.set_meta("on", learned)
 			(tcd.get_meta("nm") as Label).add_theme_color_override("font_color", UiTheme.GOLD if learned else UiTheme.TEXT)
@@ -13027,6 +13048,7 @@ func _refresh() -> void:
 	repeat_bar[2].visible = tall
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
+	btn_repeat.text = "%d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Added: C-260
 	# Removed: btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
 	btn_repeat.visible = tall and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215 — 다 올리면 단추 없음
 	# Removed: btn_respec.disabled = not gm.respec_free
