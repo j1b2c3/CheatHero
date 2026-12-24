@@ -84,7 +84,8 @@ func flash(txt: String) -> void:
 	_flash_t = 1.2
 	_flash_txt = txt
 	for k in range(24):
-		_sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
+		# Removed: _sparks.append([Vector2(size.x * 0.25, size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
+		_sparks.append([Vector2(size.x * (0.39 if size.y >= 700.0 else 0.25), size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])   # Modified: C-302 — 전투 보기의 용사 자리
 
 
 # Added: 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
@@ -1366,6 +1367,10 @@ func _draw() -> void:
 			fy = size.y * 0.3 + (132.0 if str(info.get("boss_kind", "")) != "" else 76.0)   # Modified: C-46 — 226 고정 → 띠 높이에 맞춤
 		elif not _cfx.is_empty():   # Added: C-76 — 동료 스킬 띠 아래로
 			fy = maxf(96.0, ground - 180.0 * k - 40.0) + 88.0
+		if h >= 700.0:   # Added: C-302 — 전투 보기에서는 하늘 구석이 아니라 용사 머리 위에
+			fs = 26
+			fx = w * 0.375 + 11.0 - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0
+			fy = top_y - 14.0
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _toast_on():   # Added: 상단 알림 띠
