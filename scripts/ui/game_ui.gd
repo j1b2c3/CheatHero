@@ -139,6 +139,7 @@ var ach_label: Label
 var ach_bar: ProgressBar   # Added: C-132
 var ach_box: GridContainer   # Added: UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
 var ach_sig := ""
+var ach_got: GridContainer   # Added: C-223 — 달성한 업적 메달
 var weekly_label: Label
 var wchest_buttons: Array = []
 var race_label: Label            # Added: 주간 처치 레이스
@@ -7741,6 +7742,44 @@ const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tie
 	"fast": "art/boss_10", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
 
 
+func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # Added: C-223 — 둥근 메달 (같은 종류를 깬 만큼 동·은·금)
+	var md := PanelContainer.new()
+	var rim: Color = [Color("4b4f7d"), Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3)]
+	md.add_theme_stylebox_override("panel", UiTheme.box(rim.darkened(0.72), rim, int(sz / 2.0), 4))
+	md.custom_minimum_size = Vector2(sz, sz)
+	md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	md.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(md)
+	var ic := TextureRect.new()
+	ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), int(sz * 0.67))
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	md.add_child(ic)
+
+
+func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 화면에서 사라져 모은 것을 볼 수 없던 업적
+	var got: Array = Achievements.list(gm).filter(func(q): return gm.ach_done.has(q[0]))
+	ach_got.get_parent().get_parent().visible = not got.is_empty()
+	if ach_got.get_child_count() == got.size():
+		return
+	for ch in ach_got.get_children():
+		ach_got.remove_child(ch)
+		ch.queue_free()
+	var rank := {}
+	for q in got:
+		var fam: String = str(q[0]).split("_")[0]
+		rank[fam] = rank.get(fam, 0) + 1
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ach_got.add_child(v)
+		_ach_medal(v, fam, rank[fam], 60)
+		var l := Label.new()
+		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 14)
+		v.add_child(l)
+
+
 func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 한 칸: 메달(같은 종류를 깬 만큼 동·은·금), 이름, 진행, 보상
 	var fam: String = str(a[0]).split("_")[0]
 	var n := 0
@@ -7750,17 +7789,18 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	var v := _card(ach_box)
 	(v.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var md := PanelContainer.new()
-	var rim: Color = [Color("4b4f7d"), Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3)]
-	md.add_theme_stylebox_override("panel", UiTheme.box(rim.darkened(0.72), rim, 39, 4))
-	md.custom_minimum_size = Vector2(78, 78)
-	md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	md.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(md)
-	var ic := TextureRect.new()
-	ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), 52)
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	md.add_child(ic)
+	# Removed: var md := PanelContainer.new()
+	# Removed: var rim: Color = [Color("4b4f7d"), Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3)]
+	# Removed: md.add_theme_stylebox_override("panel", UiTheme.box(rim.darkened(0.72), rim, 39, 4))
+	# Removed: md.custom_minimum_size = Vector2(78, 78)
+	# Removed: md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Removed: md.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Removed: v.add_child(md)
+	# Removed: var ic := TextureRect.new()
+	# Removed: ic.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(fam, "icons/tab_업적"), 52)
+	# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	# Removed: md.add_child(ic)
+	_ach_medal(v, fam, n, 78)   # Modified: C-223
 	var nl := Label.new()
 	nl.text = a[1]
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -7783,7 +7823,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pl.add_theme_color_override("font_outline_color", Color("14142b"))
 	pl.add_theme_constant_override("outline_size", 6)
 	pb.add_child(pl)
-	pb.modulate.a = 1.0 if Achievements.ratio(gm, a[0]) >= 0.0 else 0.0   # 잴 수 없는 업적은 막대 자리만
+	# Removed: pb.modulate.a = 1.0 if Achievements.ratio(gm, a[0]) >= 0.0 else 0.0   # 잴 수 없는 업적은 막대 자리만
+	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(gc)
@@ -7826,6 +7867,10 @@ func _build_ach() -> void:
 	# Removed: ach_box = VBoxContainer.new()
 	# Removed: av.add_child(ach_box)
 	ach_box = _grid3(av)   # Modified: C-144
+	var gcv := _card(av)   # Added: C-223
+	ach_got = _grid3(gcv)
+	ach_got.columns = 5
+	ach_got.add_theme_constant_override("v_separation", 12)
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
@@ -11629,6 +11674,7 @@ func _refresh() -> void:
 	ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
 	ach_bar.max_value = ach_total   # Added: C-132
 	ach_bar.value = gm.ach_done.size()
+	_ach_got_fill(gm)   # Added: C-223
 	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
