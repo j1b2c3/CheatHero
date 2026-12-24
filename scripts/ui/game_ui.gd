@@ -4516,10 +4516,11 @@ func _show_draw(ci: CanvasItem, sz: Vector2, tex: Texture2D, col: Color, own: bo
 		ci.draw_polygon(PackedVector2Array([Vector2(tx - 76, 0), Vector2(tx + 24, 0), Vector2(tx + 24, sz.y), Vector2(tx - 76, sz.y)]), PackedColorArray([Color(dark, 0.0), dark, dark, Color(dark, 0.0)]))
 		ci.draw_rect(Rect2(tx + 24, 0, sz.x - tx - 24.0, sz.y), dark)
 	var foot := Vector2(at.x, sz.y - 26.0)
-	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.22))
-	ci.draw_circle(Vector2.ZERO, rr, Color(col, 0.28))
-	ci.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 48, Color(col.lightened(0.3), 0.9), 5.0)
-	ci.draw_set_transform(Vector2.ZERO)
+	# Removed: ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.22))
+	# Removed: ci.draw_circle(Vector2.ZERO, rr, Color(col, 0.28))
+	# Removed: ci.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 48, Color(col.lightened(0.3), 0.9), 5.0)
+	# Removed: ci.draw_set_transform(Vector2.ZERO)
+	_disc(ci, foot, Vector2(rr, rr * 0.22), Color(col, 0.28), Color(col.lightened(0.3), 0.9))   # Modified: C-285
 	var pw := 1.0 - (Time.get_ticks_msec() - int(ci.get_meta("t0"))) / 700.0 if ci.has_meta("t0") else 0.0
 	if pw > 0.0:   # 강화한 순간
 		var lit := Color(1.0, 0.92, 0.6, 0.8 * pw)
@@ -4686,11 +4687,13 @@ func _pet_banner(v: VBoxContainer) -> void:   # Added: C-102 — 용사와 함�
 		cv.draw_texture_rect(bg, Rect2(0, (cv.size.y - bh) * 0.8, cv.size.x, bh), false, Color(0.62, 0.62, 0.75))
 		var u := cv.size.y / 166.0   # Added: C-137 — 칸 높이에 맞춰 커짐
 		var y := cv.size.y - 16.0 * u
-		cv.draw_set_transform(Vector2(cv.size.x * 0.2, y), 0.0, Vector2(1.0, 0.25))
-		cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
-		cv.draw_set_transform(Vector2(cv.size.x * 0.44, y), 0.0, Vector2(1.0, 0.25))
-		cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
-		cv.draw_set_transform(Vector2.ZERO)
+		# Removed: cv.draw_set_transform(Vector2(cv.size.x * 0.2, y), 0.0, Vector2(1.0, 0.25))
+		# Removed: cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
+		# Removed: cv.draw_set_transform(Vector2(cv.size.x * 0.44, y), 0.0, Vector2(1.0, 0.25))
+		# Removed: cv.draw_circle(Vector2.ZERO, 44.0 * u, Color(0, 0, 0, 0.35))
+		# Removed: cv.draw_set_transform(Vector2.ZERO)
+		for px in [0.2, 0.44]:   # Modified: C-285
+			_disc(cv, Vector2(cv.size.x * px, y), Vector2(44.0, 11.0) * u, Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.18))
 		cv.draw_rect(Rect2(Vector2.ONE, cv.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-276
 		battle_view.draw_hero(cv, Vector2(cv.size.x * 0.2, y), 0.88 * u, game.owned)
 		var pt := UiTheme.icon(Codex.icon(id if id != "" else Codex.list(3)[0]["id"]), roundi(116.0 * u))
@@ -8850,14 +8853,23 @@ func _tall(b: Dictionary, draw: Callable) -> Dictionary:   # Added: C-142 — �
 	return b
 
 
+func _disc(ci: CanvasItem, at: Vector2, r: Vector2, col: Color, rim: Color) -> void:   # Added: C-285 — 발판·바닥 그림자: 눌러 그린 원은 가장자리가 도트처럼 각져서 타원을 바로 그림
+	var pts := PackedVector2Array()
+	for i in range(49):
+		pts.append(at + Vector2.from_angle(TAU * i / 48.0) * r)
+	ci.draw_colored_polygon(pts.slice(0, 48), col)
+	ci.draw_polyline(pts, rim, 2.0, true)
+
+
 func _raid_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142
 	var t := UiTheme.sprite("raid_boss_%d" % int(ci.get_meta("boss", 0)))
 	ci.set_meta("tex", t)
 	var h := minf(sz.y + 6.0, sz.x * t.get_height() / t.get_width())
 	var w := h * t.get_width() / t.get_height()
-	ci.draw_set_transform(Vector2(sz.x / 2.0, sz.y - 4.0), 0.0, Vector2(1.0, 0.2))
-	ci.draw_circle(Vector2.ZERO, w * 0.45, Color(0, 0, 0, 0.45))
-	ci.draw_set_transform(Vector2.ZERO)
+	# Removed: ci.draw_set_transform(Vector2(sz.x / 2.0, sz.y - 4.0), 0.0, Vector2(1.0, 0.2))
+	# Removed: ci.draw_circle(Vector2.ZERO, w * 0.45, Color(0, 0, 0, 0.45))
+	# Removed: ci.draw_set_transform(Vector2.ZERO)
+	_disc(ci, Vector2(sz.x / 2.0, sz.y - 4.0), Vector2(w * 0.45, w * 0.09), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.22))   # Modified: C-285
 	ci.draw_texture_rect(t, Rect2((sz.x - w) / 2.0, sz.y - h, -w, h), false)
 
 
@@ -9312,6 +9324,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			# Removed: ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
 			ct["tower"]["sub"].text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])   # Modified: C-214 — 층은 바로 위 그림에 있음
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
+		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-285 — 다음 구간이 열려야 하는데 횟수를 다 쓴 것처럼 보이던 것
+			ct["tower"]["cnt"].text = ""
 		btn_tower.text = "광고 ▶" if ad and can else "도전"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
@@ -10463,10 +10477,11 @@ func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float, world := 0) ->
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.55, 0.55, 0.7))
 	var foot := Vector2(x, sz.y - 17.0 * k)
-	ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
-	ci.draw_circle(Vector2.ZERO, 52.0 * k, Color(1.0, 0.85, 0.4, 0.22))
-	ci.draw_arc(Vector2.ZERO, 52.0 * k, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
-	ci.draw_set_transform(Vector2.ZERO)
+	# Removed: ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
+	# Removed: ci.draw_circle(Vector2.ZERO, 52.0 * k, Color(1.0, 0.85, 0.4, 0.22))
+	# Removed: ci.draw_arc(Vector2.ZERO, 52.0 * k, 0.0, TAU, 48, Color(1.0, 0.85, 0.4, 0.8), 4.0)
+	# Removed: ci.draw_set_transform(Vector2.ZERO)
+	_disc(ci, foot, Vector2(52.0, 13.0) * k, Color(1.0, 0.85, 0.4, 0.22), Color(1.0, 0.85, 0.4, 0.8))   # Modified: C-285
 	battle_view.draw_hero(ci, foot, k, game.owned)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
