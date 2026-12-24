@@ -3251,7 +3251,8 @@ func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림
 func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 시상대 [[순위, 이름, 전투력, 나인지]]
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
-	pn.custom_minimum_size.y = 292
+	# Removed: pn.custom_minimum_size.y = 292
+	pn.custom_minimum_size.y = 252   # Modified: C-265 — 크게 봐도 마지막 순위 줄이 잘리던 것
 	box.add_child(pn)
 	var bg := TextureRect.new()
 	# Removed: bg.texture = UiTheme.backdrop(7)
@@ -3264,22 +3265,26 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 	for k in range(top.size()):
 		var x: Array = top[k]
 		var col: Color = [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][k]
-		var step: float = [74.0, 52.0, 36.0][k]
+		# Removed: var step: float = [74.0, 52.0, 36.0][k]
+		var step: float = [60.0, 44.0, 32.0][k]   # Modified: C-265
 		var pic := TextureRect.new()
 		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if x[3]:   # Added: C-133 — 날개·탈것 없는 맨 용사가 서 있던 것
 			pic.texture = null
-			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
+			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
+			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
 		var st := Panel.new()
 		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
 		sb.corner_radius_bottom_left = 0
 		sb.corner_radius_bottom_right = 0
 		st.add_theme_stylebox_override("panel", sb)
-		var floor_y := 236.0
-		var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
-		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, 238.0, 262.0], [NumFmt.cp(x[2]), 16, UiTheme.TEXT, 262.0, 286.0]]:   # Modified: C-113 — NumFmt.cp
+		# Removed: var floor_y := 236.0
+		var floor_y := 196.0   # Modified: C-265
+		# Removed: var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
+		var parts := [[pic, floor_y - step - 126.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]   # Modified: C-265
+		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, floor_y + 2.0, floor_y + 26.0], [NumFmt.cp(x[2]), 16, UiTheme.TEXT, floor_y + 26.0, floor_y + 50.0]]:   # Modified: C-113 — NumFmt.cp
 			var l := Label.new()
 			l.text = t[0]
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -9205,7 +9210,11 @@ func _refresh_contents() -> void:   # Added: C-27
 	# Removed: ct["raid"]["pic"].texture = UiTheme.sprite("raid_boss_%d" % boss)
 	ct["raid"]["pic"].set_meta("boss", boss)   # Modified: C-142
 	var rpc: Control = ct["raid"]["pic"]   # Added: C-164 — 레이드만 열린 동안은 그림을 크게 (아래가 비던 것)
-	rpc.set_meta("big", 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)
+	# Removed: rpc.set_meta("big", 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)
+	rpc.set_meta("big", 166 if ct["mine"]["open"] else 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)   # Modified: C-265 — 다 열려도 아래가 조금 비던 것
+	var tpc: Control = ct["tower"]["pic"]
+	tpc.set_meta("big", 166 if ct["mine"]["open"] else 126)
+	tpc.custom_minimum_size.y = tpc.get_meta("big" if page_big else "small")
 	rpc.custom_minimum_size.y = rpc.get_meta("big" if page_big else "small")
 	ct["raid"]["pic"].queue_redraw()
 	ct["tower"]["pic"].queue_redraw()
