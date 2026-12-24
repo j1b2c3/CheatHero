@@ -1124,6 +1124,14 @@ func _test_player() -> void:
 	var c231_twr := Unlocks.run_tower(c231_twp)
 	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and absf(c231_twp.mats[1] - c231_twm - c231_tw0[1][1]) < 0.01
 	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], str([rrr, c231_twr, c231_tw0]))
+	var rlp := PlayerGame.new()   # Added: C-233 — 잠긴 등급에 적힌 월드가 실제로 나오는 첫 월드인지
+	var rl_ok := true
+	for rli in range(Codex.rarities.size()):
+		var rlw := 1
+		while Formulas.max_grade(rlw) < int(Codex.rarities[rli]["min_grade"]):
+			rlw += 1
+		rl_ok = rl_ok and Codex.rarity_lock(rlp, rli) == ("" if rlw == 1 else "월드 %d 개방" % rlw)
+	_check("rarity lock world", rl_ok and Codex.rarity_lock(rlp, 5) != "", Codex.rarity_lock(rlp, 5))
 	_check("damage units", NumFmt.short(950.0) == "950" and NumFmt.short(1234.0) == "1.23k" and NumFmt.short(45.6e6) == "45.6m" and NumFmt.short(7.89e9) == "7.89b" and NumFmt.short(1e12) == "1t" and NumFmt.short(2.5e15) == "2.50aa" and NumFmt.short(999999.0) == "1m", "")
 	var cm_old := PlayerGame.new()   # 옛 저장(8칸) — 읽고 강화해도 문제 없음, 이미 강화한 전용 장비는 유지
 	cm_old.comp = {"c31": [5, 0, 0, 0, 12, 0, 0, 0]}

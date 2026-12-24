@@ -4086,7 +4086,8 @@ func _refresh_comp() -> void:
 			if c["rarity"] == row[1]:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
-		row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]
+		# Removed: row[0].text = "%s  %d/%d%s" % [Codex.rarities[row[1]]["name"], n, tot, "" if Codex.rarity_open(game, row[1]) else "  잠김"]
+		row[0].text = "%s  %d/%d  %s" % [Codex.rarities[row[1]]["name"], n, tot, Codex.rarity_lock(game, row[1])]   # Modified: C-233 — "잠김" → 여는 월드
 		# Removed: order.append([0 if n > 0 else 1, row[2]])
 		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])   # Modified: C-51
 	var at: int = comp_ui["at"]
@@ -4279,6 +4280,10 @@ func _comp_detail(first: String) -> void:
 		grid.visible = own
 		foot.visible = own
 		go.visible = not own
+		var lk := Codex.rarity_lock(game, int(c["rarity"]))   # Added: C-233 — 아직 안 나오는 등급에 [소환] 을 권하던 것
+		go.text = "소환" if lk == "" else lk
+		go.disabled = lk != ""
+		_hl(go, lk == "")
 		# Removed: ill.texture = load(Companions.illust(game, id))
 		# Removed: ill.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.7)
 		# Removed: frame.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.62), col, 14, 3))
@@ -4604,7 +4609,8 @@ func _fit_flow(flow: HFlowContainer, most := 6) -> void:   # Added: C-78 — 한
 	for b in flow.get_children():
 		b.custom_minimum_size.x = cw
 		if b.has_node("stars"):
-			b.get_node("stars").size.x = cw
+			# Removed: b.get_node("stars").size.x = cw
+			b.get_node("stars").size.x = cw - b.get_node("stars").position.x   # Modified: C-233 — 동료 칸의 별이 오른쪽 테두리에 닿던 것
 
 
 func _pack(ws: Array) -> void:   # Added: C-38 — 한 부모 안의 노드들을 주어진 순서로 붙여 놓음
@@ -4654,7 +4660,8 @@ func _refresh_codex(si: int) -> void:
 				tot += 1
 				n += 1 if Codex.copies(game, it["id"]) > 0 else 0
 		# Removed: row[0].text = "■ %s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  🔒 더 높은 월드에서 소환에 등장"]
-		row[0].text = "%s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  잠김"]   # Modified: C-24 — 글 줄임
+		# Removed: row[0].text = "%s  %d/%d%s" % [Codex.rarities[r]["name"], n, tot, "" if Codex.rarity_open(game, r) else "  잠김"]   # Modified: C-24 — 글 줄임
+		row[0].text = "%s  %d/%d  %s" % [Codex.rarities[r]["name"], n, tot, Codex.rarity_lock(game, r)]   # Modified: C-233
 		row[0].visible = not ui["own"].button_pressed or n > 0
 		row[2].visible = row[0].visible
 		# Removed: order.append([0 if n > 0 else 1, row])   # Added: C-37
@@ -4837,6 +4844,10 @@ func _codex_detail(id: String) -> void:
 	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
 	var upm := dlg.add_button("강화", false, "max")   # Modified: C-49
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
+	var clk := Codex.rarity_lock(game, int(it["rarity"])) if Codex.copies(game, id) <= 0 else ""   # Added: C-233
+	if clk != "":
+		cgo.text = clk
+		cgo.disabled = true
 	# Removed: if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
 	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		dlg.add_button("장착", false, "pet")

@@ -67,6 +67,10 @@ static func rarity_open(p, r: int) -> bool:   # 지금 소환 풀에서 나올 �
 	return p.pool_top() >= int(rarities[r]["min_grade"])
 
 
+static func rarity_lock(p, r: int) -> String:   # Added: C-233 — 아직 안 나오는 등급이면 여는 월드, 나오면 ""
+	return "" if rarity_open(p, r) else "월드 %d 개방" % maxi(1, int(rarities[r]["min_grade"]) - Formulas.max_grade(0))
+
+
 # ── 보유 상태: p.codex = {id: [얻은 장수, 강화 단계, 쓴 조각]} ──
 static func copies(p, id: String) -> int:
 	return int(p.codex[id][0]) if p.codex.has(id) else 0
