@@ -8203,21 +8203,32 @@ func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # Added
 func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 화면에서 사라져 모은 것을 볼 수 없던 업적
 	var got: Array = Achievements.list(gm).filter(func(q): return gm.ach_done.has(q[0]))
 	ach_got.get_parent().get_parent().visible = not got.is_empty()
-	if ach_got.get_child_count() == got.size():
+	# Removed: if ach_got.get_child_count() == got.size():
+	if ach_got.get_meta("n", 0) == got.size():   # Modified: C-301 — 메달 수가 달성 수와 달라짐
 		return
+	ach_got.set_meta("n", got.size())
 	for ch in ach_got.get_children():
 		ach_got.remove_child(ch)
 		ch.queue_free()
 	var rank := {}
-	for q in got:
-		var fam: String = str(q[0]).split("_")[0]
-		rank[fam] = rank.get(fam, 0) + 1
+	var top := {}   # Added: C-301 — 낮은 단계까지 늘어놓아 화면 밖으로 넘치던 것 → 종류마다 가장 높은 메달 하나
+	# Removed: for q in got:
+	for q in got:   # Modified: C-301
+		var qf: String = str(q[0]).split("_")[0]
+		rank[qf] = rank.get(qf, 0) + 1
+		top[qf] = q
+	ach_got.columns = 4 if top.size() in [4, 7, 8] else 5
+	for fam in top:
+		var q: Array = top[fam]
+		# Removed: var fam: String = str(q[0]).split("_")[0]
+		# Removed: rank[fam] = rank.get(fam, 0) + 1
 		var v := VBoxContainer.new()
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ach_got.add_child(v)
 		# Removed: _ach_medal(v, fam, rank[fam], 60)
 		# Removed: _ach_medal(v, "ending" if q[0] == "stage_4" else fam, rank[fam], 60)   # Modified: C-258 — 마왕 처치는 마왕 그림
-		_ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 60)   # Modified: C-267 / C-258 — 마왕 처치는 마왕 그림
+		# Removed: _ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 60)   # Modified: C-267 / C-258 — 마왕 처치는 마왕 그림
+		_ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 72)   # Modified: C-301 — 줄이 줄어든 만큼 크게
 		var l := Label.new()
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
