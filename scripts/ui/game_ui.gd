@@ -607,6 +607,20 @@ func _hl(b: Button, on: bool) -> void:
 			b.remove_theme_stylebox_override(st)
 
 
+func _maxed(b: Button, on: bool) -> void:   # Added: C-252 — 끝까지 올린 칸은 금테 (재료가 모자란 회색 칸과 구별)
+	if b.get_meta("mx", false) == on:
+		return
+	b.set_meta("mx", on)
+	if on:
+		b.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
+		b.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
+		b.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	else:
+		for q in ["font_disabled_color", "icon_disabled_color"]:
+			b.remove_theme_color_override(q)
+		b.remove_theme_stylebox_override("disabled")
+
+
 func _hold_repeat(b: Button) -> void:
 	var t := Timer.new()
 	b.add_child(t)
@@ -9625,9 +9639,9 @@ func _refresh_options() -> void:
 			# Removed: eb.text = enm + "  최대"
 			# Removed: eb.text = enm + "   최대"
 			eb.text = "최대"   # Modified: C-175
-			if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
-				eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
-				eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
+			# Removed: if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
+			# Removed: eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
+			# Removed: eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
 		elif not Options.excl_open(gm, si):
 			# Removed: eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
 			eb.text = "%s부터" % _gname(Options.EXCL_GRADE)   # Modified: C-175
@@ -9636,6 +9650,7 @@ func _refresh_options() -> void:
 			# Removed: eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
 			eb.text = "%s\n조각 %s · %s룬 %s" % ["강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]   # Modified: C-175 — 이름은 왼쪽에
 		eb.disabled = not Options.excl_can(gm, si)
+		_maxed(eb, lv >= Options.EXCL_MAX)   # Added: C-252
 		opt_xlbl[si].text = enm   # Added: C-175
 		_hl(eb, not eb.disabled)
 		for i in range(3):
@@ -9895,6 +9910,7 @@ func _refresh_enhance() -> void:
 		evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
 	_hl(evo_btn, Enhance.evo_can(gm))
 	evo_btn.disabled = not Enhance.evo_can(gm)
+	_maxed(evo_btn, evn >= Enhance.EVO_GRADE.size())   # Added: C-252
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
 			# Removed: enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
@@ -9907,6 +9923,7 @@ func _refresh_enhance() -> void:
 				var can := Enhance.can_buy(gm, si, t)
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
 				b.disabled = not can
+				_maxed(b, done)   # Added: C-252
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
