@@ -2290,7 +2290,8 @@ func _refresh_stage() -> void:
 		var on: bool = page_big and not sys_stage[si][1].visible
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
-				tb.custom_minimum_size.y = 116 if page_big else 84
+				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
+				tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
 		if si < opt_rows.size():
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
@@ -4532,7 +4533,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
-	var upb := _btn(hb, "일괄 강화", func():   # Modified: 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
+	var upb := _btn(hb, "별 강화", func():   # Modified: C-227 / 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
 		var un := Codex.upgrade_all(game, si)
 		# Removed: battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
 		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
@@ -4611,7 +4612,9 @@ func _refresh_codex(si: int) -> void:
 		if Codex.can_up(game, it["id"]):
 			ups += 1
 	# Removed: ui["up"].text = "일괄 강화\n%d종 가능" % ups if ups > 0 else "일괄 강화"   # Added: 루프 54회차
-	ui["up"].text = "일괄 강화 %d" % ups if ups > 0 else "일괄 강화"
+	# Removed: ui["up"].text = "일괄 강화 %d" % ups if ups > 0 else "일괄 강화"
+	ui["up"].text = "별 강화 %d" % ups if ups > 0 else "별 강화"   # Modified: C-227 — [강화] 탭의 [모두 강화]와 다른 일인데 이름이 같던 것
+	ui["up"].visible = found > 0   # 아직 하나도 없으면 숨김
 	# Removed: ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
 	_hl(ui["up"], ups > 0)
 	var parts: Array = []
@@ -9680,6 +9683,7 @@ func _refresh_enhance() -> void:
 				spare[1] += int(ex > 0)
 			for q in range(2):
 				enh_spare[si][q].disabled = spare[q] == 0
+				enh_spare[si][q].visible = spare[q] > 0   # Added: C-227 — 남는 장수가 없으면 늘 꺼진 단추 둘이 자리만 차지하던 것
 			_hl(enh_all[si], Enhance.any(gm, si))
 		_seg_dot(enh_titles, si, Enhance.any(gm, si))
 	# Removed: for si in range(Formulas.SYSTEM_COUNT):
