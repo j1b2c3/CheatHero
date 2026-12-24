@@ -8401,6 +8401,7 @@ func _build_daily() -> void:
 	var dp := day_pic
 	dp.draw.connect(func():
 		_team_draw(dp, dp.size)
+		dp.draw_rect(Rect2(Vector2.ONE, dp.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277
 		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD)
 		# Removed: _pic_text(dp, Vector2(16, 72), "출석 %d일" % game.attend_count, 18, UiTheme.TEXT)
 		pass)   # Modified: C-209 — 바로 위의 "33일차" 와 같은 뜻
@@ -10255,6 +10256,7 @@ func _build_report() -> void:
 	report_pic.clip_contents = true
 	report_pic.draw.connect(func():
 		_team_draw(report_pic, report_pic.size)
+		report_pic.draw_rect(Rect2(Vector2.ONE, report_pic.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277
 		_pic_text(report_pic, Vector2(16, 36), Formulas.label(game.g), 28, UiTheme.GOLD)
 		_pic_text(report_pic, Vector2(16, 64), "전투력 %s" % NumFmt.cp(game.cp() * game.ad_buff()), 20, UiTheme.TEXT))   # Modified: C-113 — NumFmt.cp
 	v.add_child(report_pic)
@@ -10337,6 +10339,7 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 월�
 		ci.draw_texture_rect(gem, Rect2(Vector2(16, 92), gem.get_size()), false)
 		_pic_text(ci, Vector2(22 + gem.get_width(), 116), NumFmt.korean(sum), 22, Color.WHITE)
 	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.max_g, (w - 1) * Formulas.STAGES)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float) -> void:   # Added: C-158 — 배너 위 진행 막대
@@ -10362,6 +10365,7 @@ func _growth_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 성
 		if game.tier < rw["req"]:
 			_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.tier, rw["req"])
 			break
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월드 오픈 이벤트 띠: 배경 앞 몬스터와 보스, 이름, 남은 날
@@ -10380,6 +10384,7 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 	_pic_text(ci, Vector2(16, 36), "월드 %d 오픈  ·  %d일 남음" % [w, maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)   # Modified: C-132
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
 	# Removed: _pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시즌 패스 배너: 시즌 배경 앞의 용사, 이름, 남은 날
@@ -10393,6 +10398,7 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시
 	_pic_text(ci, Vector2(16, 36), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
 	# Removed: _pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _doll_place(box: Control) -> void:   # Added: C-134 — 착용 칸 자리: 낮으면 한 줄, 높으면 양옆 세 칸씩
@@ -10491,9 +10497,11 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
 		_pic_text(ci, Vector2(16, 44), "길드", 32, UiTheme.GOLD)
 		_pic_text(ci, Vector2(16, 76), "%s 개방" % Formulas.label(Guild.OPEN_STAGE), 18, UiTheme.TEXT)
+		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 		return
 	_pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _chip_lit(b: Button, on: bool) -> void:   # Added: C-199 — 전투 화면 칩: 켜져 있으면 금색 테두리와 글자
