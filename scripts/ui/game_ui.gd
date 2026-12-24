@@ -3227,7 +3227,8 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 	pn.custom_minimum_size.y = 292
 	box.add_child(pn)
 	var bg := TextureRect.new()
-	bg.texture = UiTheme.backdrop(7)
+	# Removed: bg.texture = UiTheme.backdrop(7)
+	bg.texture = UiTheme.backdrop(11)   # Modified: C-251 — 리그는 원형 경기장
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.modulate = Color(0.6, 0.6, 0.75)
@@ -7898,7 +7899,8 @@ func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — �
 	if foes.is_empty():
 		return
 	var f: Array = foes[k]
-	var bg := UiTheme.backdrop(7)
+	# Removed: var bg := UiTheme.backdrop(7)
+	var bg := UiTheme.backdrop(11)   # Modified: C-251
 	var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
 	ci.set_meta("kept", [bg, tex])
 	var bw := sz.y * bg.get_width() / bg.get_height()
@@ -7919,7 +7921,8 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	var v := VBoxContainer.new()
 	v.name = "리그"
 	tabs.add_child(v)
-	lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
+	# Removed: lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
+	lg_ui = _banner(v, 11, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")   # Modified: C-251
 	lg_ui["root"].get_child(0).modulate = Color(0.6, 0.6, 0.75)   # Added: C-247 — 밝은 하늘에 글이 묻히던 것, 아래 시상대와 같은 색조로
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
@@ -7949,7 +7952,8 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 			var r := {}
 			_claim("승리", func(): r.merge(League.duel(game, k)), func():   # Modified: C-177 — "대전 보상"
 				var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
-				battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
+				# Removed: battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
+				battle_view.contest(11, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))   # Modified: C-251
 		fb.set_meta("pic", pic)
 	league_box = VBoxContainer.new()
 	v.add_child(league_box)

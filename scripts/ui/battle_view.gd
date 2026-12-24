@@ -952,7 +952,8 @@ func _draw() -> void:
 			else:
 				# Removed: draw_rect(Rect2(px, py, 2.0 * k, 2.0 * k), Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.4 + 0.5 * absf(sin(_t * 3.0 + pi))))
 				_glow(Vector2(px, py), 4.5 * k, Color(1.0, 0.55 + 0.1 * float(pi % 3), 0.15, 0.5 + 0.5 * absf(sin(_t * 3.0 + pi))))   # Modified: C-123 — 네모 불씨 → 빛 알갱이
-	var gt := _tex("ground_%d" % wd)
+	# Removed: var gt := _tex("ground_%d" % wd)
+	var gt := _tex("ground_%d" % mini(wd, 10))   # Modified: C-251 — 11 은 리그 경기장 (땅은 배경 그림에 포함)
 	# Removed: var gx := -fmod(_t * (90.0 if dash else 30.0), 64.0)
 	var gx := w   # Modified: 땅은 배경 그림에 포함
 	while gx < w:
