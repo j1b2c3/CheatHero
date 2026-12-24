@@ -6742,7 +6742,7 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 		Packages.cover(game, list_price)
 		on_paid.call()
 		_sfx("click")
-		battle_view.flash("결제 완료!  " + title)
+		# Removed: battle_view.flash("결제 완료!  " + title)   # C-322 — 바로 뜨는 보상 창과 같은 알림이 두 번
 		_refresh()
 		dlg.queue_free())
 	dlg.canceled.connect(dlg.queue_free)
@@ -7307,7 +7307,8 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		r[1].text = _pkg_text(id)
 		var ok := Packages.can_buy(game, id)
 		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"
-		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id)   # Modified: C-183
+		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id)   # Modified: C-183
+		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id).replace("내일", "내일 다시")   # Modified: C-322 — 다른 화면의 다 쓴 단추와 같은 말
 		r[2].disabled = not ok
 		_hl(r[2], ok)
 		if not ok:
@@ -13227,6 +13228,7 @@ func _refresh() -> void:
 				if not has and SHOP_TABS[shop_tab] == [cat]:   # Added: C-176 — 마지막 상품을 사면 빈 탭에 남던 것
 					_shop_go.call_deferred("추천")
 	dshop_lbl.visible = shop_tab == "추천"
+	_dot_on(shop_tab_btns[0], Badges.shop_ready(gm))   # Added: C-322 — 하단 상점의 점이 어느 탭 때문인지
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
@@ -13262,7 +13264,8 @@ func _refresh() -> void:
 			row[2].get_meta("badge").visible = not row[2].disabled
 		# Removed: row[2].text = "구매 완료" if row[2].disabled and Packages.left(gm, id) <= 0 else "₩" + _won(Packages.price(gm, id))
 		var sold: bool = row[2].disabled and Packages.left(gm, id) <= 0
-		row[2].text = Packages.again(gm, id) if sold else "₩" + _won(Packages.price(gm, id))   # Modified: C-183 — "구매 완료" → 다시 살 수 있는 날
+		# Removed: row[2].text = Packages.again(gm, id) if sold else "₩" + _won(Packages.price(gm, id))   # Modified: C-183 — "구매 완료" → 다시 살 수 있는 날
+		row[2].text = Packages.again(gm, id).replace("내일", "내일 다시") if sold else "₩" + _won(Packages.price(gm, id))   # Modified: C-322 — 다른 화면의 다 쓴 단추와 같은 말
 		# Removed: if row[0].has_meta("pics"):   # Added: C-183 — 다 산 칸은 이름과 날짜만 작게
 		# Removed: 	var mates := Packages.ids(pkg_cat[id]).filter(func(x): return Packages.shown(gm, x) and not _pkg_owned(gm, x))
 		# Removed: 	var open_n: int = mates.filter(func(x): return Packages.can_buy(gm, x)).size()

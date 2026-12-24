@@ -66,10 +66,16 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 				break
 	if p.vip_level() > p.vip_gift:   # Added: C-189 — 안 받은 VIP 선물
 		out["상점"] = true
-	for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
-		if Packages.can_buy(p, id):
-			out["상점"] = true
+	if shop_ready(p):   # Modified: C-322 — 추천 탭의 점과 같은 판정을 씀
+		out["상점"] = true
+	# Removed: for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
+		# Removed: if Packages.can_buy(p, id):
+			# Removed: out["상점"] = true
 	return out
+
+
+static func shop_ready(p) -> bool:   # Added: C-322 — 추천 탭에 안 받은 무료 상자나 살 수 있는 한정 상품이 있음
+	return not Daily.shop_bought(p, 0) or Packages.ids("추천").any(func(id): return Packages.can_buy(p, id))
 
 
 # Removed: static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 있는지

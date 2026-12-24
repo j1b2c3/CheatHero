@@ -224,6 +224,14 @@ func _test_player() -> void:
 		_check("first ten SR %d" % sd, g10.slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0) and int(g10.reduce(func(a, b): return a + b, 0)) == 10 and not f10.first_ten(2), str(g10))
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
 	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
+	var sfd := PlayerGame.new(1)   # Added: C-322 — 추천 상품을 다 사도 무료 상자가 남으면 상점에 점
+	for id in Packages.ids("추천"):
+		while Packages.can_buy(sfd, id):
+			Packages.purchase(sfd, id)
+	sfd.vip_claim()
+	var sfd_on: bool = Badges.menus(sfd).has("상점")
+	Daily.shop_buy(sfd, 0)
+	_check("shop badge on free box", sfd_on and not Badges.menus(sfd).has("상점"), "%s %s" % [sfd_on, Badges.menus(sfd)])
 	pk.real_days_passed(1)
 	_check("pkg daily resets next day", Packages.left(pk, "daily") == 1 and Packages.left(pk, "weekly") == 1, "")
 	# 2) 치트 충전 → 다이아 상점 → 소환
