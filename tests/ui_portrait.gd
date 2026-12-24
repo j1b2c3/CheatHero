@@ -210,6 +210,14 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	b.pressed.emit()
 	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
 	_s._refresh()   # Added: C-230 — "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
+	_s._open_page("업적")   # Added: C-238 — 업적 칸을 누르면 그 업적을 하러 가는 화면으로
+	_s._refresh()
+	var ab: Array = _s.ach_box.find_children("*", "Button", true, false)
+	if not ab.is_empty():
+		ab[0].pressed.emit()
+	if ab.size() < 5 or _s.page_title.text != "성장":
+		fails += 1
+		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
 	_s._open_page("상점")   # Added: C-236 — 상점 탭 줄은 목록 밖에 고정되고, 탭을 바꾸면 맨 위부터, 다른 화면에선 안 보임
 	var sbar: Control = _s.shop_tab_btns[0].get_parent()
 	var ssc: ScrollContainer = _s._find_page("상점")

@@ -7844,7 +7844,10 @@ func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: �
 
 # ── 업적 탭 ──
 const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tier": "icons/cur_stone", "prestige": "icons/tab_특성", "pull": "icons/tab_소환", "normal": "art/face_hero", "ending": "art/boss_10",
-	"fast": "art/boss_10", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
+	# Removed: "fast": "art/boss_10"
+	"fast": "codex/r24", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
+
+const ACH_GO := {"stage": "성장", "world": "성장", "tier": "성장", "prestige": "성장", "pull": "소환", "raid": "도전", "tower": "도전", "vip15": "상점", "attend": "일일"}   # Added: C-238 — 누르면 그 업적을 하러 가는 화면
 
 
 func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # Added: C-223 — 둥근 메달 (같은 종류를 깬 만큼 동·은·금)
@@ -7906,6 +7909,20 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	# Removed: ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	# Removed: md.add_child(ic)
 	_ach_medal(v, fam, n, 78)   # Modified: C-223
+	if ACH_GO.has(fam):   # Added: C-238 — 눌러도 아무 일이 없던 칸
+		var gb := Button.new()
+		for st in ["normal", "hover", "focus"]:
+			gb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		gb.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 8))
+		gb.mouse_filter = Control.MOUSE_FILTER_PASS   # 칸을 잡고 끌어도 목록이 내려가게
+		gb.pressed.connect(func(): _sfx("click"); _go_page(ACH_GO[fam]))
+		var gl := Label.new()
+		gl.text = "▶"
+		gl.add_theme_font_size_override("font_size", 14)
+		gl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		gl.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		gb.add_child(gl)
+		v.get_parent().add_child(gb)
 	var nl := Label.new()
 	nl.text = a[1]
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
