@@ -2652,6 +2652,7 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	sb.set_content_margin_all(14)
 	sb.content_margin_bottom = 120
 	dlg.add_theme_stylebox_override("panel", sb)
+	var gem_ic := UiTheme.icon("res://assets/icons/cur_gem.png", 38)   # Added: C-245
 	var rays := Control.new()
 	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rays.draw.connect(func():
@@ -2662,7 +2663,12 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 		# Removed: rays.draw_colored_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * 1100.0, m + Vector2.from_angle(an + 0.22) * 1100.0]), Color(col, 0.07))
 		UiTheme.rays(rays, m, 900.0, Color(col.lightened(0.2), 0.3), t * 8.0)   # Modified: C-152
 		for k in range(8):
-			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025)))
+			# Removed: rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025)))
+			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025))
+		var gt := NumFmt.korean(game.gems)   # Added: C-245 — [다시 소환]이 있는 화면에 남은 다이아가 없던 것
+		var gx := rays.size.x - 18.0 - get_theme_default_font().get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, 12, 38, 38), false)
+		_pic_text(rays, Vector2(gx, 41), gt, 26, Color.WHITE))
 	rays.ready.connect(func(): rays.create_tween().set_loops().tween_callback(rays.queue_redraw).set_delay(0.03))
 	dlg.add_child(rays)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -5481,8 +5487,10 @@ func _build_summon() -> void:
 			# Removed: var gb := _btn(pr, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))
 			var gb := _btn(pr, "%d회\n%s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: C-215 — 값은 글 대신 다이아 그림
 			gb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-			pull_btns.append([gb, n])
-		_btn(pr, "최대", func(): _show_summon_all_one(s))
+			# Removed: pull_btns.append([gb, n])
+			pull_btns.append([gb, n, s])   # Modified: C-245 — 종류 추가
+		# Removed: _btn(pr, "최대", func(): _show_summon_all_one(s))
+		pull_btns.append([_btn(pr, "최대", func(): _show_summon_all_one(s)), 1, s])   # Modified: C-245 — 다이아가 없으면 옆 단추들처럼 꺼짐
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
@@ -5543,7 +5551,9 @@ func _build_summon() -> void:
 	var allrow := HBoxContainer.new()
 	v.add_child(allrow)
 	# Removed: _btn(allrow, "5종 균등 소환", func(): _show_summon_all(game.summon_all_max())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn(allrow, "5종 균등 소환", _ask_summon_five).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-229 — 묻지 않고 다이아를 다 쓰던 것
+	# Removed: _btn(allrow, "5종 균등 소환", _ask_summon_five).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-229 — 묻지 않고 다이아를 다 쓰던 것
+	pull_btns.append([_btn(allrow, "5종 균등 소환", _ask_summon_five), 1, 0])   # Modified: C-245
+	pull_btns[-1][0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: _btn(v, "★5까지 (5종 모두)", func(): _star5_all())   # Added: 최고 등급이 ★5가 될 때까지 (10 문서 5장)
 	# Removed: _btn(allrow, "5종 ★5까지", func(): _star5_all()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_result = Label.new()
@@ -12181,7 +12191,8 @@ func _refresh() -> void:
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
-		_hl(pb[0], pb[1] == pn and not pb[0].disabled)
+		# Removed: _hl(pb[0], pb[1] == pn and not pb[0].disabled)
+		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))   # Modified: C-245 — 무료가 남아 있으면 무료만 금색
 	for s in range(ad_free_buttons.size()):
 		# Removed: ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
 # Removed: 		ad_free_buttons[s].text = "무료 1회" if Ads.free_pull_ready(gm, s) else "무료 받음"   # Modified: C-19 — 카드에 이름이 이미 있음
