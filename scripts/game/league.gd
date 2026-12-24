@@ -217,6 +217,7 @@ static func settle(p) -> String:
 	p.league_settles += 1
 	p.cp_best = maxf(p.cp_best, p.cp())
 	p.league_bots = make_bots(p)
+	p.league_result = [old, rk, p.league_tier, rw[0] * Unlocks.TICKET_GEMS + rw[1] + (float(p.league_result[3]) if p.league_result.size() == 4 else 0.0)]   # Added: C-213 — 안 본 정산이 있으면 다이아는 합침
 	if p.league_tier > old:
 		p.say("league_up")
 	return "%s %d위 → %s" % [NAMES[old], rk, NAMES[p.league_tier]]

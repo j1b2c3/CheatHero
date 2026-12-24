@@ -7547,6 +7547,9 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 	lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
 	league_head = lg_ui["title"]
 	league_label = lg_ui["sub"]
+	lg_ui["zone"] = Label.new()   # Added: C-213 — 이대로 정산되면 승급·강등인지
+	(lg_ui["zone"] as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lg_ui["side"].add_child(lg_ui["zone"])
 	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
 	# Removed: lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
 	# Removed: 	var r := {}
@@ -7574,6 +7577,11 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 		fb.set_meta("pic", pic)
 	league_box = VBoxContainer.new()
 	v.add_child(league_box)
+
+
+func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: 새 리그 메달과 받은 다이아
+	var to := int(r[2])
+	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
 
 
 # ── 업적 탭 ──
@@ -11313,6 +11321,9 @@ func _refresh() -> void:
 		pass   # Modified: C-29 — 보상표가 보여 줌
 	if gm.league_tier < 0 and League.unlocked(gm) and league_label.is_visible_in_tree():   # Added: C-163 — 띠 하나와 [입장] 뿐이던 빈 화면 → 열면 바로 참가
 		League.start(gm)
+	if not gm.league_result.is_empty() and league_label.is_visible_in_tree() and not battle_view.in_contest():   # Added: C-213 — 정산 결과가 어디에도 안 나오던 것
+		_league_result.call_deferred(gm.league_result)
+		gm.league_result = []
 	league_box.visible = gm.league_tier >= 0   # Added: C-116 — 게임을 초기화하면 지난 시상대가 남던 것
 	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
 	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
@@ -11336,6 +11347,7 @@ func _refresh() -> void:
 		league_head.text = "리그"   # Modified: C-27
 		league_label.text = "" if League.unlocked(gm) else "1-300 개방"
 		lg_ui["cnt"].text = ""
+		lg_ui["zone"].text = ""   # Added: C-213
 	else:
 		var rk := League.rank(gm)
 		var rv := League.rival_power(gm)
@@ -11359,6 +11371,10 @@ func _refresh() -> void:
 		# Removed: league_head.text = lgp[0]
 		# Removed: league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
 		# Removed: var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
+		var zup := rk <= 10 and gm.league_tier < 7   # Added: C-213
+		lg_ui["zone"].text = "승급권" if zup else "강등권" if rk >= 91 and gm.league_tier in range(1, 7) else ""
+		lg_ui["zone"].add_theme_color_override("font_color", Color("8fe58a") if zup else Color("ff8a7a"))
+		lg_ui["pic"].texture = UiTheme.icon("res://assets/icons/league_%d.png" % gm.league_tier, 128)
 		var lb_lines: Array = ["\n순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤   # Modified: C-24 — 글 줄임
 		var lb_prev := 0
 		for lbr in League.board(gm):
@@ -11836,7 +11852,7 @@ func _refresh() -> void:
 		# Removed: report_head.text = "%d일차   %s" % [gm.day, "마왕 처치" if gm.ended else Formulas.label(gm.g)]
 		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
 		var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
-			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
+			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % gm.ach_done.size()], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
 			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/ct_expe", "원정", "%d회" % gm.exp_total],
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
 		if report_grid.get_meta("sig", "") != str(tiles):

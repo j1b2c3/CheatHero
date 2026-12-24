@@ -92,7 +92,9 @@ JOBS = {
     "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
     "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
     "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
-    "bg_7": bg("greek temple terrace, wide stone tile floor in the foreground, white marble columns, marble balustrade, flower pots, white palace towers in the distance, clouds, bright blue sky, sunny day"),
+    # Removed: "bg_7": bg("greek temple terrace, wide stone tile floor in the foreground, white marble columns, marble balustrade, flower pots, white palace towers in the distance, clouds, bright blue sky, sunny day"),
+    "bg_7": bg("sky palace terrace, side view, empty wide white marble tile floor filling the lower third, low marble balustrade far behind the floor, distant white towers and domes, big clouds, bright blue sky, sunny day"),   # Modified: C-213 — 앞쪽 화분 위에 서서 싸우던 것
+    "bg_11": bg("ancient roman arena, colosseum interior, side view, empty wide sand floor filling the lower third, curved stone wall far behind, spectator stands with crowd silhouettes, red and gold banners, warm sunset sky"),   # Added: C-213 — 리그 대전
     "bg_8": bg("land of the dead, graveyard, dead trees, purple fog, green ghost lights, distant ruined cathedral, full moon, muddy path"),
     "bg_9": bg("demon realm gate, huge glowing red portal in the distance, jagged black spires, crimson sky, bone arches, cracked path"),
     "bg_10": bg("demon king castle throne hall exterior, dark gothic castle, purple flames, red moon, black banners, obsidian path"),

@@ -492,10 +492,12 @@ func _test_player() -> void:
 	var lgems := lg.gems
 	var res := League.settle(lg)
 	_check("settle promotes first place", lg.league_tier == 1 and lg.league_firsts == 1 and lg.gems == lgems + 60.0 * 100.0 + 3000.0 and res.begins_with("브론즈 1위"), res)
+	_check("league result kept", lg.league_result == [0, 1, 1, 9000.0] and Badges.menus(lg).has("리그"), str(lg.league_result))   # Added: C-213
 	lg._cp = 1e-300
 	lg.league_tier = 2
 	League.settle(lg)
 	_check("settle demotes last place", lg.league_tier == 1, str(lg.league_tier))
+	_check("league results add up", lg.league_result[0] == 2 and lg.league_result[2] == 1 and lg.league_result[3] > 9000.0, str(lg.league_result))   # Added: C-213
 	lg.league_tier = 0
 	League.settle(lg)
 	_check("bronze never demotes", lg.league_tier == 0, "")
