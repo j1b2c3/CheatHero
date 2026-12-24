@@ -1652,6 +1652,7 @@ func _build_groups() -> void:
 		var sub := TabContainer.new()
 		sub.name = g
 		sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sub.deselect_enabled = true   # Added: C-274 — 새 게임에서 안쪽 탭이 모두 잠기면 엔진 오류가 나던 것
 		tabs.add_child(sub)
 		for nm in GROUPS[g]:
 			var c := tabs.get_node_or_null(nm)
@@ -8704,8 +8705,10 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pc.add_child(im)
 	var gr := Gradient.new()   # 오른쪽(글·버튼)으로 갈수록 어둡게
 	# Removed: gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.2), Color(0.05, 0.06, 0.14, 0.8)])
-	gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.05), Color(0.05, 0.06, 0.14, 0.52)])   # Modified: C-170 — 배경이 거의 안 보여 모두 끝난 카드 같던 것
-	gr.offsets = PackedFloat32Array([0.0, 0.24])
+	# Removed: gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.05), Color(0.05, 0.06, 0.14, 0.52)])   # Modified: C-170 — 배경이 거의 안 보여 모두 끝난 카드 같던 것
+	gr.colors = PackedColorArray([Color(0.05, 0.06, 0.14, 0.05), Color(0.05, 0.06, 0.14, 0.72), Color(0.05, 0.06, 0.14, 0.62), Color(0.05, 0.06, 0.14, 0.4)])   # Modified: C-274 — 모래색 배경 위의 노란 이름이 흐리던 것 → 글 뒤만 더 어둡게, 오른쪽 풍경은 밝게
+	# Removed: gr.offsets = PackedFloat32Array([0.0, 0.24])
+	gr.offsets = PackedFloat32Array([0.0, 0.2, 0.45, 0.75])   # Modified: C-274
 	var gt := GradientTexture2D.new()
 	gt.gradient = gr
 	var sh := TextureRect.new()
@@ -11535,7 +11538,10 @@ func _apply_tab_open(gm) -> void:
 		# Removed: var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
 		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and not (t[0] == "특성" and gm.loops > 0)   # Modified: C-31 — 첫 환생에 남은 메뉴가 한꺼번에 열려 특성 안내가 묻히던 것 → 특성만
 		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
+		var pcur := ptc.current_tab   # Added: C-274
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
+		if not hide and ptc.current_tab != pcur:   # Added: C-274 — 잠긴 길드 화면을 보는 중에 열리면 엔진이 다음 탭(스킬)으로 넘기던 것
+			ptc.current_tab = pcur
 		if side_btns.has(t[0]):   # Added: G-6 — 아직 안 열린 탭의 왼쪽 빠른 아이콘도 숨김
 			side_btns[t[0]].visible = not hide
 		if _tab_hidden.get(t[0], false) and not hide and _ready_done:   # Added: 숨겨졌던 메뉴가 열리는 순간 배너 + 다음 개방 목표 (상용 공통)

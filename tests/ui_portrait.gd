@@ -392,6 +392,21 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL summon banner ", mid - hw, " ", mid + hw)
 	sbx.free()
+	var tb_best: int = _s.game.best   # Added: C-274 — 잠긴 길드 화면을 보는 중에 열려도 그대로 길드
+	var tb_max: int = _s.game.max_g
+	_s.game.best = 299
+	_s.game.max_g = 299
+	_s._apply_tab_open(_s.game)
+	_s._open_page("길드")
+	_s.game.best = 300
+	_s.game.max_g = 300
+	_s._apply_tab_open(_s.game)
+	if _s._cur() == null or _s._cur().name != "길드":
+		fails += 1
+		print("FAIL guild unlock while open ", _s._cur())
+	_s.game.best = tb_best
+	_s.game.max_g = tb_max
+	_s._apply_tab_open(_s.game)
 	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # Added: C-272 — [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
 		var ffl := HFlowContainer.new()
 		_s.add_child(ffl)
