@@ -763,12 +763,20 @@ func _sleep_on() -> void:
 		sleep_gain.custom_minimum_size.y = 40
 		sleep_gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sbox.add_child(sleep_gain)
+		sleep_layer.visible = false
+		sleep_layer.visibility_changed.connect(func():   # Added: C-324 — 검은 화면 뒤에서 전투를 계속 그려 오히려 더 돌던 것 → 가려진 화면은 쉬고 초당 10프레임
+			(battle_view.get_parent() as Control).visible = not _sleeping()
+			_fps())
 		add_child(sleep_layer)
 	# Removed: _sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
 	_sleep_start = [Time.get_ticks_msec() / 1000.0, _purse(), game.g]   # Modified: C-64
 	sleep_layer.visible = true
 	move_child(sleep_layer, -1)
 	_sleep_text()
+
+
+func _sleeping() -> bool:   # Added: C-324
+	return sleep_layer != null and sleep_layer.visible
 
 
 func _sleep_text() -> void:
@@ -1422,7 +1430,8 @@ func _first_prestige_tick(dt: float) -> void:
 	if game.loops > 0 or _wall_t < 0.0 or not _at_wall() or game.marks_preview() < 3 or game.gems >= 1000.0:
 		return
 	_wall_t += dt
-	if _wall_t >= 60.0 and not _modal_open():
+	# Removed: if _wall_t >= 60.0 and not _modal_open():
+	if _wall_t >= 60.0 and not _modal_open() and not _sleeping():   # Modified: C-324 — 절전 화면 위에 뜨지 않게
 		_wall_t = -1.0   # 이번 실행에서는 다시 띄우지 않음
 		_prestige_popup()
 
@@ -1779,7 +1788,8 @@ var view_opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 �
 
 
 func _fps() -> void:
-	Engine.max_fps = 30 if view_opt["fps30"] else 0
+	# Removed: Engine.max_fps = 30 if view_opt["fps30"] else 0
+	Engine.max_fps = 10 if _sleeping() else 30 if view_opt["fps30"] else 0   # Modified: C-324 — 절전
 
 
 func _set_vol(k: String, v: float) -> void:
@@ -11380,7 +11390,9 @@ func _notification(what: int) -> void:
 		# Removed: Engine.max_fps = 0
 		_fps()   # Modified: C-153
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)
-		if page_area.visible:
+		if _sleeping():   # Added: C-324 — 절전 중 뒤로 가기는 해제만
+			sleep_layer.visible = false
+		elif page_area.visible:
 			_close_page()
 		else:
 			if _ready_done:
@@ -11411,6 +11423,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	var kc: int = ev.keycode
 	if kc == KEY_F11 or (kc == KEY_ENTER and ev.alt_pressed):   # Added: 전체 화면 전환
 		_set_full(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif _sleeping():   # Added: C-324 — 절전 중 아무 키나 누르면 해제 (뒤에 가려진 메뉴가 닫히던 것)
+		sleep_layer.visible = false
 	elif kc == KEY_ESCAPE and page_area.visible:
 		_close_page()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
