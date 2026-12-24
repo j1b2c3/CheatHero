@@ -2888,6 +2888,14 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				if is_cg:   # Added: C-152 — 얼굴 대신 전신이 보이는 긴 카드
 					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * 1.5))
 					gb.add_theme_constant_override("icon_max_width", 126 if big == 112 else 252)
+					var cw := gb.icon.get_width()   # Added: C-317 — 폭에 맞춰 줄어든 그림은 이름까지 올라가던 것 → 위를 비워 모두 같은 바닥에 섬
+					var gap := cw * big * 1.5 / (126.0 if big == 112 else 252.0) - gb.icon.get_height()
+					if cw > (126 if big == 112 else 252) and gap > 0.0:
+						var at := AtlasTexture.new()
+						at.atlas = gb.icon
+						at.region = Rect2(Vector2.ZERO, gb.icon.get_size())
+						at.margin = Rect2(0, gap, 0, gap)
+						gb.icon = at
 					gb.custom_minimum_size.y = big * 1.5 + 56.0
 			if rar.call(id) == top and top >= 2:   # Added: C-152 — 이번에 가장 좋은 것 뒤에 빛
 				var glow := Control.new()
@@ -5663,7 +5671,8 @@ func _build_summon() -> void:
 				# Removed: game.sumlv_up(s)
 				if game.sumlv_up(s):   # Modified: C-254 — 눌러도 소리도 반응도 없던 것
 					_sfx("enhance")
-					_boost(sumlv_btns[s].get_parent(), "추가 소환 +%.1f%%" % (game.sumlv_bonus(s) * 100.0))
+					# Removed: _boost(sumlv_btns[s].get_parent(), "추가 소환 +%.1f%%" % (game.sumlv_bonus(s) * 100.0))
+					_boost(sumlv_btns[s].get_parent(), "+1")   # Modified: C-317 — 막대 숫자와 겹치던 긴 글 (비율은 레벨 아래에 있음)
 				# Removed: if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):
 					# Removed: battle_view.flash("소환 Lv%d   다이아 +%s" % [int(game.sumlv[s]), NumFmt.korean(Items.sumlv_gems(int(game.sumlv[s])))])
 				# Removed: if game.item_tickets.size() > n0:
