@@ -6638,7 +6638,8 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 
 # Added: 장르 공통 — 상황에 맞는 한정 패키지 팝업 (승급 직후·새 월드·같은 보스에 막힘)
 # Removed: const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
-const OFFERS := [["pkg_tier", "승급 축하 패키지"], ["pkg_world", "새 월드 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-24 — 글 줄임
+# Removed: const OFFERS := [["pkg_tier", "승급 축하 패키지"], ["pkg_world", "새 월드 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-24 — 글 줄임
+const OFFERS := [["pkg_tier", "한정 패키지"], ["pkg_world", "한정 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-279 — 제목과 리본에 비슷한 이름이 두 번 나오던 것 / C-24 — 글 줄임
 
 
 # Added: 지금 열려 있는 창이 있는지 (자동 팝업은 다른 창이 없을 때만)
@@ -10210,9 +10211,12 @@ func _build_codex() -> void:
 		wgl.offset_right = -8
 		# Removed: wgl.size = Vector2(50, 20)
 		pass
-		wgl.add_theme_color_override("font_color", UiTheme.GOLD)
+		# Removed: wgl.add_theme_color_override("font_color", UiTheme.GOLD)
+		wgl.add_theme_color_override("font_color", Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["color"].lightened(0.3))   # Modified: C-279 — 등급마다 다른 화면과 같은 색
 		wgl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
-		wgl.add_theme_constant_override("outline_size", 5)
+		# Removed: wgl.add_theme_constant_override("outline_size", 5)
+		wgl.add_theme_constant_override("outline_size", 9)   # Modified: C-279 — 밝은 하늘에서도 읽히게
+		wgl.add_theme_font_size_override("font_size", 18)
 		wsk.add_child(wgl)
 		var wnl := Label.new()
 		# Removed: wnl.text = str(w)
@@ -10220,7 +10224,9 @@ func _build_codex() -> void:
 		# Removed: wnl.position = Vector2(4, 0)
 		wnl.position = Vector2(8, 2)   # Modified: C-41
 		wnl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
-		wnl.add_theme_constant_override("outline_size", 5)
+		# Removed: wnl.add_theme_constant_override("outline_size", 5)
+		wnl.add_theme_constant_override("outline_size", 9)   # Modified: C-279
+		wnl.add_theme_font_size_override("font_size", 18)
 		wsk.add_child(wnl)
 		var wmr := HBoxContainer.new()   # Added: 그 월드 몬스터 3종 (하늘 칸 왼쪽 아래, 용사 쪽을 보게 좌우 반전)
 		wmr.add_theme_constant_override("separation", 0)
