@@ -1499,8 +1499,9 @@ func _draw() -> void:
 		# Removed: draw_string(font, Vector2(flx, fy + 60), "전투력을 올리고 다시 도전하세요", HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, "전투력을 올리고 다시 도전하세요", 16, _sw() - 20), Color(1, 1, 1, fa2))   # Modified: 세로 화면 왼쪽 버튼 열 피함 (flx)   # Modified: 폭 맞춤   # Modified: C-24 — 글 줄임
 		var fl := float(info.get("boss_left", 1.0))   # Added: C-197 — 얼마나 모자랐는지
 		var fr := Rect2(flx + _sw() / 2.0 - 110.0, fy + (64.0 if _fail_new else 0.0), 220.0, 26.0)
-		draw_rect(fr.grow(2.0), Color(0.03, 0.03, 0.08, 0.9 * fa2))
-		draw_rect(Rect2(fr.position, Vector2(fr.size.x * fl, fr.size.y)), Color(0.85, 0.2, 0.18, fa2))
+		# Removed: draw_rect(fr.grow(2.0), Color(0.03, 0.03, 0.08, 0.9 * fa2))
+		_hp_bar(fr, fl, Color(0.85, 0.2, 0.18), fa2)   # Modified: C-280
+		# Removed: draw_rect(Rect2(fr.position, Vector2(fr.size.x * fl, fr.size.y)), Color(0.85, 0.2, 0.18, fa2))
 		var ftx := "남은 체력 %d%%" % ceili(fl * 100.0)
 		draw_string_outline(font, fr.position + Vector2(0, 20), ftx, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, 5, Color(0, 0, 0, fa2))
 		draw_string(font, fr.position + Vector2(0, 20), ftx, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
@@ -1609,14 +1610,20 @@ func _draw() -> void:
 	# Removed: draw_rect(Rect2(bx0, 12, bw * float(info.get("progress", 0.0)), 16), Color(1.0, 0.75, 0.2) if boss else Color(0.4, 0.8, 1.0))
 	var ended: bool = info.get("ended", false)   # Added: 엔딩 뒤엔 게이지를 가득 찬 금색 "원정 완료"로
 	# Removed: draw_rect(Rect2(bx0, 12, bw * (1.0 if ended else float(info.get("progress", 0.0))), 16), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.4, 0.8, 1.0))
-	_hp_bar(Rect2(bx0, 10, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.25, 0.6, 0.95))   # Modified: C-198 — 글자가 읽히게 굵고 둥글게
+	# Removed: _hp_bar(Rect2(bx0, 10, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.25, 0.6, 0.95))   # Modified: C-198 — 글자가 읽히게 굵고 둥글게
+	var foe := in_contest() or (boss and not ended)   # Added: C-280 — 보스 막대가 뜰 때는 진행 줄을 그리지 않음 (사이로 비치던 것)
+	if not foe:
+		_hp_bar(Rect2(bx0, 10, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else Color(0.25, 0.6, 0.95))   # Modified: C-198 — 글자가 읽히게 굵고 둥글게
 	# Added: 마왕성까지의 전체 진행도 (월드 10칸 눈금)
 	var cf: float = float(info.get("castle", 0.0))
 	# Removed: draw_rect(Rect2(bx0, 32, bw, 8), Color(0, 0, 0, 0.5))
 
 	# Removed: draw_rect(Rect2(bx0, 32, bw * cf, 8), Color(0.85, 0.3, 0.9))
-	_hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))   # Modified: C-198
-	for wi in range(1, 10):
+	# Removed: _hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))   # Modified: C-198
+	if not foe:   # Modified: C-280
+		_hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))   # Modified: C-198
+	# Removed: for wi in range(1, 10):
+	for wi in range(1, 1 if foe else 10):   # Modified: C-280
 		# Removed: draw_rect(Rect2(bx0 + bw * wi / 10.0, 32, 1, 8), Color(1, 1, 1, 0.45))
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 36, 1, 7), Color(1, 1, 1, 0.45))   # Modified: C-198
 	# Removed: if nar:   # Added: 세로 화면 — 마왕성 진행 막대 바로 아래, 막대 오른쪽 끝에 맞춤 (전투력 아래는 캐릭터 정보 버튼에 가림)
@@ -1629,28 +1636,34 @@ func _draw() -> void:
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), ("보스 " if boss else "보스까지 ") + "%d%%" % ..., 13, Color.WHITE)
 	# Removed: draw_string(font, Vector2(bx0 + 4, 26), "원정 완료" if ended else ("보스 처치 " if boss else "보스까지 ") + "%d%%" % int(float(info.get("progress", 0.0)) * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.25, 0.12, 0.02) if ended else Color.WHITE)   # Modified: 엔딩 뒤 "원정 완료" (금색 막대 위라 어두운 글씨)   # Modified: 루프 76회차 — "보스 0%"는 남은 체력인지 진행인지 헷갈림
 	# Removed: if boss and not ended:   # Added: C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
-	if in_contest() or (boss and not ended):   # Modified: C-67 — 레이드·탑·승급 장면에서는 그 상대 / C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+	# Removed: if in_contest() or (boss and not ended):   # Modified: C-67 — 레이드·탑·승급 장면에서는 그 상대 / C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간 (장르 공통 위쪽 큰 보스 막대)
+	if foe:   # Modified: C-280 / C-67 — 레이드·탑·승급 장면에서는 그 상대 / C-63 — 보스전에는 늘 0% 이던 진행 막대 대신 보스 이름·체력·남은 시간
 		var ctm := in_contest()
 		var bk: String = str(info.get("boss_kind", ""))
 		# Removed: draw_rect(Rect2(bx0 - 2, 10, bw + 4, 32), Color(0.05, 0.03, 0.08))
 		var pw := 0.0 if ctm or _b_pic == null else 56.0   # Added: C-140 — 왼쪽에 보스 얼굴 칸, 막대는 더 굵게
 		var fr := Color(1.0, 0.3, 0.25) if bk == "월드 보스" else (UiTheme.GOLD if bk != "" else Color(0.75, 0.78, 0.9))
-		draw_rect(Rect2(bx0 - 2, 6, bw + 4, 48), Color(0.05, 0.03, 0.08))
+		# Removed: draw_rect(Rect2(bx0 - 2, 6, bw + 4, 48), Color(0.05, 0.03, 0.08))
 		if pw > 0.0:
 			var ps := minf(48.0 / _b_pic.get_width(), 44.0 / _b_pic.get_height()) * _b_pic.get_size()
-			draw_rect(Rect2(bx0 - 2, 4, 52, 52), fr)
-			draw_rect(Rect2(bx0, 6, 48, 48), Color(0.16, 0.1, 0.2))
+			# Removed: draw_rect(Rect2(bx0 - 2, 4, 52, 52), fr)
+			_round(Rect2(bx0 - 2, 4, 52, 52), fr, 12)   # Modified: C-280 — 각진 상자 → 다른 막대처럼 둥글게
+			# Removed: draw_rect(Rect2(bx0, 6, 48, 48), Color(0.16, 0.1, 0.2))
+			_round(Rect2(bx0, 6, 48, 48), Color(0.16, 0.1, 0.2), 10)   # Modified: C-280
 			draw_texture_rect(_b_pic, Rect2(Vector2(bx0 + 24, 30) - ps / 2.0, Vector2(-ps.x, ps.y)), false, _b_tint)
 		var hx0 := bx0 + pw
 		var hw := bw - pw
 		var late: bool = not ctm and _boss_time <= 10.0   # 시간이 얼마 안 남으면 붉게 깜빡임
 		# Removed: draw_rect(Rect2(bx0, 12, bw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 23), Color(0.85, 0.2, 0.2))
-		draw_rect(Rect2(hx0, 10, hw, 30), Color(0.2, 0.1, 0.14))
-		draw_rect(Rect2(hx0, 10, hw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 30), Color(0.85, 0.2, 0.2))
-		draw_rect(Rect2(hx0, 10, hw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 9), Color(1, 1, 1, 0.22))
+		# Removed: draw_rect(Rect2(hx0, 10, hw, 30), Color(0.2, 0.1, 0.14))
+		_hp_bar(Rect2(hx0, 10, hw, 28), float(_ct.get("hp", 1.0)) if ctm else _boss_hp, Color(0.85, 0.2, 0.2))   # Modified: C-280
+		# Removed: draw_rect(Rect2(hx0, 10, hw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 30), Color(0.85, 0.2, 0.2))
+		# Removed: draw_rect(Rect2(hx0, 10, hw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 9), Color(1, 1, 1, 0.22))
 		# Removed: draw_rect(Rect2(bx0, 36, bw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 4), UiTheme.GOLD)
-		draw_rect(Rect2(hx0, 44, hw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 6), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
-		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:   # Modified: C-140
+		# Removed: draw_rect(Rect2(hx0, 44, hw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 6), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
+		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)   # Modified: C-280
+		# Removed: for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:   # Modified: C-140
+		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:   # Modified: C-140   # Modified: C-280 — 시간이 없는 장면은 이름을 가운데로
 			# Removed: draw_string_outline(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, 5, Color(0.03, 0.03, 0.08))
 			draw_string_outline(font, Vector2(hx0 + 10, 33), bs[0], bs[1], hw - 20, 21, 7, Color(0.03, 0.03, 0.08))   # Modified: C-140
 			# Removed: draw_string(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, bs[2])
@@ -1709,7 +1722,14 @@ func _draw() -> void:
 var _bar := StyleBoxFlat.new()   # Added: 둥근 막대
 
 
-func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
+# Removed: func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테두리 + 어두운 바탕 + 채움 (픽셀 HP 막대)
+func _round(r: Rect2, col: Color, rad: int) -> void:   # Added: C-280 — 모서리가 둥근 칸
+	_bar.set_corner_radius_all(rad)
+	_bar.bg_color = col
+	draw_style_box(_bar, r)
+
+
+func _hp_bar(r: Rect2, frac: float, col: Color, a := 1.0) -> void:   # Modified: C-280 — a: 옅어지는 정도 / Added: 검은 테두리 + 어두운 바탕 + 채움
 	# Removed: draw_rect(r.grow(2), Color(0.03, 0.03, 0.08))
 	# Removed: draw_rect(r, Color(0.22, 0.18, 0.22))
 	# Removed: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
@@ -1717,7 +1737,8 @@ func _hp_bar(r: Rect2, frac: float, col: Color) -> void:   # Added: 검은 테�
 	_bar.set_corner_radius_all(int(r.size.y))   # Modified: 그래픽 개편 — 네모 막대 → 둥근 막대
 	for part in [[r.grow(2), Color(0.03, 0.03, 0.08, 0.9)], [r, Color(0.22, 0.18, 0.22)], [Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col]]:
 		if part[0].size.x >= 1.0:
-			_bar.bg_color = part[1]
+			# Removed: _bar.bg_color = part[1]
+			_bar.bg_color = Color(part[1], part[1].a * a)   # Modified: C-280
 			draw_style_box(_bar, part[0])
 
 
