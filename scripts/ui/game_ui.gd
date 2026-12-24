@@ -4559,7 +4559,7 @@ func _comp_detail(first: String) -> void:
 					else:
 						b.text = "%s %d등급 +%d\n%s" % [nm, tier, Companions.up_lv(game, id, key), _mat_text(id, key)]
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
-					_tile_look(b, col, tier > 0)
+					# Removed: _tile_look(b, col, tier > 0)   — C-316: 강화할 수 있어도 어두운 붉은색이라 못 누르는 칸처럼 보이던 것 → 위 네 칸과 같은 파란 버튼
 			b.disabled = not can
 			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
 			(b.get_node("gain") as Label).text = "" if capped else "+%.1f%%" % (Companions.gain(game, id, key) * 100.0)
