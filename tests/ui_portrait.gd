@@ -77,7 +77,7 @@ func _process(_dt: float) -> bool:
 			_s._event_sig = ""
 			_s.game.event = _s.game._new_event(id)
 			_s._refresh()
-			_s.btn_prestige.text = "환생 (증표 +999)"
+			_s.btn_prestige.text = "환생  x9999만"   # Modified: C-232
 			_s.btn_prestige.visible = true
 			_check_outside()
 		_s.game.event = {}

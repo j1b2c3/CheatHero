@@ -1225,6 +1225,11 @@ func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:   # Added: C-14
 	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "2시간", 20, Color.WHITE)
 
 
+func _rebirth_x() -> String:   # Added: C-232 — 환생하면 전투력이 몇 배인지 (버튼·환생 창·강해지기 창이 같은 수를 보이게)
+	var m := pow(Formulas.MARK_MULT, game.marks_preview())
+	return "x%s" % NumFmt.korean(roundf(m)) if m >= 100.0 else "x%.1f" % m if m >= 2.0 else "x%.2f" % m
+
+
 func _prestige_popup() -> void:
 	if not game.can_prestige():
 		return
@@ -1286,7 +1291,8 @@ func _prestige_popup() -> void:
 		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+1", UiTheme.GOLD]]   # Modified: C-211
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
 	if gain > 0:   # Added: C-195 — "x1.00" 줄은 뺌
-		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT])
+		# Removed: ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT])
+		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", _rebirth_x(), UiTheme.TEXT])   # Modified: C-232
 	# Removed: _rows(vb, ptr + [
 	# Removed: [UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", "x%s" % NumFmt.korean(pow(Formulas.MARK_MULT, gain)) if pow(Formulas.MARK_MULT, gain) >= 100.0 else "x%.2f" % pow(Formulas.MARK_MULT, gain), UiTheme.TEXT],
 	_rows(vb, ptr + [
@@ -1344,7 +1350,8 @@ func _grow_guide() -> void:
 		_pop_scene(vb, Vector2(474, 190), _wall_draw)
 	var mb := Badges.menus(game)   # Added: C-64
 	var rm := pow(Formulas.MARK_MULT, game.marks_preview())   # Added: C-196 — 환생으로 몇 배가 되는지, 두 배 이상이면 소환보다 먼저
-	var rrow := [game.marks_preview() >= 3, "환생   전투력 x%s" % (NumFmt.korean(roundf(rm)) if rm >= 100.0 else _short_pct(rm) if rm >= 2.0 else "%.2f" % rm), "환생"]
+	# Removed: var rrow := [game.marks_preview() >= 3, "환생   전투력 x%s" % (NumFmt.korean(roundf(rm)) if rm >= 100.0 else _short_pct(rm) if rm >= 2.0 else "%.2f" % rm), "환생"]
+	var rrow := [game.marks_preview() >= 3, "환생   전투력 " + _rebirth_x(), "환생"]   # Modified: C-232
 	var rows := [
 		# Removed: [game.can_promote(), "승급 시험 보기 — 승급하면 전투력이 크게 오릅니다", "성장"],
 		[game.can_promote(), "승급 시험", "성장"],   # Modified: C-24 — 글 줄임
@@ -12395,7 +12402,8 @@ func _refresh() -> void:
 	btn_prestige.disabled = not gm.can_prestige()
 	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생 (기록을 넘겨야 함)"
 	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.can_prestige() else "환생"   # Modified: C-24 — 글 줄임
-	btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.marks_preview() > 0 else "환생"   # Modified: C-195 / C-24 — 글 줄임
+	# Removed: btn_prestige.text = "환생 (증표 +%d)" % gm.marks_preview() if gm.marks_preview() > 0 else "환생"   # Modified: C-195 / C-24 — 글 줄임
+	btn_prestige.text = "환생  " + _rebirth_x() if gm.marks_preview() > 0 else "환생"   # Modified: C-232 — "증표 +109" 로는 얼마나 좋은지 모르던 것
 	btn_promote.disabled = not gm.can_promote()
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %d)" % [gm.tier, gm.tier + 1, gm.stone_need()]
 	# Removed: btn_promote.text = "승급 %d → %d단 (승급석 %s / %d)" % [gm.tier, gm.tier + 1, NumFmt.korean(float(gm.stones)), gm.stone_need()]   # Modified: 루프 59회차 — 보유 / 필요
@@ -12537,7 +12545,8 @@ func _refresh() -> void:
 	stone_bar[1].text = ("%s 돌파" % Formulas.label(gst)) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]
 	var gdg: bool = gm.dungeon_available()
 	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
-	grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
+	# Removed: grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
+	grow_dg_btn.text = "승급 던전" if gdg else "입장권\n₩5,500" if gtk else "내일 다시"   # Modified: C-232 — 왜 꺼졌는지 (레이드와 같은 말)
 	grow_dg_btn.disabled = not gdg and not gtk
 	if gm.can_promote():   # Added: C-87
 		grow_dg_btn.text = "승급 %d단" % gm.promote_target()
