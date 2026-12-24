@@ -9113,6 +9113,11 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	g.sort_children.connect(func():   # Added: C-307 — 덜 찬 마지막 줄이 왼쪽에 쏠리던 것 → 가운데
+		var r := g.get_child_count() % g.columns
+		for k in range(g.get_child_count() - r, g.get_child_count()):
+			var last: Control = g.get_child(k)
+			last.position.x += (g.columns - r) * (last.size.x + 8.0) / 2.0)
 	box.add_child(g)
 	for it in items:
 		var cv := _card(g)
@@ -9450,7 +9455,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			for tid in idle:
 				hsum += Unlocks.exp_reward(gm, tid, hrs) * Unlocks.TICKET_GEMS
 			# Removed: hb.text = "%d분   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # 받을 다이아
-			hb.text = "%d분 파견   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-207 / 받을 다이아
+			# Removed: hb.text = "%d분 파견   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-207 / 받을 다이아
+			hb.text = "%d분 파견  +%s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-307 — 다이아 그림 옆 숫자가 내는 값처럼 읽히던 것 / 받을 다이아
 			hb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 		var next_seen := false
 		for id in Unlocks.TEAMS:
