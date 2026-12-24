@@ -4878,10 +4878,14 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
 	var upb := _btn(hb, "별 강화", func():   # Modified: C-227 / 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
+		var near: Array = codex_ui[si]["cells"].filter(func(x): return x[0].is_visible_in_tree() and tabs.get_global_rect().encloses(x[0].get_global_rect()))   # Added: C-331 — 화면에 보이는 칸
+		var lvs := func() -> Array: return near.map(func(x): return Codex.lv(game, x[1]))
+		var was: Array = lvs.call()
 		var un := Codex.upgrade_all(game, si)
 		# Removed: battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "강화할 조각이 부족합니다 (같은 아이템을 더 얻으면 조각)")
-		battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
+		# Removed: battle_view.flash("%s %d회 강화" % [PlayerGame.SYSTEM_NAMES[si], un] if un > 0 else "조각이 부족합니다")   # Modified: C-24 — 글 줄임
 		if un > 0:
+			_boost_diff(near.map(func(x): return x[0]), was, lvs.call())   # Modified: C-331 — "장비 37회 강화" 글 대신 오른 칸이 빛남 (다른 강화와 같게)
 			_sfx("enhance")
 		_refresh())
 	var rows: Array = []
