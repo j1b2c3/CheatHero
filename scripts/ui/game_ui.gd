@@ -4538,6 +4538,8 @@ func _eq_id(si: int, k: int) -> String:   # Added: C-60 — k번째 칸에 장�
 
 
 func _eq_ids(si: int) -> Array:   # Added: C-60 — 장착 중인 것 모두 (유물·펫은 칸이 없음)
+	if si == 3:   # Added: C-244 — 펫 목록에만 "장착" 딱지가 없던 것
+		return [Codex.pet(game)]
 	return range(EQ_SLOTS.size() if si == 0 else PlayerGame.SKILLS.size() if si == 1 else 0).map(func(k): return _eq_id(si, k))
 
 
@@ -4638,7 +4640,9 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	hb.add_child(hl)
 	# Removed: _btn(hb, "⭐ 소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기
 	# Removed: _btn(hb, "소환", func(): _open_page("소환")).add_theme_color_override("font_color", UiTheme.GOLD)   # Added: C-19 — 소환 화면 바로가기   # Modified: C-24 — 글 줄임
-	_btn(hb, "소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Modified: C-60 — 그 종류의 소환으로
+	# Removed: _btn(hb, "소환", func(): _open_summon(si)).add_theme_color_override("font_color", UiTheme.GOLD)   # Modified: C-60 — 그 종류의 소환으로
+	var gob := _btn(hb, "소환", func(): _open_summon(si))   # Modified: C-244 / C-60 — 그 종류의 소환으로
+	gob.add_theme_color_override("font_color", UiTheme.GOLD)
 	var own_only := CheckButton.new()
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
@@ -4684,7 +4688,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			# Removed: _tile(b, Vector2(cw, 134), 66)   # Modified: C-28 — 5종씩인 스킬·펫은 넓게 (오른쪽이 비던 것)
 			_tile(b, Vector2(cw, 146), 86)
 			cells.append([b, id])
-	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}   # Modified: 루프 54회차 — "up" 추가
+	# Removed: codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}
+	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob}   # Modified: C-244 — "go" 추가 / 루프 54회차 — "up" 추가
 
 
 # Removed: func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
@@ -4728,6 +4733,8 @@ func _refresh_codex(si: int) -> void:
 	ui["up"].visible = found > 0   # 아직 하나도 없으면 숨김
 	# Removed: ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
 	_hl(ui["up"], ups > 0)
+	ui["up"].disabled = ups == 0   # Added: C-244 — 눌러도 "조각이 부족합니다"만 나오던 것
+	_hl(ui["go"], found == 0)   # Added: C-244 — 동료 화면처럼 하나도 없으면 [소환]을 금색으로
 	var parts: Array = []
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
@@ -4949,7 +4956,8 @@ func _codex_detail(id: String) -> void:
 	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		# Removed: dlg.add_button("장착", false, "pet")
 		var eqb := dlg.add_button("장착", false, "pet")   # Modified: C-234
-		if it["system"] == 1 and not game.skill_better(id):   # Added: C-234 — 지금보다 약한 스킬까지 금색으로 권하던 것
+		# Removed: if it["system"] == 1 and not game.skill_better(id):   # Added: C-234 — 지금보다 약한 스킬까지 금색으로 권하던 것
+		if it["system"] == 3 or not game.skill_better(id):   # Modified: C-244 — 펫은 모습만 바뀌므로 금색으로 권하지 않음 / C-234
 			eqb.set_meta("plain", true)
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
