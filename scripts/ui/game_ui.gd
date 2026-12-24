@@ -4583,7 +4583,8 @@ func _comp_detail(first: String) -> void:
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
 		l_role.text = "%s  %s" % [Companions.rarity_name(id), c["role"]]
 		# Removed: l_star.text = "%s  Lv%d" % [Codex.star_text(Companions.star(game, id)), Companions.lv(game, id)] if own else "미보유"
-		l_star.text = "%s  Lv%d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id)] if own else "미보유"   # Modified: C-36
+		# Removed: l_star.text = "%s  Lv%d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id)] if own else "미보유"   # Modified: C-36
+		l_star.text = ("%s  Lv%d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id)]).strip_edges() if own else "미보유"   # Modified: C-338 — 별이 없으면 Lv 만 오른쪽으로 밀리던 것 / C-36
 		# Removed: l_star.add_theme_color_override("font_color", UiTheme.GOLD if own else UiTheme.TEXT_DIM)
 		l_star.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(Companions.star(game, id))[0]] if own else UiTheme.TEXT_DIM)
 		l_p1.text = Companions.passive_text(game, id)

@@ -342,10 +342,14 @@ def hero_init(name, y0, x=()):   # 원본의 발밑(y0 아래에서 신발이 �
 
 
 for _n, _d in {   # 비율이 어긋났던 동료: 설명을 단순하게
-    "comp_c46_cos": "1boy, young man, brown hair, tan skin, (white and grey stone knight armor, long pants, long cape:1.2), holding big round stone shield",
+    # Removed: "comp_c46_cos": "1boy, young man, brown hair, tan skin, (white and grey stone knight armor, long pants, long cape:1.2), holding big round stone shield",
+    "comp_c46_cos": "1boy, young man, (very long brown hair, long hair past shoulders:1.4), dark skin, muscular, (shiny golden armor, gold armor:1.4), long pants, golden boots, holding huge golden shield",   # Modified: C-338 — 이름은 황금 석갑인데 회색 갑옷에 다른 사람이던 것
+    "comp_c21_cos": "1boy, young man, silver short hair, silver circlet, (black armor, black knight armor, dark knight:1.5), dark red cape, holding longsword",   # Added: C-338 — 흑기사 갑주가 은빛이던 것
+    "comp_c43_cos": "1boy, young man, dark red hair, (black dragon horned helmet:1.2), (black armor, black dragon scale armor:1.5), (black long pants, black leg armor:1.4), black gauntlets, black boots, holding one black spear",   # Added: C-338 — 칠흑 용갑이 붉던 것
+    "comp_c54_cos": "1girl, young adult woman, platinum white long hair, golden winged headpiece, (white military uniform, white coat, gold epaulettes, gold buttons:1.4), (white long pants:1.2), white boots, holding golden winged shield",   # Added: C-338 — 순백 의장복이 황토색이던 것
     "comp_c55": "1girl, young adult woman, long blonde hair, pink flower crown, (long white and gold priestess robe:1.2), holding golden scepter with rose",
 }.items():
-    JOBS[_n] = (Q + STYLE2 + "solo, (chibi:1.3), (super deformed:1.1), big head, small body, short legs, " + _d + ", fully clothed, confident pose, standing, " + SOLO, NEG2 + "revealing clothes, bare legs, topless male, halo, sun, circle, magic circle, ", 832, 1024)
+    JOBS[_n] = (Q + STYLE2 + "solo, (chibi:1.3), (super deformed:1.1), big head, small body, short legs, " + _d + ", fully clothed, confident pose, standing, " + SOLO, NEG2 + "revealing clothes, bare legs, topless male, halo, sun, circle, magic circle, food, dish, tray, bare thighs, ", 832, 1024)
 
 
 def boss2(desc):

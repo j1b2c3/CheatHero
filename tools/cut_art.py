@@ -15,10 +15,10 @@ FLIP = {"raid_boss_1", "zone_boss_1", "zone_boss_2", "zone_boss_5", "zone_boss_7
         "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}   # Modified: C-99 — 둘째 줄부터 왼쪽을 보던 동료 18장
         # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
 BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53_cos": 0.66}   # Added: C-99 — 머리가 커서 얼굴 칸에서 눈이 잘리던 그림 (그림 높이에 대한 얼굴 칸 비율)
-KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin", "c26_cos", "c33_cos", "c21_cos", "c36")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
+KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin", "c26_cos", "c33_cos", "c36", "c54_cos")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
-FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|(r06|r13|r24|r25|r44|r51|e04|e23|gw_c37|cur_gem)$|comp_(c01_cos|c14|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
+FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|(r06|r13|r24|r25|r44|r51|e04|e23|gw_c37|cur_gem)$|comp_(c01_cos|c14|c21_cos|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
 NEW = "통일"   # Added: C-211 — raw 폴더 안 이 폴더에 같은 이름이 있으면 그것을 씀 (gen_art.py 의 새 그림체)
 FLIP2 = {"comp_c24_cos", "boss_7", "raid_boss_0", "raid_boss_1", "raid_boss_2", "zone_boss_1", "zone_boss_2", "zone_boss_5"}
 GROUND = {"hero": 0.8, "hero_atk": 0.75, "mon_cactus_3": 0.85, "mon_goblin_1": 0.88, "mon_goblin_2": 0.85, "mon_mimic_10": 0.85, "npc_shop": 0.88, "comp_c15_cos": 0.93, "comp_c17": 0.93, "comp_c27_cos": 0.94, "comp_c36_cos": 0.94, "comp_c47_cos": 0.94, "boss_9": 0.9,
@@ -28,7 +28,7 @@ ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
 # Removed: def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이보다 큰 흰 빈틈만 뚫음
-def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, grass=False):   # hole = 이보다 큰 흰 빈틈만 뚫음   # Modified: C-211 — ground: 땅을 지우기 시작할 높이 비율
+def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, grass=False, keep_head=0.0):   # keep_head = 이 높이(비율)보다 위의 흰 곳은 안 뚫음 (C-338)   # hole = 이보다 큰 흰 빈틈만 뚫음   # Modified: C-211 — ground: 땅을 지우기 시작할 높이 비율
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
@@ -42,7 +42,9 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, gras
         tone = nd.mean(white, lab, idx)
         flat = nd.standard_deviation(white, lab, idx)
         base = white[back].mean() if back.any() else 0.0        # 배경과 같은 색이고 고르게 평평한 곳만 (수염·털 같은 흰 몸은 음영이 있음)
-        back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
+        # Removed: back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
+        low = nd.mean(np.arange(a.shape[0])[:, None] * np.ones(a.shape[1]), lab, idx) > a.shape[0] * keep_head   # Added: C-338
+        back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2) & low])
     if floor:   # Added: C-144 — 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.72
@@ -129,7 +131,7 @@ def one(job):
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
     # Removed: im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
-    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)) or (NEW in src and name not in ("comp_c33_cos", "comp_c21_cos")), GROUND.get(name, GRASS.get(name, 0.0)), name in GRASS)   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)   # Modified: C-211
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)) or (NEW in src and name not in ("comp_c33_cos", "comp_c21_cos")), GROUND.get(name, GRASS.get(name, 0.0)), name in GRASS, {"comp_c21_cos": 0.5, "comp_c46_cos": 0.65}.get(name, 0.0))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)   # Modified: C-211
     # Removed: if name in FLIP:
     if name in (FLIP2 if NEW in src else FLIP):   # Modified: C-211
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
