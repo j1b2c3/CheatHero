@@ -3663,7 +3663,8 @@ func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸
 			var fs := 26
 			var tx: String = o.get_meta("txt")
 			var w := get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * 0.5 + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+			# Removed: _pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * 0.5 + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * (0.5 if sz.y < 120.0 else 0.26) + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))   # Modified: C-320 — 높은 칸은 글 위 빈 곳에 ("72/72+1" 처럼 붙던 것)
 		o.create_tween().set_loops().tween_callback(func():
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
 				o.queue_free()
@@ -4933,6 +4934,7 @@ func _refresh_codex(si: int) -> void:
 	# Removed: ui["head"].text = "도감 %d/%d종\n보유 효과: %s" % [found, Codex.list(si).size(), ", ".join(parts) if not parts.is_empty() else "없음 (소환으로 얻기)"]
 	# Removed: ui["head"].text = "도감 %d/%d\n%s" % [found, Codex.list(si).size(), "  ".join(parts)]   # Modified: C-24 — 글 줄임
 	ui["head"].text = "도감 %d/%d" % [found, Codex.list(si).size()]   # Modified: C-28 — 효과 목록은 각 아이템 창에
+	ui["own"].visible = found > 0 and found < Codex.list(si).size()   # Added: C-320 — 하나도 없으면 누를 때 목록이 텅 비고, 다 있으면 할 일이 없음
 	var order: Array = []   # Added: C-37 — [가진 게 없으면 1, 줄]
 	for row in ui["rows"]:
 		var r: int = row[1]
