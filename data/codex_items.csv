@@ -93,33 +93,33 @@ p27,3,EX,폭풍 부엉이,0,pet1
 p28,3,EX,폭풍 늑대,5,pet2
 p29,3,EX,폭풍 드래곤 새끼,4,pet3
 p30,3,EX,폭풍 고양이,1,pet4
-s01,1,N,견습의 베기,0,sk_slash
-s02,1,N,견습의 찌르기,2,sk_pierce
-s03,1,N,견습의 폭발,4,sk_blast
-s04,1,N,견습의 낙뢰,0,sk_bolt
-s05,1,N,견습의 회오리,1,sk_whirl
-s06,1,R,정예의 베기,0,sk_slash
-s07,1,R,정예의 찌르기,2,sk_pierce
-s08,1,R,정예의 폭발,4,sk_blast
-s09,1,R,정예의 낙뢰,0,sk_bolt
-s10,1,R,정예의 회오리,1,sk_whirl
-s11,1,SR,용맹의 베기,0,sk_slash
-s12,1,SR,용맹의 찌르기,2,sk_pierce
-s13,1,SR,용맹의 폭발,4,sk_blast
-s14,1,SR,용맹의 낙뢰,0,sk_bolt
-s15,1,SR,용맹의 회오리,1,sk_whirl
-s16,1,SSR,밀림 대족장의 베기,0,sk_slash
-s17,1,SSR,밀림 대족장의 찌르기,2,sk_pierce
-s18,1,SSR,밀림 대족장의 폭발,4,sk_blast
-s19,1,SSR,밀림 대족장의 낙뢰,0,sk_bolt
-s20,1,SSR,밀림 대족장의 회오리,1,sk_whirl
-s21,1,UR,서리 왕관의 베기,0,sk_slash
-s22,1,UR,서리 왕관의 찌르기,2,sk_pierce
-s23,1,UR,서리 왕관의 폭발,4,sk_blast
-s24,1,UR,서리 왕관의 낙뢰,0,sk_bolt
-s25,1,UR,서리 왕관의 회오리,1,sk_whirl
-s26,1,EX,폭풍 천공의 베기,0,sk_slash
-s27,1,EX,폭풍 천공의 찌르기,2,sk_pierce
-s28,1,EX,폭풍 천공의 폭발,4,sk_blast
-s29,1,EX,폭풍 천공의 낙뢰,0,sk_bolt
-s30,1,EX,폭풍 천공의 회오리,1,sk_whirl
+s01,1,N,수정 베기,0,sk_slash
+s02,1,N,쌍날 투척,2,sk_pierce
+s03,1,N,화약 폭발,4,sk_blast
+s04,1,N,작은 번개,0,sk_bolt
+s05,1,N,바람 구슬,1,sk_whirl
+s06,1,R,물결 베기,0,sk_slash
+s07,1,R,급류창,2,sk_pierce
+s08,1,R,불꽃 폭발,4,sk_blast
+s09,1,R,전격,0,sk_bolt
+s10,1,R,푸른 궤도,1,sk_whirl
+s11,1,SR,화염 베기,0,sk_slash
+s12,1,SR,태양창,2,sk_pierce
+s13,1,SR,대지 폭발,4,sk_blast
+s14,1,SR,불기둥,0,sk_bolt
+s15,1,SR,화염 회오리,1,sk_whirl
+s16,1,SSR,맹독검,0,sk_slash
+s17,1,SSR,덩굴창,2,sk_pierce
+s18,1,SSR,포자 폭발,4,sk_blast
+s19,1,SSR,비취 낙뢰,0,sk_bolt
+s20,1,SSR,숲의 폭풍,1,sk_whirl
+s21,1,UR,빙화검,0,sk_slash
+s22,1,UR,얼음창,2,sk_pierce
+s23,1,UR,서리 폭발,4,sk_blast
+s24,1,UR,천둥 낙하,0,sk_bolt
+s25,1,UR,눈보라,1,sk_whirl
+s26,1,EX,월광 베기,0,sk_slash
+s27,1,EX,유성창,2,sk_pierce
+s28,1,EX,초신성,4,sk_blast
+s29,1,EX,천공의 심판,0,sk_bolt
+s30,1,EX,은하수,1,sk_whirl
