@@ -352,12 +352,20 @@ func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C
 	draw_texture_rect(_soft, Rect2(c - Vector2(r, r * sq), Vector2(r, r * sq) * 2.0), false, col)   # Modified: C-107
 
 
+func _poly(pts: PackedVector2Array, col: Color) -> void:   # Added: C-270 — 가장자리가 도트처럼 각지지 않는 도형
+	draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	draw_polyline(pts, col, 1.5, true)
+
+
 func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
-	if wid < 0.3 or a.distance_to(b) < 1.0:   # Added: C-58 — 넓이가 없으면 그리지 않음 (triangulation failed 오류)
+	if wid < 1.0 or a.distance_to(b) < 4.0:   # Modified: C-270 — 0.3, 1.0 (다 그은 칼자국이 점선으로 끊겨 보이던 것)   # Added: C-58 — 넓이가 없으면 그리지 않음 (triangulation failed 오류)
 		return
-	var n := (b - a).orthogonal().normalized() * wid
+	# Removed: var n := (b - a).orthogonal().normalized() * wid
+	var n := (b - a).orthogonal().normalized() * minf(wid, a.distance_to(b) * 0.2)   # Modified: C-270 — 막 긋기 시작한 칼자국이 마름모로 보이던 것
 	var m := a.lerp(b, 0.6)
-	draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
+	# Removed: draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
+	_poly(PackedVector2Array([a, m + n, b, m - n]), col)   # Modified: C-270
 
 
 func _sx0() -> float:   # Added: C-76 — 가운데 띠의 왼쪽 끝 (세로 화면은 왼쪽 아이콘 줄 오른쪽)
@@ -410,7 +418,8 @@ func _draw_slash(c: Vector2, r: float) -> void:
 				var a := lerpf(a0, a1, q) * (-1.0 if _slash_up else 1.0)
 				var rr: float = r * lay[0] * (1.0 if side == 0 else 1.0 - lay[1] * sin(q * PI * 0.94 + 0.09))
 				pts.append(c + Vector2(cos(a), sin(a)) * rr)
-		draw_colored_polygon(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))
+		# Removed: draw_colored_polygon(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))
+		_poly(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))   # Modified: C-270
 
 
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
@@ -451,8 +460,15 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 					var c := Vector2(hx + (20.0 - 21.0 * i) * k, ground - (5.0 + 100.0 * q) * k)
 					var z := (5.0 + float(i % 3) * 2.0) * k
 					var pc := Color(col.lightened(0.35), a * sin(q * PI))
-					draw_rect(Rect2(c - Vector2(z, z / 3.0), Vector2(z * 2.0, z / 1.5)), pc)
-					draw_rect(Rect2(c - Vector2(z / 3.0, z), Vector2(z / 1.5, z * 2.0)), pc)
+					# Removed: draw_rect(Rect2(c - Vector2(z, z / 3.0), Vector2(z * 2.0, z / 1.5)), pc)
+					# Removed: draw_rect(Rect2(c - Vector2(z / 3.0, z), Vector2(z / 1.5, z * 2.0)), pc)
+					var w := z / 2.8   # Modified: C-270 — 네모 두 개를 겹친 십자 → 테두리가 매끈한 십자
+					_glow(c, z * 2.2, Color(col, pc.a * 0.6))
+					var cr := PackedVector2Array()
+					for qk in range(4):
+						for pt in [Vector2(-w, -z), Vector2(w, -z), Vector2(w, -w)]:
+							cr.append(c + pt.rotated(qk * PI / 2.0))
+					_poly(cr, pc)
 			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표
 				var gc := Vector2(hx - 60.0 * k, ground)
 				draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
@@ -1125,8 +1141,9 @@ func _draw() -> void:
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
 	var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
-	draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
-	draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
+	# C-270: 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
+	# Removed: draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
+	# Removed: draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
 	var boss: bool = info.get("boss", false)
 	if in_contest():   # Added: C-35
 		_draw_ct(ground, k)
@@ -1238,7 +1255,8 @@ func _draw() -> void:
 		var ca := clampf((1.8 - _chest[2]) * 3.0, 0.0, 1.0)
 		var cs := 5.0
 		if _chest[2] >= 0.7 and _chest[2] < 1.0:
-			draw_circle(_chest[0] + Vector2(24, -20), 50.0 * (_chest[2] - 0.7) / 0.3 + 10.0, Color(1, 0.9, 0.4, 0.5 * ca))
+			# Removed: draw_circle(_chest[0] + Vector2(24, -20), 50.0 * (_chest[2] - 0.7) / 0.3 + 10.0, Color(1, 0.9, 0.4, 0.5 * ca))
+			_glow(_chest[0] + Vector2(24, -20), 85.0 * (_chest[2] - 0.7) / 0.3 + 15.0, Color(1, 0.9, 0.4, 0.8 * ca))   # Modified: C-270 — 원판 → 흐려지는 빛
 		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # Added: 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
