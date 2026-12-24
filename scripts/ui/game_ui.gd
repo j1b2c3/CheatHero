@@ -11970,7 +11970,8 @@ func _refresh() -> void:
 			menu_dots[nm].visible = false
 	var md := false   # Added: 더보기 안 메뉴에 점이 있으면 [더보기]에도 점
 	for m in MENU_MORE:
-		md = md or badge.has(m)
+		# Removed: md = md or badge.has(m)
+		md = md or menu_dots[m].visible   # Modified: C-321 — 묶음 안쪽 점까지, 잠긴 메뉴는 뺌
 	more_dot.visible = md
 	# Removed: side_dots["일일"].visible = badge.has("미션")   # Added: 왼쪽 빠른 아이콘 점
 	side_dots["일일"].visible = badge.has("일일")   # Modified: C-57 — 그 화면에 받을 것이 있을 때만

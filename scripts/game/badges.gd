@@ -8,6 +8,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if mission(p):   # Modified: C-29 — [모두 받기] 버튼과 같은 판정을 씀
 		out["미션"] = true
 		out.merge(mission_tabs(p))   # Added: C-57
+	if Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0:   # Added: C-321 — 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
+		out["이벤트"] = true
 	for i in range(Dungeons.OPEN.size()):
 		if Dungeons.can_run(p, i):
 			out["모험"] = true

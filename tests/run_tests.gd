@@ -127,6 +127,16 @@ func _test_player() -> void:
 	# Added: 모두 받기 — 새 게임은 출석 1개 이상, 두 번째엔 0개
 	var cb := PlayerGame.new(4)
 	_check("claim all", Badges.claim_all(cb) >= 1 and Badges.claim_all(cb) == 0 and not Badges.menus(cb).has("미션"), str(Badges.menus(cb)))
+	var evd := PlayerGame.new(1)   # Added: C-321 — 룰렛·주사위·빙고가 남으면 이벤트에 점
+	var evd_on: bool = Badges.menus(evd).has("이벤트")
+	while Daily.roulette_left(evd) > 0:
+		Daily.spin_roulette(evd)
+	while Daily.dice_left(evd) > 0:
+		Daily.roll_dice(evd)
+	var evd_mid: bool = Badges.menus(evd).has("이벤트")
+	for k in range(Daily.bingo_left(evd)):
+		Daily.open_bingo(evd, k)
+	_check("event badge until tries used", evd_on and evd_mid and not Badges.menus(evd).has("이벤트"), "%s %s" % [evd_on, evd_mid])
 	# Added: 액티브 스킬 — 발동하면 비율이 배율만큼, 쿨다운 중엔 재발동 불가, 지속이 끝나면 원래대로
 	var r0 := bd.ratio()
 	_check("skill cast", bd.cast_skill(1) and not bd.cast_skill(1) and absf(bd.ratio() / r0 - 2.0) < 1e-6, "%s" % (bd.ratio() / r0))
