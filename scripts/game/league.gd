@@ -66,7 +66,12 @@ static func unlocked(p) -> bool:
 
 
 static func power(p) -> float:
-	return p.cp() * p.ad_buff()
+	# Removed: return p.cp() * p.ad_buff()
+	return my_cp(p) * p.ad_buff()   # Modified: C-382
+
+
+static func my_cp(p) -> float:   # Added: C-382 — 환생하면 전투력이 떨어져 순위도 떨어지고 정산 때 승급을 놓치던 것 → 역대 최고 전투력으로 겨룸
+	return maxf(p.cp_best, p.cp())
 
 
 # 한 주의 봇 99명의 전투력을 새로 만든다 (내림차순)
@@ -74,20 +79,23 @@ static func make_bots(p) -> Array:
 	var rng: RandomNumberGenerator = p._rng
 	var out: Array = []
 	for _i in range(BOTS):
-		if p.league_tier >= 7:   # 치트 리그: 플레이어 역대 최고 전투력 x 0.5~1.2
-			out.append(p.cp_best * rng.randf_range(0.5, 1.2))
-		else:
+		# Removed: if p.league_tier >= 7:   # 치트 리그: 플레이어 역대 최고 전투력 x 0.5~1.2
+		# Removed: 	out.append(p.cp_best * rng.randf_range(0.5, 1.2))
+		# Removed: else:
 			# Removed: var st := clampf(base_stage(p.day, p.league_tier) * rng.randf_range(0.8, 1.2), 1.0, 50000.0)
-			var bs := base_stage(p.day, p.league_tier)
-			if p.league_tier == 0:   # Added: C-163 — 1-300 에 막 참가하면 가장 약한 상대도 못 이기던 것
-				bs = minf(bs, p.best)
-			var st := clampf(bs * rng.randf_range(0.8, 1.2), 1.0, 50000.0)   # Modified: C-163
+		# Removed: 	var bs := base_stage(p.day, p.league_tier)
+		# Removed: 	if p.league_tier == 0:   # Added: C-163 — 1-300 에 막 참가하면 가장 약한 상대도 못 이기던 것
+		# Removed: 		bs = minf(bs, p.best)
+		# Removed: 	var st := clampf(bs * rng.randf_range(0.8, 1.2), 1.0, 50000.0)   # Modified: C-163
 			# Removed: out.append(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0))
-			# Modified: C-62 — 옛 곡선만 쓰면 후반에 늘 1위(2위와 수천 배 차이) → 한 주를 시작할 때의 내 전투력 근처에도 상대를 둠
-			out.append(maxf(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0), maxf(p.cp_best, p.cp()) * pow(10.0, rng.randf_range(-2.0, 0.4))))
+		# Removed: 	# Modified: C-62 — 옛 곡선만 쓰면 후반에 늘 1위(2위와 수천 배 차이) → 한 주를 시작할 때의 내 전투력 근처에도 상대를 둠
+		# Removed: 	out.append(maxf(Formulas.req_cp(int(st)) * rng.randf_range(1.0, 4.0), maxf(p.cp_best, p.cp()) * pow(10.0, rng.randf_range(-2.0, 0.4))))
+		# Modified: C-382 — 사나흘이면 1위가 되어 4주 내내 1위, 5주째부터는 옛 표 때문에 수천 배 센 상대에 막혀 순위가 멈추던 것 → 늘 내 전투력 둘레에, 리그가 오를수록 센 상대를 섞음
+		out.append(my_cp(p) * pow(10.0, rng.randf_range(-2.0, 0.6 + 0.08 * p.league_tier)))
 	out.sort()
 	out.reverse()
-	p.league_cp0 = p.cp()   # Added: C-79
+	# Removed: p.league_cp0 = p.cp()   # Added: C-79
+	p.league_cp0 = my_cp(p)   # Modified: C-382
 	return out
 
 
@@ -100,7 +108,8 @@ static func start(p) -> void:
 
 # Added: C-79 — 상대도 한 주 동안 함께 강해짐 (내 성장의 90%). 봇이 멈춰 있어 며칠 뒤면 2위와 10^18 배 벌어지던 것
 static func pace(p) -> float:
-	return pow(maxf(1.0, p.cp() / p.league_cp0), 0.9) if p.league_cp0 > 0.0 else 1.0
+	# Removed: return pow(maxf(1.0, p.cp() / p.league_cp0), 0.9) if p.league_cp0 > 0.0 else 1.0
+	return pow(maxf(1.0, my_cp(p) / p.league_cp0), 0.9) if p.league_cp0 > 0.0 else 1.0
 
 
 static func rank(p) -> int:

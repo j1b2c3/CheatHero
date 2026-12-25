@@ -115,6 +115,18 @@ func _test_player() -> void:
 	var lg_r1 := League.rank(lgr)
 	lgr._cp = 1e80
 	_check("league rivals keep pace", lg_r1 <= lg_r0 and League.rank(lgr) == 1 and float(League.board(lgr)[1][2]) > 1e76, "%d %d %s" % [lg_r0, lg_r1, str(League.board(lgr)[1])])
+	var lgp := PlayerGame.new(6)   # Added: C-382 — 환생해도 리그 순위는 그대로, 상대는 다이아 리그에서도 내 전투력 둘레
+	lgp.league_tier = 4
+	lgp.stats = [500, 500, 0, 0]
+	lgp.g = 5000
+	lgp.best = 5000
+	lgp.max_g = 5000
+	lgp._cp = -1.0
+	lgp.league_bots = League.make_bots(lgp)
+	var lgp_r := League.rank(lgp)
+	var lgp_cp := lgp.cp()
+	var lgp_ok := lgp.prestige()
+	_check("league rank survives rebirth", lgp_ok and lgp.cp() < lgp_cp and League.rank(lgp) == lgp_r and lgp.league_bots[0] < lgp_cp * 10.0, "%s %d %d" % [lgp_ok, lgp_r, League.rank(lgp)])
 	lgr._cp = 1e60
 	var gpm := PlayerGame.new(5)   # Added: C-63 — 보스 다음 스테이지에서도 분당 골드가 크게 떨어지지 않음
 	gpm.g = CheatModel.BOSS_EVERY
@@ -569,7 +581,8 @@ func _test_player() -> void:
 	for k in range(99):
 		lbn[League.bot_name(k)] = k
 	_check("league names unique", lbn.size() == 99 and lbn.keys().all(func(x): return x.length() <= 6 and x == x.rstrip("0123456789")), str(lbn.size()))
-	lg._cp = 1e-300
+	# Removed: lg._cp = 1e-300
+	lg.league_bots = lg.league_bots.map(func(_x): return INF)   # Modified: C-382 — 최고 전투력으로 겨루므로 전투력을 낮추는 대신 상대를 모두 세게
 	lg.league_tier = 2
 	League.settle(lg)
 	_check("settle demotes last place", lg.league_tier == 1, str(lg.league_tier))

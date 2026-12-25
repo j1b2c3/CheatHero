@@ -1600,6 +1600,7 @@ const FIRST_REBIRTH_GEMS := 3000.0   # Added: C-89 — 첫 환생은 증표가 �
 func prestige() -> bool:
 	if not can_prestige():
 		return false
+	cp_best = maxf(cp_best, cp())   # Added: C-382 — 리그는 환생 전 전투력으로
 	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
 	trait_points_earned += 1
 	say("prestige")
