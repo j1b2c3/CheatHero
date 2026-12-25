@@ -1534,6 +1534,21 @@ func _test_player() -> void:
 	Unlocks.dispatch(exn, "t1", 4)
 	var exn0: float = exn.gems
 	Unlocks.advance(exn, 5.0)
+	Unlocks.dispatch(exn, "t1", 12)   # Added: C-397 — 게임을 끈 동안에도 흐름
+	var exw: float = Unlocks.rewards(exn, "exp")[0][1]
+	var exo: float = exn.gems
+	exn.from_dict(JSON.parse_string(JSON.stringify(exn.to_dict())))   # 저장했다 불러온 상태로 (숫자가 실수가 됨)
+	exn.offline_reward(300.0)
+	var exl: bool = exn.exp_teams.has("t1") and is_equal_approx(exn.exp_teams["t1"]["left"], 7.0)
+	exn.offline_gems = 0.0
+	var exo2: float = exn.gems
+	exn.offline_reward(480.0)
+	_check("expedition offline", exl and exn.exp_teams.is_empty() and exn.exp_coins > Exchange.EXP_COIN and exn.gems - exn.offline_gems > exo2, "%s %s %s" % [exl, exo, exn.gems])
+	_check("expedition card", is_equal_approx(exw, exn.gems - exn.offline_gems - exo2) and exw > 0.0, "%s %s" % [exw, exn.exp_news])
+	exn.exp_news = 0.0
+	exn.gems = exn0
+	Unlocks.dispatch(exn, "t1", 4)
+	Unlocks.advance(exn, 5.0)
 	_check("expedition news", exn.exp_news > 0.0 and is_equal_approx(exn.exp_news, exn.gems - exn0) and exn.exp_teams.is_empty(), str(exn.exp_news))
 	var dgw := PlayerGame.new(7)   # Added: C-178
 	dgw.best = 190

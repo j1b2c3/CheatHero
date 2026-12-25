@@ -221,9 +221,14 @@ static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n
 			return [[["cur_gem"], 100.0], [["mat_4"], 10.0 * mg]]
 	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
 	var gem := 0.0
+	var mul := 0.0   # Added: C-397
 	for id in ids:
-		gem += exp_reward(p, id, 8) * TICKET_GEMS
-	return [[["cur_gem"], gem], [["mat_2"], 3.0 * ids.size() * mg], [["coin_exp"], Exchange.EXP_COIN * ids.size()]]
+		# Removed: gem += exp_reward(p, id, 8) * TICKET_GEMS
+		var hrs: int = p.exp_teams[id]["hours"] if p.exp_teams.has(id) else 8   # Modified: C-397 — 12분을 보내도 8분 몫이 보이던 것
+		gem += exp_reward(p, id, hrs) * TICKET_GEMS
+		mul += HOUR_MULT[hrs]
+	# Removed: return [[["cur_gem"], gem], [["mat_2"], 3.0 * ids.size() * mg], [["coin_exp"], Exchange.EXP_COIN * ids.size()]]
+	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg], [["coin_exp"], Exchange.EXP_COIN * mul]]
 
 
 static func team_open(p, id: String) -> bool:
@@ -265,12 +270,16 @@ static func ad_finish_target(p, s: int) -> String:
 
 
 static func _collect(p, id: String) -> float:
-	var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
+	# Removed: var tk := exp_reward(p, id, p.exp_teams[id]["hours"])
+	var hrs := int(p.exp_teams[id]["hours"])   # Modified: C-397 — 저장을 불러오면 12.0 이 되어 HOUR_MULT 에서 못 찾음 → 다이아만 주고 팀이 안 돌아와 끝없이 받던 것
+	var tk := exp_reward(p, id, hrs)
 	p.gems += tk * TICKET_GEMS
 	p.exp_news += tk * TICKET_GEMS   # Added: C-182
 	p.exp_total += 1
-	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
-	Options.add_mat(p, 2, 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]])   # Added: 영혼석 (동료 초월)
+	# Removed: p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
+	# Removed: Options.add_mat(p, 2, 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]])
+	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[hrs]   # Modified: C-397
+	Options.add_mat(p, 2, 3.0 * HOUR_MULT[hrs])   # Modified: C-397 / Added: 영혼석 (동료 초월)
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)
@@ -288,6 +297,10 @@ static func advance(p, hours: float) -> void:
 			Options.add_mat(p, 4, 10.0 * cycles)   # Added: 보석 (유물 초월)
 	else:
 		p.mine_cycles = int(p.exp_clock / 8.0)   # Added: 루프 46회차 — 해금 전 시간은 채굴에 안 쌓임 (해금 순간 몰아 받기 방지)
+	exp_pass(p, hours)   # Modified: C-397 — 아래 함수로 옮김
+
+
+static func exp_pass(p, hours: float) -> void:   # Added: C-397 — 게임을 끈 동안에도 원정이 흐르게 따로 뺌 (채굴은 방치 다이아가 대신함)
 	for id in p.exp_teams.keys():
 		p.exp_teams[id]["left"] -= hours
 		if p.exp_teams[id]["left"] <= 0.0:

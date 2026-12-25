@@ -13450,7 +13450,8 @@ func _refresh() -> void:
 	if gm.batch_news > 0:   # Added: C-192 — 다이아가 말없이 줄어들던 것
 		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
 		gm.batch_news = 0
-	if gm.exp_news > 0.0:   # Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
+	# Removed: if gm.exp_news > 0.0:
+	if gm.exp_news > 0.0 and not _modal_open():   # Modified: C-397 — 방치 보상 창 뒤에서 사라지지 않게 / Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
 		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
 		gm.exp_news = 0.0
 	if mr and not _mission_ready and _ready_done:

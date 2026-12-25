@@ -1521,6 +1521,7 @@ func cheat_end_day(n: int = 1) -> void:
 func offline_reward(sec: float) -> float:
 	ad_gold_left = maxf(0.0, ad_gold_left - maxf(sec, 0.0))   # Added: C-339 — 자리 비운 동안에도 흐름
 	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
+	Unlocks.exp_pass(self, maxf(sec, 0.0) / 60.0)   # Added: C-397 — 보내 놓고 게임을 끄면 다음 날에도 그대로 남아 있던 원정
 	if sec < OFFLINE_MIN_SEC or ended:
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
