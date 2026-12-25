@@ -14,7 +14,8 @@ const DONATE_N := 3
 const BOSS_N := 3
 const BOT_EXP := 30            # 길드원(봇)이 하루에 쌓아 주는 경험치
 # 길드 상점 [이름, 코인, 종류(gems 또는 mats 번호), 수량]
-const SHOP := [["다이아 300", 100, "gems", 300.0], ["영혼석 10", 60, 2, 10.0], ["단조석 10", 40, 0, 10.0], ["비전서 10", 40, 1, 10.0], ["펫 먹이 10", 40, 3, 10.0], ["보석 10", 40, 4, 10.0]]
+# Removed: const SHOP := [["다이아 300", 100, "gems", 300.0], ["영혼석 10", 60, 2, 10.0], ["단조석 10", 40, 0, 10.0], ["비전서 10", 40, 1, 10.0], ["펫 먹이 10", 40, 3, 10.0], ["보석 10", 40, 4, 10.0]]
+const SHOP := [["다이아 300", 100, "gems", 300.0], ["단조석 10", 40, 0, 10.0], ["비전서 10", 40, 1, 10.0], ["영혼석 10", 60, 2, 10.0], ["펫 먹이 10", 40, 3, 10.0], ["보석 10", 40, 4, 10.0]]   # Modified: C-403 — 일일 상점·보상 창과 같은 순서
 
 
 static func is_open(p) -> bool:
@@ -105,6 +106,14 @@ static func boss(p) -> int:
 
 static func bought(p, i: int) -> bool:   # Added: 길드 상점은 품목마다 하루 1회 (다이아 무한 교환 방지)
 	return _used(p, "gs%d" % i) > 0
+
+
+static func all_cost(p) -> int:   # Added: C-403 — [모두 구매]가 실제로 쓸 코인 (모자라면 살 수 있는 것까지만)
+	var c := 0
+	for i in range(SHOP.size()):
+		if not bought(p, i) and coin(p) - c >= int(SHOP[i][1]):
+			c += int(SHOP[i][1])
+	return c
 
 
 static func item(p, i: int) -> Array:   # Added: 루프 26회차 — 전용 장비를 만든 뒤 단조석·비전서·보석 칸은 골드 주머니 (일일 상점과 같은 규칙)

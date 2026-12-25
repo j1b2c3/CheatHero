@@ -1058,7 +1058,8 @@ func _test_player() -> void:
 	var dsg_m: float = float(dsg.mats[0])
 	dsg.excl[0] = 1
 	var dsg_g: float = dsg.gold
-	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
+	# Removed: _check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
+	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 3)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차 / C-403
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
 	var gd391 := PlayerGame.new()   # Added: C-391 — 이어서 기부: 골드만큼만, 남은 횟수까지
 	gd391.best = 600
@@ -1236,8 +1237,17 @@ func _test_player() -> void:
 		gd._day_pass(false)
 	_check("guild", not gd_closed and gd_ok and gd_d == 3 and gd_b == 3 and Guild.lv(gd) >= 2 and gd.cp() > gd_cp0 and Guild.left(gd) == 7, "%d %d %d" % [gd_d, gd_b, Guild.lv(gd)])
 	var gd_c := Guild.coin(gd)
-	var gd_buy := Guild.buy(gd, 1)
+	# Removed: var gd_buy := Guild.buy(gd, 1)
+	var gd_buy := Guild.buy(gd, 3)   # Modified: C-403 — 영혼석 칸 번호
 	_check("guild shop", gd_buy == (gd_c >= 60) and Guild.member_rows(gd).size() == 10, str(gd_c))
+	for gac in [150, 1000]:   # Added: C-403 — [모두 구매]에 적힌 값 = 실제로 쓰는 코인 (모자랄 때, 넉넉할 때)
+		for gai in range(Guild.SHOP.size()):
+			gd.daily.erase("gs%d" % gai)
+		gd.guild["coin"] = gac
+		var gacost := Guild.all_cost(gd)
+		for gai in range(Guild.SHOP.size()):
+			Guild.buy(gd, gai)
+		_check("guild buy all cost %d" % gac, gacost > 0 and gac - Guild.coin(gd) == gacost, "%d %d" % [gacost, Guild.coin(gd)])
 	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
 	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_parts(12) == [2, 2] and Codex.star_parts(5) == [0, 5] and Codex.star_parts(30) == [4, 10] and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장

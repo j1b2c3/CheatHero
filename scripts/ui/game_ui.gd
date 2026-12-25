@@ -3645,7 +3645,8 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
 	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
-	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
+	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
+	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * (Guild.BOSS_N if u.call("g_boss") >= Guild.BOSS_N else Guild.boss_n(gm)))]])   # Modified: C-403 — 다 쓴 뒤 1회분으로 줄어 보이던 것 / C-391
 	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
@@ -3668,6 +3669,9 @@ func _refresh_guild() -> void:
 		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
 		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
 	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
+	guild_ui["all"].text = "모두 구매   %d" % Guild.all_cost(gm)   # Added: C-403 — 일일 상점처럼 값
+	guild_ui["all"].icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
+	_mid_icon(guild_ui["all"])
 	var lines: Array = []
 	for r in Guild.member_rows(gm):
 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
