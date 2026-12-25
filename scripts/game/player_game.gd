@@ -168,6 +168,7 @@ var wish: Array = [0, 0, 0, 0, 0]                # Added: 소원 목록 — 시�
 var wish_gauge: Array = [0, 0, 0, 0, 0]          # Added: 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)
 var wish_day: Array = [-1, -1, -1, -1, -1]       # Added: 소원 확정을 마지막으로 받은 일차
 var sumlv: Array = [0, 0, 0, 0, 0]               # Added: 소환 레벨 (시스템별, 해당 시스템 조각으로 상승 → 추가 소환·추가 조각)
+var sum_exp: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # Added: C-400 — 지금 소환 레벨에서 한 소환 횟수 (시스템별)
 var dg_stat := 0                                # Added: 스탯 던전 누적 (영구 전투력)
 var job := -1                                   # Added: 직업 (jobs.gd, -1 = 미선택)
 var pet_evo := 0                                # Added: 펫 진화 단계 (enhance.gd)
@@ -1168,6 +1169,7 @@ func summon(s: int, n: int) -> Dictionary:
 	gems -= n * PULL_GEMS
 	total_pulls += n
 	mileage += n   # Added: 마일리지 적립
+	sum_exp[s] = float(sum_exp[s]) + n   # Added: C-400 — 소환할수록 소환 레벨이 오름 (조각으로 올라 100번 뽑아도 0 / 150 이던 것)
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	if not batch_cheat and int(sumlv[s]) > 0:   # Added: 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
@@ -1220,18 +1222,22 @@ func sumlv_cost(s: int) -> float:
 
 func sumlv_auto() -> void:   # Added: 자동 플레이 — 조각이 비용의 2배 이상일 때만 (강화 몫을 남김)
 	for s in range(Formulas.SYSTEM_COUNT):
-		while float(frag[s]) >= 2.0 * sumlv_cost(s) and sumlv_up(s):
+		# Removed: while float(frag[s]) >= 2.0 * sumlv_cost(s) and sumlv_up(s):
+		while sumlv_up(s):   # Modified: C-400 — 조각을 안 쓰므로 바로
 			pass
 
 
 func sumlv_ready(s: int) -> bool:   # Added: C-328 — [레벨 업] 버튼과 빨간 점이 함께 쓰는 기준
-	return int(sumlv[s]) < sumlv_cap() and float(frag[s]) >= sumlv_cost(s)
+	# Removed: return int(sumlv[s]) < sumlv_cap() and float(frag[s]) >= sumlv_cost(s)
+	return int(sumlv[s]) < sumlv_cap() and float(sum_exp[s]) >= sumlv_cost(s)   # Modified: C-400
 
 
 func sumlv_up(s: int) -> bool:
-	if int(sumlv[s]) >= sumlv_cap() or float(frag[s]) < sumlv_cost(s):
+	# Removed: if int(sumlv[s]) >= sumlv_cap() or float(frag[s]) < sumlv_cost(s):
+	if not sumlv_ready(s):   # Modified: C-400
 		return false
-	frag[s] = float(frag[s]) - sumlv_cost(s)
+	# Removed: frag[s] = float(frag[s]) - sumlv_cost(s)
+	sum_exp[s] = float(sum_exp[s]) - sumlv_cost(s)
 	sumlv[s] = int(sumlv[s]) + 1
 	Items.on_sumlv(self, s, int(sumlv[s]))   # Added: 단계 보상 종류 선택권·랜덤권
 	return true
@@ -1914,7 +1920,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",   # Modified: C-211
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
@@ -1969,6 +1975,9 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
+	if not d.has("sum_exp") and d.has("frag"):   # Added: C-400 — 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌
+		for s in range(sum_exp.size()):
+			sum_exp[s] = minf(float(frag[s]), sumlv_cost(s))
 	for s in range(codex_conv.size()):   # Added: C-36 — 분해 뒤 도감 기준이 보유 수보다 크게 남은 옛 저장 고침 (소환이 도감에 안 들어가던 것)
 		for k in range(codex_conv[s].size()):
 			codex_conv[s][k] = mini(int(codex_conv[s][k]), int(holdings[s][k]))

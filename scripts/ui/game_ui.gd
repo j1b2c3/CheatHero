@@ -5908,7 +5908,8 @@ func _build_summon() -> void:
 				tv.add_child(ex)
 				sumlv_ex.append(ex)
 			parts.append_array(_bar(hb) + [t])
-			if k == 0:   # Added: C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
+			# Removed: if k == 0:   # Added: C-374
+			if false:   # Modified: C-400 — 소환 레벨은 조각이 아니라 소환 횟수로 오름 / C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
 				var fp := _pic(parts[0], UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28), 28)
 				fp.position = Vector2(8, 1)
 			var b := _btn(hb, "레벨 업" if k == 0 else "등급 변경", (func():
@@ -13662,12 +13663,15 @@ func _refresh() -> void:
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s/%s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: 루프 61회차 — 보유/필요
 # Removed: 		sumlv_btns[s].text = "소환 Lv %d    %s / %s" % [gm.sumlv[s], NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: C-30
 		var smx: bool = int(gm.sumlv[s]) >= gm.sumlv_cap()   # Modified: C-40 — 긴 버튼 글 → 레벨 글 + 막대 + [레벨 업]
-		summon_bars[s][0].value = 1.0 if smx else float(gm.frag[s]) / maxf(gm.sumlv_cost(s), 1.0)
-		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]
+		# Removed: summon_bars[s][0].value = 1.0 if smx else float(gm.frag[s]) / maxf(gm.sumlv_cost(s), 1.0)
+		# Removed: summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]
+		summon_bars[s][0].value = 1.0 if smx else float(gm.sum_exp[s]) / maxf(gm.sumlv_cost(s), 1.0)   # Modified: C-400
+		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.sum_exp[s])), NumFmt.korean(ceilf(gm.sumlv_cost(s)))]
 		summon_bars[s][2].text = "소환 Lv %d" % gm.sumlv[s]
 		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
 		sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
-		sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
+		# Removed: sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
+		sumlv_btns[s].disabled = not gm.sumlv_ready(s)   # Modified: C-400
 		# Removed: _hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
 		_hl(sumlv_btns[s], gm.sumlv_ready(s))   # Modified: C-328
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계

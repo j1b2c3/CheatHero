@@ -258,7 +258,7 @@ func _test_player() -> void:
 	for k in range(Formulas.SYSTEM_COUNT):
 		slb.daily["free1_%d" % k] = 1
 	var slb_off: bool = not Badges.menus(slb).has("소환")
-	slb.frag[1] = slb.sumlv_cost(1)
+	slb.sum_exp[1] = slb.sumlv_cost(1)   # Modified: C-400
 	var slb_on: bool = Badges.menus(slb).has("소환")
 	slb.sumlv_up(1)
 	var slb_mid: bool = Badges.menus(slb).has("소환")
@@ -1743,8 +1743,17 @@ func _test_player() -> void:
 	var dp_f: float = dpx.frag[3]
 	_check("pet nest and relic catacomb run after open", Dungeons.run(dpx, 3) and Dungeons.run(dpx, 4) and dpx.frag[3] > dp_f and dpx.frag[4] > 0.0, "")
 	var slx := PlayerGame.new(5)
+	# Removed: slx.frag[0] = 1e6
+	# Removed: _check("summon level up uses system frag", slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.frag[0] < 1e6 and slx.frag[1] == 0.0, str(slx.sumlv))
+	slx.gems = 1e6   # Modified: C-400 — 소환 레벨은 그 종류의 소환 횟수로 오르고 조각은 안 씀
+	slx.summon(0, 100)
+	var slx_no: bool = not slx.sumlv_up(0)
+	slx.summon(0, 100)
 	slx.frag[0] = 1e6
-	_check("summon level up uses system frag", slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.frag[0] < 1e6 and slx.frag[1] == 0.0, str(slx.sumlv))
+	_check("summon level up by pulls", slx_no and slx.sumlv_up(0) and slx.sumlv[0] == 1 and slx.sum_exp[0] == 50.0 and slx.frag[0] == 1e6 and slx.sum_exp[1] == 0.0, "%s %s" % [slx.sumlv, slx.sum_exp])
+	var slo := PlayerGame.new(5)   # 옛 저장(sum_exp 없음)은 조각으로 올릴 수 있던 레벨을 그대로 이어 줌
+	slo.from_dict({"frag": [1e6, 30.0, 0.0, 0.0, 0.0], "sumlv": [2.0, 0.0, 0.0, 0.0, 0.0]})
+	_check("summon level old save", slo.sumlv_ready(0) and not slo.sumlv_ready(1) and slo.sum_exp[1] == 30.0, str(slo.sum_exp))
 	var sbx := PlayerGame.new()   # Added: C-254 — 화면에 적는 추가 소환 비율이 실제로 더 나오는 수와 같은지
 	sbx.sumlv[0] = 10
 	sbx.gems = 1000.0 * PlayerGame.PULL_GEMS
@@ -1763,7 +1772,7 @@ func _test_player() -> void:
 	_check("summon level bonus gives frags", float(slx.frag[0]) >= sl_f0 + 1000 * 0.05 - 1e-6, str(slx.frag[0]))
 	var sly := PlayerGame.new(5)
 	sly.from_dict(JSON.parse_string(JSON.stringify(slx.to_dict())))
-	_check("summon level save roundtrip", sly.sumlv[0] == 1, "")
+	_check("summon level save roundtrip", sly.sumlv[0] == 1 and sly.sum_exp == slx.sum_exp, "")
 	var wsx := PlayerGame.new(5)
 	wsx.gems = 1e9
 	var ws_k: int = wsx.wish_grade(0)
