@@ -7672,7 +7672,9 @@ func _build_traits() -> void:
 	tg.sort_children.connect(tg.queue_redraw)
 	v.add_child(tg)
 	for id in PlayerGame.TRAIT_ORDER:
-		var row := HBoxContainer.new()   # Modified: C-29 — 버튼+설명 글 → 이름·설명 카드 + 점수 버튼
+		# Removed: var row := HBoxContainer.new()   # Modified: C-29 — 버튼+설명 글 → 이름·설명 카드 + 점수 버튼
+		var row := BoxContainer.new()   # Modified: C-342 — 크게 볼 때는 세로 카드 (방향은 _refresh 에서)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		# Removed: _card(v).add_child(row)
 		var tcv := _card(tg)   # Modified: C-41
 		tcv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7682,7 +7684,9 @@ func _build_traits() -> void:
 		var tic := TextureRect.new()   # Added: C-47 — 특성 그림
 		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 44)
 		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 60)   # Modified: C-116 — 작은 글씨 칸 아래 화면 절반이 비어 있던 것 → 크게
-		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 104)   # Modified: C-260 — 크게 볼 때 칸만 크고 그림은 작던 것 (크기는 _refresh 에서)
+		# Removed: tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 104)
+		tcv.get_parent().set_meta("row", row)   # Added: C-342
+		tic.texture = UiTheme.icon("res://assets/icons/%s.png" % TRAIT_ICON[id], 150)   # Modified: C-342 / C-260 — 크게 볼 때 칸만 크고 그림은 작던 것 (크기는 _refresh 에서)
 		tic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tcv.get_parent().set_meta("ic", tic)
 		tic.custom_minimum_size = Vector2(64, 64)   # Modified: C-116
@@ -13572,7 +13576,17 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
 		tcd.custom_minimum_size.y = 104.0 if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
-		var tics := 104.0 if gm.traits.has(id) else 84.0   # Added: C-275 — 단추가 있는 칸은 설명이 한 줄에 들어가게 그림을 조금 작게
+		# Removed: var tics := 104.0 if gm.traits.has(id) else 84.0
+		var tics := 140.0 if gm.traits.has(id) else 120.0   # Modified: C-342 — 세로 카드라 더 크게
+		(tcd.get_meta("row") as BoxContainer).vertical = page_big   # Added: C-342 — 넓은 칸 왼쪽에 작은 그림과 글만 몰려 있던 것
+		for tk in ["nm", "ds"]:
+			var tkl := tcd.get_meta(tk) as Label
+			tkl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if page_big else HORIZONTAL_ALIGNMENT_LEFT
+			tkl.add_theme_font_size_override("font_size", (26 if tk == "nm" else 19) if page_big else (21 if tk == "nm" else 16))
+		tb.custom_minimum_size.x = 170.0 if page_big else 84.0
+		tb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tb.text = tb.text.replace("\n", "  ") if page_big else tb.text
+		# C-275 — 단추가 있는 칸은 설명이 한 줄에 들어가게 그림을 조금 작게
 		(tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(tics, tics) if page_big else Vector2(64, 64)   # Modified: C-275
 		# Removed: (tcd.get_meta("ds") as Label).visible = not tall
 		(tcd.get_meta("ds") as Label).visible = true   # Modified: C-211
