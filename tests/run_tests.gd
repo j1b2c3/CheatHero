@@ -1449,6 +1449,11 @@ func _test_player() -> void:
 			if not BattleView.MON_NAMES.has(mn) or not ResourceLoader.exists("res://assets/pixel/mon_%s_%d.png" % [mn, mw]):
 				wmiss.append("%s_%d" % [mn, mw])
 	_check("world monsters named and drawn", wmiss.is_empty(), str(wmiss))
+	var mnames := {}   # Added: C-394 — 열 월드 서른 마리의 이름이 겹치지 않음
+	for mw in range(1, Formulas.WORLDS + 1):
+		for mn in BattleView.world_mons(mw):
+			mnames[BattleView.mon_name(mn, mw)] = true
+	_check("monster names unique", mnames.size() == 3 * Formulas.WORLDS and not mnames.has("박쥐"), str(mnames.keys()))
 	# Added: C-141 — 구역·월드 보스 100마리가 모두 그림이 있고, 월드 보스만 월드 그림을 씀
 	var zmiss: Array = []
 	for zg in range(500, Formulas.TOTAL + 1, 500):

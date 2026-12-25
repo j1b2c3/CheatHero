@@ -102,6 +102,8 @@ static func progress(p, id: String) -> String:
 		return "지금 " + NumFmt.korean(p.total_pulls)
 	if id == "event_1000":
 		return "지금 %d" % p.ev_done
+	if id == "normal_hero":   # Added: C-394 — 이 칸만 진행 막대가 비어 있던 것
+		return "지금 0회"
 	if id == "raid_20":   # Added: C-29
 		return "지금 %d단계" % p.raid_best.max()
 	# C-211 — 길·시련 없앰
@@ -128,6 +130,7 @@ static func ratio(p, id: String) -> float:
 		"prestige": return minf(p.loops / n, 1.0)
 		"pull": return minf(p.total_pulls / {"1만": 1e4, "100만": 1e6, "1억": 1e8, "10억": 1e9}[id.get_slice("_", 1)], 1.0)
 		# Removed: "event": return minf(p.ev_done / 1000.0, 1.0)
+		"normal": return 0.0   # Added: C-394
 		"event": return minf(p.ev_done / EVENT_N, 1.0)   # Modified: C-187
 		"raid": return minf(p.raid_best.max() / 20.0, 1.0)
 		"tower": return minf(p.tower_floor / 200.0, 1.0)

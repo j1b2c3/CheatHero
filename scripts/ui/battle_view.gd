@@ -28,7 +28,8 @@ var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2
 var _boss_hp := 1.0
 var _cache := {}
 const MON_SWAP := {1: {"bat": "bee", "mush": "rabbit"}, 2: {"skull": "frog", "mush": "maneater"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab", "skull": "cactus"}, 4: {"snake": "penguin", "skull": "snowman", "slime": "seal"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp", "snake": "hellhound", "skull": "deye"}, 10: {"slime": "dknight", "snake": "gargoyle", "skull": "mimic"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리) / Modified: 사막 해골 → 선인장 / Modified: 마계 뱀 → 지옥견 / Modified: 마왕성 뱀 → 가고일 / Modified: 밀림 버섯 → 식인초 / Modified: 얼음 슬라임 → 물범 / Modified: 초원 버섯 → 토끼 / Modified: 마계 해골 → 악마의 눈 / Modified: 마왕성 해골 → 미믹
-const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린", "mush": "버섯", "skull": "해골", "snake": "뱀", "bee": "꿀벌", "frog": "개구리", "scarab": "풍뎅이", "penguin": "펭귄", "snowman": "눈사람", "fish": "물고기", "jelly": "해파리", "flame": "불꽃 정령", "salamander": "용암 도롱뇽", "cloud": "구름 정령", "skybird": "하늘새", "zombie": "좀비", "imp": "임프", "dknight": "암흑 기사", "cactus": "선인장", "hellhound": "지옥견", "gargoyle": "가고일", "maneater": "식인초", "seal": "물범", "rabbit": "토끼", "deye": "악마의 눈", "mimic": "미믹"}   # Added: 도감 칸 툴팁용 몬스터 이름
+const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린", "mush": "버섯", "skull": "해골", "snake": "뱀", "bee": "꿀벌", "frog": "개구리", "scarab": "풍뎅이", "penguin": "펭귄", "snowman": "눈사람", "fish": "물고기", "jelly": "해파리", "flame": "불꽃 정령", "salamander": "용암 도롱뇽", "cloud": "구름 정령", "skybird": "하늘새", "zombie": "좀비", "imp": "임프", "dknight": "암흑 기사", "cactus": "선인장", "hellhound": "지옥견", "gargoyle": "가고일", "maneater": "식인초", "seal": "물범", "rabbit": "토끼", "deye": "악마의 눈", "mimic": "미믹",
+	"goblin_2": "고블린 창병", "snake_5": "바다뱀", "fish_5": "아귀", "bat_6": "비룡", "bat_7": "백룡", "flame_8": "도깨비불"}   # Modified: C-394 — "종류_월드": 그림이 다른 월드 (용 그림이 "박쥐"이던 것) / Added: 도감 칸 툴팁용 몬스터 이름
 const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # Added: 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
 
 
@@ -59,7 +60,12 @@ func _boss_label(info: Dictionary) -> String:   # Added: 일반 보스(50마다)
 	var wbm := world_mons(wd)
 	var mn: String = wbm[(int(info.get("g", 0)) / 50) % wbm.size()]
 	# Removed: return "%s 거대 %s" % [WorldData.world_name(wd), MON_NAMES.get(mn, mn)]
-	return "거대 %s" % MON_NAMES.get(mn, mn)   # Modified: C-31 — 월드 이름은 왼쪽 위에 이미 있음
+	# Removed: return "거대 %s" % MON_NAMES.get(mn, mn)
+	return "거대 %s" % mon_name(mn, wd)   # Modified: C-394 / C-31 — 월드 이름은 왼쪽 위에 이미 있음
+
+
+static func mon_name(mn: String, wd: int) -> String:   # Added: C-394
+	return MON_NAMES.get("%s_%d" % [mn, wd], MON_NAMES.get(mn, mn))
 
 
 static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터 3종 이름 (전용 몬스터 교체 반영)
