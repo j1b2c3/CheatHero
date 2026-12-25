@@ -814,7 +814,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	# Removed: _refresh()
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "행운 룰렛"
-	dlg.title = "룰렛"   # Modified: C-315 — 이벤트 화면·보상 창과 같은 이름
+	dlg.title = "룰렛   %d일 남음" % Daily.week_days_left(game)   # Modified: C-372 — 주마다 판이 초기화되는데 남은 날이 어디에도 없던 것
+	# Removed: dlg.title = "룰렛"   # Modified: C-315 — 이벤트 화면·보상 창과 같은 이름
 	# Removed: dlg.ok_button_text = "확인"
 	# Removed: # Removed: 	var grid := GridContainer.new()
 	# Removed: # Removed: 	grid.columns = 4
@@ -953,7 +954,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 
 func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 + 20)을 지그재그로, 끝 칸은 완주 상자
 	var dlg := AcceptDialog.new()
-	dlg.title = "주사위"
+	dlg.title = "주사위   %d일 남음" % Daily.week_days_left(game)   # Modified: C-372 — 주마다 판이 초기화되는데 남은 날이 어디에도 없던 것
+	# Removed: dlg.title = "주사위"
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
@@ -1092,7 +1094,8 @@ func _corner_text(ci: CanvasItem, r: Rect2, t: String) -> void:   # Added: C-222
 
 func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르면 열리고, 줄이 완성되면 선을 그음
 	var dlg := AcceptDialog.new()
-	dlg.title = "빙고"
+	dlg.title = "빙고   %d일 남음" % Daily.week_days_left(game)   # Modified: C-372 — 주마다 판이 초기화되는데 남은 날이 어디에도 없던 것
+	# Removed: dlg.title = "빙고"
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
@@ -1143,7 +1146,9 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	brow.add_child(bg)
 	_chips(bg, [[["cur_gem"], Daily.BINGO_LINE_GEMS]], 34)
 	var nums := range(25)   # Added: C-257 — 번호 자리는 주마다 섞임
-	nums.sort_custom(func(x, y): return hash([game.day / 7, x]) < hash([game.day / 7, y]))
+	var wk := Daily.week_of(game, game.day)   # Modified: C-372 — day / 7 은 판이 초기화되기 하루 전에 번호가 바뀌던 것
+	nums.sort_custom(func(x, y): return hash([wk, x]) < hash([wk, y]))
+	# Removed: nums.sort_custom(func(x, y): return hash([game.day / 7, x]) < hash([game.day / 7, y]))
 	var cells: Array = []
 	var over := Control.new()   # 완성한 줄 위에 긋는 선
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
