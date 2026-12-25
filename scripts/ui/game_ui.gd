@@ -9869,7 +9869,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			b["chips"].visible = true
 			b["side"].visible = true
 			# Removed: _chips(b["chips"], Unlocks.rewards(gm, k))
-			_chips(b["chips"], Unlocks.rewards(gm, k, Unlocks.raid_batch(gm) if k == "raid" else 1))   # Modified: C-386
+			# Removed: _chips(b["chips"], Unlocks.rewards(gm, k, Unlocks.raid_batch(gm) if k == "raid" else 1))   # Modified: C-386
+			_chips(b["chips"], Unlocks.rewards(gm, k, (Unlocks.RAID_FREE if Unlocks.raid_cost(gm) < 0.0 else Unlocks.raid_batch(gm)) if k == "raid" else 1))   # Modified: C-405 — 다 쓴 뒤 1회분으로 줄어 보이던 것 (내일 받을 양) / C-386
 		else:
 			locked_seen = true
 			_lock(b, kinds[k])
