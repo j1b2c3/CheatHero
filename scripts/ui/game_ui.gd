@@ -3451,13 +3451,32 @@ func _build_guild() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Removed: b.custom_minimum_size = Vector2(216, 52)
 		# Removed: b.custom_minimum_size = Vector2(0, 60)   # Modified: C-110 — 52, 두 줄 글이 테두리에 닿던 것
-		b.custom_minimum_size = Vector2(0, 48)   # Modified: C-269 — 한 줄 글
+		b.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-269 — 한 줄 글
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sl := Label.new()
 	# Removed: sl.text = "■ 길드 상점"
 	sl.text = "길드 상점"   # Modified: C-24 — 글 줄임
 	sl.add_theme_color_override("font_color", UiTheme.GOLD)
 	# Removed: v.add_child(sl)
+	var gsr := HBoxContainer.new()   # Added: P-10 — 길드 기술
+	gsr.add_theme_constant_override("separation", 10)
+	v.add_child(gsr)
+	var gst := Label.new()
+	gst.add_theme_color_override("font_color", UiTheme.GOLD)
+	gst.add_theme_font_size_override("font_size", 18)
+	gsr.add_child(gst)
+	var gse := Label.new()
+	gse.text = "전투력 +%d%%" % roundi(Guild.SKILL_STEP * 100.0)
+	gse.add_theme_color_override("font_color", Color("7dff8a"))
+	gse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gsr.add_child(gse)
+	var gsb := _btn(gsr, "", func():
+		if Guild.skill_up(game):
+			_sfx("enhance")
+			_boost(gst, "+1")
+			_refresh())
+	gsb.custom_minimum_size = Vector2(130, 44)
+	gsb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
 	var slr := HBoxContainer.new()   # Modified: C-133 — 제목 옆에 가진 코인
 	slr.add_theme_constant_override("separation", 10)
 	v.add_child(slr)
@@ -3485,7 +3504,7 @@ func _build_guild() -> void:
 		(scv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var spc := TextureRect.new()
 		# Removed: spc.custom_minimum_size.y = 62
-		spc.custom_minimum_size.y = 46   # Modified: C-269
+		spc.custom_minimum_size.y = 38   # Modified: P-10 / Modified: C-269
 		spc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		scv.add_child(spc)
 		var snl := Label.new()
@@ -3504,7 +3523,7 @@ func _build_guild() -> void:
 		sb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-133
 		sb.set_meta("pic", spc)
 		sb.set_meta("nm", snl)
-		sb.custom_minimum_size = Vector2(0, 48)   # Modified: C-110
+		sb.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-110
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtns.append(sb)
 	var ml := Label.new()
@@ -3527,6 +3546,7 @@ func _build_guild() -> void:
 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
 	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
 	guild_ui["all"] = gall   # Added: C-208
+	guild_ui["skill"] = [gst, gsb]   # Added: P-10
 	guild_ui["pic"] = gp   # Added: C-160
 
 
@@ -3647,10 +3667,10 @@ func _refresh_guild() -> void:
 		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"]) and not (ch is Label)   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
-	guild_ui["pic"].set_meta("big", 118 if op else 940)   # Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
+	guild_ui["pic"].set_meta("big", 104 if op else 940)   # Modified: P-10 — 기술 줄 자리 / Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
 	guild_ui["pic"].set_meta("small", 104 if op else 380)
 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
-	var gsig := str([op, Guild.lv(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
+	var gsig := str([op, Guild.lv(gm), Guild.skill(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
 	if guild_ui["pic"].get_meta("sig", "") != gsig:
 		guild_ui["pic"].set_meta("sig", gsig)
 		guild_ui["pic"].queue_redraw()
@@ -3664,6 +3684,10 @@ func _refresh_guild() -> void:
 	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
 	guild_ui["bar"].max_value = Guild.exp_need(gm)
 	guild_ui["bar"].visible = op   # Added: C-269
+	guild_ui["skill"][0].text = "길드 기술 Lv %d" % Guild.skill(gm)   # Added: P-10
+	guild_ui["skill"][1].text = str(Guild.skill_cost(gm))
+	guild_ui["skill"][1].disabled = Guild.coin(gm) < Guild.skill_cost(gm)
+	_mid_icon(guild_ui["skill"][1])
 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
 	var u := func(k): return int(gm.daily.get(k, 0))
 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
@@ -3707,7 +3731,7 @@ func _refresh_guild() -> void:
 	for i in range(Guild.SHOP.size()):
 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
 		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
-		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 46)   # Modified: C-269 — 58 / C-133
+		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 38)   # Modified: C-269 — 58 / C-133
 		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
 # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
@@ -13001,13 +13025,13 @@ func _refresh() -> void:
 	# Removed: hero_btn.text = "이벤트 영웅   %s   전투력 x%.2f" % ["받음" if gm.hero_season == gm.season_idx else "%d점" % Passes.HERO_POINTS, Passes.hero_mult(gm)]   # Modified: C-29
 	# Removed: hero_btn.text = "이벤트 영웅   %s%s" % ["전투력 +2%   " if gm.hero_count < 5 else "", "받기" if Passes.hero_ready(gm) else "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]]   # Modified: C-209 — "500점 전투력 x1.00" 이 무슨 뜻인지 모르던 것
 	# Removed: hero_bar[2].text = "이벤트 영웅%s" % ("  전투력 +2%" if gm.hero_count < 5 else "")   # Modified: C-216
-	hero_bar[2].text = "시즌 보너스  전투력 +2%"   # Modified: C-332
+	hero_bar[2].text = "시즌 보너스  전투력 +%d%%" % roundi((Passes.HERO_MULT - 1.0) * 100.0)   # Modified: P-10 / C-332
 	hero_bar[0].value = float(sp) / Passes.HERO_POINTS
 	hero_bar[1].text = "%d / %d" % [mini(sp, Passes.HERO_POINTS), Passes.HERO_POINTS]
 	_hl(hero_btn, Passes.hero_ready(gm))
 	# Removed: hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
 	# Removed: hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-216
-	hero_row.visible = gm.hero_count < 5 and gm.hero_season != gm.season_idx   # Modified: C-332 / C-216
+	hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-332 / C-216
 	# Removed: hero_btn.visible = Passes.hero_ready(gm)
 	hero_btn.visible = false   # Modified: C-399 — 바로 아래 [모두 받기]가 같이 받음 (금색 단추 둘이 겹치던 것)
 	# Removed: if hero_btn.is_visible_in_tree():

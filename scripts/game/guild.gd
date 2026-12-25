@@ -9,7 +9,9 @@ const NAME := "새벽용사단"   # Modified: 루프 15회차 — 인게임 치�
 # Removed: const MEMBERS := ["불꽃검객", "달빛궁수", "철벽방패", "새벽마법사", "바람도적", "은빛성녀", "강철망치", "별빛소환사", "그림자"]
 const MEMBERS := ["만렙백수", "밥먹고옴", "주말만해요", "딸둘아빠", "버스기사", "도토리", "심야식당", "곰돌이", "우리막내"]   # Modified: C-360 — "철벽방패"가 수녀 그림이던 것 → 직업이 없는 별명
 const MAX_LV := 30
-const BUFF_STEP := 0.02        # 길드 레벨 1당 전투력 +2%
+# Removed: const BUFF_STEP := 0.02        # 길드 레벨 1당 전투력 +2%
+const BUFF_STEP := 0.05        # Modified: P-10 — 길드 레벨마다 전투력 x1.05 (더하기 → 곱하기)
+const SKILL_STEP := 0.1        # Added: P-10 — 길드 기술 레벨마다 전투력 x1.1, 한도 없음
 const DONATE_N := 3
 const BOSS_N := 3
 const BOT_EXP := 30            # 길드원(봇)이 하루에 쌓아 주는 경험치
@@ -143,7 +145,25 @@ static func buy(p, i: int) -> bool:
 static func cp_mult(p) -> float:
 	if p.batch_cheat or not is_open(p):
 		return 1.0
-	return 1.0 + BUFF_STEP * (lv(p) - 1)
+	# Removed: return 1.0 + BUFF_STEP * (lv(p) - 1)
+	return pow(1.0 + BUFF_STEP, lv(p) - 1) * pow(1.0 + SKILL_STEP, skill(p))   # Modified: P-10
+
+
+static func skill(p) -> int:   # Added: P-10 — 길드 기술: 남는 길드 코인으로 영구 전투력
+	return int(p.guild.get("skill", 0))
+
+
+static func skill_cost(p) -> int:
+	return 100 * (skill(p) + 1)
+
+
+static func skill_up(p) -> bool:
+	if not is_open(p) or coin(p) < skill_cost(p):
+		return false
+	_add_coin(p, -skill_cost(p))
+	p.guild["skill"] = skill(p) + 1
+	p._cp = -1.0
+	return true
 
 
 static func left(p) -> int:   # 오늘 남은 할 일 수 (메뉴 빨간 점)

@@ -47,15 +47,17 @@ static func rows(kind: String) -> Array:
 # Added: 시즌 이벤트 영웅 (25 문서 7.2, 수확형 근사). 시즌 포인트 500 이상이면 시즌마다 1명 무료 획득, 받은 수 x0.02 (최대 5명 = x1.10)로 전투력(증표 효과 자리)에 곱함.
 # 한계(차기): 질풍형(질주 x1.15)·패키지 ★5·픽업 소환·고유 외형은 없음. 치트 플레이는 자동 수령하지 않음(받기 버튼)
 const HERO_POINTS := 500
+const HERO_MULT := 1.5   # Added: P-10 — 시즌마다 전투력 x1.5, 한도 없음
 
 
 static func hero_mult(p) -> float:
-	return 1.0 + 0.02 * mini(p.hero_count, 5)
+	# Removed: return 1.0 + 0.02 * mini(p.hero_count, 5)
+	return pow(HERO_MULT, p.hero_count)   # Modified: P-10 — 28일에 한 번 받는데 +2%에 다섯 번뿐이던 것
 
 
 static func hero_ready(p) -> bool:
 	# Removed: return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS
-	return p.hero_count < 5 and p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS   # Modified: C-332 — 5번이면 더 오르지 않는데 [받기]가 계속 나오던 것
+	return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS   # Modified: C-332 — 5번이면 더 오르지 않는데 [받기]가 계속 나오던 것
 
 
 static func claim_hero(p) -> bool:

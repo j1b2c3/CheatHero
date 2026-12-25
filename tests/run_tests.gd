@@ -1387,6 +1387,12 @@ func _test_player() -> void:
 		for gai in range(Guild.SHOP.size()):
 			Guild.buy(gd, gai)
 		_check("guild buy all cost %d" % gac, gacost > 0 and gac - Guild.coin(gd) == gacost, "%d %d" % [gacost, Guild.coin(gd)])
+	gd.guild["coin"] = 350   # Added: P-10 — 길드 기술: 100, 200 코인, 레벨마다 전투력 x1.1
+	var gs_cp := gd.cp()
+	var gs_n := 0
+	while Guild.skill_up(gd):
+		gs_n += 1
+	_check("guild skill", gs_n == 2 and Guild.coin(gd) == 50 and absf(gd.cp() / gs_cp - 1.21) < 1e-6, "%d %s" % [gs_n, gd.cp() / gs_cp])
 	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
 	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_parts(12) == [2, 2] and Codex.star_parts(5) == [0, 5] and Codex.star_parts(30) == [4, 10] and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장
@@ -1799,14 +1805,14 @@ func _test_player() -> void:
 	var hmx := PlayerGame.new(1)   # Added: C-332 — 5번을 다 받아 더 오를 것이 없으면 받기·빨간 점도 없음
 	hmx.season_banked = 600
 	hmx.hero_count = 5
-	_check("season bonus stops at max", not Passes.hero_ready(hmx), "")
+	_check("season bonus has no cap", Passes.hero_ready(hmx), "")   # Modified: P-10
 	# Added: 시즌 이벤트 영웅 — 포인트 조건, 시즌당 1명, 전투력 배율 상한 x1.10
 	var hm := PlayerGame.new()
 	_check("hero not ready", not Passes.claim_hero(hm) and Passes.hero_mult(hm) == 1.0, "")
 	hm.season_banked = 500
-	_check("hero claim once per season", Passes.claim_hero(hm) and not Passes.claim_hero(hm) and absf(Passes.hero_mult(hm) - 1.02) < 1e-9, str(hm.hero_count))
+	_check("hero claim once per season", Passes.claim_hero(hm) and not Passes.claim_hero(hm) and absf(Passes.hero_mult(hm) - 1.5) < 1e-9, str(hm.hero_count))
 	hm.hero_count = 9
-	_check("hero mult capped", absf(Passes.hero_mult(hm) - 1.10) < 1e-9, "")
+	_check("hero mult compounds", absf(Passes.hero_mult(hm) - pow(1.5, 9)) < 1e-9, "")   # Modified: P-10
 	# Added: 시스템 강화 (enhance.gd)
 	var enx := PlayerGame.new(5)
 	enx.holdings[2][3] = 20
