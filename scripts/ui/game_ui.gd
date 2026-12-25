@@ -9078,11 +9078,15 @@ func _chips(box: Container, items: Array, px := 26) -> void:   # [[그림 이름
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 3)
 		box.add_child(hb)
+		var pack := HBoxContainer.new()   # Added: C-341 — 여럿이 숫자 하나를 나눠 쓰면 겹쳐서 한 묶음으로 보이게
+		pack.add_theme_constant_override("separation", -px / 4)
+		hb.add_child(pack)
 		for n in it[0]:
 			var ic := TextureRect.new()
 			ic.texture = UiTheme.icon("res://assets/icons/%s.png" % n, px if it[0].size() == 1 else px * 4 / 5)
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			hb.add_child(ic)
+			# Removed: hb.add_child(ic)
+			pack.add_child(ic)
 		var l := Label.new()
 		l.text = _amt(it[1])
 		hb.add_child(l)
@@ -9605,25 +9609,33 @@ func _refresh_contents() -> void:   # Added: C-27
 	if ct["raid"]["open"]:
 		# Removed: var rlv := Unlocks.raid_level(Unlocks.raid_damage_mult(gm))
 		var rlv := Unlocks.raid_lv(gm)   # Modified: C-74
-		ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))   # Modified: C-113 — NumFmt.cp
+		# Removed: ct["raid"]["sub"].text = "레이드 %d단계" % rlv if rlv > 0 else "레이드   필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))   # Modified: C-113 — NumFmt.cp
+		ct["raid"]["sub"].text = "레이드 %d단계" % maxi(rlv, 1)   # Modified: C-341 — 모자란 전투력은 꺼진 단추에 적음
 		var cost := Unlocks.raid_cost(gm)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
 		# Removed: btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
 		btn_raid.text = "입장" if cost == 0.0 else ("입장   %d" % int(cost) if cost > 0.0 else "내일 다시")   # Modified: C-207 — 값만 적혀 무엇을 하는 단추인지 모르던 것
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
+		if rlv == 0 and cost >= 0.0:   # Added: C-341
+			btn_raid.text = "필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))
+			btn_raid.icon = null
 		btn_raid.disabled = cost < 0.0 or gm.gems < cost or rlv == 0
 		_hl(btn_raid, Unlocks.raid_ready(gm))
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
-		ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "다음 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-214 / C-113 — NumFmt.cp
+		# Removed: ct["tower"]["sub"].text = "%d층" % gm.tower_floor if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "다음 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-214 / C-113 — NumFmt.cp
+		ct["tower"]["sub"].text = "%d층" % gm.tower_floor   # Modified: C-341
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-67 — 도전 버튼이 왜 꺼졌는지
 			# Removed: ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
-			ct["tower"]["sub"].text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])   # Modified: C-214 — 층은 바로 위 그림에 있음
+			# Removed: ct["tower"]["sub"].text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])   # Modified: C-214 — 층은 바로 위 그림에 있음
+			pass   # Modified: C-341 — 여는 곳은 꺼진 단추에 적음
 		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-285 — 다음 구간이 열려야 하는데 횟수를 다 쓴 것처럼 보이던 것
 			ct["tower"]["cnt"].text = ""
-		btn_tower.text = "광고 ▶" if ad and can else "도전"
+		# Removed: btn_tower.text = "광고 ▶" if ad and can else "도전"
+		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
+		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
 	var e: Dictionary = ct["exp"]
