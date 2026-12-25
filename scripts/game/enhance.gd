@@ -165,7 +165,8 @@ static func all(p, s: int) -> int:
 
 
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
-	return range(4).any(func(t): return can_buy(p, s, t))
+	# Removed: return range(4).any(func(t): return can_buy(p, s, t))
+	return range(4).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))   # Modified: C-407 — all 과 같은 기준 (금색 [모두 강화]를 눌러도 아무 일이 없던 것)
 
 
 static func mat_ready(p, s: int) -> bool:   # Added: C-241 — 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)

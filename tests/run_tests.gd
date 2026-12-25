@@ -177,6 +177,27 @@ func _test_player() -> void:
 	qnb.quest_idx = 2
 	qnb.quest_got = 38
 	_check("quest next boss", Tutorial.quest(qnb)[2] == 50, str(Tutorial.quest(qnb)))
+	var qcl := PlayerGame.new()   # Added: C-407 — 환생 뒤 돌파 막대는 지금 오르는 자리, 강화 퀘스트는 할 수 있는 곳으로 (없으면 소환)
+	qcl.best = 1649
+	qcl.quest_idx = 7
+	qcl.quest_got = 1649
+	qcl.g = 101
+	var qcl_a: Array = Tutorial.quest(qcl)
+	qcl.best = 1650
+	_check("quest climb after rebirth", qcl_a[1] == 100 and qcl_a[2] == 1650 and Tutorial.quest_ready(qcl), str(qcl_a))
+	qcl.quest_idx = 9
+	qcl.holdings[Companions.SYS] = qcl.holdings[Companions.SYS].map(func(_x): return 1.0)
+	Companions.sync(qcl)
+	qcl.gold = 0.0
+	qcl.mats = qcl.mats.map(func(_x): return 0.0)
+	Companions.grow_all(qcl)   # 별 강화할 조각은 먼저 씀
+	var qcl_p := [Tutorial.quest_page(qcl)]
+	qcl.gold = Enhance.cost(qcl, 0, 0) * 1.5   # 절반까지만 쓰므로 모자람
+	qcl_p.append(Tutorial.quest_page(qcl))
+	var qcl_n := Enhance.all(qcl, 0)
+	qcl.gold = Enhance.cost(qcl, 0, 0) * 2.5
+	qcl_p.append(Tutorial.quest_page(qcl))
+	_check("grow quest page", qcl_p[0] == "소환" and qcl_p[1] == "소환" and qcl_n == 0 and qcl_p[2] == "동료" and Tutorial.grow_at(qcl)[1] == 1 and Enhance.all(qcl, Companions.SYS) > 0, "%s %d" % [qcl_p, qcl_n])
 	qnb.quest_idx = 6
 	var qk0: String = Tutorial.quest_def(qnb)[0]
 	qnb.best = 100

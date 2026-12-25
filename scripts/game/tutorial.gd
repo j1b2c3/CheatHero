@@ -74,7 +74,8 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
 		# Removed: var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
 		var t := mini(Formulas.TOTAL, (int(p.quest_got) / 50 + 1) * 50)   # Modified: C-164 — 최소 1-100 → 바로 다음 보스 (첫날 24초에 받아 4분 넘게 멈춰 있던 것)
-		return [q[1] % Formulas.label(t), mini(p.best, t), t]
+		# Removed: return [q[1] % Formulas.label(t), mini(p.best, t), t]
+		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]   # Modified: C-407 — 환생 뒤 처음부터 오르는 동안에도 1649 / 1650 으로 멈춰 보이던 것
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
 	if q[0] == "dungeon":   # Added: C-114 — 오늘 이미 다 소탕했으면 내일까지 못 끝내므로 오늘 한 것도 셈
@@ -82,7 +83,22 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 
 
+static func grow_at(p) -> Array:   # Added: C-407 — 지금 강화할 수 있는 곳 [시스템, 안쪽 탭 (0 첫 탭, 1 강화)], 없으면 빈 배열
+	if Badges.comp_up(p):
+		return [Companions.SYS, 0]
+	for s in [0, 1]:
+		if Codex.list(s).any(func(it): return Codex.can_up(p, it["id"])):
+			return [s, 0]
+	for s in [Companions.SYS, 0, 1]:
+		if p.best >= 100 and Enhance.any(p, s):
+			return [s, 1]
+	return []
+
+
 static func quest_page(p) -> String:   # 아직 못 끝낸 퀘스트의 [바로 가기]
+	if quest_def(p)[0] == "grow" and Companions.discovered(p) > 0:   # Added: C-407 — 강화할 것이 없는 동료 화면으로 보내 20분씩 0/1 이던 것 → 할 수 있는 화면, 없으면 재료를 얻는 소환
+		var at := grow_at(p)
+		return "소환" if at.is_empty() else str(p.SYSTEM_NAMES[at[0]])
 	return quest_def(p)[5]   # Modified: C-114
 
 

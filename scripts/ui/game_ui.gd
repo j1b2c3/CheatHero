@@ -2311,6 +2311,9 @@ func _build_battle(root: Node) -> void:
 				_grow_guide()
 			else:
 				_open_page(Tutorial.quest_page(game))
+				var qat: Array = Tutorial.grow_at(game) if qk == "grow" else []   # Added: C-407 — 골드·재료 강화는 안쪽 [강화] 탭에 있음
+				if not qat.is_empty() and qat[1] == 1:
+					enh_titles[qat[0]].pressed.emit()
 				if Tutorial.quest_page(game) == "성장":   # Added: C-65 — 이미 성장 화면이면 눌러도 아무 일이 없던 것 → 누를 버튼을 반짝임
 					var qtw := create_tween().set_loops(3)
 					qtw.tween_property(grow_all_btn, "modulate", Color(1.25, 1.25, 1.25), 0.2)   # Modified: C-83 — 1.7 은 샛노랗게 타서 글자가 안 읽힘
@@ -7296,7 +7299,8 @@ func _hand_target() -> Button:
 		if not _at_wall() and _gold_rich():   # Added: C-218 — 처치를 기다리는 3분 동안 골드 5만이 놀던 것
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
 		return _wall_pull(quest_btn) if _at_wall() else null   # Modified: C-218 — 소환 화면에 와 있어도 [이동]만 가리켜 다이아 3만 개를 쥔 채 제자리를 돌던 것
-	if k == "grow" and Companions.discovered(game) == 0:   # Added: C-165 — 동료를 뽑으러 온 소환 화면에서 [바로 가기]로 되돌려 보내던 것
+	# Removed: if k == "grow" and Companions.discovered(game) == 0:
+	if k == "grow" and (Companions.discovered(game) == 0 or Tutorial.quest_page(game) == "소환"):   # Modified: C-407   # Added: C-165 — 동료를 뽑으러 온 소환 화면에서 [바로 가기]로 되돌려 보내던 것
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
 				return gb[0]
@@ -13205,6 +13209,9 @@ func _refresh() -> void:
 		if pb[0].has_meta("all"):   # Added: C-264
 			pb[0].text = pb[0].get_meta("all") + NumFmt.count(floorf(gm.gems / PlayerGame.PULL_GEMS)) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
 		# Removed: _hl(pb[0], pb[1] == pn and not pb[0].disabled)
+		if pb[0].get_meta("all", "") == "최대\n" and gm.gems < 1000.0 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":   # Added: C-407 — 다이아 500~999 로 "소환 5회" 를 하러 왔는데 누를 금색 단추가 없던 것
+			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
+			continue
 		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))   # Modified: C-245 — 무료가 남아 있으면 무료만 금색
 	for s in range(ad_free_buttons.size()):
 		# Removed: ad_free_buttons[s].text = "%s 무료 1연%s" % [PlayerGame.SYSTEM_NAMES[s], "" if Ads.free_pull_ready(gm, s) else " ✔"]
