@@ -3040,6 +3040,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var an := minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS))
 		var again := dlg.add_button("%s  %s" % ["다시 소환" if an >= float(r["n"]) else "%s회 소환" % _cnt(an), NumFmt.korean(an * PlayerGame.PULL_GEMS)], true, "again")   # Modified: C-363 — 다이아가 모자라 횟수가 줄 때도 "다시 소환"이라 10회를 100에 하는 것처럼 보이던 것
 		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		_mid_icon(again)   # Added: C-370
 		again.custom_minimum_size = Vector2(240, 60)   # Added: C-138
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
@@ -3242,7 +3243,8 @@ func _qh_popup() -> void:
 	var qg := game.farm_preview(Daily.QH_SEC)
 	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg))   # Modified: C-146
 	var ql := Label.new()
-	ql.text = "오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
+	# Removed: ql.text = "오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
+	ql.text = "오늘 %d / %d" % [Daily.QH_MAX - Daily.qh_used(game), Daily.QH_MAX]   # Modified: C-370 — 다른 화면처럼 남은 횟수
 	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ql.custom_minimum_size.x = 340
 	qv.add_child(ql)
@@ -3250,7 +3252,12 @@ func _qh_popup() -> void:
 	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "%d" % int(qc)   # Modified: C-217 / C-32 — 값을 버튼에
 	dlg.ok_button_text = "무료 사냥" if qc == 0.0 else "사냥   %d" % int(qc)   # Modified: C-293 — 무엇을 하는 단추인지
 	dlg.get_ok_button().icon = null if qc == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+	_mid_icon(dlg.get_ok_button())   # Added: C-370
 	# Removed: dlg.cancel_button_text = "취소"
+	if game.gems < qc:   # Added: C-370 — 모자라도 금색으로 눌리고 창만 닫히던 것
+		dlg.ok_button_text = "다이아 부족"
+		dlg.get_ok_button().icon = null
+		dlg.get_ok_button().disabled = true
 	dlg.confirmed.connect(func():
 		var got := Daily.quick_hunt(game)
 		if got < 0.0:
@@ -3569,6 +3576,7 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
 	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
 	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
+	_mid_icon(guild_ui["check"])   # Added: C-370
 	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
 	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
@@ -3578,6 +3586,7 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
 	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
 	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
+	_mid_icon(guild_ui["don"])   # Added: C-370
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
@@ -4689,6 +4698,7 @@ func _comp_detail(first: String) -> void:
 		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		_mid_icon(acts["cos"])   # Added: C-370
 		# Removed: acts["cos"].disabled = not Companions.has_costume(game, id) and game.gems < Companions.costume_cost(id)   # C-253 — 다이아가 모자라도 옷은 볼 수 있게 (구매만 막음)
 		var pt := Companions.party(game)
 		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.SLOTS else "교체")
@@ -4758,6 +4768,7 @@ func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입�
 	# Removed: dlg.ok_button_text = "구매  다이아 %s" % NumFmt.korean(Companions.costume_cost(id))
 	dlg.ok_button_text = "구매  %s" % NumFmt.korean(Companions.costume_cost(id))   # Modified: C-305 — 다른 버튼처럼 다이아는 그림으로
 	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Added: C-305
+	_mid_icon(dlg.get_ok_button())   # Added: C-370
 	dlg.cancel_button_text = "취소"
 	var vb := VBoxContainer.new()
 	dlg.add_child(vb)
@@ -5402,6 +5413,31 @@ func _use_item_ticket(si: int) -> void:
 	dlg.popup_centered()
 
 
+func _mid_icon(b: Button) -> void:   # Added: C-370 — "[그림] 동작  값" → "동작 [그림] 값" (그림이 값과 떨어져 있던 단추들). 글과 그림을 정한 뒤에 부름
+	var cut := b.text.rfind("  ")
+	if b.icon == null or cut < 0:
+		return
+	var ic := b.icon
+	var head := b.text.left(cut).strip_edges()
+	var fnt := b.get_theme_font("font")
+	var fs := b.get_theme_font_size("font_size")
+	var gap := "   "
+	while fnt.get_string_size(gap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < ic.get_width() + 10.0:
+		gap += " "
+	b.icon = null
+	b.text = head + gap + b.text.substr(cut).strip_edges()
+	if not b.has_meta("mid"):
+		b.draw.connect(func():
+			var m: Array = b.get_meta("mid")
+			if not b.text.begins_with(m[1]):   # 값이 없는 글로 바뀜 ("내일 다시" 등)
+				return
+			var bf := b.get_theme_font("font")
+			var bs := b.get_theme_font_size("font_size")
+			var x := (b.size.x - bf.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x) / 2.0 + bf.get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
+			b.draw_texture(m[0], Vector2(x - m[0].get_width() - 3.0, (b.size.y - m[0].get_height()) / 2.0), Color(1, 1, 1, 0.45 if b.disabled else 1.0)))
+	b.set_meta("mid", [ic, head + gap])
+
+
 func _set_icon(b: Button, path: String) -> void:   # Added: 같은 그림이면 다시 불러오지 않음
 	if b.get_meta("ip", "") != path:
 		b.icon = UiTheme.icon(path)   # Modified: 그래픽 개편
@@ -5948,6 +5984,7 @@ func _ask_spend(what: String, n: int, go: Callable) -> void:   # Added: C-229 �
 	# Removed: dlg.ok_button_text = "소환"
 	dlg.ok_button_text = "소환  %s" % NumFmt.korean(n * PlayerGame.PULL_GEMS)   # Modified: C-306
 	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Added: C-306
+	_mid_icon(dlg.get_ok_button())   # Added: C-370
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(go)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -9713,6 +9750,7 @@ func _refresh_contents() -> void:   # Added: C-27
 		# Removed: btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
 		btn_raid.text = "입장" if cost == 0.0 else ("입장   %d" % int(cost) if cost > 0.0 else "내일 다시")   # Modified: C-207 — 값만 적혀 무엇을 하는 단추인지 모르던 것
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
+		_mid_icon(btn_raid)   # Added: C-370
 		if rlv == 0 and cost >= 0.0:   # Added: C-341
 			btn_raid.text = "필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))
 			btn_raid.icon = null
@@ -9757,6 +9795,7 @@ func _refresh_contents() -> void:   # Added: C-27
 			# Removed: hb.text = "%d분 파견   %s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-207 / 받을 다이아
 			hb.text = "%d분 파견  +%s" % [hrs, NumFmt.korean(roundf(hsum))]   # Modified: C-307 — 다이아 그림 옆 숫자가 내는 값처럼 읽히던 것 / 받을 다이아
 			hb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
+			_mid_icon(hb)   # Added: C-370
 		var next_seen := false
 		for id in Unlocks.TEAMS:
 			var t: Array = Unlocks.TEAMS[id]
@@ -12405,9 +12444,11 @@ func _refresh() -> void:
 				cgsum += Items.CODEX_GEMS[ci]
 		# Removed: codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
 		# Removed: codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
-		codex_btn.text = "%s   도감 보상" % NumFmt.korean(cgsum) if cr >= 0 else ("%s   %d종 달성" % [NumFmt.korean(Items.CODEX_GEMS[cn]), Items.CODEX_GOALS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-369 — 다이아 그림 바로 옆에 수량
+		codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성  %s" % [Items.CODEX_GOALS[cn], NumFmt.korean(Items.CODEX_GEMS[cn])] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-370 — _mid_icon 이 그림을 값 앞에
+		# Removed: codex_btn.text = "%s   도감 보상" % NumFmt.korean(cgsum) if cr >= 0 else ("%s   %d종 달성" % [NumFmt.korean(Items.CODEX_GEMS[cn]), Items.CODEX_GOALS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-369 — 다이아 그림 바로 옆에 수량
 		# Removed: codex_btn.text = "도감 보상   %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성   %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-217 — 다이아는 그림으로
 		codex_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cr >= 0 or cn >= 0 else null
+		_mid_icon(codex_btn)   # Added: C-370
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
 		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
@@ -13357,6 +13398,7 @@ func _refresh() -> void:
 	# Removed: quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
 	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "이동"   # Modified: C-202 / C-72 — 무엇을 받는지
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
+	_mid_icon(quest_btn)   # Added: C-370
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # Added: C-124 — 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
 	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
