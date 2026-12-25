@@ -422,23 +422,29 @@ func _hero_rect(pic: String, foot: Vector2, k: float) -> Rect2:   # Added: C-340
 	return Rect2(foot - Vector2(w * HERO_PIC[pic][1], h), Vector2(w, h))
 
 
-func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, own: Dictionary, k: float, flap := 0.0) -> void:   # Added: C-340 — 날개는 등에, 왕관은 머리에
-	var a: Array = HERO_PIC[pic]
+# Removed: func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, own: Dictionary, k: float, flap := 0.0) -> void:   # Added: C-340 — 날개는 등에, 왕관은 머리에
+func _hero_draw(ci: CanvasItem, pic: String, r: Rect2) -> void:   # Modified: C-346 — 왕관·날개 없앰 / Added: C-340
+	# C-346 — 왕관·날개 없앰
+	# Removed: var a: Array = HERO_PIC[pic]
 	var tx := func(n: String) -> Texture2D: return _tex(n) if ci == self else UiTheme.sprite(n)   # 전투는 도트, 메뉴는 일러스트
-	if own.get("wings", false):
-		var wt: Texture2D = tx.call("cos_wings")
-		var ws := Vector2(118.0, 118.0 * wt.get_height() / wt.get_width() * (1.0 + flap)) * k
-		ci.draw_texture_rect(wt, Rect2(r.position + r.size * Vector2(a[4], a[5]) - ws * Vector2(0.5, 0.75), ws), false)
+	# C-346 — 왕관·날개 없앰
+	# Removed: if own.get("wings", false):
+	# Removed: 	var wt: Texture2D = tx.call("cos_wings")
+	# Removed: 	var ws := Vector2(118.0, 118.0 * wt.get_height() / wt.get_width() * (1.0 + flap)) * k
+	# Removed: 	ci.draw_texture_rect(wt, Rect2(r.position + r.size * Vector2(a[4], a[5]) - ws * Vector2(0.5, 0.75), ws), false)
 	ci.draw_texture_rect(tx.call(pic), r, false)
-	if own.get("costume", false):
-		var ct: Texture2D = tx.call("cos_crown")
-		var cw: float = 105.0 * k * a[6]
-		var cs := Vector2(cw, cw * ct.get_height() / ct.get_width())
-		ci.draw_texture_rect(ct, Rect2(r.position + r.size * Vector2(a[2], a[3]) - Vector2(cs.x * 0.5, cs.y * 0.72), cs), false)
+	# C-346 — 왕관·날개 없앰
+	# Removed: if own.get("costume", false):
+	# Removed: 	var ct: Texture2D = tx.call("cos_crown")
+	# Removed: 	var cw: float = 105.0 * k * a[6]
+	# Removed: 	var cs := Vector2(cw, cw * ct.get_height() / ct.get_width())
+	# Removed: 	ci.draw_texture_rect(ct, Rect2(r.position + r.size * Vector2(a[2], a[3]) - Vector2(cs.x * 0.5, cs.y * 0.72), cs), false)
 
 
-func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void:   # Added: C-77 — 메뉴에서 쓰는 용사 그림 (산 날개·탈것·왕관을 전투 화면처럼 입힘)
-	_hero_draw(ci, "hero", _hero_rect("hero", foot, k), own, k)   # Modified: C-340 — 탈것 없앰
+# Removed: func draw_hero(ci: CanvasItem, foot: Vector2, k: float, own: Dictionary) -> void:   # Added: C-77 — 메뉴에서 쓰는 용사 그림 (산 날개·탈것·왕관을 전투 화면처럼 입힘)
+func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   # Modified: C-346 — 왕관·날개 없앰 (입힐 것이 없어 _own 은 안 씀) / Added: C-77 — 메뉴에서 쓰는 용사 그림
+	# Removed: _hero_draw(ci, "hero", _hero_rect("hero", foot, k), own, k)   # Modified: C-340 — 탈것 없앰
+	_hero_draw(ci, "hero", _hero_rect("hero", foot, k))   # Modified: C-346 — 왕관·날개 없앰
 	# Removed: var ht := _tex("hero")
 	# Removed: var hh := 105.0 * k
 	# Removed: var hw := hh * ht.get_width() / ht.get_height()
@@ -1153,7 +1159,7 @@ func _draw() -> void:
 			var pp := fmod(pq * 1.2 + pi * 0.618, 1.0)
 			draw_circle(Vector2(hx + sin(pi * 2.4) * 52.0 * k, ground - 180.0 * k * pp), 4.5 * (1.0 - pp) + 1.0, Color(1.0, 0.95, 0.6, pa))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
-	var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
+	# Removed: var cos_: Dictionary = info.get("owned", {})   # Added: 상점 외형(코스튬·날개·탈것)을 용사에 덧그림 — 산 것이 눈에 보이게
 	# Modified: 도형으로 그리던 외형을 픽셀 스프라이트(tools/gen_pixel_art.py cos_*.png)로 교체 (옛 도형 코드는 git 기록, 삭제됨)
 	# Removed: var lift := 34.0 * k if cos_.get("mount", false) else 0.0
 	# Removed: var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
@@ -1195,7 +1201,8 @@ func _draw() -> void:
 				# Removed: draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
 				_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
 	# Removed: draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
-	_hero_draw(self, hpic, hr, cos_, k * 1.19, sin(_t * 9.0) * 0.08)   # Modified: C-340
+	# Removed: _hero_draw(self, hpic, hr, cos_, k * 1.19, sin(_t * 9.0) * 0.08)   # Modified: C-340
+	_hero_draw(self, hpic, hr)   # Modified: C-346 — 왕관·날개 없앰
 	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):   # Removed: range(gear.size()) — 비판 평가 C-11, 떠다니는 장비가 용사를 가림
 		if not _cache.has(gear[gi]):
@@ -1218,7 +1225,8 @@ func _draw() -> void:
 	if in_contest():   # Added: C-128 — 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
 	# Removed: var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
-	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - (20.0 * k if cos_.get("costume", false) else 6.0 * k) - 12   # Modified: C-340 — 칼끝이 아니라 머리 위에
+	# Removed: var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - (20.0 * k if cos_.get("costume", false) else 6.0 * k) - 12   # Modified: C-340 — 칼끝이 아니라 머리 위에
+	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - 6.0 * k - 12   # Modified: C-346 — 왕관·날개 없앰 / C-340 — 칼끝이 아니라 머리 위에
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	# C-270: 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	# Removed: draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))

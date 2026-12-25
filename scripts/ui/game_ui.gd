@@ -6954,21 +6954,21 @@ func _check_offers(gm) -> void:
 
 func _perk_draw(ci: CanvasItem, id: String, foot: Vector2, k: float) -> void:   # Added: C-176 — 영구 상품 그림: 용사가 입은 모습, 배속 화살표, 지운 광고판
 	# Removed: if id in ["costume", "wings", "mount"]:
-	if id == "costume":   # Added: C-345 — 온몸을 그려 왕관이 거의 안 보이던 것 → 상반신을 크게
-		var hp: Array = BattleView.HERO_PIC["hero"]
-		var hr: Rect2 = battle_view._hero_rect("hero", foot, k * 1.8)
-		hr.position.y = foot.y - hr.size.y * 0.55
-		var htx := UiTheme.sprite("hero")
-		ci.draw_texture_rect_region(htx, Rect2(hr.position, hr.size * Vector2(1, 0.55)), Rect2(Vector2.ZERO, htx.get_size() * Vector2(1, 0.55)))
-		var ct := UiTheme.sprite("cos_crown")
-		var cw: float = hr.size.y * hp[6]
-		var ch := cw * ct.get_height() / ct.get_width()
-		ci.draw_texture_rect(ct, Rect2(hr.position + hr.size * Vector2(hp[2], hp[3]) - Vector2(cw * 0.5, ch * 0.72), Vector2(cw, ch)), false)
-		return
-	# Removed: if id in ["costume", "wings"]:
-	if id == "wings":   # Modified: C-345 / C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
-		battle_view.draw_hero(ci, foot, k, {id: true})
-		return
+	# C-346 — 왕관·날개 없앰
+	# Removed: if id == "costume":   # Added: C-345 — 온몸을 그려 왕관이 거의 안 보이던 것 → 상반신을 크게
+	# Removed: 	var hp: Array = BattleView.HERO_PIC["hero"]
+	# Removed: 	var hr: Rect2 = battle_view._hero_rect("hero", foot, k * 1.8)
+	# Removed: 	hr.position.y = foot.y - hr.size.y * 0.55
+	# Removed: 	var htx := UiTheme.sprite("hero")
+	# Removed: 	ci.draw_texture_rect_region(htx, Rect2(hr.position, hr.size * Vector2(1, 0.55)), Rect2(Vector2.ZERO, htx.get_size() * Vector2(1, 0.55)))
+	# Removed: 	var ct := UiTheme.sprite("cos_crown")
+	# Removed: 	var cw: float = hr.size.y * hp[6]
+	# Removed: 	var ch := cw * ct.get_height() / ct.get_width()
+	# Removed: 	ci.draw_texture_rect(ct, Rect2(hr.position + hr.size * Vector2(hp[2], hp[3]) - Vector2(cw * 0.5, ch * 0.72), Vector2(cw, ch)), false)
+	# Removed: 	return
+	# Removed: if id == "wings":   # Modified: C-345 / C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+	# Removed: 	battle_view.draw_hero(ci, foot, k, {id: true})
+	# Removed: 	return
 	var m := foot - Vector2(0, 72.0 * k)
 	if id == "speed2x":
 		for d: float in [-46.0, 6.0]:
@@ -7141,7 +7141,8 @@ func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 
 
 # Added: C-22 — 패키지 구성품을 [그림 + 수량] 칸으로 (상점 줄·메뉴 패키지 창 공용)
 # Removed: const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings", "mount": "hero_ride"}
-const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings"}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+# Removed: const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트", "costume": "face_hero", "wings": "cos_wings"}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+const PKG_ART := {"speed2x": "tab_설정", "ad_remove": "tab_이벤트"}   # Modified: C-346 — 왕관·날개 없앰
 
 func _pkg_value(parent: Node, id: String) -> Control:   # Added: C-70 — 어느 상품이 이득인지 (장르 공통 "효율 n%" 표시)
 	var n := Packages.value(game, id)
@@ -13168,7 +13169,7 @@ func _refresh() -> void:
 			# Removed: sk_slots[i][0].texture = UiTheme.icon(Codex.icon(sid)) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i)   # Modified: 그래픽 개편
 			# Removed: sk_slots[i][1].text = "장착 %d\n%s\nx%.2f · %d초" % [i + 1, gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]
 		if i == 0 and eq_slots[0].is_visible_in_tree():   # Modified: C-60
-			eq_slots[0].get_parent().queue_redraw()   # Added: C-134 — 날개·탈것을 사면 바로 보이게
+			# Removed: eq_slots[0].get_parent().queue_redraw()   # Added: C-134 — 날개·탈것을 사면 바로 보이게
 			for k in range(EQ_SLOTS.size()):
 				# Removed: _eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
 				_eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
@@ -13517,7 +13518,8 @@ func _refresh() -> void:
 	# Removed: if not perm.is_empty():
 		# Removed: (pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
 	for q in perm:   # Modified: C-278 — 다섯이면 셋 + 넓은 둘, 셋이면 셋, 나머지는 둘씩
-		pkg_rows[q][0].custom_minimum_size.x = 205.0 if perm.size() in [3, 5] else 300.0
+		# Removed: pkg_rows[q][0].custom_minimum_size.x = 205.0 if perm.size() in [3, 5] else 300.0
+		pkg_rows[q][0].custom_minimum_size.x = 600.0 if page_big else 300.0   # Modified: C-346 — 둘만 남아, 크게 볼 때는 한 줄에 하나씩
 	for id in shop_buttons:
 		shop_buttons[id].disabled = gm.owned[id]
 	# Removed: shop_info.text = "골드 상자 재고 %d   구매한 패키지 정가 합계 ₩%s (실제 결제 0원)" % [gm.gold_box_stock, NumFmt.korean(gm.spent_total)]   # Modified: V₩ 표기 삭제

@@ -20,7 +20,8 @@ const STONE_TICKET_WON := 5500.0
 const TICKETS_PER_DAY := 2
 const START_GEMS := 37000.0 # Modified: 60000 → 37000 (40개 시드 측정으로 15분 첫 벽 중앙값을 문서의 1-750 근처로 맞춤)         # 신규 1일차 소환권(시스템당 100회) + 튜토리얼 보상 (시뮬레이션 F2P_PULLS_FIRST15 = 120회)
 # Removed: const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings", "mount"]
-const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings"]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+# Removed: const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings"]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+const ONE_TIME := ["speed2x", "ad_remove"]   # Modified: C-346 — 왕관·날개 없앰
 
 var won := 0.0
 var gems := START_GEMS
@@ -40,7 +41,8 @@ var dungeon_runs := 0
 var ticket_runs := 0
 var gold_box_stock := 1
 # Removed: var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false, "mount": false}
-var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+# Removed: var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+var owned := {"speed2x": false, "ad_remove": false}   # Modified: C-346 — 왕관·날개 없앰
 var auto_tickets := true     # 하루 종료 때 승급 던전 입장권 자동 구매 (14 문서 2.3 자동 구매 목록 기본값)
 var charged_total := 0.0     # 치트로 충전한 V₩
 var spent_total := 0.0       # 상점에서 쓴 V₩
@@ -444,14 +446,15 @@ static func gold_part(lv: Array) -> float:
 	return (1.0 + 0.01 * lv[0] + 0.01 * lv[1]) * pow(Formulas.STAT_BREAK, mini(lv[0], lv[1]) / 100) * (1.0 + 0.001 * lv[2] * 0.01 * lv[3])
 
 
-func cosmetic_mult() -> float:
-	var n := 0
-	# Removed: for k in ["costume", "wings", "mount"]:
-	for k in ["costume", "wings"]:   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
-		if owned[k]:
-			n += 1
-	# Removed: return pow(1.5, n)
-	return pow(1.5, n * 1.5)   # Modified: C-340 — 셋이 나눠 갖던 3.375배를 둘이 (각각 x1.8)
+# C-346 — 왕관·날개 없앰 (전투력 배율까지)
+# Removed: func cosmetic_mult() -> float:
+# Removed: 	var n := 0
+# Removed: 	# Removed: for k in ["costume", "wings", "mount"]:
+# Removed: 	for k in ["costume", "wings"]:   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+# Removed: 		if owned[k]:
+# Removed: 			n += 1
+# Removed: 	# Removed: return pow(1.5, n)
+# Removed: 	return pow(1.5, n * 1.5)   # Modified: C-340 — 셋이 나눠 갖던 3.375배를 둘이 (각각 x1.8)
 
 
 func cp() -> float:
@@ -466,7 +469,8 @@ func cp() -> float:
 			# Removed: 	continue
 			m *= system_mult(s) * complete_mult(s)
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
+		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰
 	return _cp
 
 
@@ -483,7 +487,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["승급 %d단" % tier, pow(Formulas.TIER_MULT, tier)])
 	# Removed: out.append(["골드 능력치", gold_part([0, 0, 0, 0] if trial == "bare" else stats)])
 	out.append(["골드 능력치", gold_part(stats)])   # Modified: C-211
-	out.append(["외형", cosmetic_mult()])
+	# Removed: out.append(["외형", cosmetic_mult()])
 	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
 	# Removed: out.append(["이벤트 영웅", Passes.hero_mult(self)])
 	out.append(["시즌 보너스", Passes.hero_mult(self)])   # Modified: C-332

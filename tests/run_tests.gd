@@ -196,11 +196,12 @@ func _test_player() -> void:
 		for k in range(rates.size()):
 			p.holdings[s][k] = roundi(ptm * rates[k])
 	p.stats = [100, 100, 300, 150]
-	p.owned["costume"] = true
-	p.owned["wings"] = true
+	# Removed: p.owned["costume"] = true
+	# Removed: p.owned["wings"] = true
 	# Removed: p.owned["mount"] = true
 	p.batch_cheat = true   # Modified: 수집 세트(sets.gd)는 치트 경로에서 꺼져 있어 시뮬레이션 공식과 직접 비교 가능
-	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
+	# Removed: var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, true)
+	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, false)   # Modified: C-346 — 왕관·날개 없앰
 	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
 	# Added: 전투력 상세 — 항목 배율의 곱 = 전투력
 	var cbp := 1.0
@@ -216,7 +217,14 @@ func _test_player() -> void:
 	_check("pkg diamond first purchase x2", Packages.purchase(pk, "diamond_10") == 2000.0, "")   # Modified: 첫 구매 2배
 	pk.real_days_passed(1)
 	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
-	_check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
+	# Removed: _check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
+	_check("pkg one-time", Packages.purchase(pk, "speed2x") == 0.0 and pk.owned["speed2x"] and not Packages.can_buy(pk, "speed2x"), "")   # Modified: C-346 — 왕관·날개 없앰
+	var ow := PlayerGame.new(3)   # Added: C-346 — 왕관·날개를 산 예전 저장 파일도 열리고, 배율은 붙지 않음
+	var owd := ow.to_dict()
+	owd["owned"] = {"speed2x": true, "ad_remove": false, "costume": true, "wings": true, "mount": true}
+	var ow2 := PlayerGame.new(3)
+	ow2.from_dict(owd)
+	_check("old save with crown and wings", ow2.owned == {"speed2x": true, "ad_remove": false} and absf(ow2.cp() / ow.cp() - 1.0) < 1e-9, str(ow2.owned))
 	for sd in range(5):   # Added: C-152 — 첫 동료 10회는 SR 이상 1명 이상, 장수는 그대로 10장
 		var f10 := PlayerGame.new(sd)
 		f10.gems = 2000.0

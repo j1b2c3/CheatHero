@@ -46,8 +46,8 @@ const CATALOG := {
 	"adventure_pkg": ["메뉴", 1, "day"],
 	"speed2x": ["영구", 1, "once"],
 	"ad_remove": ["영구", 1, "once"],
-	"costume": ["영구", 1, "once"],
-	"wings": ["영구", 1, "once"],
+	# Removed: "costume": ["영구", 1, "once"],
+	# Removed: "wings": ["영구", 1, "once"],
 	# Removed: "mount": ["영구", 1, "once"],
 }
 # Added: 다이아 말고 주는 것 — gold_h: 지금 사냥 속도로 N시간분 골드, stone_days: 승급석 N일치
@@ -149,7 +149,8 @@ static func contents(p, id: String) -> String:
 	if id in PlayerGame.ONE_TIME:
 		# Removed: return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.5)", "wings": "날개 (전투력 x1.5)", "mount": "탈것 (전투력 x1.5)"}[id]
 		# Removed: return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
-		return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "왕관 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음) / C-345 — 이름은 코스튬인데 왕관만 주던 것
+		# Removed: return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "왕관 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음) / C-345 — 이름은 코스튬인데 왕관만 주던 것
+		return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구"}[id]   # Modified: C-346 — 왕관·날개 없앰
 	if id == "lucky_box":
 		return "다이아 %s ~ %s (10%% 확률 3배 대박)" % [NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 0.5), NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 3.0)]
 	var parts := []
