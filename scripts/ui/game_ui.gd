@@ -3410,6 +3410,10 @@ func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림
 	return str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])
 
 
+func _bot_pic(bot: int) -> String:   # Added: C-349 — 상대와 길드원이 내가 산 코스튬을 입고 나와 순위표 얼굴과 달라 보이던 것 → 늘 기본 옷
+	return "res://assets/art/comp_%s.png" % _bot_id(bot)
+
+
 func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 시상대 [[순위, 이름, 전투력, 나인지]]
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
@@ -3430,7 +3434,8 @@ func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 �
 		# Removed: var step: float = [74.0, 52.0, 36.0][k]
 		var step: float = [60.0, 44.0, 32.0][k]   # Modified: C-265
 		var pic := TextureRect.new()
-		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
+		# Removed: pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
+		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else _bot_pic(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789"))), 150)   # Modified: C-349
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if x[3]:   # Added: C-133 — 날개·탈것 없는 맨 용사가 서 있던 것
@@ -8324,7 +8329,8 @@ func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — �
 	var f: Array = foes[k]
 	# Removed: var bg := UiTheme.backdrop(7)
 	var bg := UiTheme.backdrop(11)   # Modified: C-251
-	var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
+	# Removed: var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
+	var tex := UiTheme.icon(_bot_pic(int(f[0]) % League.BOARD_NAMES.size()), 112)   # Modified: C-349
 	ci.set_meta("kept", [bg, tex])
 	var bw := sz.y * bg.get_width() / bg.get_height()
 	ci.draw_texture_rect(bg, Rect2((sz.x - bw) * (0.2 + 0.3 * k), 0, bw, sz.y), false, Color(0.5, 0.5, 0.68))
@@ -8378,7 +8384,8 @@ func _build_league() -> void:   # Modified: C-27 — 배너 카드
 		var fb := _btn(fc, "", func():
 			var r := {}
 			_claim("승리", func(): r.merge(League.duel(game, k)), func():   # Modified: C-177 — "대전 보상"
-				var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+				# Removed: var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+				var bn: String = _bot_pic(r["bot"]).get_file().get_basename()   # Modified: C-349
 				# Removed: battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
 				battle_view.contest(11, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))   # Modified: C-251
 		fb.set_meta("pic", pic)
@@ -10911,7 +10918,8 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	# Removed: var u := sz.y / 170.0
 	var u := minf(sz.y / 170.0, sz.x / 420.0)   # Modified: C-160 — 큰 그림에서 길드원이 밖으로 나가지 않게
 	for k in range(4):
-		var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
+		# Removed: var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
+		var t := UiTheme.icon(_bot_pic(k), roundi(118.0 * u))   # Modified: C-349
 		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
 	var foot := game.owned.duplicate()   # Modified: C-292 — 탈것 때문에 길드원보다 작던 용사 → 걸어서 섬
@@ -10928,7 +10936,9 @@ func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길�
 	_pic_text(ci, Vector2(16, ty - 32.0), Guild.NAME, 32, UiTheme.GOLD)   # Modified: C-281
 	# Removed: _pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
 	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
-	_pic_text(ci, Vector2(16, ty), "Lv %d   전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-292 / C-281
+	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d   전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-292 / C-281
+	var gup := roundi((Guild.cp_mult(game) - 1.0) * 100.0)   # Added: C-349 — 레벨 1 에서 "전투력 +0%" 가 붙던 것
+	_pic_text(ci, Vector2(16, ty), "Lv %d" % Guild.lv(game) + ("   전투력 +%d%%" % gup if gup > 0 else ""), 18, UiTheme.TEXT)   # Modified: C-349
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
