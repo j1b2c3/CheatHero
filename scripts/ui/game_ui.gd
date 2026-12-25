@@ -7264,7 +7264,8 @@ func _hand_tick() -> void:
 		guide_hand.pivot_offset = Vector2(32, 32) if side else Vector2.ZERO
 		guide_hand.rotation = 1.4 if side else -0.35
 		if side:
-			guide_hand.position = b.global_position - global_position + Vector2(-68.0 - 5.0 * sin(Time.get_ticks_msec() * 0.007), b.size.y / 2.0 - 32.0)
+			var sx: float = quest_gem.global_position.x - b.global_position.x if quest_gem.visible else 0.0   # Added: C-381 — [이동]일 때 옆의 보상 수를 가리던 것
+			guide_hand.position = b.global_position - global_position + Vector2(sx - 68.0 - 5.0 * sin(Time.get_ticks_msec() * 0.007), b.size.y / 2.0 - 32.0)
 
 
 func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
