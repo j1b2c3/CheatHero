@@ -5235,7 +5235,7 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 	dlg.add_child(hold)
 	_pop_scene(hold, Vector2(544, 220), func(ci, sz): _item_draw(ci, sz, id, 272.0, 0.0))
 	hold.add_child(row)
-	var at_j := range(PlayerGame.SKILLS.size()).map(func(q): return game.active_skill(q)).find(id)   # Added: C-393 — 지금 끼워 둔 칸 (없으면 -1)
+	# Removed: var at_j := range(PlayerGame.SKILLS.size()).map(func(q): return game.active_skill(q)).find(id)   # Added: C-393 — 지금 끼워 둔 칸 (없으면 -1)
 	for k in range(PlayerGame.SKILLS.size()):
 		var b := _btn(row, "", func():
 			# Removed: game.skill_pick[k] = id
@@ -5244,20 +5244,25 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 			dlg.hide()
 			_refresh())
 		_tile(b, Vector2(176, 150), 76)
-		_eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
+		# Removed: _eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
 		# Removed: b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a"))   # Added: C-149 — 세지면 초록, 약해지면 빨강   (아래로)
-		if is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-373 — "x2.26 ▶ x2.26"
-			_eq_tile(b, game.active_skill(k), "x%.2f\n%d초마다" % [game.skill_power(k), int(PlayerGame.SKILLS[k][3])])
-		if game.active_skill(k) == "":
+		# Removed: if is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-373 — "x2.26 ▶ x2.26"
+			# Removed: _eq_tile(b, game.active_skill(k), "x%.2f\n%d초마다" % [game.skill_power(k), int(PlayerGame.SKILLS[k][3])])
 			# Removed: b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
+		# Removed: b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a") if game.skill_power(k, id) < game.skill_power(k) else Color.WHITE)   # Modified: C-234 — 같으면 흰색 / C-149 — 세지면 초록, 약해지면 빨강
+		# Removed: if at_j >= 0 and at_j != k and game.active_skill(k) != "" and not is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-393 — 두 칸이 서로 바뀌는데 좋아지는 칸만 보이던 것
+			# Removed: var old := game.active_skill(k)
+			# Removed: var sk: Array = PlayerGame.SKILLS
+			# Removed: b.text = "%d초 x%.2f ▶ x%.2f\n%d초 x%.2f ▶ x%.2f" % [int(sk[k][3]), game.skill_power(k), game.skill_power(k, id), int(sk[at_j][3]), game.skill_power(at_j), game.skill_power(at_j, old)]
+			# Removed: var net: float = (game.skill_power(k, id) - game.skill_power(k)) * sk[k][2] / sk[k][3] + (game.skill_power(at_j, old) - game.skill_power(at_j)) * sk[at_j][2] / sk[at_j][3]
+			# Removed: b.add_theme_color_override("font_color", Color.WHITE if is_zero_approx(net) else Color("8dff9a") if net > 0.0 else Color("ff9a8a"))
+		var gain := game.skill_put_gain(k, id)   # Modified: C-404 — "30초 x4.60 ▶ x5.20 / 20초 x2.26 ▶ x2.08" 은 읽기 어렵고 약해지는 줄도 초록이던 것 → 끼운 결과 하나로
+		var gtx := "%+.1f%%" % (gain * 100.0)
+		var same := gtx in ["+0.0%", "-0.0%"]
+		_eq_tile(b, game.active_skill(k), "%s\n%d초마다" % ["변화 없음" if same else "공격 " + gtx, int(PlayerGame.SKILLS[k][3])])
+		if game.active_skill(k) == "":
 			_base_skill_tile(b, k)   # Modified: C-234
-		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a") if game.skill_power(k, id) < game.skill_power(k) else Color.WHITE)   # Modified: C-234 — 같으면 흰색 / C-149 — 세지면 초록, 약해지면 빨강
-		if at_j >= 0 and at_j != k and game.active_skill(k) != "" and not is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-393 — 두 칸이 서로 바뀌는데 좋아지는 칸만 보이던 것
-			var old := game.active_skill(k)
-			var sk: Array = PlayerGame.SKILLS
-			b.text = "%d초 x%.2f ▶ x%.2f\n%d초 x%.2f ▶ x%.2f" % [int(sk[k][3]), game.skill_power(k), game.skill_power(k, id), int(sk[at_j][3]), game.skill_power(at_j), game.skill_power(at_j, old)]
-			var net: float = (game.skill_power(k, id) - game.skill_power(k)) * sk[k][2] / sk[k][3] + (game.skill_power(at_j, old) - game.skill_power(at_j)) * sk[at_j][2] / sk[at_j][3]
-			b.add_theme_color_override("font_color", Color.WHITE if is_zero_approx(net) else Color("8dff9a") if net > 0.0 else Color("ff9a8a"))
+		b.add_theme_color_override("font_color", Color.WHITE if same else Color("8dff9a") if gain > 0.0 else Color("ff9a8a"))
 		if game.active_skill(k) == id:   # Added: C-242 — 지금 있는 칸
 			b.text = "장착 중\n%d초마다" % int(PlayerGame.SKILLS[k][3])
 			b.disabled = true

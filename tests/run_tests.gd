@@ -1024,6 +1024,20 @@ func _test_player() -> void:
 		bw3.step(0.1)
 	_check("boss burst kept", bw3.g > 50, str(bw3.g))
 	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * PlayerGame.SKILL_GRADE[int(Codex.item("s16")["rarity"])] * (1.0 + 0.04 * (int(Codex.item("s16")["rarity"]) + 1))), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
+	var skh := PlayerGame.new()   # Added: C-404 — 끼울 때 적히는 값: 가장 좋은 배치에서는 어디에 끼워도 오르지 않고, 재 본 뒤 편성은 그대로
+	skh.holdings[1] = skh.holdings[1].map(func(_x): return 40.0)
+	Codex.sync(skh)
+	var skh_up: float = range(3).map(func(skh_q): return skh.skill_put_gain(skh_q, "s16")).max()
+	var skh_b := skh.skill_best()
+	if not skh_b.is_empty():
+		skh.skill_pick = skh_b.duplicate()
+	var skh_pk := skh.skill_pick.duplicate()
+	var skh_mx := -1.0
+	for skh_it in Codex.list(1):
+		if Codex.copies(skh, skh_it["id"]) > 0:
+			for skh_q in range(3):
+				skh_mx = maxf(skh_mx, skh.skill_put_gain(skh_q, skh_it["id"]))
+	_check("skill put gain", skh_mx < 0.000001 and skh_mx > -1.0 and skh.skill_pick == skh_pk and skh.skill_best().is_empty(), "%.4f %.4f %s" % [skh_up, skh_mx, skh_pk])
 	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
 	var slg := PlayerGame.new()
 	slg.gems = 0.0

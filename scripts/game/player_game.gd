@@ -670,6 +670,17 @@ func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움
 		skill_pick[j] = old
 
 
+func skill_put_gain(k: int, id: String) -> float:   # Added: C-404 — k 칸에 끼우면(서로 바뀌는 칸까지) 평균 공격이 얼마나 달라지는지 (0.02 = +2%)
+	var avg := func() -> float:   # ponytail: 두 스킬이 겹쳐 켜지는 시간은 따로 곱하지 않음 (skill_best 와 같은 기준)
+		return range(SKILLS.size()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * SKILLS[i][2] / SKILLS[i][3], 1.0)
+	var keep := skill_pick.duplicate()
+	var was: float = avg.call()
+	skill_put(k, id)
+	var now: float = avg.call()
+	skill_pick = keep
+	return now / was - 1.0
+
+
 func skill_best() -> Array:   # Added: C-373 — [자동 장착]: 가진 스킬 중 센 셋을 효과가 큰 칸부터. 지금이 가장 좋으면 []
 	var w := range(SKILLS.size()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
 	var own: Array = Codex.list(1).map(func(it): return it["id"]).filter(func(id): return Codex.copies(self, id) > 0)
