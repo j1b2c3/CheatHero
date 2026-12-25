@@ -31,6 +31,7 @@ static func text(p) -> String:
 	pass   # Modified: C-24 — 글 줄임
 	# Removed: lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시)")
 	# Removed: lines.append("  천장: 시스템마다 고른 확정 등급을 정해진 횟수 안에 못 만나면 1장 확정 (소환 카드에 남은 횟수 표시, 확정 등급을 바꿔도 쌓인 횟수는 유지)")   # Modified: 루프 82회차 — 62회차 규칙 안내
+	lines.append("  SR 100회, SSR 1,000회 안에 1장 확정")   # Added: BM
 	lines.append("  천장: 정해진 횟수 안에 고른 등급 1장 확정")   # Modified: 루프 82회차 — 62회차 규칙 안내   # Modified: C-24 — 글 줄임
 	# Removed: lines.append("  소환 레벨: 조각으로 올리며, 레벨당 추가 소환 1.5%%, %d단계마다 다이아 보상" % Items.TICKET_EVERY)
 	pass   # Modified: C-24 — 글 줄임

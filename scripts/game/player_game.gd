@@ -50,6 +50,8 @@ var auto_tickets := false   # Modified: C-408 — 결제한 적 없는 플레이
 var charged_total := 0.0     # 치트로 충전한 V₩
 var spent_total := 0.0       # 상점에서 쓴 V₩
 var paid_total := 0.0        # Added: 결제창에서 실제로 낸 금액 (재설계: 0원 결제라 보통 0)
+var limits := {}             # Added: BM — 한정 패키지 id → [닫히는 시각, 대상, 몇 번째]
+var pity := {}               # Added: BM — 짧은 천장에 쌓인 횟수 "종류_번째" → 횟수
 var pkg_buys := {}           # Added: 패키지 구매 기록 id → [기간 키, 횟수] (Packages)
 var days_skipped := 0
 var blocked := false
@@ -1077,6 +1079,7 @@ func step(dt: float) -> void:
 					boss_dmg = 0.0
 					boss_t = 0.0
 					boss_fails += 1
+					Packages.trigger(self, "wall_support")   # Added: BM
 					farming = true   # Added: G-3
 				continue
 			cost = 1.0   # 쓰러지는 시간
@@ -1124,6 +1127,8 @@ func _clear() -> void:
 		gems += boss_gem
 	# gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Removed: 골드 수입을 훈련소 기준(Training.income)으로 교체
 	gold += Training.income(g) * gold_mult()   # Modified: 광고 골드 버프·옵션·훈련 반영
+	if g > best and g % 1000 == 0:   # Added: BM
+		Packages.trigger(self, "pkg_stage")
 	best = maxi(best, g)
 	g += 1
 	_win_stages += 1
@@ -1134,6 +1139,8 @@ func _clear() -> void:
 		say("world_%d" % pool_world(), true)
 		world_enter_sec[pool_world()] = play_sec
 		WorldOpen.start(self, pool_world())   # Added: 월드 오픈 이벤트 시작
+		Packages.trigger(self, "pkg_world")   # Added: BM
+		Packages.trigger(self, "lim_world")
 	if g > Formulas.TOTAL:
 		ended = true
 		say("ending")
@@ -1182,6 +1189,15 @@ func first_ten(s: int) -> bool:   # Added: C-152 — 아직 동료 10회 소환�
 	return s == Companions.SYS and not batch_cheat and holdings[s].reduce(func(a, b): return a + b, 0.0) < 10.0
 
 
+const PITY := [[2, 100], [3, 1000]]   # Added: BM — 짧은 천장: SR 100회, SSR 1000회 안에 1장 (열린 등급만)
+
+
+func pity_left(s: int, i: int) -> int:   # Added: BM — 확정까지 남은 횟수, 아직 안 열린 등급이면 -1
+	if not Codex.rarity_open(self, PITY[i][0]):
+		return -1
+	return PITY[i][1] - int(pity.get("%d_%d" % [s, i], 0))
+
+
 func summon(s: int, n: int) -> Dictionary:
 	n = mini(n, int(gems / PULL_GEMS))
 	if n <= 0:
@@ -1208,6 +1224,20 @@ func summon(s: int, n: int) -> Dictionary:
 					got[k] -= 1
 					break
 			got[sr] += 1
+	if not batch_cheat:   # Added: BM — 짧은 천장: 채우면 가장 낮은 등급 한 장이 확정 등급으로 바뀜
+		for i in range(PITY.size()):
+			if pity_left(s, i) < 0:
+				continue
+			var pk := "%d_%d" % [s, i]
+			var mg := int(Codex.rarities[PITY[i][0]]["min_grade"])
+			pity[pk] = 0 if got.slice(mg).any(func(x): return x > 0) else int(pity.get(pk, 0)) + n
+			if int(pity[pk]) >= PITY[i][1]:
+				pity[pk] = 0
+				for k in range(mg):
+					if got[k] > 0:
+						got[k] -= 1
+						break
+				got[mg] += 1
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # Added: 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
@@ -1223,6 +1253,8 @@ func summon(s: int, n: int) -> Dictionary:
 				got[wk] += 1
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # Added: 새로 발견한 도감 아이템·동료 (소환 결과 창용)
+	if n >= 10 and gems < 10 * PULL_GEMS:   # Added: BM — 다이아를 다 쓴 때
+		Packages.trigger(self, "lim_empty")
 	# Removed: return {"system": s, "n": n, "got": got, "new_items": fresh}
 	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}   # Modified: 루프 7회차 — 동료도   # Modified: 아이템별 획득 (결과 창)
 
@@ -1459,6 +1491,7 @@ func promote() -> bool:
 	stones -= stone_need()
 	tier += 1
 	Daily.add(self, "promo")   # Added: 미션 집계
+	Packages.trigger(self, "pkg_tier")   # Added: BM
 	_cp = -1.0
 	return true
 
@@ -1581,6 +1614,8 @@ func double_offline() -> float:
 
 
 func real_days_passed(n: int) -> void:
+	if n >= 3:   # Added: BM — 이틀 넘게 쉬고 돌아옴
+		Packages.trigger(self, "lim_return")
 	for _i in range(clampi(n, 0, 60)):
 		_day_pass(false)
 
@@ -1665,6 +1700,7 @@ func prestige() -> bool:
 	if loops == 0 and not batch_cheat:   # Added: C-89
 		gems += FIRST_REBIRTH_GEMS
 	loops += 1
+	Packages.trigger(self, "lim_rebirth")   # Added: BM
 	blocked = false
 	farming = false   # Added: C-21 — 환생 직후 "막힘" 표시가 남지 않게
 	_carry = 0.0
@@ -1953,6 +1989,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
+		"pity", "limits",   # Added: BM
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs"]   # Modified: 우편함·길드

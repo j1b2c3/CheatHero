@@ -108,6 +108,22 @@ static func cost(p, s: int, t: int) -> float:
 		_: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인
 
 
+static func next_cost(p, s: int, t: int, n: int) -> float:   # Added: BM — 앞으로 n단계에 드는 재료 (각성·초월·돌파)
+	var r := 1.5 if t == 3 else 1.35
+	return ceilf(cost(p, s, t) * (pow(r, n) - 1.0) / (r - 1.0))
+
+
+static func give(p, s: int, t: int, x: float) -> void:   # Added: BM — 재료 지급
+	match t:
+		1: p.frag[s] = float(p.frag[s]) + x
+		2: p.mats[s] = float(p.mats[s]) + x
+		3:
+			if s < 2:
+				p.raid_coins += x
+			else:
+				p.exp_coins += x
+
+
 static func have(p, s: int, t: int) -> float:
 	match t:
 		0: return p.gold

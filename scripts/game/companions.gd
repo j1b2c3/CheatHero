@@ -609,11 +609,28 @@ static func sync(p) -> Array:
 			p.comp[id][N] = int(p.comp[id][N]) + int(add[id])
 			last_gain[id] = int(last_gain.get(id, 0)) + int(add[id])   # Modified: C-36
 			_drop_gear(p, id, int(add[id]))   # Added: C-25
+	for id in fresh:   # Added: BM — 새 SSR 이상 동료
+		if info(id)["rarity"] >= 3:
+			Packages.trigger(p, "lim_hero", id)
 	if not fresh.is_empty():
 		p._cp = -1.0
 		if party(p).size() < SLOTS:   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)
 			auto_form(p)
 	return fresh
+
+
+static func grant(p, id: String, n: int) -> void:   # Added: BM — 정해진 동료를 줌 (신규 동료 패키지)
+	sync(p)   # 밀린 장수를 먼저 나눠 줌
+	var k := int(Codex.rarities[info(id)["rarity"]]["min_grade"])
+	p.holdings[SYS][k] += n
+	p.codex_conv[SYS][k] = int(p.codex_conv[SYS][k]) + n
+	if not p.comp.has(id):
+		p.comp[id] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	p.comp[id][N] = int(p.comp[id][N]) + n
+	_drop_gear(p, id, n)
+	p._cp = -1.0
+	if party(p).size() < SLOTS:
+		auto_form(p)
 
 
 static func _drop_gear(p, id: String, copies_: int) -> void:   # Added: C-25 — 뽑은 동료의 전용 무기·장신구가 등급별 확률로 함께 나옴

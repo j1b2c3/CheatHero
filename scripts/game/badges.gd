@@ -80,7 +80,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 
 
 static func shop_ready(p) -> bool:   # Added: C-322 — 추천 탭에 안 받은 무료 상자나 살 수 있는 한정 상품이 있음
-	return not Daily.shop_bought(p, 0) or Packages.ids("추천").any(func(id): return Packages.can_buy(p, id))
+	return not Daily.shop_bought(p, 0) or Packages.ids("추천").any(func(id): return Packages.can_buy(p, id)) or not Packages.lim_open(p).is_empty()   # Modified: BM — 한정
 
 
 # Removed: static func mission(p) -> bool:   # Added: C-29 — claim_all 로 받을 것이 있는지

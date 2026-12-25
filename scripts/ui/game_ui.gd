@@ -77,6 +77,8 @@ var pkg_heads: Dictionary = {}   # Added: 분류 제목
 # Removed: var shop_tab := ""   # Added: G-18 — 상점 분류 탭 ("" = 전체)
 var shop_tab := "추천"   # Modified: C-156 — [전체]는 없앰
 var shop_tab_btns: Array = []
+var lim_btn: Button   # Added: BM — 전투 화면 오른쪽 한정 패키지
+var _feat := ""   # Added: BM — 상점에 그려 둔 신규 동료
 var pkg_cat: Dictionary = {}   # Added: G-18 — 패키지 id → 분류
 var chk_batch: CheckButton   # Added: C-192
 var _vip_seen := -1   # Added: C-190 — 마지막으로 알린 VIP 단계
@@ -2086,6 +2088,17 @@ func _build_battle(root: Node) -> void:
 	battle_view.add_child(rside)
 	mail_btn = _btn(rside, "우편", _mail_popup)
 	qh_btn = _btn(rside, "빠른 사냥", _qh_popup)
+	lim_btn = _btn(rside, "", func():   # Added: BM — 한정 패키지: 먼저 닫히는 것의 남은 시간
+		_open_page("상점")
+		_shop_go("한정"))
+	lim_btn.custom_minimum_size = Vector2(66, 60)
+	lim_btn.add_theme_font_size_override("font_size", 14)
+	lim_btn.icon = UiTheme.icon("res://assets/art/chest.png")
+	lim_btn.expand_icon = true
+	lim_btn.add_theme_constant_override("icon_max_width", 40)
+	lim_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	lim_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.overlay(lim_btn, true)
 	for rb in [mail_btn, qh_btn]:
 		rb.custom_minimum_size = Vector2(66, 48)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		rb.add_theme_font_size_override("font_size", 14)
@@ -2117,7 +2130,8 @@ func _build_battle(root: Node) -> void:
 			game.speed_on = not game.speed_on
 		else:
 			_open_page("상점")
-			_shop_go("영구")   # Added: C-156 — 배속 상품이 있는 칸으로 바로
+			# Removed: _shop_go("영구")   # Added: C-156 — 배속 상품이 있는 칸으로 바로
+			_shop_go("다이아")   # Modified: BM
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
@@ -2917,7 +2931,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
 			top = maxi(top, cr)
 	if summon_cut and not r.has("ticket") and _top_win() == self:   # Added: C-96
-		await _summon_burst(Codex.rarities[top]["color"])
+		# Removed: await _summon_burst(Codex.rarities[top]["color"])
+		await _summon_burst(Codex.rarities[top]["color"], top)   # Modified: BM
 	if si == Companions.SYS and summon_cut and not r.has("ticket"):   # Added: C-36 — 새 SR 이상 동료 등장 장면 (높은 등급 셋까지)
 		var news: Array = r.get("new_items", []).filter(func(id): return int(Companions.info(id).get("rarity", 0)) >= 2)
 		news.sort_custom(func(a, b): return Companions.info(a)["rarity"] > Companions.info(b)["rarity"])
@@ -3069,6 +3084,13 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
+	if not r.has("ticket"):   # Added: BM — 확정까지 남은 횟수
+		var wl := Label.new()
+		wl.text = _pity_text(si)
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wl.add_theme_font_size_override("font_size", 20)
+		wl.add_theme_color_override("font_color", UiTheme.GOLD)
+		vb.add_child(wl)
 	var irow := HFlowContainer.new()
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
 	irow.custom_minimum_size = Vector2(560, 0)
@@ -3883,7 +3905,43 @@ func _boost_diff(cards: Array, before: Array, after: Array) -> void:   # Added: 
 var summon_cut := true
 
 
-func _summon_burst(col: Color) -> void:   # Added: C-96 — 결과 창 앞 0.7초 소환진: 푸른빛으로 돌다가 이번 최고 등급 색으로 터짐 (누르면 건너뜀)
+# Removed: BM — 아래 _summon_burst 로 바꿈
+# func _summon_burst(col: Color) -> void:   # Added: C-96 — 결과 창 앞 0.7초 소환진: 푸른빛으로 돌다가 이번 최고 등급 색으로 터짐 (누르면 건너뜀)
+# 	var c := Control.new()
+# 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+# 	c.mouse_filter = Control.MOUSE_FILTER_STOP
+# 	c.z_index = 100
+# 	c.set_meta("cut", true)
+# 	add_child(c)
+# 	var t0 := Time.get_ticks_msec()
+# 	c.draw.connect(func():
+# 		var t := (Time.get_ticks_msec() - t0) / 700.0
+# 		var m := c.size * Vector2(0.5, 0.44)
+# 		var q := Color("6fb4ff").lerp(col.lightened(0.25), smoothstep(0.35, 0.6, t))
+# 		var r := 190.0 * smoothstep(0.0, 0.35, t)
+# 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.85 * minf(t * 6.0, 1.0)))
+# 		for k in range(10):   # 번지는 빛
+# 			c.draw_circle(m, r * (1.5 - k * 0.13), Color(q, 0.05))
+# 		for w in [[1.0, 6.0], [0.86, 2.0], [0.5, 3.0]]:
+# 			c.draw_arc(m, r * w[0], 0.0, TAU, 72, q, w[1], true)
+# 		for g in range(2):   # 엇갈려 도는 세모 둘
+# 			var tri := PackedVector2Array()
+# 			for k in range(4):
+# 				tri.append(m + Vector2.from_angle(t * 2.5 + g * PI + k * TAU / 3.0) * r * 0.86)
+# 			c.draw_polyline(tri, q, 3.0, true)
+# 		for k in range(24):   # 가운데로 모이는 빛알
+# 			var far := fposmod(k * 0.37 - t * 1.6, 1.0)
+# 			c.draw_circle(m + Vector2.from_angle(k * 2.4 + t) * (r * 0.3 + 330.0 * far), 2.0 + 4.0 * (1.0 - far), Color(q.lightened(0.5), 1.0 - far))
+# 		c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(t * 22.0)), Color(q.lightened(0.7), 0.9))
+# 		var bang := smoothstep(0.72, 1.0, t)
+# 		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
+# 	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
+# 	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: c.queue_free())
+# 	c.create_tween().tween_callback(c.queue_free).set_delay(0.7)
+# 	await c.tree_exited
+
+
+func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: BM — 등급이 한 단계씩 올라가는 연출. 셋에 하나는 파란빛에서 곧바로 터짐 (누르면 건너뜀)
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -3891,12 +3949,30 @@ func _summon_burst(col: Color) -> void:   # Added: C-96 — 결과 창 앞 0.7�
 	c.set_meta("cut", true)
 	add_child(c)
 	var t0 := Time.get_ticks_msec()
+	var steps := maxi(top - 1, 0)
+	var total := 0.7 + 0.32 * steps
+	var sneak := top >= 3 and randf() < 0.33
+	c.set_meta("at", mini(top, 1))
 	c.draw.connect(func():
-		var t := (Time.get_ticks_msec() - t0) / 700.0
-		var m := c.size * Vector2(0.5, 0.44)
-		var q := Color("6fb4ff").lerp(col.lightened(0.25), smoothstep(0.35, 0.6, t))
-		var r := 190.0 * smoothstep(0.0, 0.35, t)
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.85 * minf(t * 6.0, 1.0)))
+		var s := (Time.get_ticks_msec() - t0) / 1000.0
+		var up := s - 0.4   # 첫 승급까지
+		var at := clampi(1 + ceili(up / 0.32), mini(top, 1), top) if steps > 0 and up > 0.0 else mini(top, 1)
+		if sneak and s < total - 0.3:
+			at = 1
+		if at != int(c.get_meta("at")):   # 승급
+			c.set_meta("at", at)
+			c.set_meta("hit", s)
+			_sfx("enhance")
+		var hit := clampf(1.0 - (s - float(c.get_meta("hit", -9.0))) / 0.25, 0.0, 1.0)
+		var t := s / total
+		var m := c.size * Vector2(0.5, 0.44) + Vector2(sin(s * 90.0), cos(s * 77.0)) * 9.0 * hit
+		var q: Color = Color("6fb4ff") if at <= 1 and top > 1 else (Codex.rarities[at]["color"] as Color).lightened(0.2)
+		if top <= 1:
+			q = Color("6fb4ff").lerp(col.lightened(0.25), smoothstep(0.35, 0.6, t))
+		var r := 190.0 * smoothstep(0.0, 0.25, s) * (1.0 + 0.09 * maxi(at - 1, 0) + 0.18 * hit)
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.85 * minf(s * 9.0, 1.0)))
+		if at >= 3:
+			UiTheme.rays(c, m, 620.0, Color(q, 0.35 + 0.4 * hit), s * 2.0)
 		for k in range(10):   # 번지는 빛
 			c.draw_circle(m, r * (1.5 - k * 0.13), Color(q, 0.05))
 		for w in [[1.0, 6.0], [0.86, 2.0], [0.5, 3.0]]:
@@ -3904,19 +3980,24 @@ func _summon_burst(col: Color) -> void:   # Added: C-96 — 결과 창 앞 0.7�
 		for g in range(2):   # 엇갈려 도는 세모 둘
 			var tri := PackedVector2Array()
 			for k in range(4):
-				tri.append(m + Vector2.from_angle(t * 2.5 + g * PI + k * TAU / 3.0) * r * 0.86)
+				tri.append(m + Vector2.from_angle(s * (3.5 + at) + g * PI + k * TAU / 3.0) * r * 0.86)
 			c.draw_polyline(tri, q, 3.0, true)
 		for k in range(24):   # 가운데로 모이는 빛알
-			var far := fposmod(k * 0.37 - t * 1.6, 1.0)
-			c.draw_circle(m + Vector2.from_angle(k * 2.4 + t) * (r * 0.3 + 330.0 * far), 2.0 + 4.0 * (1.0 - far), Color(q.lightened(0.5), 1.0 - far))
-		c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(t * 22.0)), Color(q.lightened(0.7), 0.9))
-		var bang := smoothstep(0.72, 1.0, t)
+			var far := fposmod(k * 0.37 - s * 2.3, 1.0)
+			c.draw_circle(m + Vector2.from_angle(k * 2.4 + s) * (r * 0.3 + 330.0 * far), 2.0 + 4.0 * (1.0 - far), Color(q.lightened(0.5), 1.0 - far))
+		c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(s * 31.0)), Color(q.lightened(0.7), 0.9))
+		if hit > 0.0:   # 승급할 때 퍼지는 고리
+			c.draw_arc(m, r + 420.0 * (1.0 - hit), 0.0, TAU, 72, Color(q.lightened(0.4), hit), 10.0, true)
+		if named and at >= 2:
+			var nm := str(Codex.rarities[at]["name"])
+			var fs := int(76 + 26 * hit)
+			_pic_text(c, m + Vector2(-get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, 330.0), nm, fs, q.lightened(0.3))
+		var bang := smoothstep(total - 0.2, total, s)
 		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
 	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
 	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: c.queue_free())
-	c.create_tween().tween_callback(c.queue_free).set_delay(0.7)
+	c.create_tween().tween_callback(c.queue_free).set_delay(total)
 	await c.tree_exited
-
 
 func _comp_cut(id: String) -> void:
 	var col := Companions.color(id)
@@ -5713,6 +5794,19 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		pn.add_child(t)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pt := Label.new()   # Added: BM — 짧은 천장까지 남은 횟수
+	pt.add_to_group("pity")
+	pt.set_meta("s", s)
+	pt.z_index = 2
+	pt.position = Vector2(0, 8)
+	pt.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	pt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pt.add_theme_font_size_override("font_size", 17)
+	pt.add_theme_color_override("font_color", UiTheme.GOLD)
+	pt.add_theme_constant_override("outline_size", 6)
+	pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pn.add_child(pt)
 	for k in range(picks.size() - 1, -1, -1):   # 가장 좋은 것이 가운데 맨 앞
 		var x: Dictionary = picks[k]
 		var id: String = x["id"]
@@ -6467,8 +6561,23 @@ func _show_summon_all(rs: Array) -> void:
 	_refresh()
 
 
+func _pity_text(s: int, sep := "      ") -> String:   # Added: BM — "SR 확정까지 37회"
+	var out := []
+	for i in range(PlayerGame.PITY.size()):
+		if game.pity_left(s, i) >= 0:
+			out.append("%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[i][0]]["name"], game.pity_left(s, i)])
+	return sep.join(out)
+
+
 func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종류마다 한 줄, 높은 등급부터 그림 다섯
 	Codex._ensure()
+	if summon_cut and _top_win() == self:   # Added: BM — 한 번에 뽑아도 등급이 올라가는 연출
+		var best := 0
+		for r in rs:
+			for k in range(r["got"].size()):
+				if r["got"][k] > 0:
+					best = maxi(best, Codex.rarity_of_grade(k))
+		await _summon_burst(Codex.rarities[best]["color"], best)
 	var dlg := AcceptDialog.new()
 	dlg.title = "소환 %s회" % _cnt(rs.reduce(func(a, r): return a + float(r["n"]), 0.0))
 	dlg.ok_button_text = "확인"
@@ -6747,7 +6856,8 @@ func _build_growth() -> void:
 
 
 # ── 상점 탭 ──
-const SHOP_TABS := {"추천": ["일일", "추천"], "다이아": ["다이아", "정기"], "성장": ["메뉴", "성장"], "영구": ["영구"]}   # Modified: C-216 — 반쯤 빈 재화 탭을 성장에 합침
+# Removed: const SHOP_TABS := {"추천": ["일일", "추천"], "다이아": ["다이아", "정기"], "성장": ["메뉴", "성장"], "영구": ["영구"]}   # Modified: C-216 — 반쯤 빈 재화 탭을 성장에 합침
+const SHOP_TABS := {"추천": ["일일", "추천"], "한정": ["한정"], "일간": ["일간"], "주간": ["주간"], "월간": ["월간"], "시즌": ["시즌"], "월드": ["월드"], "동료": ["동료"], "각성": ["각성"], "다이아": ["다이아", "영구"]}   # Modified: BM — 파는 주기와 쓰임으로 나눔
 # Removed: const SHOP_TABS := {"추천": ["일일", "추천"], "재화": ["메뉴"], "다이아": ["다이아", "정기"], "성장": ["성장"], "영구": ["영구"]}   # Added: C-156 — 탭 여덟 → 다섯 (반쯤 빈 칸끼리 합침)
 const SHOP_NAME := {"메뉴": "재화"}   # Added: C-59 — "메뉴" 로는 무엇을 파는지 알 수 없어서
 
@@ -7125,7 +7235,9 @@ static func _won(x: float) -> String:   # Added: 결제 금액 표기 — 천 �
 # Added: 장르 공통 — 상황에 맞는 한정 패키지 팝업 (승급 직후·새 월드·같은 보스에 막힘)
 # Removed: const OFFERS := [["pkg_tier", "승급 축하! 승급 단마다 한 번 열리는 한정 패키지"], ["pkg_world", "새 월드 도착! 월드마다 한 번 열리는 진입 패키지"], ["wall_support", "보스에 막혔나요? 오늘 하루 한정 성장 지원"]]
 # Removed: const OFFERS := [["pkg_tier", "승급 축하 패키지"], ["pkg_world", "새 월드 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-24 — 글 줄임
-const OFFERS := [["pkg_tier", "한정 패키지"], ["pkg_world", "한정 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-279 — 제목과 리본에 비슷한 이름이 두 번 나오던 것 / C-24 — 글 줄임
+# Removed: const OFFERS := [["pkg_tier", "한정 패키지"], ["pkg_world", "한정 패키지"], ["wall_support", "오늘 하루 한정"]]   # Modified: C-279 — 제목과 리본에 비슷한 이름이 두 번 나오던 것 / C-24 — 글 줄임
+const OFFERS := ["comp_new_1", "season_step_1"]   # Modified: BM — 한정 패키지(Packages.LIMITED) 다음에 띄우는 것
+var _offer_ms := -999999   # Added: BM — 자동으로 뜨는 패키지 창 사이 45초
 
 
 # Added: 지금 열려 있는 창이 있는지 (자동 팝업은 다른 창이 없을 때만)
@@ -7161,19 +7273,22 @@ func _check_offers(gm) -> void:
 	# Removed: if gm.quest_idx < 5 and gm.loops == 0:   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:   # Modified: C-164 — 퀘스트가 빨라져도 패키지 창은 1-100 뒤에   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 		return
-	for o in OFFERS:
-		var id: String = o[0]
-		var key: String = id + Packages.period_key(gm, Packages.CATALOG[id][2])
+	if Time.get_ticks_msec() - _offer_ms < 45000:   # Added: BM
+		return
+	for id: String in Packages.LIMITED.keys() + OFFERS:   # Modified: BM
+		var key: String = id + Packages.key_of(gm, id)   # Modified: BM
 		if _offered.has(key) or not Packages.can_buy(gm, id):
 			continue
 		_offered[key] = true
-		if id == "pkg_world" and gm.g < Formulas.STAGES:   # 첫 월드에서는 띄우지 않음
+		# Removed: if id == "pkg_world" and gm.g < Formulas.STAGES:   # 첫 월드에서는 띄우지 않음
+		if (id == "comp_new_1" and gm.max_g <= Formulas.STAGES) or (id == "season_step_1" and gm.day <= Passes.SEASON_DAYS):   # Modified: BM — 첫 월드·첫 시즌에서는 띄우지 않음
 			continue
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "한정 패키지"
 		# Removed: dlg.dialog_text = "%s\n\n%s\n구성: %s\n정가 ₩%s" % [o[1], gm.products[id]["name"], Packages.contents(gm, id), _won(Packages.price(gm, id))]
 		# Removed: dlg.dialog_text = "%s\n%s" % [gm.products[id]["name"], Packages.contents(gm, id)]   # Modified: C-24 — 글 줄임
-		dlg.title = o[1]   # Modified: C-59 — 글 두 줄 → 이름과 구성품 그림
+		_offer_ms = Time.get_ticks_msec()   # Added: BM
+		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 동료" if id == "comp_new_1" else "새 시즌"   # Modified: BM / C-59 — 글 두 줄 → 이름과 구성품 그림
 		var ov := VBoxContainer.new()
 		ov.custom_minimum_size.x = 380
 		ov.add_theme_constant_override("separation", 10)
@@ -7185,7 +7300,7 @@ func _check_offers(gm) -> void:
 		ol.add_theme_color_override("font_color", UiTheme.GOLD)
 		# Removed: ov.add_child(ol)
 		ol.free()
-		_pop_scene(ov, Vector2(540, 250), func(ci, sz): _offer_draw(ci, sz, gm.products[id]["name"]))   # Modified: C-151 — 이름 한 줄 → 상점 주인이 있는 장면
+		_pop_scene(ov, Vector2(540, 250), func(ci, sz): _offer_draw(ci, sz, _pkg_name(id), id))   # Modified: C-151 — 이름 한 줄 → 상점 주인이 있는 장면
 		_pkg_pics(ov, id)
 		# Removed: dlg.ok_button_text = "보러 가기"
 		dlg.ok_button_text = "₩" + _won(Packages.price(gm, id))   # Modified: C-59
@@ -7248,7 +7363,7 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 		ci.draw_texture_rect(npc, Rect2((sz.x - ns.x) / 2.0, 12, ns.x, ns.y), false)
 	var step := minf(150.0, sz.x / maxf(items.size(), 1))
 	for i in range(items.size()):
-		var tex := UiTheme.icon("res://assets/icons/%s.png" % items[i][0], 112)
+		var tex := UiTheme.icon(_art_path(items[i][0]), 112)
 		kept.append(tex)
 		var x := sz.x / 2.0 + (i - (items.size() - 1) / 2.0) * step
 		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
@@ -7260,9 +7375,14 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 	_mid_text(ci, sz.y - 26.0, sz.x, nm, 24, Color(1.0, 0.92, 0.6))
 
 
-func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String) -> void:   # Added: C-151 — 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
+static func _hms(n: int) -> String:   # Added: BM — 5:59:12
+	return "%d:%02d:%02d" % [n / 3600, n / 60 % 60, n % 60]
+
+
+func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String, id := "") -> void:   # Added: C-151 — 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
 	var bg := UiTheme.backdrop(game.pool_world())
-	var tex := UiTheme.sprite("npc_shop")
+	# Removed: var tex := UiTheme.sprite("npc_shop")
+	var tex: Texture2D = load(Companions.illust(game, Packages.hero_of(game, id))) if id.begins_with("comp_new") or id == "lim_hero" else UiTheme.sprite("npc_shop")   # Modified: BM — 동료 패키지는 그 동료 그림
 	ci.set_meta("kept", [bg, tex])
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
@@ -7273,6 +7393,11 @@ func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String) -> void:   # Added: C-
 	var w := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 40.0), maxf(260.0, w + 70.0), 48.0, Color("b8322c"))
 	_mid_text(ci, sz.y - 31.0, sz.x, nm, 26, Color(1.0, 0.92, 0.6))
+	if Packages.LIMITED.has(id):   # Added: BM — 남은 시간
+		var lt := _hms(Packages.secs(game, id))
+		var lw := get_theme_default_font().get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		ci.draw_style_box(UiTheme.box(Color("b8322c"), Color("ffe08a"), 10, 2), Rect2(sz.x - lw - 34.0, 10, lw + 24.0, 38))
+		_pic_text(ci, Vector2(sz.x - lw - 22.0, 37), lt, 24, Color.WHITE)
 
 
 static func _short_pct(x: float) -> String:   # Added: C-184 — 8.00 → 8, 4.65 → 4.7, 0.034 → 0.03
@@ -7534,6 +7659,28 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 	pkg_cat[id] = "다이아"
 
 
+static func _art_path(n: String) -> String:   # Added: BM — 아이콘 이름이나 그림 경로
+	return n if n.begins_with("res://") else "res://assets/icons/%s.png" % n
+
+
+func _pkg_name(id: String) -> String:   # Added: BM — 시즌 상품은 지금 시즌 이름으로
+	if id == "lim_hero":
+		return "%s 영입 기념" % _comp_short(Packages.hero_of(game, id))
+	return str(game.products[id]["name"]).replace("시즌", Passes.theme(Passes.season_of(game)))
+
+
+func _pkg_extra(id: String) -> Array:   # Added: BM — 확정 카드, 강화 재료, 신규 동료 [[그림, 글]]
+	var ex: Dictionary = Packages.EXTRA.get(id, {})
+	var out := []
+	if ex.has("pick"):
+		out.append(["sys_%d" % Packages.pick_sys(game, id), "확정 %d" % int(ex["pick"][1])])
+	for e in ex.get("enh", []):
+		out.append(["sys_%d" % e[0] if e[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[e[1]], e[2]]])
+	if ex.has("hero"):
+		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"])])
+	return out
+
+
 func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_slots 에서 떼어 냄 [[그림, 글]]
 	var items := []
 	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
@@ -7543,7 +7690,7 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 		items.append([PKG_ART[id], "영구"])
 	elif dia > 0.0:
 		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
-		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
+		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * Packages.LUCKY[id][1])) if Packages.LUCKY.has(id) else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
 	if Packages.SUB.has(id):   # Added: P-4
 		items.append(["cur_gem", "매일 %s" % NumFmt.korean(Packages.SUB[id])])
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
@@ -7552,8 +7699,11 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 	if ex.has("stone_days"):
 		# Removed: items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
 		items.append(["cur_stone", str(CheatModel.stone_per_day(game.tier) * int(ex["stone_days"]))])   # Modified: C-379 — "1일치"라 몇 개인지 사고 나서야 알던 것
-	if ex.has("pick"):
-		items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
+	# Removed: if ex.has("pick"):
+		# Removed: items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
+	items += _pkg_extra(id)   # Modified: BM
+	if id.begins_with("comp_new_") and not ex.has("hero"):   # Added: BM — 마지막 단계에 나오는 동료를 미리 보여 줌
+		items.append([Companions.face(game, Packages.featured(game)), "5단계"])
 	return items
 
 
@@ -7575,14 +7725,14 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 	for it in items:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
-		pc.custom_minimum_size = Vector2(110 if big else 80, 0)   # Modified: C-80
+		pc.custom_minimum_size = Vector2(110 if big else 80 if items.size() < 3 else 70, 0)   # Modified: BM — 셋이면 효율 딱지에 안 가리게 / C-80
 		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		parent.add_child(pc)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
 		pc.add_child(cv)
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0], 66 if big else 50)   # Modified: C-131 — 36 / C-80
+		ic.texture = UiTheme.icon(_art_path(it[0]), 66 if big else 50)   # Modified: C-131 — 36 / C-80
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -7606,8 +7756,12 @@ func _pkg_pics(parent: Node, id: String) -> void:   # Added: C-59 — 구성품 
 func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 보여 주는 것만
 	# Removed: if id in PlayerGame.ONE_TIME or id == "lucky_box":
 		# Removed: return Packages.contents(game, id)
-	if id == "lucky_box":   # Modified: C-157
-		return "10% 확률로 3배"
+	# Removed: if id == "lucky_box":   # Modified: C-157
+		# Removed: return "10% 확률로 3배"
+	if Packages.LUCKY.has(id):   # Modified: BM
+		return "%d%% 확률로 %d배" % [roundi(Packages.LUCKY[id][0] * 100.0), int(Packages.LUCKY[id][1])]
+	if id == "comp_star" or id == "comp_new_5":   # Added: BM — 누구인지
+		return Companions.info(Packages.featured(game))["name"]
 	if id == "pkg_newbie":   # Added: C-387 — 7일 뒤 사라지는데 남은 날이 없던 것
 		return "%d일 남음" % (8 - game.day)
 	if id in PlayerGame.ONE_TIME:
@@ -7623,9 +7777,19 @@ func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
 
 func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보여 주는 것
 	var note := ""
-	if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
+	# Removed: if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
+	if Packages.next(id) != "" or Packages.prev(id) != "":   # Added: BM — 단계 상품은 몇 단계까지 있는지
+		var last := id
+		while Packages.next(last) != "":
+			last = Packages.next(last)
+		var fnm: String = "\n" + _pkg_note(id) if id == "comp_new_5" else ""
+		return "%s\n%s / %s%s" % [_pkg_name(id), id.get_slice("_", id.count("_")), last.get_slice("_", last.count("_")), fnm]
+	if Packages.LIMITED.has(id):   # Added: BM
+		return "%s\n%s%s" % [_pkg_name(id), _hms(Packages.secs(game, id)), "  ·  %d/%d" % [Packages.left(game, id), Packages.CATALOG[id][1]] if Packages.CATALOG[id][1] > 1 else ""]
+	if Packages.LUCKY.has(id) or id == "comp_star":   # Modified: BM
 		# Removed: note = "\n10% 확률로 3배"
-		note = "  ·  10% 확률로 3배"   # Modified: C-300 — 세 줄 → 두 줄
+		# Removed: note = "  ·  10% 확률로 3배"   # Modified: C-300 — 세 줄 → 두 줄
+		note = "\n" + _pkg_note(id)   # Modified: BM
 	# Removed: elif id in PlayerGame.ONE_TIME:
 	elif id in PlayerGame.ONE_TIME or id == "pkg_newbie":   # Modified: C-387 / C-70
 		# Removed: note = "\n" + Packages.contents(game, id)
@@ -7636,7 +7800,7 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 	# Removed: return "%s\n%s 한도 %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]
 	if Packages.CATALOG[id][2] == "once":   # Added: C-46 — 한 번 사는 상품은 "계정 한도 0/1" 이 필요 없음
 		return str(game.products[id]["name"]) + note
-	return "%s\n%s %d/%d%s" % [game.products[id]["name"], Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]   # Modified: C-46 — "한도" 뺌
+	return "%s\n%s %d/%d%s" % [_pkg_name(id), Packages.PERIOD_NAME[Packages.CATALOG[id][2]], Packages.left(game, id), Packages.CATALOG[id][1], note]   # Modified: C-46 — "한도" 뺌
 
 
 func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜택
@@ -7763,14 +7927,24 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 func _buy_package(id: String) -> void:   # Added: 패키지 → 결제창 → 구매
 	if not Packages.can_buy(game, id):
 		return
-	var nm: String = game.products[id]["name"]
+	# Removed: var nm: String = game.products[id]["name"]
+	var nm := _pkg_name(id)   # Modified: BM
 	# Removed: _checkout(nm, Packages.price(game, id), Packages.contents(game, id), func():
 	_checkout(nm, Packages.price(game, id), _pkg_note(id), func():   # Modified: C-59
 		var g0: float = game.gold
 		var s0: int = game.stones
+		var hero_new: String = Packages.hero_of(game, id) if Packages.EXTRA.get(id, {}).has("hero") and not Companions.owned(game, Packages.hero_of(game, id)) else ""   # Added: BM
 		var got := Packages.purchase(game, id)
+		var gd := game.gold - g0
+		var sd := game.stones - s0
+		if Packages.LUCKY.has(id):   # Added: BM — 상자를 여는 연출, 대박이면 무지개까지 올라감
+			var big_win: bool = got > game.products[id]["diamonds"] * Packages.LUCKY[id][3] * Packages.GEM_MULT * 1.01
+			await _summon_burst(Codex.rarities[5 if big_win else 1]["color"], 5 if big_win else 1, false)
+			nm = "대박  %d배" % int(Packages.LUCKY[id][1]) if big_win else nm
+		if hero_new != "":   # Added: BM
+			await _comp_cut(hero_new)
 		if got >= 0.0:
-			_reward_popup(nm, got, game.gold - g0, game.stones - s0, id), id)   # Modified: 구매 완료 보상 창
+			_reward_popup(nm, got, gd, sd, id), id)   # Modified: 구매 완료 보상 창
 
 
 func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # Modified: C-130 — 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
@@ -7781,9 +7955,11 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 		items.append([["cur_gold"], gold])
 	if stones > 0:
 		items.append([["cur_stone"], float(stones)])
-	var ex: Dictionary = Packages.EXTRA.get(id, {})
-	if ex.has("pick"):
-		items.append([["sys_%d" % int(ex["pick"][0])], "확정 %d" % int(ex["pick"][1])])
+	# Removed: var ex: Dictionary = Packages.EXTRA.get(id, {})
+	# Removed: if ex.has("pick"):
+		# Removed: items.append([["sys_%d" % int(ex["pick"][0])], "확정 %d" % int(ex["pick"][1])])
+	for e in _pkg_extra(id):   # Modified: BM
+		items.append([[e[0]], e[1]])
 	if id in PlayerGame.ONE_TIME:
 		# Removed: items.append([[PKG_ART[id]], "영구"])
 		items.append([["perk", id], "영구"])   # Modified: C-178 — 작은 아이콘 → 입은 모습
@@ -9622,7 +9798,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 		var ic := TextureRect.new()
 		# Removed: ic.texture = UiTheme.icon("res://assets/icons/%s.png" % it[0][0], h)
 		var art: String = _gem_art(float(it[1])) if it[0][0] == "cur_gem" and not it[1] is String else it[0][0]   # Added: C-311 — 8만 다이아도 한 알로 보이던 것 → 양에 맞는 그림
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % art, h)   # Modified: C-311
+		ic.texture = UiTheme.icon(_art_path(art), h)   # Modified: C-311
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -13825,12 +14001,13 @@ func _refresh() -> void:
 		pkg_heads[cat].visible = has and cat in secs and secs.size() > 1 and shop_tab == "추천"   # Modified: C-300 — 탭 이름과 겹치는 소제목을 빼 한 화면에
 		for b in shop_tab_btns:
 			if cat == SHOP_TABS[b.get_meta("k")][-1]:
-				b.visible = has or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")
-				if not has and SHOP_TABS[shop_tab] == [cat]:   # Added: C-176 — 마지막 상품을 사면 빈 탭에 남던 것
+				b.visible = has or cat == "한정" or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")   # Modified: BM — 한정 메뉴는 늘 보임
+				if not has and cat != "한정" and SHOP_TABS[shop_tab] == [cat]:   # Modified: BM /   # Added: C-176 — 마지막 상품을 사면 빈 탭에 남던 것
 					_shop_go.call_deferred("추천")
 	dshop_lbl.visible = shop_tab == "추천"
 	(dshop_lbl.get_parent() as Control).visible = dshop_lbl.visible   # Added: C-387
-	_dot_on(shop_tab_btns[0], Badges.shop_ready(gm))   # Added: C-322 — 하단 상점의 점이 어느 탭 때문인지
+	# Removed: _dot_on(shop_tab_btns[0], Badges.shop_ready(gm))   # Added: C-322 — 하단 상점의 점이 어느 탭 때문인지
+	_dot_on(shop_tab_btns[0], not Daily.shop_bought(gm, 0) or Packages.ids("추천").any(func(id): return Packages.can_buy(gm, id)))   # Modified: BM — 한정은 한정 탭에
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97
 	shop_ban.queue_redraw()   # Added: C-143
@@ -13841,6 +14018,16 @@ func _refresh() -> void:
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
 	_dot_on(pkg_head_btn, vg)
 	_hl(pkg_head_btn, vg)   # Modified: C-204 — 어느 메뉴에서나 금색이라 눌러야 할 단추와 헷갈리던 것
+	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", [])])   # Added: BM — 월드가 열려 신규 동료가 바뀌면 그림도
+	if feat != _feat:
+		_feat = feat
+		for id in pkg_rows:
+			if id.begins_with("comp_new_") or id in ["comp_star", "lim_hero", "lim_gear"]:
+				var fp: Control = pkg_rows[id][0].get_meta("pics")
+				for ch in fp.get_children():
+					fp.remove_child(ch)
+					ch.queue_free()
+				_pkg_slots(fp, id)
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
@@ -13859,7 +14046,7 @@ func _refresh() -> void:
 		row[0].modulate = Color(0.75, 0.75, 0.82) if row[2].disabled and Packages.left(gm, id) <= 0 else Color.WHITE   # Added: C-156 — 다 산 상품은 어둡게
 		if pkg_cat[id] != "추천":
 			row[0].get_parent().visible = pkg_cat[id] in SHOP_TABS[shop_tab]   # Added: C-156 — 빈 상자가 벌려 놓던 틈
-		if pkg_cat[id] == "추천":
+		if pkg_cat[id] == "추천" or Packages.next(id) != "" or Packages.prev(id) != "":   # Modified: BM — 단계 상품도 금색 단추
 			_hl(row[2], not row[2].disabled)
 			# Removed: row[0].custom_minimum_size.y = 170 if page_big and shop_tab == "추천" else 0   # Added: C-131 — 세 줄뿐이라 크게 볼 때 아래가 비던 것
 		if row[2].has_meta("badge") and row[2].get_meta("badge") != null:   # Added: C-131 — 다 산 상품은 할인표를 뺌
@@ -13880,7 +14067,9 @@ func _refresh() -> void:
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:   # Added: C-22 — 이미 가진 영구 상품에 가격이 보이던 것
 			row[2].text = "보유 중"
 	for cat in pkg_heads:   # Added: C-38 — 다 산 상품은 분류 맨 아래로 (살 수 있는 것이 사이에 묻히던 것)
-		var pks := Packages.ids(cat)
+		# Removed: var pks := Packages.ids(cat)
+		var pstep := func(id: String) -> bool: return Packages.next(id) != "" or Packages.prev(id) != ""   # Added: BM — 단계 상품을 맨 앞에
+		var pks: Array = Packages.ids(cat).filter(pstep) + Packages.ids(cat).filter(func(id): return not pstep.call(id))
 		# Removed: if not pks.is_empty():
 		if not pks.is_empty() and cat != "다이아":   # Modified: C-156 — 다이아는 늘 양 순서
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
@@ -13922,6 +14111,17 @@ func _refresh() -> void:
 					if _soon_day(soon_l.text.trim_prefix("다음 입고   ")) < _soon_day(pkg_soon[cat].text.trim_prefix("다음 입고   ")):
 						pkg_soon[cat].text = soon_l.text
 				soon_l = pkg_soon[cat]
+	if shop_tab == "한정" and page_title.text == "상점":   # Added: BM — 열린 것이 없을 때
+		pkg_soon["한정"].visible = Packages.lim_open(gm).is_empty()
+		pkg_soon["한정"].text = "\n\n월드 개방, 새 동료 영입, 승급 때 열립니다"
+		pkg_soon["한정"].get_meta("cell").get_parent().get_parent().visible = false
+	_dot_on(shop_tab_btns[1], not Packages.lim_open(gm).is_empty())
+	var lo := Packages.lim_open(gm)
+	lim_btn.visible = not lo.is_empty()
+	if not lo.is_empty():
+		lim_btn.text = _hms(Packages.secs(gm, lo[0]))
+	for pl in get_tree().get_nodes_in_group("pity"):   # Added: BM
+		pl.text = _pity_text(pl.get_meta("s"), "\n")
 	for sl in get_tree().get_nodes_in_group("pkg_stone"):   # Added: C-379
 		sl.text = str(CheatModel.stone_per_day(gm.tier) * int(Packages.EXTRA[sl.get_meta("pkg")]["stone_days"]))
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
@@ -13943,7 +14143,7 @@ func _refresh() -> void:
 	# Removed: gold_box_btn.visible = shop_tab == "" or shop_tab == "성장"
 	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" or (shop_tab == "" and not gold_box_btn.disabled)   # Modified: C-70 — 카드째
 	# Removed: gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장"   # Modified: C-156
-	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "성장" and gm.gold_box_stock > 0 and gbg > 0   # Modified: C-268 — 살 수 없으면 숨김 / C-156
+	gold_box_btn.get_parent().get_parent().get_parent().visible = shop_tab == "일간" and gm.gold_box_stock > 0 and gbg > 0   # Modified: C-268 — 살 수 없으면 숨김 / C-156
 	cheat_info.text = "충전 합계 V₩ %s   흘려보낸 날 %d일   (V₩는 가상 화폐입니다)" % [NumFmt.korean(gm.charged_total), gm.days_skipped]
 	# Removed: trait_info.text = "특성 포인트 %d (환생 %d회 중 %d점 사용)   반복 노드 %d/%d" % [gm.trait_points(), gm.trait_points_earned, gm.trait_points_earned - gm.trait_points(), gm.repeat_count, PlayerGame.REPEAT_MAX]
 	# Removed: trait_info.text = "특성 포인트 %d" % gm.trait_points()   # Modified: C-24 — 글 줄임

@@ -267,7 +267,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	var sbar: Control = _s.shop_tab_btns[0].get_parent()
 	var ssc: ScrollContainer = _s._find_page("상점")
 	ssc.scroll_vertical = 40
-	_s._shop_go("성장")
+	_s._shop_go("일간")   # Modified: BM
 	var pin: bool = sbar.is_visible_in_tree() and not ssc.is_ancestor_of(sbar) and ssc.scroll_vertical == 0
 	_s._open_page("스킬")
 	if not pin or sbar.visible:
@@ -475,7 +475,7 @@ func _check_contest() -> void:
 	var gbs: Array = _s.game.stats.duplicate()
 	var gbk: int = _s.game.gold_box_stock
 	_s._open_page("상점")
-	_s._shop_go("성장")
+	_s._shop_go("일간")   # Modified: BM
 	_s.game.gold_box_stock = 1
 	_s.game.stats[0] = 0
 	_s._refresh()

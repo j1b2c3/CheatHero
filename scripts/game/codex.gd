@@ -201,6 +201,9 @@ static func sync(p) -> Array:
 					fresh.append(id)
 				p.codex[id][0] = int(p.codex[id][0]) + int(add[id])
 				last_gain[id] = int(last_gain.get(id, 0)) + int(add[id])   # Modified: C-36 — 한 도감 등급이 두 단계로 나뉘면 앞 단계 수를 덮어쓰던 것
+	for id in fresh:   # Added: BM — 새 SSR 이상 장비·스킬·펫·유물
+		if item(id)["rarity"] >= 3:
+			Packages.trigger(p, "lim_gear", str(item(id)["system"]))
 	if not fresh.is_empty():
 		p._cp = -1.0
 	return fresh

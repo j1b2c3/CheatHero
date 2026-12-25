@@ -104,6 +104,7 @@ static func new_season_check(p, auto: bool) -> void:
 			for lv in range(1, 31):
 				claim_season(p, lv)
 		p.season_idx = season_of(p)
+		Packages.trigger(p, "lim_season")   # Added: BM
 		p.season_banked = 0
 		p.season_claimed = {}
 		p.season_owned = 0

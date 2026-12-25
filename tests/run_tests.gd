@@ -305,14 +305,73 @@ func _test_player() -> void:
 	var pdm: Array = []   # Added: C-401 — 같은 기간에 더 싸거나 같은 값으로 더 주는 상품이 있으면 안 됨 (정가 다이아·행운 상자 제외)
 	var pgive := func(id: String) -> Array:
 		var pex: Dictionary = Packages.EXTRA.get(id, {})
-		return [float(sfd.products[id]["diamonds"]), float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
-	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구"] and id != "lucky_box")
+		var enh := [0, 0, 0, 0]   # Added: BM — 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
+		for e in pex.get("enh", []):
+			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
+		return enh + [float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
+	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id))   # Modified: BM — 한정은 여는 조건이 서로 다름
 	for pa in pids:
 		for pb in pids:
 			var ga: Array = pgive.call(pa)
 			var gb: Array = pgive.call(pb)
 			if Packages.CATALOG[pa][2] == Packages.CATALOG[pb][2] and ga != gb and range(ga.size()).all(func(i): return gb[i] >= ga[i]):
 				pdm.append("%s < %s" % [pa, pb])
+	var pty := PlayerGame.new(5)   # Added: BM — 짧은 천장: 한 장씩 뽑아 SR 사이가 100회를 넘지 않고, 저장해도 횟수가 이어짐
+	pty.batch_cheat = false
+	pty.gems = 1e6
+	var pgap := 0
+	var pmax := 0
+	for q in range(3000):
+		if q == 1500:
+			pty.from_dict(JSON.parse_string(JSON.stringify(pty.to_dict())))
+		pgap += 1
+		if pty.summon(0, 1)["got"].slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0):
+			pmax = maxi(pmax, pgap)
+			pgap = 0
+	_check("sr pity 100", pmax <= 100 and pmax >= 95 and pty.pity_left(0, 1) == -1 and pty.total_pulls == 3000, "%d %d" % [pmax, pty.pity_left(0, 1)])
+	var lmp := PlayerGame.new(1)   # Added: BM — 한정 패키지: 조건이 되면 열리고, 시간이 지나면 닫히고, 다시 조건이 되면 새로 살 수 있음
+	lmp.batch_cheat = false
+	var lm0: bool = Packages.lim_open(lmp).is_empty()
+	lmp.g = Formulas.STAGES
+	lmp.best = lmp.g - 1
+	lmp.max_g = lmp.g
+	lmp._clear()
+	var lm1: Array = Packages.lim_open(lmp)
+	var lmu: String = Companions.all.filter(func(q): return q["rarity"] == 3)[0]["id"]
+	var lme: String = Companions.all.filter(func(q): return q["rarity"] == 5)[0]["id"]
+	Packages.trigger(lmp, "lim_hero", lmu)
+	Packages.trigger(lmp, "lim_hero", lme)
+	Packages.trigger(lmp, "lim_hero", lmu)
+	lmp.from_dict(JSON.parse_string(JSON.stringify(lmp.to_dict())))
+	var lmn := Companions.copies(lmp, lme)
+	var lmb := 0
+	while Packages.purchase(lmp, "lim_hero") >= 0.0:
+		lmb += 1
+	lmn = Companions.copies(lmp, lme) - lmn
+	Packages.trigger(lmp, "lim_hero", lmu)
+	var lm2: bool = Packages.left(lmp, "lim_hero") == 3 and Packages.hero_of(lmp, "lim_hero") == lmu
+	lmp.limits["lim_hero"][0] = Packages.now() - 1
+	_check("limited packages", lm0 and lm1.has("pkg_world") and lm1.has("lim_world") and lmb == 3 and lmn == 3 and lm2 and not Packages.can_buy(lmp, "lim_hero"), str([lm0, lm1, lmb, lmn, lm2]))
+	var bmp := PlayerGame.new(1)   # Added: BM — 단계 상품은 차례로 열리고, 신규 동료는 그 동료가, 각성 패키지는 적힌 횟수만큼 강화할 재료가 옴
+	bmp.batch_cheat = false
+	var bm1: bool = not Packages.can_buy(bmp, "comp_new_2") and Packages.can_buy(bmp, "comp_new_1")
+	var bmf := Packages.featured(bmp)
+	var bmn := Companions.copies(bmp, bmf)
+	for k in range(1, 6):
+		Packages.purchase(bmp, "comp_new_%d" % k)
+	Companions.sync(bmp)
+	bmp.frag[0] = 0.0
+	Packages.purchase(bmp, "aw_equip")
+	var bma := 0
+	while Enhance.buy(bmp, 0, 1):
+		bma += 1
+	var bmx := []
+	for q in range(1, 11):
+		if not Packages.can_buy(bmp, "world_step_%d" % q) or (q < 10 and Packages.can_buy(bmp, "world_step_%d" % (q + 1))):
+			bmx.append(q)
+		Packages.purchase(bmp, "world_step_%d" % q)
+	bmp.g = 1
+	_check("step packages and new hero", bm1 and Companions.copies(bmp, bmf) == bmn + 1 and bma == 3 and bmx.is_empty() and not Packages.can_buy(bmp, "world_step_10"), str([bm1, bmf, bmn, Companions.copies(bmp, bmf), bma, bmx]))
 	_check("no dominated package", pids.size() > 20 and pdm.is_empty(), str(pdm))
 	var slb := PlayerGame.new(1)   # Added: C-328 — 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점
 	for k in range(Formulas.SYSTEM_COUNT):
