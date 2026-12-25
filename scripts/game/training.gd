@@ -5,8 +5,8 @@ extends RefCounted
 
 const INCOME_BASE := 300.0
 const INCOME_R := 1.003
-const TAP_STAGES := 15.0     # 탭 1회 = 수입 15스테이지분
-const TAP_COOLDOWN_MS := 1500
+# Removed: C-388 — const TAP_STAGES := 15.0     # 탭 1회 = 수입 15스테이지분
+# Removed: C-388 — const TAP_COOLDOWN_MS := 1500
 const NODES := [   # [이름, 효과 종류(0 전투력 1 골드 2 재료 3 오프라인시간), 단계당 값, 상한, 비용 배수 K, 성장]
 	["공격 단련", 0, 0.003, 100, 40.0, 1.10],
 	["체력 단련", 0, 0.003, 100, 60.0, 1.10],
@@ -74,14 +74,15 @@ static func offline_hours(p) -> float:
 
 
 # 탭 골드: 초반에 직접 눌러 골드를 모음 (쿨다운 1.5초)
-static func tap(p) -> float:
-	var now := Time.get_ticks_msec()
-	if now - p._tap_ms < TAP_COOLDOWN_MS:
-		return 0.0
-	p._tap_ms = now
-	var gain: float = income(maxi(p.max_g, 1)) * TAP_STAGES * p.gold_mult()
-	p.gold += gain
-	return gain
+# Removed: C-388 — 누르기가 방치 수입의 24배
+# Removed: static func tap(p) -> float:
+# Removed: 	var now := Time.get_ticks_msec()
+# Removed: 	if now - p._tap_ms < TAP_COOLDOWN_MS:
+# Removed: 		return 0.0
+# Removed: 	p._tap_ms = now
+# Removed: 	var gain: float = income(maxi(p.max_g, 1)) * TAP_STAGES * p.gold_mult()
+# Removed: 	p.gold += gain
+# Removed: 	return gain
 
 
 # 일괄 처리용: 가장 싼 훈련부터 살 수 있는 만큼 산다

@@ -227,7 +227,7 @@ var pkg_soon := {}   # Added: C-205 — 분류 → 다 산 상품이 다시 나�
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
 var dshop_all: Button   # Added: C-387
 var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
-var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
+# Removed: C-388 — var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
 var guild_ui := {}     # Added: 길드 화면
 var chip_gold: Label   # Added: 상단 재화 칩
 var chip_gem: Label
@@ -6610,10 +6610,11 @@ func _build_growth() -> void:
 	uab.custom_minimum_size.y = 50   # Modified: C-55
 	# Removed: grow_all_btn = uab
 	grow_all_btn = uab
-	tapgold_btn = _btn(uah, "", func(): Training.tap(game); _refresh())   # Modified: C-42 — 일괄 메뉴에서 옮김
-	tapgold_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+	# Removed: C-388 — 1.5초마다 누르면 방치 수입의 24배라 방치보다 누르는 것이 나았음 (골드는 빠른 사냥으로)
+	# Removed: tapgold_btn = _btn(uah, "", func(): Training.tap(game); _refresh())   # Modified: C-42 — 일괄 메뉴에서 옮김
+	# Removed: tapgold_btn.icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
 	# Removed: tapgold_btn.custom_minimum_size = Vector2(200, 56)
-	tapgold_btn.custom_minimum_size = Vector2(200, 50)   # Modified: C-55
+	# Removed: tapgold_btn.custom_minimum_size = Vector2(200, 50)   # Modified: C-55
 	var uat := CheckButton.new()
 	uat.text = "자동 강화"
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:   # Added: C-39
@@ -10014,7 +10015,7 @@ func _build_training() -> void:
 	tr_info = Label.new()
 	tr_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tr_box.add_child(tr_info)
-	_btn(tr_box, "골드 모으기 (탭, 쿨다운 1.5초)", func(): Training.tap(game))
+	# Removed: C-388 — _btn(tr_box, "골드 모으기 (탭, 쿨다운 1.5초)", func(): Training.tap(game))
 	for i in range(Training.NODES.size()):
 		var row := HBoxContainer.new()
 		tr_box.add_child(row)
@@ -13650,7 +13651,7 @@ func _refresh() -> void:
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
 	# Removed: _hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))   # Added: C-39 — 올릴 것이 있으면 금색
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
-	tapgold_btn.text = "골드 모으기\n+%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-42
+	# Removed: C-388 — tapgold_btn.text = "골드 모으기\n+%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-42
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier)]   # Modified: C-24 — 글 줄임
 	growth_info.text = "승급 %d단" % gm.tier   # Modified: C-55 — 증표는 환생 창에서
 	var gst := (gm.tier + 1) * CheatModel.ZONE
