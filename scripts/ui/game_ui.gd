@@ -3097,7 +3097,8 @@ func _refresh_extras(gm) -> void:
 func _mail_popup() -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "우편함 (%d통)" % game.inbox.size()
-	dlg.title = "우편함" if game.inbox.is_empty() else "우편함 (%d통)" % game.inbox.size()   # Modified: C-179
+	# Removed: dlg.title = "우편함" if game.inbox.is_empty() else "우편함 (%d통)" % game.inbox.size()   # Modified: C-179
+	dlg.title = "우편"   # Modified: C-350 — 단추와 같은 이름, 통 수는 줄로 보임
 	dlg.ok_button_text = "닫기"
 	var sc := ScrollContainer.new()
 	# Removed: sc.custom_minimum_size = Vector2(560, clampi(game.inbox.size() * 66, 80, 420))   # Modified: C-32 — 적으면 창도 작게
@@ -3183,11 +3184,17 @@ func _mail_popup() -> void:
 				_gain_popup.call_deferred(mt, mg))
 		# Removed: vb.add_child(HSeparator.new())
 		gbt.custom_minimum_size = Vector2(96, 48)   # Modified: C-45
-		_hl(gbt, true)   # Added: C-230 — 다른 [받기] 와 같은 금색
+		# Removed: _hl(gbt, true)   # Added: C-230 — 다른 [받기] 와 같은 금색
+		_hl(gbt, game.inbox.size() == 1)   # Modified: C-350 — 여러 통이면 [모두 받기] 만 금색
 		gbt.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # Added: C-179
 	if not game.inbox.is_empty():
 		# Removed: dlg.add_button("모두 받기", true, "all")
-		dlg.add_button("모두 받기", true, "all").visible = game.inbox.size() > 1   # Modified: C-179 — 한 통이면 [받기]와 같은 버튼
+		# Removed: dlg.add_button("모두 받기", true, "all").visible = game.inbox.size() > 1   # Modified: C-179 — 한 통이면 [받기]와 같은 버튼
+		var allb := dlg.add_button("모두 받기", true, "all")   # Modified: C-350 — 줄마다 있는 [받기] 보다 작던 것
+		allb.visible = game.inbox.size() > 1
+		dlg.add_theme_constant_override("buttons_min_width", 240)   # 창이 단추 크기를 이 값으로 정함
+		dlg.add_theme_constant_override("buttons_min_height", 60)
+		_hl(allb, true)
 		dlg.custom_action.connect(func(a):
 			if a == "all":
 				var g0: float = game.gems
