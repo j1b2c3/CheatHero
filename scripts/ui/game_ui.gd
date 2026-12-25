@@ -7319,7 +7319,8 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 	if id in PlayerGame.ONE_TIME:
 		items.append([PKG_ART[id], "영구"])
 	elif dia > 0.0:
-		items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
+		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
+		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	if ex.has("gold_h"):
 		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
@@ -7474,6 +7475,11 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		var r := _pkg_tile(hb, id, false, func():
 			dlg.hide()
 			_buy_package(id))
+		var rp: HBoxContainer = r[0].get_meta("pics")   # Added: C-357 — 좁은 카드에서 효율 딱지가 둘째 구성품을 가리던 것 → 딱지 아래 가운데
+		rp.custom_minimum_size.y = 144
+		rp.alignment = BoxContainer.ALIGNMENT_CENTER
+		for sl in rp.get_children():
+			sl.size_flags_vertical = Control.SIZE_SHRINK_END
 		r[1].autowrap_mode = TextServer.AUTOWRAP_OFF   # 창 안의 줄바꿈 글은 창을 길게 늘림
 		r[1].text = _pkg_text(id)
 		var ok := Packages.can_buy(game, id)
@@ -7481,7 +7487,8 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id)   # Modified: C-183
 		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id).replace("내일", "내일 다시")   # Modified: C-322 — 다른 화면의 다 쓴 단추와 같은 말
 		r[2].disabled = not ok
-		_hl(r[2], ok)
+		# Removed: _hl(r[2], ok)
+		_hl(r[2], ok and i == 0)   # Modified: C-357 — 셋 다 금색이던 것 (살 수 있는 것이 맨 앞)
 		if not ok:
 			r[0].modulate = Color(0.75, 0.75, 0.82)
 			if r[2].has_meta("badge"):
