@@ -118,29 +118,29 @@ func _test_player() -> void:
 	_check("wall only at boss", wlp.g == 2050 and wlp.blocked and wlp.gold > 0.0, "%d %s" % [wlp.g, wlp.blocked])
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
-	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음
-	lgr.league_tier = 3
-	lgr._cp = 1e60
-	lgr.league_bots = League.make_bots(lgr)
-	_check("league has rivals late", League.rank(lgr) > 1 and League.rank(lgr) <= 40, str(League.rank(lgr)))
-	var lg_r0 := League.rank(lgr)   # Added: C-79 — 한 주 동안 100배 강해지면 순위는 오르지만 상대도 따라옴
-	lgr._cp = 1e62
-	var lg_r1 := League.rank(lgr)
-	lgr._cp = 1e80
-	_check("league rivals keep pace", lg_r1 <= lg_r0 and League.rank(lgr) == 1 and float(League.board(lgr)[1][2]) > 1e76, "%d %d %s" % [lg_r0, lg_r1, str(League.board(lgr)[1])])
-	var lgp := PlayerGame.new(6)   # Added: C-382 — 환생해도 리그 순위는 그대로, 상대는 다이아 리그에서도 내 전투력 둘레
-	lgp.league_tier = 4
-	lgp.stats = [500, 500, 0, 0]
-	lgp.g = 5000
-	lgp.best = 5000
-	lgp.max_g = 5000
-	lgp._cp = -1.0
-	lgp.league_bots = League.make_bots(lgp)
-	var lgp_r := League.rank(lgp)
-	var lgp_cp := lgp.cp()
-	var lgp_ok := lgp.prestige()
-	_check("league rank survives rebirth", lgp_ok and lgp.cp() < lgp_cp and League.rank(lgp) == lgp_r and lgp.league_bots[0] < lgp_cp * 10.0, "%s %d %d" % [lgp_ok, lgp_r, League.rank(lgp)])
-	lgr._cp = 1e60
+	# Removed: var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음   # P-26
+	# lgr.league_tier = 3
+	# lgr._cp = 1e60
+	# lgr.league_bots = League.make_bots(lgr)
+	# _check("league has rivals late", League.rank(lgr) > 1 and League.rank(lgr) <= 40, str(League.rank(lgr)))
+	# var lg_r0 := League.rank(lgr)   # Added: C-79 — 한 주 동안 100배 강해지면 순위는 오르지만 상대도 따라옴
+	# lgr._cp = 1e62
+	# var lg_r1 := League.rank(lgr)
+	# lgr._cp = 1e80
+	# _check("league rivals keep pace", lg_r1 <= lg_r0 and League.rank(lgr) == 1 and float(League.board(lgr)[1][2]) > 1e76, "%d %d %s" % [lg_r0, lg_r1, str(League.board(lgr)[1])])
+	# var lgp := PlayerGame.new(6)   # Added: C-382 — 환생해도 리그 순위는 그대로, 상대는 다이아 리그에서도 내 전투력 둘레
+	# lgp.league_tier = 4
+	# lgp.stats = [500, 500, 0, 0]
+	# lgp.g = 5000
+	# lgp.best = 5000
+	# lgp.max_g = 5000
+	# lgp._cp = -1.0
+	# lgp.league_bots = League.make_bots(lgp)
+	# var lgp_r := League.rank(lgp)
+	# var lgp_cp := lgp.cp()
+	# var lgp_ok := lgp.prestige()
+	# _check("league rank survives rebirth", lgp_ok and lgp.cp() < lgp_cp and League.rank(lgp) == lgp_r and lgp.league_bots[0] < lgp_cp * 10.0, "%s %d %d" % [lgp_ok, lgp_r, League.rank(lgp)])
+	# Removed: lgr._cp = 1e60   # P-26
 	var gpm := PlayerGame.new(5)   # Added: C-63 — 보스 다음 스테이지에서도 분당 골드가 크게 떨어지지 않음
 	gpm.g = CheatModel.BOSS_EVERY
 	var gpm0 := gpm.gold_per_min()
@@ -683,67 +683,67 @@ func _test_player() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv + ".bak"))
 	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
-	var lg := PlayerGame.new(100)
-	var lnb := PlayerGame.new(100)   # Added: C-163 — 1-300 에 막 참가해도 이길 만한 상대가 있음 (운은 최대 1.6배)
-	lnb.best = 300
-	lnb.league_tier = 0
-	lnb.cp_best = Formulas.req_cp(300)
-	_check("league newbie can win", League.make_bots(lnb)[-1] < Formulas.req_cp(300) * 1.6, "")
-	League.start(lg)
-	_check("league locked early", lg.league_tier == -1, "")
-	lg.best = 300
-	League.start(lg)
-	var dg0 := lg.gems   # Added: C-110 — 대전
-	var dd := [League.duel(lg), League.duel(lg), League.duel(lg), League.duel(lg)]
-	var dw := dd.filter(func(d): return d.get("win", false)).size()
-	_check("league duel", dd[3].is_empty() and not dd[2].is_empty() and League.duel_left(lg) == 0 and is_equal_approx(lg.gems - dg0, 30.0 + 20.0 * dw), str(dd))
-	lg.daily["duel"] = 0   # Added: C-155 — 상대 고르기: 보인 상대와 겨루고, 다음엔 다른 셋
-	for dk in range(3):
-		var fo := League.foes(lg)
-		var fg: float = lg.gems
-		var fd := League.duel(lg, dk)
-		_check("league foe %d" % dk, fo.size() == 3 and fo[0][2] >= fo[1][2] and fo[1][2] >= fo[2][2] and fd["bot"] == int(fo[dk][0]) % League.BOARD_NAMES.size() and is_equal_approx(lg.gems - fg, fo[dk][3] if fd["win"] else 10.0) and (dk == 2 or League.foes(lg)[0][0] != fo[0][0]), str(fo))
-	_check("league foe none left", League.duel(lg, 0).is_empty(), "")
-	var bfb: Array = lg.league_bots   # Added: C-235 — 권하는 상대: 나보다 세지 않은 상대 중 보상이 큰 쪽, 모두 세면 없음
-	var bfp := League.power(lg) / League.pace(lg) * 0.99
-	lg.league_bots = bfb.map(func(_x): return bfp)
-	var bf_even := League.best_foe(lg)
-	lg.league_bots[League.foes(lg)[0][0]] = bfp * 2.0
-	var bf_top := League.best_foe(lg)
-	lg.league_bots = bfb.map(func(_x): return bfp * 2.0)
-	_check("league best foe", bf_even == 0 and bf_top == 1 and League.best_foe(lg) == -1, "%d %d %d" % [bf_even, bf_top, League.best_foe(lg)])
-	lg.league_bots = bfb
-	_check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
-	_check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
-	lg._cp = 1e300
-	_check("top rank when huge", League.rank(lg) == 1 and League.rival_power(lg) == 0.0, "")
-	_check("reward table", League.reward_for(1, 0) == [60.0, 3000.0] and League.reward_for(50, 0) == [20.0, 500.0] and absf(League.reward_for(1, 6)[0] - 60.0 * pow(1.25, 6)) < 1e-6, "")
-	var lgems := lg.gems
-	var res := League.settle(lg)
-	_check("settle promotes first place", lg.league_tier == 1 and lg.league_firsts == 1 and lg.gems == lgems + 60.0 * 100.0 + 3000.0 and res.begins_with("브론즈 1위"), res)
-	_check("league result kept", lg.league_result == [0, 1, 1, 9000.0] and Badges.menus(lg).has("리그"), str(lg.league_result))   # Added: C-213
-	var lbn := {}   # Added: C-325 — 순위표 이름에 번호가 붙거나 겹치지 않음
-	for k in range(99):
-		lbn[League.bot_name(k)] = k
-	_check("league names unique", lbn.size() == 99 and lbn.keys().all(func(x): return x.length() <= 6 and x == x.rstrip("0123456789")), str(lbn.size()))
-	# Removed: lg._cp = 1e-300
-	lg.league_bots = lg.league_bots.map(func(_x): return INF)   # Modified: C-382 — 최고 전투력으로 겨루므로 전투력을 낮추는 대신 상대를 모두 세게
-	lg.league_tier = 2
-	League.settle(lg)
-	_check("settle demotes last place", lg.league_tier == 1, str(lg.league_tier))
-	_check("league results add up", lg.league_result[0] == 2 and lg.league_result[2] == 1 and lg.league_result[3] > 9000.0, str(lg.league_result))   # Added: C-213
-	lg.league_tier = 0
-	League.settle(lg)
-	_check("bronze never demotes", lg.league_tier == 0, "")
-	lg.league_tier = 7
-	lg.cp_best = 1e10
-	lg._cp = 1e300
-	League.settle(lg)
-	_check("cheat league no promotion", lg.league_tier == 7, "")
-	var lg2 := PlayerGame.new(100)
-	lg2.best = 300
-	lg2.cheat_end_day(7)   # 정산 포함 N일 종료
-	_check("end days settle weekly", lg2.league_settles >= 1 and lg2.league_tier >= 0, str(lg2.league_settles))
+	# Removed: var lg := PlayerGame.new(100)   # P-26
+	# var lnb := PlayerGame.new(100)   # Added: C-163 — 1-300 에 막 참가해도 이길 만한 상대가 있음 (운은 최대 1.6배)
+	# lnb.best = 300
+	# lnb.league_tier = 0
+	# lnb.cp_best = Formulas.req_cp(300)
+	# _check("league newbie can win", League.make_bots(lnb)[-1] < Formulas.req_cp(300) * 1.6, "")
+	# League.start(lg)
+	# _check("league locked early", lg.league_tier == -1, "")
+	# lg.best = 300
+	# League.start(lg)
+	# var dg0 := lg.gems   # Added: C-110 — 대전
+	# var dd := [League.duel(lg), League.duel(lg), League.duel(lg), League.duel(lg)]
+	# var dw := dd.filter(func(d): return d.get("win", false)).size()
+	# _check("league duel", dd[3].is_empty() and not dd[2].is_empty() and League.duel_left(lg) == 0 and is_equal_approx(lg.gems - dg0, 30.0 + 20.0 * dw), str(dd))
+	# lg.daily["duel"] = 0   # Added: C-155 — 상대 고르기: 보인 상대와 겨루고, 다음엔 다른 셋
+	# for dk in range(3):
+		# var fo := League.foes(lg)
+		# var fg: float = lg.gems
+		# var fd := League.duel(lg, dk)
+		# _check("league foe %d" % dk, fo.size() == 3 and fo[0][2] >= fo[1][2] and fo[1][2] >= fo[2][2] and fd["bot"] == int(fo[dk][0]) % League.BOARD_NAMES.size() and is_equal_approx(lg.gems - fg, fo[dk][3] if fd["win"] else 10.0) and (dk == 2 or League.foes(lg)[0][0] != fo[0][0]), str(fo))
+	# _check("league foe none left", League.duel(lg, 0).is_empty(), "")
+	# var bfb: Array = lg.league_bots   # Added: C-235 — 권하는 상대: 나보다 세지 않은 상대 중 보상이 큰 쪽, 모두 세면 없음
+	# var bfp := League.power(lg) / League.pace(lg) * 0.99
+	# lg.league_bots = bfb.map(func(_x): return bfp)
+	# var bf_even := League.best_foe(lg)
+	# lg.league_bots[League.foes(lg)[0][0]] = bfp * 2.0
+	# var bf_top := League.best_foe(lg)
+	# lg.league_bots = bfb.map(func(_x): return bfp * 2.0)
+	# _check("league best foe", bf_even == 0 and bf_top == 1 and League.best_foe(lg) == -1, "%d %d %d" % [bf_even, bf_top, League.best_foe(lg)])
+	# lg.league_bots = bfb
+	# _check("league starts bronze with 99 bots", lg.league_tier == 0 and lg.league_bots.size() == 99, "")
+	# _check("league rank bounds", League.rank(lg) >= 1 and League.rank(lg) <= 100, str(League.rank(lg)))
+	# lg._cp = 1e300
+	# _check("top rank when huge", League.rank(lg) == 1 and League.rival_power(lg) == 0.0, "")
+	# _check("reward table", League.reward_for(1, 0) == [60.0, 3000.0] and League.reward_for(50, 0) == [20.0, 500.0] and absf(League.reward_for(1, 6)[0] - 60.0 * pow(1.25, 6)) < 1e-6, "")
+	# var lgems := lg.gems
+	# var res := League.settle(lg)
+	# _check("settle promotes first place", lg.league_tier == 1 and lg.league_firsts == 1 and lg.gems == lgems + 60.0 * 100.0 + 3000.0 and res.begins_with("브론즈 1위"), res)
+	# _check("league result kept", lg.league_result == [0, 1, 1, 9000.0] and Badges.menus(lg).has("리그"), str(lg.league_result))   # Added: C-213
+	# var lbn := {}   # Added: C-325 — 순위표 이름에 번호가 붙거나 겹치지 않음
+	# for k in range(99):
+		# lbn[League.bot_name(k)] = k
+	# _check("league names unique", lbn.size() == 99 and lbn.keys().all(func(x): return x.length() <= 6 and x == x.rstrip("0123456789")), str(lbn.size()))
+	# # Removed: lg._cp = 1e-300
+	# lg.league_bots = lg.league_bots.map(func(_x): return INF)   # Modified: C-382 — 최고 전투력으로 겨루므로 전투력을 낮추는 대신 상대를 모두 세게
+	# lg.league_tier = 2
+	# League.settle(lg)
+	# _check("settle demotes last place", lg.league_tier == 1, str(lg.league_tier))
+	# _check("league results add up", lg.league_result[0] == 2 and lg.league_result[2] == 1 and lg.league_result[3] > 9000.0, str(lg.league_result))   # Added: C-213
+	# lg.league_tier = 0
+	# League.settle(lg)
+	# _check("bronze never demotes", lg.league_tier == 0, "")
+	# lg.league_tier = 7
+	# lg.cp_best = 1e10
+	# lg._cp = 1e300
+	# League.settle(lg)
+	# _check("cheat league no promotion", lg.league_tier == 7, "")
+	# var lg2 := PlayerGame.new(100)
+	# lg2.best = 300
+	# lg2.cheat_end_day(7)   # 정산 포함 N일 종료
+	# _check("end days settle weekly", lg2.league_settles >= 1 and lg2.league_tier >= 0, str(lg2.league_settles))
 	# VIP·마왕의 상점
 	var vp := PlayerGame.new(95)
 	_check("vip thresholds", vp.vip_level() == 0 and PlayerGame.vip_threshold(5) == 2e5 and PlayerGame.vip_threshold(10) == 3e6 and PlayerGame.vip_threshold(15) == 3e7, "")
@@ -868,7 +868,7 @@ func _test_player() -> void:
 		Daily.claim_gift(gfg)
 	var gf_done := Daily.gift_wait(gfg)
 	Daily.new_day(gfg, false)
-	_check("online gift", gf_early == 0.0 and gf1 == 50.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 500.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
+	_check("online gift", gf_early == 0.0 and gf1 == 150.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 900.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])   # Modified: P-26
 	var atg := PlayerGame.new()   # Added: 광고 출석 2배 — 오늘 출석 전에만 1회, 보상 두 배, 받은 뒤 left 0
 	atg.day = 5
 	var at0 := atg.gems
@@ -1254,16 +1254,16 @@ func _test_player() -> void:
 	# Removed: var qh_got := Daily.quick_hunt(qhp)
 	# Removed: _check("quick hunt preview matches", qh_prev > 0.0 and absf(qh_got - qh_prev) <= qh_prev * 0.05, "%s %s" % [qh_prev, qh_got])
 	# Added: 루프 70회차 — 리그 순위표: 내 줄은 League.rank 와 같은 순위
-	var lbp := PlayerGame.new()
-	lbp.league_bots = [5e9, 4e9, 3e9, 2e9, 1e9, 1.0, 0.5]
-	var lb_me := 0
-	for lbr in League.board(lbp):
-		if lbr[3]:
-			lb_me = lbr[0]
-	_check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 8, "%d %d" % [lb_me, League.rank(lbp)])
-	var lbl := PlayerGame.new()   # Added: C-336 — 꼴찌여도 시상대 아래 다섯 줄
-	lbl.league_bots = range(99).map(func(i): return 1e12 - i)
-	_check("league board full at bottom", League.board(lbl).size() == 8 and League.board(lbl)[7][3], str(League.board(lbl).size()))
+	# Removed: var lbp := PlayerGame.new()   # P-26
+	# lbp.league_bots = [5e9, 4e9, 3e9, 2e9, 1e9, 1.0, 0.5]
+	# var lb_me := 0
+	# for lbr in League.board(lbp):
+		# if lbr[3]:
+			# lb_me = lbr[0]
+	# _check("league board rank matches", lb_me == League.rank(lbp) and League.board(lbp).size() <= 8, "%d %d" % [lb_me, League.rank(lbp)])
+	# var lbl := PlayerGame.new()   # Added: C-336 — 꼴찌여도 시상대 아래 다섯 줄
+	# lbl.league_bots = range(99).map(func(i): return 1e12 - i)
+	# _check("league board full at bottom", League.board(lbl).size() == 8 and League.board(lbl)[7][3], str(League.board(lbl).size()))
 	# Added: 루프 60회차 — 일괄 승급 목표
 	var ptp := PlayerGame.new()
 	ptp.best = 3 * CheatModel.ZONE
@@ -1318,14 +1318,14 @@ func _test_player() -> void:
 	wdl.day = 8
 	_check("week days left", wdl1 == 7 and wdl7 == 1 and Daily.week_days_left(wdl) == 7, "%d %d %d" % [wdl1, wdl7, Daily.week_days_left(wdl)])
 	# Added: 루프 46회차 — 채굴은 해금 뒤부터 쌓임
-	var mnp := PlayerGame.new(100)
-	Unlocks.advance(mnp, 80.0)
-	mnp.best = Unlocks.MINE_UNLOCK
-	var mng: float = mnp.gems
-	Unlocks.advance(mnp, 1.0)
-	var mn_burst: float = mnp.gems - mng
-	Unlocks.advance(mnp, 8.0)
-	_check("mine counts from unlock", mn_burst == 0.0 and mnp.gems - mng == 100.0, "%s / %s" % [mn_burst, mnp.gems - mng])
+	# Removed: var mnp := PlayerGame.new(100)   # P-26
+	# Unlocks.advance(mnp, 80.0)
+	# mnp.best = Unlocks.MINE_UNLOCK
+	# var mng: float = mnp.gems
+	# Unlocks.advance(mnp, 1.0)
+	# var mn_burst: float = mnp.gems - mng
+	# Unlocks.advance(mnp, 8.0)
+	# _check("mine counts from unlock", mn_burst == 0.0 and mnp.gems - mng == 100.0, "%s / %s" % [mn_burst, mnp.gems - mng])
 	# Added: 루프 42회차 — 골드 던전 = 최소 지금 사냥 30분치
 	var gdp := PlayerGame.new(800)
 	_check("gold dungeon >= 30min", Dungeons.gold_reward(gdp) >= gdp.gold_per_min() * 30.0 * 0.999, str(Dungeons.gold_reward(gdp)))
@@ -1607,9 +1607,9 @@ func _test_player() -> void:
 	_check("offline double once", og > 0.0 and is_equal_approx(ofp.gold, g1 + og), "%s %s %s" % [og, g1, ofp.gold])
 	_check("tutorial stones hint", Tutorial.next_step(tm).contains("승급석") or Tutorial.next_step(tm).contains("환생"), Tutorial.next_step(tm))
 	# Added: 치트 5인방 격파 시점
-	var rvm := PlayerGame.new()
-	rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
-	_check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
+	# Removed: var rvm := PlayerGame.new()   # P-26
+	# rvm.max_g = Formulas.STAGES * 4 + 1   # 5월드 진입
+	# _check("rivals defeated by world", League.rival_defeated(rvm, 0) and League.rival_defeated(rvm, 1) and not League.rival_defeated(rvm, 2) and League.rival_lines(rvm).size() == 5, str(rvm.pool_world()))
 	# Added: 월드마다 몬스터 3종 모두 이름(도감 툴팁)과 그림 파일이 있음 — 교체표에 새 몬스터를 넣고 빠뜨리면 실패
 	var wmiss: Array = []
 	for mw in range(1, Formulas.WORLDS + 1):

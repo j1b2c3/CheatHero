@@ -1623,9 +1623,9 @@ func real_days_passed(n: int) -> void:
 func _day_pass(auto: bool) -> void:
 	cp_best = maxf(cp_best, cp())
 	_sweep_left(auto)   # Added: C-408
-	League.start(self)
-	if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
-		last_settle = League.settle(self)
+	# Removed: League.start(self)   # P-26
+	# Removed: if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산   # P-26
+		# last_settle = League.settle(self)
 	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
 	# Removed: Guild.on_new_day(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))   # Added: 길드원 활동·주간 보상 우편   # P-25
 	Mailbox.on_new_day(self)   # Added: 접속 선물 우편
@@ -1958,7 +1958,7 @@ func report_lines() -> Array:
 	# Removed: 	parts.append("%s %d/%d" % [EVENTS[id]["name"], ev_by_type.get(id, 0), ev_shown_by_type.get(id, 0)])
 	# Removed: L.append("돌발 이벤트: 나타난 %d개 중 %d개 처리 (%s)" % [ev_shown, ev_done, ", ".join(parts)])
 	L.append("돌발 이벤트: %d / %d" % [ev_done, ev_shown])   # Modified: C-33 — 종류별 숫자 생략
-	L.append("리그: %s (최고 %s) · 정산 %d회 · 승급 %d회 · 1위 %d회" % [League.NAMES[maxi(league_tier, 0)] if league_tier >= 0 else "미참여", League.NAMES[league_best_tier], league_settles, league_up, league_firsts])
+	# Removed: L.append("리그: %s (최고 %s) · 정산 %d회 · 승급 %d회 · 1위 %d회" % [League.NAMES[maxi(league_tier, 0)] if league_tier >= 0 else "미참여", League.NAMES[league_best_tier], league_settles, league_up, league_firsts])   # P-26
 	L.append("업적: %d개 달성" % ach_done.size())
 	# C-211 — 길·시련 없앰
 	# Removed: L.append("시련 완료: %s" % (", ".join(trials_done.keys().map(func(k): return "%s(%s)" % [TRIALS[k]["name"], TRIALS[k]["title"]])) if trials_done.size() > 0 else "없음"))

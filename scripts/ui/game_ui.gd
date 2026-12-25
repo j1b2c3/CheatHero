@@ -429,7 +429,7 @@ func _ready() -> void:
 	_build_cheat()
 	_build_daily()
 	_build_ach()
-	_build_league()
+	# Removed: _build_league()   # P-26
 	_build_pass()
 	_build_contents()
 	_build_codex()
@@ -1749,7 +1749,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
 
-const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
+const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}   # Modified: C-49 "정보" 를 숨김 묶음으로 — 거의 빈 정보 탭 숨김 (확률은 소환, 결제 안내는 설정에 있음)   # Modified: C-8 — "보유" 제거
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
@@ -3554,231 +3554,235 @@ func _qh_popup() -> void:
 # 	guild_ui["pic"] = gp   # Added: C-160
 
 
-func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림으로 쓰는 동료
-	return str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])
-
-
-func _bot_pic(bot: int) -> String:   # Added: C-349 — 상대와 길드원이 내가 산 코스튬을 입고 나와 순위표 얼굴과 달라 보이던 것 → 늘 기본 옷
-	return "res://assets/art/comp_%s.png" % _bot_id(bot)
-
-
-func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 시상대 [[순위, 이름, 전투력, 나인지]]
-	var pn := Panel.new()
-	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
-	# Removed: pn.custom_minimum_size.y = 292
-	pn.custom_minimum_size.y = 252   # Modified: C-265 — 크게 봐도 마지막 순위 줄이 잘리던 것
-	box.add_child(pn)
-	var bg := TextureRect.new()
-	# Removed: bg.texture = UiTheme.backdrop(7)
-	bg.texture = UiTheme.backdrop(11)   # Modified: C-251 — 리그는 원형 경기장
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(0.6, 0.6, 0.75)
-	pn.add_child(bg)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
-	for k in range(top.size()):
-		var x: Array = top[k]
-		var col: Color = [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][k]
-		# Removed: var step: float = [74.0, 52.0, 36.0][k]
-		var step: float = [60.0, 44.0, 32.0][k]   # Modified: C-265
-		var pic := TextureRect.new()
-		# Removed: pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
-		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else _bot_pic(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789"))), 150)   # Modified: C-349
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		if x[3]:   # Added: C-133 — 날개·탈것 없는 맨 용사가 서 있던 것
-			pic.texture = null
-			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
-			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
-			var foot := game.owned.duplicate()   # Modified: C-292 — 탈것이 키를 차지해 1위인 용사가 2·3위보다 작던 것 → 걸어서 섬
-			# Removed: foot["mount"] = false
-			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.04, foot))
-		var st := Panel.new()
-		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
-		sb.corner_radius_bottom_left = 0
-		sb.corner_radius_bottom_right = 0
-		st.add_theme_stylebox_override("panel", sb)
-		# Removed: var floor_y := 236.0
-		var floor_y := 196.0   # Modified: C-265
-		# Removed: var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
-		var parts := [[pic, floor_y - step - 126.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]   # Modified: C-265
-		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, floor_y + 2.0, floor_y + 26.0], [NumFmt.cp(x[2]), 16, UiTheme.TEXT, floor_y + 26.0, floor_y + 50.0]]:   # Modified: C-113 — NumFmt.cp
-			var l := Label.new()
-			l.text = t[0]
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			l.add_theme_font_size_override("font_size", t[1])
-			l.add_theme_color_override("font_color", t[2])
-			l.add_theme_constant_override("outline_size", 6)
-			parts.append([l, t[3], t[4]])
-		for q in parts:
-			pn.add_child(q[0])
-			var at: int = [1, 0, 2][k]
-			q[0].anchor_left = 0.05 + at * 0.3
-			q[0].anchor_right = 0.05 + (at + 1) * 0.3
-			q[0].offset_left = 0
-			q[0].offset_right = 0
-			q[0].offset_top = q[1]
-			q[0].offset_bottom = q[2]
-			q[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
-func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	# Removed: _card(box).add_child(row)
-	var rcv := _card(box)
-	rcv.add_child(row)
-	if me:   # Added: C-208 — 내 줄이 글자색만 달라 찾기 어려웠음
-		var sb := UiTheme.box(Color("3d3f7a"), UiTheme.GOLD, 10, 2)
-		for sd in 4:
-			sb.set_content_margin(sd, (rcv.get_parent() as Control).get_theme_stylebox("panel").get_margin(sd))
-		rcv.get_parent().add_theme_stylebox_override("panel", sb)
-	var col := Color(1, 0.86, 0.4) if me else UiTheme.TEXT
-	if rank != "":
-		var rl := Label.new()
-		rl.text = rank
-		rl.custom_minimum_size.x = 40
-		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rl.add_theme_font_size_override("font_size", 22)
-		rl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][int(rank) - 1] if int(rank) <= 3 else UiTheme.TEXT_DIM)
-		row.add_child(rl)
-	var fc := TextureRect.new()
-	fc.texture = UiTheme.icon("res://assets/art/face_%s.png" % ("hero" if me else "comp_" + _bot_id(bot)), 44)
-	fc.custom_minimum_size = Vector2(48, 44)
-	fc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	row.add_child(fc)
-	for cell in [[nm, col, true], [sub, UiTheme.TEXT_DIM, false], [val, col, false]]:
-		if cell[0] == "":
-			continue
-		var l := Label.new()
-		l.text = cell[0]
-		l.add_theme_color_override("font_color", cell[1])
-		if cell[2]:
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		else:
-			l.custom_minimum_size.x = 110
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(l)
-
-
-# Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
-# func _refresh_guild() -> void:
-# 	var gm := game
-# 	# Removed: var op := Guild.is_open(gm)
-# 	var op := Guild.is_open(gm)
-# 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
-# 		# Removed: ch.visible = op != (ch == guild_ui["lock"])
-# 		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"]) and not (ch is Label)   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
-# 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
-# 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
-# 	guild_ui["pic"].set_meta("big", 104 if op else 940)   # Modified: P-10 — 기술 줄 자리 / Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
-# 	guild_ui["pic"].set_meta("small", 104 if op else 380)
-# 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
-# 	var gsig := str([op, Guild.lv(gm), Guild.skill(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
-# 	if guild_ui["pic"].get_meta("sig", "") != gsig:
-# 		guild_ui["pic"].set_meta("sig", gsig)
-# 		guild_ui["pic"].queue_redraw()
-# 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
-# 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
-# 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
-# 	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
-# 	# Removed: guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
-# 	if not battle_view.in_contest() or guild_ui["coin"].text == "":   # Modified: C-110 — 보스를 잡기도 전에 코인이 오르던 것
-# 		guild_ui["coin"].text = NumFmt.korean(float(Guild.coin(gm)))
-# 	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
-# 	guild_ui["bar"].max_value = Guild.exp_need(gm)
-# 	guild_ui["bar"].visible = op   # Added: C-269
-# 	guild_ui["skill"][0].text = "길드 기술 Lv %d" % Guild.skill(gm)   # Added: P-10
-# 	guild_ui["skill"][1].text = str(Guild.skill_cost(gm))
-# 	guild_ui["skill"][1].disabled = Guild.coin(gm) < Guild.skill_cost(gm)
-# 	_mid_icon(guild_ui["skill"][1])
-# 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
-# 	var u := func(k): return int(gm.daily.get(k, 0))
-# 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
-# 	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
-# 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
-# 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
-# 	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
-# 	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
-# 	_mid_icon(guild_ui["check"])   # Added: C-370
-# 	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
-# 	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
-# 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
-# 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
-# 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
-# 	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
-# 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
-# 	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
-# 	var dn := Guild.donate_n(gm)   # Added: C-391
-# 	# Removed: guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
-# 	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "%d회 기부   %s" % [dn, NumFmt.korean(Guild.donate_cost(gm) * dn)] if dn > 1 else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
-# 	_mid_icon(guild_ui["don"])   # Added: C-370
-# 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
-# 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
-# 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
-# 	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
-# 	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
-# 	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
-# 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
-# 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
-# 	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * (Guild.BOSS_N if u.call("g_boss") >= Guild.BOSS_N else Guild.boss_n(gm)))]])   # Modified: C-403 — 다 쓴 뒤 1회분으로 줄어 보이던 것 / C-391
-# 	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
-# 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
-# 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
-# 	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
-# 	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
-# 	# Removed: guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"
-# 	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "%d회 도전" % Guild.boss_n(gm) if Guild.boss_n(gm) > 1 else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
-# 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
-# 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
-# 		_hl(guild_ui[gk], not guild_ui[gk].disabled)
-# 	for i in range(Guild.SHOP.size()):
-# 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
-# 		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
-# 		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 38)   # Modified: C-269 — 58 / C-133
-# 		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
-# # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
-# 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
-# 		# Removed: guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
-# 		guild_ui["shop"][i].text = "내일 다시" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])   # Modified: C-303 — 언제 다시 살 수 있는지
-# 		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
-# 		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
-# 	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
-# 	guild_ui["all"].text = "모두 구매   %d" % Guild.all_cost(gm)   # Added: C-403 — 일일 상점처럼 값
-# 	guild_ui["all"].icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
-# 	_mid_icon(guild_ui["all"])
-# 	var lines: Array = []
-# 	for r in Guild.member_rows(gm):
-# 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
-# 	# guild_ui["mem"].text = "\n".join(lines)   # Removed: UI-8
-# 	if "\n".join(lines) != guild_ui["msig"]:   # Added: UI-8 — 바뀔 때만 카드 다시 그림
-# 		guild_ui["msig"] = "\n".join(lines)
-# 		for ch in guild_ui["mem"].get_children():
-# 			guild_ui["mem"].remove_child(ch)   # Added: C-269 — 새 줄과 한 프레임 겹치지 않게
-# 			ch.queue_free()
-# # Removed: 		for ln in lines:
-# # Removed: 			var gl := Label.new()
-# # Removed: 			gl.text = ln
-# # Removed: 			if str(ln).begins_with("나 "):
-# # Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
-# # Removed: 			_card(guild_ui["mem"]).add_child(gl)
-# 		# Removed: var mi := 0
-# 		# Removed: for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
-# 		# Removed: _rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
-# 		# Removed: mi += 1
-# 		var mr := Guild.member_rows(gm)   # Modified: C-58 — 오늘 기여가 많은 순서로 순위를 붙임
-# 		var ord := range(mr.size())
-# 		ord.sort_custom(func(x, y): return mr[x][2] > mr[y][2] or (mr[x][2] == mr[y][2] and x < y))
-# 		for k in range(ord.size()):
-# 			var r: Array = mr[ord[k]]
-# 			# Removed: _rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], ord[k] == 0)
-# 			_rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "", "기여 %d" % r[2], ord[k] == 0)   # Modified: C-269 — 승급 단 뺌
-# 			(guild_ui["mem"].get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림으로 쓰는 동료
+# 	return str(Companions.all[(maxi(bot, 0) * 7 + 3) % Companions.all.size()]["id"])
 #
 #
-#
-# # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
+# # Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# # func _bot_pic(bot: int) -> String:   # Added: C-349 — 상대와 길드원이 내가 산 코스튬을 입고 나와 순위표 얼굴과 달라 보이던 것 → 늘 기본 옷
+# # 	return "res://assets/art/comp_%s.png" % _bot_id(bot)
+# #
+# #
+# # # Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# # # func _podium(box: Node, top: Array) -> void:   # Added: C-98 — 리그 1~3위 시상대 [[순위, 이름, 전투력, 나인지]]
+# # # 	var pn := Panel.new()
+# # # 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
+# # # 	# Removed: pn.custom_minimum_size.y = 292
+# # # 	pn.custom_minimum_size.y = 252   # Modified: C-265 — 크게 봐도 마지막 순위 줄이 잘리던 것
+# # # 	box.add_child(pn)
+# # # 	var bg := TextureRect.new()
+# # # 	# Removed: bg.texture = UiTheme.backdrop(7)
+# # # 	bg.texture = UiTheme.backdrop(11)   # Modified: C-251 — 리그는 원형 경기장
+# # # 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# # # 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+# # # 	bg.modulate = Color(0.6, 0.6, 0.75)
+# # # 	pn.add_child(bg)
+# # # 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+# # # 	for k in range(top.size()):
+# # # 		var x: Array = top[k]
+# # # 		var col: Color = [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][k]
+# # # 		# Removed: var step: float = [74.0, 52.0, 36.0][k]
+# # # 		var step: float = [60.0, 44.0, 32.0][k]   # Modified: C-265
+# # # 		var pic := TextureRect.new()
+# # # 		# Removed: pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else Companions.illust(game, _bot_id(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789")))), 150)
+# # # 		pic.texture = UiTheme.icon("res://assets/art/hero.png" if x[3] else _bot_pic(League.BOARD_NAMES.find(str(x[1]).rstrip("0123456789"))), 150)   # Modified: C-349
+# # # 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+# # # 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+# # # 		if x[3]:   # Added: C-133 — 날개·탈것 없는 맨 용사가 서 있던 것
+# # # 			pic.texture = null
+# # # 			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.0, game.owned))
+# # # 			# Removed: pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 0.82, game.owned))   # Modified: C-265 — 왕관이 시상대 밖으로 나가지 않게
+# # # 			var foot := game.owned.duplicate()   # Modified: C-292 — 탈것이 키를 차지해 1위인 용사가 2·3위보다 작던 것 → 걸어서 섬
+# # # 			# Removed: foot["mount"] = false
+# # # 			pic.draw.connect(func(): battle_view.draw_hero(pic, Vector2(pic.size.x / 2.0, pic.size.y - 2.0), 1.04, foot))
+# # # 		var st := Panel.new()
+# # # 		var sb := UiTheme.box(col.darkened(0.45), col, 6, 2)
+# # # 		sb.corner_radius_bottom_left = 0
+# # # 		sb.corner_radius_bottom_right = 0
+# # # 		st.add_theme_stylebox_override("panel", sb)
+# # # 		# Removed: var floor_y := 236.0
+# # # 		var floor_y := 196.0   # Modified: C-265
+# # # 		# Removed: var parts := [[pic, floor_y - step - 150.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]
+# # # 		var parts := [[pic, floor_y - step - 126.0, floor_y - step + 3.0], [st, floor_y - step, floor_y]]   # Modified: C-265
+# # # 		for t in [[str(x[0]), 26, col, floor_y - step, floor_y - step + 36.0], [str(x[1]), 18, UiTheme.GOLD if x[3] else UiTheme.TEXT, floor_y + 2.0, floor_y + 26.0], [NumFmt.cp(x[2]), 16, UiTheme.TEXT, floor_y + 26.0, floor_y + 50.0]]:   # Modified: C-113 — NumFmt.cp
+# # # 			var l := Label.new()
+# # # 			l.text = t[0]
+# # # 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# # # 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+# # # 			l.add_theme_font_size_override("font_size", t[1])
+# # # 			l.add_theme_color_override("font_color", t[2])
+# # # 			l.add_theme_constant_override("outline_size", 6)
+# # # 			parts.append([l, t[3], t[4]])
+# # # 		for q in parts:
+# # # 			pn.add_child(q[0])
+# # # 			var at: int = [1, 0, 2][k]
+# # # 			q[0].anchor_left = 0.05 + at * 0.3
+# # # 			q[0].anchor_right = 0.05 + (at + 1) * 0.3
+# # # 			q[0].offset_left = 0
+# # # 			q[0].offset_right = 0
+# # # 			q[0].offset_top = q[1]
+# # # 			q[0].offset_bottom = q[2]
+# # # 			q[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
+# #
+# #
+# # # Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# # # func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: String, me: bool) -> void:   # Added: C-47 — 순위표·길드원 한 줄: 순위, 얼굴, 이름, 값
+# # # 	var row := HBoxContainer.new()
+# # # 	row.add_theme_constant_override("separation", 10)
+# # # 	# Removed: _card(box).add_child(row)
+# # # 	var rcv := _card(box)
+# # # 	rcv.add_child(row)
+# # # 	if me:   # Added: C-208 — 내 줄이 글자색만 달라 찾기 어려웠음
+# # # 		var sb := UiTheme.box(Color("3d3f7a"), UiTheme.GOLD, 10, 2)
+# # # 		for sd in 4:
+# # # 			sb.set_content_margin(sd, (rcv.get_parent() as Control).get_theme_stylebox("panel").get_margin(sd))
+# # # 		rcv.get_parent().add_theme_stylebox_override("panel", sb)
+# # # 	var col := Color(1, 0.86, 0.4) if me else UiTheme.TEXT
+# # # 	if rank != "":
+# # # 		var rl := Label.new()
+# # # 		rl.text = rank
+# # # 		rl.custom_minimum_size.x = 40
+# # # 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# # # 		rl.add_theme_font_size_override("font_size", 22)
+# # # 		rl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][int(rank) - 1] if int(rank) <= 3 else UiTheme.TEXT_DIM)
+# # # 		row.add_child(rl)
+# # # 	var fc := TextureRect.new()
+# # # 	fc.texture = UiTheme.icon("res://assets/art/face_%s.png" % ("hero" if me else "comp_" + _bot_id(bot)), 44)
+# # # 	fc.custom_minimum_size = Vector2(48, 44)
+# # # 	fc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# # # 	row.add_child(fc)
+# # # 	for cell in [[nm, col, true], [sub, UiTheme.TEXT_DIM, false], [val, col, false]]:
+# # # 		if cell[0] == "":
+# # # 			continue
+# # # 		var l := Label.new()
+# # # 		l.text = cell[0]
+# # # 		l.add_theme_color_override("font_color", cell[1])
+# # # 		if cell[2]:
+# # # 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# # # 		else:
+# # # 			l.custom_minimum_size.x = 110
+# # # 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+# # # 		row.add_child(l)
+# # #
+# # #
+# # # # Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
+# # # # func _refresh_guild() -> void:
+# # # # 	var gm := game
+# # # # 	# Removed: var op := Guild.is_open(gm)
+# # # # 	var op := Guild.is_open(gm)
+# # # # 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
+# # # # 		# Removed: ch.visible = op != (ch == guild_ui["lock"])
+# # # # 		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"]) and not (ch is Label)   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
+# # # # 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
+# # # # 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
+# # # # 	guild_ui["pic"].set_meta("big", 104 if op else 940)   # Modified: P-10 — 기술 줄 자리 / Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
+# # # # 	guild_ui["pic"].set_meta("small", 104 if op else 380)
+# # # # 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
+# # # # 	var gsig := str([op, Guild.lv(gm), Guild.skill(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
+# # # # 	if guild_ui["pic"].get_meta("sig", "") != gsig:
+# # # # 		guild_ui["pic"].set_meta("sig", gsig)
+# # # # 		guild_ui["pic"].queue_redraw()
+# # # # 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
+# # # # 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
+# # # # 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
+# # # # 	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
+# # # # 	# Removed: guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
+# # # # 	if not battle_view.in_contest() or guild_ui["coin"].text == "":   # Modified: C-110 — 보스를 잡기도 전에 코인이 오르던 것
+# # # # 		guild_ui["coin"].text = NumFmt.korean(float(Guild.coin(gm)))
+# # # # 	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
+# # # # 	guild_ui["bar"].max_value = Guild.exp_need(gm)
+# # # # 	guild_ui["bar"].visible = op   # Added: C-269
+# # # # 	guild_ui["skill"][0].text = "길드 기술 Lv %d" % Guild.skill(gm)   # Added: P-10
+# # # # 	guild_ui["skill"][1].text = str(Guild.skill_cost(gm))
+# # # # 	guild_ui["skill"][1].disabled = Guild.coin(gm) < Guild.skill_cost(gm)
+# # # # 	_mid_icon(guild_ui["skill"][1])
+# # # # 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
+# # # # 	var u := func(k): return int(gm.daily.get(k, 0))
+# # # # 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
+# # # # 	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
+# # # # 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
+# # # # 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
+# # # # 	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
+# # # # 	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
+# # # # 	_mid_icon(guild_ui["check"])   # Added: C-370
+# # # # 	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+# # # # 	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
+# # # # 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
+# # # # 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+# # # # 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
+# # # # 	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
+# # # # 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
+# # # # 	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
+# # # # 	var dn := Guild.donate_n(gm)   # Added: C-391
+# # # # 	# Removed: guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+# # # # 	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "%d회 기부   %s" % [dn, NumFmt.korean(Guild.donate_cost(gm) * dn)] if dn > 1 else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
+# # # # 	_mid_icon(guild_ui["don"])   # Added: C-370
+# # # # 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
+# # # # 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
+# # # # 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
+# # # # 	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
+# # # # 	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
+# # # # 	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
+# # # # 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
+# # # # 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
+# # # # 	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * (Guild.BOSS_N if u.call("g_boss") >= Guild.BOSS_N else Guild.boss_n(gm)))]])   # Modified: C-403 — 다 쓴 뒤 1회분으로 줄어 보이던 것 / C-391
+# # # # 	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
+# # # # 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
+# # # # 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
+# # # # 	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
+# # # # 	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+# # # # 	# Removed: guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+# # # # 	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "%d회 도전" % Guild.boss_n(gm) if Guild.boss_n(gm) > 1 else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
+# # # # 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
+# # # # 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
+# # # # 		_hl(guild_ui[gk], not guild_ui[gk].disabled)
+# # # # 	for i in range(Guild.SHOP.size()):
+# # # # 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
+# # # # 		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
+# # # # 		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 38)   # Modified: C-269 — 58 / C-133
+# # # # 		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
+# # # # # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
+# # # # 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
+# # # # 		# Removed: guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
+# # # # 		guild_ui["shop"][i].text = "내일 다시" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])   # Modified: C-303 — 언제 다시 살 수 있는지
+# # # # 		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
+# # # # 		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
+# # # # 	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
+# # # # 	guild_ui["all"].text = "모두 구매   %d" % Guild.all_cost(gm)   # Added: C-403 — 일일 상점처럼 값
+# # # # 	guild_ui["all"].icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
+# # # # 	_mid_icon(guild_ui["all"])
+# # # # 	var lines: Array = []
+# # # # 	for r in Guild.member_rows(gm):
+# # # # 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
+# # # # 	# guild_ui["mem"].text = "\n".join(lines)   # Removed: UI-8
+# # # # 	if "\n".join(lines) != guild_ui["msig"]:   # Added: UI-8 — 바뀔 때만 카드 다시 그림
+# # # # 		guild_ui["msig"] = "\n".join(lines)
+# # # # 		for ch in guild_ui["mem"].get_children():
+# # # # 			guild_ui["mem"].remove_child(ch)   # Added: C-269 — 새 줄과 한 프레임 겹치지 않게
+# # # # 			ch.queue_free()
+# # # # # Removed: 		for ln in lines:
+# # # # # Removed: 			var gl := Label.new()
+# # # # # Removed: 			gl.text = ln
+# # # # # Removed: 			if str(ln).begins_with("나 "):
+# # # # # Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+# # # # # Removed: 			_card(guild_ui["mem"]).add_child(gl)
+# # # # 		# Removed: var mi := 0
+# # # # 		# Removed: for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
+# # # # 		# Removed: _rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
+# # # # 		# Removed: mi += 1
+# # # # 		var mr := Guild.member_rows(gm)   # Modified: C-58 — 오늘 기여가 많은 순서로 순위를 붙임
+# # # # 		var ord := range(mr.size())
+# # # # 		ord.sort_custom(func(x, y): return mr[x][2] > mr[y][2] or (mr[x][2] == mr[y][2] and x < y))
+# # # # 		for k in range(ord.size()):
+# # # # 			var r: Array = mr[ord[k]]
+# # # # 			# Removed: _rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], ord[k] == 0)
+# # # # 			_rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "", "기여 %d" % r[2], ord[k] == 0)   # Modified: C-269 — 승급 단 뺌
+# # # # 			(guild_ui["mem"].get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# # # #
+# # # #
+# # # #
+# # # # # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
 
 
 var comp_ui := {}
@@ -8825,83 +8829,86 @@ func _claim_all_growth() -> void:
 var lg_ui := {}
 
 
-func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — 대전 상대: 나를 마주 보는 모습, 이름, 나보다 세면 빨간 전투력
-	var foes := League.foes(game)
-	if foes.is_empty():
-		return
-	var f: Array = foes[k]
-	# Removed: var bg := UiTheme.backdrop(7)
-	var bg := UiTheme.backdrop(11)   # Modified: C-251
-	# Removed: var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
-	var tex := UiTheme.icon(_bot_pic(int(f[0]) % League.BOARD_NAMES.size()), 112)   # Modified: C-349
-	ci.set_meta("kept", [bg, tex])
-	var bw := sz.y * bg.get_width() / bg.get_height()
-	ci.draw_texture_rect(bg, Rect2((sz.x - bw) * (0.2 + 0.3 * k), 0, bw, sz.y), false, Color(0.5, 0.5, 0.68))
-	var ts := tex.get_size()
-	# Removed: ci.draw_texture_rect(tex, Rect2((sz.x - ts.x) / 2.0, 0, -ts.x, ts.y), false)
-	ci.draw_texture_rect(tex, Rect2(minf((sz.x - ts.x) / 2.0 + 26.0, sz.x - ts.x), 0, -ts.x, ts.y), false)   # Modified: C-225 — 얼굴이 다이아 수량과 겹치던 것
-	ci.draw_polygon(PackedVector2Array([Vector2(0, sz.y - 62), Vector2(sz.x, sz.y - 62), sz, Vector2(0, sz.y)]), PackedColorArray([Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0.95), Color(0.04, 0.05, 0.14, 0.95)]))
-	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
-	ci.set_meta("gem", gem)
-	ci.draw_texture_rect(gem, Rect2(Vector2(4, 4), gem.get_size()), false)
-	_pic_text(ci, Vector2(6.0 + gem.get_width(), 23), "+%d" % int(f[3]), 17, UiTheme.GOLD)
-	_mid_text(ci, sz.y - 28.0, sz.x, str(f[1]).rstrip("0123456789"), 18, Color.WHITE)
-	_mid_text(ci, sz.y - 8.0, sz.x, NumFmt.cp(f[2]), 17, Color("ff8a7a") if f[2] > League.power(game) else Color("8fe58a"))
-
-
-func _build_league() -> void:   # Modified: C-27 — 배너 카드
-	var v := VBoxContainer.new()
-	v.name = "리그"
-	tabs.add_child(v)
-	# Removed: lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
-	lg_ui = _banner(v, 11, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")   # Modified: C-251
-	lg_ui["root"].get_child(0).modulate = Color(0.6, 0.6, 0.75)   # Added: C-247 — 밝은 하늘에 글이 묻히던 것, 아래 시상대와 같은 색조로
-	var lfr := Panel.new()   # Added: C-281 — 다른 화면 머리 배너와 같은 금색 테두리
-	lfr.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), UiTheme.GOLD, 12, 2))
-	lfr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lg_ui["root"].add_child(lfr)
-	league_head = lg_ui["title"]
-	league_label = lg_ui["sub"]
-	lg_ui["zone"] = Label.new()   # Added: C-213 — 이대로 정산되면 승급·강등인지
-	(lg_ui["zone"] as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lg_ui["side"].add_child(lg_ui["zone"])
-	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
-	# Removed: lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
-	# Removed: 	var r := {}
-	# Removed: 	_claim("대전 보상", func(): r.merge(League.duel(game)), func():
-	# Removed: 		var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
-	# Removed: 		battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
-	var fr := HBoxContainer.new()   # Modified: C-155 — 상대를 모르고 누르던 [대전] → 상대 셋 가운데 고름
-	fr.add_theme_constant_override("separation", 8)
-	v.add_child(fr)
-	lg_ui["foes"] = fr
-	for k in range(3):
-		var fc := _card(fr)
-		fc.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var pic := Control.new()
-		pic.custom_minimum_size.y = 128
-		pic.clip_contents = true
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.draw.connect(func(): _foe_draw(pic, pic.size, k))
-		fc.add_child(pic)
-		var fb := _btn(fc, "", func():
-			var r := {}
-			_claim("승리", func(): r.merge(League.duel(game, k)), func():   # Modified: C-177 — "대전 보상"
-				# Removed: var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
-				var bn: String = _bot_pic(r["bot"]).get_file().get_basename()   # Modified: C-349
-				# Removed: battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
-				battle_view.contest(11, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))   # Modified: C-251
-		fb.set_meta("pic", pic)
-	league_box = VBoxContainer.new()
-	v.add_child(league_box)
-
-
-func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: 새 리그 메달과 받은 다이아
-	var to := int(r[2])
-	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
-	var chg := " 승급" if to > int(r[0]) else " 강등" if to < int(r[0]) else " 리그"   # Added: C-314 — 올랐는지 내렸는지 안 보이던 것
-	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + " 리그"], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-303 — "다이아"만 적혀 보석으로 읽히던 것
-	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + chg], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-314 / C-303
+# Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# func _foe_draw(ci: Control, sz: Vector2, k: int) -> void:   # Added: C-155 — 대전 상대: 나를 마주 보는 모습, 이름, 나보다 세면 빨간 전투력
+# 	var foes := League.foes(game)
+# 	if foes.is_empty():
+# 		return
+# 	var f: Array = foes[k]
+# 	# Removed: var bg := UiTheme.backdrop(7)
+# 	var bg := UiTheme.backdrop(11)   # Modified: C-251
+# 	# Removed: var tex := UiTheme.icon(Companions.illust(game, _bot_id(int(f[0]) % League.BOARD_NAMES.size())), 112)
+# 	var tex := UiTheme.icon(_bot_pic(int(f[0]) % League.BOARD_NAMES.size()), 112)   # Modified: C-349
+# 	ci.set_meta("kept", [bg, tex])
+# 	var bw := sz.y * bg.get_width() / bg.get_height()
+# 	ci.draw_texture_rect(bg, Rect2((sz.x - bw) * (0.2 + 0.3 * k), 0, bw, sz.y), false, Color(0.5, 0.5, 0.68))
+# 	var ts := tex.get_size()
+# 	# Removed: ci.draw_texture_rect(tex, Rect2((sz.x - ts.x) / 2.0, 0, -ts.x, ts.y), false)
+# 	ci.draw_texture_rect(tex, Rect2(minf((sz.x - ts.x) / 2.0 + 26.0, sz.x - ts.x), 0, -ts.x, ts.y), false)   # Modified: C-225 — 얼굴이 다이아 수량과 겹치던 것
+# 	ci.draw_polygon(PackedVector2Array([Vector2(0, sz.y - 62), Vector2(sz.x, sz.y - 62), sz, Vector2(0, sz.y)]), PackedColorArray([Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0), Color(0.04, 0.05, 0.14, 0.95), Color(0.04, 0.05, 0.14, 0.95)]))
+# 	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
+# 	ci.set_meta("gem", gem)
+# 	ci.draw_texture_rect(gem, Rect2(Vector2(4, 4), gem.get_size()), false)
+# 	_pic_text(ci, Vector2(6.0 + gem.get_width(), 23), "+%d" % int(f[3]), 17, UiTheme.GOLD)
+# 	_mid_text(ci, sz.y - 28.0, sz.x, str(f[1]).rstrip("0123456789"), 18, Color.WHITE)
+# 	_mid_text(ci, sz.y - 8.0, sz.x, NumFmt.cp(f[2]), 17, Color("ff8a7a") if f[2] > League.power(game) else Color("8fe58a"))
+#
+#
+# # Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# # func _build_league() -> void:   # Modified: C-27 — 배너 카드
+# # 	var v := VBoxContainer.new()
+# # 	v.name = "리그"
+# # 	tabs.add_child(v)
+# # 	# Removed: lg_ui = _banner(v, 7, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")
+# # 	lg_ui = _banner(v, 11, UiTheme.icon("res://assets/icons/tab_리그.png", 128), "")   # Modified: C-251
+# # 	lg_ui["root"].get_child(0).modulate = Color(0.6, 0.6, 0.75)   # Added: C-247 — 밝은 하늘에 글이 묻히던 것, 아래 시상대와 같은 색조로
+# # 	var lfr := Panel.new()   # Added: C-281 — 다른 화면 머리 배너와 같은 금색 테두리
+# # 	lfr.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), UiTheme.GOLD, 12, 2))
+# # 	lfr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+# # 	lg_ui["root"].add_child(lfr)
+# # 	league_head = lg_ui["title"]
+# # 	league_label = lg_ui["sub"]
+# # 	lg_ui["zone"] = Label.new()   # Added: C-213 — 이대로 정산되면 승급·강등인지
+# # 	(lg_ui["zone"] as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# # 	lg_ui["side"].add_child(lg_ui["zone"])
+# # 	league_enter_btn = _btn(lg_ui["side"], "입장", func(): League.start(game); _refresh())
+# # 	# Removed: lg_ui["duel"] = _btn(lg_ui["side"], "대전", func():   # Added: C-110 — 보기만 하던 순위표에서 비슷한 순위의 상대와 겨룸
+# # 	# Removed: 	var r := {}
+# # 	# Removed: 	_claim("대전 보상", func(): r.merge(League.duel(game)), func():
+# # 	# Removed: 		var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+# # 	# Removed: 		battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"])))
+# # 	var fr := HBoxContainer.new()   # Modified: C-155 — 상대를 모르고 누르던 [대전] → 상대 셋 가운데 고름
+# # 	fr.add_theme_constant_override("separation", 8)
+# # 	v.add_child(fr)
+# # 	lg_ui["foes"] = fr
+# # 	for k in range(3):
+# # 		var fc := _card(fr)
+# # 		fc.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# # 		var pic := Control.new()
+# # 		pic.custom_minimum_size.y = 128
+# # 		pic.clip_contents = true
+# # 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+# # 		pic.draw.connect(func(): _foe_draw(pic, pic.size, k))
+# # 		fc.add_child(pic)
+# # 		var fb := _btn(fc, "", func():
+# # 			var r := {}
+# # 			_claim("승리", func(): r.merge(League.duel(game, k)), func():   # Modified: C-177 — "대전 보상"
+# # 				# Removed: var bn: String = Companions.illust(game, _bot_id(r["bot"])).get_file().get_basename()
+# # 				var bn: String = _bot_pic(r["bot"]).get_file().get_basename()   # Modified: C-349
+# # 				# Removed: battle_view.contest(7, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))
+# # 				battle_view.contest(11, [bn], r["name"], 0, 1, "", "승리!" if r["win"] else "패배", r["win"]), 0.0, r))   # Modified: C-251
+# # 		fb.set_meta("pic", pic)
+# # 	league_box = VBoxContainer.new()
+# # 	v.add_child(league_box)
+#
+#
+# # Removed: P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+# # func _league_result(r: Array) -> void:   # Added: C-213 — 지난주 정산: 새 리그 메달과 받은 다이아
+# # 	var to := int(r[2])
+# # 	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to]], [["cur_gem"], float(r[3])]], to >= int(r[0]))
+# # 	var chg := " 승급" if to > int(r[0]) else " 강등" if to < int(r[0]) else " 리그"   # Added: C-314 — 올랐는지 내렸는지 안 보이던 것
+# # 	# Removed: _gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + " 리그"], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-303 — "다이아"만 적혀 보석으로 읽히던 것
+# # 	_gain_popup("%s %d위" % [League.NAMES[int(r[0])], int(r[1])], [[["league_%d" % to], League.NAMES[to].trim_suffix(" 리그") + chg], [["cur_gem"], float(r[3])]], to >= int(r[0]))   # Modified: C-314 / C-303
 
 
 # ── 업적 탭 ──
@@ -10071,13 +10078,13 @@ func _build_contents() -> void:   # Modified: C-27
 			_refresh())
 		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/mat_4.png", 128), "채굴장")
-	ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "채굴장")   # Modified: C-231
-	var mb := ProgressBar.new()
-	mb.show_percentage = false
-	mb.custom_minimum_size.y = 12
-	mb.max_value = 8.0
-	ct["mine"]["side"].add_child(mb)
-	ct["mine"]["bar"] = mb
+	# Removed: ct["mine"] = _banner(v, 4, UiTheme.icon("res://assets/icons/ct_expe.png", 128), "채굴장")   # Modified: C-231   # P-26 — 채굴장 없앰 (할 일이 없고 접속 선물과 같은 일)
+	# var mb := ProgressBar.new()
+	# mb.show_percentage = false
+	# mb.custom_minimum_size.y = 12
+	# mb.max_value = 8.0
+	# ct["mine"]["side"].add_child(mb)
+	# ct["mine"]["bar"] = mb
 	# Removed: var sh := HBoxContainer.new()   # P-25 — 교환소 없앰
 	# sh.add_theme_constant_override("separation", 16)
 	# v.add_child(sh)
@@ -10118,7 +10125,7 @@ func _build_contents() -> void:   # Modified: C-27
 
 func _refresh_contents() -> void:   # Added: C-27
 	var gm := game
-	var kinds := {"raid": Unlocks.RAID_UNLOCK[0], "exp": Unlocks.TEAMS["t1"][1], "tower": Unlocks.TOWER_UNLOCK[0], "mine": Unlocks.MINE_UNLOCK}
+	var kinds := {"raid": Unlocks.RAID_UNLOCK[0], "exp": Unlocks.TEAMS["t1"][1], "tower": Unlocks.TOWER_UNLOCK[0]}
 	var locked_seen := false
 	for k in kinds:   # 여는 순서대로 — 잠긴 것은 바로 다음 것 하나만 보임
 		var b: Dictionary = ct[k]
@@ -10141,9 +10148,9 @@ func _refresh_contents() -> void:   # Added: C-27
 	ct["raid"]["pic"].set_meta("boss", boss)   # Modified: C-142
 	var rpc: Control = ct["raid"]["pic"]   # Added: C-164 — 레이드만 열린 동안은 그림을 크게 (아래가 비던 것)
 	# Removed: rpc.set_meta("big", 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)
-	rpc.set_meta("big", 166 if ct["mine"]["open"] else 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)   # Modified: C-265 — 다 열려도 아래가 조금 비던 것
+	rpc.set_meta("big", 400 if ct["exp"]["open"] else 600)   # Modified: P-26 — 채굴장 자리까지   # Modified: C-265 — 다 열려도 아래가 조금 비던 것
 	var tpc: Control = ct["tower"]["pic"]
-	tpc.set_meta("big", 166 if ct["mine"]["open"] else 126)
+	tpc.set_meta("big", 400)   # Modified: P-26
 	tpc.custom_minimum_size.y = tpc.get_meta("big" if page_big else "small")
 	rpc.custom_minimum_size.y = rpc.get_meta("big" if page_big else "small")
 	ct["raid"]["pic"].queue_redraw()
@@ -10229,10 +10236,10 @@ func _refresh_contents() -> void:   # Added: C-27
 				# Removed: team_labels[id].text = "%s\n%s" % [nm, "대기" if op else Formulas.label(t[1]) + " 개방"]
 				team_labels[id].text = "%s  대기" % nm if op else Formulas.label(t[1]) + " 개방"   # Modified: C-154
 			team_labels[id].modulate.a = 1.0 if op else 0.5
-	if ct["mine"]["open"]:
-		ct["mine"]["sub"].text = ""
-		ct["mine"]["bar"].value = fmod(gm.exp_clock, 8.0)
-		ct["mine"]["cnt"].text = "%d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))
+	# Removed: if ct["mine"]["open"]:   # P-26
+		# ct["mine"]["sub"].text = ""
+		# ct["mine"]["bar"].value = fmod(gm.exp_clock, 8.0)
+		# ct["mine"]["cnt"].text = "%d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))
 	# Removed: var coins: Array = []   # P-25 — 교환소 없앰
 	# for k in [["raid", "raid"], ["exp", "exp"]]:
 		# if ct[k[0]]["open"]:
@@ -11901,7 +11908,7 @@ func _process(delta: float) -> void:
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
 # const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]   # Removed: G-5
 # Modified: G-5 — 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·길드·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
-const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # Modified: P-25 — 기록 화면은 엔딩을 본 뒤에만
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # Modified: P-25 — 기록 화면은 엔딩을 본 뒤에만
 
 
 # Added: 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
@@ -13073,103 +13080,103 @@ func _refresh() -> void:
 		var nr: Dictionary = srows[done_lv]
 		# Removed: pass_label.text += "\n다음 %d단계 (%d)   무료 %s · 일반 +%s · 슈퍼 +%s" % [done_lv + 1, nr["req"], NumFmt.korean(nr["free"]), NumFmt.korean(nr["normal"]), NumFmt.korean(nr["super"])]
 		pass   # Modified: C-29 — 보상표가 보여 줌
-	if gm.league_tier < 0 and League.unlocked(gm) and league_label.is_visible_in_tree():   # Added: C-163 — 띠 하나와 [입장] 뿐이던 빈 화면 → 열면 바로 참가
-		League.start(gm)
-	if not gm.league_result.is_empty() and league_label.is_visible_in_tree() and not battle_view.in_contest():   # Added: C-213 — 정산 결과가 어디에도 안 나오던 것
-		_league_result.call_deferred(gm.league_result)
-		gm.league_result = []
-	league_box.visible = gm.league_tier >= 0   # Added: C-116 — 게임을 초기화하면 지난 시상대가 남던 것
-	league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
-	# Removed: league_enter_btn.disabled = not League.unlocked(gm)
-	league_enter_btn.disabled = not League.unlocked(gm)
-	# Removed: lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
-	# Removed: lg_ui["duel"].disabled = League.duel_left(gm) <= 0
-	# Removed: _hl(lg_ui["duel"], League.duel_left(gm) > 0)
-	# Removed: var foes := League.foes(gm)   # Modified: C-155
-	var foes := League.foes(gm)   # Modified: C-155
-	lg_ui["foes"].visible = not foes.is_empty()
-	var bf := League.best_foe(gm)   # Added: C-235
-	for k in range(foes.size()):
-		var fb: Button = lg_ui["foes"].get_child(k).find_children("*", "Button", true, false)[0]
-		# Removed: fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
-		fb.text = "대전" if League.duel_left(gm) > 0 else "내일 다시"   # Modified: C-314 — 하루 횟수를 다 쓰면 다른 화면처럼 / 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
-		fb.disabled = League.duel_left(gm) <= 0
-		# Removed: _hl(fb, not fb.disabled)
-		_hl(fb, not fb.disabled and k == bf)   # Modified: C-235 — 셋 다 금색이던 것 → 가장 나은 상대만
-		(fb.get_meta("pic") as Control).queue_redraw()
-	if gm.league_tier < 0:
-		# Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
-		# Removed: league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
-		# Removed: league_head.text = "리그 입장 전"   # Added: G-21
-		league_head.text = "리그"   # Modified: C-27
-		league_label.text = "" if League.unlocked(gm) else "1-300 개방"
-		lg_ui["cnt"].text = ""
-		lg_ui["zone"].text = ""   # Added: C-213
-	else:
-		var rk := League.rank(gm)
-		# Removed: var rv := League.rival_power(gm)
-		# Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
-		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
-		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
-		var lrw := League.reward_for(rk, gm.league_tier)   # Modified: C-27 — 보상은 그림으로 (소환권은 정산 때 다이아 100씩으로 들어옴)
-		_chips(lg_ui["chips"], [[["cur_gem"], float(lrw[0]) * Unlocks.TICKET_GEMS + float(lrw[1])]])
-		# Removed: league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
-		league_head.text = "%s 리그  %d위" % [League.NAMES[gm.league_tier].replace(" 리그", ""), rk]   # Modified: C-110
-		# Removed: league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
-		# Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
-		# Removed: var gap_r := rv / League.power(gm)   # Added: C-208 — "다음 순위 x1.02" → "5위까지 전투력 +2%"
-		# Modified: C-371 — 상대도 내 성장의 90% 만큼 따라 커서(League.pace) "+4.7%" 라던 순위가 실제로는 +58% 였음 → 틀린 수를 빼고 승급 기준
-		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   10위까지 승급" if rk > 10 and gm.league_tier < 7 else "")
-		# Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   %d위까지 전투력 %s" % [rk - 1, "x" + NumFmt.korean(gap_r) if gap_r >= 10.0 else "+%s%%" % _short_pct((gap_r - 1.0) * 100.0)] if rv > 0.0 else "")
-		# Removed: lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
-		# Removed: lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
-		lg_ui["cnt"].text = "대전  %d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-208 / C-110
-		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
-		# Removed: var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
-		# Removed: var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
-		# Removed: league_head.text = lgp[0]
-		# Removed: league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
-		# Removed: var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
-		var zup := rk <= 10 and gm.league_tier < 7   # Added: C-213
-		lg_ui["zone"].text = "승급권" if zup else "강등권" if rk >= 91 and gm.league_tier in range(1, 7) else ""
-		lg_ui["zone"].add_theme_color_override("font_color", Color("8fe58a") if zup else Color("ff8a7a"))
-		lg_ui["pic"].texture = UiTheme.icon("res://assets/icons/league_%d.png" % gm.league_tier, 128)
-		var lb_lines: Array = ["\n순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤   # Modified: C-24 — 글 줄임
-		var lb_prev := 0
-		for lbr in League.board(gm):
-			if lbr[0] - lb_prev > 1:
-				lb_lines.append("   …")
-			lb_prev = lbr[0]
-			lb_lines.append("%s%d위  %s  전투력 %s" % ["▶ " if lbr[3] else "   ", lbr[0], lbr[1], NumFmt.cp(lbr[2])])   # Modified: C-113 — NumFmt.cp
-		# league_label.text += "\n" + "\n".join(lb_lines)   # Removed: UI-7 — 글 덩어리
-		var lsig := str(League.board(gm))   # Added: UI-7 — 순위표 카드 (바뀔 때만 다시 그림)
-		if lsig != league_sig:
-			league_sig = lsig
-			for ch in league_box.get_children():
-				ch.queue_free()
-			_podium(league_box, League.board(gm).slice(0, 3))   # Added: C-98
-			var lprev := 3   # Modified: C-98 — 0 → 3
-			for lbr in League.board(gm).slice(3):   # Modified: C-98 — 1~3위는 시상대에
-				# Removed: C-314 — 1~3위는 시상대에 따로 있어 "…" 줄이 필요 없고, 그 높이만큼 마지막 줄이 잘리던 것
-				# if lbr[0] - lprev > 1:
-				# 	var gap := Label.new()
-				# 	gap.text = "   …"
-				# 	league_box.add_child(gap)
-				lprev = lbr[0]
-# Removed: 				var row := HBoxContainer.new()
-# Removed: 				_card(league_box).add_child(row)
-# Removed: 				for cell in [["%d위" % lbr[0], 72], [str(lbr[1]), 0], ["전투력 " + NumFmt.korean(lbr[2]), 0]]:
-# Removed: 					var cl := Label.new()
-# Removed: 					cl.text = cell[0]
-# Removed: 					cl.custom_minimum_size.x = cell[1]
-# Removed: 					if cell[1] == 0:
-# Removed: 						cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-# Removed: 					if lbr[3]:
-# Removed: 						cl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
-# Removed: 					elif lbr[0] <= 3:
-# Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
-# Removed: 					row.add_child(cl)
-				_rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.cp(lbr[2]), lbr[3])   # Modified: C-47   # Modified: C-113 — NumFmt.cp
+	# Removed: if gm.league_tier < 0 and League.unlocked(gm) and league_label.is_visible_in_tree():   # Added: C-163 — 띠 하나와 [입장] 뿐이던 빈 화면 → 열면 바로 참가   # P-26 — 리그 없앰 (상대가 모두 가짜이고 내 전투력에 맞춰 만들어져 순위에 뜻이 없음)
+		# League.start(gm)
+	# if not gm.league_result.is_empty() and league_label.is_visible_in_tree() and not battle_view.in_contest():   # Added: C-213 — 정산 결과가 어디에도 안 나오던 것
+		# _league_result.call_deferred(gm.league_result)
+		# gm.league_result = []
+	# league_box.visible = gm.league_tier >= 0   # Added: C-116 — 게임을 초기화하면 지난 시상대가 남던 것
+	# league_enter_btn.visible = gm.league_tier < 0   # Added: 루프 34회차 — 이미 입장했으면 숨김
+	# # Removed: league_enter_btn.disabled = not League.unlocked(gm)
+	# league_enter_btn.disabled = not League.unlocked(gm)
+	# # Removed: lg_ui["duel"].visible = gm.league_tier >= 0   # Added: C-110
+	# # Removed: lg_ui["duel"].disabled = League.duel_left(gm) <= 0
+	# # Removed: _hl(lg_ui["duel"], League.duel_left(gm) > 0)
+	# # Removed: var foes := League.foes(gm)   # Modified: C-155
+	# var foes := League.foes(gm)   # Modified: C-155
+	# lg_ui["foes"].visible = not foes.is_empty()
+	# var bf := League.best_foe(gm)   # Added: C-235
+	# for k in range(foes.size()):
+		# var fb: Button = lg_ui["foes"].get_child(k).find_children("*", "Button", true, false)[0]
+		# # Removed: fb.text = "대전"   # 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
+		# fb.text = "대전" if League.duel_left(gm) > 0 else "내일 다시"   # Modified: C-314 — 하루 횟수를 다 쓰면 다른 화면처럼 / 다이아 숫자만 적으면 내는 값으로 읽힘 → 보상은 그림 위에 +n
+		# fb.disabled = League.duel_left(gm) <= 0
+		# # Removed: _hl(fb, not fb.disabled)
+		# _hl(fb, not fb.disabled and k == bf)   # Modified: C-235 — 셋 다 금색이던 것 → 가장 나은 상대만
+		# (fb.get_meta("pic") as Control).queue_redraw()
+	# if gm.league_tier < 0:
+		# # Removed: league_label.text = "1-300에 닿으면 브론즈 리그에 입장할 수 있습니다. 이 리그의 다른 참가자는 모두 봇입니다."
+		# # Removed: league_label.text = "1-300부터 입장. 상대는 모두 봇입니다."   # Modified: C-24 — 글 줄임
+		# # Removed: league_head.text = "리그 입장 전"   # Added: G-21
+		# league_head.text = "리그"   # Modified: C-27
+		# league_label.text = "" if League.unlocked(gm) else "1-300 개방"
+		# lg_ui["cnt"].text = ""
+		# lg_ui["zone"].text = ""   # Added: C-213
+	# else:
+		# var rk := League.rank(gm)
+		# # Removed: var rv := League.rival_power(gm)
+		# # Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
+		# # Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
+		# # Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
+		# var lrw := League.reward_for(rk, gm.league_tier)   # Modified: C-27 — 보상은 그림으로 (소환권은 정산 때 다이아 100씩으로 들어옴)
+		# _chips(lg_ui["chips"], [[["cur_gem"], float(lrw[0]) * Unlocks.TICKET_GEMS + float(lrw[1])]])
+		# # Removed: league_head.text = "%s 리그" % League.NAMES[gm.league_tier].replace(" 리그", "")
+		# league_head.text = "%s 리그  %d위" % [League.NAMES[gm.league_tier].replace(" 리그", ""), rk]   # Modified: C-110
+		# # Removed: league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
+		# # Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
+		# # Removed: var gap_r := rv / League.power(gm)   # Added: C-208 — "다음 순위 x1.02" → "5위까지 전투력 +2%"
+		# # Modified: C-371 — 상대도 내 성장의 90% 만큼 따라 커서(League.pace) "+4.7%" 라던 순위가 실제로는 +58% 였음 → 틀린 수를 빼고 승급 기준
+		# league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   10위까지 승급" if rk > 10 and gm.league_tier < 7 else "")
+		# # Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   %d위까지 전투력 %s" % [rk - 1, "x" + NumFmt.korean(gap_r) if gap_r >= 10.0 else "+%s%%" % _short_pct((gap_r - 1.0) * 100.0)] if rv > 0.0 else "")
+		# # Removed: lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
+		# # Removed: lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
+		# lg_ui["cnt"].text = "대전  %d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-208 / C-110
+		# # Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (정산 %d일 전)\n%s\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.last_settle]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
+		# # Removed: var lgl: PackedStringArray = league_label.text.split("\n", true, 1)   # Added: G-21 — 첫 줄의 "리그 · 순위"만 큰 글로
+		# # Removed: var lgp: PackedStringArray = lgl[0].split("   (", true, 1)
+		# # Removed: league_head.text = lgp[0]
+		# # Removed: league_label.text = ("(" + lgp[1] + "\n" if lgp.size() > 1 else "") + (lgl[1] if lgl.size() > 1 else "")
+		# # Removed: var lb_lines: Array = ["\n■ 순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤
+		# var zup := rk <= 10 and gm.league_tier < 7   # Added: C-213
+		# lg_ui["zone"].text = "승급권" if zup else "강등권" if rk >= 91 and gm.league_tier in range(1, 7) else ""
+		# lg_ui["zone"].add_theme_color_override("font_color", Color("8fe58a") if zup else Color("ff8a7a"))
+		# lg_ui["pic"].texture = UiTheme.icon("res://assets/icons/league_%d.png" % gm.league_tier, 128)
+		# var lb_lines: Array = ["\n순위표"]   # Added: 루프 70회차 — 1~3위 + 내 앞뒤   # Modified: C-24 — 글 줄임
+		# var lb_prev := 0
+		# for lbr in League.board(gm):
+			# if lbr[0] - lb_prev > 1:
+				# lb_lines.append("   …")
+			# lb_prev = lbr[0]
+			# lb_lines.append("%s%d위  %s  전투력 %s" % ["▶ " if lbr[3] else "   ", lbr[0], lbr[1], NumFmt.cp(lbr[2])])   # Modified: C-113 — NumFmt.cp
+		# # league_label.text += "\n" + "\n".join(lb_lines)   # Removed: UI-7 — 글 덩어리
+		# var lsig := str(League.board(gm))   # Added: UI-7 — 순위표 카드 (바뀔 때만 다시 그림)
+		# if lsig != league_sig:
+			# league_sig = lsig
+			# for ch in league_box.get_children():
+				# ch.queue_free()
+			# _podium(league_box, League.board(gm).slice(0, 3))   # Added: C-98
+			# var lprev := 3   # Modified: C-98 — 0 → 3
+			# for lbr in League.board(gm).slice(3):   # Modified: C-98 — 1~3위는 시상대에
+				# # Removed: C-314 — 1~3위는 시상대에 따로 있어 "…" 줄이 필요 없고, 그 높이만큼 마지막 줄이 잘리던 것
+				# # if lbr[0] - lprev > 1:
+				# # 	var gap := Label.new()
+				# # 	gap.text = "   …"
+				# # 	league_box.add_child(gap)
+				# lprev = lbr[0]
+# # Removed: 				var row := HBoxContainer.new()
+# # Removed: 				_card(league_box).add_child(row)
+# # Removed: 				for cell in [["%d위" % lbr[0], 72], [str(lbr[1]), 0], ["전투력 " + NumFmt.korean(lbr[2]), 0]]:
+# # Removed: 					var cl := Label.new()
+# # Removed: 					cl.text = cell[0]
+# # Removed: 					cl.custom_minimum_size.x = cell[1]
+# # Removed: 					if cell[1] == 0:
+# # Removed: 						cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# # Removed: 					if lbr[3]:
+# # Removed: 						cl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+# # Removed: 					elif lbr[0] <= 3:
+# # Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
+# # Removed: 					row.add_child(cl)
+				# _rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.cp(lbr[2]), lbr[3])   # Modified: C-47   # Modified: C-113 — NumFmt.cp
 	var al: Array = []
 	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
 	var apr_seen := {}   # Added: 루프 40회차
@@ -13660,7 +13667,7 @@ func _refresh() -> void:
 		report_head.text = "%d일차%s" % [gm.day, "   마왕 처치" if gm.ended else ""]   # Modified: C-104 — 스테이지는 위 그림에
 		# Removed: var tiles := [["icons/tab_일일", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],
 		var tiles := [["codex/r24", "플레이", PlayerGame.fmt_time(gm.play_sec)], ["icons/tab_소환", "소환", "%s회" % NumFmt.korean(gm.total_pulls)], ["icons/tab_특성", "환생", "%d회" % gm.loops],   # Modified: C-290 — 플레이 시간에 달력 → 모래시계
-			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % Achievements.got(gm)], ["icons/league_%d" % maxi(gm.league_best_tier, 0) if gm.league_tier >= 0 else "icons/tab_리그", "최고 리그", League.NAMES[gm.league_best_tier] if gm.league_tier >= 0 else "없음"],
+			["icons/cur_stone", "승급", "%d단" % gm.tier], ["icons/tab_업적", "업적", "%d개" % Achievements.got(gm)], 
 			["icons/ct_raid", "레이드", "%d회" % gm.raid_total], ["icons/ct_tower", "무한의 탑", "%d층" % gm.tower_floor], ["icons/tab_콘텐츠", "원정", "%d회" % gm.exp_total],   # Modified: C-231 — 원정 그림
 			["icons/tab_이벤트", "돌발 이벤트", "%d회" % gm.ev_done], ["icons/tab_패스", "VIP", str(gm.vip_level())], ["icons/tab_상점", "패키지 정가", "₩" + NumFmt.korean(gm.spent_total)]]
 		if report_grid.get_meta("sig", "") != str(tiles):

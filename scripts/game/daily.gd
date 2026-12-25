@@ -76,7 +76,7 @@ const WSLOTS := [
 	["돌발 이벤트 20회", "events", 20],   # Modified: C-257
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
-const WCHEST_GEMS := [700.0, 900.0, 1000.0, 1200.0]   # Modified: P-25 — 길드 주간 우편을 옮김
+const WCHEST_GEMS := [2000.0, 2500.0, 3300.0, 4200.0]   # Modified: P-26 — 리그 주간 정산(한 주 약 8,000)을 옮김   # Modified: P-25 — 길드 주간 우편을 옮김
 
 
 static func wslot_info(p, i: int) -> Array:
@@ -306,7 +306,7 @@ static func claim_attend(p) -> bool:
 # Added: 접속 선물 (상용 공통) — 오늘 화면을 켜 둔 시간 5·10·20·30분마다 다이아. daily 사전에 저장되어 날마다 초기화
 # 실제 화면 시간만 셈(game_ui 가 호출) — 압축 시뮬레이션·자리 비움엔 쌓이지 않음
 const GIFT_MIN := [5, 10, 20, 30]
-const GIFT_GEMS := [50.0, 100.0, 150.0, 200.0]
+const GIFT_GEMS := [150.0, 200.0, 250.0, 300.0]   # Modified: P-26 — 채굴장의 다이아를 옮김
 
 
 static func online_tick(p, dt: float) -> void:
@@ -326,6 +326,7 @@ static func claim_gift(p) -> float:
 		return 0.0
 	var n := int(p.daily.get("gift", 0))
 	p.gems += GIFT_GEMS[n]
+	Options.add_mat(p, 4, 10.0)   # Added: P-26 — 채굴장의 보석
 	p.daily["gift"] = n + 1
 	return GIFT_GEMS[n]
 

@@ -6,7 +6,7 @@ extends RefCounted
 
 const W := [1.0, 0.6, 1.0, 0.6, 1.0]
 const MAT_NAMES := ["단조석", "비전서", "영혼석", "펫 먹이", "보석"]
-const MAT_SRC := ["레이드", "무한의 탑", "원정대", "일일 상자", "채굴"]
+const MAT_SRC := ["레이드", "무한의 탑", "원정대", "일일 상자", "접속 선물"]   # Modified: P-26
 const TRACKS := ["레벨", "각성", "초월", "돌파"]   # Modified: 4번째 트랙 돌파(콘텐츠 코인) 추가
 const CAP := [30, 20, 20, 10]
 const BR_MULT := 1.04   # Added: 돌파 단계당 배수

@@ -18,9 +18,9 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out["모험"] = true
 		out["도전"] = true   # Added: C-57
 	# Removed: if League.duel_left(p) > 0:   # Added: C-110
-	if League.duel_left(p) > 0 or not p.league_result.is_empty():   # Modified: C-213 — 안 본 정산 / C-110
-		out["모험"] = true
-		out["리그"] = true
+	# Removed: if League.duel_left(p) > 0 or not p.league_result.is_empty():   # Modified: C-213 — 안 본 정산 / C-110   # P-26
+		# out["모험"] = true
+		# out["리그"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
 		# Removed: if Ads.free_pull_ready(p, s):
 		if Ads.free_pull_ready(p, s) or p.sumlv_ready(s):   # Modified: C-328 — 소환 레벨

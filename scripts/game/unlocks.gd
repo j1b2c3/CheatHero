@@ -222,8 +222,8 @@ static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n
 			var tens: int = top / 10 - int(p.tower_floor) / 10
 			var ups: int = top - int(p.tower_floor)
 			return [[["cur_gem"], ups * 30.0 + tens * 10.0 * TICKET_GEMS], [["mat_1"], ups * 1.5 * mg]]
-		"mine":
-			return [[["cur_gem"], 100.0], [["mat_4"], 10.0 * mg]]
+		# Removed: "mine":   # P-26
+			# return [[["cur_gem"], 100.0], [["mat_4"], 10.0 * mg]]
 	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
 	var gem := 0.0
 	var mul := 0.0   # Added: C-397
@@ -294,14 +294,14 @@ static func _collect(p, id: String) -> float:
 # 게임 시계를 hours 만큼 진행: 끝난 파견은 보상을 받고, 채굴은 8시간마다 보석 100 (= 다이아 100)
 static func advance(p, hours: float) -> void:
 	p.exp_clock += hours
-	if p.best >= MINE_UNLOCK:
-		var cycles: int = int(p.exp_clock / 8.0) - int(p.mine_cycles)
-		if cycles > 0:
-			p.mine_cycles += cycles
-			p.gems += 100.0 * cycles
-			Options.add_mat(p, 4, 10.0 * cycles)   # Added: 보석 (유물 초월)
-	else:
-		p.mine_cycles = int(p.exp_clock / 8.0)   # Added: 루프 46회차 — 해금 전 시간은 채굴에 안 쌓임 (해금 순간 몰아 받기 방지)
+	# Removed: if p.best >= MINE_UNLOCK:   # P-26
+		# var cycles: int = int(p.exp_clock / 8.0) - int(p.mine_cycles)
+		# if cycles > 0:
+			# p.mine_cycles += cycles
+			# p.gems += 100.0 * cycles
+			# Options.add_mat(p, 4, 10.0 * cycles)   # Added: 보석 (유물 초월)
+	# else:
+		# p.mine_cycles = int(p.exp_clock / 8.0)   # Added: 루프 46회차 — 해금 전 시간은 채굴에 안 쌓임 (해금 순간 몰아 받기 방지)
 	exp_pass(p, hours)   # Modified: C-397 — 아래 함수로 옮김
 
 
@@ -331,9 +331,9 @@ static func end_day(p) -> void:
 				p.exp_total += 1
 				p.exp_coins += Exchange.EXP_COIN
 				Options.add_mat(p, 2, 3.0)   # Added: 영혼석
-	if p.best >= MINE_UNLOCK:
-		p.gems += 100.0 * 3.0
-		Options.add_mat(p, 4, 30.0)   # Added: 보석
+	# Removed: if p.best >= MINE_UNLOCK:   # P-26
+		# p.gems += 100.0 * 3.0
+		# Options.add_mat(p, 4, 30.0)   # Added: 보석
 	p.exp_clock = 0.0
 	p.mine_cycles = 0
 	# Removed: Exchange.buy_all(p)   # 치트 하루 종료: 코인을 주간 한도까지 자동 교환   # P-25
