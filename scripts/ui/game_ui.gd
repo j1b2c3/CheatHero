@@ -2180,11 +2180,11 @@ func _build_battle(root: Node) -> void:
 			# Removed: _shop_go("영구")   # Added: C-156 — 배속 상품이 있는 칸으로 바로
 			_shop_go("다이아")   # Modified: BM
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(64, 44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	speed_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	# Removed: var sleep_btn := _btn(side, …)
 	var sleep_btn := _btn(rside, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(64, 44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	sleep_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	sleep_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	side_extra.append(sleep_btn)   # Added
 	UiTheme.overlay(speed_btn, false)   # Added: C-5
@@ -2193,7 +2193,7 @@ func _build_battle(root: Node) -> void:
 		si[0].icon = UiTheme.icon("res://assets/art/%s.png" % si[1], 20)
 	for ec in [["cp", "stat_3"], ["dash", "tab_특성"]]:   # Added: C-203 — 돌발 이벤트 버프(각성·질풍) 남은 시간
 		var eb := _btn(rside, "", func(): pass)
-		eb.custom_minimum_size = Vector2(74, 36)
+		eb.custom_minimum_size = Vector2(74, 48)   # Modified: C-433 — 누르는 자리 48 (36)
 		eb.add_theme_font_size_override("font_size", 14)
 		eb.icon = UiTheme.icon("res://assets/art/%s.png" % ec[1], 20)
 		eb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2207,7 +2207,7 @@ func _build_battle(root: Node) -> void:
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
 		_claim("접속 선물", func(): Daily.claim_gift(game)))   # Modified: C-130 — 글 → 보상 창
-	gift_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	gift_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	# Removed: UiTheme.overlay(gift_btn, false)   # Added: C-5
 	UiTheme.overlay(gift_btn, false)
@@ -2223,7 +2223,7 @@ func _build_battle(root: Node) -> void:
 				Ads.watch(game, key)
 			_refresh())
 		# Removed: bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
-		bb.custom_minimum_size = Vector2(74, 36)   # Modified: C-199 — "118분" 이 들어가도 폭이 안 바뀌게
+		bb.custom_minimum_size = Vector2(74, 48)   # Modified: C-433 — 누르는 자리 48 (36)   # Modified: C-199 — "118분" 이 들어가도 폭이 안 바뀌게
 		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		# Removed: buff_btns[key] = bb
 		buff_btns[key] = bb
@@ -2282,6 +2282,7 @@ func _build_battle(root: Node) -> void:
 	battle_view.add_child(sk)
 	skill_auto_btn = CheckButton.new()
 	skill_auto_btn.text = "AUTO"
+	skill_auto_btn.custom_minimum_size.y = BTN_MIN_H   # Added: C-433
 	skill_auto_btn.toggled.connect(func(on): game.skill_auto = on)
 	sk.add_child(skill_auto_btn)
 	skill_auto_btn.size_flags_vertical = Control.SIZE_SHRINK_END   # Added: C-200 — 화면에서 가장 크고 밝던 금색 단추 → 옆 칩과 같은 모양
@@ -4001,9 +4002,10 @@ func _boost(c: Control, txt: String) -> void:   # Added: C-147 — 강화한 칸
 
 
 func _boost_diff(cards: Array, before: Array, after: Array) -> void:   # Added: C-147 — 오른 칸만
+	var brk := cards == grow_cards and mini(after[0], after[1]) / 100 > mini(before[0], before[1]) / 100   # Added: C-434 — 골드 능력치 돌파
 	for i in range(cards.size()):
 		if after[i] > before[i]:
-			_boost(cards[i], "+%d" % (after[i] - before[i]))
+			_boost(cards[i], "+%d%s" % [after[i] - before[i], "  돌파!" if brk and i < 2 else ""])   # Modified: C-434
 
 
 var summon_cut := true
@@ -7102,7 +7104,7 @@ func _build_shop() -> void:
 		_claim("일일 상점", func():
 			for k in range(Daily.SHOP.size()):
 				Daily.shop_buy(game, k), Callable(), Daily.shop_cost(game)))
-	dshop_all.custom_minimum_size = Vector2(196, 40)
+	dshop_all.custom_minimum_size = Vector2(196, 48)   # Modified: C-433 — 누르는 자리 48 (40)
 	dshop_lbl = dsl   # Added: 루프 63회차
 	# Removed: var dsf := HFlowContainer.new()
 	# Removed: dsf.add_theme_constant_override("h_separation", 6)
@@ -14194,6 +14196,9 @@ func _refresh() -> void:
 		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 		stat_gains[i].text = stat_rows[i].text.get_slice("\n", 1)   # Added: C-55
+		var brk: int = (mini(gm.stats[0], gm.stats[1]) / 100 + 1) * 100   # Added: C-434 — 공격력과 체력이 함께 100레벨을 넘을 때마다 있던 보너스가 어디에도 안 보이던 것
+		if i < 2 and gm.stats[i] < brk and brk <= gm.level_cap(i):
+			stat_gains[i].text += "   Lv %d 돌파 +%d%%" % [brk, roundi((Formulas.STAT_BREAK - 1.0) * 100.0)]
 		stat_rows[i].text = stat_rows[i].text.get_slice("\n", 0)
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # Added: C-9 — 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
