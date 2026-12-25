@@ -9796,13 +9796,16 @@ func _refresh_contents() -> void:   # Added: C-27
 			# Removed: ct["tower"]["sub"].text = "%d층   %s 개방" % [gm.tower_floor, Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])]
 			# Removed: ct["tower"]["sub"].text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)])   # Modified: C-214 — 층은 바로 위 그림에 있음
 			pass   # Modified: C-341 — 여는 곳은 꺼진 단추에 적음
-		ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
+		ct["tower"]["cnt"].text = "%d / %d" % ([Ads.left(gm, "tower"), Ads.SURFACES["tower"][1]] if ad else [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS])   # Modified: C-375 — 광고로 더 할 수 있는데 0 / 5 이던 것 (던전과 같게)
+		# Removed: ct["tower"]["cnt"].text = "%d / %d" % [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS]
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # Added: C-285 — 다음 구간이 열려야 하는데 횟수를 다 쓴 것처럼 보이던 것
 			ct["tower"]["cnt"].text = ""
 		# Removed: btn_tower.text = "광고 ▶" if ad and can else "도전"
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
 		# Removed: btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로
 		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can and not Ads.skip(gm) else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로   # Modified: C-364 — 광고 제거를 사도 "광고"가 남던 것
+		if can and gm.tower_runs >= Unlocks.TOWER_RUNS and not ad:   # Added: C-375 — 횟수를 다 써도 꺼진 "도전"이던 것
+			btn_tower.text = "내일 다시"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
 	var e: Dictionary = ct["exp"]
@@ -9812,7 +9815,8 @@ func _refresh_contents() -> void:   # Added: C-27
 	if e["open"]:
 		e["sub"].text = ""
 		e["ad"].visible = Ads.left(gm, "exp") > 0
-		e["ad"].text = "즉시 완료" if Ads.skip(gm) else "광고 ▶\n즉시 완료"   # Added: C-364
+		e["ad"].text = ("즉시 완료\n%d / %d" if Ads.skip(gm) else "광고 ▶ 즉시 완료\n%d / %d") % [Ads.left(gm, "exp"), Ads.SURFACES["exp"][1]]   # Modified: C-375 — 하루 횟수가 안 보이던 것
+		# Removed: e["ad"].text = "즉시 완료" if Ads.skip(gm) else "광고 ▶\n즉시 완료"   # Added: C-364
 		var idle := Unlocks.idle_teams(gm)
 		for hb in e["hrow"].get_children():
 			hb.disabled = idle.is_empty()
