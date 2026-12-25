@@ -631,6 +631,9 @@ func cast_skill(i: int) -> bool:   # Added
 const SKILL_SHAPES := ["sk_slash", "sk_bolt", "sk_whirl", "sk_pierce", "sk_blast"]   # Modified: C-103 — 앞 셋은 칸의 기본 갈래, 뒤 둘은 직접 골라 끼움
 
 
+const SKILL_GRADE := [1.0, 1.5, 2.0, 2.5, 3.0, 5.0]   # Added: C-383 — 등급 위력 (N → EX)
+
+
 func active_skill(i: int) -> String:   # 그 칸의 도감 스킬 id (없으면 "")
 	if Codex.copies(self, skill_pick[i]) > 0:   # Added: C-103
 		return skill_pick[i]
@@ -653,7 +656,9 @@ func skill_power(i: int, of := "") -> float:   # Modified: C-60 — of: 그 도�
 	var id := "" if batch_cheat else of if of != "" else active_skill(i)   # Modified: C-60
 	if id == "":
 		return base
-	return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
+	# Removed: return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
+	var r := int(Codex.item(id)["rarity"])   # Modified: C-383 — 별을 많이 쌓은 N(x4.40)이 새 EX(x4.50)와 같던 것 → 별 한 단계의 효과도 등급에 비례 (N 2% ~ UR 10% ~ EX 12%)
+	return 1.0 + (base - 1.0) * SKILL_GRADE[r] * (1.0 + 0.02 * (r + 1) * Codex.lv(self, id))
 
 
 func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움. 다른 칸에 있던 스킬이면 두 칸을 맞바꿈

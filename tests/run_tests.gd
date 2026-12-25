@@ -936,6 +936,13 @@ func _test_player() -> void:
 	var sks_cheat := sks.skill_power(0)
 	sks.batch_cheat = false
 	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
+	var skg := PlayerGame.new()   # Added: C-383 — 높은 등급이 별을 많이 쌓은 낮은 등급보다 셈
+	var skg_p := []
+	for skr in [[0, 24], [1, 15], [2, 9], [3, 5], [4, 6], [5, 0]]:
+		var skr_id: String = Codex.list(1).filter(func(it): return int(it["rarity"]) == skr[0])[0]["id"]
+		skg.codex[skr_id] = [1, skr[1], 0]
+		skg_p.append(skg.skill_power(1, skr_id))
+	_check("skill grade order", range(5).all(func(k): return skg_p[k] < skg_p[k + 1]), str(skg_p))
 	_check("skill better", sks.skill_better("s16") and not sks.skill_better("s01"), "%.2f / %.2f" % [sks.skill_power(1, "s16"), sks.skill_power(1, "s01")])   # Added: C-234 — 더 센 스킬만 [장착] 을 권함
 	sks.codex["s17"] = [1, 0, 0]   # Added: C-103 — 다른 갈래를 골라 끼우기, 같은 스킬이 두 칸에 안 들어감, 저장
 	sks.skill_pick[1] = "s16"
@@ -993,7 +1000,7 @@ func _test_player() -> void:
 	for bi in range(60):
 		bw3.step(0.1)
 	_check("boss burst kept", bw3.g > 50, str(bw3.g))
-	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * (1.0 + 0.5 * int(Codex.item("s16")["rarity"])) * 1.2), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
+	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * PlayerGame.SKILL_GRADE[int(Codex.item("s16")["rarity"])] * (1.0 + 0.04 * (int(Codex.item("s16")["rarity"]) + 1))), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
 	# Added: 루프 9회차 — 소환 레벨 5단계 보상 = 다이아 (옛 편성 선택권 대신)
 	var slg := PlayerGame.new()
 	slg.gems = 0.0
