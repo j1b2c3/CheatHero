@@ -7272,7 +7272,8 @@ func _hand_target() -> Button:
 					return db
 		return quest_btn
 	# Removed: if game.quest_idx >= 5:
-	if game.quest_idx >= (5 if _at_wall() else 10):   # Modified: C-396 — 둘째 바퀴(5~9번)도 첫 바퀴처럼 안내: 손이 끊겨 "강화 1회"가 몇 분씩 0/1 이던 것 / Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
+	# Removed: if game.quest_idx >= (5 if _at_wall() else 10):   # Modified: C-396 — 둘째 바퀴(5~9번)도 첫 바퀴처럼 안내: 손이 끊겨 "강화 1회"가 몇 분씩 0/1 이던 것 / Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
+	if _at_wall() and game.quest_idx >= 5:   # Modified: C-406 — 첫 환생까지 퀘스트도 안내: 14번 "강화 1회"가 17분부터 첫 환생 뒤까지 0/1 이던 것
 		# Removed: if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
 		# Removed: if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
 			# Removed: return null
@@ -7316,6 +7317,8 @@ func _gold_rich() -> bool:   # Added: C-218 — 능력치를 여덟 번쯤 올�
 
 
 func _wall_pull(go: Button) -> Button:   # Added: C-218 — 막혔을 때 소환 화면이면 지금 살 수 있는 가장 큰 소환, 아니면 go
+	if grow_dg_btn.is_visible_in_tree() and (game.can_promote() or (game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE)):   # Added: C-406 — [강해지기]가 권한 승급 던전에 와도 손이 다시 [강해지기]를 가리켜 맴돌던 것
+		return grow_dg_btn
 	for sys in range(ad_free_buttons.size()):   # Added: C-219 — 다이아를 모두 한 종류에 쓰던 것 → 무료부터, 그다음은 가장 적게 뽑은 종류의 탭
 		if ad_free_buttons[sys].is_visible_in_tree() and game.gems >= 1000.0:
 			if Ads.free_pull_ready(game, sys):

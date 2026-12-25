@@ -342,7 +342,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		if w is Window and w.visible:
 			w.hide()
 	var h4: Button = _s._hand_target()
-	_s.game.blocked = false   # Added: C-396 — 막히지 않아도 둘째 바퀴(9번)까지는 퀘스트의 [이동]을 가리키고, 10번부터는 없음
+	_s.game.blocked = false   # Added: C-396 — 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
 	_s.game.farming = false
 	_s.game.quest_idx = 9
 	_s.game.quest_got = 0
@@ -352,6 +352,23 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if h6 != _s.quest_btn or _s._hand_target() != null:
 		fails += 1
 		print("FAIL second lap hand ", h6, " ", _s._hand_target())
+	_s.game.quest_idx = 14   # Added: C-406 — 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
+	_s._refresh()
+	var h7: Button = _s._hand_target()
+	_s.game.blocked = true
+	_s.game.gems = 5000.0
+	_s.game.stones = 0.0
+	_s.game.dungeon_runs = 0
+	_s._open_page("성장")
+	_s._refresh()
+	_s.game.blocked = true
+	var h8: Button = _s._hand_target()
+	_s.game.dungeon_runs = 9
+	var h9: Button = _s._hand_target()
+	if h7 != _s.quest_btn or h8 != _s.grow_dg_btn or h9 == _s.grow_dg_btn:
+		fails += 1
+		print("FAIL promote hand ", h7, " ", h8, " ", h9)
+	_s._close_page()
 	_s.game.quest_idx = 7
 	_s.game.blocked = true
 	_s.game.prestige()
