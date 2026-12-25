@@ -1008,7 +1008,8 @@ func is_boss() -> bool:
 func step(dt: float) -> void:
 	if ended:
 		return
-	_carry += dt
+	var climb := climb_speed()   # Added: P-19
+	_carry += dt * climb   # Modified: P-19 — 환생할 때마다 같은 길을 15~28분씩 다시 걷던 것
 	if stat_auto:   # Added: 루프 57회차 — 1초마다 일괄 강화
 		_stat_auto_t += dt
 		if _stat_auto_t >= 1.0:
@@ -1050,7 +1051,7 @@ func step(dt: float) -> void:
 			cost = 0.2 if is_boss() else 1.0 / dash_speed()   # Modified: 길 선택 반영
 		elif farming and not boss_auto and is_boss():   # Added: G-3 — 자동 도전 꺼짐: [보스 도전]을 누를 때까지 반복 사냥
 			blocked = true
-			_farm_gold(_carry)
+			_farm_gold(_carry / climb)   # Modified: P-19 — 반복 사냥 골드는 그대로
 			_carry = 0.0
 			return
 		# Removed: elif r >= 1.0 or not is_boss():
@@ -1074,7 +1075,7 @@ func step(dt: float) -> void:
 			_carry -= use
 			if r < 1.0:   # 모자란 동안에는 이전 스테이지를 반복하며 골드 사냥
 				blocked = true
-				_farm_gold(use)
+				_farm_gold(use / climb)   # Modified: P-19
 			if boss_dmg < 1.0 - 1e-9:
 				if boss_t >= Formulas.T_BOSS - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
 					boss_last = [g, 1.0 - boss_dmg]   # Added: C-165
@@ -1667,6 +1668,13 @@ func marks_gain() -> int:   # Added: 반복 노드의 증표 +1%씩 반영
 
 func marks_preview() -> int:
 	return mini(Formulas.mark_cap(tier) - marks, marks_gain()) if can_prestige() else 0
+
+
+const CLIMB_SPEED := 3.0   # Added: P-19 — 환생 뒤 전 기록까지 다시 오르는 동안의 전투 속도
+
+
+func climb_speed() -> float:
+	return CLIMB_SPEED if g <= record_start else 1.0
 
 
 func start_stage() -> int:

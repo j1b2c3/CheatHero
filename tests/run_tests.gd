@@ -419,6 +419,17 @@ func _test_player() -> void:
 	z.g = 2999
 	z.best = 2998
 	_check("prestige marks", z.can_prestige() and z.marks_preview() == 11 and z.prestige() and z.marks == 11 and z.g == 1 and z.record_start == 2998 and z.stats == [0, 0, 0, 0], str(z.marks))
+	var clm := PlayerGame.new(5)   # Added: P-19 — 전 기록 아래에서는 세 배로 빨리 오르고, 기록을 넘으면 그대로
+	var clm2 := PlayerGame.new(5)
+	clm.record_start = 2000
+	for _i in range(40):
+		clm.step(0.25)
+	for _i in range(40):
+		clm2.step(0.25)
+	var clg: int = clm2.g   # 같은 시간 동안 그냥 오른 자리
+	clm2.g = 2001
+	clm2.record_start = 2000
+	_check("climb back faster", clm.g >= clg * 2 and clg > 1 and clm.climb_speed() == 3.0 and clm2.climb_speed() == 1.0, "%d %d" % [clm.g, clg])
 	_check("no repeat farming", not z.can_prestige(), "")
 	# 6) 15분 일반 플레이 (소환만, 치트 없음): 첫 벽이 1월드 안에서 생긴다
 	var w := PlayerGame.new(11)
