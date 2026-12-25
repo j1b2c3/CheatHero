@@ -110,6 +110,12 @@ func _test_player() -> void:
 			pbt.comp[pbc["id"]] = [1, 0, 0, 0, 0, 0, 0, 0]
 			pbx[pbc["passive_type"]] = Companions.passive(pbt, pbc["id"])
 	_check("companion power passive", is_equal_approx(pbx[Companions.ATK], 1.2) and is_equal_approx(pbx[Companions.HP], 1.2) and is_equal_approx(pbx[Companions.GOLD], 0.18), str(pbx))
+	var wlp := PlayerGame.new(1)   # Added: P-21 — 전투력이 모자라도 일반 몬스터는 지나가고 다음 보스 앞에서 막힘
+	wlp.batch_cheat = false
+	wlp.best = 2020; wlp.max_g = 2021; wlp.g = 2021
+	for _i in range(400):
+		wlp.step(0.25)
+	_check("wall only at boss", wlp.g == 2050 and wlp.blocked and wlp.gold > 0.0, "%d %s" % [wlp.g, wlp.blocked])
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음

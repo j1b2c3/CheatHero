@@ -103,7 +103,8 @@ static func cheat_hero(days: float) -> String:
 static func stage_seconds(ratio: float, g: int, speed: float) -> float:
 	if g % BOSS_EVERY == 0:
 		return minf(Formulas.T_BOSS, Formulas.T_BOSS / ratio) / speed + 1.0
-	return maxf(0.15, 1.5 / ratio) / speed
+	# Removed: return maxf(0.15, 1.5 / ratio) / speed
+	return maxf(0.15, 1.5 / maxf(ratio, 1.0)) / speed   # Modified: P-21 — 벽은 보스만. 보스 피해가 크면 보스는 넘고 일반 몬스터 한 마리에 몇 분씩 걸려 환생도 못 하던 것
 
 
 static func run(style: String = "casual", max_hours: float = 24.0) -> Dictionary:
