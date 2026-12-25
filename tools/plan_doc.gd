@@ -88,6 +88,8 @@ func _facts(p) -> Array:
 		["11", "하루 %d회까지. 광고 제거" % Ads.DAILY_TOTAL], ["11", "하루 무료 %d회, 모두 %d회까지" % [Daily.QH_FREE, Daily.QH_MAX]], ["11", "| 골드 2배 1시간 | %d |" % Ads.SURFACES["gold"][1]], ["11", "| 다이아 100 | %d |" % Ads.SURFACES["gem_box"][1]], ["11", "10%%로 3배 | 하루 %d회 |" % Packages.CATALOG["lucky_box"][1]],
 	]
 	a.append(["05", "SR은 %d회, SSR은 %s회 안에" % [PlayerGame.PITY[0][1], _n(PlayerGame.PITY[1][1])]])   # Added: BM
+	a.append_array([["04", "1포인트마다 전투력 %s배 |" % PlayerGame.REPEAT_MULT], ["04", "시즌마다 %s배, 한도 없음" % Passes.HERO_MULT], ["04", "전투가 %d배 빠르다" % PlayerGame.CLIMB_SPEED], ["08", "전투력 %s배, 한도 없음" % Dungeons.STAT_MULT]])   # Added: P-10·P-11·P-8·P-19
+	a.append_array([["09", "| 다이아 | %s |" % " | ".join(Daily.WCHEST_GEMS.map(_n))], ["09", "다이아 %s. 선물마다" % ", ".join(Daily.GIFT_GEMS.map(_n))], ["07", "| 일반 | %d%% | %d%% |" % [roundi(Options.RANK_UP[0] * 100), roundi(Options.VALUE[0][0] * 100)]]])   # Added: P-26·P-28
 	a.append(["11", "상품은 %d개다" % Packages.CATALOG.size()])
 	a.append(["05", "| 다이아 | %s | %s |" % [" | ".join(Items.CODEX_GEMS.map(func(x): return _n(x))), _n(Items.codex_gems(Items.CODEX_GOALS.size()))]])   # Added: P-9
 	for id in Packages.LIMITED:
