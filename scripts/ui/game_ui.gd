@@ -11189,6 +11189,7 @@ func _build_codex() -> void:
 		wnl.add_theme_constant_override("outline_size", 9)   # Modified: C-279
 		wnl.add_theme_font_size_override("font_size", 18)
 		wsk.add_child(wnl)
+		wp.set_meta("title", wnl)   # Added: C-410
 		var wmr := HBoxContainer.new()   # Added: 그 월드 몬스터 3종 (하늘 칸 왼쪽 아래, 용사 쪽을 보게 좌우 반전)
 		wmr.add_theme_constant_override("separation", 0)
 		# Removed: wmr.position = Vector2(2, 38)
@@ -11715,7 +11716,7 @@ func _build_settings() -> void:
 	var srow := HBoxContainer.new()
 	# Removed: v.add_child(srow)
 	# Removed: sav.add_child(srow)
-	v.add_child(srow)   # Modified: C-153 — 그림 칸 네 개
+	# Removed: v.add_child(srow)   # C-410 — 맨 아래 정보 칸으로
 	srow.add_theme_constant_override("separation", 8)
 	_btn(srow, "지금 저장", func(): battle_view.on_hidden_flash.call("저장했습니다" if _save() else "저장에 실패했습니다"))   # Modified: C-369 — 글이 계속 남고 아래를 밀어 스크롤이 생기던 것 → 화면 이름 옆에 잠깐
 	# Removed: _btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
@@ -11813,14 +11814,15 @@ func _build_settings() -> void:
 	for b in srow.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: for bi in range(4):   # Added: C-153
-	for bi in range(2):   # Modified: P-25 / C-250 — 저장, 쿠폰, 새 게임
-		var sb: Button = srow.get_child(bi)
-		_tile(sb, Vector2(0, 104), 52)
-		# Removed: sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
-		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_new"][bi], 52)   # Modified: C-250
-		_tile_state(sb, "", false, -1.0)
-		_tile_look(sb, Color("39406080"), false)
-		sb.add_theme_font_size_override("font_size", 16)
+	# Removed: C-410 — 저장과 새 게임이 같은 크기의 큰 칸이던 것
+	# for bi in range(2):   # Modified: P-25 / C-250 — 저장, 쿠폰, 새 게임
+	# 	var sb: Button = srow.get_child(bi)
+	# 	_tile(sb, Vector2(0, 104), 52)
+	# 	# Removed: sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
+	# 	sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_new"][bi], 52)   # Modified: C-250
+	# 	_tile_state(sb, "", false, -1.0)
+	# 	_tile_look(sb, Color("39406080"), false)
+	# 	sb.add_theme_font_size_override("font_size", 16)
 	var about := _card(v)
 	var ah := Label.new()
 	ah.text = "돈무한 용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")   # Modified: 게임 이름 확정 (2026-12-26)
@@ -11831,7 +11833,8 @@ func _build_settings() -> void:
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	# Removed: ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
-	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"   # Modified: C-24 — 글 줄임
+	# Removed: ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"   # Modified: C-24 — 글 줄임
+	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다."   # Modified: C-410 — 글꼴·엔진 이름은 라이선스 창에 있음
 	about.add_child(ab)
 	# Removed: var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
 	# Removed: lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -11842,8 +11845,12 @@ func _build_settings() -> void:
 	# Removed: 	lic.visible = not lic.visible)
 	# Removed: lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# Removed: about.add_child(lic)
-	var lb := _btn(about, "라이선스 전문 보기", _license_popup)   # Modified: C-217 — 화면 맨 아래에 펼쳐져 눌러도 달라진 것이 안 보이던 것 → 창
-	lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	about.add_child(srow)   # Modified: C-410
+	var lb := _btn(srow, "라이선스", _license_popup)   # Modified: C-217 — 화면 맨 아래에 펼쳐져 눌러도 달라진 것이 안 보이던 것 → 창
+	# Removed: lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-410 — 저장, 라이선스, 새 게임 한 줄
+	_flat(lb)
+	srow.move_child(ngb, -1)
 
 
 func _license_popup() -> void:   # Added: C-217 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함
@@ -12909,14 +12916,17 @@ func _refresh() -> void:
 			if not gm.codex_claimed.has(cgi):
 				cgsum += Items.codex_gems(cgi)
 			cgi += 1
-		codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else "%d / %d점  %s" % [cgp, Items.codex_goal(cn), NumFmt.korean(Items.codex_gems(cn))]
+		# Removed: codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else "%d / %d점  %s" % [cgp, Items.codex_goal(cn), NumFmt.korean(Items.codex_gems(cn))]
+		codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else "다음 보상  %s" % NumFmt.korean(Items.codex_gems(cn))   # Modified: C-410 — 점수는 위 막대에
 		codex_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cr >= 0 or cn >= 0 else null
 		_mid_icon(codex_btn)   # Added: C-370
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
 		# Removed: item_codex_label.text = "도감 %d/%d  ·  %s" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified   # Modified: C-24 — 글 줄임
-		item_codex_label.text = "도감 %d/%d" % [tot, Codex.items.size() + Companions.all.size()]   # Modified: C-30 — 글 나열 → 그림 + 수
-		(item_codex_label.get_parent() as ProgressBar).value = float(tot) / (Codex.items.size() + Companions.all.size())   # Added: C-312
+		# Removed: item_codex_label.text = "도감 %d/%d" % [tot, Codex.items.size() + Companions.all.size()]   # Modified: C-30 — 글 나열 → 그림 + 수
+		item_codex_label.text = "도감 점수  %d / %d" % [cgp, Items.codex_goal(cgi)]   # Modified: C-410 — 막대는 종류 수, 보상은 점수라 서로 어긋나던 것 (종류 수는 아래 칸에 있음)
+		# Removed: (item_codex_label.get_parent() as ProgressBar).value = float(tot) / (Codex.items.size() + Companions.all.size())   # Added: C-312
+		(item_codex_label.get_parent() as ProgressBar).value = float(cgp) / Items.codex_goal(cgi)   # Modified: C-410
 		for cs in codex_tiles:   # Added: C-81
 			var cf: int = Companions.discovered(gm) if cs == Companions.SYS else Codex.discovered(gm, cs)
 			var ca: int = Companions.all.size() if cs == Companions.SYS else Codex.list(cs).size()
@@ -12956,10 +12966,15 @@ func _refresh() -> void:
 			wst.set_border_width_all(3 if wi + 1 == gm.pool_world() else 1)
 			wst.border_color = UiTheme.GOLD if wi + 1 == gm.pool_world() else Color(0.1, 0.1, 0.15)
 			wcp.add_theme_stylebox_override("panel", wst)
-			wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.38, 0.38, 0.45)   # Modified: C-41 — 이름이 읽히게
+			# Removed: wcp.modulate = Color.WHITE if wi + 1 <= gm.pool_world() else Color(0.38, 0.38, 0.45)   # Modified: C-41 — 이름이 읽히게
+			var wopen: bool = wi + 1 <= gm.pool_world()   # Added: C-410 — 안 열린 월드는 몬스터를 그림자로, 이름은 ???
+			wcp.modulate = Color.WHITE if wopen else Color(0.55, 0.55, 0.65)   # Modified: C-410
+			wcp.get_meta("title").text = "%d  %s" % [wi + 1, WorldData.world_name(wi + 1) if wopen else "???"]
+			wcp.tooltip_text = "월드 %d  %s" % [wi + 1, WorldData.world_name(wi + 1) if wopen else "???"]
 			# Removed: wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.MON_NAMES.get(m, m))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)
-			wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.mon_name(m, wi + 1))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)   # Modified: C-394
+			# Removed: wcp.tooltip_text = "월드 %d  %s\n몬스터: %s" % [wi + 1, WorldData.world_name(wi + 1), " · ".join(BattleView.world_mons(wi + 1).map(func(m): return BattleView.mon_name(m, wi + 1))) if wi + 1 <= gm.pool_world() else "???"]   # Added: 잠긴 월드는 몬스터 이름을 ??? 로 (발견하는 재미)   # Modified: C-394
 			for wmt in wcp.find_children("*", "TextureRect", true, false):
+				if wmt != wcp.get_child(0): wmt.self_modulate = Color.WHITE if wopen else Color(0.02, 0.02, 0.06)   # Added: C-410
 				# Removed: wmt.tooltip_text = BattleView.MON_NAMES.get(wmt.get_meta("mon", ""), "") if wi + 1 <= gm.pool_world() else "???"   # Added: 몬스터 그림 툴팁도 잠기면 ???
 				wmt.tooltip_text = BattleView.mon_name(wmt.get_meta("mon", ""), wi + 1) if wi + 1 <= gm.pool_world() else "???"   # Added: 몬스터 그림 툴팁도 잠기면 ???   # Modified: C-394
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.cp(gm.cp() * gm.ad_buff()), NumFmt.cp(gm.req()), NumFmt.korean(r)]   # Modified: C-113 — NumFmt.cp
