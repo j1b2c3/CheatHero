@@ -7259,6 +7259,11 @@ func _hand_tick() -> void:
 		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.86) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것
 		# Removed: guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 80.0)   # 화면 밖으로 잘리지 않게   # Modified: C-184
+		var side: bool = b == quest_btn   # Added: C-376 — 퀘스트 [받기] 바로 아래의 [X]·[전투 보기]를 가리던 것 → 왼쪽에서 가리킴
+		guide_hand.pivot_offset = Vector2(32, 32) if side else Vector2.ZERO
+		guide_hand.rotation = 1.4 if side else -0.35
+		if side:
+			guide_hand.position = b.global_position - global_position + Vector2(-68.0 - 5.0 * sin(Time.get_ticks_msec() * 0.007), b.size.y / 2.0 - 32.0)
 
 
 func _menu_key(title: String) -> String:   # Added: 묶음 안 페이지(던전 등)는 묶음 이름으로
@@ -13547,6 +13552,7 @@ func _refresh() -> void:
 	# Removed: sbg = sg
 	# Removed: sbest = si
 	grow_all_btn.disabled = sbest < 0   # Added: C-354 — 살 것이 없는데 눌리는 색이던 것
+	grow_all_btn.text = "골드 부족" if sbest < 0 else "일괄 강화"   # Added: C-376 — 왜 꺼졌는지 단추에 바로
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
@@ -13792,7 +13798,7 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
-		tcd.custom_minimum_size.y = 104.0 if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297
+		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		# Removed: var tics := 104.0 if gm.traits.has(id) else 84.0
 		var tics := 140.0 if gm.traits.has(id) else 120.0   # Modified: C-342 — 세로 카드라 더 크게
