@@ -7,7 +7,8 @@ extends RefCounted
 const TYPES := ["전투력", "골드 획득", "재료 획득", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
 const TIER_RATE := [0.60, 0.28, 0.10, 0.02]
-const VALUE := [[0.02, 0.04, 0.07, 0.12], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
+# Modified: P-11 — 전투력 2·4·7·12% 더하기 → 5·10·20·40% 곱하기
+const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
 const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
 const REROLL_RUNES := 10.0
 const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]
@@ -55,6 +56,16 @@ static func _sum(p, kind: int) -> float:
 			if o.size() == 2 and int(o[0]) == kind and slot_open(p, s, i):
 				v += VALUE[kind][int(o[1])]
 	return v
+
+
+static func atk_mult(p) -> float:   # Added: P-11 — 전투력 옵션은 칸끼리 곱함
+	var m := 1.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		for i in range(3):
+			var o: Array = p.opts[s][i]
+			if o.size() == 2 and int(o[0]) == 0 and slot_open(p, s, i):
+				m *= 1.0 + VALUE[0][int(o[1])]
+	return m
 
 
 static func gold_mult(p) -> float:
@@ -147,7 +158,7 @@ static func excl_buy(p, s: int) -> bool:
 
 
 static func cp_mult(p) -> float:
-	var m := (1.0 + _sum(p, 0)) * Sets.mult(p)   # Modified: 수집 세트 효과(sets.gd) 포함
+	var m := atk_mult(p) * Sets.mult(p)   # Modified: 수집 세트 효과(sets.gd) 포함
 	for s in range(Formulas.SYSTEM_COUNT):
 		m *= excl_mult(p, s)
 	return m

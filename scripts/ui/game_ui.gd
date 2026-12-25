@@ -10502,15 +10502,15 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		var can := Dungeons.can_run(gm, i)
 		any = any or can
 		# Removed: b["root"].visible = gm.max_g >= Dungeons.OPEN[i]
-		var capped: bool = i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP
+		# Removed: var capped: bool = i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP   # P-11
 		var locked: bool = gm.max_g < Dungeons.OPEN[i]
-		b["root"].visible = not capped and (not locked or i == next_dg[0])   # Modified: C-206 — 다 끝낸 스탯 던전은 숨김
+		b["root"].visible = not locked or i == next_dg[0]   # Modified: P-11 / Modified: C-206 — 다 끝낸 스탯 던전은 숨김
 		# Removed: b["sub"].visible = i == 2
 		b["sub"].visible = i == 2 or locked   # Modified: C-206
 		if i == 2:
 			# Removed: b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
 			# Removed: b["sub"].text = "전투력 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-206
-			b["sub"].text = "전투력 +%d%%   %d / %d" % [mini(maxi(left, 1), Dungeons.STAT_CAP - int(gm.dg_stat)), int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-329 — "+0% / 40%" 는 받는 양이 0 처럼 읽힘
+			b["sub"].text = "전투력 +%d%%   누적 +%d%%" % [maxi(left, 1), roundi((Dungeons.cp_mult(gm) - 1.0) * 100.0)]   # Modified: P-11 / Modified: C-329 — "+0% / 40%" 는 받는 양이 0 처럼 읽힘
 		# Removed: b["chips"].visible = ok
 		# Removed: b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
 		b["chips"].visible = ok and i != 2   # Modified: C-206 — 스탯 던전은 위의 글로 충분
@@ -10683,8 +10683,8 @@ func _build_options() -> void:
 func _refresh_options() -> void:
 	var gm := game
 	# Removed: " | " 로 이어 붙인 한 줄 (P61)
-	# Removed: opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
-	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), int(Options._sum(gm, 0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
+	# Removed: opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
+	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""

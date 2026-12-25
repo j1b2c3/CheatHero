@@ -4,10 +4,11 @@ class_name Dungeons
 extends RefCounted
 
 const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지"]   # Modified: 공백 구간(80~200일)용 던전 2종 추가
-const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +1%씩 (최대 +40%)", "펫 조각·펫 먹이 대량 획득", "유물 조각·유물 재료·룬 대량 획득"]
+const DESC := ["골드 대량 획득", "5종 조각·희귀 재화·룬 획득", "영구 전투력 +1%씩 ", "펫 조각·펫 먹이 대량 획득", "유물 조각·유물 재료·룬 대량 획득"]
 const OPEN := [0, 0, 0, 12001, 16001]   # Added: 개방 전역 스테이지 (4-2001 / 5-1001 부근, 약 100~180일차의 공백 구간)
 const DAILY := 3
-const STAT_CAP := 40
+# Removed: const STAT_CAP := 40
+const STAT_MULT := 1.01   # Added: P-11 — 스탯 던전 1회마다 전투력 x1.01, 한도 없음 (전에는 더하기 1%에 40번이면 끝)
 
 
 static func max_level(p) -> int:
@@ -19,14 +20,14 @@ static func left(p, i: int) -> int:
 
 
 static func can_run(p, i: int) -> bool:
-	return max_level(p) >= 1 and p.max_g >= OPEN[i] and left(p, i) > 0 and (i != 2 or int(p.dg_stat) < STAT_CAP)
+	return max_level(p) >= 1 and p.max_g >= OPEN[i] and left(p, i) > 0
 
 
 # Added: 광고 추가 소탕 대상 — 오늘 횟수를 다 쓴, 열려 있는 던전 (s 우선, 없으면 앞에서부터). 없으면 -1
 static func ad_target(p, s: int) -> int:
 	var order: Array = [s] + range(NAMES.size())
 	for i in order:
-		if i >= 0 and i < NAMES.size() and left(p, i) <= 0 and max_level(p) >= 1 and p.max_g >= OPEN[i] and (i != 2 or int(p.dg_stat) < STAT_CAP):
+		if i >= 0 and i < NAMES.size() and left(p, i) <= 0 and max_level(p) >= 1 and p.max_g >= OPEN[i]:
 			return i
 	return -1
 
@@ -88,7 +89,7 @@ static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1�
 		1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(lv * 1.0), NumFmt.korean(_up(lv * 0.2)), NumFmt.korean(_up(lv * 0.1))]   # Modified: C-24 — 글 줄임 / C-178
 		# Removed: 2: return "1회: 영구 전투력 +0.05%% ..."
 		# Removed: 2: return "1회: 영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차
-		2: return "영구 전투력 +1%% (누적 +%d%% / %d%%)" % [int(p.dg_stat), STAT_CAP]   # Modified: 루프 31회차   # Modified: C-24 — 글 줄임
+		2: return "영구 전투력 +1%% (누적 +%d%%)" % roundi((cp_mult(p) - 1.0) * 100.0)   # Modified: 루프 31회차   # Modified: C-24 — 글 줄임
 		# Removed: 3: return "1회: 펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]
 		# Removed: 3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(lv * 0.6)]   # Modified: C-24 — 글 줄임
 		3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(lv * 4.0), NumFmt.korean(_up(lv * 0.6))]   # Modified: C-24 — 글 줄임 / C-178
@@ -114,7 +115,8 @@ static func rewards(p, i: int) -> Array:   # Added: C-27 — 카드에 그림으
 
 static func cp_mult(p) -> float:
 	# Removed: return 1.0 + 0.0005 * int(p.dg_stat)   (최대 +2% — 체감 없음)
-	return 1.0 + 0.01 * int(p.dg_stat)   # Modified: 루프 31회차 — 1회 +1%, 최대 +40% (장르 스탯 던전처럼 체감되게)
+	# Removed: return 1.0 + 0.01 * int(p.dg_stat)
+	return pow(STAT_MULT, int(p.dg_stat))   # Modified: P-11 / Modified: 루프 31회차 — 1회 +1%, 최대 +40% (장르 스탯 던전처럼 체감되게)
 
 
 # 하루 종료/일괄 처리: 남은 횟수를 모두 소탕

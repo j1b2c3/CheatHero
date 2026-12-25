@@ -1902,6 +1902,15 @@ func _test_player() -> void:
 	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))
+	var dgs := PlayerGame.new(2)   # Added: P-11 — 스탯 던전은 40번을 넘겨도 계속, 전투력 옵션은 칸끼리 곱함
+	dgs.best = 500
+	dgs.max_g = 501
+	dgs.dg_stat = 40
+	var dgs_cp := dgs.cp()
+	_check("stat dungeon endless", Dungeons.run(dgs, 2) and dgs.dg_stat == 41 and absf(dgs.cp() / dgs_cp - 1.01) < 1e-9, str(dgs.dg_stat))
+	dgs.enh[0][2] = 10
+	dgs.opts[0] = [[0, 3], [0, 3], [1, 0]]
+	_check("attack options multiply", absf(Options.atk_mult(dgs) - 1.96) < 1e-9, str(Options.atk_mult(dgs)))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
 	var dpx := PlayerGame.new(5)
 	dpx.best = 25000
