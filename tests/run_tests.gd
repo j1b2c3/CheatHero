@@ -613,8 +613,10 @@ func _test_player() -> void:
 	_check("expedition done at 8h", not up.exp_teams.has("t1") and up.gems > gems1 and up.exp_total == 1, "")
 	var days0 := up.raid_total
 	up.raid_runs = 1   # Modified: C-408 — 어제 남은 한 번만 소탕, 새 날 몫은 그대로
+	Unlocks.dispatch(up, "t1", 12)   # Added: P-16 — 날이 바뀌어도 나간 팀은 그대로, 안 보낸 몫은 없음
 	up.cheat_end_day(1)
-	_check("end day auto sweep", up.raid_total == days0 + 1 and up.raid_runs == 0 and up.tower_runs == 0 and up.dungeon_runs == 0 and up.exp_total >= 4, "%d %d" % [up.raid_total, up.exp_total])
+	_check("expedition only when sent", up.exp_total == 1 and up.exp_teams["t1"]["left"] == 12.0, "%d %s" % [up.exp_total, up.exp_teams])
+	_check("end day auto sweep", up.raid_total == days0 + 1 and up.raid_runs == 0 and up.tower_runs == 0 and up.dungeon_runs == 0, "%d %d" % [up.raid_total, up.exp_total])
 	_check("report mentions contents", "\n".join(up.report_lines()).contains("레이드"), "")   # Modified: C-33
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())

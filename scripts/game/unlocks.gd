@@ -312,7 +312,7 @@ static func exp_pass(p, hours: float) -> void:   # Added: C-397 — 게임을 �
 			_collect(p, id)
 
 
-# 하루 종료 한 번 (14 문서 하루 종료 + 26 문서 7장): 레이드·탑 자동 소탕, 원정은 하루 동안 8시간 파견 3번씩 반복
+# 하루 종료 한 번 (14 문서 하루 종료 + 26 문서 7장): 레이드·탑 자동 소탕   # Modified: P-16 — 원정은 보낸 만큼만
 static func end_day(p) -> void:
 	# Removed: p.raid_runs = 0   # C-408 — 아래로 옮김 (오늘 몫이 아니라 어제 남은 몫)
 	# Removed: p.tower_runs = 0
@@ -322,15 +322,15 @@ static func end_day(p) -> void:
 		pass
 	p.raid_runs = 0   # Modified: C-408
 	p.tower_runs = 0
-	for id in TEAMS:
-		if team_open(p, id):
-			if p.exp_teams.has(id):
-				_collect(p, id)
-			for _t in range(3):
-				p.gems += exp_reward(p, id, 8) * TICKET_GEMS
-				p.exp_total += 1
-				# Removed: p.exp_coins += Exchange.EXP_COIN   # P-27 — 코인 없앰
-				Options.add_mat(p, 2, 3.0)   # Added: 영혼석
+	# Removed: for id in TEAMS:   # P-16 — 보내지 않은 원정대가 하루 3회 몫을 받던 것. 나가 있는 팀은 자기 시간대로 돌아옴
+		# if team_open(p, id):
+			# if p.exp_teams.has(id):
+				# _collect(p, id)
+			# for _t in range(3):
+				# p.gems += exp_reward(p, id, 8) * TICKET_GEMS
+				# p.exp_total += 1
+				# # Removed: p.exp_coins += Exchange.EXP_COIN   # P-27 — 코인 없앰
+				# Options.add_mat(p, 2, 3.0)   # Added: 영혼석
 	# Removed: if p.best >= MINE_UNLOCK:   # P-26
 		# p.gems += 100.0 * 3.0
 		# Options.add_mat(p, 4, 30.0)   # Added: 보석
