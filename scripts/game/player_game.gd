@@ -1829,7 +1829,10 @@ func card_lines() -> Array:
 
 static func fmt_time(sec: float) -> String:
 	var m := int(sec / 60.0)
-	return "%d시간 %d분" % [m / 60, m % 60]
+	# Removed: return "%d시간 %d분" % [m / 60, m % 60]
+	if m < 60:   # Added: C-347 — "0시간 45분" → "45분"
+		return "%d분" % m
+	return "%d시간" % (m / 60) + (" %d분" % (m % 60) if m % 60 > 0 else "")   # Modified: C-347 — "3시간 0분" → "3시간"
 
 
 func report_lines() -> Array:

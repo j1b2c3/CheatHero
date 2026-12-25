@@ -467,9 +467,11 @@ func _offline_popup() -> ConfirmationDialog:
 		# Removed: var gauge := "■".repeat(fill) + "□".repeat(10 - fill) + "  최대 …"
 		# Removed: var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
 		# Removed: var gauge := "최대 %d시간 중 %d시간 %d분" % [int(float(sp[1]) / 3600.0), int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
-		var gauge := "%d시간 %d분 / %d시간" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0), int(float(sp[1]) / 3600.0)]   # Modified: C-308 — 글 줄임
+		# Removed: var gauge := "%d시간 %d분 / %d시간" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0), int(float(sp[1]) / 3600.0)]   # Modified: C-308 — 글 줄임
+		var gauge := "%s / %d시간" % [PlayerGame.fmt_time(float(sp[0])), int(float(sp[1]) / 3600.0)]   # Modified: C-347
 		if fill >= 10:   # Modified: C-65 — "최대 18시간 중 18시간 43분" 처럼 앞뒤가 안 맞던 것
-			gauge = "%d시간 %d분" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+			# Removed: gauge = "%d시간 %d분" % [int(float(sp[0]) / 3600.0), int(fmod(float(sp[0]), 3600.0) / 60.0)]
+			gauge = PlayerGame.fmt_time(float(sp[0]))   # Modified: C-347
 		if fill >= 10:
 			# Removed: gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
 			gauge += "\n방치 한도 도달"   # Modified: C-24 — 글 줄임

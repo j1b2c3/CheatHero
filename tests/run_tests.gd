@@ -219,6 +219,7 @@ func _test_player() -> void:
 	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
 	# Removed: _check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
 	_check("pkg one-time", Packages.purchase(pk, "speed2x") == 0.0 and pk.owned["speed2x"] and not Packages.can_buy(pk, "speed2x"), "")   # Modified: C-346 — 왕관·날개 없앰
+	_check("time text", [0.0, 2700.0, 10800.0, 9780.0].map(func(x): return PlayerGame.fmt_time(x)) == ["0분", "45분", "3시간", "2시간 43분"], "")   # Added: C-347
 	var ow := PlayerGame.new(3)   # Added: C-346 — 왕관·날개를 산 예전 저장 파일도 열리고, 배율은 붙지 않음
 	var owd := ow.to_dict()
 	owd["owned"] = {"speed2x": true, "ad_remove": false, "costume": true, "wings": true, "mount": true}
