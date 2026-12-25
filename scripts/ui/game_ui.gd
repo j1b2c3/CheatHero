@@ -10307,7 +10307,12 @@ func _build_options() -> void:
 		var rc := HBoxContainer.new()
 		row0.add_child(rc)
 		opt_runes.append(rc)
-		var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
+		# Removed: var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
+		var xb := _btn(row0, "", func():   # Modified: C-392 — 강화해도 숫자만 조용히 바뀌던 것
+			if Options.excl_buy(game, si):
+				_sfx("enhance")
+				_boost(xcv.get_parent(), "+1")
+			_refresh())
 		# Removed: xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		xb.custom_minimum_size.x = 210   # Modified: C-175
 		# Removed: xb.custom_minimum_size.y = 64
@@ -10362,7 +10367,15 @@ func _build_options() -> void:
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			# Removed: rb.custom_minimum_size.x = 130
 			rb.custom_minimum_size.x = 112   # Modified: C-287 — 연마 단추가 함께 있으면 줄이 옆으로 넘치던 것
-			var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
+			# Removed: var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
+			var pb := _btn(h, "", func():   # Modified: C-392 — 룬만 줄고 성공했는지 실패했는지 보이지 않던 것
+				if Options.polish(game, si, i):
+					_sfx("enhance")
+					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
+				else:
+					_sfx("click")
+					battle_view.flash("연마 실패")
+				_refresh())
 			pb.icon = rb.icon
 			# Removed: pb.custom_minimum_size.x = 150
 			pb.custom_minimum_size.x = 112   # Modified: C-287
@@ -10421,6 +10434,8 @@ func _refresh_options() -> void:
 			var xc := Options.excl_cost(gm, si)
 			# Removed: eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
 			eb.text = "%s\n조각 %s · %s룬 %s" % ["강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]   # Modified: C-175 — 이름은 왼쪽에
+			if gm.frag[si] < xc[0] or gm.mats[si] < xc[1] or gm.runes < xc[2]:   # Added: C-392 — 왜 꺼져 있는지
+				eb.text = "%s\n%s 부족" % ["강화" if lv > 0 else "제작", "조각 %s" % NumFmt.korean(xc[0]) if gm.frag[si] < xc[0] else "%s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if gm.mats[si] < xc[1] else "룬 %s" % NumFmt.korean(xc[2])]
 		eb.disabled = not Options.excl_can(gm, si)
 		_maxed(eb, lv >= Options.EXCL_MAX)   # Added: C-252
 		opt_xlbl[si].text = enm   # Added: C-175
@@ -10473,6 +10488,9 @@ func _refresh_options() -> void:
 			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
 			if gm.opt_locks[si][i]:
 				rb.text = "잠김"
+			elif open and o.size() < 2:   # Added: C-392 — 빈 칸을 처음 채우는 단추도 "재설정"이던 것
+				rb.text = rb.text.replace("재설정", "부여")
+			_hl(rb, open and o.size() < 2 and not rb.disabled)   # Added: C-392
 			if pb.visible:
 				# Removed: pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
 				pb.text = "연마 %d%%%s%d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), "\n" if page_big else " ", int(Options.polish_cost(gm, si, i))]   # Modified: C-287
