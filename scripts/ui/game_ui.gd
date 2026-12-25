@@ -12854,6 +12854,10 @@ func _refresh() -> void:
 		ad_buttons[k].text = "%s\n%s" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], "적용 중" if Ads.full(gm, k) else "%d/%d" % [maxi(an, 0), am]]   # Modified: C-339 — "10회 소환 5회" 처럼 무엇의 횟수인지 모르던 것 → 5/5
 		ad_buttons[k].disabled = Ads.full(gm, k)   # Added: C-339
 		ad_buttons[k].visible = an > 0
+	var dry: bool = gm.gems < PlayerGame.PULL_GEMS and not range(5).any(func(s): return Ads.free_pull_ready(gm, s))   # Added: C-352 — 다이아가 떨어지면 소환 단추가 모두 꺼지고 다음에 누를 것이 안 보이던 것
+	for k in ["summon", "gem"]:
+		_hl(ad_buttons[k], dry and ad_buttons[k].visible)
+		dry = dry and not ad_buttons[k].visible
 	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
