@@ -91,6 +91,7 @@ var _autosave := 0.0
 var trait_info: Label
 var trait_ban: Control   # Added: C-145
 var trait_go: Button   # Added: C-162
+var growth_ban: Control   # Added: C-378 — 성장 패스 머리 배너
 # C-211 — 길·시련 없앰
 # Removed: var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
@@ -921,7 +922,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 		goal[1].text = "%d / %d" % [n10, Daily.ROULETTE_GOAL]
 		chest.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n10 >= Daily.ROULETTE_GOAL else "chest"), 56)
 		# Removed: go.text = "돌리기  %d회" % left
-		go.text = _left_text("돌리기  %d회", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
+		go.text = _left_text("돌리기\n%d회 남음", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시   # Modified: C-378 — "2회"만 적혀 한 번에 두 번 도는 것처럼 읽히던 것
 		go.disabled = left <= 0
 		_hl(go, left > 0)
 	paint.call()
@@ -1041,7 +1042,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	var paint := func():
 		var left := Daily.dice_left(game)
 		# Removed: go.text = "굴리기  %d회" % left
-		go.text = _left_text("굴리기  %d회", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시
+		go.text = _left_text("굴리기\n%d회 남음", left)   # Modified: C-293 — 다 쓰면 "0회" → 내일 다시   # Modified: C-378 — 룰렛과 같게
 		go.disabled = left <= 0
 		_hl(go, left > 0)
 	paint.call()
@@ -8155,6 +8156,7 @@ func _build_pass() -> void:
 	gp.set_meta("small", 104)
 	gp.draw.connect(func(): _growth_draw(gp, gp.size))
 	gp.visibility_changed.connect(gp.queue_redraw)
+	growth_ban = gp   # Added: C-378
 	banner_pics.append(gp)
 	seg[1][1].add_child(gp)
 	_pass_table(seg[1][1], "성장", seg[0][1])
@@ -12633,6 +12635,9 @@ func _refresh() -> void:
 	if pass_ui["시즌"]["tab"].is_visible_in_tree():   # Modified: C-210 — 막대가 시즌 칸 안에 있어 성장 패스를 보는 동안 표가 멈춰 있던 것
 		_refresh_pass("시즌")
 		_refresh_pass("성장")
+		if growth_ban.get_meta("tier", -1) != gm.tier:   # Added: C-378 — 패스를 연 채 자동 승급하면 표만 바뀌고 배너의 단수는 그대로이던 것
+			growth_ban.set_meta("tier", gm.tier)
+			growth_ban.queue_redraw()
 	hero_btn.disabled = not Passes.hero_ready(gm)
 	# Removed: pass_label.text = ("시즌 %d [%s] (종료까지 %d일)  시즌 포인트 %d / 2700 → %d단계  |  패스: %s  |  받은 보상 %d개\n성장 패스: 승급 %d단 → %d/20 구간 열림, 구매한 구간 %d개, 받은 보상 %d개\n(시즌 포인트는 일일·주간 미션 포인트가 쌓입니다. 패스는 결제창에서 0원)") % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, done_lv, ["없음", "일반", "슈퍼"][gm.season_owned], gm.season_claimed.size(), gm.tier, gl, gm.growth_bought.size(), gm.growth_claimed.size()] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: 시즌 테마·전환 글   # Modified: 루프 49회차 — "28일 주기" 대신 남은 날, 끝 빈 줄 제거
 	# Removed: pass_label.text = "시즌 %d [%s]  %d일 남음 · %d / 2700 · 패스 %s" % [gm.season_idx + 1, Passes.theme(gm.season_idx), Passes.SEASON_DAYS - (gm.day - 1) % Passes.SEASON_DAYS, sp, ["없음", "일반", "슈퍼"][gm.season_owned]] + ("\n" + gm.season_msg if gm.season_msg != "" else "")   # Modified: C-24 — 글 줄임
