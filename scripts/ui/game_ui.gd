@@ -66,6 +66,7 @@ var stat_rows: Array = []
 var stat_btns: Array = []   # Added: C-9 — 능력치 강화 버튼 (비용 표시)
 # Removed: var growth_info: Label
 var growth_info: Label
+var stat_tags: Array = []   # Added: C-354 — 능력치 줄의 "추천" 딱지
 var stat_gains: Array = []   # Added: C-55 — 능력치 줄 둘째 줄 (오르는 양, 초록)
 var stone_bar: Array = []   # Added: C-55 — 다음 승급까지 승급석
 var grow_dg_btn: Button   # Added: C-55
@@ -6442,7 +6443,25 @@ func _build_growth() -> void:
 		
 		# Removed: row.add_child(l)
 		row.add_child(lv)
-		lv.add_child(l)
+		# Removed: lv.add_child(l)
+		var lh := HBoxContainer.new()   # Modified: C-354 — 이름 줄에 섞여 줄 전체가 노랗던 "추천" → 다른 화면의 장착·편성과 같은 딱지
+		lh.add_theme_constant_override("separation", 10)
+		lv.add_child(lh)
+		lh.add_child(l)
+		var lt := Label.new()
+		lt.text = "추천"
+		lt.visible = false
+		lt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lt.add_theme_font_size_override("font_size", 14)
+		lt.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
+		lt.add_theme_constant_override("outline_size", 0)
+		var lsb := UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 5, 0)
+		lsb.set_content_margin_all(1)
+		lsb.content_margin_left = 5
+		lsb.content_margin_right = 5
+		lt.add_theme_stylebox_override("normal", lsb)
+		lh.add_child(lt)
+		stat_tags.append(lt)
 		var lg := Label.new()
 		lg.add_theme_font_size_override("font_size", 17)
 		lg.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
@@ -7099,7 +7118,9 @@ func _hand_target() -> Button:
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
-	return {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+	# Removed: return {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+	var to: Button = {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+	return null if to != null and to.disabled else to   # Modified: C-354 — 골드가 모일 때까지 꺼진 단추를 가리키지 않게
 
 
 func _gold_rich() -> bool:   # Added: C-218 — 능력치를 여덟 번쯤 올릴 골드 (한 번 값마다 손이 깜빡이지 않게)
@@ -13377,6 +13398,7 @@ func _refresh() -> void:
 	# Removed: if sg > sbg:
 	# Removed: sbg = sg
 	# Removed: sbest = si
+	grow_all_btn.disabled = sbest < 0   # Added: C-354 — 살 것이 없는데 눌리는 색이던 것
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
@@ -13391,12 +13413,13 @@ func _refresh() -> void:
 		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%s%%" % _short_pct(sgain) if sgain >= (0.1 if i >= 2 else 0.005) else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]   # Modified: 무제한 능력치는 상한 숫자 생략 / Modified: 세로 화면 — 1줄 이름·레벨, 2줄 비용·증가율로 고정   # Modified: 증가율 표시 (치명은 두 능력치의 곱이라 한쪽이 0이면 0%)   # Modified: C-24 — 글 줄임   # Modified: C-83 — 45회를 올려도 1회분만 보이던 것   # Modified: C-113 / C-184
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "   %s\n" % PlayerGame.crit_text(gm.stats[2]))   # Modified: C-114 — 증가율 뒤에 붙어 뜻이 안 보이던 것 → 이름 줄로
-		if i == sbest:   # Added: 추천 줄은 금색 + ★
+		# Removed: if i == sbest:   # Added: 추천 줄은 금색 + ★
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			# Removed: stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
-			stat_rows[i].text = stat_rows[i].text.replace("\n", "  추천\n")   # Modified: C-55 — 별 뺌
+			# Removed: stat_rows[i].text = stat_rows[i].text.replace("\n", "  추천\n")   # Modified: C-55 — 별 뺌
+		stat_tags[i].visible = i == sbest   # Modified: C-354
 		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
-		stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
+		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 		stat_gains[i].text = stat_rows[i].text.get_slice("\n", 1)   # Added: C-55
 		stat_rows[i].text = stat_rows[i].text.get_slice("\n", 0)
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # Added: C-9 — 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
