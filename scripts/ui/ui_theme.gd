@@ -6,6 +6,7 @@ const BG := Color("14172a")
 const PANEL := Color("1e2340")
 const PANEL_LIGHT := Color("2a3160")
 const BORDER := Color("4a548f")
+const BAR := Color("dd9420")   # Added: C-358 — 흰 글자가 얹히는 막대의 금색
 const GOLD := Color("ffc83d")
 const TEXT := Color("e8ecff")
 const TEXT_DIM := Color("9aa3d0")
@@ -171,7 +172,8 @@ static func make() -> Theme:
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("background", "ProgressBar", box(Color("0e1122"), BORDER, 4, 1))
 	# Removed: t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 4, 0))
-	t.set_stylebox("fill", "ProgressBar", bar_fill(GOLD, 4))   # Modified: C-326
+	# Removed: t.set_stylebox("fill", "ProgressBar", bar_fill(GOLD, 4))   # Modified: C-326
+	t.set_stylebox("fill", "ProgressBar", bar_fill(BAR, 4))   # Modified: C-358 — 밝은 노랑 위의 흰 글자가 흐리던 것 → 금색 단추와 비슷한 진한 색 / C-326
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_icon("unchecked", "CheckBox", icon("res://assets/art/check_off.png", 28))   # Added: 꺼진 칸이 어두운 배경에 묻혀 안 보이던 것
 	t.set_icon("checked", "CheckBox", icon("res://assets/art/check_on.png", 28))

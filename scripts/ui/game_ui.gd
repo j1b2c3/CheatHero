@@ -2247,7 +2247,8 @@ func _build_battle(root: Node) -> void:
 	quest_prog.custom_minimum_size.y = 20   # Modified: C-202 — 가늘어 안 보이던 막대 → 안에 "3 / 10"
 	qcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	var qfill := StyleBoxFlat.new()
-	qfill.bg_color = UiTheme.GOLD
+	# Removed: qfill.bg_color = UiTheme.GOLD
+	qfill.bg_color = UiTheme.BAR   # Modified: C-358
 	quest_prog.add_theme_stylebox_override("fill", qfill)
 	var qbg := StyleBoxFlat.new()
 	qbg.bg_color = Color(0.05, 0.05, 0.12)
