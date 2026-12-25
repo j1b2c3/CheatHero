@@ -531,9 +531,10 @@ func speed() -> float:
 
 # Added: 월드 벽 (사용자 결정 2026-12-20 — 장르처럼 무과금·과금 차이가 크게, 무과금은 엔딩을 거의 못 볼 만큼 월드가 갈수록 가파르게)
 # 요구 전투력 x WALL_R^(진행 월드^WALL_EXP). 진행 월드 = (g-1)/5000 (0~10, 소수). 치트 경로(시뮬레이션 대조)는 1.
-static var WALL_R := 2.0
+# Removed: static var WALL_R := 2.0
+static var WALL_R := 3.0   # Modified: P-24 — 패키지를 모두 사고 하루 30분이면 엔딩까지 2년쯤 (사용자 결정 2026-12-26)
 # Removed: const WALL_EXP := 1.5
-static var WALL_EXP := 1.5   # Modified: P-24 — 측정할 때 바꿔 볼 수 있게
+static var WALL_EXP := 2.2   # Modified: P-24 — 1.5 에서 올림. 측정할 때 바꿔 볼 수 있게 static
 
 
 func wall(gx: int) -> float:
