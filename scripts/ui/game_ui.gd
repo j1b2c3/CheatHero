@@ -528,7 +528,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:   # Modified: C-408
 			gauge = PlayerGame.fmt_time(float(sp[0]))   # Modified: C-347
 		if fill >= 10:
 			# Removed: gauge += "\n방치 한도를 꽉 채웠어요! (VIP·옵션으로 한도가 늘어납니다)"
-			gauge += "\n방치 한도 도달"   # Modified: C-24 — 글 줄임
+			gauge += "   방치 한도 도달"   # Modified: C-435 — 두 줄 → 한 줄 / C-24 — 글 줄임
 		# Removed: dlg.dialog_text = game.offline_msg + "\n\n" + gauge + "\n\n%s 님은 쉬지 않고 사냥했습니다." % game.nick
 		var ovb := VBoxContainer.new()   # Modified: 받은 골드를 아이콘 카드로 크게 + 아래에 요약·한도 막대 (구매 완료 창과 같은 모양)
 		dlg.add_child(ovb)
@@ -7197,7 +7197,7 @@ func _build_shop() -> void:
 				g2.add_theme_constant_override("v_separation", 6)
 				v.add_child(g2)
 			for id in Packages.ids(cat):
-				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2, func(): _buy_package(id))
+				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2 and not Packages.SUB.has(id), func(): _buy_package(id))   # Modified: C-436 — 구성품이 셋인 월정액은 작은 칸으로
 				pkg_cat[id] = cat
 			var svb := _card(g2)   # Added: C-226 — 상품이 홀수면 빈칸에 다음 입고
 			svb.alignment = BoxContainer.ALIGNMENT_CENTER

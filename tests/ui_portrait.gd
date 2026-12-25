@@ -115,6 +115,15 @@ func _check_page(nm: String) -> void:
 		if w > limit:
 			fails += 1
 			print("WIDE [%s] %d > %d  %s %s" % [nm, int(w), int(limit), ctl.get_class(), (str(ctl.text).left(30) if "text" in ctl else ctl.name)])
+	if nm == "상점":   # Added: C-436 — 상점 탭마다 카드 줄이 스크롤 칸보다 넓지 않은지 (월정액 구성품이 셋이 되며 옆으로 넘쳤는데 못 잡았음)
+		var sc := _s._find_page("상점") as ScrollContainer
+		for b in _s.shop_tab_btns:
+			_s._shop_go(b.get_meta("k"))
+			var cw := (sc.get_child(0) as Control).get_combined_minimum_size().x
+			if cw > sc.size.x - 8.0:
+				fails += 1
+				print("WIDE [상점 %s] %d > %d" % [b.get_meta("k"), int(cw), int(sc.size.x - 8.0)])
+		_s._shop_go("추천")
 
 
 # Added: 메뉴 칸 바깥 줄 — 보이든 숨겨졌든 최소 폭이 화면 폭을 넘으면 실패 (팝업 창 안은 제외)
