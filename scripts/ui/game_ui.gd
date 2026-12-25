@@ -289,7 +289,7 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
 	theme = UiTheme.make()   # Added: 전체 테마 (남색 + 금색)
-	get_window().title = "용사 키우기"   # Added: 창 제목에서 치트(CheatHero) 삭제 — 프로젝트 이름은 세이브 폴더 경로라 그대로 둠
+	get_window().title = "돈무한 용사 키우기"   # Added: 창 제목에서 치트(CheatHero) 삭제 — 프로젝트 이름은 세이브 폴더 경로라 그대로 둠
 	var bgp := ColorRect.new()   # Added: 전체 배경색
 	bgp.color = UiTheme.BG
 	bgp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -11583,7 +11583,7 @@ func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-104 — 배�
 
 func _card_draw(ci: CanvasItem) -> void:   # Added: C-104 — 공유 이미지 1200x675
 	_team_draw(ci, Vector2(1200, 520))
-	_pic_text(ci, Vector2(40, 72), "용사 키우기", 44, UiTheme.GOLD)
+	_pic_text(ci, Vector2(40, 72), "돈무한 용사 키우기", 44, UiTheme.GOLD)   # Modified: 게임 이름 확정 (2026-12-26)
 	ci.draw_rect(Rect2(0, 520, 1200, 155), Color("141a3c"))
 	ci.draw_rect(Rect2(0, 518, 1200, 4), UiTheme.GOLD)
 	var cells := [["최고 기록", Formulas.label(game.best)], ["전투력", NumFmt.cp(game.cp() * game.ad_buff())], ["소환", "%s회" % NumFmt.korean(game.total_pulls)], ["패키지 정가", "₩" + NumFmt.korean(game.spent_total)], ["실제 결제", "0원"]]   # Modified: C-113 — NumFmt.cp
@@ -11823,7 +11823,7 @@ func _build_settings() -> void:
 		sb.add_theme_font_size_override("font_size", 16)
 	var about := _card(v)
 	var ah := Label.new()
-	ah.text = "용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
+	ah.text = "돈무한 용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")   # Modified: 게임 이름 확정 (2026-12-26)
 	ah.add_theme_font_size_override("font_size", 18)
 	ah.add_theme_color_override("font_color", UiTheme.GOLD)
 	about.add_child(ah)

@@ -57,10 +57,11 @@ sp.alpha_composite(sh)
 d = ImageDraw.Draw(sp)   # 발밑 그림자는 용사 그림에 이미 있음
 h = hero.resize((round(hero.width * 660 / hero.height), 660), Image.LANCZOS)
 sp.alpha_composite(h, ((720 - h.width) // 2, 440))
-font = ImageFont.truetype(FONT, 112)
-t = "용사 키우기"
-w = d.textlength(t, font=font)
-d.text(((720 - w) / 2, 158), t, font=font, fill=(150, 78, 10), stroke_width=16, stroke_fill=INK)
-d.text(((720 - w) / 2, 150), t, font=font, fill=GOLD, stroke_width=5, stroke_fill=(255, 250, 220))
+# Removed: t = "용사 키우기" 한 줄 (y 150)
+for t, fs, y in [("돈무한", 150, 60), ("용사 키우기", 112, 232)]:   # Modified: 게임 이름 확정 (2026-12-26) — 두 줄
+    font = ImageFont.truetype(FONT, fs)
+    w = d.textlength(t, font=font)
+    d.text(((720 - w) / 2, y + 8), t, font=font, fill=(150, 78, 10), stroke_width=16, stroke_fill=INK)
+    d.text(((720 - w) / 2, y), t, font=font, fill=GOLD, stroke_width=5, stroke_fill=(255, 250, 220))
 sp.convert("RGB").save("assets/splash.png", optimize=True)
 print("icon.png icon.ico splash.png")
