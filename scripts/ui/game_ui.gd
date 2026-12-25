@@ -10780,6 +10780,7 @@ func _build_report() -> void:
 	_btn(rb, "공유 이미지 저장", func(): save_card()).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-48, C-146
 	card_msg = Label.new()
 	rb.add_child(card_msg)
+	card_msg.visible = false   # Added: C-369 — 빈 줄이 자리를 차지하던 것 (알림은 화면 이름 옆)
 
 
 func _left_shade(ci: CanvasItem, sz: Vector2, w := 340.0) -> void:   # Added: C-310 — 배너 왼쪽 글자 뒤를 어둡게 (밝은 벚꽃 위의 금색 글이 안 읽히던 것)
@@ -11127,7 +11128,8 @@ func save_card() -> void:
 	vp.queue_free()
 	DisplayServer.clipboard_set(path)
 	# Removed: card_msg.text = "저장했습니다: %s" % path if ok else "저장에 실패했습니다."
-	card_msg.text = "저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다."   # Modified: C-104 — 긴 경로가 화면 밖으로 나가던 것
+	battle_view.on_hidden_flash.call("저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다")   # Modified: C-369
+	# Removed: card_msg.text = "저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다."   # Modified: C-104 — 긴 경로가 화면 밖으로 나가던 것
 
 
 # ── 설정 탭 ──
@@ -11222,7 +11224,8 @@ func _build_settings() -> void:
 	# Removed: sav.add_child(srow)
 	v.add_child(srow)   # Modified: C-153 — 그림 칸 네 개
 	srow.add_theme_constant_override("separation", 8)
-	_btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
+	_btn(srow, "지금 저장", func(): battle_view.on_hidden_flash.call("저장했습니다" if _save() else "저장에 실패했습니다"))   # Modified: C-369 — 글이 계속 남고 아래를 밀어 스크롤이 생기던 것 → 화면 이름 옆에 잠깐
+	# Removed: _btn(srow, "지금 저장", func(): save_label.text = "저장했습니다." if _save() else "저장에 실패했습니다.")   # Modified: _save 경유
 	# C-250 — 60초마다 자동 저장이라 쓸 일이 없고, 누르면 확인 없이 방금 얻은 것이 사라지던 것
 	# Removed: _btn(srow, "불러오기", func(): save_label.text = "불러왔습니다." if game.load_from(SAVE_PATH) else "저장 파일이 없습니다."; _refresh())
 	# Removed: 끄기 체크박스 2개 → 음량 막대로 교체 (0이면 끔, 저장됨)
@@ -11281,7 +11284,7 @@ func _build_settings() -> void:
 	save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_label.visible = false   # 빈 줄이 남지 않게, 저장·불러오기를 누른 뒤에만
 	for b in srow.get_children():
-		b.pressed.connect(func(): save_label.show())
+		pass   # Removed: b.pressed.connect(func(): save_label.show())   # C-369
 	_btn(srow, "쿠폰 입력", _coupon)
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
@@ -12402,7 +12405,8 @@ func _refresh() -> void:
 				cgsum += Items.CODEX_GEMS[ci]
 		# Removed: codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
 		# Removed: codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
-		codex_btn.text = "도감 보상   %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성   %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-217 — 다이아는 그림으로
+		codex_btn.text = "%s   도감 보상" % NumFmt.korean(cgsum) if cr >= 0 else ("%s   %d종 달성" % [NumFmt.korean(Items.CODEX_GEMS[cn]), Items.CODEX_GOALS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-369 — 다이아 그림 바로 옆에 수량
+		# Removed: codex_btn.text = "도감 보상   %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성   %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-217 — 다이아는 그림으로
 		codex_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cr >= 0 or cn >= 0 else null
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
 		# Removed: item_codex_label.text = "■ 도감  발견 %d/%d  ·  %s\n  아이템마다 고유 효과 · 중복은 조각 → 색 별 강화 (각 메뉴에서)" % [tot, Codex.items.size() + Companions.all.size(), " · ".join(ic)]   # Modified
