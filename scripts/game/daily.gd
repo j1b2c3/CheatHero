@@ -423,6 +423,10 @@ static func gold_hours(p, h: float) -> float:   # Added: 루프 25회차 — 지
 	return h * 3600.0 / per * Training.income(pg) * p.gold_mult()   # Modified: C-293
 
 
+static func shop_cost(p) -> float:   # Added: C-387 — 오늘 남은 칸을 모두 사는 값
+	return range(SHOP.size()).reduce(func(c, k): return c + (0.0 if shop_bought(p, k) else float(shop_item(p, k)[1])), 0.0)
+
+
 static func shop_buy(p, i: int) -> bool:
 	# Removed: var it: Array = SHOP[i]
 	var it: Array = shop_item(p, i)   # Modified: 루프 25회차

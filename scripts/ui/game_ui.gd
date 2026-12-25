@@ -225,6 +225,7 @@ var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
 var dshop_box: GridContainer   # Added: C-97
 var pkg_soon := {}   # Added: C-205 — 분류 → 다 산 상품이 다시 나오는 날 한 줄
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
+var dshop_all: Button   # Added: C-387
 var dshop_lbl: Label   # Added: 루프 63회차 — 일일 상점 초기화까지 남은 시간
 var tapgold_btn: Button   # Added: 루프 81회차 — 탭 골드 버튼 (받는 양 표시)
 var guild_ui := {}     # Added: 길드 화면
@@ -3102,6 +3103,13 @@ func _refresh_extras(gm) -> void:
 		# Removed: dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
 		# Removed: dshop_lbl.text = "일일 상점  %d:%02d" % [dsl_left / 3600, dsl_left % 3600 / 60]   # Modified: C-24 — 글 줄임
 		dshop_lbl.text = "일일 상점   %s 뒤 초기화" % PlayerGame.fmt_time(maxf(dsl_left, 60.0))   # Modified: C-356 — "16:00" 이 오후 4시처럼 읽히던 것
+	if dshop_all:   # Added: C-387
+		var dc := Daily.shop_cost(gm)
+		dshop_all.visible = range(Daily.SHOP.size()).filter(func(k): return not Daily.shop_bought(gm, k)).size() >= 2
+		dshop_all.disabled = gm.gems < dc
+		dshop_all.text = "다이아 부족" if dshop_all.disabled else "모두 구매   %d" % int(dc)
+		dshop_all.icon = null if dshop_all.disabled else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		_mid_icon(dshop_all)
 	for di in range(dshop_btns.size()):
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
@@ -6750,7 +6758,17 @@ func _build_shop() -> void:
 	dsl.text = "일일 상점"   # Modified: C-24 — 글 줄임
 	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
 	dsl.add_theme_font_size_override("font_size", 18)
-	v.add_child(dsl)
+	# Removed: v.add_child(dsl)
+	var dsh := HBoxContainer.new()   # Modified: C-387 — 제목 오른쪽에 [모두 구매] (길드 상점과 같게)
+	v.add_child(dsh)
+	dsl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dsh.add_child(dsl)
+	dshop_all = _btn(dsh, "", func():   # Added: C-387 — 매일 여섯 칸을 하나씩 사고 창도 여섯 번 닫던 것
+		_sfx("click")
+		_claim("일일 상점", func():
+			for k in range(Daily.SHOP.size()):
+				Daily.shop_buy(game, k), Callable(), Daily.shop_cost(game)))
+	dshop_all.custom_minimum_size = Vector2(196, 40)
 	dshop_lbl = dsl   # Added: 루프 63회차
 	# Removed: var dsf := HFlowContainer.new()
 	# Removed: dsf.add_theme_constant_override("h_separation", 6)
@@ -6782,7 +6800,8 @@ func _build_shop() -> void:
 		# Removed: ic.set_meta("big", 104)
 		# Removed: banner_pics.append(ic)
 		# Removed: ic.set_meta("big", 84)   # Modified: C-156 — 아래 추천 상품까지 한 화면에
-		ic.set_meta("big", 76)   # Modified: C-268 / C-156 — 아래 추천 상품까지 한 화면에
+		# Removed: ic.set_meta("big", 76)
+		ic.set_meta("big", 68)   # Modified: C-387 — 제목 줄이 [모두 구매] 만큼 높아짐 / C-268 / C-156 — 아래 추천 상품까지 한 화면에
 		banner_pics.append(ic)
 		cv.add_child(ic)
 		var nl := Label.new()
@@ -7502,6 +7521,8 @@ func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 �
 		# Removed: return Packages.contents(game, id)
 	if id == "lucky_box":   # Modified: C-157
 		return "10% 확률로 3배"
+	if id == "pkg_newbie":   # Added: C-387 — 7일 뒤 사라지는데 남은 날이 없던 것
+		return "%d일 남음" % (8 - game.day)
 	if id in PlayerGame.ONE_TIME:
 		var note := Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")
 		return "" if note == "영구" else note
@@ -7518,7 +7539,8 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 	if id == "lucky_box":   # Added: C-70 — 범위는 그림 칸에 있음
 		# Removed: note = "\n10% 확률로 3배"
 		note = "  ·  10% 확률로 3배"   # Modified: C-300 — 세 줄 → 두 줄
-	elif id in PlayerGame.ONE_TIME:   # Modified: C-70
+	# Removed: elif id in PlayerGame.ONE_TIME:
+	elif id in PlayerGame.ONE_TIME or id == "pkg_newbie":   # Modified: C-387 / C-70
 		# Removed: note = "\n" + Packages.contents(game, id)
 		note = _pkg_note(id)   # Modified: C-156 — "2배속 / 2배속 영구" 처럼 이름이 두 번 / C-157
 		note = "\n" + note if note != "" else ""
@@ -13669,6 +13691,7 @@ func _refresh() -> void:
 				if not has and SHOP_TABS[shop_tab] == [cat]:   # Added: C-176 — 마지막 상품을 사면 빈 탭에 남던 것
 					_shop_go.call_deferred("추천")
 	dshop_lbl.visible = shop_tab == "추천"
+	(dshop_lbl.get_parent() as Control).visible = dshop_lbl.visible   # Added: C-387
 	_dot_on(shop_tab_btns[0], Badges.shop_ready(gm))   # Added: C-322 — 하단 상점의 점이 어느 탭 때문인지
 	# Removed: dshop_btns[0].get_parent().visible = dshop_lbl.visible
 	dshop_box.visible = dshop_lbl.visible   # Modified: C-97

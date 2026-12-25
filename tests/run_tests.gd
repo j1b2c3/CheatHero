@@ -1047,6 +1047,12 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
+	var ds387 := PlayerGame.new()   # Added: C-387 — [모두 구매]에 적은 값 = 실제로 든 다이아 (무료 칸 몫 제외)
+	ds387.gems = Daily.shop_cost(ds387)
+	Daily.shop_buy(ds387, 3)
+	ds387.gems = Daily.shop_cost(ds387)
+	var all387: Array = range(Daily.SHOP.size()).filter(func(k): return k != 3).map(func(k): return Daily.shop_buy(ds387, k))
+	_check("daily shop buy all", not all387.has(false) and ds387.gems == float(Daily.SHOP[0][3]) and Daily.shop_cost(ds387) == 0.0, "%s %s" % [all387, ds387.gems])
 	# 루프 74회차: 새 PlayerGame 은 한 판이 2시간을 넘겨 실제 골드가 0 → 비교 불가라 테스트 보류
 	# Added: 루프 75회차 — 미리 보기는 실제와 같은 계산이라 정확히 같아야 함 (판이 끝나는 짧은 구간도 확인)
 	var qhq := PlayerGame.new()
