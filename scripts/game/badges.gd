@@ -121,6 +121,32 @@ static func mission_tabs(p) -> Dictionary:   # Added: C-57 — 받을 것이 있
 	return out
 
 
+# Added: C-431 — 매일 하는 일 가운데 고를 것이 없는 것 (월정액의 [한 번에 끝내기]). 소환과 룰렛·주사위·빙고는 직접 하는 재미라 뺌
+static func chores_left(p) -> bool:
+	return range(Dungeons.OPEN.size()).any(func(i): return Dungeons.can_run(p, i)) or p.dungeon_available() \
+		or (Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p)) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) \
+		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
+
+
+static func chores(p) -> void:
+	Dungeons.sweep_all(p)
+	while p.run_dungeon():
+		pass
+	while Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p):
+		Unlocks.run_raid(p)
+	if p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p):
+		Unlocks.run_tower(p)
+	for id in Unlocks.idle_teams(p):
+		Unlocks.dispatch(p, id, 12)
+	while Daily.qh_cost(p) == 0.0:
+		Daily.quick_hunt(p)
+	Daily.shop_buy(p, 0)
+	Mailbox.claim_all(p)
+	while Daily.claim_gift(p) > 0.0:
+		pass
+	claim_all(p)
+
+
 # Added: 모두 받기 — 출석·일일/주간 상자·처치 레이스·시즌/성장 패스·이벤트 영웅을 한 번에. 받은 항목 수를 돌려줌
 static func claim_all(p) -> int:
 	var n := 0

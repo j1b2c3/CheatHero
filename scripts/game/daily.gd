@@ -27,6 +27,9 @@ const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 300.0], ["다이아",
 # Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 500.0], ["다이아", 300.0], ["다이아", 500.0], ["다이아", 400.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-73 — 소환권이라 적고 다이아(1장 = 100)를 주던 칸을 실제로 주는 것으로
 
 
+const ATTEND_HERO := "c34"   # Added: C-430 — 별빛 궁수 아린
+
+
 static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
 	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
@@ -297,6 +300,8 @@ static func claim_attend(p) -> bool:
 	var r := attend_reward(p)
 	p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
 	p.attend_count += 1
+	if p.attend_count == ATTEND_CYCLE.size() and not p.batch_cheat:   # Added: C-430 — 첫 7일을 채우면 SSR 동료. 무과금은 첫 SSR 확정까지 한 달 가까이 걸렸음
+		Companions.grant(p, ATTEND_HERO, 1)
 	if p.attend_count % 28 == 0:
 		p.bonus_tickets += 1   # Added: 출석 28일차는 등급 선택권 1장 (10 문서 4장)
 	p.attend_day = p.day

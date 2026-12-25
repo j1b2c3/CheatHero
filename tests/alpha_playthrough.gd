@@ -111,6 +111,8 @@ func _run(seed_v: int) -> int:
 				for lv in range(1, 21):
 					if Passes.growth_level_open(p, lv):
 						Passes.buy_growth(p, lv)
+			while p.buy_repeat():   # Added: C-432 — 특성 강화를 안 써서 실제보다 느리게 재던 것
+				pass
 			p._day_pass(false)
 			p.run_batch()
 	print(("[pkg] " if pkg else "") + "seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])

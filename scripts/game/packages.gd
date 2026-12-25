@@ -181,6 +181,7 @@ const LIM_DAILY := ["lim_empty", "lim_rebirth", "wall_support"]   # 하루 한 �
 const LUCKY := {"lucky_box": [0.1, 3.0, 0.5, 1.05], "lucky_gold": [0.05, 10.0, 0.4, 0.65], "lucky_legend": [0.02, 20.0, 0.4, 0.8]}
 # Added: P-4 — 월정액: 산 날부터 30일 동안 매일 우편으로 오는 다이아 (mailbox.gd). 즉시 주는 몫은 products.csv
 const SUB := {"monthly": 1500.0, "monthly_premium": 3000.0}
+const SUB_PERK := {"monthly": ["tab_일일", "한 번에"], "monthly_premium": ["tab_던전", "하루 +1"]}   # Added: C-431 — 다이아 말고 월정액에만 있는 것 [그림, 글]
 const SUB_DAYS := 30
 # Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
@@ -193,6 +194,10 @@ const MENU_PKG := {
 }
 const PERIOD_NAME := {"day": "하루", "week": "주", "month": "30일", "once": "계정", "tier": "승급 단마다", "world": "월드마다",
 		"season": "시즌", "lim": "한정"}   # Added: BM
+
+
+static func subbed(p, id: String) -> bool:   # Added: C-431 — 월정액이 남아 있는지
+	return int(p.subs.get(id, 0)) > 0
 
 
 static func ids(cat: String) -> Array:

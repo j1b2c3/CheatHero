@@ -168,6 +168,7 @@ const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "e
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var claim_all_btn: Button      # Added: C-29
+var chore_btn: Button   # Added: C-431
 var day_pic: Control   # Added: C-112
 var attend_tiles: Array = []   # Added: C-29 — 출석 7칸
 var pass_ui := {}              # Added: C-29 — 종류(시즌·성장) → 보상표
@@ -1726,6 +1727,12 @@ func _attend_popup() -> void:
 		# Removed: aic.texture = _rw_icon(r[1], 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)
 		aic.texture = _rw_icon(Daily.attend_gems(game, i), 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
 		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		if i == n - 1 and game.attend_count < n:   # Added: C-430
+			aic.texture = _comp_face(game, Daily.ATTEND_HERO)
+			aic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			aic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			aic.custom_minimum_size = Vector2(56, 44)
+			l.text = "SSR"
 		av.add_child(aic)
 		av.add_child(l)
 		pc.modulate.a = 0.55 if i < today else 1.0
@@ -7830,6 +7837,7 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * Packages.LUCKY[id][1])) if Packages.LUCKY.has(id) else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
 	if Packages.SUB.has(id):   # Added: P-4
 		items.append(["cur_gem", "매일 %s" % NumFmt.korean(Packages.SUB[id])])
+		items.append(Packages.SUB_PERK[id])   # Added: C-431
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	if ex.has("gold_h"):
 		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
@@ -9296,7 +9304,22 @@ func _build_daily() -> void:
 	var v := VBoxContainer.new()
 	v.name = "일일"
 	tabs.add_child(v)
-	var ca := _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # Modified: C-29 — 글 알림 → 받은 것 창
+	# Removed: var ca := _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # Modified: C-29 — 글 알림 → 받은 것 창
+	var crow := HBoxContainer.new()   # Modified: C-431 — [한 번에 끝내기]와 한 줄로
+	v.add_child(crow)
+	var ca := _btn(crow, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))
+	ca.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chore_btn = _btn(crow, "한 번에 끝내기", func():
+		if Packages.subbed(game, "monthly"):
+			_claim("오늘 할 일", func(): Badges.chores(game))
+		else:
+			_buy_package("monthly"))
+	chore_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chore_btn.custom_minimum_size = Vector2(0, BTN_MIN_H)
+	var chb := chore_btn
+	chb.draw.connect(func():   # 월정액이 없으면 자물쇠
+		if not chb.get_meta("sub", false):
+			_draw_lock(chb, Vector2(26, chb.size.y / 2.0), 0.9, true))
 	claim_all_btn = ca
 	# Removed: var ca := _btn(v, "모두 받기", func():   # Added: 출석·미션 상자·레이스·패스·이벤트 영웅 일괄 수령
 	# Removed: var got := Badges.claim_all(game)
@@ -9884,9 +9907,13 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	if battle_view.in_contest():
 		return
 	var b := _purse()
+	var att0 := game.attend_count   # Added: C-430
 	fn.call()
 	var a := _purse()
 	var got: Array = []
+	if att0 < 7 and game.attend_count >= 7:   # Added: C-430 — 첫 7일 출석의 SSR 동료 (출석 창·칸·모두 받기 어디서 받든)
+		await _comp_cut(Daily.ATTEND_HERO)
+		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"]])
 	for i in range(a.size()):
 		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
 		if d > 0.001:
@@ -10623,7 +10650,7 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		_chips(b["chips"], Dungeons.rewards(gm, i).map(func(r): return [r[0], r[1] * maxi(left, 1) if r[1] is float else r[1]]))   # Modified: C-329 — [소탕]은 남은 횟수를 한 번에 쓰는데 1회 몫만 적혀 있던 것
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		# Removed: b["cnt"].text = "%d / %d" % [left, Dungeons.DAILY]
-		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.DAILY])   # Modified: C-170 — 광고로 바뀌면 남은 광고 횟수
+		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.daily(gm)])   # Modified: C-431 / C-170 — 광고로 바뀌면 남은 광고 횟수
 		# Removed: b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
 		b["cnt"].visible = not ad   # Modified: C-206 — 같은 "5 / 5" 가 카드마다 되풀이되던 것
 		# Removed: dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
@@ -13420,12 +13447,25 @@ func _refresh() -> void:
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
 		_reward_state(attend_tiles[i], Daily.attend_gems(gm, i), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))   # Modified: C-364 — 오늘 받을 2배 그대로
+	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # Added: C-430 — 첫 주의 마지막 칸은 SSR 동료 얼굴
+	if hero7:
+		attend_tiles[-1].icon = _comp_face(gm, Daily.ATTEND_HERO)
+		attend_tiles[-1].set_meta("amt", -1.0)
+		(attend_tiles[-1].get_node("amt") as Label).text = "SSR"
 	var any_r: bool = _badge.has("미션")   # Modified: C-426 — 위에서 이미 계산함
 	# Removed: var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
 	claim_all_btn.visible = any_r   # Added: C-73
-	day_pic.custom_minimum_size.y = 114 if any_r else 170   # Added: C-266 — [모두 받기]가 있을 때 맨 아래 주간 보상이 잘리던 것
+	if _due(1):   # Added: C-431 — 첫날은 하나씩 해 보게 숨김
+		var sub := Packages.subbed(gm, "monthly")
+		chore_btn.visible = gm.day >= 2 and Badges.chores_left(gm) and (sub or Packages.can_buy(gm, "monthly"))
+		if not chore_btn.has_meta("sub") or chore_btn.get_meta("sub") != sub:
+			chore_btn.set_meta("sub", sub)
+			chore_btn.queue_redraw()
+		_hl(chore_btn, sub)
+	(chore_btn.get_parent() as Control).visible = any_r or chore_btn.visible
+	day_pic.custom_minimum_size.y = 114 if any_r or chore_btn.visible else 170   # Added: C-266 — [모두 받기]가 있을 때 맨 아래 주간 보상이 잘리던 것
 	if _due(1):   # Modified: C-426
 		claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")   # Added: C-62
 	_hl(claim_ev_btn, claim_ev_btn.visible)

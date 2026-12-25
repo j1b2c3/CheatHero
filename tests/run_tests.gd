@@ -1241,6 +1241,27 @@ func _test_player() -> void:
 	var ofg1 := ofg.gems
 	ofg.double_offline()
 	_check("offline gems", ofg1 == 100.0 and ofg.gems == 200.0, "%s %s" % [ofg1, ofg.gems])
+	# Added: C-430 — 첫 7일 출석은 SSR 동료 한 번만
+	var a7 := PlayerGame.new(3)
+	for d7 in range(14):
+		a7.day = d7 + 1
+		Daily.claim_attend(a7)
+		if d7 == 5:
+			_check("attend hero not yet", not Companions.owned(a7, Daily.ATTEND_HERO), "")
+	_check("attend hero once", Companions.copies(a7, Daily.ATTEND_HERO) == 1 and Companions.info(Daily.ATTEND_HERO)["rarity"] == 3, str(Companions.copies(a7, Daily.ATTEND_HERO)))
+	# Added: C-431 — 월정액: 한 번에 끝내면 남는 것이 없고, 프리미엄은 던전 하루 4회
+	var ch7 := PlayerGame.new(3)
+	ch7.best = 3500
+	ch7.max_g = 3500
+	ch7.g = 3400
+	ch7.gems = 1e5
+	ch7.summon(0, 500)
+	Mailbox.on_new_day(ch7)
+	var left7 := Badges.chores_left(ch7)
+	Badges.chores(ch7)
+	_check("chores all done", left7 and not Badges.chores_left(ch7) and ch7.exp_teams.size() == 1 and ch7.inbox.is_empty(), "%s" % left7)
+	Packages.purchase(ch7, "monthly_premium")
+	_check("premium dungeon", Packages.subbed(ch7, "monthly_premium") and Dungeons.left(ch7, 0) == 1 and not Packages.subbed(ch7, "monthly"), "")
 	# Added: C-428 — 방치 재료: 6시간 = 강화 던전 1회, 2배 받기는 한 번만
 	var idg := PlayerGame.new(3)
 	idg.best = 1000

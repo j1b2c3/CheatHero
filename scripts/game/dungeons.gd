@@ -15,8 +15,12 @@ static func max_level(p) -> int:
 	return maxi(p.best, 0) / 100
 
 
+static func daily(p) -> int:   # Added: C-431 — 프리미엄 월정액은 던전마다 하루 1회 더
+	return DAILY + int(Packages.subbed(p, "monthly_premium"))
+
+
 static func left(p, i: int) -> int:
-	return DAILY - (int(p.dg_runs[i]) if p.dg_runs.size() > i else 0)   # Modified: 옛 저장(3종) 대응
+	return daily(p) - (int(p.dg_runs[i]) if p.dg_runs.size() > i else 0)   # Modified: 옛 저장(3종) 대응
 
 
 static func can_run(p, i: int) -> bool:
