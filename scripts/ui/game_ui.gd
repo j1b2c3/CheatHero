@@ -5886,7 +5886,12 @@ func _build_summon() -> void:
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
 		ad_free_buttons.append(_btn(pr, "", func():   # 무료가 있으면 무료 1회, 다 쓰면 다이아 1회
-			_show_summon(Ads.free_pull(game, s) if Ads.free_pull_ready(game, s) else game.summon(s, 1))))
+			# Removed: _show_summon(Ads.free_pull(game, s) if Ads.free_pull_ready(game, s) else game.summon(s, 1))))
+			var fs := range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(game, k))   # Added: C-385 — 매일 다섯 탭을 돌며 하나씩 받던 무료 소환 → 한 번에
+			if fs.size() > 1 and fs.has(s):
+				_show_summon_all(SUMMON_ORDER.filter(func(k): return fs.has(k)).map(func(k): return Ads.free_pull(game, k)))
+				return
+			_show_summon(Ads.free_pull(game, s) if fs.has(s) else game.summon(s, 1))))
 		for n in [10, 100]:
 			# Removed: var gb := _btn(pr, "%d회\n다이아 %s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))
 			var gb := _btn(pr, "%d회\n%s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # Modified: C-215 — 값은 글 대신 다이아 그림
@@ -6383,6 +6388,11 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	var v := VBoxContainer.new()
 	# Removed: dlg.add_child(v)
 	_stage_dlg(dlg, v, dlg.title, Color("ffd75e"))   # Modified: C-138
+	var one: HBoxContainer = null   # Added: C-385 — 종류마다 한 장뿐이면(무료 소환) 빈 줄 다섯 대신 한 줄에 크게
+	if rs.all(func(q): return q.get("gain", {}).size() <= 1):
+		one = HBoxContainer.new()
+		one.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(one)
 	for r in rs:
 		var si := int(r["system"])
 		var is_c := si == Companions.SYS
@@ -6390,17 +6400,20 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 		var rar := func(id): return int(Companions.info(id)["rarity"]) if is_c else int(Codex.item(id)["rarity"])
 		var ids: Array = gain.keys()
 		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
-		var hb := HBoxContainer.new()
-		_card(v).add_child(hb)
+		# Removed: var hb := HBoxContainer.new()
+		var hb := one if one != null else HBoxContainer.new()   # Modified: C-385
+		if one == null:
+			_card(v).add_child(hb)
 		var im := TextureRect.new()
 		im.texture = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)
 		im.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		im.custom_minimum_size.x = 56
+		im.visible = one == null   # Added: C-385
 		hb.add_child(im)
 		for id in ids.slice(0, 5):
 			var b := _btn(hb, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
-			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60)
-			_tile(b, Vector2(116, 92), 60)   # Modified: C-138 — 화면 폭에 맞춤
+			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60 if one == null else 96)
+			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)   # Modified: C-138 — 화면 폭에 맞춤
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			_tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
@@ -13074,7 +13087,8 @@ func _refresh() -> void:
 # Removed: 		ad_free_buttons[s].disabled = not Ads.free_pull_ready(gm, s)
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # Modified: C-40 — 무료를 다 쓰면 같은 자리가 다이아 1회
 		# Removed: ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n다이아 %d" % int(PlayerGame.PULL_GEMS)
-		ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n%d" % int(PlayerGame.PULL_GEMS)   # Modified: C-215
+		# Removed: ad_free_buttons[s].text = "무료\n1회" if fr0 else "1회\n%d" % int(PlayerGame.PULL_GEMS)   # Modified: C-215
+		ad_free_buttons[s].text = "무료\n%d회" % range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(gm, k)).size() if fr0 else "1회\n%d" % int(PlayerGame.PULL_GEMS)   # Modified: C-215
 		ad_free_buttons[s].icon = null if fr0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
