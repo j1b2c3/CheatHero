@@ -4845,7 +4845,8 @@ func _ask_costume(id: String, done: Callable) -> void:   # Added: C-243 — 입�
 
 func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체할 동료 고르기
 	var dlg := AcceptDialog.new()
-	dlg.title = "교체할 동료"
+	# Removed: dlg.title = "교체할 동료"
+	dlg.title = "%s 편성" % _comp_short(id)   # Modified: C-393 — 누구를 넣는지 창에 없던 것
 	# Removed: dlg.ok_button_text = "취소"
 	dlg.ok_button_text = "닫기"   # Modified: C-283 — [취소] 를 금색으로 권하던 것 → 오른쪽 위 X 하나로
 	var row := HBoxContainer.new()
@@ -5230,6 +5231,7 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 	dlg.add_child(hold)
 	_pop_scene(hold, Vector2(544, 220), func(ci, sz): _item_draw(ci, sz, id, 272.0, 0.0))
 	hold.add_child(row)
+	var at_j := range(PlayerGame.SKILLS.size()).map(func(q): return game.active_skill(q)).find(id)   # Added: C-393 — 지금 끼워 둔 칸 (없으면 -1)
 	for k in range(PlayerGame.SKILLS.size()):
 		var b := _btn(row, "", func():
 			# Removed: game.skill_pick[k] = id
@@ -5246,6 +5248,12 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 			# Removed: b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
 			_base_skill_tile(b, k)   # Modified: C-234
 		b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a") if game.skill_power(k, id) < game.skill_power(k) else Color.WHITE)   # Modified: C-234 — 같으면 흰색 / C-149 — 세지면 초록, 약해지면 빨강
+		if at_j >= 0 and at_j != k and game.active_skill(k) != "" and not is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-393 — 두 칸이 서로 바뀌는데 좋아지는 칸만 보이던 것
+			var old := game.active_skill(k)
+			var sk: Array = PlayerGame.SKILLS
+			b.text = "%d초 x%.2f ▶ x%.2f\n%d초 x%.2f ▶ x%.2f" % [int(sk[k][3]), game.skill_power(k), game.skill_power(k, id), int(sk[at_j][3]), game.skill_power(at_j), game.skill_power(at_j, old)]
+			var net: float = (game.skill_power(k, id) - game.skill_power(k)) * sk[k][2] / sk[k][3] + (game.skill_power(at_j, old) - game.skill_power(at_j)) * sk[at_j][2] / sk[at_j][3]
+			b.add_theme_color_override("font_color", Color.WHITE if is_zero_approx(net) else Color("8dff9a") if net > 0.0 else Color("ff9a8a"))
 		if game.active_skill(k) == id:   # Added: C-242 — 지금 있는 칸
 			b.text = "장착 중\n%d초마다" % int(PlayerGame.SKILLS[k][3])
 			b.disabled = true
