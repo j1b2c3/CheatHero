@@ -464,6 +464,16 @@ func _test_player() -> void:
 	var big353: bool = Unlocks.rewards(rp353, "raid")[0][1] > Unlocks.RAID_PAID_GEMS and Unlocks.raid_ready(rp353)
 	rp353.gems = 400.0
 	_check("raid paid ready", rd353 and big353 and not Unlocks.raid_ready(rp353), "%s %s %s" % [rd353, big353, Unlocks.rewards(rp353, "raid")])
+	rp353.raid_runs = 0   # Added: C-386 — 이어서 입장: 무료 2 → 유료(살 수 있는 만큼) → 카드에 적힌 다이아와 실제가 같음
+	var n386 := [Unlocks.raid_batch(rp353)]
+	rp353.raid_runs = Unlocks.RAID_FREE
+	n386.append(Unlocks.raid_batch(rp353))
+	rp353.gems = 1000.0
+	n386.append(Unlocks.raid_batch(rp353))
+	var say386: float = Unlocks.rewards(rp353, "raid", 2)[0][1]
+	Unlocks.run_raid(rp353)
+	Unlocks.run_raid(rp353)
+	_check("raid batch", n386 == [2, 1, 2] and absf(rp353.gems - say386) < 0.01 and Unlocks.raid_cost(rp353) < 0.0, "%s %s %s" % [n386, rp353.gems, say386])
 	up.gems = rg353
 	Unlocks.run_raid(up)
 	_check("raid capped at 4", Unlocks.run_raid(up).is_empty(), "")

@@ -183,11 +183,23 @@ static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았�
 	return cost == 0.0 or rewards(p, "raid")[0][1] > cost
 
 
+static func raid_batch(p) -> int:   # Added: C-386 — 한 번 눌러 이어서 들어갈 횟수: 무료끼리, 유료끼리 (유료는 낸 것보다 많이 받을 때만 묶음)
+	var cost := raid_cost(p)
+	if cost < 0.0 or raid_unlocked(p).is_empty():
+		return 1
+	if cost == 0.0:
+		return RAID_FREE - p.raid_runs
+	var base := raid_tickets(raid_lv(p)) * pow(1.5, raid_unlocked(p)[-1]) * TICKET_GEMS
+	return clampi(int(p.gems / cost), 1, RAID_FREE + RAID_PAID - p.raid_runs) if base > cost else 1
+
+
 static func idle_teams(p) -> Array:   # Added: C-27 — 지금 보낼 수 있는 원정 팀
 	return TEAMS.keys().filter(func(id): return team_open(p, id) and not p.exp_teams.has(id))
 
 
-static func rewards(p, kind: String) -> Array:   # Added: C-27 — 카드에 그림으로 보여 줄 1회 보상 (탑은 한 층, 원정은 쉬는 팀 모두 8시간)
+# Removed: static func rewards(p, kind: String) -> Array:
+static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n: 레이드를 이어서 들어가는 횟수
+# Added: C-27 — 카드에 그림으로 보여 줄 1회 보상 (탑은 한 층, 원정은 쉬는 팀 모두 8시간)
 	var mg := Options.mat_gain(p)
 	match kind:
 		"raid":
@@ -197,7 +209,8 @@ static func rewards(p, kind: String) -> Array:   # Added: C-27 — 카드에 그
 			var lv := maxi(raid_lv(p), 1)   # Modified: C-74   # 아직 못 이기면 1단계 보상을 보여 줌
 			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
 			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0   # Modified: C-231 — 새 단계 첫 돌파 다이아가 카드에 빠져 있던 것 (2250 → 실제 2450)
-			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS + fresh], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
+			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS + fresh], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["coin_raid"], Exchange.raid_coins(lv, boss) * n], [["rune"], 1.0 * n]]   # Modified: C-386
 		"tower":
 			# Removed: return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
 			var top := maxi(tower_reach(p), int(p.tower_floor) + 1)   # Modified: C-231 — 한 층 몫만 보이던 것 → 이번 도전에서 받을 만큼 (못 오르면 다음 한 층)

@@ -9662,9 +9662,15 @@ func _build_contents() -> void:   # Modified: C-27
 		# (C-35: 신기록 여부는 run_raid 결과의 first 로 봄)
 		# Removed: _claim("레이드 %s" % ["신기록!", "완료"][int(lv0 == game.raid_best)], func(): Unlocks.run_raid(game)))
 		var r := {}   # Modified: C-35 — 제목을 싸우기 전에 정해 "신기록!" 이 한 번도 안 나오던 것
-		var fee := maxf(Unlocks.raid_cost(game), 0.0)   # Added: C-93
+		# Removed: var fee := maxf(Unlocks.raid_cost(game), 0.0)   # Added: C-93
+		var rn := Unlocks.raid_batch(game)   # Added: C-386 — 같은 싸움을 하루 네 번 따로 누르던 것 → 무료 2회, 유료 2회씩 이어서
+		var fee := maxf(Unlocks.raid_cost(game), 0.0) * rn   # Modified: C-386
 		# Removed: _claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)), func():
-		_claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)); r["title"] = "레이드 %d단계" % r.get("level", 0), func():   # Modified: C-318 — 보상 창 제목에 단계
+		# Removed: _claim("레이드 보상", func(): r.merge(Unlocks.run_raid(game)); r["title"] = "레이드 %d단계" % r.get("level", 0), func():   # Modified: C-318
+		_claim("레이드 보상", func():   # Modified: C-386
+			for i in range(rn):
+				r.merge(Unlocks.run_raid(game))
+			r["title"] = "레이드 %d단계" % r.get("level", 0), func():   # Modified: C-318 — 보상 창 제목에 단계
 			# Removed: battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0))   # Modified: C-93
 			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))   # Modified: C-318 / C-93
 	# Removed: ct["tower"] = _banner(v, 10, UiTheme.icon("res://assets/icons/ct_tower.png", 128), "무한의 탑")
@@ -9781,7 +9787,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			b["pic"].modulate = Color.WHITE
 			b["chips"].visible = true
 			b["side"].visible = true
-			_chips(b["chips"], Unlocks.rewards(gm, k))
+			# Removed: _chips(b["chips"], Unlocks.rewards(gm, k))
+			_chips(b["chips"], Unlocks.rewards(gm, k, Unlocks.raid_batch(gm) if k == "raid" else 1))   # Modified: C-386
 		else:
 			locked_seen = true
 			_lock(b, kinds[k])
@@ -9807,7 +9814,10 @@ func _refresh_contents() -> void:   # Added: C-27
 		var cost := Unlocks.raid_cost(gm)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
 		# Removed: btn_raid.text = "입장" if cost == 0.0 else ("%d" % int(cost) if cost > 0.0 else "내일 다시")
-		btn_raid.text = "입장" if cost == 0.0 else ("입장   %d" % int(cost) if cost > 0.0 else "내일 다시")   # Modified: C-207 — 값만 적혀 무엇을 하는 단추인지 모르던 것
+		# Removed: btn_raid.text = "입장" if cost == 0.0 else ("입장   %d" % int(cost) if cost > 0.0 else "내일 다시")
+		var rn := Unlocks.raid_batch(gm)   # Added: C-386
+		var go := "입장" if rn < 2 else "%d회 입장" % rn
+		btn_raid.text = go if cost == 0.0 else ("%s   %d" % [go, int(cost) * rn] if cost > 0.0 else "내일 다시")   # Modified: C-386   # Modified: C-207 — 값만 적혀 무엇을 하는 단추인지 모르던 것
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
 		_mid_icon(btn_raid)   # Added: C-370
 		if rlv == 0 and cost >= 0.0:   # Added: C-341
