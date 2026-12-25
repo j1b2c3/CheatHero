@@ -37,11 +37,13 @@ static func raid_unlocked(p) -> Array:
 	return out
 
 
+const RAID_STEP := 4.5   # Added: C-429 — 피해가 4.5배 늘 때마다 1단계
 # 피해 배수 → 단계 (0.1배 = 1단계, 1배 = 6단계). 0.1배 미만은 0
 static func raid_level(mult: float) -> int:
 	if mult < 0.1:
 		return 0
-	return int(floor(log(mult * 10.0) / log(10.0) * 5.0 + 1e-9)) + 1
+	# Removed: return int(floor(log(mult * 10.0) / log(10.0) * 5.0 + 1e-9)) + 1
+	return int(floor(log(mult * 10.0) / log(RAID_STEP) + 1e-9)) + 1   # Modified: C-429
 
 
 # 1단계 보스 기준 보상표(소환권). 뒤 단계는 x1.5
@@ -54,12 +56,18 @@ static func raid_tickets(level: int) -> float:
 		return 8.0 + (level - 10) * 0.8
 	if level <= 20:
 		return 12.0 + (level - 15) * 0.6
-	return 15.0
+	return 15.0 + (level - 20) * 0.1   # Modified: C-429 — 20단계 뒤에도 조금씩 늘어남
+
+
+# Added: C-429 — 보스 체력을 그 보스가 열린 스테이지로 고정. 전에는 최고 기록의 보스 체력이라 강해져도 25일 내내 5단계였음
+static func raid_hp(p) -> float:
+	var open := raid_unlocked(p)
+	return Formulas.boss_hp(RAID_UNLOCK[0 if open.is_empty() else open[-1]])
 
 
 static func raid_damage_mult(p) -> float:
 	var dmg: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Formulas.T_BOSS
-	return dmg / Formulas.boss_hp(maxi(p.best, 1))
+	return dmg / raid_hp(p)   # Modified: C-429
 
 
 static func raid_lv(p) -> int:   # Added: C-74 — 지금 받을 단계. 스테이지를 깰수록 단계가 떨어지던 것 → 한 번 깬 단계는 유지
@@ -176,7 +184,7 @@ static func tower_reach(p) -> int:   # Added: C-231 — 지금 도전하면 닿�
 
 
 static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요한 전투력
-	return 0.1 * Formulas.boss_hp(maxi(p.best, 1)) / Formulas.T_BOSS
+	return 0.1 * raid_hp(p) / Formulas.T_BOSS   # Modified: C-429
 
 
 static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)

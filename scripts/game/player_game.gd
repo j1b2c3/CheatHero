@@ -143,7 +143,7 @@ var wprog := {}
 var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
 var offline_span := [0.0, 0.0]   # Added: [방치 인정 시간, 방치 한도] 초 (저장 안 함)
 var offline_gold := 0.0          # Added: 자리 비운 동안 받은 골드 (2배 받기용, 저장 안 함)
-const OFFLINE_GEMS_H := 20.0   # Added: 루프 13회차 — 방치 시간당 다이아
+const OFFLINE_GEMS_H := 50.0   # Modified: C-428 — 20: 하루 12시간을 비워도 진행이 그대로이던 것 / Added: 루프 13회차 — 방치 시간당 다이아
 var offline_gems := 0.0   # Added: 접속 보상 창 표시용 (저장 안 함)
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
@@ -1615,6 +1615,26 @@ func cheat_end_day(n: int = 1) -> void:
 
 # Added: 실제 날짜가 지났을 때 (저장 파일을 며칠 뒤에 불러옴). 치트 아님: 출석·상자 자동 수령 없음, 소탕은 자동
 # Added: 오프라인 보상 (13 문서 9장). 현재 스테이지 기준 골드만, 진행 없음. VIP 1 +1시간, VIP 10 +6시간
+# Added: C-428 — 방치 재료 [다섯 조각 각, 다섯 재료 각, 룬]. 골드로 올린 능력치는 환생하면 사라져 방치로 남는 것이 없었음. 6시간 = 강화 던전 1회
+var offline_items: Array = [0.0, 0.0, 0.0]
+
+
+func idle_items(hours: float) -> Array:
+	var u := Dungeons.max_level(self) * hours / 6.0
+	return [floorf(u), floorf(u * 0.2), floorf(u * 0.1)]
+
+
+func give_idle(it: Array) -> void:
+	for s in range(Formulas.SYSTEM_COUNT):
+		frag[s] = float(frag[s]) + it[0]
+		Options.add_mat(self, s, it[1])
+	runes += it[2]
+
+
+func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만)
+	return [[["frag"], it[0] * k], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], it[1] * k * Options.mat_gain(self)], [["rune"], it[2] * k]].filter(func(x): return x[1] >= 1.0)
+
+
 func offline_reward(sec: float) -> float:
 	ad_gold_left = maxf(0.0, ad_gold_left - maxf(sec, 0.0))   # Added: C-339 — 자리 비운 동안에도 흐름
 	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
@@ -1631,6 +1651,8 @@ func offline_reward(sec: float) -> float:
 	offline_gold = got   # Added
 	offline_gems = floorf(OFFLINE_GEMS_H * used / 3600.0)   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
 	gems += offline_gems
+	offline_items = idle_items(used / 3600.0)   # Added: C-428
+	give_idle(offline_items)
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
 	if offline_gems > 0.0:   # Added: 루프 35회차 — 방치 다이아도 한 줄 알림에
@@ -1647,6 +1669,8 @@ func double_offline() -> float:
 	gold += add
 	gems += offline_gems   # Added: 다이아도 2배
 	offline_gems = 0.0
+	give_idle(offline_items)   # Added: C-428
+	offline_items = [0.0, 0.0, 0.0]
 	offline_gold = 0.0
 	return add
 

@@ -562,8 +562,8 @@ func _test_player() -> void:
 	_check("load roundtrip", ld.g == ap.g and ld.marks == ap.marks and ld.tier == ap.tier and ld.holdings == ap.holdings and ld.traits == ap.traits and absf(ld.won - ap.won) < 1.0 and absf(ld.cp() / ap.cp() - 1.0) < 1e-9, "")
 	_check("report after ending", ld.ended == ap.ended and ld.report_lines().size() > 10 and ld.report_lines()[1].contains("마왕 처치"), "")
 	# 해금 콘텐츠: 단계 공식, 레이드·탑·원정, 하루 종료 자동 소탕
-	_check("raid level formula", Unlocks.raid_level(0.05) == 0 and Unlocks.raid_level(0.1) == 1 and Unlocks.raid_level(1.0) == 6 and Unlocks.raid_level(10.0) == 11 and Unlocks.raid_level(1000.0) == 21, "")
-	_check("raid tickets table", absf(Unlocks.raid_tickets(6) - 5.6) < 1e-9 and absf(Unlocks.raid_tickets(11) - 8.8) < 1e-9 and Unlocks.raid_tickets(25) == 15.0, "")
+	_check("raid level formula", Unlocks.raid_level(0.05) == 0 and Unlocks.raid_level(0.1) == 1 and Unlocks.raid_level(0.46) == 2 and Unlocks.raid_level(0.1 * pow(Unlocks.RAID_STEP, 20) * 1.01) == 21, "")   # Modified: C-429
+	_check("raid tickets table", absf(Unlocks.raid_tickets(6) - 5.6) < 1e-9 and absf(Unlocks.raid_tickets(11) - 8.8) < 1e-9 and Unlocks.raid_tickets(25) == 15.5, "")   # Modified: C-429
 	var up := PlayerGame.new(8)
 	_check("locked early", Unlocks.run_raid(up).is_empty() and Unlocks.run_tower(up).is_empty() and not Unlocks.dispatch(up, "t1", 8), "")
 	up.best = 3000
@@ -577,7 +577,7 @@ func _test_player() -> void:
 	var rk_best: int = up.raid_best[0]   # Added: C-74 — 기록 스테이지가 멀리 가도 깬 단계는 그대로
 	var rk_was: int = up.best
 	up.best = rk_was + 3000
-	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
+	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) == rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
 	up.best = rk_was   # Added: C-93 — 깨기 전에 도달만 한 단계도 유지
 	up.raid_best = [0, 0, 0]
 	up.raid_peak = [0, 0]
@@ -593,7 +593,7 @@ func _test_player() -> void:
 	var pp2 := PlayerGame.new(5)
 	pp2.from_dict(JSON.parse_string(JSON.stringify(pp.to_dict())))
 	_check("pet pick", none and auto and Codex.pet(pp) == pl[0]["id"] and Codex.pet(pp2) == pl[0]["id"], "%s %s %s" % [none, auto, Codex.pet(pp2)])
-	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_level(Unlocks.raid_damage_mult(up)) < pk93 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
+	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
 	var bs77 := PlayerGame.new(3)   # Added: C-77 — 추천·일괄 강화는 살 수 있고 골드당 이득이 큰 것
@@ -1240,7 +1240,16 @@ func _test_player() -> void:
 	ofg.offline_reward(2.0 * 3600.0)
 	var ofg1 := ofg.gems
 	ofg.double_offline()
-	_check("offline gems", ofg1 == 40.0 and ofg.gems == 80.0, "%s %s" % [ofg1, ofg.gems])
+	_check("offline gems", ofg1 == 100.0 and ofg.gems == 200.0, "%s %s" % [ofg1, ofg.gems])
+	# Added: C-428 — 방치 재료: 6시간 = 강화 던전 1회, 2배 받기는 한 번만
+	var idg := PlayerGame.new(3)
+	idg.best = 1000
+	var idf: float = idg.frag[2]
+	idg.offline_reward(6.0 * 3600.0)
+	var idf1: float = idg.frag[2] - idf
+	idg.double_offline()
+	idg.double_offline()
+	_check("idle items", idf1 == 10.0 and idg.frag[2] - idf == 20.0 and idg.runes == 2.0, "%s %s %s" % [idf1, idg.frag[2] - idf, idg.runes])
 	# Added: 루프 15회차 — 인게임 문구에 '치트' 금지 (길드 이름·환영 우편)
 	var nct := PlayerGame.new()
 	Mailbox.on_world(nct, 1)

@@ -405,6 +405,7 @@ static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)
 	add(p, "qh")   # Modified: 루프 16회차 — 일일 미션 집계 겸용 (daily["qh"] 같은 값)
 	var before: float = p.gold
 	p._farm_gold(QH_SEC)
+	p.give_idle(p.idle_items(QH_SEC / 3600.0))   # Added: C-428 — 방치 보상과 같은 재료
 	return p.gold - before
 
 

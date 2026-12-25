@@ -504,7 +504,7 @@ func _swept(was: Array) -> Array:   # Added: C-408 — 지난 날 소탕으로 �
 	var now := _purse()
 	for i in range(mini(was.size(), now.size())):
 		var k: String = now[i][0][0]
-		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems if k == "cur_gem" else 0.0)
+		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems if k == "cur_gem" else game.offline_items[2] if k == "rune" else 0.0)   # Modified: C-428
 		if d >= 1.0 and k in ["cur_stone", "cur_gem", "cur_gold", "rune"]:   # 재료 열 가지까지 다 적지 않음
 			out.append([now[i][0], d])
 	return out
@@ -562,6 +562,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:   # Modified: C-408
 		var oit := [[["cur_gold"], game.offline_gold * om]]   # Modified: C-390 / C-32 — 보상 칸 공용
 		if game.offline_gems > 0.0:
 			oit.append([["cur_gem"], game.offline_gems * om])
+		oit.append_array(game.idle_cards(game.offline_items, om))   # Added: C-428
 		if own:
 			game.double_offline()
 		# Removed: _gain_cards(ovb, oit)
@@ -600,6 +601,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:   # Modified: C-408
 				_sfx("enhance")
 				return
 			var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창
+			o2.append_array(game.idle_cards(game.offline_items, 2.0))   # Added: C-428
 			game.double_offline()
 			_gain_popup.call_deferred("2배 보상", o2)
 			_sfx("enhance")
@@ -3411,12 +3413,13 @@ func _qh_popup() -> void:
 		dlg.get_ok_button().disabled = true
 	dlg.confirmed.connect(func():
 		# Removed: var got := Daily.quick_hunt(game)
+		var qi := game.idle_cards(game.idle_items(Daily.QH_SEC / 3600.0), qn)   # Added: C-428
 		var got := range(qn).reduce(func(a, _k): return a + Daily.quick_hunt(game), 0.0) as float   # Modified: C-390
 		if got < 0.0:
 			battle_view.flash("다이아가 부족합니다")
 		else:
 			# Removed: battle_view.flash("빠른 사냥: 골드 +%s" % NumFmt.korean(got))
-			_gain_popup.call_deferred("빠른 사냥", [[["cur_gold"], got]])   # Modified: C-32 — 보상 창
+			_gain_popup.call_deferred("빠른 사냥", [[["cur_gold"], got]] + qi)   # Modified: C-32 — 보상 창
 			_sfx("click")
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
