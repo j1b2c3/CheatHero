@@ -6613,7 +6613,8 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
 		var vf := clampf((game.spent_total - a) / (b - a), 0.0, 1.0)   # Added: C-176
 		bar.size.x = maxf(18.0, bar.size.x * clampf((game.spent_total - a) / (b - a), 0.0, 1.0))
 		if vf > 0.0:   # Added: C-176 — 0원인데 조금 찬 것처럼 보이던 것
-			ci.draw_style_box(UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 9), bar)
+			# Removed: ci.draw_style_box(UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 9), bar)
+			ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), bar)   # Modified: C-367
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
 		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
@@ -8311,7 +8312,8 @@ func _pass_checkout(sup: bool) -> void:   # Added: C-191 — 결제창에 무엇
 	var pics := []
 	for q in ["cur_gem", "tab_패스", "cur_gold", "mat_0"]:
 		pics.append([_gem_art(sums[q]) if q == "cur_gem" else q, _amt(sums[q])])
-	var nm := "시즌 패스 %s" % ("슈퍼" if sup else "일반")
+	# Removed: var nm := "시즌 패스 %s" % ("슈퍼" if sup else "일반")
+	var nm := "%s 패스" % ("슈퍼" if sup else "일반")   # Modified: C-367 — 누른 단추와 같은 이름
 	# Removed: _checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", [[_gem_art(sum), NumFmt.korean(sum)]])
 	_checkout(nm, Passes.SEASON_SUPER_WON if sup else Passes.SEASON_NORMAL_WON, "30단계 합계", func(): _pass_paid(nm, func(): Passes.buy_season(game, sup), _claim_all_season), "", pics)   # Modified: C-209
 
@@ -10843,7 +10845,8 @@ func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float) -> void:   # Added:
 	var f := r
 	f.size.x = maxf(r.size.y, r.size.x * clampf(a / b, 0.0, 1.0))
 	if a > 0.0:   # Added: C-248 — 0인데 조금 찬 것처럼 보이던 것
-		ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
+		# Removed: ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
+		ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), f)   # Modified: C-367 — 다른 진행 막대와 같은 색 (흰 숫자가 흐리던 것)
 	var t := "%d / %d" % [int(a), int(b)]
 	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
 
