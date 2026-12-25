@@ -1944,6 +1944,12 @@ func from_dict(d: Dictionary) -> void:
 				for s in range(mini(v.size(), codex_conv.size())):
 					for k in range(mini(v[s].size(), codex_conv[s].size())):
 						codex_conv[s][k] = int(v[s][k])
+			"daily_chests", "weekly_chests", "race_claimed", "wopen_claimed", "codex_claimed":   # Added: C-398 — 불러오면 [1.0]이라 has(1)이 거짓 → 게임을 켤 때마다 받은 보상을 또 받던 것
+				var got := []
+				for x in v:
+					if not got.has(int(x)):   # 이미 두 번 받은 저장의 중복도 정리
+						got.append(int(x))
+				set(f, got)
 			"stats":
 				for i in range(mini(v.size(), 4)):
 					stats[i] = int(v[i])

@@ -1529,6 +1529,14 @@ func _test_player() -> void:
 		agp.day = 33 + agn
 		ag_ok = ag_ok and Packages.left(agp, agid) == 1
 	_check("package again day", ag_ok, "")
+	var rcl := PlayerGame.new(7)   # Added: C-398 — 저장했다 불러와도 받은 보상을 다시 못 받음
+	var rcf := ["daily_chests", "weekly_chests", "race_claimed", "wopen_claimed", "codex_claimed"]
+	for rf in rcf:
+		rcl.set(rf, [0, 2])
+	rcl.from_dict(JSON.parse_string(JSON.stringify(rcl.to_dict())))
+	_check("claimed lists after load", rcf.all(func(rf): return rcl.get(rf) == [0, 2]), str(rcl.daily_chests))
+	rcl.from_dict({"daily_chests": [0.0, 1.0, 0, 1]})
+	_check("claimed lists unique", rcl.daily_chests == [0, 1], str(rcl.daily_chests))
 	var exn := PlayerGame.new(7)   # Added: C-182
 	exn.best = 2000
 	Unlocks.dispatch(exn, "t1", 4)
