@@ -597,6 +597,10 @@ func _test_player() -> void:
 	Unlocks.run_raid(up)
 	_check("raid capped at 4", Unlocks.run_raid(up).is_empty(), "")
 	var tw := Unlocks.run_tower(up)
+	var twn := PlayerGame.new()   # Added: P-20 — 3월드에서도 다음 층이 늘 열려 있고, 한 층은 보스 하나만큼 어려움
+	twn.best = 12000
+	twn.tower_floor = 200
+	_check("tower never shuts", Unlocks.tower_max_floor(twn) > 5000 and Unlocks.tower_floor_req(1) == Formulas.boss_hp(3000) / Formulas.T_BOSS and Unlocks.tower_floor_req(21) == Formulas.boss_hp(4000) / Formulas.T_BOSS, "")
 	_check("tower climbs", tw["floors"] > 0 and up.tower_floor == tw["floors"], str(tw))
 	_check("tower floor-10 reward", up.tower_floor < 10 or up.gems > ugems0, "")
 	_check("dispatch", Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 5), "")

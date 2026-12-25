@@ -8,12 +8,16 @@ const RAID_FREE := 2
 const RAID_PAID := 2
 const RAID_PAID_GEMS := 500.0
 const TOWER_RUNS := 5
+# Modified: P-20 — 200층에서 7-1까지 멈추던 세 구간 → 1-3000부터 끝까지 한 구간. 한 층이 50스테이지(보스 하나)만큼 어려워짐
+const TOWER_UNLOCK := [3000]
+const TOWER_CAP := [100000]
+const TOWER_STEP := 50
 const RAID_NAMES := ["파괴의 거인", "심연의 레비아탄", "마왕군 총사령관"]
 # Removed: const RAID_UNLOCK := [1000, 20001, 45001]          # 1-1000, 5-1, 10-1 (전역 스테이지)
 const RAID_UNLOCK := [1000, 20001, 37501]          # 1-1000, 5-1, 8-2501 (전역 스테이지) / Modified: 평가 점검 — 무과금이 366일 뒤 새 해금 0개라 레이드 3을 월드 8 중반으로
-const TOWER_G0 := [3000, 7500, 30001]               # 1-3000, 2-2500, 7-1
-const TOWER_UNLOCK := [3000, 7500, 30001]
-const TOWER_CAP := [100, 100, 100000]               # 구간별 층 수 (3구간은 사실상 무제한)
+# Removed: const TOWER_G0 := [3000, 7500, 30001]               # 1-3000, 2-2500, 7-1
+# Removed: const TOWER_UNLOCK := [3000, 7500, 30001]
+# Removed: const TOWER_CAP := [100, 100, 100000]               # 구간별 층 수 (3구간은 사실상 무제한)
 const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 동료, 3 펫)]
 	"t1": ["원정대 1팀", 2000, 3, 2],
 	"t2": ["원정대 2팀", 10001, 3, 2],
@@ -105,7 +109,7 @@ static func run_raid(p) -> Dictionary:
 
 static func tower_sections(p) -> int:
 	var n := 0
-	for i in range(3):
+	for i in range(TOWER_UNLOCK.size()):   # Modified: P-20
 		if p.best >= TOWER_UNLOCK[i]:
 			n += 1
 	return n
@@ -119,19 +123,20 @@ static func tower_max_floor(p) -> int:
 	return cap
 
 
-# 층 f(1부터)가 속한 구간과 구간 안 층 번호
-static func tower_floor_info(f: int) -> Vector2i:
-	var rest := f - 1
-	for i in range(3):
-		if rest < TOWER_CAP[i] or i == 2:
-			return Vector2i(i, rest + 1)
-		rest -= TOWER_CAP[i]
-	return Vector2i(2, rest + 1)
+# Removed: # 층 f(1부터)가 속한 구간과 구간 안 층 번호
+# Removed: static func tower_floor_info(f: int) -> Vector2i:
+# Removed: 	var rest := f - 1
+# Removed: 	for i in range(3):
+# Removed: 		if rest < TOWER_CAP[i] or i == 2:
+# Removed: 			return Vector2i(i, rest + 1)
+# Removed: 		rest -= TOWER_CAP[i]
+# Removed: 	return Vector2i(2, rest + 1)
 
 
 static func tower_floor_req(f: int) -> float:
-	var info := tower_floor_info(f)
-	return Formulas.boss_hp(TOWER_G0[info.x]) * pow(1.05, info.y) / Formulas.T_BOSS
+	# Removed: var info := tower_floor_info(f)
+	# Removed: return Formulas.boss_hp(TOWER_G0[info.x]) * pow(1.05, info.y) / Formulas.T_BOSS
+	return Formulas.boss_hp(TOWER_UNLOCK[0] + TOWER_STEP * (f - 1)) / Formulas.T_BOSS   # Modified: P-20
 
 
 # 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 소환권 10
