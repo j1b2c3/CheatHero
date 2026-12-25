@@ -2442,7 +2442,9 @@ func _refresh_stage() -> void:
 			for tb in enh_btns[si]:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
 				# Removed: tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
-				tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
+				# Removed: tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
+				var sprow := 32 if si != 3 and enh_spare[si].any(func(sb): return sb.visible) else 0   # Added: C-343 — [합성] [분해] 줄이 나오면 화면 밖으로 잘리던 것 (펫은 진화 단추가 늘 있어 이미 뺐음)
+				tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] - sprow if page_big else 84   # Modified: C-343 / C-261
 				if tb.get_meta("wide", false) != page_big:   # Added: C-287 — 칸만 커지고 그림과 글은 작은 화면 크기 그대로이던 것
 					tb.set_meta("wide", page_big)
 					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 46)
