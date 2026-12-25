@@ -113,6 +113,8 @@ static func progress(p, id: String) -> String:
 		return "지금 %d층" % p.tower_floor
 	if id == "attend_7":
 		return "지금 %d일" % p.attend_count
+	if id == "fast_ending":   # Added: C-380 — 몇 시간이 남았는지 알 수 없던 것 (다 지나면 목록에서 빠짐)
+		return "지금 %d시간 남음" % ceili((FAST_SEC - p.play_sec) / 3600.0)
 	return ""
 
 

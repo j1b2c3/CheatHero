@@ -8671,7 +8671,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pl.add_theme_constant_override("outline_size", 6)
 	pb.add_child(pl)
 	# Removed: pb.modulate.a = 1.0 if Achievements.ratio(gm, a[0]) >= 0.0 else 0.0   # 잴 수 없는 업적은 막대 자리만
-	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
+	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0 or pl.text != ""   # Modified: C-380 — 남은 시간만 있는 업적   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
 	gc.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END   # Added: C-290 — 보상은 늘 칸 맨 아래
