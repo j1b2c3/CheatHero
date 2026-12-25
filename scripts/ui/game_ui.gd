@@ -506,9 +506,16 @@ func _offline_popup() -> ConfirmationDialog:
 		# Removed: ogl.add_theme_color_override("font_color", UiTheme.GOLD)
 		# Removed: ogl.add_theme_font_size_override("font_size", 20)
 		# Removed: ocv.add_child(ogl)
-		var oit := [[["cur_gold"], game.offline_gold]]   # Modified: C-32 — 보상 칸 공용
+		# Removed: var oit := [[["cur_gold"], game.offline_gold]]   # Modified: C-32 — 보상 칸 공용
+		# Removed: if game.offline_gems > 0.0:
+			# Removed: oit.append([["cur_gem"], game.offline_gems])
+		var own := Ads.skip(game)   # Added: C-390 — 광고 제거를 샀으면 늘 2배: [받기]나 X 를 누르면 절반을 놓치던 것
+		var om := 2.0 if own else 1.0
+		var oit := [[["cur_gold"], game.offline_gold * om]]   # Modified: C-390 / C-32 — 보상 칸 공용
 		if game.offline_gems > 0.0:
-			oit.append([["cur_gem"], game.offline_gems])
+			oit.append([["cur_gem"], game.offline_gems * om])
+		if own:
+			game.double_offline()
 		# Removed: _gain_cards(ovb, oit)
 		_gain_cards(ovb, oit, 84)   # Modified: C-174 — 받은 양이 작게 묻히던 것
 		var obar := ProgressBar.new()   # Added: C-15 — 네모 글자 게이지 → 막대
@@ -527,11 +534,16 @@ func _offline_popup() -> ConfirmationDialog:
 		ovb.add_child(otl)
 		dlg.cancel_button_text = "받기"
 		# Removed: dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
-		dlg.ok_button_text = "2배 받기" if game.owned.get("ad_remove", false) else "광고 보고 2배 ▶"   # Modified: C-174 — 출석 창과 같은 이름
+		# Removed: dlg.ok_button_text = "2배 받기" if game.owned.get("ad_remove", false) else "광고 보고 2배 ▶"
+		dlg.ok_button_text = "받기" if own else "광고 보고 2배 ▶"   # Modified: C-390
+		dlg.get_cancel_button().visible = not own   # Added: C-390   # Modified: C-174 — 출석 창과 같은 이름
 		dlg.confirmed.connect(func():
 			# Removed: var ogems: float = game.offline_gems   # Added: 다이아도 2배 알림
 			# Removed: var add := game.double_offline()
 			# Removed: battle_view.flash("골드 +%s%s (2배!)" % [NumFmt.korean(add), " · 다이아 +%s" % NumFmt.korean(ogems) if ogems > 0.0 else ""])
+			if own:   # Added: C-390 — 이미 2배로 들어옴
+				_sfx("enhance")
+				return
 			var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창
 			game.double_offline()
 			_gain_popup.call_deferred("2배 보상", o2)
@@ -1346,7 +1358,8 @@ func _rebirth_draw(ci: CanvasItem, sz: Vector2, got: String) -> void:   # Modifi
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
 
-func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:   # Added: C-146 — 지금 월드의 용사, 쏟아지는 골드와 양
+# Removed: func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:
+func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float, n := 1) -> void:   # Modified: C-390 — n: 이어서 하는 횟수   # Added: C-146 — 지금 월드의 용사, 쏟아지는 골드와 양
 	_stage_draw(ci, sz, 112.0, 1.15)
 	var ic := UiTheme.icon("res://assets/icons/cur_gold.png", 84)
 	var sm := UiTheme.icon("res://assets/icons/cur_gold.png", 24)
@@ -1360,7 +1373,8 @@ func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float) -> void:   # Added: C-14
 	# Removed: var tx := "+" + NumFmt.short(gold)
 	var tx := "+" + NumFmt.korean(gold)   # Modified: C-166 — 골드는 다른 화면처럼 "4.04만" (k 는 대미지에만)
 	_pic_text(ci, Vector2(x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x / 2.0, sz.y * 0.76), tx, 34, UiTheme.GOLD)
-	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "2시간", 20, Color.WHITE)
+	# Removed: _pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "2시간", 20, Color.WHITE)
+	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "%d시간" % (2 * n), 20, Color.WHITE)   # Modified: C-390
 
 
 func _rebirth_x() -> String:   # Added: C-232 — 환생하면 전투력이 몇 배인지 (버튼·환생 창·강해지기 창이 같은 수를 보이게)
@@ -3264,8 +3278,11 @@ func _qh_popup() -> void:
 	var qv := VBoxContainer.new()   # Modified: C-32 — 글 → 보상 칸
 	dlg.add_child(qv)
 	# Removed: _gain_cards(qv, [[["cur_gold"], game.farm_preview(Daily.QH_SEC)]])
-	var qg := game.farm_preview(Daily.QH_SEC)
-	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg))   # Modified: C-146
+	# Removed: var qg := game.farm_preview(Daily.QH_SEC)
+	# Removed: _pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg))
+	var qn := maxi(Daily.qh_free(game) - Daily.qh_used(game), 1)   # Added: C-390 — 무료는 한 번에 (하나씩 누르고 창을 다시 열던 것)
+	var qg := game.farm_preview(Daily.QH_SEC * qn)
+	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg, qn))   # Modified: C-146
 	var ql := Label.new()
 	# Removed: ql.text = "오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
 	ql.text = "오늘 %d / %d" % [Daily.QH_MAX - Daily.qh_used(game), Daily.QH_MAX]   # Modified: C-370 — 다른 화면처럼 남은 횟수
@@ -3274,7 +3291,8 @@ func _qh_popup() -> void:
 	qv.add_child(ql)
 	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "다이아 %d" % int(qc)   # Modified: C-32 — 값을 버튼에
 	# Removed: dlg.ok_button_text = "무료" if qc == 0.0 else "%d" % int(qc)   # Modified: C-217 / C-32 — 값을 버튼에
-	dlg.ok_button_text = "무료 사냥" if qc == 0.0 else "사냥   %d" % int(qc)   # Modified: C-293 — 무엇을 하는 단추인지
+	# Removed: dlg.ok_button_text = "무료 사냥" if qc == 0.0 else "사냥   %d" % int(qc)
+	dlg.ok_button_text = ("무료 사냥" if qn < 2 else "무료 사냥 %d회" % qn) if qc == 0.0 else "사냥   %d" % int(qc)   # Modified: C-293 — 무엇을 하는 단추인지
 	dlg.get_ok_button().icon = null if qc == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 	_mid_icon(dlg.get_ok_button())   # Added: C-370
 	# Removed: dlg.cancel_button_text = "취소"
@@ -3283,7 +3301,8 @@ func _qh_popup() -> void:
 		dlg.get_ok_button().icon = null
 		dlg.get_ok_button().disabled = true
 	dlg.confirmed.connect(func():
-		var got := Daily.quick_hunt(game)
+		# Removed: var got := Daily.quick_hunt(game)
+		var got := range(qn).reduce(func(a, _k): return a + Daily.quick_hunt(game), 0.0) as float   # Modified: C-390
 		if got < 0.0:
 			battle_view.flash("다이아가 부족합니다")
 		else:
