@@ -3,9 +3,12 @@
 class_name Passes
 extends RefCounted
 
-const SEASON_NORMAL_WON := 33000.0
-const SEASON_SUPER_WON := 66000.0     # 일반 위에 더하는 가격
-const GROWTH_WON := 16500.0           # 구간마다
+# Removed: const SEASON_NORMAL_WON := 33000.0
+const SEASON_NORMAL_WON := 9900.0   # Modified: P-4 — 실제 방치형 패스 가격대
+# Removed: const SEASON_SUPER_WON := 66000.0
+const SEASON_SUPER_WON := 19000.0     # 일반 위에 더하는 가격
+# Removed: const GROWTH_WON := 16500.0
+const GROWTH_WON := 5500.0           # 구간마다
 const SEASON_DAYS := 28
 # Added: 시즌 테마 12종 순환 (22 문서 2.1). 이름 표시와 시즌 전환 토스트만. 한계(차기): 이벤트 화폐·상점, 한정 픽업, 이벤트 영웅, 시즌 도감
 const THEMES := ["벚꽃", "우주 소풍", "해변", "장마 개구리", "여름 축제", "한가위", "할로윈", "단풍 등산", "크리스마스", "설날", "유령 저택", "졸업식"]

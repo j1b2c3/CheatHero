@@ -102,7 +102,7 @@ func _test_player() -> void:
 	olds.from_dict(oldd)
 	_check("old save drops paths and trials", olds.traits.size() == 2 and olds.trait_points() == 7 and Achievements.list(olds).all(func(q): return not str(q[1]).contains("시련")), str(olds.traits))
 	_check("achievement gems grow", Achievements.reward("tier_10") == 100.0 and Achievements.reward("ending") > Achievements.reward("tier_70") and Achievements.list(olds).all(func(q): return Achievements.reward(q[0]) >= 100.0) and Daily.RACE_GEMS == Daily.RACE_GEMS.duplicate().filter(func(q): return q <= Daily.RACE_GEMS[-1]), "")
-	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 400 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))   # Added: C-70
+	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 500 and Packages.value(cg, "monthly") == 550 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))   # Added: C-70
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음
@@ -244,14 +244,14 @@ func _test_player() -> void:
 	# Added: 재설계 패키지 — 0원 결제, 기간 한도, 다음 날 초기화, 치트 기록 안 남김
 	var pk := PlayerGame.new(3)
 	var pg0: float = pk.gems
-	_check("pkg daily diamond buy", Packages.purchase(pk, "daily") == 600.0 and pk.gems == pg0 + 600.0, "%s" % pk.gems)
+	_check("pkg daily diamond buy", Packages.purchase(pk, "daily") == 6600.0 and pk.gems == pg0 + 6600.0, "%s" % pk.gems)
 	_check("pkg daily limit", Packages.purchase(pk, "daily") < 0.0 and Packages.left(pk, "daily") == 0, "")
-	_check("pkg paid 0 won, not cheat", pk.paid_total == 0.0 and pk.charged_total == 0.0 and pk.first_cheat_sec < 0.0 and pk.spent_total == 3300.0, "%s %s" % [pk.paid_total, pk.spent_total])
+	_check("pkg paid 0 won, not cheat", pk.paid_total == 0.0 and pk.charged_total == 0.0 and pk.first_cheat_sec < 0.0 and pk.spent_total == 2200.0, "%s %s" % [pk.paid_total, pk.spent_total])
 	# Removed: _check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 300, str(Packages.value(pk, "event_hero")))   # Added: C-368
-	_check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 330, str(Packages.value(pk, "event_hero")))   # Added: C-368 / C-401: 330
-	_check("pkg diamond first purchase x2", Packages.purchase(pk, "diamond_10") == 2000.0, "")   # Modified: 첫 구매 2배
-	pk.real_days_passed(1)
-	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
+	_check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 400, str(Packages.value(pk, "event_hero")))   # Added: C-368 / C-401: 330
+	_check("pkg diamond first purchase x2", Packages.purchase(pk, "diamond_10") == 25000.0, "")   # Modified: 첫 구매 2배
+	pk.real_days_passed(7)   # Modified: P-4 — 다이아 상품은 주 1회
+	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 12500.0, "")
 	# Removed: _check("pkg one-time", Packages.purchase(pk, "wings") == 0.0 and pk.owned["wings"] and not Packages.can_buy(pk, "wings"), "")
 	_check("pkg one-time", Packages.purchase(pk, "speed2x") == 0.0 and pk.owned["speed2x"] and not Packages.can_buy(pk, "speed2x"), "")   # Modified: C-346 — 왕관·날개 없앰
 	_check("time text", [0.0, 2700.0, 10800.0, 9780.0].map(func(x): return PlayerGame.fmt_time(x)) == ["0분", "45분", "3시간", "2시간 43분"], "")   # Added: C-347
@@ -266,6 +266,19 @@ func _test_player() -> void:
 		f10.gems = 2000.0
 		var g10: Array = f10.summon(2, 10)["got"]
 		_check("first ten SR %d" % sd, g10.slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0) and int(g10.reduce(func(a, b): return a + b, 0)) == 10 and not f10.first_ten(2), str(g10))
+	var sbp := PlayerGame.new(1)   # Added: P-4 — 월정액은 30일 동안 매일 우편, 저장해도 남은 날 유지, 판매가는 119,000원까지
+	sbp.batch_cheat = false
+	var sb0 := sbp.gems
+	var sb_buy := Packages.purchase(sbp, "monthly")
+	var sb_js: Dictionary = JSON.parse_string(JSON.stringify(sbp.to_dict()))
+	sbp.from_dict(sb_js)
+	var sb_n := 0
+	for _d in range(35):
+		sbp.inbox.clear()
+		Mailbox.on_new_day(sbp)
+		sb_n += sbp.inbox.filter(func(m): return float(m[2]) == 1500.0).size()
+	_check("monthly daily mail", sb_buy == 9900.0 and sbp.gems == sb0 + 9900.0 and sb_n == 30, "%s %d" % [sb_buy, sb_n])
+	_check("realistic prices", Packages.CATALOG.keys().all(func(q): return Packages.price(sbp, q) >= 1100.0 and Packages.price(sbp, q) <= 119000.0), "")
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
 	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
 	var sfd := PlayerGame.new(1)   # Added: C-322 — 추천 상품을 다 사도 무료 상자가 남으면 상점에 점
@@ -302,14 +315,14 @@ func _test_player() -> void:
 	_check("pkg daily resets next day", Packages.left(pk, "daily") == 1 and Packages.left(pk, "weekly") == 1, "")
 	# 2) 치트 충전 → 다이아 상점 → 소환
 	var q := PlayerGame.new(7)
-	q.cheat_charge(1e8 + 2e4)   # 다이아 상자 1,000개(1억) + 골드 상자·입장권 2장 몫
-	_check("buy diamond_100 x1000", q.buy("diamond_100", 1000) and absf(q.gems - (PlayerGame.START_GEMS + 1e7)) < 1.0, str(q.gems))
+	q.cheat_charge(3.3e7 + 2e4)   # Modified: P-4 — 다이아 상자 1,000개(3,300만) + 골드 상자·입장권 2장 몫
+	_check("buy diamond_100 x1000", q.buy("diamond_100", 1000) and absf(q.gems - (PlayerGame.START_GEMS + 3.5e7)) < 1.0, str(q.gems))
 	_check("buy fails when broke", not q.buy("diamond_vault"), "")
 	var r := q.summon(0, 12345)
 	var sum := 0
 	for v in r["got"]:
 		sum += v
-	_check("summon count exact", sum == 12345 and absf(q.gems - (PlayerGame.START_GEMS + 1e7 - 1234500.0)) < 1.0, "%d" % sum)
+	_check("summon count exact", sum == 12345 and absf(q.gems - (PlayerGame.START_GEMS + 3.5e7 - 1234500.0)) < 1.0, "%d" % sum)
 	# 3) 골드 상자와 상한
 	var c0 := q.cp()
 	_check("gold box", q.buy_gold_box() and q.stats == [100, 100, 300, 150] and q.cp() > c0 * 3.0 and not q.buy_gold_box(), str(q.stats))
@@ -544,7 +557,7 @@ func _test_player() -> void:
 	ps.cheat_charge(1e6)
 	_check("buy normal then super", Passes.buy_season(ps, false) and not Passes.buy_season(ps, false) and Passes.buy_season(ps, true) and ps.season_owned == 2, "")
 	pg = ps.gems
-	_check("paid lines retroactive", Passes.claim_season(ps, 1) == 330.0 + 600.0 and ps.gems == pg + 930.0, "")
+	_check("paid lines retroactive", Passes.claim_season(ps, 1) == 1650.0 + 3200.0 and ps.gems == pg + 4850.0, "")
 	ps.season_banked = 900   # Added: C-209 — 칸에 적힌 것 = 받는 것
 	var psi := [Passes.item(ps, 3, "f"), Passes.item(ps, 4, "f"), Passes.item(ps, 10, "n")]
 	var psb := [float(ps.mats[int(str(psi[0][0]).trim_prefix("mat_"))]), ps.gold, ps.grade_tickets()]
@@ -555,7 +568,7 @@ func _test_player() -> void:
 	Passes.claim_season(ps, 4)
 	_check("pass item cells", psi[0][1] >= 15.0 and psi[1][1] > 0.0 and is_equal_approx(float(ps.mats[int(str(psi[0][0]).trim_prefix("mat_"))]), psb[0] + psi[0][1]) and is_equal_approx(ps.gold, psb[1] + psi[1][1]), str(psi))
 	ps.tier = 5
-	_check("growth pass", Passes.growth_level_open(ps, 1) and not Passes.growth_level_open(ps, 2) and Passes.claim_growth(ps, 1) == 900.0 and Passes.buy_growth(ps, 1) and Passes.claim_growth(ps, 1) == 5000.0 and Passes.claim_growth(ps, 1) == 0.0, "")
+	_check("growth pass", Passes.growth_level_open(ps, 1) and not Passes.growth_level_open(ps, 2) and Passes.claim_growth(ps, 1) == 900.0 and Passes.buy_growth(ps, 1) and Passes.claim_growth(ps, 1) == 15000.0 and Passes.claim_growth(ps, 1) == 0.0, "")
 	ps.cheat_end_day(28)
 	_check("new season resets", ps.season_idx == 1 and ps.season_owned == 0 and ps.season_claimed.is_empty(), str(ps.season_idx))
 	var pm := PlayerGame.new(121)
@@ -657,7 +670,7 @@ func _test_player() -> void:
 	_check("end days settle weekly", lg2.league_settles >= 1 and lg2.league_tier >= 0, str(lg2.league_settles))
 	# VIP·마왕의 상점
 	var vp := PlayerGame.new(95)
-	_check("vip thresholds", vp.vip_level() == 0 and absf(PlayerGame.vip_threshold(5) - 1e6) < 1 and absf(PlayerGame.vip_threshold(10) - 1e8) < 100 and absf(PlayerGame.vip_threshold(15) - 1e10) < 1e4, "")
+	_check("vip thresholds", vp.vip_level() == 0 and PlayerGame.vip_threshold(5) == 2e5 and PlayerGame.vip_threshold(10) == 3e6 and PlayerGame.vip_threshold(15) == 3e7, "")
 	vp.spent_total = 1e4
 	_check("vip 1", vp.vip_level() == 1, "")
 	vp.spent_total = 1e10

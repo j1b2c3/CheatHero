@@ -16,7 +16,8 @@ const GOLD_COST_R := 1.02
 const CRIT_CAP := 300
 const CRITDMG_CAP := 150
 const GOLD_BOX_WON := 1100.0
-const STONE_TICKET_WON := 5500.0
+# Removed: const STONE_TICKET_WON := 5500.0
+const STONE_TICKET_WON := 1100.0   # Modified: P-4 — 승급석 패키지와 같은 값
 const TICKETS_PER_DAY := 2
 const START_GEMS := 37000.0 # Modified: 60000 → 37000 (40개 시드 측정으로 15분 첫 벽 중앙값을 문서의 1-750 근처로 맞춤)         # 신규 1일차 소환권(시스템당 100회) + 튜토리얼 보상 (시뮬레이션 F2P_PULLS_FIRST15 = 120회)
 # Removed: const ONE_TIME := ["speed2x", "ad_remove", "costume", "wings", "mount"]
@@ -213,12 +214,17 @@ const VIP_PERKS := {1: "방치\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "�
 var vip_gift := 0   # Added: C-189 — 선물을 받은 단계
 
 
+# Added: P-5 — VIP 1~15 에 필요한 정가 합계 (만 원). 100억 원이던 VIP 15 → 3,000만 원
+const VIP_WON := [1, 3, 6, 12, 20, 35, 60, 100, 180, 300, 500, 800, 1200, 2000, 3000]
+
+
 static func vip_threshold(n: int) -> float:
-	if n <= 1:
-		return 1e4
-	if n <= 5:
-		return 1e4 * pow(10.0, 0.5 * (n - 1))
-	return 1e6 * pow(10.0, 0.4 * (n - 5))
+	# Removed: if n <= 1:
+		# Removed: return 1e4
+	# Removed: if n <= 5:
+		# Removed: return 1e4 * pow(10.0, 0.5 * (n - 1))
+	# Removed: return 1e6 * pow(10.0, 0.4 * (n - 5))
+	return VIP_WON[clampi(n, 1, 15) - 1] * 1e4   # Modified: P-5
 
 
 func vip_level() -> int:
@@ -330,6 +336,7 @@ var demon_paid := 0               # 놓쳐서 자동 결제된 수
 var finale_cheated := false
 var mails_seen := 0               # 도착한 운영팀 메일 수
 var inbox: Array = []             # Added: 우편함 (mailbox.gd) [[제목, 내용, 다이아, 골드]]
+var subs := {}   # Added: P-4 — 월정액 남은 날 {상품 id: 일}
 var inbox_world := 0              # Added: 우편함 월드 도달 축하를 보낸 월드
 var guild := {}                   # Added: 길드 (guild.gd) {"lv", "exp", "coin"}
 var mail_choices: Array = []      # 고른 해명 (메일 순서대로)
@@ -1948,7 +1955,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
-		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild"]   # Modified: 우편함·길드
+		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs"]   # Modified: 우편함·길드
 
 
 func to_dict() -> Dictionary:

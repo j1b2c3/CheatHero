@@ -91,7 +91,7 @@ func _run(seed_v: int) -> int:
 				for id in Packages.CATALOG:
 					while Packages.purchase(p, id) >= 0.0:
 						pass
-				Packages.cover(p, 99000.0 + Passes.GROWTH_WON * 20)
+				Packages.cover(p, Passes.SEASON_NORMAL_WON + Passes.SEASON_SUPER_WON + Passes.GROWTH_WON * 20)   # Modified: P-4
 				Passes.buy_season(p, false)
 				Passes.buy_season(p, true)
 				for lv in range(1, 21):
@@ -99,6 +99,14 @@ func _run(seed_v: int) -> int:
 						Passes.buy_growth(p, lv)
 				Packages.cover(p, PlayerGame.STONE_TICKET_WON * PlayerGame.TICKETS_PER_DAY + PlayerGame.GOLD_BOX_WON)
 				p.buy_gold_box()
+			if OS.get_cmdline_user_args().has("sub"):   # Added: P-4 — "sub": 월정액 2종·일반 패스·성장 패스·영구 상품만 사는 소과금
+				for id in ["monthly", "monthly_premium", "ad_remove", "speed2x"]:
+					Packages.purchase(p, id)
+				Packages.cover(p, Passes.SEASON_NORMAL_WON + Passes.GROWTH_WON * 20)
+				Passes.buy_season(p, false)
+				for lv in range(1, 21):
+					if Passes.growth_level_open(p, lv):
+						Passes.buy_growth(p, lv)
 			p._day_pass(false)
 			p.run_batch()
 	print(("[pkg] " if pkg else "") + "seed %d alpha no-cheat: %s after %.0f min, loops %d, tier %d, day %d, stage %s" % [seed_v, ("ENDED" if p.ended else "NOT ENDED"), steps * 0.25 / 60.0, p.loops, p.tier, p.day, Formulas.label(p.g)])

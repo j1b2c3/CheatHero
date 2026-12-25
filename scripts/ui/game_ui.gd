@@ -7443,7 +7443,7 @@ func _grid3(parent: Node) -> GridContainer:   # Added: C-97 — 화면 폭을 �
 
 
 func _gem_art(n: float) -> String:   # Added: C-80 — 다이아 양에 맞는 그림 (tools/gen_gem_packs.py)
-	return "gem_pack_%d" % (1 + [1000.0, 5000.0, 20000.0, 100000.0].filter(func(x): return n >= x).size())
+	return "gem_pack_%d" % (1 + [2000.0, 20000.0, 50000.0, 100000.0].filter(func(x): return n >= x).size())   # Modified: P-4 — 다이아 상품 다섯 개가 모두 다른 그림이 되게
 
 
 func _shop_go(tab: String) -> void:   # Added: C-156 — 상점 탭 고르기
@@ -7544,6 +7544,8 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 	elif dia > 0.0:
 		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
 		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
+	if Packages.SUB.has(id):   # Added: P-4
+		items.append(["cur_gem", "매일 %s" % NumFmt.korean(Packages.SUB[id])])
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	if ex.has("gold_h"):
 		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
@@ -8439,7 +8441,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 			if kind == "성장" and not gm.growth_bought.has("%d" % lv):
 				n += 1
 	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
-	ui["buy"].text = ("일반 패스  ₩33,000" if gm.season_owned == 0 else "슈퍼 패스  ₩66,000") if kind == "시즌" else "성장 패스 %d구간  ₩%s" % [n, String.num_int64(int(Passes.GROWTH_WON) * n / 1000) + ",%03d" % (int(Passes.GROWTH_WON) * n % 1000)]
+	ui["buy"].text = ("일반 패스  ₩" + _won(Passes.SEASON_NORMAL_WON) if gm.season_owned == 0 else "슈퍼 패스  ₩" + _won(Passes.SEASON_SUPER_WON)) if kind == "시즌" else "성장 패스 %d구간  ₩%s" % [n, _won(Passes.GROWTH_WON * n)]   # Modified: P-4
 	var bs := Passes.base(gm) if kind == "시즌" and pass_pic.is_visible_in_tree() else []   # Added: C-209
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
@@ -8549,12 +8551,14 @@ func _pass_paid(nm: String, buy: Callable, claim: Callable) -> void:   # Added: 
 
 func _buy_all_growth() -> void:
 	var n := 0   # Added: 결제창(0원) 경유 — 열린 미구매 구간 수만큼 정가 표시
+	var sum := 0.0   # Added: P-12 — 구간마다 다른 보상의 합
 	for lv in range(1, 21):
 		if Passes.growth_level_open(game, lv) and not game.growth_bought.has("%d" % lv):
 			n += 1
+			sum += float(Passes.rows("성장")[lv - 1]["normal"])
 	if n > 0:
 		# Removed: _checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "열린 성장 구간 %d개" % n, func(): _buy_all_growth_paid())
-		_checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "", func(): _pass_paid("성장 패스", _buy_all_growth_paid, _claim_all_growth), "", [[_gem_art(5000.0 * n), NumFmt.korean(float(Passes.rows("성장")[0]["normal"]) * n)]])   # Modified: C-191
+		_checkout("성장 패스 %d구간" % n, Passes.GROWTH_WON * n, "", func(): _pass_paid("성장 패스", _buy_all_growth_paid, _claim_all_growth), "", [[_gem_art(sum), NumFmt.korean(sum)]])   # Modified: C-191 / P-12
 
 
 func _buy_all_growth_paid() -> void:   # Modified: 원래 _buy_all_growth 본문 (결제 뒤 실행)
@@ -13794,7 +13798,7 @@ func _refresh() -> void:
 	var gdg: bool = gm.dungeon_available()
 	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
 	# Removed: grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
-	grow_dg_btn.text = "승급 던전" if gdg else "입장권\n₩5,500" if gtk else "내일 다시"   # Modified: C-232 — 왜 꺼졌는지 (레이드와 같은 말)
+	grow_dg_btn.text = "승급 던전" if gdg else "입장권\n₩" + _won(PlayerGame.STONE_TICKET_WON) if gtk else "내일 다시"   # Modified: C-232 — 왜 꺼졌는지 (레이드와 같은 말)
 	grow_dg_btn.disabled = not gdg and not gtk
 	if gfar and gm.stones >= gm.stone_need() and not gdg:   # Added: C-330 — 모자란 것은 스테이지인데 유료 입장권이나 "내일 다시"가 나오던 것
 		grow_dg_btn.text = "승급 %d단" % (gm.tier + 1)

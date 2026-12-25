@@ -15,11 +15,16 @@ const CATALOG := {
 	"wall_support": ["추천", 1, "day"],
 	"pkg_tier": ["추천", 1, "tier"],
 	"pkg_world": ["추천", 1, "world"],
-	"diamond_1": ["다이아", 1, "day"],
-	"diamond_10": ["다이아", 1, "day"],
-	"diamond_100": ["다이아", 1, "day"],
-	"diamond_1000": ["다이아", 1, "day"],
-	"diamond_vault": ["다이아", 1, "month"],
+	# Removed: "diamond_1": ["다이아", 1, "day"],
+	"diamond_1": ["다이아", 1, "week"],   # Modified: P-4 — 하루 → 주
+	# Removed: "diamond_10": ["다이아", 1, "day"],
+	"diamond_10": ["다이아", 1, "week"],   # Modified: P-4 — 하루 → 주
+	# Removed: "diamond_100": ["다이아", 1, "day"],
+	"diamond_100": ["다이아", 1, "week"],   # Modified: P-4 — 하루 → 주
+	# Removed: "diamond_1000": ["다이아", 1, "day"],
+	"diamond_1000": ["다이아", 1, "week"],   # Modified: P-4 — 하루 → 주
+	# Removed: "diamond_vault": ["다이아", 1, "month"],
+	"diamond_vault": ["다이아", 1, "week"],   # Modified: P-4 — 1억 원 → 119,000원 (앱 마켓 상품 가격대)
 	"daily": ["정기", 1, "day"],
 	"daily_ticket": ["정기", 1, "day"],
 	"weekly": ["정기", 1, "week"],
@@ -33,7 +38,8 @@ const CATALOG := {
 	"monthly_growth": ["성장", 1, "month"],
 	"event_hero": ["성장", 1, "month"],
 	"season_limited": ["성장", 1, "month"],
-	"lucky_box": ["성장", 10, "day"],
+	# Removed: "lucky_box": ["성장", 10, "day"],
+	"lucky_box": ["성장", 5, "day"],   # Modified: P-4 — 하루 11만 원어치 → 5,500원어치
 	"sys_equip": ["메뉴", 1, "week"],   # Added: 메뉴별 패키지 (3단계)
 	"sys_skill": ["메뉴", 1, "week"],
 	"sys_comp": ["메뉴", 1, "week"],
@@ -56,6 +62,9 @@ const CATALOG := {
 const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
 		# Removed: "sys_equip": {"pick": [0, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}
 		"sys_equip": {"pick": [0, 1]}, "sys_skill": {"pick": [1, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}   # Modified: C-333 — 같은 값인데 스킬만 확정 1장이 없던 것
+# Added: P-4 — 월정액: 산 날부터 30일 동안 매일 우편으로 오는 다이아 (mailbox.gd). 즉시 주는 몫은 products.csv
+const SUB := {"monthly": 1500.0, "monthly_premium": 3000.0}
+const SUB_DAYS := 30
 # Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
 	"장비": ["sys_equip", "summon_up", "daily_growth"], "스킬": ["sys_skill", "summon_up", "daily_growth"],
@@ -138,7 +147,8 @@ static func price(p, id: String) -> float:
 static func value(p, id: String) -> int:   # Added: C-70 — 가장 싼 다이아 상품 대비 다이아 효율 % (10 단위)
 	var pr := price(p, id)
 	var base: float = p.products["diamond_1"]["diamonds"] / price(p, "diamond_1")
-	return roundi(p.products[id]["diamonds"] * GEM_MULT / pr / base * 10.0) * 10 if pr > 0.0 else 0
+	# Removed: return roundi(p.products[id]["diamonds"] * GEM_MULT / pr / base * 10.0) * 10 if pr > 0.0 else 0
+	return roundi((p.products[id]["diamonds"] + SUB.get(id, 0.0) * SUB_DAYS) * GEM_MULT / pr / base * 10.0) * 10 if pr > 0.0 else 0   # Modified: P-4 — 월정액은 매일 오는 몫까지
 
 
 static func pay_amount(list_price: float) -> float:
@@ -159,6 +169,8 @@ static func contents(p, id: String) -> String:
 	if p.products[id]["diamonds"] > 0.0:
 		parts.append("다이아 %s" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT))
 	var ex: Dictionary = EXTRA.get(id, {})
+	if SUB.has(id):   # Added: P-4
+		parts.append("%d일 동안 매일 %s" % [SUB_DAYS, NumFmt.korean(SUB[id])])
 	if ex.has("gold_h"):
 		parts.append("골드 %d시간분" % int(ex["gold_h"]))
 	if ex.has("stone_days"):
@@ -201,6 +213,8 @@ static func purchase(p, id: String) -> float:
 		if id == "lucky_box":   # 10% 확률 3배 대박, 나머지 0.5~1.05배 → 평균 약 1배
 			got *= 3.0 if p._rng.randf() < 0.1 else p._rng.randf_range(0.5, 1.05)
 		p.gems += got
+		if SUB.has(id):   # Added: P-4 — 남은 날에 이어 붙음
+			p.subs[id] = int(p.subs.get(id, 0)) + SUB_DAYS
 		var ex: Dictionary = EXTRA.get(id, {})   # Added: 골드·승급석 지급
 		if ex.has("gold_h"):
 			p._farm_gold(ex["gold_h"] * 3600.0)
