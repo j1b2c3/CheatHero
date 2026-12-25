@@ -13321,6 +13321,7 @@ func _refresh() -> void:
 				_hl(evb, true)
 				if eid in ["goblin", "intruder", "merchant"]:
 					evb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if i == 1 else "cur_gem"), 24)
+					_mid_icon(evb)   # Added: C-395 — "[그림] 받기100" → 다른 단추처럼 "받기 [그림] 100"
 	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # Added: C-30 — 같은 높이로 바꿔 끼움
 	event_card.visible = not gm.event.is_empty()
 	quest_card.visible = not event_card.visible

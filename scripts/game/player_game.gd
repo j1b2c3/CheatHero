@@ -874,16 +874,19 @@ func event_options() -> Array:
 		"goblin":
 			# Removed: return ["약점 1", "약점 2", "약점 3", "약점 4", "약점 5"]
 			# Removed: return ["1", "2", "3", "4", "5"]   # Modified: C-30
-			return ["잡기"]   # Modified: C-188 — 화면을 크게 덮은 메뉴에서도 잡을 수 있게
+			# Removed: return ["잡기"]
+			return ["잡기  %d" % int(EVENTS["goblin"]["gems"])]   # Modified: C-395 — 얼마를 받는지 / C-188 — 화면을 크게 덮은 메뉴에서도 잡을 수 있게
 		"intruder":
 			# Removed: return [] if event.get("fight", false) else ["도전"]
-			return ["도전"]   # Modified: C-188
+			# Removed: return ["도전"]
+			return ["도전  %d" % int(EVENTS["intruder"]["gems"])]   # Modified: C-395 / C-188
 		"rift":
 			return ["좌", "우"]
 		"merchant":
 			# Removed: return MERCHANT_OPTIONS
 			# Removed: return ["다이아 100", "골드 " + NumFmt.korean(event["gold"])]   # Modified: C-188 — 골드 상자(유료 재고)·스킨 염색(아무것도 없음)을 뺌
-			return ["받기 100", "받기 " + NumFmt.korean(event["gold"])]   # Modified: C-202 — 내는 값으로 읽히던 것 (화면에서는 앞에 다이아·골드 그림)
+			# Removed: return ["받기 100", "받기 " + NumFmt.korean(event["gold"])]
+			return ["받기  100", "받기  " + NumFmt.korean(event["gold"])]   # Modified: C-395   # Modified: C-202 — 내는 값으로 읽히던 것 (화면에서는 앞에 다이아·골드 그림)
 		"fairy":
 			return FAIRY_PRICES
 	return []
