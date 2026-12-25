@@ -344,18 +344,270 @@ def buff(a):   # Added: C-263 — 지원 역할 (별 등급과 헷갈리지 않�
         paint(a, soft(poly([(256, y), (456, y + 170), (456, y + 270), (256, y + 110), (56, y + 270), (56, y + 170)]), 9), *GOLD, 20)
 
 
-SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on}
+# Added: C-427 — 메뉴·능력치·재화 아이콘의 밑그림 (그대로 쓰면 단순해 보여서 gen_art.py ICONS2 가 이 위에 질감을 입힘)
+WHITE, STEEL, BROWN = ((255, 255, 255), (214, 222, 240)), ((244, 248, 255), (140, 156, 190)), ((206, 140, 88), (124, 72, 44))
+RED, BLUE, PURPLE = ((255, 128, 112), (212, 34, 54)), ((130, 196, 255), (32, 92, 206)), ((214, 160, 255), (92, 40, 196))
+
+
+def rot(m, deg):
+    return nd.rotate(m.astype(np.float32), deg, reshape=False, order=1) > 0.5
+
+
+def ell(cx, cy, rx, ry):
+    return mask(lambda d: d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255))
+
+
+def blade(a, deg, col=STEEL, hilt=GOLD, grip=BROWN):   # 위를 보는 칼을 deg 만큼 돌림
+    paint(a, rot(rrect(234, 372, 278, 478, 16), deg), *grip, 12, False)
+    paint(a, rot(poly([(212, 370), (212, 90), (256, 20), (300, 90), (300, 370)]), deg), *col)
+    paint(a, rot(rrect(248, 100, 264, 350, 6), deg), col[1], col[1], 0, False)
+    paint(a, rot(rrect(150, 348, 362, 398, 22), deg), *hilt, 12)
+    paint(a, rot(disc(256, 482, 28), deg), *hilt, 10, False)
+
+
+def summon(a):   # 소환 — 마법진 위의 반짝임
+    paint(a, disc(256, 256, 226), *PURPLE)
+    paint(a, disc(256, 256, 176) & ~disc(256, 256, 156), (246, 226, 255), (206, 160, 255), 0, False)
+    for i in range(6):
+        w = math.radians(30 + i * 60)
+        paint(a, disc(256 + 166 * math.cos(w), 256 + 166 * math.sin(w), 22), *GOLD, 7, False)
+    paint(a, soft(star(256, 256, 168, 4, 0.3), 4), (255, 252, 214), (255, 200, 64), 12, False)
+
+
+def gate(a):   # 모험 — 빛나는 문
+    arch = rrect(66, 40, 446, 700, 190) & rrect(0, 0, 512, 440, 0)
+    paint(a, arch, (206, 214, 234), (104, 114, 150))
+    hole = rrect(136, 112, 376, 700, 120) & rrect(0, 0, 512, 440, 0)
+    paint(a, hole, (240, 190, 255), (96, 40, 210), 12, False)
+    paint(a, soft(star(256, 276, 96, 4, 0.3), 3), (255, 255, 255), (240, 214, 255), 0, False)
+    paint(a, rrect(214, 28, 298, 116, 16), *GOLD, 10)
+    paint(a, rrect(30, 420, 482, 480, 18), (190, 198, 222), (96, 106, 142), 14, False)
+
+
+def gear_set(a):   # 장비 — 방패 앞의 칼
+    m = soft(poly([(256, 60), (446, 112), (436, 290), (256, 476), (76, 290), (66, 112)]), 14)
+    paint(a, m, *BLUE)
+    paint(a, m & ~(nd.distance_transform_edt(m) > 34), *GOLD, 0, False)
+    blade(a, 0)
+
+
+def flame(a):   # 스킬 — 불꽃
+    o = poly([(270, 18), (330, 120), (424, 210), (452, 330), (400, 440), (256, 490), (112, 440), (60, 330), (92, 220), (142, 160), (176, 230), (216, 150)])
+    paint(a, soft(o, 14), (255, 170, 60), (222, 40, 34))
+    i = poly([(268, 210), (330, 300), (356, 370), (320, 440), (256, 464), (192, 440), (156, 370), (196, 300), (222, 330)])
+    paint(a, soft(i, 10), (255, 250, 170), (255, 190, 50), 0, False)
+
+
+def helm(a):   # 동료 — 투구
+    paint(a, soft(poly([(250, 130), (196, 60), (240, 18), (380, 24), (470, 96), (484, 240), (420, 180), (340, 120)]), 12), *RED)
+    m = rrect(90, 90, 422, 640, 160) & rrect(0, 0, 512, 400, 0) | soft(poly([(90, 380), (422, 380), (390, 470), (256, 494), (122, 470)]), 8)
+    paint(a, m, *STEEL)
+    paint(a, rrect(232, 90, 280, 484, 10) & m, *GOLD, 8, False)
+    for s in (0, 1):
+        v = soft(poly([(116, 236), (226, 262), (226, 306), (124, 290)]), 5)
+        paint(a, v[:, ::-1] if s else v, (40, 34, 66), (24, 20, 44), 6, False)
+        for y in (360, 404):
+            h = rrect(150, y, 212, y + 20, 10)
+            paint(a, h[:, ::-1] if s else h, (70, 78, 112), (54, 60, 92), 0, False)
+
+
+def paw(a):   # 펫 — 발바닥
+    c = ((255, 206, 140), (226, 120, 50))
+    for x, y, d in ((104, 236, 24), (196, 126, 8), (316, 126, -8), (408, 236, -24)):
+        paint(a, nd.shift(rot(ell(256, 256, 52, 70), d).astype(np.float32), (y - 256, x - 256), order=1) > 0.5, *c)
+    paint(a, soft(poly([(256, 236), (350, 300), (408, 392), (372, 464), (300, 452), (256, 440), (212, 452), (140, 464), (104, 392), (162, 300)]), 22), *c)
+
+
+def crown(a):   # 유물 — 왕관
+    paint(a, soft(poly([(70, 400), (40, 150), (160, 260), (256, 70), (352, 260), (472, 150), (442, 400)]), 7), *GOLD)
+    paint(a, rrect(66, 380, 446, 460, 26), (255, 236, 150), (226, 130, 24), 12)
+    for x, y in ((44, 146), (256, 66), (468, 146)):
+        paint(a, disc(x, y, 30), *RED, 10, False)
+    paint(a, poly([(256, 240), (306, 300), (256, 366), (206, 300)]), *RED, 9, False)
+
+
+def tome(a):   # 도감 — 펼친 책
+    paint(a, rrect(24, 110, 488, 448, 30), *BLUE)
+    for s in (0, 1):
+        p = soft(poly([(58, 92), (170, 72), (256, 112), (256, 420), (170, 384), (58, 402)]), 5)
+        paint(a, p[:, ::-1] if s else p, (255, 254, 244), (232, 216, 186), 9, False)
+        for y in (170, 226, 282):
+            k = poly([(96, y), (212, y + 8), (212, y + 26), (96, y + 18)])
+            if not s:
+                paint(a, k, (190, 170, 150), (190, 170, 150), 0, False)
+    paint(a, soft(star(350, 236, 66), 3), *GOLD, 8, False)
+
+
+def anvil(a):   # 강화 — 모루와 불꽃
+    paint(a, soft(poly([(30, 220), (150, 200), (150, 180), (470, 180), (470, 256), (360, 300), (340, 380), (420, 420), (420, 476), (110, 476), (110, 420), (190, 380), (180, 300), (90, 280)]), 7), (206, 216, 238), (84, 96, 132))
+    paint(a, soft(star(300, 110, 104, 4, 0.32), 3), (255, 250, 190), (255, 160, 40), 10, False)
+
+
+def chart(a):   # 도전 — 지도
+    for i, (t, b) in enumerate((((255, 240, 204), (232, 196, 136)), ((236, 212, 164), (206, 160, 102)), ((255, 240, 204), (232, 196, 136)))):
+        x = 40 + i * 144
+        u, v = (0, 44) if i % 2 == 0 else (44, 0)
+        paint(a, poly([(x, 80 + u), (x + 144, 80 + v), (x + 144, 400 + v), (x, 400 + u)]), t, b, 14, False)
+    for x, y in ((104, 330), (160, 280), (216, 300), (270, 250)):
+        paint(a, disc(x, y, 15), (150, 96, 66), (150, 96, 66), 0, False)
+    x = poly([(310, 170), (336, 144), (424, 232), (398, 258)]) | poly([(398, 144), (424, 170), (336, 258), (310, 232)])
+    paint(a, soft(x, 4), *RED, 8, False)
+
+
+def trophy(a):   # 업적
+    paint(a, (ell(256, 170, 214, 110) & ~ell(256, 170, 166, 66)), *GOLD, 14, False)
+    paint(a, rrect(226, 290, 286, 420, 10), *GOLD, 12, False)
+    paint(a, soft(poly([(120, 44), (392, 44), (376, 230), (310, 320), (202, 320), (136, 230)]), 12), *GOLD)
+    paint(a, rrect(140, 404, 372, 478, 20), (176, 116, 84), (104, 60, 44), 14)
+    paint(a, soft(star(256, 168, 74), 3), *WHITE, 7, False)
+
+
+def gift(a):   # 이벤트
+    paint(a, rrect(76, 210, 436, 476, 26), *RED, 14, False)
+    paint(a, rrect(48, 150, 464, 246, 24), (255, 150, 134), (226, 52, 68))
+    paint(a, rrect(222, 150, 290, 476, 4), *GOLD, 0, False)
+    for s in (0, 1):
+        b = soft(poly([(256, 150), (112, 150), (90, 70), (150, 34), (226, 70)]), 12) & ~soft(poly([(214, 124), (146, 122), (132, 84), (160, 70), (200, 90)]), 6)
+        paint(a, b[:, ::-1] if s else b, *GOLD, 12, False)
+    paint(a, rrect(218, 104, 294, 172, 20), *GOLD, 10, False)
+
+
+def hourglass(a):   # 빠른 사냥 — 날개 달린 모래시계
+    for s in (0, 1):
+        for i in range(3):
+            w = soft(poly([(190, 170 + i * 62), (20 + i * 26, 110 + i * 70), (34 + i * 26, 190 + i * 62), (190, 236 + i * 56)]), 8)
+            paint(a, w[:, ::-1] if s else w, *WHITE, 10, False)
+    g = soft(poly([(160, 90), (352, 90), (340, 180), (276, 256), (340, 332), (352, 422), (160, 422), (172, 332), (236, 256), (172, 180)]), 8)
+    paint(a, g, (230, 246, 255), (160, 206, 244), 14, False)
+    paint(a, g & (poly([(150, 150), (362, 150), (256, 262)]) | poly([(150, 424), (362, 424), (330, 366), (256, 320), (182, 366)])), (255, 220, 100), (240, 150, 30), 0, False)
+    for y in (44, 408):
+        paint(a, rrect(130, y, 382, y + 60, 22), *GOLD, 14)
+
+
+def lens(a):   # 정보
+    paint(a, rot(rrect(224, 330, 288, 506, 26), 45), *BROWN)
+    paint(a, disc(206, 206, 176), *GOLD)
+    paint(a, disc(206, 206, 122), (226, 246, 255), (120, 186, 240), 8, False)
+    paint(a, rot(ell(256, 256, 20, 60), 0) & disc(206, 206, 122) | nd.shift(rot(ell(256, 256, 18, 50), -45).astype(np.float32), (-104, -104), order=1).astype(bool) & disc(206, 206, 108), (255, 255, 255), (255, 255, 255), 0, False)
+
+
+def attack(a):   # 공격력
+    blade(a, -45, ((255, 216, 150), (236, 80, 40)))
+
+
+def target(a):   # 치명 확률
+    for r, k in ((226, RED), (170, WHITE), (114, RED), (56, GOLD)):
+        paint(a, disc(256, 256, r), *k, 14 if r == 226 else 0, False)
+    paint(a, soft(poly([(256, 256), (400, 86), (426, 112)]) | poly([(388, 60), (470, 30), (482, 42), (452, 124), (404, 132), (380, 108)]), 3), *BLUE, 12, False)
+
+
+def smash(a):   # 기본 스킬 1 — 강타
+    paint(a, soft(star(200, 200, 196, 9, 0.6, -80), 4), (255, 240, 130), (255, 130, 30))
+    paint(a, rot(rrect(228, 200, 284, 506, 22), 45), *BROWN)
+    paint(a, rot(rrect(116, 70, 396, 236, 34), 45), *STEEL)
+
+
+def slash(a):   # 기본 스킬 2 — 폭풍 베기
+    paint(a, disc(230, 270, 224) & ~disc(170, 330, 214), (220, 255, 255), (40, 160, 240))
+    blade(a, -45)
+
+
+def ward(a):   # 기본 스킬 3 — 수호 결계
+    paint(a, disc(256, 256, 232), (190, 236, 255), (70, 150, 240))
+    m = soft(poly([(256, 78), (404, 126), (394, 270), (256, 430), (118, 270), (108, 126)]), 12)
+    paint(a, m, *GOLD)
+    paint(a, soft(star(256, 240, 92, 4, 0.36), 3), *WHITE, 8, False)
+
+
+def duel(a):   # 레이드 — 엇갈린 칼
+    blade(a, 40, STEEL, GOLD, RED)
+    blade(a, -40, STEEL, GOLD, RED)
+
+
+def tower(a):   # 무한의 탑
+    paint(a, soft(poly([(150, 190), (362, 190), (392, 476), (120, 476)]), 6), (222, 228, 244), (116, 126, 162))
+    top = rrect(112, 120, 400, 214, 12)
+    for x in (112, 218, 324):
+        top |= rrect(x, 70, x + 76, 160, 10)
+    paint(a, top, (236, 240, 252), (140, 150, 186))
+    paint(a, rrect(206, 360, 306, 600, 50) & rrect(0, 0, 512, 476, 0), (92, 62, 60), (52, 34, 44), 10, False)
+    paint(a, rrect(230, 250, 282, 322, 24), *GOLD, 9, False)
+    paint(a, poly([(256, 14), (344, 40), (256, 70)]) | rrect(248, 10, 264, 80, 4), *RED, 10, False)
+
+
+def compass(a):   # 원정
+    paint(a, disc(256, 256, 226), *GOLD)
+    paint(a, disc(256, 256, 170), (250, 252, 255), (204, 220, 244), 8, False)
+    n = poly([(256, 96), (300, 256), (212, 256)])
+    paint(a, rot(n, -35), *RED, 9, False)
+    paint(a, rot(n[::-1], -35), *BLUE, 9, False)
+    paint(a, disc(256, 256, 26), *GOLD, 8, False)
+
+
+def gem(a):   # 다이아
+    paint(a, poly([(256, 22), (408, 150), (376, 400), (256, 490), (136, 400), (104, 150)]), (196, 246, 255), (36, 150, 240))
+    paint(a, poly([(256, 58), (330, 164), (182, 164)]), (255, 255, 255), (222, 250, 255), 0, False)
+    paint(a, poly([(182, 172), (330, 172), (308, 372), (256, 442), (204, 372)]), (170, 236, 255), (84, 190, 252), 0, False)
+    paint(a, poly([(130, 164), (174, 172), (196, 370), (156, 384)]), (236, 254, 255), (140, 220, 255), 0, False)
+
+
+def stone(a):   # 승급석 — 금 받침 위의 결정
+    paint(a, poly([(256, 14), (346, 110), (326, 380), (186, 380), (166, 110)]), (250, 200, 255), (112, 44, 214))
+    paint(a, poly([(256, 50), (292, 130), (280, 370), (232, 370), (220, 130)]), (255, 240, 255), (190, 130, 250), 0, False)
+    for x, d in ((128, 22), (384, -22)):
+        k = nd.shift(rot(poly([(256, 150), (292, 200), (284, 350), (228, 350), (220, 200)]), d).astype(np.float32), (60, x - 256), order=1) > 0.5
+        paint(a, k, (236, 180, 255), (120, 50, 214), 12, False)
+    paint(a, soft(poly([(76, 372), (436, 372), (392, 484), (120, 484)]), 9), *GOLD)
+
+
+def chest_body(a, y):   # 상자 몸통 (윗선 y)
+    paint(a, soft(rrect(40, y, 472, y + 204, 26), 4), *BROWN, gloss=False)
+    for x in (84, 384):
+        paint(a, rrect(x, y, x + 44, y + 204, 6), *GOLD, 8, False)
+    paint(a, rrect(30, y - 12, 482, y + 30, 14), *GOLD, 12, False)
+    paint(a, rrect(212, y - 24, 300, y + 84, 20), (255, 240, 170), (236, 150, 36), 12)
+    paint(a, disc(256, y + 22, 15) | rrect(249, y + 22, 263, y + 60, 4), INK, INK, 0, False)
+
+
+def chest(a):   # 보물 상자
+    paint(a, rrect(40, 76, 472, 460, 120) & rrect(0, 0, 512, 240, 0), (226, 156, 98), (146, 86, 52))
+    for x in (84, 384):
+        paint(a, rrect(x, 78, x + 44, 240, 6), *GOLD, 8, False)
+    chest_body(a, 236)
+
+
+def chest_open(a):
+    paint(a, soft(poly([(74, 40), (438, 40), (474, 250), (38, 250)]), 14), (206, 140, 88), (124, 72, 44), gloss=False)
+    paint(a, soft(poly([(108, 78), (404, 78), (430, 250), (82, 250)]), 10), (96, 54, 46), (60, 34, 36), 6, False)
+    for x, y in ((130, 238), (382, 238), (190, 206), (322, 206), (256, 184), (160, 262), (256, 244), (352, 262)):
+        paint(a, disc(x, y, 50), *GOLD, 9, False)
+        paint(a, disc(x, y, 28), (250, 190, 50), (255, 226, 120), 0, False)
+    chest_body(a, 272)
+
+
+NEW = {"chest": chest, "chest_open": chest_open, "tab_소환": summon, "tab_던전": gate, "sys_0": gear_set, "sys_1": flame, "sys_2": helm, "sys_3": paw, "sys_4": crown, "tab_도감": tome, "tab_강화": anvil, "tab_콘텐츠": chart, "tab_업적": trophy, "tab_이벤트": gift, "tab_사냥": hourglass, "tab_정보": lens,
+    "stat_0": attack, "stat_2": target, "skill_0": smash, "skill_1": slash, "skill_2": ward, "ct_raid": duel, "ct_tower": tower, "ct_expe": compass, "cur_gem": gem, "cur_stone": stone}
+
+
+SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on, **NEW}   # Modified: C-427
 
 
 if __name__ == "__main__":
+    import sys
+    from gen_art import ICONS2   # 이 이름들은 여기 기호를 밑그림으로 다시 칠한 그림을 씀 (gen_art.py 아이콘2 → cut_art.py)
     for name, fn in SYMBOLS.items():
+        if name not in sys.argv[1:] if len(sys.argv) > 1 else name in ICONS2:   # Added: C-427 — 이름을 주면 그것만
+            continue
         a = np.zeros((N, N, 4), np.uint8)
         a[..., :3] = INK                                  # 투명한 곳도 외곽선 색 (줄일 때 흰 번짐 방지)
         fn(a)
-        px = 190 if name == "cos_wings" else 128
+        # Removed: px = 190 if name == "cos_wings" else 128
+        px = {"cos_wings": 190, "chest": 180, "chest_open": 154}.get(name, 128)   # Modified: C-427
         im = Image.fromarray(a, "RGBA").resize((px, px), Image.LANCZOS)
         if name.startswith("switch"):   # Added: C-153 — 위아래 빈 곳을 잘라 2:1 로
             im = im.crop((0, px // 4, px, px * 3 // 4))
+        if name.startswith("chest"):   # Added: C-427 — 예전 상자 그림과 같은 크기
+            im = im.crop((0, (px - 140) // 2, px, (px + 140) // 2))
         assert np.asarray(im)[..., 3].mean() > 30, name   # 빈 그림이 아닌지
         im.save(f"assets/art/{name}.png", optimize=True)
     print("ok", len(SYMBOLS))

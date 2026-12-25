@@ -3,7 +3,9 @@
 from PIL import Image
 
 ART = "assets/art/"
-gem = Image.open(ART + "cur_gem.png").convert("RGBA").crop((22, 2, 105, 126))
+# Removed: gem = Image.open(ART + "cur_gem.png").convert("RGBA").crop((22, 2, 105, 126))
+gem = Image.open(ART + "cur_gem.png").convert("RGBA")
+gem = gem.crop(gem.getbbox())   # Modified: C-427
 
 
 def put(im, x, y, h, rot):   # 가운데 아래 (x, y) 에 높이 h 보석

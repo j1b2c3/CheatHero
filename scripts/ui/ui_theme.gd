@@ -49,11 +49,28 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, b
 	return s
 
 
-static func bar_fill(bg: Color, radius: int) -> StyleBoxFlat:   # Added: C-326 — 좌우 여백이 있으면 37/1000 도 3분의 1쯤 차 보임
-	var s := box(bg, Color(0, 0, 0, 0), radius)
-	s.content_margin_left = 0
-	s.content_margin_right = 0
+static func dot_box() -> StyleBoxFlat:   # Added: C-427 — 알림 점 하나로 (흰 테두리 + 그림자)
+	var s := box(Color(0.93, 0.16, 0.18), Color(1.0, 0.93, 0.86), 7, 2)
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 2
 	return s
+
+
+static func bar_fill(bg: Color, _radius: int) -> StyleBox:   # Modified: C-427 — 납작한 한 색 → 위가 밝은 입체 막대 (assets/ui/bar_fill.png)
+	var b := StyleBoxTexture.new()
+	b.texture = load("res://assets/ui/bar_fill.png")
+	b.modulate_color = bg.lightened(0.1)
+	b.texture_margin_left = 5
+	b.texture_margin_right = 5
+	b.texture_margin_top = 3
+	b.texture_margin_bottom = 3
+	b.content_margin_left = 0
+	b.content_margin_right = 0
+	return b
+
+
+# Removed: static func bar_fill(bg: Color, radius: int) -> StyleBoxFlat:   # Added: C-326 — 좌우 여백이 있으면 37/1000 도 3분의 1쯤 차 보임
+	# Removed: var s := box(bg, Color(0, 0, 0, 0), radius); 좌우 여백 0; return s
 
 
 # Added: 픽셀아트 9-슬라이스 틀 (tools/gen_ui.py → assets/ui). 테두리 8px 은 늘지 않고 안쪽만 늘어남
@@ -93,7 +110,7 @@ static func sprite(name: String, battle := false) -> Texture2D:
 # Added: 비판 평가 C-5 — 전투 화면 위 버튼: icon_only = 상자 없이 그림+글자, 아니면 반투명 칩
 static func overlay(b: Button, icon_only: bool) -> void:
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb: StyleBox = StyleBoxEmpty.new() if icon_only else box(Color(0.03, 0.04, 0.1, 0.75 if st == "pressed" else 0.5), Color(1, 1, 1, 0.18), 12, 1)
+		var sb: StyleBox = StyleBoxEmpty.new() if icon_only else box(Color(0.03, 0.04, 0.1, 0.8 if st == "pressed" else 0.62), Color(0.89, 0.7, 0.36, 0.6), 12, 1)   # Modified: C-427 — 흰 실선 → 금속 테
 		sb.set_content_margin_all(2 if icon_only else 6)
 		b.add_theme_stylebox_override(st, sb)
 	if icon_only:   # Added: C-415 — 상자 없는 글자가 밝은 구름 위에서 안 읽히던 것
@@ -187,7 +204,8 @@ static func make() -> Theme:
 	sl.content_margin_bottom = 7
 	t.set_stylebox("slider", "HSlider", sl)
 	for ga in ["grabber_area", "grabber_area_highlight"]:
-		var gs := box(GOLD, Color(0, 0, 0, 0), 7, 0)
+		# Removed: var gs := box(GOLD, Color(0, 0, 0, 0), 7, 0)
+		var gs := bar_fill(BAR, 7)   # Modified: C-427
 		gs.content_margin_top = 7
 		gs.content_margin_bottom = 7
 		t.set_stylebox(ga, "HSlider", gs)

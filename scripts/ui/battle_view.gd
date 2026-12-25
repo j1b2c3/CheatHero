@@ -1853,6 +1853,8 @@ func _hp_bar(r: Rect2, frac: float, col: Color, a := 1.0) -> void:   # Modified:
 			# Removed: _bar.bg_color = part[1]
 			_bar.bg_color = Color(part[1], part[1].a * a)   # Modified: C-280
 			draw_style_box(_bar, part[0])
+	if r.size.y >= 6.0 and r.size.x * frac >= 6.0:   # Added: C-427 — 채움 위쪽 광택
+		_round(Rect2(r.position + Vector2(2, 1), Vector2(r.size.x * clampf(frac, 0.0, 1.0) - 4.0, r.size.y * 0.42)), Color(1, 1, 1, 0.3 * a), int(r.size.y))
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:

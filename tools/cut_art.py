@@ -170,8 +170,39 @@ def party(src, name):   # Added: C-340
     return name
 
 
+def icon2(src, name):   # Added: C-427 — 메뉴 아이콘: 바깥 흰 배경만 지우고 떨어진 조각을 버린 뒤 정사각형으로
+    p = np.asarray(Image.open(src).convert("RGB")).astype(int)
+    pale = (p.min(axis=2) > 222) & (np.ptp(p, axis=2) < 18)
+    lab, n = nd.label(pale)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    m = ~np.isin(lab, edge[edge > 0])
+    if name == "tab_설정":   # 톱니 가운데 구멍
+        lab, n = nd.label(pale & m)
+        size = nd.sum(m, lab, range(1, n + 1))
+        m &= lab != 1 + int(np.argmax(size))
+    m = nd.binary_opening(m, iterations=2)
+    lum = p[m] @ np.array([0.3, 0.59, 0.11])
+    if lum.mean() < 125:   # 어두운 그림은 남색 화면에서 안 보여 밝힘
+        p = (255 * (p / 255) ** max(0.62, np.log(125 / 255) / np.log(lum.mean() / 255))).astype(int)
+    lab, n = nd.label(m)
+    size = nd.sum(m, lab, range(1, n + 1))
+    m = np.isin(lab, [i + 1 for i in range(n) if size[i] > size.max() * (0.05 if name in ("frag", "tab_더보기", "role_buff", "tab_강화") else 0.3)])
+    al = nd.gaussian_filter(nd.binary_erosion(m, iterations=1).astype(np.float32), 0.8)
+    im = Image.fromarray(np.dstack([p, al * 255]).astype(np.uint8), "RGBA")
+    im = im.crop(Image.fromarray((m * 255).astype(np.uint8)).getbbox())
+    W, H = {"chest": (180, 140), "chest_open": (154, 140)}.get(name, (128, 128))
+    k = min((W - 8) / im.width, (H - 8) / im.height)
+    im = outline(shrink(im, max(1, round(im.height * k))), 2)
+    sq = Image.new("RGBA", (W, H))
+    sq.paste(im, ((W - im.width) // 2, H - im.height if name.startswith("chest") else (H - im.height) // 2))
+    sq.save(f"{OUT}/{name}.png", optimize=True)
+    return name
+
+
 def one(job):
     src, name = job
+    if "아이콘2" in src:   # Added: C-427
+        return icon2(src, name)
     if PARTY in src:   # Added: C-340
         return party(src, name)
     im = Image.open(src)

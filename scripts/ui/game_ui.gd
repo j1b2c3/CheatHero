@@ -377,8 +377,8 @@ func _ready() -> void:
 	exp_bar.custom_minimum_size = Vector2(170, 6)
 	exp_bar.show_percentage = false
 	exp_bar.max_value = 1.0
-	var eb_fill := StyleBoxFlat.new()
-	eb_fill.bg_color = Color("6cd96c")
+	# Removed: var eb_fill := StyleBoxFlat.new(); eb_fill.bg_color = Color("6cd96c")
+	var eb_fill := UiTheme.bar_fill(Color("6cd96c"), 4)   # Modified: C-427
 	exp_bar.add_theme_stylebox_override("fill", eb_fill)
 	pv.add_child(exp_bar)
 	top = Label.new()
@@ -2105,11 +2105,10 @@ func _build_battle(root: Node) -> void:
 		if ResourceLoader.exists(ip):
 			qb.icon = UiTheme.icon(ip)   # Modified: 그래픽 개편
 		var dt := Panel.new()
-		var dsb := StyleBoxFlat.new()
-		dsb.bg_color = Color(0.95, 0.2, 0.2)
-		dsb.set_corner_radius_all(5)
+		var dsb := UiTheme.dot_box()   # Modified: C-427
+		# Removed: dsb.bg_color = Color(0.95, 0.2, 0.2); dsb.set_corner_radius_all(5)
 		dt.add_theme_stylebox_override("panel", dsb)
-		dt.size = Vector2(10, 10)
+		dt.size = Vector2(14, 14)   # Modified: C-427 (10)
 		dt.position = Vector2(56, -2)   # Modified: 76 → 56 (버튼 폭 64)
 		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qb.add_child(dt)
@@ -2152,11 +2151,11 @@ func _build_battle(root: Node) -> void:
 			rb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			UiTheme.overlay(rb, true)
 	mail_dot = Panel.new()
-	var mdsb := StyleBoxFlat.new()
-	mdsb.bg_color = Color(0.95, 0.2, 0.2)
-	mdsb.set_corner_radius_all(5)
+	# Removed: var mdsb := StyleBoxFlat.new() (빨간 원, 모서리 5)
+	var mdsb := UiTheme.dot_box()   # Modified: C-427 — 납작한 점 → 흰 테두리와 그림자가 있는 알림 점
 	mail_dot.add_theme_stylebox_override("panel", mdsb)
-	mail_dot.size = Vector2(10, 10)
+	# Removed: mail_dot.size = Vector2(10, 10)
+	mail_dot.size = Vector2(14, 14)   # Modified: C-427
 	mail_dot.position = Vector2(58, -2)
 	mail_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Removed: mail_btn.add_child(mail_dot)
@@ -2172,11 +2171,11 @@ func _build_battle(root: Node) -> void:
 			# Removed: _shop_go("영구")   # Added: C-156 — 배속 상품이 있는 칸으로 바로
 			_shop_go("다이아")   # Modified: BM
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	speed_btn.custom_minimum_size = Vector2(64, 44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	# Removed: var sleep_btn := _btn(side, …)
 	var sleep_btn := _btn(rside, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
+	sleep_btn.custom_minimum_size = Vector2(64, 44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
 	sleep_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 	side_extra.append(sleep_btn)   # Added
 	UiTheme.overlay(speed_btn, false)   # Added: C-5
@@ -2361,7 +2360,8 @@ func _build_battle(root: Node) -> void:
 	var qfill := StyleBoxFlat.new()
 	# Removed: qfill.bg_color = UiTheme.GOLD
 	qfill.bg_color = UiTheme.BAR   # Modified: C-358
-	quest_prog.add_theme_stylebox_override("fill", qfill)
+	# Removed: quest_prog.add_theme_stylebox_override("fill", qfill)
+	quest_prog.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR, 4))   # Modified: C-427
 	var qbg := StyleBoxFlat.new()
 	qbg.bg_color = Color(0.05, 0.05, 0.12)
 	quest_prog.add_theme_stylebox_override("background", qbg)
@@ -6102,7 +6102,7 @@ func _build_summon() -> void:
 		tb.pressed.connect(func(): ad_system = s)   # Added: C-52
 		tb.custom_minimum_size.y = 52
 		var dot := Panel.new()
-		dot.add_theme_stylebox_override("panel", UiTheme.box(Color(0.95, 0.2, 0.2), Color(0, 0, 0, 0), 7))
+		dot.add_theme_stylebox_override("panel", UiTheme.dot_box())   # Modified: C-427
 		dot.size = Vector2(14, 14)
 		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		dot.position = Vector2(-18, 4)
@@ -6855,9 +6855,15 @@ func _build_growth() -> void:
 			sic.texture = UiTheme.icon(sip)   # Modified: 그래픽 개편
 			sic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # Modified: C-39 — 그림 26 → 48
 			sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			sic.custom_minimum_size = Vector2(52, 48)
+			# Removed: sic.custom_minimum_size = Vector2(52, 48)
+			sic.custom_minimum_size = Vector2(46, 44)
 			sic.texture_filter = UiTheme.FILTER
-			row.add_child(sic)
+			# Removed: row.add_child(sic)
+			var swell := PanelContainer.new()   # Added: C-427 — 아이콘을 금속 테 칸에
+			swell.add_theme_stylebox_override("panel", UiTheme.tex("slot", 5, 4))
+			swell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			swell.add_child(sic)
+			row.add_child(swell)
 		var l := Label.new()
 		l.add_theme_font_size_override("font_size", 18)   # Added: C-39
 		# Removed: l.custom_minimum_size = Vector2(440, 0)
@@ -12067,7 +12073,7 @@ func _build_menu() -> void:
 			# Removed: var img: Image = (load(path) as Texture2D).get_image()
 			# Removed: img.resize(32, 32, Image.INTERPOLATE_NEAREST)   # Modified: 48 → 32
 			# Removed: b.icon = ImageTexture.create_from_image(img)
-			b.icon = UiTheme.icon(path, 46)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
+			b.icon = UiTheme.icon(path, 54)   # Modified: C-427 (46)   # Modified: 그래픽 개편 — 매끈한 아이콘, 32 → 38
 		# Removed: b.pressed.connect(func(): _close_page() if page_area.visible and page_title.text == nm else _open_page(nm))   # Modified: 열린 메뉴를 다시 누르면 닫힘
 		b.pressed.connect(func():   # Modified: C-161 — 잠긴 메뉴는 여는 곳만 알려 줌
 			if b.get_meta("lock", "") != "":
@@ -12084,9 +12090,8 @@ func _build_menu() -> void:
 			b.custom_minimum_size = Vector2(0, 52)
 		menu_btns[nm] = b
 		var dot := Panel.new()   # Added: 빨간 점 (오른쪽 위)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.95, 0.2, 0.2)
-		sb.set_corner_radius_all(7)
+		var sb := UiTheme.dot_box()   # Modified: C-427
+		# Removed: sb.bg_color = Color(0.95, 0.2, 0.2); sb.set_corner_radius_all(7)
 		dot.add_theme_stylebox_override("panel", sb)
 		dot.size = Vector2(14, 14)
 		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -12128,7 +12133,7 @@ func _build_menu() -> void:
 		# Removed: mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
 		# Removed: more_btn.icon = ImageTexture.create_from_image(mi)
 		# Removed: more_btn.icon = UiTheme.icon("res://assets/icons/tab_정보.png", 46)   # Modified: 그래픽 개편
-		more_btn.icon = UiTheme.icon("res://assets/art/tab_더보기.png", 46)   # Modified: C-71
+		more_btn.icon = UiTheme.icon("res://assets/art/tab_더보기.png", 54)   # Modified: C-427 (46)   # Modified: C-71
 	# more_btn.pressed.connect(func(): more_grid.visible = not more_grid.visible)   # Removed
 	more_btn.pressed.connect(func():
 		# Removed: more_grid.visible = not more_grid.visible

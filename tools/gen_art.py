@@ -482,6 +482,46 @@ for _n, _d in {"hero": "holding holy longsword and round shield", "hero_atk": "s
 JOBS["cos_wings"] = (Q + "fantasy game asset, (two large white feathered angel wings:1.2), gold feather tips, spread open, wings only, no humans, clean lineart, delicate shading, simple background, plain white background, centered", NEG_CREATURE + "bird, animal, emblem, ornament, staff, sword, crest, gem, metal, ", 1024, 1024)
 
 
+# Added: C-427 — 메뉴·능력치·재화 아이콘을 한 그림체로 (금장식·보석·묵직한 질감). 결과는 <raw 폴더>/아이콘2
+NEG4 = NEG2 + NEG_CREATURE + "flat color, simple, minimalist, vector, monochrome, dull, animal, creature, character, face, hand, letters, english text, cropped, close-up, frame, border, multiple objects, icon set, sparkle, banner, name plate, "
+
+
+def icon2(tags):
+    return (f"({tags}:1.35), no humans, single object, (fantasy mmorpg game icon:1.2), ornate, intricate details, gold filigree trim, polished metal, gemstone inlay, rich saturated colors, strong highlights, rim light, volumetric shading, bold silhouette, dark outline, simple background, white background, centered, full view, " + Q, NEG4, 896, 896)
+
+
+ICONS2 = {
+    "tab_성장": "bright green emerald crystal, faceted green gem, thick gold trim", "sys_0": "sword in front of ornate blue kite shield, sword and shield, gold trim", "sys_1": "swirling fireball, blazing fire, flame tongues, orange and yellow flame, burning", "sys_2": "silver knight helmet with red plume, helmet, gold trim",
+    "tab_소환": "purple magic orb, crystal ball, four-pointed golden star in the center, gold studs", "tab_던전": "stone dungeon gate, stone arch, glowing purple portal, gold trim", "tab_상점": "fantasy market stall, small shop, red and white striped awning, wooden door, glass window, gold trim", "tab_더보기": "four square gemstone tiles, two by two, yellow blue green pink gems, gold frames",
+    "sys_3": "golden bronze paw print, paw pads, amber gems, gold trim", "sys_4": "golden royal crown, crown, red ruby, blue gems",
+    "stat_0": "ornate steel greatsword, sword, red gem, gold guard, diagonal", "stat_1": "red heart shaped ruby, heart gem, gold trim", "stat_2": "archery target with golden arrow in the bullseye, target, red and white rings", "stat_3": "explosive orange crystal burst, spiked star explosion, fiery shards",
+    "skill_0": "giant ornate war hammer, hammer, yellow lightning impact, diagonal", "skill_1": "ornate blue sword with crescent wind slash, sword, cyan energy arc, diagonal", "skill_2": "round blue magic barrier with golden shield in the center, white star emblem",
+    "cur_gold": "single thick gold coin, coin, embossed crown, shiny", "cur_gem": "blue diamond crystal, blue gemstone, faceted", "cur_stone": "purple crystal cluster, amethyst, gold base, glowing",
+    "tab_강화": "blacksmith anvil with hammer on top, anvil, glowing hot sparks, gold trim", "tab_콘텐츠": "folded treasure map, aged brown parchment, painted green islands and blue sea, red x mark", "tab_업적": "golden trophy cup, trophy, two handles, blue star gem, plain dark wooden base", "tab_이벤트": "red gift box, golden ribbon bow, ornate gift", "tab_사냥": "golden hourglass with white feather wings, hourglass, blue sand",
+    "tab_일일": "desk calendar, red leather header, gold rings, green check mark, parchment page", "tab_우편": "sealed envelope, letter, red wax seal, gold trim", "tab_설정": "ornate silver and gold gear, cogwheel, blue gem center", "tab_특성": "golden lightning bolt emblem, thunderbolt, blue gem", "tab_패스": "purple and gold ticket, golden star in the center, notched sides", "tab_도감": "open magic book, spellbook, golden corners, glowing pages", "tab_정보": "magnifying glass, golden ornate handle",
+    "ct_raid": "two crossed ornate swords, crossed swords, red gems", "ct_tower": "stone castle tower, battlements, wooden door, red flag, gold trim", "ct_expe": "golden ornate pocket compass, navy blue dial, red and blue compass needle, compass rose, no clock",
+    "mat_0": "rough grey boulder, raw ore rock, cracked stone, glowing orange crystal core", "mat_1": "purple grimoire, closed spellbook, golden star emblem, gold corners, blank cover", "mat_2": "purple soul crystal, floating crystal, swirling energy", "mat_3": "ivory bone, single bone, gold bands", "mat_4": "pink heart cut gem, pink gemstone, faceted, gold setting",
+    "rune": "dark rune stone, stone slab, glowing cyan letter R rune, carved symbol", "frag": "shattered blue crystal shards, three crystal fragments", "moon": "crescent moon ornament, silver blue crescent, gold trim, stars", "fast": "two blue crystal arrowheads pointing right, fast forward symbol, gold trim",
+    "role_0": "ornate blue tower shield, shield, gold trim", "role_1": "ornate red sword, sword, gold guard, diagonal", "role_2": "green cross shaped emerald, healing cross, gold trim", "role_buff": "golden double chevron pointing up, ornate gold insignia",
+    "chest": "closed treasure chest, wooden chest, gold trim, gold lock, closed lid", "chest_open": "open treasure chest overflowing with gold coins, gold trim, gems",
+    "coin_raid": "red medallion coin, embossed white four-pointed star, gold rim", "coin_exp": "green medallion coin, embossed white arrowhead, gold rim", "ev_dice": "ornate white dice, single die, red pips, gold trim", "ev_wheel": "fortune wheel, roulette wheel, gold rim, red and blue segments", "ev_bingo": "ornate board of nine square gems, gold frame, blue and yellow tiles",
+}
+def symbol(name):   # 밑그림 — gen_symbol.py 의 기호 (모양은 이대로 두고 질감만 입힘)
+    import numpy as np
+    import gen_symbol as gs
+    a = np.zeros((gs.N, gs.N, 4), np.uint8)
+    gs.SYMBOLS[name](a)
+    s = Image.fromarray(a, "RGBA").resize((760, 760), Image.LANCZOS)
+    im = Image.new("RGB", (896, 896), "white")
+    im.paste(s, (68, 68), s)
+    return im.filter(ImageFilter.GaussianBlur(2))
+
+
+for _n, _d in ICONS2.items():
+    JOBS[_n] = icon2(_d)
+    INIT[_n] = (lambda n=_n: symbol(n), float(os.environ.get("DN", "0.76")))
+
+
 def graph(pos, neg, w, h, seed, init="", dn=1.0):   # Modified: C-211 — init: 밑그림 파일 이름
     g = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": CKPT}},
@@ -520,7 +560,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     pick = sys.argv[2:]
     salt = int(os.environ.get("SEED", "0"))
-    todo = [n for n in JOBS if (not pick or any(p in n for p in pick)) and not os.path.exists(f"{out}/{n}.png")]
+    todo = [n for n in JOBS if (not pick or any(p in n if not p.startswith("=") else p[1:] == n for p in pick)) and not os.path.exists(f"{out}/{n}.png")]
     t0 = time.time()
     for n in todo:   # 한 장씩 보냄 (중간에 게임이 켜지면 모델을 내리고 기다림)
         if game_running():
