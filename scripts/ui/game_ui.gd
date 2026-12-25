@@ -5144,7 +5144,7 @@ func _refresh_codex(si: int) -> void:
 			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-18 — 별은 왼쪽 위 딱지로
 			# Removed: _tile_state(b, Codex.star_text(Codex.lv(game, id)) if Codex.lv(game, id) > 0 else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			# Removed: _tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
-			_tile_state(b, "장착" if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지
+			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지   # Modified: C-377 — 펫은 모습만 바뀌는데 "장착"이라 강해지는 줄 알던 것
 			# Removed: _stars(b, Codex.lv(game, id), Rect2(4, 2, 76, 22))   # Modified: C-36 — "노랑★2" 딱지 → 색 별
 			# Removed: _stars(b, Codex.lv(game, id), Rect2(0, 68, b.custom_minimum_size.x, 22))   # Modified: C-60 — 동료 카드처럼 그림 아래쪽에 (왼쪽 위는 장착 딱지)
 			_stars(b, Codex.lv(game, id), Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))   # Modified: C-271 — 그림을 덜 가리게 이름 바로 위로 / C-60 — 동료 카드처럼 그림 아래쪽에
@@ -5271,7 +5271,7 @@ func _codex_detail(id: String) -> void:
 		ls.append(l)
 	# Removed: ls[0].text = Codex.rarity_name(id)
 	# Removed: ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) else "")   # Modified: C-60
-	ls[0].text = Codex.rarity_name(id) + ("   장착 중" if _eq_ids(it["system"]).has(id) or (it["system"] == 3 and Codex.pet(game) == id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60
+	ls[0].text = Codex.rarity_name(id) + ("   동행 중" if it["system"] == 3 and Codex.pet(game) == id else "   장착 중" if _eq_ids(it["system"]).has(id) or (it["system"] == 3 and Codex.pet(game) == id) else "" if Codex.copies(game, id) > 0 else "   미보유")   # Modified: C-69 / C-60   # Modified: C-377 — 펫은 동행
 	# Removed: var ski := PlayerGame.SKILL_SHAPES.find(it["shape"]) if it["system"] == 1 else -1   # Added: C-60 — 전투 스킬이면 발동 효과 (보유 효과만 나오던 것)
 	var ski := _eq_ids(1).find(id) if it["system"] == 1 else -1   # Modified: C-103 — 끼운 칸의 효과 / C-60
 	var skl := Label.new()
@@ -5298,7 +5298,7 @@ func _codex_detail(id: String) -> void:
 	# Removed: var up := dlg.add_button("강화", false, "up")
 	pass   # Modified: C-49 — [강화]·[최대 강화] 둘 → [강화] 하나 (모은 조각만큼)
 	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
-	var upm := dlg.add_button("강화", false, "max")   # Modified: C-49
+	var upm := dlg.add_button("별 강화", false, "max")   # Modified: C-49   # Modified: C-377 — 목록의 [별 강화]와 같은 일인데 이름이 다르던 것
 	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
 	var clk := Codex.rarity_lock(game, int(it["rarity"])) if Codex.copies(game, id) <= 0 else ""   # Added: C-233
 	if clk != "":
@@ -5309,7 +5309,7 @@ func _codex_detail(id: String) -> void:
 		dlg.add_button("칸 변경", false, "pet").set_meta("plain", true)
 	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		# Removed: dlg.add_button("장착", false, "pet")
-		var eqb := dlg.add_button("장착", false, "pet")   # Modified: C-234
+		var eqb := dlg.add_button("동행" if it["system"] == 3 else "장착", false, "pet")   # Modified: C-234   # Modified: C-377 — 펫은 동행
 		# Removed: if it["system"] == 1 and not game.skill_better(id):   # Added: C-234 — 지금보다 약한 스킬까지 금색으로 권하던 것
 		if it["system"] == 3 or not game.skill_better(id):   # Modified: C-244 — 펫은 모습만 바뀌므로 금색으로 권하지 않음 / C-234
 			eqb.set_meta("plain", true)
