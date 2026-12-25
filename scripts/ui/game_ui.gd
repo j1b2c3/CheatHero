@@ -3076,7 +3076,8 @@ func _refresh_extras(gm) -> void:
 	if dshop_lbl:   # Added: 루프 63회차 — 미션 화면과 같은 UTC 날짜 경계
 		var dsl_left := 86400 - int(Time.get_unix_time_from_system()) % 86400
 		# Removed: dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
-		dshop_lbl.text = "일일 상점  %d:%02d" % [dsl_left / 3600, dsl_left % 3600 / 60]   # Modified: C-24 — 글 줄임
+		# Removed: dshop_lbl.text = "일일 상점  %d:%02d" % [dsl_left / 3600, dsl_left % 3600 / 60]   # Modified: C-24 — 글 줄임
+		dshop_lbl.text = "일일 상점   %s 뒤 초기화" % PlayerGame.fmt_time(maxf(dsl_left, 60.0))   # Modified: C-356 — "16:00" 이 오후 4시처럼 읽히던 것
 	for di in range(dshop_btns.size()):
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
@@ -12765,7 +12766,8 @@ func _refresh() -> void:
 	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	# Removed: dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	# Removed: dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
-	dl[0] += "    %d:%02d 뒤 초기화" % [left_day / 3600, left_day % 3600 / 60]   # Modified: C-29
+	# Removed: dl[0] += "    %d:%02d 뒤 초기화" % [left_day / 3600, left_day % 3600 / 60]   # Modified: C-29
+	dl[0] += "    %s 뒤 초기화" % PlayerGame.fmt_time(maxf(left_day, 60.0))   # Modified: C-356
 	daily_label.text = "\n".join(dl)
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (게임 날짜 7일마다 초기화)" % Daily.wpoints(gm)]
 	# Removed: var wl: Array = ["주간 미션 %d/120 포인트 (초기화까지 %d일)" % [Daily.wpoints(gm), Daily.week_days_left(gm)]]   # Modified: 루프 48회차 — 남은 날 표시
