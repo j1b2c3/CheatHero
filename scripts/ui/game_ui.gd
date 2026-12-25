@@ -13741,8 +13741,10 @@ func _refresh() -> void:
 	growth_info.text = "승급 %d단" % gm.tier   # Modified: C-55 — 증표는 환생 창에서
 	var gst := (gm.tier + 1) * CheatModel.ZONE
 	var gfar: bool = gm.best < gst   # 승급석이 있어도 기록이 모자라면 못 오름 → 모자란 쪽을 보여 줌
-	stone_bar[0].value = (float(gm.best) / gst) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)
-	stone_bar[1].text = ("%s 돌파" % Formulas.label(gst)) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]
+	# Removed: stone_bar[0].value = (float(gm.best) / gst) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)
+	stone_bar[0].value = clampf(1.0 - float(gst - gm.best) / CheatModel.ZONE, 0.0, 1.0) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)   # Modified: C-402 — 꽉 찬 막대에 "돌파" 라 이미 넘은 것처럼 읽히던 것 → 이번 승급 구간의 진행
+	# Removed: stone_bar[1].text = ("%s 돌파" % Formulas.label(gst)) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]
+	stone_bar[1].text = ("%s / %s" % [Formulas.label(gm.best), Formulas.label(gst)]) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]   # Modified: C-402 — 꽉 찬 막대에 "돌파" 라 이미 넘은 것처럼 읽히던 것 → 이번 승급 구간의 진행
 	var gdg: bool = gm.dungeon_available()
 	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
 	# Removed: grow_dg_btn.text = "승급 던전" if not gtk else "입장권\n₩5,500"
@@ -13916,6 +13918,8 @@ func _refresh() -> void:
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
+	if page_big:   # Added: C-402 — 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
+		trait_ban.custom_minimum_size.y = 190.0 if trait_go.visible and gm.traits.has("auto") else 250.0
 	# Removed: trait_info.visible = not trait_ban.visible
 	trait_info.visible = not trait_ban.visible and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215
 	# C-211 — 길·시련 없앰
@@ -13954,7 +13958,8 @@ func _refresh() -> void:
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 168.0 if tall else 230.0   # Modified: C-145, C-162, C-211
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
-		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것
+		# Removed: tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것
+		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") or (trait_go.visible and not gm.traits.is_empty()) else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것 / C-402 — [환생]이 나오면 맨 아래 줄이 잘리던 것
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		# Removed: var tics := 104.0 if gm.traits.has(id) else 84.0
 		var tics := 140.0 if gm.traits.has(id) else 120.0   # Modified: C-342 — 세로 카드라 더 크게
