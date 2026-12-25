@@ -86,10 +86,16 @@ static func evo_buy(p) -> bool:
 
 
 static func total_mult(p) -> float:
-	var m := pow(pow(EVO_MULT, evo_lv(p)), W[3])
+	# Removed: var m := pow(pow(EVO_MULT, evo_lv(p)), W[3])
+	var m := 1.0
 	for s in range(Formulas.SYSTEM_COUNT):
-		m *= mult(p, s)
+		# Removed: m *= mult(p, s)
+		m *= shown_mult(p, s)   # Modified: C-366 — 값은 같음
 	return m
+
+
+static func shown_mult(p, s: int) -> float:   # Added: C-366 — 강화 화면 머리의 배율: 펫은 진화까지 (진화해도 숫자가 그대로이던 것)
+	return mult(p, s) * (pow(pow(EVO_MULT, evo_lv(p)), W[3]) if s == 3 else 1.0)
 
 
 # 이 트랙의 다음 단계 비용. 단위: 0 골드 / 1 조각 / 2 시스템 재화
@@ -163,7 +169,8 @@ static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는�
 
 
 static func mat_ready(p, s: int) -> bool:   # Added: C-241 — 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
-	return p.best >= 100 and range(1, 4).any(func(t): return can_buy(p, s, t))
+	# Removed: return p.best >= 100 and range(1, 4).any(func(t): return can_buy(p, s, t))
+	return p.best >= 100 and (range(1, 4).any(func(t): return can_buy(p, s, t)) or (s == 3 and evo_can(p)))   # Modified: C-366 — 펫 진화가 준비돼도 점이 안 뜨던 것
 
 
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)

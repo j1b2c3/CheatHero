@@ -10453,7 +10453,12 @@ func _build_enhance() -> void:
 				if Enhance.melt(game, si) == 0:
 					battle_view.flash("분해할 것이 없습니다")))   # Modified: C-130 — 글 → 보상 창
 		if si == 3:
-			evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
+			# Removed: evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
+			evo_btn = _btn(mrow, "", func():   # Modified: C-366 — 다른 강화처럼 빛나고 +1 이 떠오름
+				if Enhance.evo_buy(game):
+					_sfx("enhance")
+					_boost(evo_btn, "+1")
+				_refresh())
 			evo_btn.draw.connect(func():   # Added: C-298 — 재료를 글 대신 그림과 수로
 				if not evo_btn.text.ends_with("\n "):
 					return
@@ -10521,7 +10526,8 @@ func _refresh_enhance() -> void:
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
 	var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
 	# Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
-	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n ")   # Modified: C-298 — 둘째 줄은 그림으로 그림
+	# Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n ")   # Modified: C-298 — 둘째 줄은 그림으로 그림
+	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "   +%.1f%%\n " % ((pow(Enhance.EVO_MULT, Enhance.W[3]) - 1.0) * 100.0))   # Modified: C-366 — 얼마나 오르는지
 	if Enhance.evo_need(gm) >= 0:   # Added: C-241
 		evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
 	_hl(evo_btn, Enhance.evo_can(gm))
@@ -10530,7 +10536,9 @@ func _refresh_enhance() -> void:
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
 			# Removed: enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
-			enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si))   # Modified: C-61
+			# Removed: enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si))   # Modified: C-61
+			var esm := Enhance.shown_mult(gm, si)
+			enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(esm) if esm >= 100.0 else "x%.2f" % esm)   # Modified: C-366 / C-61
 			_chips(enh_chips[si], [1, 2, 3].map(func(t): return [[_enh_icon(si, t)], floorf(Enhance.have(gm, si, t))]))
 			for t in range(4):
 				var b: Button = enh_btns[si][t]

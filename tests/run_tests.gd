@@ -1074,6 +1074,11 @@ func _test_player() -> void:
 	var evr_ssr: int = Enhance.evo_need(evr)
 	evr.holdings[3][8] = 1
 	_check("evo by shown rarity", evr_ssr == Codex.rarity_of_grade(10) and Enhance.evo_can(evr), str(evr_ssr))
+	evr.enh[3] = [9999, 9999, 9999, 9999]   # Added: C-366 — 다른 강화를 못 해도 진화가 되면 점
+	evr.best = 100
+	var evr_dot := Enhance.mat_ready(evr, 3)
+	evr.pet_evo = 3
+	_check("evo dot", evr_dot and not Enhance.mat_ready(evr, 3), str(evr_dot))
 	# Added: C-241 — 강화 점은 재료가 모였을 때만 (골드로는 안 켜지고, 강화 탭이 열리기 전에도 안 켜짐)
 	var emr := PlayerGame.new()
 	emr.best = 100
