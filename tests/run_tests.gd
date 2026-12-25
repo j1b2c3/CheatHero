@@ -438,6 +438,20 @@ func _test_player() -> void:
 	Unlocks.run_raid(up)
 	var third := Unlocks.run_raid(up)   # 무료 2회 뒤: 다이아 500 지불
 	_check("raid paid entry", not third.is_empty() and up.raid_runs == 3, "")
+	var rg353: float = up.gems   # Added: C-353 — 유료 입장은 받는 다이아가 더 많고 낼 수 있을 때만 권함
+	up.gems = 1000.0
+	var rd353: bool = Unlocks.raid_ready(up) == (Unlocks.rewards(up, "raid")[0][1] > Unlocks.RAID_PAID_GEMS)
+	var rp353 := PlayerGame.new(5)
+	rp353.g = 2600
+	rp353.best = 2600
+	rp353.max_g = 2600
+	rp353.raid_runs = Unlocks.RAID_FREE
+	rp353.raid_best = [25, 0, 0]
+	rp353.gems = 1000.0
+	var big353: bool = Unlocks.rewards(rp353, "raid")[0][1] > Unlocks.RAID_PAID_GEMS and Unlocks.raid_ready(rp353)
+	rp353.gems = 400.0
+	_check("raid paid ready", rd353 and big353 and not Unlocks.raid_ready(rp353), "%s %s %s" % [rd353, big353, Unlocks.rewards(rp353, "raid")])
+	up.gems = rg353
 	Unlocks.run_raid(up)
 	_check("raid capped at 4", Unlocks.run_raid(up).is_empty(), "")
 	var tw := Unlocks.run_tower(up)

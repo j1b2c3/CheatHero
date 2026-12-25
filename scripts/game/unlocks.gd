@@ -176,7 +176,11 @@ static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요
 
 static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)
 	# Removed: return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_level(raid_damage_mult(p)) > 0
-	return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_lv(p) > 0   # Modified: C-74
+	# Removed: return raid_cost(p) == 0.0 and not raid_unlocked(p).is_empty() and raid_lv(p) > 0   # Modified: C-74
+	var cost := raid_cost(p)   # Modified: C-353 — 다이아 500 을 내도 그보다 많이 받는 입장은 권함 (파란 단추라 손해처럼 보이던 것)
+	if cost < 0.0 or p.gems < cost or raid_unlocked(p).is_empty() or raid_lv(p) <= 0:
+		return false
+	return cost == 0.0 or rewards(p, "raid")[0][1] > cost
 
 
 static func idle_teams(p) -> Array:   # Added: C-27 — 지금 보낼 수 있는 원정 팀
