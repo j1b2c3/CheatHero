@@ -8235,6 +8235,9 @@ func _build_pass() -> void:
 	var pcd: Node = psc.get_parent()   # Added: C-132 — 시즌 배너는 시즌 패스 칸 안으로 (성장 패스에서는 상관없는 그림이 자리를 차지하던 것)
 	v.remove_child(pcd)
 	seg[1][0].add_child(pcd)
+	pcd.visible = false   # Added: C-399 — 성장 패스 배너와 같은 모양으로: 카드 없이 그림 안에 막대 (_season_draw)
+	psc.remove_child(pp)
+	seg[1][0].add_child(pp)
 	seg[1][0].add_child(hero_row)   # Added: C-216
 	_pass_table(seg[1][0], "시즌", seg[0][0])
 	var gp := Control.new()   # Added: C-158 — 숫자표만 있던 성장 패스에 머리 배너
@@ -11050,14 +11053,15 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 월�
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
-func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float) -> void:   # Added: C-158 — 배너 위 진행 막대
+func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float, txt := "") -> void:   # Modified: C-399 — txt: 막대 글을 바꿀 때 /   # Added: C-158 — 배너 위 진행 막대
 	ci.draw_style_box(UiTheme.box(Color(0.03, 0.03, 0.1, 0.9), Color(0, 0, 0, 0), 9), r)
 	var f := r
 	f.size.x = maxf(r.size.y, r.size.x * clampf(a / b, 0.0, 1.0))
 	if a > 0.0:   # Added: C-248 — 0인데 조금 찬 것처럼 보이던 것
 		# Removed: ci.draw_style_box(UiTheme.box(UiTheme.GOLD.darkened(0.08), Color(0, 0, 0, 0), 9), f)
 		ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), f)   # Modified: C-367 — 다른 진행 막대와 같은 색 (흰 숫자가 흐리던 것)
-	var t := "%d / %d" % [int(a), int(b)]
+	# Removed: var t := "%d / %d" % [int(a), int(b)]
+	var t := txt if txt != "" else "%d / %d" % [int(a), int(b)]   # Modified: C-399
 	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
 
 
@@ -11106,10 +11110,16 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-111 — 시
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), 1.0, game.owned)
 	# Removed: _pic_text(ci, Vector2(16, 36), "시즌 %d" % (game.season_idx + 1), 20, UiTheme.TEXT)
-	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), minf(1.0, sz.y / 180.0), game.owned)   # Modified: C-132 — 낮은 배너
+	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 12.0), minf(1.0, sz.y / 180.0), game.owned)   # Modified: C-132 — 낮은 배너
+	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 38.0), minf(0.95, sz.y / 190.0), game.owned)   # Modified: C-399 — 막대 위에 섬
 	_left_shade(ci, sz)   # Added: C-310
-	_pic_text(ci, Vector2(16, 36), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20, UiTheme.TEXT)
-	_pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
+	# Removed: _pic_text(ci, Vector2(16, 36), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20, UiTheme.TEXT)
+	# Removed: _pic_text(ci, Vector2(16, 76), Passes.theme(game.season_idx), 34, UiTheme.GOLD)
+	var big := sz.y > 140.0   # Modified: C-399 — 성장 패스 배너와 같은 크기와 자리
+	_pic_text(ci, Vector2(16, 34 if big else 26), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20 if big else 17, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 74 if big else 58), Passes.theme(game.season_idx), 34 if big else 25, UiTheme.GOLD)
+	var pst := Passes.season_step(game)
+	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), pst[1], pst[2], "%d단계   %d / %d" % pst if pst[0] < 30 else "30단계")
 	# Removed: _pic_text(ci, Vector2(16, sz.y - 18), "%d일 남음" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 18, UiTheme.TEXT)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
@@ -12750,7 +12760,8 @@ func _refresh() -> void:
 	# Removed: hero_btn.visible = gm.hero_season != gm.season_idx   # Added: C-62 — 받은 뒤엔 자리만 차지하던 회색 줄
 	# Removed: hero_row.visible = gm.hero_season != gm.season_idx   # Modified: C-216
 	hero_row.visible = gm.hero_count < 5 and gm.hero_season != gm.season_idx   # Modified: C-332 / C-216
-	hero_btn.visible = Passes.hero_ready(gm)
+	# Removed: hero_btn.visible = Passes.hero_ready(gm)
+	hero_btn.visible = false   # Modified: C-399 — 바로 아래 [모두 받기]가 같이 받음 (금색 단추 둘이 겹치던 것)
 	# Removed: if hero_btn.is_visible_in_tree():
 	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
 	# Removed: if pass_bar.is_visible_in_tree():   # Modified: C-111
@@ -12770,8 +12781,8 @@ func _refresh() -> void:
 	# Removed: pass_label.text = "%d / 2700" % sp   # Modified: C-111
 	var pst := Passes.season_step(gm)   # Modified: C-237 — 전체 점수(580 / 2700) → 다음 단계까지
 	pass_label.text = "%d단계   %d / %d" % pst if pst[0] < 30 else "30단계"
-	if pass_pic.get_meta("sig", "") != str([gm.season_idx, gm.day, gm.owned]):   # 바뀔 때만 다시 그림
-		pass_pic.set_meta("sig", str([gm.season_idx, gm.day, gm.owned]))
+	if pass_pic.get_meta("sig", "") != str([gm.season_idx, gm.day, gm.owned, pst]):   # 바뀔 때만 다시 그림
+		pass_pic.set_meta("sig", str([gm.season_idx, gm.day, gm.owned, pst]))
 		pass_pic.queue_redraw()
 	# Removed: pass_bar.value = sp
 	pass_bar.max_value = pst[2]   # Modified: C-237
