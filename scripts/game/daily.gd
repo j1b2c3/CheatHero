@@ -280,6 +280,12 @@ static func attend_reward(p) -> Array:
 	return ATTEND_CYCLE[p.attend_count % ATTEND_CYCLE.size()]
 
 
+static func attend_gems(p, i: int) -> float:   # Added: C-389 — 칸에 적을 양 = 실제로 받는 양 (광고 제거를 샀으면 날마다 2배)
+	var r: Array = ATTEND_CYCLE[i]
+	var x2: bool = Ads.skip(p) and (i != int(p.attend_count) % ATTEND_CYCLE.size() or not attend_ready(p) or Ads.left(p, "attend") > 0)
+	return r[1] * (100.0 if r[0] == "소환권" else 1.0) * (2.0 if x2 else 1.0)
+
+
 # 출석: 하루 한 번, 누적 출석 (빠져도 초기화 없음). 소환권 1장 = 다이아 100
 static func claim_attend(p) -> bool:
 	if not attend_ready(p):

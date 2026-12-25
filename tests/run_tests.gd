@@ -1047,6 +1047,17 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
+	var at389 := PlayerGame.new()   # Added: C-389 — 출석 칸에 적은 양 = 받은 양 (광고 제거 전·후)
+	var ok389 := true
+	for own in [false, true]:
+		at389.owned["ad_remove"] = own
+		at389.attend_day = -1
+		var i389: int = at389.attend_count % Daily.ATTEND_CYCLE.size()
+		var say389 := Daily.attend_gems(at389, i389)
+		var g389: float = at389.gems
+		Daily.claim_attend(at389)
+		ok389 = ok389 and at389.gems - g389 == say389 and Daily.attend_gems(at389, i389) == say389
+	_check("attend shown = got", ok389, str(at389.gems))
 	var ds387 := PlayerGame.new()   # Added: C-387 — [모두 구매]에 적은 값 = 실제로 든 다이아 (무료 칸 몫 제외)
 	ds387.gems = Daily.shop_cost(ds387)
 	Daily.shop_buy(ds387, 3)

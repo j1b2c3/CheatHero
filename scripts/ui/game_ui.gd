@@ -1609,7 +1609,8 @@ func _attend_popup() -> void:
 	dlg.title = "출석 보상" + ("   누적 %d일" % game.attend_count if game.attend_count > 0 else "")   # Modified: C-72 — 첫날 "누적 0일" 뺌
 	# Removed: dlg.ok_button_text = "출석 받기"
 	var x2: bool = Ads.skip(game) and Ads.left(game, "attend") > 0   # Added: C-364 — 광고 제거를 사면 2배가 기본 (금색 [출석 받기]를 누르면 2배를 놓치던 것)
-	dlg.ok_button_text = "2배 받기" if x2 else "출석 받기"
+	# Removed: dlg.ok_button_text = "2배 받기" if x2 else "출석 받기"
+	dlg.ok_button_text = "출석 받기"   # Modified: C-389 — 칸에 두 배 값을 바로 적음
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
 	# Removed: dlg.add_child(hb)
@@ -1618,7 +1619,9 @@ func _attend_popup() -> void:
 	var avb := VBoxContainer.new()   # Added: C-173 — 매일 가장 먼저 뜨는 창인데 칸만 있어 밋밋하던 것: 위에 용사와 오늘 보상
 	avb.add_theme_constant_override("separation", 8)
 	dlg.add_child(avb)
-	_pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, float(Daily.ATTEND_CYCLE[today][1])))
+	# Removed: _pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, float(Daily.ATTEND_CYCLE[today][1])))
+	var amt0 := Daily.attend_gems(game, today)   # Modified: C-389
+	_pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, amt0))
 	avb.add_child(hb)
 	for i in range(n):
 		var r: Array = Daily.ATTEND_CYCLE[i]
@@ -1630,7 +1633,8 @@ func _attend_popup() -> void:
 		var l := Label.new()
 		# Removed: l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
 		# Removed: l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
-		l.text = "%d" % int(r[1])   # Modified: C-73 — 모두 다이아라 이름 뺌
+		# Removed: l.text = "%d" % int(r[1])
+		l.text = "%d" % int(Daily.attend_gems(game, i))   # Modified: C-389 / C-73 — 모두 다이아라 이름 뺌
 		l.add_theme_font_size_override("font_size", 22 if i < n - 1 else 26)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1644,7 +1648,8 @@ func _attend_popup() -> void:
 		av.add_child(dl)
 		var aic := TextureRect.new()
 		# Removed: aic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if r[0] == "다이아" else "tab_소환"), 44)
-		aic.texture = _rw_icon(r[1], 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
+		# Removed: aic.texture = _rw_icon(r[1], 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)
+		aic.texture = _rw_icon(Daily.attend_gems(game, i), 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
 		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		av.add_child(aic)
 		av.add_child(l)
@@ -12921,9 +12926,10 @@ func _refresh() -> void:
 		day_pic.set_meta("sig", dsig)
 		day_pic.queue_redraw()
 	for i in range(attend_tiles.size()):
-		var ac: Array = Daily.ATTEND_CYCLE[i]
+		# Removed: var ac: Array = Daily.ATTEND_CYCLE[i]
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
-		_reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))   # Modified: C-364 — 오늘 받을 2배 그대로
+		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
+		_reward_state(attend_tiles[i], Daily.attend_gems(gm, i), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))   # Modified: C-364 — 오늘 받을 2배 그대로
 	var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
