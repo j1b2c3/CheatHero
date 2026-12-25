@@ -3379,7 +3379,10 @@ func _build_guild() -> void:
 		# Removed: _refresh())
 		_sfx("click")
 		# Removed: _claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-133
-		_guild_claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-336
+		# Removed: _guild_claim("길드 기부", func(): Guild.donate(game)))
+		_guild_claim("길드 기부", func():   # Modified: C-391 — 하루 세 번 따로 누르던 것
+			for k in range(Guild.donate_n(game)):
+				Guild.donate(game)))   # Modified: C-336
 	# Removed: var b_boss := _btn(acts, "", func():
 	var b_boss := _btn(bb["side"], "도전", func():   # Modified: C-58
 		# Removed: var n := Guild.boss(game)
@@ -3390,7 +3393,10 @@ func _build_guild() -> void:
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
 		# Removed: _claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
-		_guild_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-336
+		# Removed: _guild_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-336
+		_guild_claim("길드 보스", func():   # Modified: C-391 — 항상 이기는 같은 싸움을 하루 세 번 보던 것
+			for k in range(Guild.boss_n(game)):
+				Guild.boss(game), func():   # Modified: C-336
 			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
 			battle_view.contest(Guild.boss_world(game), ["boss_%d" % Guild.boss_world(game)], Guild.boss_name(game), 0, 1, "", "승리!")))   # Modified: C-256
 	# Removed: for b in [b_check, b_don, b_boss]:
@@ -3628,7 +3634,9 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
 	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
-	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
+	var dn := Guild.donate_n(gm)   # Added: C-391
+	# Removed: guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "%d회 기부   %s" % [dn, NumFmt.korean(Guild.donate_cost(gm) * dn)] if dn > 1 else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
 	_mid_icon(guild_ui["don"])   # Added: C-370
 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
@@ -3636,13 +3644,15 @@ func _refresh_guild() -> void:
 	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
 	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
 	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
-	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
+	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
+	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
 	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
 	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
 	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
-	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
+	# Removed: guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "%d회 도전" % Guild.boss_n(gm) if Guild.boss_n(gm) > 1 else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
 		_hl(guild_ui[gk], not guild_ui[gk].disabled)

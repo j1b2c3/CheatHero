@@ -63,6 +63,14 @@ static func donate_cost(p) -> float:   # 골드 — 지금 스테이지 수입 �
 	return Training.income(maxi(p.best, 1)) * 30.0
 
 
+static func donate_n(p) -> int:   # Added: C-391 — 한 번 눌러 이어서 할 기부 (남은 횟수와 골드만큼)
+	return clampi(int(p.gold / donate_cost(p)), 1, maxi(DONATE_N - _used(p, "g_don"), 1))
+
+
+static func boss_n(p) -> int:   # Added: C-391 — 한 번 눌러 이어서 할 보스
+	return maxi(BOSS_N - _used(p, "g_boss"), 1)
+
+
 static func donate(p) -> bool:
 	if not is_open(p) or _used(p, "g_don") >= DONATE_N or p.gold < donate_cost(p):
 		return false

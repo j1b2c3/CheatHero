@@ -1047,6 +1047,17 @@ func _test_player() -> void:
 	var dsg_g: float = dsg.gold
 	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
+	var gd391 := PlayerGame.new()   # Added: C-391 — 이어서 기부: 골드만큼만, 남은 횟수까지
+	gd391.best = 600
+	gd391.gold = Guild.donate_cost(gd391) * 2.5
+	var n391 := [Guild.donate_n(gd391)]
+	gd391.gold = Guild.donate_cost(gd391) * 9.5
+	n391.append(Guild.donate_n(gd391))
+	Guild.donate(gd391)
+	n391.append(Guild.donate_n(gd391))
+	Guild.boss(gd391)
+	n391.append(Guild.boss_n(gd391))
+	_check("guild batch", n391 == [2, 3, 2, 2], str(n391))
 	var at389 := PlayerGame.new()   # Added: C-389 — 출석 칸에 적은 양 = 받은 양 (광고 제거 전·후)
 	var ok389 := true
 	for own in [false, true]:
