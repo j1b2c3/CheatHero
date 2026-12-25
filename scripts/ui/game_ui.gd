@@ -1154,7 +1154,12 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 			var b: Vector2 = cells[l[4]].position + cells[l[4]].size / 2.0
 			var ext := (b - a).normalized() * 30.0
 			over.draw_line(a - ext, b + ext, Color("7a3a00"), 15.0, true)
-			over.draw_line(a - ext, b + ext, Color("ffe27a"), 9.0, true))
+			over.draw_line(a - ext, b + ext, Color("ffe27a"), 9.0, true)
+		var hv := Daily.bingo_cells(game)   # Added: C-361 — 누르면 줄이 완성되는 칸: 숫자 색만으로는 안 보여 금색 테두리
+		if Daily.bingo_left(game) > 0:
+			for i in range(25):
+				if not hv.has(i) and Daily.bingo_lines(hv + [i]) > Daily.bingo_lines(hv):
+					over.draw_style_box(UiTheme.box(Color(0, 0, 0, 0), UiTheme.GOLD, 10, 4), Rect2(cells[i].position, cells[i].size)))
 	var paint := func():
 		var have := Daily.bingo_cells(game)
 		var left := Daily.bingo_left(game)
