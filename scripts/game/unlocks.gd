@@ -309,12 +309,14 @@ static func exp_pass(p, hours: float) -> void:   # Added: C-397 — 게임을 �
 
 # 하루 종료 한 번 (14 문서 하루 종료 + 26 문서 7장): 레이드·탑 자동 소탕, 원정은 하루 동안 8시간 파견 3번씩 반복
 static func end_day(p) -> void:
-	p.raid_runs = 0
-	p.tower_runs = 0
+	# Removed: p.raid_runs = 0   # C-408 — 아래로 옮김 (오늘 몫이 아니라 어제 남은 몫)
+	# Removed: p.tower_runs = 0
 	while raid_cost(p) == 0.0 and not run_raid(p).is_empty():
 		pass
 	while not run_tower(p).is_empty():
 		pass
+	p.raid_runs = 0   # Modified: C-408
+	p.tower_runs = 0
 	for id in TEAMS:
 		if team_open(p, id):
 			if p.exp_teams.has(id):

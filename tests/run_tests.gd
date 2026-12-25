@@ -521,8 +521,9 @@ func _test_player() -> void:
 	Unlocks.advance(up, 0.2)
 	_check("expedition done at 8h", not up.exp_teams.has("t1") and up.gems > gems1 and up.exp_total == 1, "")
 	var days0 := up.raid_total
+	up.raid_runs = 1   # Modified: C-408 — 어제 남은 한 번만 소탕, 새 날 몫은 그대로
 	up.cheat_end_day(1)
-	_check("end day auto sweep", up.raid_total == days0 + 2 and up.tower_runs == 5 and up.exp_total >= 4, "%d %d" % [up.raid_total, up.exp_total])
+	_check("end day auto sweep", up.raid_total == days0 + 1 and up.raid_runs == 0 and up.tower_runs == 0 and up.dungeon_runs == 0 and up.exp_total >= 4, "%d %d" % [up.raid_total, up.exp_total])
 	_check("report mentions contents", "\n".join(up.report_lines()).contains("레이드"), "")   # Modified: C-33
 	var up2 := PlayerGame.new(1)
 	up2.from_dict(up.to_dict())
@@ -565,6 +566,17 @@ func _test_player() -> void:
 	# 실제 날짜: 불러올 때 며칠 지났으면 하루가 지나가고, 치트 기록은 남지 않는다
 	var rd := PlayerGame.new(110)
 	rd.real_days_passed(3)
+	_check("no unasked ticket purchase", rd.vip_level() == 0 and rd.spent_total == 0.0 and rd.ticket_runs == 0, str(rd.spent_total))   # Added: C-408 — 결제한 적 없으면 날이 지나도 산 것이 없음
+	var rdo := rd.to_dict()
+	rdo.erase("ticket_ask")
+	rdo["auto_tickets"] = true
+	var rd2 := PlayerGame.new(1)
+	rd2.from_dict(rdo)
+	rd.auto_tickets = true
+	var rd3 := PlayerGame.new(1)
+	rd3.from_dict(JSON.parse_string(JSON.stringify(rd.to_dict())))
+	rd.auto_tickets = false
+	_check("old save ticket switch off once", not rd2.auto_tickets and rd3.auto_tickets, "")
 	_check("real days pass without cheat flags", rd.day == 4 and rd.days_skipped == 0 and rd.first_cheat_sec < 0.0, "")
 	var rsv := "user://rd_test.json"
 	rd.save_to(rsv)

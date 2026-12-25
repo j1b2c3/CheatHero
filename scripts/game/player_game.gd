@@ -43,7 +43,9 @@ var gold_box_stock := 1
 # Removed: var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false, "mount": false}
 # Removed: var owned := {"speed2x": false, "ad_remove": false, "costume": false, "wings": false}   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 var owned := {"speed2x": false, "ad_remove": false}   # Modified: C-346 — 왕관·날개 없앰
-var auto_tickets := true     # 하루 종료 때 승급 던전 입장권 자동 구매 (14 문서 2.3 자동 구매 목록 기본값)
+# Removed: var auto_tickets := true
+var auto_tickets := false   # Modified: C-408 — 결제한 적 없는 플레이어가 다음 날 켜면 매일 11,000원어치를 산 것으로 되어 VIP 가 오르던 것. 설정에서 켤 수 있음
+#    # 하루 종료 때 승급 던전 입장권 자동 구매 (14 문서 2.3 자동 구매 목록 기본값)
 var charged_total := 0.0     # 치트로 충전한 V₩
 var spent_total := 0.0       # 상점에서 쓴 V₩
 var paid_total := 0.0        # Added: 결제창에서 실제로 낸 금액 (재설계: 0원 결제라 보통 0)
@@ -1578,6 +1580,7 @@ func real_days_passed(n: int) -> void:
 
 func _day_pass(auto: bool) -> void:
 	cp_best = maxf(cp_best, cp())
+	_sweep_left(auto)   # Added: C-408
 	League.start(self)
 	if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산
 		last_settle = League.settle(self)
@@ -1587,19 +1590,26 @@ func _day_pass(auto: bool) -> void:
 	Daily.new_day(self, auto)   # Added: 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
 	day += 1
 	Passes.new_season_check(self, auto)
-	dungeon_runs = 0
-	ticket_runs = 0
+	# Removed: dungeon_runs = 0   # C-408 — 위로 옮김
+	# Removed: ticket_runs = 0
 	gold_box_stock = maxi(gold_box_stock, 1)
-	if auto_tickets:
+
+
+func _sweep_left(auto: bool) -> void:   # Added: C-408 — 날이 바뀌면 오늘 몫을 켜자마자 다 써 버리던 것 → 어제 남긴 몫만 소탕하고 오늘 몫은 새로 채움 (하루 횟수는 그대로)
+	# Removed: if auto_tickets:
+	if auto_tickets or auto:   # Modified: C-408 — 치트 하루 종료는 전처럼 삼
 		Packages.cover(self, STONE_TICKET_WON * TICKETS_PER_DAY)   # Added: 재설계 — 자동 구매도 결제창(0원) 경유 (V₩가 넉넉하면 변화 없음)
 		while buy_ticket():
 			pass
 	while run_dungeon():
 		pass
-	dg_runs = [0, 0, 0, 0, 0]   # Added: 재화 던전 일일 초기화 후 자동 소탕 (치트 경로 제외)
+	# Removed: dg_runs = [0, 0, 0, 0, 0]   # Added: 재화 던전 일일 초기화 후 자동 소탕 (치트 경로 제외)
 	if not batch_cheat:
 		Dungeons.sweep_all(self)
 	Unlocks.end_day(self)   # Added: 레이드·탑·원정 자동 소탕 (26 문서 7장)
+	dungeon_runs = 0
+	ticket_runs = 0
+	dg_runs = [0, 0, 0, 0, 0]
 
 
 # ── 환생 ────────────────────────────────────────────────────────
@@ -1861,7 +1871,8 @@ func virtual_spend() -> float:
 	var used := total_pulls * PULL_GEMS
 	# Removed: var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 33000.0 * weeks + 165000.0 + 44000.0
 	var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 16500.0 * weeks + 165000.0 + 44000.0   # Modified: C-401 — 주간 다이아 패키지 정가
-	if auto_tickets:
+	# Removed: if auto_tickets:
+	if days_skipped > 0:   # Modified: C-408 — 치트 하루 종료는 늘 삼
 		fixed += STONE_TICKET_WON * TICKETS_PER_DAY * days_skipped
 	var fixed_dia := 7000.0 * months + 30000.0 * seasons + 600000.0 + 600.0 * day + 5000.0 * weeks
 	var shop := maxf(0.0, used - fixed_dia - 0.005 * fixed) / (GEMS_PER_WON + 0.005)
@@ -1941,7 +1952,8 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 
 
 func to_dict() -> Dictionary:
-	var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system()}
+	# Removed: var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system()}
+	var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system(), "ticket_ask": true}   # Modified: C-408
 	for f in SAVE_FIELDS:
 		d[f] = get(f)
 	return d
@@ -1987,6 +1999,8 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
+	if not d.has("ticket_ask"):   # Added: C-408 — 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔
+		auto_tickets = false
 	if not d.has("sum_exp") and d.has("frag"):   # Added: C-400 — 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌
 		for s in range(sum_exp.size()):
 			sum_exp[s] = minf(float(frag[s]), sumlv_cost(s))
@@ -2011,13 +2025,16 @@ func save_to(path_str: String) -> bool:
 	return DirAccess.rename_absolute(tmp, path_str) == OK
 
 
-func load_from(path_str: String) -> bool:
+# Removed: func load_from(path_str: String) -> bool:
+func load_from(path_str: String, loaded := Callable()) -> bool:   # Modified: C-408 — loaded: 지난 날을 셈하기 전에 부름 (받은 것을 견주려고)
 	for p in [path_str, path_str + ".bak"]:   # 손상 시 직전 백업으로
 		if not FileAccess.file_exists(p):
 			continue
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if parsed is Dictionary and parsed.has("version"):
 			from_dict(parsed)
+			if loaded.is_valid():
+				loaded.call()
 			if parsed.has("saved_unix"):   # 저장 뒤 지난 실제 날짜만큼 하루가 지난다
 				real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
 				offline_reward(Time.get_unix_time_from_system() - float(parsed["saved_unix"]))   # Added: 오프라인 보상이 정의만 되고 호출되지 않던 버그 수정

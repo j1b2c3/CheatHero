@@ -442,11 +442,14 @@ func _ready() -> void:
 	_fit_portrait(tabs)   # Added: 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	_open_page.call_deferred(HOME_PAGE)   # Added: 시작하면 아래 패널에 기본 탭(성장)
-	if game.load_from(SAVE_PATH):   # Added: 시작할 때 이어하기
+	var was := []   # Added: C-408
+	# Removed: if game.load_from(SAVE_PATH):
+	if game.load_from(SAVE_PATH, func(): was.append_array(_purse())):   # Modified: C-408   # Added: 시작할 때 이어하기
 		if game.loops > 0:   # Added: C-33 — 환생한 뒤엔 1레벨이 +0.01% 라 하나씩 누를 일이 없음 → [최대]로 시작
 			grow_mult_btns[-1].pressed.emit()
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
-			var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
+			# Removed: var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
+			var od := _offline_popup(_swept(was))   # Modified: C-408 — 날이 바뀌며 소탕한 보상도
 			if Daily.attend_ready(game):   # Added: 접속 보상 창을 닫으면 출석판이 이어서 뜸
 				# Removed: od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
 				od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)   # Modified: 닫히는 중인 창이 아직 독점 창이라 한 프레임 뒤에 띄움
@@ -463,7 +466,19 @@ func _ready() -> void:
 	_refresh()
 
 
-func _offline_popup() -> ConfirmationDialog:
+func _swept(was: Array) -> Array:   # Added: C-408 — 지난 날 소탕으로 늘어난 것 (방치 보상 몫은 뺌)
+	var out := []
+	var now := _purse()
+	for i in range(mini(was.size(), now.size())):
+		var k: String = now[i][0][0]
+		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems if k == "cur_gem" else 0.0)
+		if d >= 1.0 and k in ["cur_stone", "cur_gem", "cur_gold", "rune"]:   # 재료 열 가지까지 다 적지 않음
+			out.append([now[i][0], d])
+	return out
+
+
+# Removed: func _offline_popup() -> ConfirmationDialog:
+func _offline_popup(swept := []) -> ConfirmationDialog:   # Modified: C-408
 		var dlg := ConfirmationDialog.new()   # Modified: [받기] / [2배 받기] (상용 접속 보상 창)
 		# Removed: dlg.title = "돌아오신 것을 환영합니다"
 		dlg.title = "방치 보상"   # Modified: C-308 — 틀에 박힌 인사말
@@ -532,6 +547,13 @@ func _offline_popup() -> ConfirmationDialog:
 		otl.custom_minimum_size = Vector2(560, 0)
 		otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-15
 		ovb.add_child(otl)
+		if not swept.is_empty():   # Added: C-408 — 말없이 들어오던 지난 날 소탕 보상
+			var swl := Label.new()
+			swl.text = "던전 소탕"
+			swl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			swl.add_theme_color_override("font_color", UiTheme.GOLD)
+			ovb.add_child(swl)
+			_gain_cards(ovb, swept, 40)
 		dlg.cancel_button_text = "받기"
 		# Removed: dlg.ok_button_text = "2배 받기" + ("" if game.owned.get("ad_remove", false) else " (광고 보기)")
 		# Removed: dlg.ok_button_text = "2배 받기" if game.owned.get("ad_remove", false) else "광고 보고 2배 ▶"
@@ -11632,7 +11654,11 @@ func _process(delta: float) -> void:
 		if _utc_day < 0:
 			_utc_day = utc_day
 		elif utc_day > _utc_day and _ready_done:
-			game.real_days_passed(utc_day - _utc_day)
+			# Removed: game.real_days_passed(utc_day - _utc_day)
+			if _modal_open() or battle_view.in_contest() or (sleep_layer != null and sleep_layer.visible):
+				game.real_days_passed(utc_day - _utc_day)
+			else:
+				_claim("던전 소탕", func(): game.real_days_passed(utc_day - _utc_day))   # Modified: C-408 — 켜 둔 채 날이 바뀌면 받은 것을 보여 줌
 			_utc_day = utc_day
 		if sleep_layer != null and sleep_layer.visible:   # Added: 절전 중엔 무거운 화면 갱신 대신 요약 글만
 			_sleep_text()
