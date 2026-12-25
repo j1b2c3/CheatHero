@@ -6954,7 +6954,19 @@ func _check_offers(gm) -> void:
 
 func _perk_draw(ci: CanvasItem, id: String, foot: Vector2, k: float) -> void:   # Added: C-176 — 영구 상품 그림: 용사가 입은 모습, 배속 화살표, 지운 광고판
 	# Removed: if id in ["costume", "wings", "mount"]:
-	if id in ["costume", "wings"]:   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+	if id == "costume":   # Added: C-345 — 온몸을 그려 왕관이 거의 안 보이던 것 → 상반신을 크게
+		var hp: Array = BattleView.HERO_PIC["hero"]
+		var hr: Rect2 = battle_view._hero_rect("hero", foot, k * 1.8)
+		hr.position.y = foot.y - hr.size.y * 0.55
+		var htx := UiTheme.sprite("hero")
+		ci.draw_texture_rect_region(htx, Rect2(hr.position, hr.size * Vector2(1, 0.55)), Rect2(Vector2.ZERO, htx.get_size() * Vector2(1, 0.55)))
+		var ct := UiTheme.sprite("cos_crown")
+		var cw: float = hr.size.y * hp[6]
+		var ch := cw * ct.get_height() / ct.get_width()
+		ci.draw_texture_rect(ct, Rect2(hr.position + hr.size * Vector2(hp[2], hp[3]) - Vector2(cw * 0.5, ch * 0.72), Vector2(cw, ch)), false)
+		return
+	# Removed: if id in ["costume", "wings"]:
+	if id == "wings":   # Modified: C-345 / C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 		battle_view.draw_hero(ci, foot, k, {id: true})
 		return
 	var m := foot - Vector2(0, 72.0 * k)

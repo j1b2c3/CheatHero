@@ -148,7 +148,8 @@ static func pay_amount(list_price: float) -> float:
 static func contents(p, id: String) -> String:
 	if id in PlayerGame.ONE_TIME:
 		# Removed: return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.5)", "wings": "날개 (전투력 x1.5)", "mount": "탈것 (전투력 x1.5)"}[id]
-		return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+		# Removed: return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "코스튬 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
+		return {"speed2x": "2배속 영구", "ad_remove": "광고 제거 영구", "costume": "왕관 (전투력 x1.8)", "wings": "날개 (전투력 x1.8)"}[id]   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음) / C-345 — 이름은 코스튬인데 왕관만 주던 것
 	if id == "lucky_box":
 		return "다이아 %s ~ %s (10%% 확률 3배 대박)" % [NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 0.5), NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 3.0)]
 	var parts := []
