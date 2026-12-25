@@ -2546,9 +2546,9 @@ func _refresh_stage() -> void:
 					sl[3].set_meta("wide", page_big)
 					sl[3].add_theme_font_size_override("font_size", 21 if page_big else 18)
 					sl[4].custom_minimum_size.x = 60 if page_big else 40
-					sl[0].custom_minimum_size.x = 100 if page_big else 112
-					sl[2].custom_minimum_size.x = 100 if page_big else 112
-					for wb in [sl[0], sl[1], sl[2]]:
+					sl[0].custom_minimum_size.x = 150 if page_big else 210   # Modified: P-28
+					# Removed: sl[2].custom_minimum_size.x = 100 if page_big else 112   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+					for wb in [sl[0], sl[1]]:
 						wb.custom_minimum_size.y = 64 if page_big else 0
 						wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER if page_big else Control.SIZE_FILL
 		box.visible = on
@@ -10652,27 +10652,28 @@ func _build_options() -> void:
 			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
 			# Removed: var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
 			var rb := _btn(h, "", func():   # Modified: C-309 — 전설이 나와도 아무 반응이 없던 것
-				if Options.reroll(game, si, i) and int(game.opts[si][i][1]) == 3:
+				var ot0: int = int(game.opts[si][i][1]) if game.opts[si][i].size() == 2 else 0   # Modified: P-28 — 등급이 오를 때마다
+				if Options.reroll(game, si, i) and int(game.opts[si][i][1]) > ot0:
 					_sfx("enhance")
-					_boost(h.get_parent(), "전설")
+					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
 				_refresh())
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			# Removed: rb.custom_minimum_size.x = 130
-			rb.custom_minimum_size.x = 112   # Modified: C-287 — 연마 단추가 함께 있으면 줄이 옆으로 넘치던 것
+			rb.custom_minimum_size.x = 210   # Modified: P-28 /   # Modified: C-287 — 연마 단추가 함께 있으면 줄이 옆으로 넘치던 것
 			# Removed: var pb := _btn(h, "", func(): _sfx("enhance" if Options.polish(game, si, i) else "click"); _refresh())
-			var pb := _btn(h, "", func():   # Modified: C-392 — 룬만 줄고 성공했는지 실패했는지 보이지 않던 것
-				if Options.polish(game, si, i):
-					_sfx("enhance")
-					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
-				else:
-					_sfx("click")
-					battle_view.flash("연마 실패")
-				_refresh())
-			pb.icon = rb.icon
-			# Removed: pb.custom_minimum_size.x = 150
-			pb.custom_minimum_size.x = 112   # Modified: C-287
+			# Removed: var pb := _btn(h, "", func():   # Modified: C-392 — 룬만 줄고 성공했는지 실패했는지 보이지 않던 것   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+				# if Options.polish(game, si, i):
+					# _sfx("enhance")
+					# _boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
+				# else:
+					# _sfx("click")
+					# battle_view.flash("연마 실패")
+				# _refresh())
+			# pb.icon = rb.icon
+			# # Removed: pb.custom_minimum_size.x = 150
+			# pb.custom_minimum_size.x = 112   # Modified: C-287
 			# Removed: sl.append([rb, cb, pb, ol])
-			sl.append([rb, cb, pb, ol, oic, otl])   # Modified: C-61
+			sl.append([rb, cb, null, ol, oic, otl])   # Modified: P-28 /   # Modified: C-61
 		opt_slots.append(sl)
 		# Removed: opt_rows.append([row0, rows])
 		opt_rows.append([xw, rows])   # Modified: C-175
@@ -10699,7 +10700,7 @@ func _refresh_options() -> void:
 	var gm := game
 	# Removed: " | " 로 이어 붙인 한 줄 (P61)
 	# Removed: opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
-	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
+	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
@@ -10736,13 +10737,13 @@ func _refresh_options() -> void:
 			var o: Array = gm.opts[si][i]
 			var open := Options.slot_open(gm, si, i)
 			var rb: Button = opt_slots[si][i][0]
-			var pb: Button = opt_slots[si][i][2]
+			# Removed: var pb: Button = opt_slots[si][i][2]   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
 			var ol: Label = opt_slots[si][i][3]
-			for w in [rb, opt_slots[si][i][1], pb]:
+			for w in [rb, opt_slots[si][i][1]]:
 				w.visible = open
 			opt_slots[si][i][1].visible = open and o.size() == 2
 			opt_slots[si][i][1].set_pressed_no_signal(gm.opt_locks[si][i])
-			pb.visible = open and o.size() == 2 and int(o[1]) < 3
+			# Removed: pb.visible = open and o.size() == 2 and int(o[1]) < 3   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
 			if not open:
 				ol.text = "초월 %d 개방" % Options.SLOT_NEED[i]
 			elif o.size() == 2:
@@ -10773,7 +10774,8 @@ func _refresh_options() -> void:
 					osb.set_content_margin_all(8)
 				opc.add_theme_stylebox_override("panel", osb)
 			# Removed: rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
-			rb.text = "재설정%s%d" % ["\n" if page_big else " ", int(Options.reroll_cost(gm, si))]   # Modified: C-287 — 큰 화면에서는 두 줄로
+			var rup: String = "" if o.size() < 2 or int(o[1]) >= 3 else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.RANK_UP[int(o[1])] * 100.0, 1).trim_suffix(".0")   # Added: P-28
+			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)), rup]   # Modified: P-28 /   # Modified: C-287 — 큰 화면에서는 두 줄로
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
 			if not rb.has_meta("ic"):   # Added: C-355 — 잠근 줄의 재설정이 값만 적힌 채 꺼져 룬이 모자란 것처럼 보이던 것
 				rb.set_meta("ic", rb.icon)
@@ -10783,10 +10785,10 @@ func _refresh_options() -> void:
 			elif open and o.size() < 2:   # Added: C-392 — 빈 칸을 처음 채우는 단추도 "재설정"이던 것
 				rb.text = rb.text.replace("재설정", "부여")
 			_hl(rb, open and o.size() < 2 and not rb.disabled)   # Added: C-392
-			if pb.visible:
-				# Removed: pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
-				pb.text = "연마 %d%%%s%d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), "\n" if page_big else " ", int(Options.polish_cost(gm, si, i))]   # Modified: C-287
-				pb.disabled = not Options.polish_can(gm, si, i)
+			# Removed: if pb.visible:   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+				# # Removed: pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
+				# pb.text = "연마 %d%%%s%d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), "\n" if page_big else " ", int(Options.polish_cost(gm, si, i))]   # Modified: C-287
+				# pb.disabled = not Options.polish_can(gm, si, i)
 	# Removed: for si in range(Formulas.SYSTEM_COUNT):
 	# Removed: var lv := Options.excl_lv(gm, si)
 	# Removed: var eb: Button = opt_excl[si]
@@ -11687,11 +11689,11 @@ func _build_settings() -> void:
 			_cfg_save("view", vo[0], on)
 			_fps())
 	full_cb = _switch(sgr, "전체 화면", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, _set_full)
-	var s1 := _switch(opt, "승급 입장권 자동 구매", game.auto_tickets, func(on: bool): game.auto_tickets = on)
-	var s2 := _switch(opt, "돌발 이벤트 시간 2배", game.event_time_mult > 1.0, func(on: bool): game.event_time_mult = 2.0 if on else 1.0)
-	v.visibility_changed.connect(func():   # 이 화면은 불러오기 전에 만들어져서 저장된 값이 안 보이던 것
-		s1.set_pressed_no_signal(game.auto_tickets)
-		s2.set_pressed_no_signal(game.event_time_mult > 1.0))
+	# Removed: var s1 := _switch(opt, "승급 입장권 자동 구매", game.auto_tickets, func(on: bool): game.auto_tickets = on)   # P-28 — 입장권 자동 구매는 없앰, 이벤트 시간은 모두 2배로
+	# var s2 := _switch(opt, "돌발 이벤트 시간 2배", game.event_time_mult > 1.0, func(on: bool): game.event_time_mult = 2.0 if on else 1.0)
+	# v.visibility_changed.connect(func():   # 이 화면은 불러오기 전에 만들어져서 저장된 값이 안 보이던 것
+		# s1.set_pressed_no_signal(game.auto_tickets)
+		# s2.set_pressed_no_signal(game.event_time_mult > 1.0))
 	var row := HBoxContainer.new()
 	# Removed: row.visible = OS.is_debug_build()   — 시간 배율은 콘텐츠로 남김 (사용자 결정)
 	# Removed: v.add_child(row)
@@ -13635,7 +13637,7 @@ func _refresh() -> void:
 		# Removed: event_box.get_meta("lab").text = "%s   %d초" % [gm.event_prompt(), int(gm.event["left"])]   # Modified: C-169
 		event_box.get_meta("lab").text = gm.event_prompt()   # Modified: C-202 / C-169
 		event_box.get_meta("sec").text = "%d초" % int(gm.event["left"])
-		event_box.get_meta("bar").value = float(gm.event["left"]) / (float(PlayerGame.EVENT_TIME[gm.event["id"]]) * gm.event_time_mult) * 100.0
+		event_box.get_meta("bar").value = float(gm.event["left"]) / (float(PlayerGame.EVENT_TIME[gm.event["id"]])) * 100.0
 	for k in range(2):   # Added: C-203
 		var bl: float = [gm.buff_cp_left, gm.buff_dash_left][k]
 		_ev_chips[k].visible = bl > 0.0

@@ -6,11 +6,12 @@ extends RefCounted
 # Removed: const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
 const TYPES := ["전투력", "골드 획득", "재료 획득", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
-const TIER_RATE := [0.60, 0.28, 0.10, 0.02]
+# Removed: const TIER_RATE := [0.60, 0.28, 0.10, 0.02]   # P-28 — 빈 칸은 일반부터
 # Modified: P-11 — 전투력 2·4·7·12% 더하기 → 5·10·20·40% 곱하기
 const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
 const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
 const REROLL_RUNES := 10.0
+const RANK_UP := [0.25, 0.06, 0.025]   # Added: P-28 — 재설정할 때 다음 등급으로 오를 확률. 등급은 내려가지 않음
 # Removed: const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 # Removed: const EXCL_GRADE := 5               # 이 등급(신화) 이상을 보유해야 제작 가능   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 # Removed: const EXCL_MAX := 10   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
@@ -20,13 +21,14 @@ static func slot_open(p, s: int, i: int) -> bool:
 	return Enhance.lvl(p, s, 2) >= SLOT_NEED[i]
 
 
-static func roll_tier(p) -> int:
-	var r: float = p._rng.randf()
-	for t in range(4):
-		r -= TIER_RATE[t]
-		if r < 0.0:
-			return t
-	return 0
+# Removed: P-28
+# static func roll_tier(p) -> int:
+# 	var r: float = p._rng.randf()
+# 	for t in range(4):
+# 		r -= TIER_RATE[t]
+# 		if r < 0.0:
+# 			return t
+# 	return 0
 
 
 static func reroll_cost(p, s: int) -> float:
@@ -41,8 +43,11 @@ static func reroll(p, s: int, i: int) -> bool:
 	if not slot_open(p, s, i) or p.opt_locks[s][i] or p.runes < reroll_cost(p, s):
 		return false
 	p.runes -= reroll_cost(p, s)
-	p.opts[s][i] = [p._rng.randi() % 4, roll_tier(p)]
-	if int(p.opts[s][i][1]) == 3:   # Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
+	var o: Array = p.opts[s][i]   # Modified: P-28 — 종류는 새로 뽑고 등급은 그대로거나 한 칸 오름
+	var was: int = int(o[1]) if o.size() == 2 else 0
+	var up: bool = o.size() == 2 and was < 3 and p._rng.randf() < RANK_UP[was]
+	p.opts[s][i] = [p._rng.randi() % 4, was + int(up)]
+	if up and was == 2:   # Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
 		p.opt_locks[s][i] = true
 	p._cp = -1.0
 	return true
@@ -85,31 +90,34 @@ static func add_mat(p, s: int, n: float) -> void:
 
 
 # ── 옵션 연마: 등급을 한 단계 올림 (룬, 확률 성공 — 실패해도 룬은 소모) ──
-const POLISH_RATE := [0.8, 0.5, 0.25]
+# Removed: const POLISH_RATE := [0.8, 0.5, 0.25]   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
 
 
-static func polish_cost(p, s: int, i: int) -> float:
-	var o: Array = p.opts[s][i]
-	return 30.0 * pow(int(o[1]) + 1, 2) if o.size() == 2 else 0.0
+# Removed: P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+# static func polish_cost(p, s: int, i: int) -> float:
+# 	var o: Array = p.opts[s][i]
+# 	return 30.0 * pow(int(o[1]) + 1, 2) if o.size() == 2 else 0.0
 
 
-static func polish_can(p, s: int, i: int) -> bool:
-	var o: Array = p.opts[s][i]
-	return slot_open(p, s, i) and o.size() == 2 and int(o[1]) < 3 and p.runes >= polish_cost(p, s, i)
+# Removed: P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+# static func polish_can(p, s: int, i: int) -> bool:
+# 	var o: Array = p.opts[s][i]
+# 	return slot_open(p, s, i) and o.size() == 2 and int(o[1]) < 3 and p.runes >= polish_cost(p, s, i)
 
 
-static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하면 false)
-	if not polish_can(p, s, i):
-		return false
-	var t: int = int(p.opts[s][i][1])
-	p.runes -= polish_cost(p, s, i)
-	if p._rng.randf() < POLISH_RATE[t]:
-		p.opts[s][i][1] = t + 1
-		if t + 1 == 3:   # Added: C-309
-			p.opt_locks[s][i] = true
-		p._cp = -1.0
-		return true
-	return false
+# Removed: P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+# static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하면 false)
+# 	if not polish_can(p, s, i):
+# 		return false
+# 	var t: int = int(p.opts[s][i][1])
+# 	p.runes -= polish_cost(p, s, i)
+# 	if p._rng.randf() < POLISH_RATE[t]:
+# 		p.opts[s][i][1] = t + 1
+# 		if t + 1 == 3:   # Added: C-309
+# 			p.opt_locks[s][i] = true
+# 		p._cp = -1.0
+# 		return true
+# 	return false
 
 
 # ── 전용 장비 ──
@@ -166,7 +174,7 @@ static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하�
 
 
 static func cp_mult(p) -> float:
-	var m := atk_mult(p) * Sets.mult(p)   # Modified: 수집 세트 효과(sets.gd) 포함
+	var m := atk_mult(p)   # Modified: P-28 — 세트 뺌 /   # Modified: 수집 세트 효과(sets.gd) 포함
 	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 		# m *= excl_mult(p, s)
 	return m
@@ -182,15 +190,15 @@ static func auto(p) -> void:
 			var n := 0
 			while slot_open(p, s, i) and not p.opt_locks[s][i] and n < 50:
 				var o: Array = p.opts[s][i]
-				if o.size() == 2 and int(o[1]) >= 2:
+				if o.size() == 2 and int(o[1]) >= 2 and int(o[0]) == 0:   # Modified: P-28 — 영웅 이상 전투력이 나올 때까지
 					p.opt_locks[s][i] = true
 					break
 				if not reroll(p, s, i):
 					break
 				n += 1
-	for s in range(Formulas.SYSTEM_COUNT):   # 잠근 칸은 룬이 남는 만큼 연마
-		for i in range(3):
-			var m := 0
-			while polish_can(p, s, i) and m < 200:
-				polish(p, s, i)
-				m += 1
+	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # 잠근 칸은 룬이 남는 만큼 연마   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+		# for i in range(3):
+			# var m := 0
+			# while polish_can(p, s, i) and m < 200:
+				# polish(p, s, i)
+				# m += 1

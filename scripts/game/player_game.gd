@@ -864,7 +864,7 @@ func cutscene_lines() -> Array:
 
 # Added: 이벤트 조작 (24 문서 3장). 제한 시간 안에 1~5번 클릭. 옵션은 event_options() 순서의 번호로 event_act(i)
 # Removed: const EVENT_TIME := {"goblin": 10.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}
-const EVENT_TIME := {"goblin": 20.0, "intruder": 30.0, "rift": 5.0, "merchant": 30.0, "fairy": 30.0}   # Modified: C-188 — 고블린 10 → 20초
+const EVENT_TIME := {"goblin": 40.0, "intruder": 60.0, "rift": 10.0, "merchant": 60.0, "fairy": 60.0}   # Modified: P-28 — 설정의 "시간 2배"를 모두에게   # Modified: C-188 — 고블린 10 → 20초
 const EVENT_SPAWN := ["goblin", "intruder", "merchant"]   # Added: C-188 — 글이 시키는 단추를 누르는 균열·요정은 나오지 않음
 const GOBLIN_HITS := 3   # Added: C-188
 const MERCHANT_OPTIONS := ["다이아 100", "골드 상자 1개", "스킨 염색"]
@@ -872,7 +872,7 @@ const FAIRY_PRICES := ["₩1,100", "₩3,300", "₩5,500"]   # Modified: V₩(�
 
 
 func _new_event(id: String) -> Dictionary:
-	var e := {"id": id, "left": EVENT_TIME[id] * event_time_mult}
+	var e := {"id": id, "left": EVENT_TIME[id]}   # Modified: P-28
 	match id:
 		"goblin":   # 약점 5곳 중 무작위 3곳을 모두 클릭
 			# Removed: var spots := [0, 1, 2, 3, 4]
@@ -1639,7 +1639,7 @@ func _day_pass(auto: bool) -> void:
 
 func _sweep_left(auto: bool) -> void:   # Added: C-408 — 날이 바뀌면 오늘 몫을 켜자마자 다 써 버리던 것 → 어제 남긴 몫만 소탕하고 오늘 몫은 새로 채움 (하루 횟수는 그대로)
 	# Removed: if auto_tickets:
-	if auto_tickets or auto:   # Modified: C-408 — 치트 하루 종료는 전처럼 삼
+	if auto:   # Modified: P-28 — 설정의 입장권 자동 구매 없앰 (게임이 알아서 결제하는 항목) /   # Modified: C-408 — 치트 하루 종료는 전처럼 삼
 		Packages.cover(self, STONE_TICKET_WON * TICKETS_PER_DAY)   # Added: 재설계 — 자동 구매도 결제창(0원) 경유 (V₩가 넉넉하면 변화 없음)
 		while buy_ticket():
 			pass

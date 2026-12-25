@@ -1841,42 +1841,48 @@ func _test_player() -> void:
 	opx.enh[0][2] = 1
 	_check("opt reroll costs runes", Options.reroll(opx, 0, 0) and opx.runes == 190.0 and opx.opts[0][0].size() == 2, str(opx.opts[0]))
 	opx.opt_locks[0][0] = true
+	_check("opt starts common", opx.opts[0][0][1] == 0, str(opx.opts[0]))   # Added: P-28
 	_check("opt lock blocks reroll", not Options.reroll(opx, 0, 0), "")
 	var olk := PlayerGame.new()   # Added: C-309 — 전설이 나온 칸은 저절로 잠김 (연달아 누르다 날리지 않게)
 	olk.enh[0][2] = 1
 	olk.runes = 1e9
+	var olk_ok := true   # Added: P-28 — 재설정해도 등급은 내려가지 않고 한 칸씩만 오름
+	var olk_t := 0
 	for k in range(5000):
-		if not Options.reroll(olk, 0, 0) or int(olk.opts[0][0][1]) == 3:
+		var olk_r := Options.reroll(olk, 0, 0)
+		olk_ok = olk_ok and int(olk.opts[0][0][1]) - olk_t in [0, 1]
+		olk_t = int(olk.opts[0][0][1])
+		if not olk_r or olk_t == 3:
 			break
-	_check("opt legendary locks on reroll", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
-	olk.opt_locks[0][0] = false
-	olk.opts[0][0] = [0, 2]
-	for k in range(5000):
-		if Options.polish(olk, 0, 0):
-			break
-	_check("opt legendary locks on polish", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
+	_check("opt legendary locks on reroll", olk_ok and int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
+	# Removed: olk.opt_locks[0][0] = false   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+	# olk.opts[0][0] = [0, 2]
+	# for k in range(5000):
+		# if Options.polish(olk, 0, 0):
+			# break
+	# _check("opt legendary locks on polish", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
 	opx.opts[0][0] = [1, 3]
 	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
 	var opy := PlayerGame.new(7)
 	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
 	_check("opt save roundtrip", opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
 	opx.opts[0][0] = [0, 0]
-	opx.runes = 1000.0
-	var opx_up := 0
-	for _k in range(20):
-		if Options.polish(opx, 0, 0):
-			opx_up += 1
-	_check("opt polish raises tier, caps at 3", int(opx.opts[0][0][1]) == opx_up and opx.opts[0][0][1] == 3 and opx.runes < 1000.0 and not Options.polish_can(opx, 0, 0), str(opx.opts[0][0]))
-	var stx := PlayerGame.new(9)
-	for k in range(6):
-		stx.holdings[2][k] = 1
-	_check("set tier counts kinds", Sets.kinds(stx, 2) == 6 and Sets.tier(stx, 2) == 2 and absf(Sets.mult(stx) - pow(Sets.TIER_MULT, 2)) < 1e-9, str(Sets.mult(stx)))
-	stx.batch_cheat = true
-	_check("set ignored on cheat path", Sets.mult(stx) == 1.0, "")
-	var syn := PlayerGame.new(4)
-	for k in range(5):
-		syn.holdings[2][k] = 4
-	_check("synergy tier counts 3-star kinds", Sets.synergy_tier(syn) == 2, str(Sets.synergy_tier(syn)))
+	# Removed: opx.runes = 1000.0   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+	# var opx_up := 0
+	# for _k in range(20):
+		# if Options.polish(opx, 0, 0):
+			# opx_up += 1
+	# _check("opt polish raises tier, caps at 3", int(opx.opts[0][0][1]) == opx_up and opx.opts[0][0][1] == 3 and opx.runes < 1000.0 and not Options.polish_can(opx, 0, 0), str(opx.opts[0][0]))
+	# Removed: var stx := PlayerGame.new(9)   # P-28 — 숨은 수집 세트와 시너지 없앰 (화면에 안 보이고 도감, 파티 시너지와 겹침)
+	# for k in range(6):
+		# stx.holdings[2][k] = 1
+	# _check("set tier counts kinds", Sets.kinds(stx, 2) == 6 and Sets.tier(stx, 2) == 2 and absf(Sets.mult(stx) - pow(Sets.TIER_MULT, 2)) < 1e-9, str(Sets.mult(stx)))
+	# stx.batch_cheat = true
+	# _check("set ignored on cheat path", Sets.mult(stx) == 1.0, "")
+	# var syn := PlayerGame.new(4)
+	# for k in range(5):
+		# syn.holdings[2][k] = 4
+	# _check("synergy tier counts 3-star kinds", Sets.synergy_tier(syn) == 2, str(Sets.synergy_tier(syn)))
 	var trx := PlayerGame.new(5)
 	trx.best = 1000
 	_check("training income grows with stage", Training.income(2000) / Training.income(1000) > 15.0 and Training.income(1) == Training.INCOME_BASE * Training.INCOME_R, "")
