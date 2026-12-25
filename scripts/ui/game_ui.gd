@@ -10257,6 +10257,11 @@ func _refresh_options() -> void:
 			# Removed: rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
 			rb.text = "재설정%s%d" % ["\n" if page_big else " ", int(Options.reroll_cost(gm, si))]   # Modified: C-287 — 큰 화면에서는 두 줄로
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			if not rb.has_meta("ic"):   # Added: C-355 — 잠근 줄의 재설정이 값만 적힌 채 꺼져 룬이 모자란 것처럼 보이던 것
+				rb.set_meta("ic", rb.icon)
+			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
+			if gm.opt_locks[si][i]:
+				rb.text = "잠김"
 			if pb.visible:
 				# Removed: pb.text = "연마 %d%% %d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), int(Options.polish_cost(gm, si, i))]
 				pb.text = "연마 %d%%%s%d" % [roundi(Options.POLISH_RATE[int(o[1])] * 100.0), "\n" if page_big else " ", int(Options.polish_cost(gm, si, i))]   # Modified: C-287
