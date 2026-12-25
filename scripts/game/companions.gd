@@ -544,7 +544,7 @@ static func tick(p, dt: float) -> void:
 
 
 static func cast(p, id: String) -> bool:   # Added: 동료 스킬 발동 (손으로·AUTO 공통)
-	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0 or p.ended:
+	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return false
 	var c := info(id)
 	p.comp_cd[id] = skill_cd(p, id)   # Modified: C-25

@@ -20,6 +20,8 @@ func _initialize() -> void:
 	for a in ua:   # Added: "wall=2.5" → 월드 벽 세기 실험
 		if a.begins_with("wall="):
 			PlayerGame.WALL_R = float(a.trim_prefix("wall="))
+		if a.begins_with("wexp="):   # Added: P-24
+			PlayerGame.WALL_EXP = float(a.trim_prefix("wexp="))
 	var seeds := [21, 22, 23]
 	for a in ua:
 		if a.begins_with("seed="):

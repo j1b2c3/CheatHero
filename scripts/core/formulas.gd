@@ -41,11 +41,13 @@ static func req_cp(g: int) -> float:
 
 
 static func world_of(g: int) -> int:
-	return (g - 1) / STAGES + 1
+	# Removed: return (g - 1) / STAGES + 1
+	return mini((g - 1) / STAGES + 1, WORLDS)   # Modified: P-24 — 엔딩 뒤 스테이지도 마지막 월드
 
 
 static func label(g: int) -> String:
-	return "%d-%d" % [world_of(g), (g - 1) % STAGES + 1]
+	# Removed: return "%d-%d" % [world_of(g), (g - 1) % STAGES + 1]
+	return "%d-%d" % [world_of(g), g - (world_of(g) - 1) * STAGES]   # Modified: P-24 — 엔딩 뒤는 10-5001 부터
 
 
 static func max_grade(world: int) -> int:

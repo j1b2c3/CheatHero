@@ -7312,7 +7312,7 @@ var _attend_wait := false   # Added: C-151
 
 
 func _check_offers(gm) -> void:
-	if not _ready_done or gm.ended:
+	if not _ready_done or (gm.ended and not gm.cutscene_seen):   # Modified: P-24
 		return
 	# Removed: for w in get_children(): if w is Window and w.visible: return
 	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
@@ -12803,7 +12803,7 @@ func _refresh() -> void:
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
 	# Removed: world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), ...]
-	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), WorldData.boss_name(mini(next_boss, Formulas.TOTAL)), Formulas.label(mini(next_boss, Formulas.TOTAL))]   # Modified: 엔딩 뒤 월드 11·"11-50" 대신 마지막 월드
+	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]   # Modified: 엔딩 뒤 월드 11·"11-50" 대신 마지막 월드
 	# Removed: line_label.text = gm.last_boss_line
 	line_label.text = ""   # Modified: C-24 — 글 줄임
 	# Removed: ticker_label.text = "\n".join(gm.ticker_log.slice(maxi(0, gm.ticker_log.size() - 2)))
@@ -13021,11 +13021,11 @@ func _refresh() -> void:
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
 			# C-211 — 길·시련 없앰
 			# Removed: "trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
-			"stage": Formulas.label(mini(gm.g, Formulas.TOTAL)), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(mini(next_boss, Formulas.TOTAL)).trim_prefix(WorldData.world_name(Formulas.world_of(mini(next_boss, Formulas.TOTAL))) + " "), "world_name": WorldData.world_name(Formulas.world_of(mini(gm.g, Formulas.TOTAL))), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
+			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕
 			# Removed: "cp_val": gm.cp() * gm.ad_buff() * gm.skill_mult(),   # Added: 전투력 롤링용 숫자
 			"cp_val": gm.cp() * gm.ad_buff(),   # Modified: C-63 — 몇 초짜리 스킬 버프까지 곱해 6배씩 출렁이던 것
 			"ts": time_scale,   # Added: 시간 배율 표시용
-			"ended": gm.ended,   # Added: 엔딩 띠 표시용
+			"ended": gm.ended and not gm.cutscene_seen,   # Modified: P-24 — 엔딩 화면을 닫을 때까지만   # Added: 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # Added: 구역/월드 보스 구분 연출용
 			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})   # Modified: C-23 — 글자("dmg") 대신 평균 피해와 능력치   # Modified: 방치형 구도 전투 화면에 정보 전달, 액티브 스킬 배율 반영   # Modified: C-113 — NumFmt.cp
 	bar.max_value = CheatModel.BOSS_EVERY
@@ -13698,7 +13698,7 @@ func _refresh() -> void:
 					tl.add_theme_font_size_override("font_size", 14 if q == 0 else 18)
 					tl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if q == 0 else UiTheme.TEXT)
 					tv.add_child(tl)
-	if gm.ended:
+	if gm.ended and not gm.cutscene_seen:   # Modified: P-24
 		# Removed: hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
 		hint.text = "마왕 처치!"   # Modified: 리포트 연결   # Modified: C-24 — 글 줄임
 	elif _at_wall():   # Modified: C-21 — gm.blocked 는 스킬이 켜질 때마다 꺼져 화면이 오르내렸음
@@ -14027,7 +14027,7 @@ func _refresh() -> void:
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 	# Removed: growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임
-	growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE   # Modified: C-179 — 1-500 전에는 승급할 수 없는데 막힌 화면에서 금색으로 권하던 것 / C-84
+	growth_info.visible = gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)   # Modified: P-24 — 100단을 다 오르면 승급 칸을 뺌   # Modified: C-179 — 1-500 전에는 승급할 수 없는데 막힌 화면에서 금색으로 권하던 것 / C-84
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55

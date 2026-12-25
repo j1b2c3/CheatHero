@@ -12,7 +12,8 @@ func _initialize() -> void:
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
 	for c in d["boss_hp"]: _near("boss_hp(%d)" % c[0], Formulas.boss_hp(int(c[0])), c[1])
 	for c in d["req_cp"]: _near("req_cp(%d)" % c[0], Formulas.req_cp(int(c[0])), c[1])
-	for c in d["label"]: _eq("label(%d)" % c[0], Formulas.label(int(c[0])), c[1])
+	# Removed: for c in d["label"]: _eq("label(%d)" % c[0], Formulas.label(int(c[0])), c[1])
+	for c in d["label"].filter(func(x): return x[0] <= Formulas.TOTAL): _eq("label(%d)" % c[0], Formulas.label(int(c[0])), c[1])   # Modified: P-24 — 엔딩 뒤 이름은 시뮬레이션과 다르게 10-5001 부터
 	for c in d["pulls_to_max"]: _near("pulls_to_max(%d)" % c[0], Formulas.pulls_to_max(int(c[0])), c[1])
 	for c in d["system_mult"]: _near("system_mult(%s,%d)" % [c[0], c[1]], Formulas.system_mult(c[0], int(c[1])), c[2])
 	for c in d["coll_mult"]: _near("coll_mult(%s,%d)" % [c[0], c[1]], Formulas.coll_mult(snappedf(c[0], 0.001), int(c[1])), c[2])
@@ -2247,6 +2248,13 @@ func _test_player() -> void:
 	for _i in range(200):
 		fp.step(0.25)
 	_check("finale auto-pays then ends", fp.ended and fp.finale_phase == 5 and fp.demon_paid == 2, "%d %d" % [fp.finale_phase, fp.demon_paid])
+	# Added: P-24 — 엔딩 뒤에도 스테이지가 이어짐
+	_check("stages go on after ending", fp.g > Formulas.TOTAL + 1, str(fp.g))
+	_check("label after ending", Formulas.label(Formulas.TOTAL) == "10-5000" and Formulas.label(Formulas.TOTAL + 1) == "10-5001" and Formulas.label(60000) == "10-15000", Formulas.label(60000))
+	_check("bosses after ending", WorldData.boss_name(Formulas.TOTAL + 500) == WorldData.boss_name(45500) and WorldData.zone_info(Formulas.TOTAL + Formulas.STAGES).get("kind", "") == "월드 보스" and Formulas.req_cp(Formulas.TOTAL + 1) > Formulas.req_cp(Formulas.TOTAL), "")
+	fp._cp = 1.0
+	fp.batch_cheat = false
+	_check("offline gold after ending", fp.offline_reward(7200.0) > 0.0, "")
 	# 운영팀 메일: 충전 10억 → 1통, 답해야 다음 메일, 6·9월드에 2·3통
 	var mp := PlayerGame.new(6)
 	mp.step(0.25)

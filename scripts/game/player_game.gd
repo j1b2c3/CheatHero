@@ -164,7 +164,7 @@ var _tap_ms := 0
 # Added: 탭 공격 — 전투 화면을 누르면 0.15초 앞당김 (0.1초에 한 번까지). 막혀 있으면 반복 사냥 골드로 감
 func tap() -> bool:
 	var now := Time.get_ticks_msec()
-	if now - _tap_ms < 100 or ended:
+	if now - _tap_ms < 100:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return false
 	_tap_ms = now
 	_carry += 0.15
@@ -532,7 +532,8 @@ func speed() -> float:
 # Added: 월드 벽 (사용자 결정 2026-12-20 — 장르처럼 무과금·과금 차이가 크게, 무과금은 엔딩을 거의 못 볼 만큼 월드가 갈수록 가파르게)
 # 요구 전투력 x WALL_R^(진행 월드^WALL_EXP). 진행 월드 = (g-1)/5000 (0~10, 소수). 치트 경로(시뮬레이션 대조)는 1.
 static var WALL_R := 2.0
-const WALL_EXP := 1.5
+# Removed: const WALL_EXP := 1.5
+static var WALL_EXP := 1.5   # Modified: P-24 — 측정할 때 바꿔 볼 수 있게
 
 
 func wall(gx: int) -> float:
@@ -634,7 +635,7 @@ func _buff_gain(base: float) -> float:
 
 
 func cast_skill(i: int) -> bool:   # Added
-	if i < 0 or i >= SKILLS.size() or skill_cd[i] > 0.0 or ended:
+	if i < 0 or i >= SKILLS.size() or skill_cd[i] > 0.0:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return false
 	skill_cd[i] = SKILLS[i][3]
 	skill_left[i] = SKILLS[i][2]
@@ -1006,8 +1007,8 @@ func is_boss() -> bool:
 
 # ── 전투 ────────────────────────────────────────────────────────
 func step(dt: float) -> void:
-	if ended:
-		return
+	# Removed: if ended:   # P-24 — 엔딩 뒤에도 전투가 이어짐
+	# Removed: 	return
 	var climb := climb_speed()   # Added: P-19
 	_carry += dt * climb   # Modified: P-19 — 환생할 때마다 같은 길을 15~28분씩 다시 걷던 것
 	if stat_auto:   # Added: 루프 57회차 — 1초마다 일괄 강화
@@ -1091,8 +1092,8 @@ func step(dt: float) -> void:
 		_carry -= cost
 		_clear()
 		farming = false   # Added: G-3 — 보스를 넘으면 반복 사냥 끝
-		if ended:
-			return
+		# Removed: if ended:   # P-24
+		# Removed: 	return
 
 
 # Added: G-3 — [보스 도전]: 반복 사냥을 멈추고 다음 틱에 보스에 다시 도전 (전투력이 모자라면 다시 짐)
@@ -1144,7 +1145,8 @@ func _clear() -> void:
 		WorldOpen.start(self, pool_world())   # Added: 월드 오픈 이벤트 시작
 		Packages.trigger(self, "pkg_world")   # Added: BM
 		Packages.trigger(self, "lim_world")
-	if g > Formulas.TOTAL:
+	# Removed: if g > Formulas.TOTAL:
+	if g > Formulas.TOTAL and not ended:   # Modified: P-24 — 한 번만
 		ended = true
 		say("ending")
 
@@ -1500,6 +1502,8 @@ func promote() -> bool:
 
 
 func dungeon_available() -> bool:
+	if tier >= CheatModel.MAX_TIER:   # Added: P-24 — 100단을 다 오르면 승급석을 쓸 곳이 없음
+		return false
 	return dungeon_runs < 1 + ticket_runs
 
 
@@ -1584,7 +1588,7 @@ func offline_reward(sec: float) -> float:
 	ad_gold_left = maxf(0.0, ad_gold_left - maxf(sec, 0.0))   # Added: C-339 — 자리 비운 동안에도 흐름
 	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
 	Unlocks.exp_pass(self, maxf(sec, 0.0) / 60.0)   # Added: C-397 — 보내 놓고 게임을 끄면 다음 날에도 그대로 남아 있던 원정
-	if sec < OFFLINE_MIN_SEC or ended:
+	if sec < OFFLINE_MIN_SEC:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
 	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3)   # Modified: 동료 오프라인 패시브 / Modified: 도감 오프라인 시간

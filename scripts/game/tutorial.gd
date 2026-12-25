@@ -75,7 +75,7 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	var lap: int = p.quest_idx / QUESTS.size()
 	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
 		# Removed: var t := mini(Formulas.TOTAL, maxi(100, (int(p.quest_got) / 50 + 1) * 50))
-		var t := mini(Formulas.TOTAL, (int(p.quest_got) / 50 + 1) * 50)   # Modified: C-164 — 최소 1-100 → 바로 다음 보스 (첫날 24초에 받아 4분 넘게 멈춰 있던 것)
+		var t := (int(p.quest_got) / 50 + 1) * 50   # Modified: P-24 — 엔딩 뒤에도 다음 보스   # Modified: C-164 — 최소 1-100 → 바로 다음 보스 (첫날 24초에 받아 4분 넘게 멈춰 있던 것)
 		# Removed: return [q[1] % Formulas.label(t), mini(p.best, t), t]
 		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]   # Modified: C-407 — 환생 뒤 처음부터 오르는 동안에도 1649 / 1650 으로 멈춰 보이던 것
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
