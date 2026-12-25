@@ -5026,6 +5026,7 @@ func _refresh_codex(si: int) -> void:
 	_hl(ui["up"], ups > 0)
 	ui["up"].disabled = ups == 0   # Added: C-244 — 눌러도 "조각이 부족합니다"만 나오던 것
 	_hl(ui["go"], found == 0)   # Added: C-244 — 동료 화면처럼 하나도 없으면 [소환]을 금색으로
+	ui["go"].custom_minimum_size = Vector2(420, 48) if found == 0 else Vector2.ZERO   # Added: C-351 — 처음에 할 일이 소환뿐인데 단추가 구석에 작게 있던 것
 	var parts: Array = []
 	for e in sums:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
