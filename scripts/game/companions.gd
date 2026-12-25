@@ -416,7 +416,7 @@ static func swap_gain(p, i: int, id: String) -> float:   # Added: C-327 — 편�
 	return v
 
 
-static func auto_form(p) -> void:   # 역할마다 센 동료 3명씩만 추려 모든 조합을 비교 (최대 220가지)
+static func best_team(p) -> Array:   # Modified: C-362 — auto_form 에서 고르는 부분만 떼어 냄 (단추를 켤지 볼 때도 씀) / 역할마다 센 동료 3명씩만 추려 모든 조합을 비교 (최대 220가지)
 	_ensure()
 	var real: Dictionary = p.comp   # 모두 지금 편성만큼 키웠다고 치고 비교한 뒤 계승 (키운 정도가 아니라 등급·별로 고름)
 	var before := party(p)
@@ -444,6 +444,29 @@ static func auto_form(p) -> void:   # 역할마다 센 동료 3명씩만 추려 
 						bv = v
 						best = [pool[i], pool[j], pool[k]]
 	p.comp = real
+	return best
+
+
+static func auto_better(p) -> bool:   # Added: C-362 — [자동 편성]을 누르면 전투력이 1% 넘게 오르는지 (해 보고 되돌림)
+	var was := [p.comp, p.comp_party, p.mats, p.gold]
+	var n0 := party(p).size()
+	p._cp = -1.0
+	var cp0: float = p.cp()
+	p.comp = p.comp.duplicate(true)
+	p.mats = p.mats.duplicate()
+	auto_form(p)
+	var up: bool = p.cp() > cp0 * 1.01 or party(p).size() > n0   # 빈자리가 채워지면 늘 이득
+	p.comp = was[0]
+	p.comp_party = was[1]
+	p.mats = was[2]
+	p.gold = was[3]
+	p._cp = -1.0
+	return up
+
+
+static func auto_form(p) -> void:   # Modified: C-362
+	var before := party(p)
+	var best := best_team(p)
 	var out := before.filter(func(x): return not best.has(x))
 	var into := best.filter(func(x): return not before.has(x))
 	for i in range(mini(out.size(), into.size())):

@@ -4327,7 +4327,15 @@ func _refresh_comp() -> void:
 	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
 	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
-	_hl(comp_ui["up"], Badges.comp_up(game))
+	# Removed: _hl(comp_ui["up"], Badges.comp_up(game))
+	var asig := hash([game.comp, Companions.party(game), game.holdings[Companions.SYS]])   # Added: C-362 — 이미 가장 좋은 편성인데도 [자동 편성]이 켜져 눌러도 그대로이던 것
+	if comp_ui.get("asig", 0) != asig:   # 조합 220가지를 비교하므로 동료가 바뀔 때만
+		comp_ui["asig"] = asig
+		comp_ui["better"] = Companions.auto_better(game)
+	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "최적 편성"
+	comp_ui["auto"].disabled = not comp_ui["better"]
+	_hl(comp_ui["auto"], comp_ui["better"])
+	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["better"])   # Modified: C-362 — 금색은 하나만: 편성 먼저
 	comp_ui["up"].visible = Companions.discovered(game) > 0   # Added: C-165 — 동료가 없을 때는 [소환] 하나만
 	comp_ui["auto"].visible = comp_ui["up"].visible
 	_hl(comp_ui["go"], not comp_ui["up"].visible)

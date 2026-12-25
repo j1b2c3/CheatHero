@@ -1274,7 +1274,10 @@ func _test_player() -> void:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]
 	cm_i.comp_party = ["c21", "c23", "c24"]
 	cm_i.comp["c54"] = [1, 0, 0, 0, 0, 0, 0, 0]
+	var cm_i_was := str([cm_i.comp, cm_i.comp_party])   # Added: C-362 — 더 좋은 편성이 있을 때만 true, 보기만 해서는 바뀌지 않음
+	var cm_i_ab := Companions.auto_better(cm_i) and str([cm_i.comp, cm_i.comp_party]) == cm_i_was
 	Companions.auto_form(cm_i)
+	_check("comp auto better", cm_i_ab and not Companions.auto_better(cm_i), str(cm_i.comp_party))
 	var cm_spent := func(id: String, k: String): return 5.0 * (Companions.info(id)["rarity"] + 1) * Companions.up_lv(cm_i, id, k) * (Companions.up_lv(cm_i, id, k) + 1) / 2.0
 	_check("comp inherit", cm_i.comp_party.has("c54") and Companions.lv(cm_i, "c54") == 20 and Companions.up_lv(cm_i, "c21", "skill") == 0 and is_equal_approx(cm_spent.call("c54", "skill") + float(cm_i.mats[1]), 15.0 * 55.0), str(cm_i.comp))
 	var cm_g := PlayerGame.new(9)
