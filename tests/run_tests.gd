@@ -961,6 +961,9 @@ func _test_player() -> void:
 	var icl := PlayerGame.new()
 	icl.from_dict(JSON.parse_string(JSON.stringify(icd.to_dict())))
 	_check("items codex reward", Items.discovered_all(icd) == 25 and icd_got == Items.CODEX_GEMS[0] + Items.CODEX_GEMS[1] and icd_again == 0.0 and icd.gems - icd_g0 == icd_got and icl.codex_claimed.size() == 2, "%s %s" % [icd_got, icd_again])
+	icd.codex[Codex.items[0]["id"]][1] = 275   # Added: P-9 — 별도 점수: 25종 + 별 275 = 300점, 300점 단계까지
+	var icd_s := Items.codex_claim(icd)
+	_check("codex reward goes on", Items.codex_score(icd) == 300 and icd_s == 13100.0 and Items.codex_ready(icd) == -1 and Items.codex_goal(10) == 400, str(icd_s))
 	var isy := PlayerGame.new()   # Added: 파티 시너지 — 서로 다른 직업 3명이면 켜짐, 같은 직업 2명이면 꺼짐
 	# Modified: 시너지는 동료(companions.gd) — 전사 3명은 꺼짐, 전사·궁수·성직자는 켜짐
 	for cid in ["c01", "c14", "c25", "c02", "c03"]:

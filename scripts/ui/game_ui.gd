@@ -6037,6 +6037,25 @@ func _build_summon() -> void:
 				sumlv_ex.append(ex)
 			parts.append_array(_bar(hb) + [t])
 			# Removed: if k == 0:   # Added: C-374
+			if k == 0:   # Added: P-15 — 다음 다이아 보상이 몇 레벨인지 막대 오른쪽 끝에
+				var nr := HBoxContainer.new()
+				nr.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+				nr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+				nr.grow_vertical = Control.GROW_DIRECTION_BOTH
+				nr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				nr.add_theme_constant_override("separation", 2)
+				parts[0].add_child(nr)
+				for q in range(3):   # Lv 5, 다이아, 500
+					var nx: Control = TextureRect.new() if q == 1 else Label.new()
+					if q == 1:
+						nx.texture = UiTheme.icon("res://assets/icons/cur_gem.png", 18)
+						nx.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+					else:
+						nx.add_theme_font_size_override("font_size", 14)
+						nx.add_theme_constant_override("outline_size", 5)
+					nx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					nr.add_child(nx)
+				parts[0].set_meta("next", nr)
 			if false:   # Modified: C-400 — 소환 레벨은 조각이 아니라 소환 횟수로 오름 / C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
 				var fp := _pic(parts[0], UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28), 28)
 				fp.position = Vector2(8, 1)
@@ -12826,23 +12845,28 @@ func _refresh() -> void:
 		tot += Companions.discovered(gm)
 		ic.append("동료 %d/%d" % [Companions.discovered(gm), Companions.all.size()])
 		var cr := Items.codex_ready(gm)   # Added: 도감 달성 보상 버튼
-		var cn := -1
-		for ci in range(Items.CODEX_GOALS.size()):
-			if not gm.codex_claimed.has(ci):
-				cn = ci
-				break
+		var cn := 0   # Modified: P-9 — 끝없이 이어지는 단계
+		while gm.codex_claimed.has(cn):
+			cn += 1
 		codex_btn.disabled = cr < 0
 		# Removed: codex_btn.modulate = UiTheme.GOLD.lightened(0.4) if cr >= 0 else Color.WHITE
 		_hl(codex_btn, cr >= 0)
 		var cgsum := 0.0   # 받을 수 있는 단계 합계
-		for ci in range(Items.CODEX_GOALS.size()):
-			if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
-				cgsum += Items.CODEX_GEMS[ci]
+		# Removed: for ci in range(Items.CODEX_GOALS.size()):
+		# Removed: if not gm.codex_claimed.has(ci) and Items.discovered_all(gm) >= Items.CODEX_GOALS[ci]:
+		# Removed: cgsum += Items.CODEX_GEMS[ci]
 		# Removed: codex_btn.text = "도감 보상 받기! (다이아 %d)" % int(cgsum) if cr >= 0 else ("다음 도감 보상: %d종 (다이아 %d)" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")
 		# Removed: codex_btn.text = "도감 보상   다이아 %d" % int(cgsum) if cr >= 0 else ("%d종 달성   다이아 %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-24 — 글 줄임
-		codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성  %s" % [Items.CODEX_GOALS[cn], NumFmt.korean(Items.CODEX_GEMS[cn])] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-370 — _mid_icon 이 그림을 값 앞에
+		# Removed: codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성  %s" % [Items.CODEX_GOALS[cn], NumFmt.korean(Items.CODEX_GEMS[cn])] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-370 — _mid_icon 이 그림을 값 앞에
 		# Removed: codex_btn.text = "%s   도감 보상" % NumFmt.korean(cgsum) if cr >= 0 else ("%s   %d종 달성" % [NumFmt.korean(Items.CODEX_GEMS[cn]), Items.CODEX_GOALS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-369 — 다이아 그림 바로 옆에 수량
 		# Removed: codex_btn.text = "도감 보상   %s" % NumFmt.korean(cgsum) if cr >= 0 else ("%d종 달성   %d" % [Items.CODEX_GOALS[cn], Items.CODEX_GEMS[cn]] if cn >= 0 else "도감 보상 모두 받음")   # Modified: C-217 — 다이아는 그림으로
+		var cgi := 0   # Modified: P-9
+		var cgp := Items.codex_score(gm)
+		while Items.codex_goal(cgi) <= cgp:
+			if not gm.codex_claimed.has(cgi):
+				cgsum += Items.codex_gems(cgi)
+			cgi += 1
+		codex_btn.text = "도감 보상  %s" % NumFmt.korean(cgsum) if cr >= 0 else "%d / %d점  %s" % [cgp, Items.codex_goal(cn), NumFmt.korean(Items.codex_gems(cn))]
 		codex_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cr >= 0 or cn >= 0 else null
 		_mid_icon(codex_btn)   # Added: C-370
 		# Removed: item_codex_label.text = "■ 아이템 도감  발견 ... (1종당 전투력 ...)" (옛 개별 아이템 도감)
@@ -13896,12 +13920,16 @@ func _refresh() -> void:
 		summon_bars[s][2].text = "소환 Lv %d" % gm.sumlv[s]
 		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
 		sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
+		summon_bars[s][0].get_meta("next").visible = not smx   # Added: P-15
 		# Removed: sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
 		sumlv_btns[s].disabled = not gm.sumlv_ready(s)   # Modified: C-400
 		# Removed: _hl(sumlv_btns[s], int(gm.sumlv[s]) < gm.sumlv_cap() and gm.frag[s] >= gm.sumlv_cost(s))
 		_hl(sumlv_btns[s], gm.sumlv_ready(s))   # Modified: C-328
 		if int(gm.sumlv[s]) < gm.sumlv_cap():   # Modified: 루프 9회차 — 스킬 포함 모든 시스템 (Removed: Items.SLOTS.has(s) and)   # Added: 다음 종류 선택권·랜덤권 단계
 			var nl: int = (int(gm.sumlv[s]) / Items.TICKET_EVERY + 1) * Items.TICKET_EVERY
+			var nr: HBoxContainer = summon_bars[s][0].get_meta("next")   # Added: P-15
+			nr.get_child(0).text = "Lv %d" % nl
+			nr.get_child(2).text = NumFmt.korean(Items.sumlv_gems(nl))
 			if nl <= gm.sumlv_cap():
 				# Removed: sumlv_btns[s].text += " · Lv%d %s" % [nl, "선택권" if nl % Items.PICK_EVERY == 0 else "랜덤권"]
 				pass   # Modified: C-30

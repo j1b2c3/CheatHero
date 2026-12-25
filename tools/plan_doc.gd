@@ -89,6 +89,7 @@ func _facts(p) -> Array:
 	]
 	a.append(["05", "SR은 %d회, SSR은 %s회 안에" % [PlayerGame.PITY[0][1], _n(PlayerGame.PITY[1][1])]])   # Added: BM
 	a.append(["11", "상품은 %d개다" % Packages.CATALOG.size()])
+	a.append(["05", "| 다이아 | %s | %s |" % [" | ".join(Items.CODEX_GEMS.map(func(x): return _n(x))), _n(Items.codex_gems(Items.CODEX_GOALS.size()))]])   # Added: P-9
 	for id in Packages.LIMITED:
 		a.append(["11", "| %s | %s원 |" % [p.products[id]["name"], _n(Packages.price(p, id))]])
 	for id in Packages.LUCKY:

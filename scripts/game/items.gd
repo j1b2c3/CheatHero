@@ -304,11 +304,34 @@ static func discovered_all(p) -> int:
 	return n
 
 
+static func codex_score(p) -> int:   # Added: P-9 — 도감 점수: 한 종에 1점, 별 하나에 1점
+	var n := discovered_all(p)
+	for it in Codex.items:
+		n += Codex.lv(p, it["id"])
+	for c in Companions.all:
+		n += Companions.star(p, c["id"])
+	return n
+
+
+static func codex_goal(i: int) -> int:   # Added: P-9 — 표가 끝난 뒤에는 100점마다 끝없이
+	return CODEX_GOALS[i] if i < CODEX_GOALS.size() else 100 * (i - CODEX_GOALS.size() + 2)
+
+
+static func codex_gems(i: int) -> float:   # Added: P-9
+	return CODEX_GEMS[mini(i, CODEX_GEMS.size() - 1)]
+
+
 static func codex_ready(p) -> int:   # 받을 수 있는 다음 단계 번호, 없으면 -1
-	var d := discovered_all(p)
-	for i in range(CODEX_GOALS.size()):
-		if not p.codex_claimed.has(i) and d >= CODEX_GOALS[i]:
+	# Removed: var d := discovered_all(p)
+	# Removed: for i in range(CODEX_GOALS.size()):
+	# Removed: 	if not p.codex_claimed.has(i) and d >= CODEX_GOALS[i]:
+	# Removed: 		return i
+	var d := codex_score(p)   # Modified: P-9 — 모은 종류 수 → 점수
+	var i := 0
+	while codex_goal(i) <= d:
+		if not p.codex_claimed.has(i):
 			return i
+		i += 1
 	return -1
 
 
@@ -317,8 +340,8 @@ static func codex_claim(p) -> float:   # 받을 수 있는 단계를 모두 받�
 	var i := codex_ready(p)
 	while i >= 0:
 		p.codex_claimed.append(i)
-		p.gems += CODEX_GEMS[i]
-		got += CODEX_GEMS[i]
+		p.gems += codex_gems(i)   # Modified: P-9
+		got += codex_gems(i)
 		i = codex_ready(p)
 	return got
 
