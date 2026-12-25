@@ -159,7 +159,8 @@ var bingo_btn: Button   # Modified: C-92 — 이벤트 화면의 칸 25개 → �
 var daily_label: Label
 var mission_rows: Array = []   # Added: 일일 미션 줄 [글, 이동 버튼]
 # Removed: const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "콘텐츠", "raid": "콘텐츠", "tower": "콘텐츠"}
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동]
+# Removed: const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동]
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "record": "성장"}   # Modified: 루프 17회차 — 새 일일 미션 (@qh = 빠른 사냥 창)   # Added: 미션 카운터 → 바로 갈 화면 (Modified: 주간 미션 레이드·탑 추가)   # Modified: 루프 72회차 — 승급 미션도 [이동] / C-344 — 전투로 채우는 미션만 [이동] 이 없던 것 (환생 단추는 성장 화면에)
 var wmission_rows: Array = []   # Added: 주간 미션 줄 [글, 이동 버튼]
 var btn_attend: Button
 var claim_all_btn: Button      # Added: C-29
@@ -8876,7 +8877,8 @@ func _build_daily() -> void:
 		wv.add_child(wl)
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
-		var wgo: String = ["", "raid", "", "pulls", "dungeon", "promo", ""][i]   # Added: C-222 — 일일 미션처럼 할 곳으로
+		# Removed: var wgo: String = ["", "raid", "", "pulls", "dungeon", "promo", ""][i]
+		var wgo: String = ["kill", "raid", "boss", "pulls", "dungeon", "promo", ""][i]   # Modified: C-344 / C-222 — 일일 미션처럼 할 곳으로
 		# Removed: var wg := _btn(wr, "이동", func(): _open_page(MISSION_GO[wgo]))
 		var wg := _btn(wr, "이동", func(): _go_page(MISSION_GO[wgo]))   # Modified: C-230
 		wg.custom_minimum_size = Vector2(72, 48)
@@ -11457,6 +11459,10 @@ func _say_locked(nm: String, at: String) -> void:   # Added: C-230 — 잠긴 �
 
 
 func _go_page(nm: String) -> void:   # Added: C-230 — 미션에서 이동: 잠긴 화면은 열지 않음
+	if nm == "@battle":   # Added: C-344 — 전투를 크게
+		_open_page(HOME_PAGE)
+		_close_page()
+		return
 	var at := _page_lock(nm)
 	if at != "":
 		_say_locked(nm, at)
