@@ -174,6 +174,7 @@ func _test_player() -> void:
 	_check("quest claim", Tutorial.claim_quest(bd) and bd.quest_idx == 1 and bd.gems == gq + 100.0 and Tutorial.quest(bd)[0].begins_with("소환"), str(Tutorial.quest(bd)))
 	# Added: C-20 — 퀘스트는 받은 뒤 한 일만 세고(첫 소환만 예외), 다섯 가지가 돌아가며, 저장된다
 	bd.total_pulls = 0.0
+	bd.daily.erase("pulls")   # Added: P-18 — 오늘 한 소환도 세므로 앞의 무료 소환은 뺌
 	Daily.add(bd, "upg", 99)
 	var qt0: Array = Tutorial.quest(bd)
 	bd.total_pulls = 10.0
@@ -211,6 +212,13 @@ func _test_player() -> void:
 	qcl.gold = Enhance.cost(qcl, 0, 0) * 2.5
 	qcl_p.append(Tutorial.quest_page(qcl))
 	_check("grow quest page", qcl_p[0] == "소환" and qcl_p[1] == "소환" and qcl_n == 0 and qcl_p[2] == "동료" and Tutorial.grow_at(qcl)[1] == 1 and Enhance.all(qcl, Companions.SYS) > 0, "%s %d" % [qcl_p, qcl_n])
+	qnb.quest_idx = 5   # Added: P-18 — 퀘스트를 받기 전 오늘 한 골드 강화·소환도 셈
+	qnb.quest_got = 0
+	qnb.daily = {"upg": 9, "pulls": 5}
+	var qu0 := Tutorial.quest_ready(qnb)
+	qnb.daily["upg"] = 10
+	var qu1 := Tutorial.claim_quest(qnb)
+	_check("quest counts today", not qu0 and qu1 and Tutorial.quest_def(qnb)[0] == "pulls" and Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
 	qnb.quest_idx = 6
 	var qk0: String = Tutorial.quest_def(qnb)[0]
 	qnb.best = 100

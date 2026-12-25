@@ -40,7 +40,7 @@ const QUEST_GEMS := 100.0   # 보상: 다이아 100 (소환 1회분, 경제 영�
 # Modified: 비판 평가 C-20 — 두 가지(최고 스테이지 1.35배씩·누적 소환 1.8배씩)만 번갈아 나와서 첫 1분에 8개가 끝난 뒤 며칠씩 멈췄음
 #   → 다섯 가지를 돌아가며, 퀘스트를 받은 때부터 센다. [집계 키, 글, 처음 횟수, 한 바퀴마다 느는 횟수, 상한, 바로 갈 메뉴]
 const QUESTS := [
-	["upg", "골드 강화 %s회", 10, 2, 30, "성장"],   # Modified: C-65 — 돌파와 자리 바꿈 (강화·소환 없이는 1-50 에서 막혀 첫 퀘스트를 못 끝냄)
+	["upg", "골드 강화 %s회", 10, 0, 10, "성장"],   # Modified: P-18 — 10, 2, 30 (막힌 자리에서는 골드가 모자라 30분도 걸리던 것)   # Modified: C-65 — 돌파와 자리 바꿈 (강화·소환 없이는 1-50 에서 막혀 첫 퀘스트를 못 끝냄)
 	["pulls", "소환 %s회", 10, 0, 10, "소환"],
 	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
 	# Removed: ["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
@@ -80,8 +80,9 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]   # Modified: C-407 — 환생 뒤 처음부터 오르는 동안에도 1649 / 1650 으로 멈춰 보이던 것
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
-	if q[0] == "dungeon":   # Added: C-114 — 오늘 이미 다 소탕했으면 내일까지 못 끝내므로 오늘 한 것도 셈
-		cur = maxi(cur, Daily.count(p, "dungeon"))
+	# Removed: if q[0] == "dungeon":   # Added: C-114 — 오늘 이미 다 소탕했으면 내일까지 못 끝내므로 오늘 한 것도 셈   # P-18
+	if q[0] in ["upg", "pulls", "dungeon"]:   # Modified: P-18 — 골드 강화와 소환도 오늘 한 것을 셈 (골드·다이아를 다 쓴 뒤에 받으면 기다려야 하던 것)
+		cur = maxi(cur, Daily.count(p, q[0]))
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 
 
