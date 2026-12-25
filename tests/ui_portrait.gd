@@ -686,7 +686,7 @@ func _check_opts() -> void:   # Added: C-287 — 연마 단추가 있는 옵션 
 		for tier in [0, 2]:
 			g.opts[0] = [[3, tier], [2, tier], [3, tier]]
 			_s.page_big = big
-			_s.opt_excl[0].text = ""   # 안 보이는 탭도 다시 그리게
+			_s.opt_xlbl[0].text = ""   # 안 보이는 탭도 다시 그리게
 			_s._refresh_options()
 			_s._refresh_stage()
 			var w: float = (_s.opt_rows[0][1] as Control).get_combined_minimum_size().x
@@ -697,6 +697,6 @@ func _check_opts() -> void:   # Added: C-287 — 연마 단추가 있는 옵션 
 	g.runes = kept[1]
 	g.enh[0] = lv0
 	_s.page_big = kept[2]
-	_s.opt_excl[0].text = ""
+	_s.opt_xlbl[0].text = ""
 	_s._refresh_options()
 	_s._refresh_stage()

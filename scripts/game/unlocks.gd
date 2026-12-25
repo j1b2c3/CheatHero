@@ -101,7 +101,7 @@ static func run_raid(p) -> Dictionary:
 	p.raid_total += 1
 	Daily.add(p, "raid")
 	p.say("raid")
-	p.raid_coins += Exchange.raid_coins(level, boss)
+	# Removed: p.raid_coins += Exchange.raid_coins(level, boss)   # P-27 — 코인 없앰
 	p.runes += 1.0   # Added: 룬
 	Options.add_mat(p, 0, level + 1)   # Added: 단조석 (장비 초월)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
@@ -215,7 +215,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n
 			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
 			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0   # Modified: C-231 — 새 단계 첫 돌파 다이아가 카드에 빠져 있던 것 (2250 → 실제 2450)
 			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS + fresh], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
-			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["coin_raid"], Exchange.raid_coins(lv, boss) * n], [["rune"], 1.0 * n]]   # Modified: C-386
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], 1.0 * n]]   # Modified: C-386
 		"tower":
 			# Removed: return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
 			var top := maxi(tower_reach(p), int(p.tower_floor) + 1)   # Modified: C-231 — 한 층 몫만 보이던 것 → 이번 도전에서 받을 만큼 (못 오르면 다음 한 층)
@@ -233,7 +233,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n
 		gem += exp_reward(p, id, hrs) * TICKET_GEMS
 		mul += HOUR_MULT[hrs]
 	# Removed: return [[["cur_gem"], gem], [["mat_2"], 3.0 * ids.size() * mg], [["coin_exp"], Exchange.EXP_COIN * ids.size()]]
-	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg], [["coin_exp"], Exchange.EXP_COIN * mul]]
+	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg]]   # Modified: P-27
 
 
 static func team_open(p, id: String) -> bool:
@@ -283,7 +283,7 @@ static func _collect(p, id: String) -> float:
 	p.exp_total += 1
 	# Removed: p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[p.exp_teams[id]["hours"]]
 	# Removed: Options.add_mat(p, 2, 3.0 * HOUR_MULT[p.exp_teams[id]["hours"]])
-	p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[hrs]   # Modified: C-397
+	# Removed: p.exp_coins += Exchange.EXP_COIN * HOUR_MULT[hrs]   # Modified: C-397   # P-27 — 코인 없앰
 	Options.add_mat(p, 2, 3.0 * HOUR_MULT[hrs])   # Modified: C-397 / Added: 영혼석 (동료 초월)
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
@@ -329,7 +329,7 @@ static func end_day(p) -> void:
 			for _t in range(3):
 				p.gems += exp_reward(p, id, 8) * TICKET_GEMS
 				p.exp_total += 1
-				p.exp_coins += Exchange.EXP_COIN
+				# Removed: p.exp_coins += Exchange.EXP_COIN   # P-27 — 코인 없앰
 				Options.add_mat(p, 2, 3.0)   # Added: 영혼석
 	# Removed: if p.best >= MINE_UNLOCK:   # P-26
 		# p.gems += 100.0 * 3.0

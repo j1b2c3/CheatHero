@@ -11,9 +11,9 @@ const TIER_RATE := [0.60, 0.28, 0.10, 0.02]
 const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
 const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
 const REROLL_RUNES := 10.0
-const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]
-const EXCL_GRADE := 5               # 이 등급(신화) 이상을 보유해야 제작 가능
-const EXCL_MAX := 10
+# Removed: const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# Removed: const EXCL_GRADE := 5               # 이 등급(신화) 이상을 보유해야 제작 가능   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# Removed: const EXCL_MAX := 10   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 
 
 static func slot_open(p, s: int, i: int) -> bool:
@@ -113,62 +113,70 @@ static func polish(p, s: int, i: int) -> bool:   # 성공 여부 (불가능하�
 
 
 # ── 전용 장비 ──
-static func excl_lv(p, s: int) -> int:
-	return int(p.excl[s])
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_lv(p, s: int) -> int:
+# 	return int(p.excl[s])
 
 
-static func excl_open(p, s: int) -> bool:
-	for k in range(EXCL_GRADE, Formulas.GRADE_COUNT):
-		if p.holdings[s][k] > 0:
-			return true
-	return false
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_open(p, s: int) -> bool:
+# 	for k in range(EXCL_GRADE, Formulas.GRADE_COUNT):
+# 		if p.holdings[s][k] > 0:
+# 			return true
+# 	return false
 
 
-static func excl_mult(p, s: int) -> float:
-	var lv := excl_lv(p, s)
-	return pow(1.06 + 0.02 * (lv - 1), Enhance.W[s]) if lv > 0 else 1.0
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_mult(p, s: int) -> float:
+# 	var lv := excl_lv(p, s)
+# 	return pow(1.06 + 0.02 * (lv - 1), Enhance.W[s]) if lv > 0 else 1.0
+#
+#
+# # 비용: [조각, 시스템 재화, 룬] (제작은 lv0 → 1)
 
 
-# 비용: [조각, 시스템 재화, 룬] (제작은 lv0 → 1)
-static func excl_cost(p, s: int) -> Array:
-	var lv := excl_lv(p, s)
-	if lv == 0:
-		return [500.0, 100.0, 50.0]
-	# Removed: return [300.0 * pow(1.4, lv), 0.0, 20.0 * pow(1.3, lv)]
-	return [ceilf(300.0 * pow(1.4, lv)), 0.0, ceilf(20.0 * pow(1.3, lv))]   # Modified: C-175 — "룬 43.9" 처럼 소수로 나오던 것
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_cost(p, s: int) -> Array:
+# 	var lv := excl_lv(p, s)
+# 	if lv == 0:
+# 		return [500.0, 100.0, 50.0]
+# 	# Removed: return [300.0 * pow(1.4, lv), 0.0, 20.0 * pow(1.3, lv)]
+# 	return [ceilf(300.0 * pow(1.4, lv)), 0.0, ceilf(20.0 * pow(1.3, lv))]   # Modified: C-175 — "룬 43.9" 처럼 소수로 나오던 것
 
 
-static func excl_can(p, s: int) -> bool:
-	if not excl_open(p, s) or excl_lv(p, s) >= EXCL_MAX:
-		return false
-	var c := excl_cost(p, s)
-	return p.frag[s] >= c[0] and p.mats[s] >= c[1] and p.runes >= c[2]
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_can(p, s: int) -> bool:
+# 	if not excl_open(p, s) or excl_lv(p, s) >= EXCL_MAX:
+# 		return false
+# 	var c := excl_cost(p, s)
+# 	return p.frag[s] >= c[0] and p.mats[s] >= c[1] and p.runes >= c[2]
 
 
-static func excl_buy(p, s: int) -> bool:
-	if not excl_can(p, s):
-		return false
-	var c := excl_cost(p, s)
-	p.frag[s] = float(p.frag[s]) - c[0]
-	p.mats[s] = float(p.mats[s]) - c[1]
-	p.runes -= c[2]
-	p.excl[s] = excl_lv(p, s) + 1
-	p._cp = -1.0
-	return true
+# Removed: P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+# static func excl_buy(p, s: int) -> bool:
+# 	if not excl_can(p, s):
+# 		return false
+# 	var c := excl_cost(p, s)
+# 	p.frag[s] = float(p.frag[s]) - c[0]
+# 	p.mats[s] = float(p.mats[s]) - c[1]
+# 	p.runes -= c[2]
+# 	p.excl[s] = excl_lv(p, s) + 1
+# 	p._cp = -1.0
+# 	return true
 
 
 static func cp_mult(p) -> float:
 	var m := atk_mult(p) * Sets.mult(p)   # Modified: 수집 세트 효과(sets.gd) 포함
-	for s in range(Formulas.SYSTEM_COUNT):
-		m *= excl_mult(p, s)
+	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+		# m *= excl_mult(p, s)
 	return m
 
 
 # 일괄 처리용: 전용 장비를 만들고 올리고, 빈 칸을 채운 뒤 영웅 미만 칸은 룬이 있는 만큼 재설정, 영웅 이상은 잠금
 static func auto(p) -> void:
-	for s in range(Formulas.SYSTEM_COUNT):
-		while excl_buy(p, s):
-			pass
+	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+		# while excl_buy(p, s):
+			# pass
 	for s in range(Formulas.SYSTEM_COUNT):
 		for i in range(3):
 			var n := 0

@@ -7,13 +7,13 @@ extends RefCounted
 const W := [1.0, 0.6, 1.0, 0.6, 1.0]
 const MAT_NAMES := ["단조석", "비전서", "영혼석", "펫 먹이", "보석"]
 const MAT_SRC := ["레이드", "무한의 탑", "원정대", "일일 상자", "접속 선물"]   # Modified: P-26
-const TRACKS := ["레벨", "각성", "초월", "돌파"]   # Modified: 4번째 트랙 돌파(콘텐츠 코인) 추가
+const TRACKS := ["레벨", "각성", "초월"]   # Modified: P-27 — 돌파 없앰 /   # Modified: 4번째 트랙 돌파(콘텐츠 코인) 추가
 const CAP := [30, 20, 20, 10]
-const BR_MULT := 1.04   # Added: 돌파 단계당 배수
-const COIN_NAMES := ["레이드 코인", "레이드 코인", "원정 코인", "원정 코인", "원정 코인"]   # Added: 시스템별 돌파 재화
+# Removed: const BR_MULT := 1.04   # Added: 돌파 단계당 배수   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
+# Removed: const COIN_NAMES := ["레이드 코인", "레이드 코인", "원정 코인", "원정 코인", "원정 코인"]   # Added: 시스템별 돌파 재화   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
 const LV_PCT := 0.02
 const AW_MULT := 1.025
-const TR_MULT := 1.03
+const TR_MULT := 1.05   # Modified: P-27 — 1.03 → 1.05 (돌파·전용 장비·펫 진화의 몫)
 const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (나머지는 골드 능력치 몫)
 
 
@@ -36,53 +36,58 @@ static func lvl(p, s: int, t: int) -> int:
 
 
 static func mult(p, s: int) -> float:
-	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(MILE_MULT, lvl(p, s, 0) / MILE_EVERY) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)) * pow(BR_MULT, lvl(p, s, 3)), W[s])
+	return pow((1.0 + LV_PCT * lvl(p, s, 0)) * pow(MILE_MULT, lvl(p, s, 0) / MILE_EVERY) * pow(AW_MULT, lvl(p, s, 1)) * pow(TR_MULT, lvl(p, s, 2)), W[s])   # Modified: P-27
 
 
 # Added: 펫 진화 3단계 — 펫 최고 등급 조건 + 펫 먹이·펫 조각. 단계당 x1.15 (비중 W 적용)
-const EVO_GRADE := [4, 7, 10]
-const EVO_MULT := 1.15
+# Removed: const EVO_GRADE := [4, 7, 10]   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# Removed: const EVO_MULT := 1.15   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
 
 
-static func evo_lv(p) -> int:
-	return int(p.pet_evo)
+# Removed: P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# static func evo_lv(p) -> int:
+# 	return int(p.pet_evo)
 
 
-static func evo_cost(p) -> Array:   # [펫 조각, 펫 먹이]
-	var n := evo_lv(p)
-	return [500.0 * pow(3.0, n), 200.0 * pow(3.0, n)]
+# Removed: P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# static func evo_cost(p) -> Array:   # [펫 조각, 펫 먹이]
+# 	var n := evo_lv(p)
+# 	return [500.0 * pow(3.0, n), 200.0 * pow(3.0, n)]
 
 
-static func evo_need(p) -> int:   # Added: C-241 — 다음 진화에 모자란 도감 등급, 있으면 -1 (옛 15단계로 재서 UR 펫이 있어도 이유 없이 막히던 것)
-	var n := evo_lv(p)
-	if n >= EVO_GRADE.size():
-		return -1
-	var r := Codex.rarity_of_grade(EVO_GRADE[n])
-	return -1 if range(Formulas.GRADE_COUNT).any(func(k): return p.holdings[3][k] > 0 and Codex.rarity_of_grade(k) >= r) else r
+# Removed: P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# static func evo_need(p) -> int:   # Added: C-241 — 다음 진화에 모자란 도감 등급, 있으면 -1 (옛 15단계로 재서 UR 펫이 있어도 이유 없이 막히던 것)
+# 	var n := evo_lv(p)
+# 	if n >= EVO_GRADE.size():
+# 		return -1
+# 	var r := Codex.rarity_of_grade(EVO_GRADE[n])
+# 	return -1 if range(Formulas.GRADE_COUNT).any(func(k): return p.holdings[3][k] > 0 and Codex.rarity_of_grade(k) >= r) else r
 
 
-static func evo_can(p) -> bool:
-	var n := evo_lv(p)
-	if n >= EVO_GRADE.size():
-		return false
-	# Removed: var top := -1
-	# Removed: for k in range(Formulas.GRADE_COUNT):
-	# Removed: 	if p.holdings[3][k] > 0:
-	# Removed: 		top = k
-	var c := evo_cost(p)
-	# Removed: return top >= EVO_GRADE[n] and p.frag[3] >= c[0] and p.mats[3] >= c[1]
-	return evo_need(p) < 0 and p.frag[3] >= c[0] and p.mats[3] >= c[1]   # Modified: C-241
+# Removed: P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# static func evo_can(p) -> bool:
+# 	var n := evo_lv(p)
+# 	if n >= EVO_GRADE.size():
+# 		return false
+# 	# Removed: var top := -1
+# 	# Removed: for k in range(Formulas.GRADE_COUNT):
+# 	# Removed: 	if p.holdings[3][k] > 0:
+# 	# Removed: 		top = k
+# 	var c := evo_cost(p)
+# 	# Removed: return top >= EVO_GRADE[n] and p.frag[3] >= c[0] and p.mats[3] >= c[1]
+# 	return evo_need(p) < 0 and p.frag[3] >= c[0] and p.mats[3] >= c[1]   # Modified: C-241
 
 
-static func evo_buy(p) -> bool:
-	if not evo_can(p):
-		return false
-	var c := evo_cost(p)
-	p.frag[3] = float(p.frag[3]) - c[0]
-	p.mats[3] = float(p.mats[3]) - c[1]
-	p.pet_evo = evo_lv(p) + 1
-	p._cp = -1.0
-	return true
+# Removed: P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# static func evo_buy(p) -> bool:
+# 	if not evo_can(p):
+# 		return false
+# 	var c := evo_cost(p)
+# 	p.frag[3] = float(p.frag[3]) - c[0]
+# 	p.mats[3] = float(p.mats[3]) - c[1]
+# 	p.pet_evo = evo_lv(p) + 1
+# 	p._cp = -1.0
+# 	return true
 
 
 static func total_mult(p) -> float:
@@ -95,7 +100,7 @@ static func total_mult(p) -> float:
 
 
 static func shown_mult(p, s: int) -> float:   # Added: C-366 — 강화 화면 머리의 배율: 펫은 진화까지 (진화해도 숫자가 그대로이던 것)
-	return mult(p, s) * (pow(pow(EVO_MULT, evo_lv(p)), W[3]) if s == 3 else 1.0)
+	return mult(p, s)   # Modified: P-27
 
 
 # 이 트랙의 다음 단계 비용. 단위: 0 골드 / 1 조각 / 2 시스템 재화
@@ -104,12 +109,12 @@ static func cost(p, s: int, t: int) -> float:
 	match t:
 		0: return Training.income(maxi(p.best, 1)) * 20.0   # Modified: 골드 수입 기준 통일 * pow(1.15, n)
 		1: return 100.0 * pow(1.35, n)
-		2: return 20.0 * pow(1.35, n)
-		_: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인
+		_: return 20.0 * pow(1.35, n)   # Modified: P-27
+		# Removed: _: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
 
 
 static func next_cost(p, s: int, t: int, n: int) -> float:   # Added: BM — 앞으로 n단계에 드는 재료 (각성·초월·돌파)
-	var r := 1.5 if t == 3 else 1.35
+	var r := 1.35   # Modified: P-27
 	return ceilf(cost(p, s, t) * (pow(r, n) - 1.0) / (r - 1.0))
 
 
@@ -117,19 +122,19 @@ static func give(p, s: int, t: int, x: float) -> void:   # Added: BM — 재료 
 	match t:
 		1: p.frag[s] = float(p.frag[s]) + x
 		2: p.mats[s] = float(p.mats[s]) + x
-		3:
-			if s < 2:
-				p.raid_coins += x
-			else:
-				p.exp_coins += x
+		# Removed: 3:   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
+			# if s < 2:
+				# p.raid_coins += x
+			# else:
+				# p.exp_coins += x
 
 
 static func have(p, s: int, t: int) -> float:
 	match t:
 		0: return p.gold
 		1: return float(p.frag[s])
-		2: return float(p.mats[s])
-		_: return p.raid_coins if s < 2 else p.exp_coins
+		_: return float(p.mats[s])   # Modified: P-27
+		# Removed: _: return p.raid_coins if s < 2 else p.exp_coins   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
 
 
 static func gain(p, s: int, t: int) -> float:   # Added: C-61 — 다음 한 단계로 오르는 전투력 비율 (화면 표시용)
@@ -157,11 +162,11 @@ static func buy(p, s: int, t: int) -> bool:
 		0: p.gold -= c
 		1: p.frag[s] = float(p.frag[s]) - c
 		2: p.mats[s] = float(p.mats[s]) - c
-		_:
-			if s < 2:
-				p.raid_coins -= c
-			else:
-				p.exp_coins -= c
+		# Removed: _:   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
+			# if s < 2:
+				# p.raid_coins -= c
+			# else:
+				# p.exp_coins -= c
 	while p.enh[s].size() <= t:
 		p.enh[s].append(0)
 	p.enh[s][t] = lvl(p, s, t) + 1
@@ -174,7 +179,7 @@ static func buy(p, s: int, t: int) -> bool:
 static func all(p, s: int) -> int:
 	var n := 0
 	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
-	for t in range(4):
+	for t in range(TRACKS.size()):
 		while can_buy(p, s, t) and (t > 0 or p.gold - cost(p, s, 0) >= gold_floor) and buy(p, s, t):
 			n += 1
 	return n
@@ -182,12 +187,12 @@ static func all(p, s: int) -> int:
 
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
 	# Removed: return range(4).any(func(t): return can_buy(p, s, t))
-	return range(4).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))   # Modified: C-407 — all 과 같은 기준 (금색 [모두 강화]를 눌러도 아무 일이 없던 것)
+	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))   # Modified: C-407 — all 과 같은 기준 (금색 [모두 강화]를 눌러도 아무 일이 없던 것)
 
 
 static func mat_ready(p, s: int) -> bool:   # Added: C-241 — 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
 	# Removed: return p.best >= 100 and range(1, 4).any(func(t): return can_buy(p, s, t))
-	return p.best >= 100 and (range(1, 4).any(func(t): return can_buy(p, s, t)) or (s == 3 and evo_can(p)))   # Modified: C-366 — 펫 진화가 준비돼도 점이 안 뜨던 것
+	return p.best >= 100 and range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t))   # Modified: C-366 — 펫 진화가 준비돼도 점이 안 뜨던 것
 
 
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)
@@ -230,13 +235,13 @@ static func auto(p) -> int:
 	synth(p, 4)   # Added: 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해
 	for s in range(Formulas.SYSTEM_COUNT):
 		melt(p, s)
-	while evo_buy(p):
-		n += 1
+	# Removed: while evo_buy(p):   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+		# n += 1
 	var again := true
 	while again:
 		again = false
 		for s in range(Formulas.SYSTEM_COUNT):
-			for t in range(4):
+			for t in range(TRACKS.size()):
 				if t == 0 and p.gold - cost(p, s, 0) < gold_floor:
 					continue
 				if buy(p, s, t):

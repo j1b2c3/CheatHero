@@ -305,7 +305,7 @@ func _test_player() -> void:
 	var pdm: Array = []   # Added: C-401 — 같은 기간에 더 싸거나 같은 값으로 더 주는 상품이 있으면 안 됨 (정가 다이아·행운 상자 제외)
 	var pgive := func(id: String) -> Array:
 		var pex: Dictionary = Packages.EXTRA.get(id, {})
-		var enh := [0, 0, 0, 0]   # Added: BM — 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
+		var enh := [0, 0, 0]   # Added: BM — 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
 		for e in pex.get("enh", []):
 			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
 		return enh + [float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
@@ -1287,19 +1287,19 @@ func _test_player() -> void:
 	var bd_before: bool = Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0])
 	bdp.codex[bd_id] = [50, 0, 0]
 	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]), "before=%s" % bd_before)
-	var evr := PlayerGame.new()   # Added: C-241 — 펫 진화는 화면에 보이는 등급으로 판정 (3단계: UR 이면 됨)
-	evr.pet_evo = 2
-	evr.frag[3] = 1e9
-	evr.mats[3] = 1e9
-	evr.holdings[3][7] = 1
-	var evr_ssr: int = Enhance.evo_need(evr)
-	evr.holdings[3][8] = 1
-	_check("evo by shown rarity", evr_ssr == Codex.rarity_of_grade(10) and Enhance.evo_can(evr), str(evr_ssr))
-	evr.enh[3] = [9999, 9999, 9999, 9999]   # Added: C-366 — 다른 강화를 못 해도 진화가 되면 점
-	evr.best = 100
-	var evr_dot := Enhance.mat_ready(evr, 3)
-	evr.pet_evo = 3
-	_check("evo dot", evr_dot and not Enhance.mat_ready(evr, 3), str(evr_dot))
+	# Removed: var evr := PlayerGame.new()   # Added: C-241 — 펫 진화는 화면에 보이는 등급으로 판정 (3단계: UR 이면 됨)   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+	# evr.pet_evo = 2
+	# evr.frag[3] = 1e9
+	# evr.mats[3] = 1e9
+	# evr.holdings[3][7] = 1
+	# var evr_ssr: int = Enhance.evo_need(evr)
+	# evr.holdings[3][8] = 1
+	# _check("evo by shown rarity", evr_ssr == Codex.rarity_of_grade(10) and Enhance.evo_can(evr), str(evr_ssr))
+	# evr.enh[3] = [9999, 9999, 9999, 9999]   # Added: C-366 — 다른 강화를 못 해도 진화가 되면 점
+	# evr.best = 100
+	# var evr_dot := Enhance.mat_ready(evr, 3)
+	# evr.pet_evo = 3
+	# _check("evo dot", evr_dot and not Enhance.mat_ready(evr, 3), str(evr_dot))
 	# Added: C-241 — 강화 점은 재료가 모였을 때만 (골드로는 안 켜지고, 강화 탭이 열리기 전에도 안 켜짐)
 	var emr := PlayerGame.new()
 	emr.best = 100
@@ -1475,11 +1475,11 @@ func _test_player() -> void:
 		Dungeons.run(rwp, ri)
 		rw_ok = rw_ok and absf(rwp.frag[ri] - f0 - rq[0][1]) < 0.01 and absf(rwp.mats[ri] - m0 - rq[1][1]) < 0.01
 	var rr0: Array = Unlocks.rewards(rwp, "raid")
-	var rc0: float = rwp.raid_coins
+	var rc0: float = rwp.runes   # Modified: P-27
 	var rwg0: float = rwp.gems
 	var rrr := Unlocks.run_raid(rwp)
 	# Removed: rw_ok = rw_ok and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rrr["first"] * 100.0 - rr0[0][1]) < 0.01
-	rw_ok = rw_ok and rrr["first"] > 0 and absf(rwp.raid_coins - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rr0[0][1]) < 0.01   # Modified: C-231 — 첫 돌파 다이아도 카드에 포함
+	rw_ok = rw_ok and rrr["first"] > 0 and absf(rwp.runes - rc0 - rr0[2][1]) < 0.01 and absf(rwp.gems - rwg0 - rr0[0][1]) < 0.01   # Modified: C-231 — 첫 돌파 다이아도 카드에 포함
 	var c231_twp := PlayerGame.new()   # Added: C-231 — 탑 카드도 이번 도전에서 받을 만큼
 	c231_twp.best = Unlocks.TOWER_UNLOCK[0]; c231_twp.stats = [20000, 20000, 3000, 1000]; c231_twp.tier = 60
 	var c231_tw0: Array = Unlocks.rewards(c231_twp, "tower")
@@ -1679,9 +1679,9 @@ func _test_player() -> void:
 	var o1 := olm.offline_reward(3600.0)
 	var o2 := olm.offline_reward(100.0 * 3600.0)
 	var o3 := olm.offline_reward(12.0 * 3600.0)
-	var exc := PlayerGame.new(7)   # Added: C-175
-	exc.excl[0] = 3
-	var exk: Array = Options.excl_cost(exc, 0)
+	# Removed: var exc := PlayerGame.new(7)   # Added: C-175   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+	# exc.excl[0] = 3
+	# var exk: Array = Options.excl_cost(exc, 0)
 	var spc: GDScript = load("res://scripts/ui/game_ui.gd")   # Added: C-184
 	_check("short pct", spc._short_pct(8.0) == "8" and spc._short_pct(4.65) in ["4.6", "4.7"] and spc._short_pct(24.6) == "25" and spc._short_pct(0.034) == "0.03" and spc._short_pct(9.97) == "10", "")
 	var agp := PlayerGame.new(7)   # Added: C-183 — 적힌 날이 지나면 정말 다시 살 수 있는지
@@ -1719,7 +1719,7 @@ func _test_player() -> void:
 	exn.offline_gems = 0.0
 	var exo2: float = exn.gems
 	exn.offline_reward(480.0)
-	_check("expedition offline", exl and exn.exp_teams.is_empty() and exn.exp_coins > Exchange.EXP_COIN and exn.gems - exn.offline_gems > exo2, "%s %s %s" % [exl, exo, exn.gems])
+	_check("expedition offline", exl and exn.exp_teams.is_empty() and exn.gems - exn.offline_gems > exo2, "%s %s %s" % [exl, exo, exn.gems])
 	_check("expedition card", is_equal_approx(exw, exn.gems - exn.offline_gems - exo2) and exw > 0.0, "%s %s" % [exw, exn.exp_news])
 	exn.exp_news = 0.0
 	exn.gems = exn0
@@ -1731,7 +1731,7 @@ func _test_player() -> void:
 	dgw.max_g = 190
 	Dungeons.run(dgw, 1)
 	_check("dungeon whole rewards", dgw.runes == 1.0 and dgw.mats[0] >= 1.0 and Dungeons.rewards(dgw, 1)[1][1] == 1.0, "%s %s" % [dgw.runes, dgw.mats])
-	_check("excl cost whole", exk.all(func(x): return x == floorf(x)), str(exk))
+	# Removed: _check("excl cost whole", exk.all(func(x): return x == floorf(x)), str(exk))   # P-27
 	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
 	# Added: 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회
 	var adm := PlayerGame.new()
@@ -1834,12 +1834,12 @@ func _test_player() -> void:
 	opx.frag[0] = 500.0
 	opx.mats[0] = 100.0
 	opx.runes = 200.0
-	var opx_cp0 := opx.cp()
-	_check("excl craft", Options.excl_buy(opx, 0) and Options.excl_lv(opx, 0) == 1 and absf(opx.cp() / opx_cp0 - 1.06) < 1e-9, str(opx.excl))
-	_check("excl needs grade", not Options.excl_buy(opx, 1), "")
-	_check("opt slot locked by transcend", not Options.reroll(opx, 0, 0) and opx.runes == 200.0 - 50.0, str(opx.runes))
+	# Removed: var opx_cp0 := opx.cp()   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+	# Removed: _check("excl craft", Options.excl_buy(opx, 0) and Options.excl_lv(opx, 0) == 1 and absf(opx.cp() / opx_cp0 - 1.06) < 1e-9, str(opx.excl))   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+	# Removed: _check("excl needs grade", not Options.excl_buy(opx, 1), "")   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+	_check("opt slot locked by transcend", not Options.reroll(opx, 0, 0) and opx.runes == 200.0, str(opx.runes))
 	opx.enh[0][2] = 1
-	_check("opt reroll costs runes", Options.reroll(opx, 0, 0) and opx.runes == 140.0 and opx.opts[0][0].size() == 2, str(opx.opts[0]))
+	_check("opt reroll costs runes", Options.reroll(opx, 0, 0) and opx.runes == 190.0 and opx.opts[0][0].size() == 2, str(opx.opts[0]))
 	opx.opt_locks[0][0] = true
 	_check("opt lock blocks reroll", not Options.reroll(opx, 0, 0), "")
 	var olk := PlayerGame.new()   # Added: C-309 — 전설이 나온 칸은 저절로 잠김 (연달아 누르다 날리지 않게)
@@ -1859,7 +1859,7 @@ func _test_player() -> void:
 	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
 	var opy := PlayerGame.new(7)
 	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
-	_check("opt save roundtrip", opy.excl[0] == 1 and opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
+	_check("opt save roundtrip", opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
 	opx.opts[0][0] = [0, 0]
 	opx.runes = 1000.0
 	var opx_up := 0
@@ -1966,16 +1966,16 @@ func _test_player() -> void:
 	syx.holdings[4][1] = 15
 	_check("synth 8 surplus -> next grade", Enhance.synth(syx, 4) == 2 and syx.holdings[4][0] == 17 and syx.holdings[4][1] == 17, str(syx.holdings[4]))
 	_check("synth leaves remainder", Enhance.synth(syx, 4) == 0 and syx.holdings[4][0] == 17, str(syx.holdings[4]))
-	var pvx := PlayerGame.new(3)
-	pvx.frag[3] = 500.0
-	pvx.mats[3] = 200.0
-	_check("evo needs pet grade", not Enhance.evo_buy(pvx), "")
-	pvx.holdings[3][4] = 1
-	var pvx_cp0 := pvx.cp()
-	_check("evo buys and raises cp", Enhance.evo_buy(pvx) and Enhance.evo_lv(pvx) == 1 and absf(pvx.cp() / pvx_cp0 - pow(Enhance.EVO_MULT, Enhance.W[3])) < 1e-9, str(pvx.cp() / pvx_cp0))
-	var pvy := PlayerGame.new(3)
-	pvy.from_dict(JSON.parse_string(JSON.stringify(pvx.to_dict())))
-	_check("evo save roundtrip", pvy.pet_evo == 1, str(pvy.pet_evo))
+	# Removed: var pvx := PlayerGame.new(3)   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+	# pvx.frag[3] = 500.0
+	# pvx.mats[3] = 200.0
+	# _check("evo needs pet grade", not Enhance.evo_buy(pvx), "")
+	# pvx.holdings[3][4] = 1
+	# var pvx_cp0 := pvx.cp()
+	# _check("evo buys and raises cp", Enhance.evo_buy(pvx) and Enhance.evo_lv(pvx) == 1 and absf(pvx.cp() / pvx_cp0 - pow(Enhance.EVO_MULT, Enhance.W[3])) < 1e-9, str(pvx.cp() / pvx_cp0))
+	# var pvy := PlayerGame.new(3)
+	# pvy.from_dict(JSON.parse_string(JSON.stringify(pvx.to_dict())))
+	# _check("evo save roundtrip", pvy.pet_evo == 1, str(pvy.pet_evo))
 	for _d in range(6):
 		wm.cheat_end_day(1)
 	_check("weekly persists within week", Daily.wcount(wm, "pulls") == 500, str(wm.weekly))
@@ -1983,7 +1983,7 @@ func _test_player() -> void:
 	_check("weekly resets on new week", wm.weekly.is_empty() or Daily.wcount(wm, "pulls") == 0, str(wm.weekly))
 	_check("race resets on new week", wm.race_claimed.size() == 0 and Daily.wcount(wm, "kill") == 0, str(wm.race_claimed))
 	# 교환 상점: 코인 표, 주 한도, 주 초기화
-	_check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")
+	# Removed: _check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")   # P-27 — 코인 없앰
 	var xs := PlayerGame.new(70)
 	xs.raid_coins = 1e5
 	# Removed: var xg := xs.gems   # P-25
@@ -2003,7 +2003,7 @@ func _test_player() -> void:
 	xs.run_batch()
 	Unlocks.dispatch(xs, "t1", 8)
 	Unlocks.advance(xs, 8.1)
-	_check("expedition gives coins", xs.exp_coins >= 100.0 + 20.0, str(xs.exp_coins))
+	# Removed: _check("expedition gives coins", xs.exp_coins >= 100.0 + 20.0, str(xs.exp_coins))   # P-27 — 코인 없앰
 	# 업적·마일스톤
 	var ac := PlayerGame.new(60)
 	ac.best = 1000

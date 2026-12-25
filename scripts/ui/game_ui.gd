@@ -2527,8 +2527,8 @@ func _refresh_stage() -> void:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
 				# Removed: tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
 				# Removed: tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
-				var sprow := 32 if si != 3 and enh_spare[si].any(func(sb): return sb.visible) else 0   # Added: C-343 — [합성] [분해] 줄이 나오면 화면 밖으로 잘리던 것 (펫은 진화 단추가 늘 있어 이미 뺐음)
-				tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] - sprow if page_big else 84   # Modified: C-343 / C-261
+				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0   # Added: C-343 — [합성] [분해] 줄이 나오면 화면 밖으로 잘리던 것 (펫은 진화 단추가 늘 있어 이미 뺐음)
+				tb.custom_minimum_size.y = [206, 230, 206, 206, 206][si] - sprow if page_big else 84   # Modified: P-27   # Modified: C-343 / C-261
 				if tb.get_meta("wide", false) != page_big:   # Added: C-287 — 칸만 커지고 그림과 글은 작은 화면 크기 그대로이던 것
 					tb.set_meta("wide", page_big)
 					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 46)
@@ -9782,7 +9782,7 @@ func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
 	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5)]]   # Modified: C-332 — 시즌 보너스 전투력도 보상 창에
-	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["stat_0"], float(game.dg_stat) + (Passes.HERO_MULT - 1.0) * 100.0 * game.hero_count]]   # Modified: P-25 — 길드 뺌, 시즌 보너스 +50%   # Modified: C-336 — 길드 레벨 전투력도
+	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["stat_0"], float(game.dg_stat) + (Passes.HERO_MULT - 1.0) * 100.0 * game.hero_count]]   # Modified: P-25 — 길드 뺌, 시즌 보너스 +50%   # Modified: C-336 — 길드 레벨 전투력도
 	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
@@ -10561,7 +10561,7 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 var opt_box: VBoxContainer
 var opt_info: Label
 var opt_head: Label   # Added: G-23 — 룬 보유 큰 글
-var opt_excl: Array = []
+# Removed: var opt_excl: Array = []   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 var opt_runes: Array = []   # Added: C-28
 var opt_xlbl: Array = []   # Added: C-175 — 전용 장비 이름과 효과
 var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
@@ -10600,21 +10600,21 @@ func _build_options() -> void:
 		row0.add_child(rc)
 		opt_runes.append(rc)
 		# Removed: var xb := _btn(row0, "", func(): Options.excl_buy(game, si); _refresh())
-		var xb := _btn(row0, "", func():   # Modified: C-392 — 강화해도 숫자만 조용히 바뀌던 것
-			if Options.excl_buy(game, si):
-				_sfx("enhance")
-				_boost(xcv.get_parent(), "+1")
-			_refresh())
-		# Removed: xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		xb.custom_minimum_size.x = 210   # Modified: C-175
-		# Removed: xb.custom_minimum_size.y = 64
-		xb.custom_minimum_size.y = 56   # Modified: C-175
-		xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
-		opt_excl.append(xb)
-		# Removed: xb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)   # Added: C-61
-		xb.add_theme_font_size_override("font_size", 16)   # Modified: C-175
-		xb.add_theme_color_override("icon_normal_color", Color.WHITE)
-		xb.add_theme_color_override("icon_disabled_color", Color.WHITE)
+		# Removed: var xb := _btn(row0, "", func():   # Modified: C-392 — 강화해도 숫자만 조용히 바뀌던 것   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+			# if Options.excl_buy(game, si):
+				# _sfx("enhance")
+				# _boost(xcv.get_parent(), "+1")
+			# _refresh())
+		# # Removed: xb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# xb.custom_minimum_size.x = 210   # Modified: C-175
+		# # Removed: xb.custom_minimum_size.y = 64
+		# xb.custom_minimum_size.y = 56   # Modified: C-175
+		# xb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+		# opt_excl.append(xb)
+		# # Removed: xb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % si, 44)   # Added: C-61
+		# xb.add_theme_font_size_override("font_size", 16)   # Modified: C-175
+		# xb.add_theme_color_override("icon_normal_color", Color.WHITE)
+		# xb.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		# Removed: var rc := HBoxContainer.new()
 		# Removed: rc.custom_minimum_size.x = 96
 		# Removed: row0.add_child(rc)
@@ -10705,33 +10705,33 @@ func _refresh_options() -> void:
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
-		if not opt_excl[si].is_visible_in_tree() and opt_excl[si].text != "":
+		if not opt_xlbl[si].is_visible_in_tree() and opt_xlbl[si].text != "":   # Modified: P-27
 			continue
 		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
-		var lv := Options.excl_lv(gm, si)
-		var eb: Button = opt_excl[si]
-		# Removed: var enm: String = Options.EXCL_NAMES[si] + (" +%d" % lv if lv > 0 else "")
-		var enm: String = Options.EXCL_NAMES[si] + (" +%d   전투력 +%d%%" % [lv, roundi((Options.excl_mult(gm, si) - 1.0) * 100.0)] if lv > 0 else "")   # Modified: C-61 — 무엇이 좋아지는지
-		if lv >= Options.EXCL_MAX:
-			# Removed: eb.text = enm + "  최대"
-			# Removed: eb.text = enm + "   최대"
-			eb.text = "최대"   # Modified: C-175
-			# Removed: if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
-			# Removed: eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
-			# Removed: eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
-		elif not Options.excl_open(gm, si):
-			# Removed: eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
-			eb.text = "%s부터" % _gname(Options.EXCL_GRADE)   # Modified: C-175
-		else:
-			var xc := Options.excl_cost(gm, si)
-			# Removed: eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
-			eb.text = "%s\n조각 %s · %s룬 %s" % ["강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]   # Modified: C-175 — 이름은 왼쪽에
-			if gm.frag[si] < xc[0] or gm.mats[si] < xc[1] or gm.runes < xc[2]:   # Added: C-392 — 왜 꺼져 있는지
-				eb.text = "%s\n%s 부족" % ["강화" if lv > 0 else "제작", "조각 %s" % NumFmt.korean(xc[0]) if gm.frag[si] < xc[0] else "%s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if gm.mats[si] < xc[1] else "룬 %s" % NumFmt.korean(xc[2])]
-		eb.disabled = not Options.excl_can(gm, si)
-		_maxed(eb, lv >= Options.EXCL_MAX)   # Added: C-252
-		opt_xlbl[si].text = enm   # Added: C-175
-		_hl(eb, not eb.disabled)
+		# Removed: var lv := Options.excl_lv(gm, si)   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
+		# var eb: Button = opt_excl[si]
+		# # Removed: var enm: String = Options.EXCL_NAMES[si] + (" +%d" % lv if lv > 0 else "")
+		# var enm: String = Options.EXCL_NAMES[si] + (" +%d   전투력 +%d%%" % [lv, roundi((Options.excl_mult(gm, si) - 1.0) * 100.0)] if lv > 0 else "")   # Modified: C-61 — 무엇이 좋아지는지
+		# if lv >= Options.EXCL_MAX:
+			# # Removed: eb.text = enm + "  최대"
+			# # Removed: eb.text = enm + "   최대"
+			# eb.text = "최대"   # Modified: C-175
+			# # Removed: if not eb.has_theme_stylebox_override("disabled"):   # Added: C-61 — 다 올린 것이 못 쓰는 버튼처럼 회색이던 것
+			# # Removed: eb.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
+			# # Removed: eb.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
+		# elif not Options.excl_open(gm, si):
+			# # Removed: eb.text = "%s   %s부터" % [enm, _gname(Options.EXCL_GRADE)]
+			# eb.text = "%s부터" % _gname(Options.EXCL_GRADE)   # Modified: C-175
+		# else:
+			# var xc := Options.excl_cost(gm, si)
+			# # Removed: eb.text = "%s %s\n조각 %s · %s룬 %s" % [enm, "강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]
+			# eb.text = "%s\n조각 %s · %s룬 %s" % ["강화" if lv > 0 else "제작", NumFmt.korean(xc[0]), "%s %s · " % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if xc[1] > 0.0 else "", NumFmt.korean(xc[2])]   # Modified: C-175 — 이름은 왼쪽에
+			# if gm.frag[si] < xc[0] or gm.mats[si] < xc[1] or gm.runes < xc[2]:   # Added: C-392 — 왜 꺼져 있는지
+				# eb.text = "%s\n%s 부족" % ["강화" if lv > 0 else "제작", "조각 %s" % NumFmt.korean(xc[0]) if gm.frag[si] < xc[0] else "%s %s" % [Enhance.MAT_NAMES[si], NumFmt.korean(xc[1])] if gm.mats[si] < xc[1] else "룬 %s" % NumFmt.korean(xc[2])]
+		# eb.disabled = not Options.excl_can(gm, si)
+		# _maxed(eb, lv >= Options.EXCL_MAX)   # Added: C-252
+		opt_xlbl[si].text = "%s 옵션" % PlayerGame.SYSTEM_NAMES[si]   # Modified: P-27 /   # Added: C-175
+		# Removed: _hl(eb, not eb.disabled)   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 		for i in range(3):
 			var o: Array = gm.opts[si][i]
 			var open := Options.slot_open(gm, si, i)
@@ -10822,8 +10822,8 @@ var enh_btns: Array = []
 var enh_chips: Array = []   # Added: C-28
 var enh_all: Array = []
 var enh_info: Label
-# Removed: var evo_btn: Button
-var evo_btn: Button
+# Removed: # Removed: var evo_btn: Button   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+# Removed: var evo_btn: Button   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
 var enh_spare: Array = []   # Added: C-42 — [합성, 분해]
 
 
@@ -10893,7 +10893,7 @@ func _build_enhance() -> void:
 		tg.columns = 2
 		cv.add_child(tg)
 		var bl: Array = []
-		for t in range(4):
+		for t in range(Enhance.TRACKS.size()):   # Modified: P-27
 			var tb := _btn(tg, "", func(): _enhance_buy(si, t))
 			_tile(tb, Vector2(290, 84), 52)
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -10922,12 +10922,13 @@ func _build_enhance() -> void:
 		# Removed: enh_all.append(_btn(cv, "모두 강화", func():
 		var mrow := HBoxContainer.new()   # Added: C-42 — 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
-		enh_all.append(_btn(cv, "모두 강화", func():
-			var e0: Array = range(4).map(func(t): return Enhance.lvl(game, si, t))
+		enh_all.append(_btn(tg, "모두 강화", func():
+			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
 			if Enhance.all(game, si) > 0:
 				_sfx("enhance")
-				_boost_diff(bl, e0, range(4).map(func(t): return Enhance.lvl(game, si, t)))   # Added: C-147
+				_boost_diff(bl, e0, range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t)))   # Added: C-147
 			_refresh()))
+		enh_all[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: P-27 — 돌파가 있던 넷째 칸으로
 		cv.add_child(mrow)
 		var syb := _btn(mrow, "합성", func():
 			var sm := Enhance.synth(game, si)
@@ -10941,30 +10942,30 @@ func _build_enhance() -> void:
 			_claim("분해", func():
 				if Enhance.melt(game, si) == 0:
 					battle_view.flash("분해할 것이 없습니다")))   # Modified: C-130 — 글 → 보상 창
-		if si == 3:
-			# Removed: evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
-			evo_btn = _btn(mrow, "", func():   # Modified: C-366 — 다른 강화처럼 빛나고 +1 이 떠오름
-				if Enhance.evo_buy(game):
-					_sfx("enhance")
-					_boost(evo_btn, "+1")
-				_refresh())
-			evo_btn.draw.connect(func():   # Added: C-298 — 재료를 글 대신 그림과 수로
-				if not evo_btn.text.ends_with("\n "):
-					return
-				var ef := evo_btn.get_theme_font("font")
-				var ec := Enhance.evo_cost(game)
-				var es := [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])]
-				var ew: Array = es.map(func(t): return ef.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
-				var ex: float = (evo_btn.size.x - ew[0] - ew[1] - 72.0) / 2.0
-				var ecol := Color(1, 1, 1, 0.45 if evo_btn.disabled else 1.0)
-				for k in range(2):
-					evo_btn.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(3, k + 1), 24), Rect2(ex, evo_btn.size.y / 2.0 - 2.0, 24, 24), false, ecol)
-					_pic_text(evo_btn, Vector2(ex + 28.0, evo_btn.size.y / 2.0 + 16.0), es[k], 18, ecol)
-					ex += ew[k] + 44.0)
+		# Removed: if si == 3:   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+			# # Removed: evo_btn = _btn(mrow, "", func(): _sfx("enhance" if Enhance.evo_buy(game) else "click"); _refresh())
+			# evo_btn = _btn(mrow, "", func():   # Modified: C-366 — 다른 강화처럼 빛나고 +1 이 떠오름
+				# if Enhance.evo_buy(game):
+					# _sfx("enhance")
+					# _boost(evo_btn, "+1")
+				# _refresh())
+			# evo_btn.draw.connect(func():   # Added: C-298 — 재료를 글 대신 그림과 수로
+				# if not evo_btn.text.ends_with("\n "):
+					# return
+				# var ef := evo_btn.get_theme_font("font")
+				# var ec := Enhance.evo_cost(game)
+				# var es := [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])]
+				# var ew: Array = es.map(func(t): return ef.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+				# var ex: float = (evo_btn.size.x - ew[0] - ew[1] - 72.0) / 2.0
+				# var ecol := Color(1, 1, 1, 0.45 if evo_btn.disabled else 1.0)
+				# for k in range(2):
+					# evo_btn.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(3, k + 1), 24), Rect2(ex, evo_btn.size.y / 2.0 - 2.0, 24, 24), false, ecol)
+					# _pic_text(evo_btn, Vector2(ex + 28.0, evo_btn.size.y / 2.0 + 16.0), es[k], 18, ecol)
+					# ex += ew[k] + 44.0)
 		for mb in mrow.get_children():
 			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Removed: mb.custom_minimum_size.y = 56
-			mb.custom_minimum_size.y = 68 if si == 3 else 56   # Modified: C-384 — [펫 진화]는 두 줄 글이 위아래 테두리에 붙던 것
+			mb.custom_minimum_size.y = 56   # Modified: P-27   # Modified: C-384 — [펫 진화]는 두 줄 글이 위아래 테두리에 붙던 것
 		enh_spare.append([syb, mlb])
 		# Removed: var head := HBoxContainer.new()
 		# Removed: cv.add_child(head)
@@ -10992,7 +10993,7 @@ func _build_enhance() -> void:
 
 
 func _enh_icon(si: int, t: int) -> String:   # 강화 종류마다 드는 재료 그림
-	return ["cur_gold", "sys_%d" % si, "mat_%d" % si, "coin_raid" if si < 2 else "coin_exp"][t]
+	return ["cur_gold", "sys_%d" % si, "mat_%d" % si][t]   # Modified: P-27
 
 
 func _seg_dot(titles: Array, si: int, on: bool) -> void:   # 위 버튼에 ▲ (할 수 있는 강화가 있음)
@@ -11011,26 +11012,26 @@ func _refresh_enhance() -> void:
 		# Removed: tapgold_btn.text = "골드 모으기 +%s" % NumFmt.korean(Training.income(maxi(gm.max_g, 1)) * Training.TAP_STAGES * gm.gold_mult())   # Modified: C-24 — 글 줄임
 	# Removed: enh_info.text = "강화 5종 합계 전투력 x%s (강화 카드는 장비·스킬·동료·펫·유물 메뉴에 있음)\n재료: 레벨=골드 · 각성=조각 · 초월=시스템 재화(%s) · 돌파=콘텐츠 코인" % [NumFmt.korean(Enhance.total_mult(gm)), ", ".join(Enhance.MAT_SRC)]   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내
 	enh_info.text = "강화 전투력 x%s" % NumFmt.korean(Enhance.total_mult(gm))   # Modified: 합계·재료 두 줄로   # Modified: 루프 78회차 — 무엇의 합계인지·카드 위치 안내   # Modified: C-24 — 글 줄임
-	var ec := Enhance.evo_cost(gm)
-	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
-	# Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
-	var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
-	# Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
-	# Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n ")   # Modified: C-298 — 둘째 줄은 그림으로 그림
-	evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "   +%.1f%%\n " % ((pow(Enhance.EVO_MULT, Enhance.W[3]) - 1.0) * 100.0))   # Modified: C-366 — 얼마나 오르는지
-	if Enhance.evo_need(gm) >= 0:   # Added: C-241
-		evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
-	_hl(evo_btn, Enhance.evo_can(gm))
-	evo_btn.disabled = not Enhance.evo_can(gm)
-	_maxed(evo_btn, evn >= Enhance.EVO_GRADE.size())   # Added: C-252
+	# Removed: var ec := Enhance.evo_cost(gm)   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
+	# # Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else " (펫 %s 등급 보유, 펫 조각 %s, 펫 먹이 %s)" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	# # Removed: evo_btn.text = "펫 진화 %d/%d" % [Enhance.evo_lv(gm), Enhance.EVO_GRADE.size()] + ("" if Enhance.evo_lv(gm) >= Enhance.EVO_GRADE.size() else "  [%s] · 조각 %s · 먹이 %s" % [_gname(Enhance.EVO_GRADE[Enhance.evo_lv(gm)]), NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])   # Modified: C-24 — 글 줄임
+	# var evn := Enhance.evo_lv(gm)   # Modified: C-42 — 긴 한 줄 → 두 줄
+	# # Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n조각 %s · 먹이 %s" % [NumFmt.korean(ec[0]), NumFmt.korean(ec[1])])
+	# # Removed: evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "\n ")   # Modified: C-298 — 둘째 줄은 그림으로 그림
+	# evo_btn.text = "펫 진화 %d/%d" % [evn, Enhance.EVO_GRADE.size()] + ("" if evn >= Enhance.EVO_GRADE.size() else "   +%.1f%%\n " % ((pow(Enhance.EVO_MULT, Enhance.W[3]) - 1.0) * 100.0))   # Modified: C-366 — 얼마나 오르는지
+	# if Enhance.evo_need(gm) >= 0:   # Added: C-241
+		# evo_btn.text = "펫 진화 %d/%d\n%s 펫 필요" % [evn, Enhance.EVO_GRADE.size(), Codex.rarities[Enhance.evo_need(gm)]["name"]]
+	# _hl(evo_btn, Enhance.evo_can(gm))
+	# evo_btn.disabled = not Enhance.evo_can(gm)
+	# _maxed(evo_btn, evn >= Enhance.EVO_GRADE.size())   # Added: C-252
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
 			# Removed: enh_labels[si].text = "x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si)
 			# Removed: enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(Enhance.mult(gm, si)) if Enhance.mult(gm, si) >= 100.0 else "x%.2f" % Enhance.mult(gm, si))   # Modified: C-61
 			var esm := Enhance.shown_mult(gm, si)
 			enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(esm) if esm >= 100.0 else "x%.2f" % esm)   # Modified: C-366 / C-61
-			_chips(enh_chips[si], [1, 2, 3].map(func(t): return [[_enh_icon(si, t)], floorf(Enhance.have(gm, si, t))]))
-			for t in range(4):
+			_chips(enh_chips[si], [1, 2].map(func(t): return [[_enh_icon(si, t)], floorf(Enhance.have(gm, si, t))]))
+			for t in range(Enhance.TRACKS.size()):   # Modified: P-27
 				var b: Button = enh_btns[si][t]
 				var n := Enhance.lvl(gm, si, t)
 				var done: bool = n >= Enhance.cap(gm, t)

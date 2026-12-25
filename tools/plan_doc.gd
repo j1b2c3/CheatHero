@@ -57,7 +57,7 @@ func _initialize() -> void:
 	_table("8. 업적", ["업적", "다이아"], Achievements.list(p).map(func(a): return [a[1], _n(Achievements.reward(a[0]))]))
 	_table("9. 승급", ["단", "필요한 최고 기록", "승급석", "이 단까지 합계", "승급 던전 1회"], [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(func(t):
 		return [t, Formulas.label(t * CheatModel.ZONE), _n(CheatModel.stone_per_tier(t - 1)), _n(range(t).reduce(func(a, k): return a + CheatModel.stone_per_tier(k), 0)), CheatModel.stone_per_day(t - 1)]))
-	_table("10. 레이드 단계", ["단계", "다이아 (1번째 보스)", "레이드 코인"], [1, 3, 5, 8, 10, 13, 15, 18, 20, 25].map(func(l): return [l, _n(Unlocks.raid_tickets(l) * 100.0), _n(Exchange.raid_coins(l, 0))]))
+	_table("10. 레이드 단계", ["단계", "다이아 (1번째 보스)"], [1, 3, 5, 8, 10, 13, 15, 18, 20, 25].map(func(l): return [l, _n(Unlocks.raid_tickets(l) * 100.0)]))
 	_table("11. 별에 드는 조각 (EX 기준)", ["별", "조각"], [1, 2, 3, 5, 8, 10, 15, 20, 25, 30].map(func(l): return [l, _n(Codex.shard_need(l - 1, 5))]))
 	var f := FileAccess.open(dir + "/부록_수치표.md", FileAccess.WRITE)
 	if f == null:
@@ -80,7 +80,7 @@ func _facts(p) -> Array:
 		["04", "모두 배우는 데 %d포인트" % (PlayerGame.trait_total() + PlayerGame.REPEAT_MAX)], ["04", "%d골드에서 시작해 레벨마다 %s배" % [PlayerGame.GOLD_COST_BASE, PlayerGame.GOLD_COST_R]], ["04", "1회 %d + 현재 단 × %d개" % [CheatModel.stone_per_day(0), CheatModel.stone_per_day(1) - CheatModel.stone_per_day(0)]],
 		["05", "1회 다이아 %d" % PlayerGame.PULL_GEMS], ["05", "확률이 %s배" % Formulas.GRADE_RATE], ["05", "유물 %d종" % Codex.items.size()], ["05", "기본 효과의 %d%%가" % (Codex.LV_STEP * 100)], ["05", "%d번째에 %d개" % [Codex.SHARD_STEPS.size(), Codex.SHARD_STEPS[-1]]],
 		["06", "%d명이 있고" % Companions.all.size()], ["06", "전투력 +%d%%" % roundi(Companions.SYNERGY_PCT * 100)], ["06", "다이아 %s × 등급 순서" % _n(Companions.COSTUME_GEMS)], ["06", "재사용 시간이 %s배" % Companions.SET_CD], ["06", "시간 %d초 감소" % Companions.HEAL_CD_CUT],
-		["07", "+%d%%, %d레벨마다 %s배" % [Enhance.LV_PCT * 100, Enhance.MILE_EVERY, Enhance.MILE_MULT]], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.AW_MULT], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.TR_MULT], ["07", "| %s배 | 10 + 월드마다 1 |" % Enhance.BR_MULT], ["07", "룬 %d개" % Options.REROLL_RUNES], ["07", "같은 등급 %d장" % Enhance.SYNTH_N],
+		["07", "+%d%%, %d레벨마다 %s배" % [Enhance.LV_PCT * 100, Enhance.MILE_EVERY, Enhance.MILE_MULT]], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.AW_MULT], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.TR_MULT], ["07", "룬 %d개" % Options.REROLL_RUNES], ["07", "같은 등급 %d장" % Enhance.SYNTH_N],
 		["08", "종류마다 하루 %d회" % Dungeons.DAILY], ["08", "하루 무료 %d회, 다이아 %d으로 %d회 더" % [Unlocks.RAID_FREE, Unlocks.RAID_PAID_GEMS, Unlocks.RAID_PAID]], ["08", "하루 %d회. 한 번 도전하면" % Unlocks.TOWER_RUNS], ["08", "정가 %s원" % _n(PlayerGame.STONE_TICKET_WON)],
 		["09", "합계 다이아 %s" % _n(Daily.CHEST_GEMS.reduce(func(x, y): return x + y))], ["09", "합계 %s" % _n(Daily.RACE_GEMS.reduce(func(x, y): return x + y))], ["09", "한 줄에 %d" % Daily.BINGO_LINE_GEMS], ["09", "정가 %s원) 다이아 %s" % [_n(Passes.GROWTH_WON), _n(Passes.rows("성장")[0]["normal"])]], ["09", "무료 다이아 %s" % _n(Passes.rows("성장")[0]["free"])], ["09", "시즌 점수 %d을" % Passes.HERO_POINTS],
 		# Removed: ["10", "봇 %d명" % League.BOTS], ["10", "하루 %d번. 위" % League.DUEL_N], ["10", "이기면 다이아 %d, %d, %d, 지면 %d" % [League.FOE_GEMS[0], League.FOE_GEMS[1], League.FOE_GEMS[2], League.DUEL_GEMS[0]]], ["10", "| 1위 | %s |" % _n(League.reward_for(1, 0)[0] * 100.0 + League.reward_for(1, 0)[1])],   # P-26

@@ -130,8 +130,8 @@ const CATALOG := {
 	"tr_comp": ["각성", 1, "week"],
 	"tr_pet": ["각성", 1, "week"],
 	"tr_relic": ["각성", 1, "week"],
-	"br_raid": ["각성", 1, "week"],
-	"br_exp": ["각성", 1, "week"],
+	# Removed: "br_raid": ["각성", 1, "week"],   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
+	# Removed: "br_exp": ["각성", 1, "week"],   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
 	"aw_all": ["각성", 1, "month"],
 	"season_summon": ["시즌", 1, "season"],
 	"season_comp": ["시즌", 1, "season"],
@@ -172,7 +172,7 @@ const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "s
 		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2]},
 		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_skill": {"enh": [[1, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
 		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_skill": {"enh": [[1, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
-		"br_raid": {"enh": [[0, 3, 2]]}, "br_exp": {"enh": [[2, 3, 2]]},
+		# Removed: "br_raid": {"enh": [[0, 3, 2]]}, "br_exp": {"enh": [[2, 3, 2]]},   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
 		"lim_world": {"pick": [2, 2]}, "lim_hero": {"hero": 1}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
 # Added: BM — 한정 패키지가 열려 있는 시간. 뜨는 창도 이 순서
 const LIMITED := {"lim_hero": 6, "pkg_world": 24, "lim_world": 24, "lim_season": 72, "lim_return": 24, "lim_gear": 3, "lim_empty": 1, "lim_rebirth": 3, "pkg_tier": 12, "pkg_stage": 6, "wall_support": 3}
