@@ -4776,7 +4776,7 @@ func _comp_detail(first: String) -> void:
 					# Removed: _tile_look(b, col, tier > 0)   — C-316: 강화할 수 있어도 어두운 붉은색이라 못 누르는 칸처럼 보이던 것 → 위 네 칸과 같은 파란 버튼
 			b.disabled = not can
 			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
-			(b.get_node("gain") as Label).text = "" if capped else "+%.1f%%" % (Companions.gain(game, id, key) * 100.0)
+			(b.get_node("gain") as Label).text = "" if capped else ("+%.1f%%" if Companions.gain(game, id, key) < 1.0 else "+%.0f%%") % (Companions.gain(game, id, key) * 100.0)
 		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)

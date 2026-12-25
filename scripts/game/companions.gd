@@ -28,6 +28,7 @@ const SET_CD := 0.8            # 무기·장신구를 둘 다 가지면 쿨타�
 const MAT := {"skill": 1, "pas": 2, "w": 0, "a": 4}   # 강화 재료 (Enhance.MAT_NAMES: 비전서·영혼석·단조석·보석)
 # Removed: const PASSIVE_BASE := [0.03, 0.06, 0.12, 0.25, 0.5, 1.0]   # 등급별 (N → EX)
 const PASSIVE_BASE := [0.02, 0.04, 0.08, 0.18, 0.4, 0.9]   # Modified: C-25 — 등급별 (N → EX), 한 등급마다 2배 이상 (사용자 요청: 높은 등급의 기본값·강화 효율을 훨씬 높게)
+const POWER_BASE := [0.1, 0.2, 0.5, 1.2, 3.0, 8.0]          # Added: P-2 — 전투 패시브(공격력·체력·회복력·보스 피해)의 기본값. 골드·방치 시간·쿨타임과 스킬은 PASSIVE_BASE 그대로
 const GROW_R := [1.0, 1.25, 1.6, 2.0, 2.5, 3.0]            # Added: C-25 — 등급별 강화 효율: 별·레벨·스킬·패시브 1단계 효과에 곱함
 const GEAR_MIN := 3            # Added: C-25 — 전용 장비는 SSR 부터 (사용자 요청)
 const STAR_STEP := 0.2         # 별 1개당 +20% x 등급 효율 (Modified: C-25, 예전 25%)
@@ -38,7 +39,8 @@ const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
 const SKILL_DUR := 8.0
 # Removed: const OWN_PCT := 0.005         # 보유 동료 1명당 전투력 +0.5% (도감)
-const OWN_PCT := 0.003         # Modified: C-25 — 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
+# Removed: const OWN_PCT := 0.003
+const OWN_PCT := 0.01         # Modified: C-25 — 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
 # Removed: const SYNERGY_PCT := 0.05      # 서로 다른 직업 3명 → +5%
 const SYNERGY_PCT := 0.1       # Modified: C-25 — 서로 다른 역할 3명 → +10%
 # 상태 p.comp[id] = [얻은 장수, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]
@@ -310,9 +312,11 @@ static func toggle_wear(p, id: String) -> void:
 # Removed: 	return 40.0 - 3.0 * info(id)["rarity"]
 
 
-static func passive(p, id: String) -> float:   # Modified: C-25 — 패시브 강화·전용 무기 등급 포함
+static func passive(p, id: String, second := false) -> float:   # Modified: C-25 — 패시브 강화·전용 무기 등급 포함
 	var r: int = info(id)["rarity"]
-	return PASSIVE_BASE[r] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * LV_STEP * lv(p, id)) * (1.0 + GROW_R[r] * PAS_STEP * up_lv(p, id, "pas")) \
+	var base: float = (POWER_BASE if int(info(id)["passive2_type" if second else "passive_type"]) in [ATK, HP, HEAL, BOSS] else PASSIVE_BASE)[r]   # Added: P-2
+	# Removed: return PASSIVE_BASE[r] * (1.0 + ... )
+	return base * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * LV_STEP * lv(p, id)) * (1.0 + GROW_R[r] * PAS_STEP * up_lv(p, id, "pas")) \
 		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
 
 
@@ -353,7 +357,7 @@ static func passive_sum(p, ids: Array, t: int) -> float:
 		if c["passive_type"] == t:
 			v += passive(p, id)
 		if c["passive2_type"] == t and second_open(p, id):
-			v += SECOND_RATE * passive(p, id)
+			v += SECOND_RATE * passive(p, id, true)   # Modified: P-2
 	return v
 
 
@@ -687,11 +691,11 @@ static func passive_text(p, id: String, second := false) -> String:
 	# Removed: return "%s +%.1f%%" % [PASSIVE_NAMES[c["passive2_type"] if second else c["passive_type"]], passive(p, id) * (SECOND_RATE if second else 1.0) * 100.0] \
 	# Removed: if (c["passive2_type"] if second else c["passive_type"]) != CDR else "스킬 쿨타임 감소"
 	var ty: int = c["passive2_type"] if second else c["passive_type"]
-	return "%s %s" % [PASSIVE_NAMES[ty], passive_num(ty, passive(p, id) * (SECOND_RATE if second else 1.0))]
+	return "%s %s" % [PASSIVE_NAMES[ty], passive_num(ty, passive(p, id, second) * (SECOND_RATE if second else 1.0))]
 
 
 static func passive_num(ty: int, v: float) -> String:   # Added: C-253 — 쿨타임 패시브만 수치가 없던 것 (혼자일 때 줄어드는 만큼, skill_cd 와 같은 식)
-	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else "+%.1f%%" % (v * 100.0)
+	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else ("+%.1f%%" if v < 1.0 else "+%.0f%%") % (v * 100.0)   # Modified: P-2 — 100%부터는 소수점 없이
 
 
 static func skill_text(p, id: String) -> String:

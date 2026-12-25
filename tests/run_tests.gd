@@ -103,6 +103,13 @@ func _test_player() -> void:
 	_check("old save drops paths and trials", olds.traits.size() == 2 and olds.trait_points() == 7 and Achievements.list(olds).all(func(q): return not str(q[1]).contains("시련")), str(olds.traits))
 	_check("achievement gems grow", Achievements.reward("tier_10") == 100.0 and Achievements.reward("ending") > Achievements.reward("tier_70") and Achievements.list(olds).all(func(q): return Achievements.reward(q[0]) >= 100.0) and Daily.RACE_GEMS == Daily.RACE_GEMS.duplicate().filter(func(q): return q <= Daily.RACE_GEMS[-1]), "")
 	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 500 and Packages.value(cg, "monthly") == 550 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))   # Added: C-70
+	var pbt := PlayerGame.new(1)   # Added: P-2 — 전투 패시브만 큰 기본값, 골드 패시브는 그대로
+	var pbx := {}
+	for pbc in Companions.all:
+		if pbc["rarity"] == 3:
+			pbt.comp[pbc["id"]] = [1, 0, 0, 0, 0, 0, 0, 0]
+			pbx[pbc["passive_type"]] = Companions.passive(pbt, pbc["id"])
+	_check("companion power passive", is_equal_approx(pbx[Companions.ATK], 1.2) and is_equal_approx(pbx[Companions.HP], 1.2) and is_equal_approx(pbx[Companions.GOLD], 0.18), str(pbx))
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음
