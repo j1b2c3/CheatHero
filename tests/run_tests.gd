@@ -809,13 +809,13 @@ func _test_player() -> void:
 	var at_gain := atg.gems - at0
 	var at_bonus: float = at_r[1] * (100.0 if at_r[0] == "소환권" else 1.0)
 	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
-	var adq := PlayerGame.new()   # Added: C-75 — 다이아 광고 한 칸: 100짜리부터 20회, 광고 소환은 결과가 남음
+	var adq := PlayerGame.new()   # Added: C-75 — 다이아 광고 한 칸: 다이아 100을 5회, 광고 소환은 결과가 남음
 	var adq0: float = adq.gems
 	var adq_n := Ads.gem_left(adq)
 	while Ads.gem_key(adq) != "":
 		Ads.watch(adq, Ads.gem_key(adq))
 	Ads.watch(adq, "summon", 2)
-	_check("ad gems merged", adq_n == 20 and is_equal_approx(adq.gems - adq0, 3 * 100.0 + 17 * 50.0) and not Ads.last_pull.is_empty(), str([adq_n, adq.gems - adq0]))
+	_check("ad gems merged", adq_n == 5 and is_equal_approx(adq.gems - adq0, 5 * 100.0) and not Ads.last_pull.is_empty(), str([adq_n, adq.gems - adq0]))
 	var dag := PlayerGame.new()   # Added: 광고 던전 추가 소탕 — 횟수 남아 있으면 0, 다 쓴 뒤 1회 더, 하루 5번
 	dag.best = 500
 	dag.max_g = 500
@@ -824,7 +824,7 @@ func _test_player() -> void:
 		Dungeons.run(dag, 0)
 	var da_g0 := dag.gold
 	var da_ok := Ads.watch(dag, "dungeon", 0)
-	_check("ad dungeon extra", da_before == 0 and da_ok and dag.gold > da_g0 and Dungeons.left(dag, 0) == 0 and Ads.left(dag, "dungeon") == 4, "%s %s %s" % [da_before, da_ok, Ads.left(dag, "dungeon")])
+	_check("ad dungeon extra", da_before == 0 and da_ok and dag.gold > da_g0 and Dungeons.left(dag, 0) == 0 and Ads.left(dag, "dungeon") == 1, "%s %s %s" % [da_before, da_ok, Ads.left(dag, "dungeon")])
 	var twg := PlayerGame.new()   # Added: 광고 탑 추가 도전 — 횟수 남으면 0, 다 쓴 뒤 1회 돌려줌, 하루 3번
 	twg.best = 5000
 	twg.max_g = 5000
@@ -833,7 +833,7 @@ func _test_player() -> void:
 		Unlocks.run_tower(twg)
 	var tw_full := twg.tower_runs
 	var tw_ok := Ads.watch(twg, "tower")
-	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 2, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
+	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 0, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
 	var exg := PlayerGame.new()   # Added: 광고 원정 즉시 완료 — 파견 없으면 0, 파견 팀 즉시 귀환·보상
 	exg.best = 100000
 	var ex_before := Ads.left(exg, "exp")
@@ -1658,11 +1658,11 @@ func _test_player() -> void:
 	# Added: 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회
 	var adm := PlayerGame.new()
 	adm.gems = 0.0
-	_check("ad gem box", Ads.watch(adm, "gem_box") and adm.gems == 100.0 and Ads.left(adm, "gem_box") == 2, str(adm.gems))
+	_check("ad gem box", Ads.watch(adm, "gem_box") and adm.gems == 100.0 and Ads.left(adm, "gem_box") == 4, str(adm.gems))
 	_check("ad summon free", Ads.watch(adm, "summon", 0) and adm.gems == 100.0 and adm.total_pulls >= 10.0, str([adm.gems, adm.total_pulls]))
 	for _i in range(20):
-		Ads.watch(adm, "box")
-	_check("ad box capped 12", Ads.used(adm, "box") == 12 and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "box")))
+		Ads.watch(adm, "gem_box")
+	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
 	# Added: 마일리지·등급 선택권
@@ -1698,12 +1698,12 @@ func _test_player() -> void:
 		rsum += rt
 	# Removed: _check("info text", ... and inf.contains("일반:"), ...)   (루프 19회차 — 확률 공개가 N~EX 이름)
 	_check("info text", absf(rsum - 1.0) < 1e-9 and inf.contains("가상 화폐") and inf.contains("N:"), inf.substr(0, 80))
-	# Added: 광고 골드 버프 — x2, 누적 상한 2시간, 하루 총 60회 안
+	# Added: 광고 골드 버프 — x2, 누적 상한 2시간, 하루 총 20회 안
 	var gbm := PlayerGame.new()
 	_check("gold mult off", gbm.gold_mult() == 1.0, "")
 	for _i in range(20):
 		Ads.watch(gbm, "gold")
-	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 16 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
+	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 4 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
 	# Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것. 자리 비운 시간만큼은 줄어듦
 	var gbs := PlayerGame.new()
 	gbs.from_dict(JSON.parse_string(JSON.stringify(gbm.to_dict())))

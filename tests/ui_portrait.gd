@@ -561,7 +561,7 @@ func _check_contest() -> void:
 	_s.game = adf
 	_s._open_page("소환")
 	_s._refresh()
-	if not _s.ad_buttons["gold"].disabled or _s.ad_buttons["atk"].disabled or not _s.ad_buttons["summon"].text.ends_with("5/5"):
+	if not _s.ad_buttons["gold"].disabled or _s.ad_buttons["atk"].disabled or not _s.ad_buttons["summon"].text.ends_with("3/3"):
 		fails += 1
 		print("FAIL 광고 칸 ", _s.ad_buttons["gold"].text, " ", _s.ad_buttons["summon"].text)
 	_s._close_page()

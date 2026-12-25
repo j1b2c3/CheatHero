@@ -7,18 +7,19 @@
 class_name Ads
 extends RefCounted
 
-const DAILY_TOTAL := 60
+# Removed: const DAILY_TOTAL := 60
+const DAILY_TOTAL := 20   # Modified: P-3 — 무과금 다이아의 40%가 광고 60회에서 나오던 것 → 20회 (같은 장르의 하루 12~20회)
+const BUFF_SEC := 3600.0   # Added: P-3 — 한 번 보면 1시간 (30분씩 24번 누르던 것)
 const SURFACES := {
-	"gold": ["골드 버프 (30분 x2, 최대 2시간 누적)", 16],
-	"atk": ["공격력 버프 (30분 x1.5, 최대 2시간 누적)", 8],
-	"gem_box": ["다이아 상자 (다이아 100)", 3],
-	"summon": ["광고 소환 (선택 시스템 10연)", 5],
-	"shop": ["광고 상점 (다이아 50)", 5],
-	"box": ["광고 상자 (다이아 50)", 12],
+	# Removed: "gold": 16회 30분, "atk": 8회 30분, "gem_box": 3, "summon": 5, "shop": 다이아 50 5회, "box": 다이아 50 12회   (P-3)
+	"gold": ["골드 버프 (1시간 x2, 최대 2시간 누적)", 4],
+	"atk": ["공격력 버프 (1시간 x1.5, 최대 2시간 누적)", 3],
+	"gem_box": ["다이아 상자 (다이아 100)", 5],
+	"summon": ["광고 소환 (선택 시스템 10연)", 3],
 	"attend": ["출석 보상 2배 (오늘 출석 전)", 1],   # Added: 광고 보고 출석 2배 (상용 공통)
-	"dungeon": ["던전 추가 소탕 (오늘 횟수를 다 쓴 던전 1회)", 5],   # Added: 광고 보고 던전 1회 더 (상용 공통)
-	"tower": ["무한의 탑 추가 도전 (오늘 횟수를 다 쓴 뒤)", 3],   # Added: 광고 보고 탑 1회 더
-	"exp": ["원정 즉시 완료 (파견 중인 팀 1개)", 3],   # Added: 광고 보고 원정 즉시 완료
+	"dungeon": ["던전 추가 소탕 (오늘 횟수를 다 쓴 던전 1회)", 2],   # Added: 광고 보고 던전 1회 더 (상용 공통)
+	"tower": ["무한의 탑 추가 도전 (오늘 횟수를 다 쓴 뒤)", 1],   # Added: 광고 보고 탑 1회 더
+	"exp": ["원정 즉시 완료 (파견 중인 팀 1개)", 1],   # Added: 광고 보고 원정 즉시 완료
 }
 
 
@@ -51,21 +52,19 @@ static func skip(p) -> bool:   # Added: C-364 — 광고 제거를 샀는지 (�
 
 static func full(p, key: String) -> bool:   # Added: C-339 — 30분을 더 쌓을 자리가 없음 (최대 2시간인데 더 봐도 횟수만 줄던 것)
 	# Removed: return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and p.ad_atk_left > 5400.0)
-	return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and (p.ad_atk_left > 5400.0 or skip(p)))   # Modified: C-364 — 광고 제거를 사면 공격 버프는 늘 켜져 있음
+	return (key == "gold" and p.ad_gold_left > 7200.0 - BUFF_SEC) or (key == "atk" and (p.ad_atk_left > 7200.0 - BUFF_SEC or skip(p)))   # Modified: C-364 — 광고 제거를 사면 공격 버프는 늘 켜져 있음
 
 
 static var last_pull := {}   # Added: C-75 — 방금 광고 소환한 결과
 
 
 static func gem_key(p) -> String:   # Added: C-75 — 다이아 광고 셋(100, 50, 50)을 한 칸으로: 많이 주는 것부터
-	for k in ["gem_box", "shop", "box"]:
-		if left(p, k) > 0:
-			return k
-	return ""
+	# Removed: for k in ["gem_box", "shop", "box"]: ...
+	return "gem_box" if left(p, "gem_box") > 0 else ""   # Modified: P-3
 
 
 static func gem_left(p) -> int:
-	return mini(left(p, "gem_box") + left(p, "shop") + left(p, "box"), DAILY_TOTAL - total_used(p))
+	return left(p, "gem_box")   # Modified: P-3
 
 
 # 광고를 보고 보상 받기. 시스템 소환은 s(0~4)가 필요. 성공하면 true
@@ -76,13 +75,12 @@ static func watch(p, key: String, s: int = 0) -> bool:
 	p.ads_watched += 1
 	match key:
 		"gold":
-			p.ad_gold_left = minf(p.ad_gold_left + 1800.0, 7200.0)
+			p.ad_gold_left = minf(p.ad_gold_left + BUFF_SEC, 7200.0)
 		"atk":
-			p.ad_atk_left = minf(p.ad_atk_left + 1800.0, 7200.0)
+			p.ad_atk_left = minf(p.ad_atk_left + BUFF_SEC, 7200.0)
 		"gem_box":
 			p.gems += 100.0
-		"shop", "box":
-			p.gems += 50.0
+		# Removed: "shop", "box": p.gems += 50.0
 		"dungeon":   # Added: 횟수 1회 돌려준 뒤 바로 소탕
 			var t := Dungeons.ad_target(p, s)
 			p.dg_runs[t] = int(p.dg_runs[t]) - 1

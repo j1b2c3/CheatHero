@@ -85,7 +85,7 @@ func _facts(p) -> Array:
 		["09", "합계 다이아 %s" % _n(Daily.CHEST_GEMS.reduce(func(x, y): return x + y))], ["09", "합계 %s" % _n(Daily.RACE_GEMS.reduce(func(x, y): return x + y))], ["09", "한 줄에 %d" % Daily.BINGO_LINE_GEMS], ["09", "정가 %s원) 다이아 %s" % [_n(Passes.GROWTH_WON), _n(Passes.rows("성장")[0]["normal"])]], ["09", "무료 다이아 %s" % _n(Passes.rows("성장")[0]["free"])], ["09", "시즌 점수 %d을" % Passes.HERO_POINTS],
 		["10", "봇 %d명" % League.BOTS], ["10", "하루 %d번. 위" % League.DUEL_N], ["10", "이기면 다이아 %d, %d, %d, 지면 %d" % [League.FOE_GEMS[0], League.FOE_GEMS[1], League.FOE_GEMS[2], League.DUEL_GEMS[0]]], ["10", "| 1위 | %s |" % _n(League.reward_for(1, 0)[0] * 100.0 + League.reward_for(1, 0)[1])],
 		["10", "길드 레벨은 %d까지. 레벨마다 전투력 +%d%%" % [Guild.MAX_LV, Guild.BUFF_STEP * 100]], ["10", "매일 경험치 %d을" % Guild.BOT_EXP],
-		["11", "하루 %d회까지. 광고 제거" % Ads.DAILY_TOTAL], ["11", "하루 무료 %d회, 모두 %d회까지" % [Daily.QH_FREE, Daily.QH_MAX]], ["11", "| 골드 2배 30분 | %d |" % Ads.SURFACES["gold"][1]], ["11", "| 다이아 50 | %d |" % (Ads.SURFACES["shop"][1] + Ads.SURFACES["box"][1])], ["11", "행운 상자는 하루 %d회" % Packages.CATALOG["lucky_box"][1]],
+		["11", "하루 %d회까지. 광고 제거" % Ads.DAILY_TOTAL], ["11", "하루 무료 %d회, 모두 %d회까지" % [Daily.QH_FREE, Daily.QH_MAX]], ["11", "| 골드 2배 1시간 | %d |" % Ads.SURFACES["gold"][1]], ["11", "| 다이아 100 | %d |" % Ads.SURFACES["gem_box"][1]], ["11", "행운 상자는 하루 %d회" % Packages.CATALOG["lucky_box"][1]],
 	]
 	for s in PlayerGame.SKILLS:
 		a.append(["03", "%s | %s배 | %d초 | %d초" % [s[0], str(s[1]).trim_suffix(".0"), s[2], s[3]]])

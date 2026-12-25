@@ -5620,7 +5620,7 @@ var sumlv_btns: Array = []
 var sumlv_ex: Array = []   # Added: C-254 — 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # Added: C-30 — [버튼, 횟수]
 # Added: C-30 — 광고 칸 [이름, 그림]
-const AD_LOOK := {"gold": ["골드 x2 · 30분", "cur_gold"], "atk": ["공격 x1.5 · 30분", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
+const AD_LOOK := {"gold": ["골드 x2 · 1시간", "cur_gold"], "atk": ["공격 x1.5 · 1시간", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
 
 
 # Removed: var summon_faces: HBoxContainer   # Added: C-25
@@ -13203,7 +13203,7 @@ func _refresh() -> void:
 	for k in ["gold", "atk", "gem", "summon"]:
 		var an := Ads.gem_left(gm) if k == "gem" else Ads.left(gm, k)
 		# Removed: ad_buttons[k].text = "%s\n%d회" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], maxi(an, 0)]
-		var am: int = ["gem_box", "shop", "box"].reduce(func(q, x): return q + Ads.SURFACES[x][1], 0) if k == "gem" else Ads.SURFACES[k][1]
+		var am: int = Ads.SURFACES["gem_box" if k == "gem" else k][1]
 		ad_buttons[k].text = "%s\n%s" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], "적용 중" if Ads.full(gm, k) else "%d/%d" % [maxi(an, 0), am]]   # Modified: C-339 — "10회 소환 5회" 처럼 무엇의 횟수인지 모르던 것 → 5/5
 		ad_buttons[k].disabled = Ads.full(gm, k)   # Added: C-339
 		ad_buttons[k].visible = an > 0
