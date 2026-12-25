@@ -538,7 +538,7 @@ func _check_contest() -> void:
 	rpg.trait_points_earned += 100
 	_s.btn_repeat.pressed.emit()
 	# Removed: if rpt != "5점" or rp5 != 5 or rpg.repeat_count != PlayerGame.REPEAT_MAX:
-	if rpt != "강화  5점" or rp5 != 5 or rpg.repeat_count != PlayerGame.REPEAT_MAX:   # Modified: C-286
+	if rpt != "강화  5점" or rp5 != 5 or rpg.repeat_count != 105:   # Modified: P-8   # Modified: C-286
 		fails += 1
 		print("FAIL repeat all ", rpt, " ", rp5, " ", rpg.repeat_count)
 	rpg.traits = rps[0]

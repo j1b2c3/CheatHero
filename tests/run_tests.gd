@@ -464,14 +464,16 @@ func _test_player() -> void:
 	tp.trait_points_earned = 100
 	for id in PlayerGame.TRAIT_ORDER:
 		tp.traits[id] = true
+	var tp_cp := tp.cp()   # Added: P-8
 	for _i in range(25):
 		tp.buy_repeat()
-	_check("repeat capped at 20", tp.repeat_count == 20, str(tp.repeat_count))
+	# Removed: _check("repeat capped at 20", tp.repeat_count == 20, str(tp.repeat_count))   # P-8 — 반복 특성은 끝없이
 	tp.g = 2999
-	_check("repeat marks +20%", tp.marks_gain() == int(11 * 1.2), str(tp.marks_gain()))
+	# Removed: _check("repeat marks +20%", tp.marks_gain() == int(11 * 1.2), str(tp.marks_gain()))   # P-8 — 반복 특성은 끝없이
+	_check("repeat endless x1.05", tp.repeat_count == 25 and absf(tp.cp() / tp_cp / pow(1.05, 25) - 1.0) < 1e-9, "%d %f" % [tp.repeat_count, tp.cp() / tp_cp])   # Added: P-8
 	_check("respec only after new world", not tp.respec(), "")
 	tp.respec_free = true
-	_check("respec clears", tp.respec() and tp.traits.is_empty() and tp.repeat_count == 0 and tp.trait_points() == 100, "")
+	_check("respec clears", tp.respec() and tp.traits.is_empty() and tp.repeat_count == 0 and tp.trait_points() == 100 and absf(tp.cp() / tp_cp - 1.0) < 1e-9, "")
 	# 8) ★5까지 (치트): 부족한 다이아를 충전·구매해 최고 등급 16장을 채운다
 	var sp := PlayerGame.new(9)
 	var short := sp.summon_star5(0)

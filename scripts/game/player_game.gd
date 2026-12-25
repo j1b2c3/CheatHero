@@ -83,7 +83,8 @@ const TRAITS := {
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2"]   # Modified: C-211 — 길·시련 없앰 (쓴 포인트는 저절로 돌아옴)
 # C-211 — 길·시련 없앰
 # Removed: const TRIAL_GEMS := 1000.0   # Added: C-194
-const REPEAT_MAX := 20
+# Removed: const REPEAT_MAX := 20   # P-8 — 한 달이면 다 배우고, 승급 상한에 걸리면 증표 +1%는 뜻이 없던 것
+const REPEAT_MULT := 1.05   # Added: P-8 — 특성을 다 배운 뒤 1포인트마다 전투력 배수 (끝없음)
 var traits := {}                 # 구매한 노드 id → true
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
 var trait_points_earned := 0
@@ -483,7 +484,7 @@ func cp() -> float:
 			m *= system_mult(s) * complete_mult(s)
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
 	return _cp
 
 
@@ -503,6 +504,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	# Removed: out.append(["외형", cosmetic_mult()])
 	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
 	# Removed: out.append(["이벤트 영웅", Passes.hero_mult(self)])
+	out.append(["특성", pow(REPEAT_MULT, repeat_count)])   # Added: P-8
 	out.append(["시즌 보너스", Passes.hero_mult(self)])   # Modified: C-332
 	out.append(["강화", Enhance.total_mult(self)])
 	out.append(["옵션", Options.cp_mult(self)])
@@ -1660,7 +1662,7 @@ func can_prestige() -> bool:
 
 
 func marks_gain() -> int:   # Added: 반복 노드의 증표 +1%씩 반영
-	return int(Formulas.marks_from(g - 1, record_start) * (1.0 + 0.01 * repeat_count))
+	return Formulas.marks_from(g - 1, record_start)   # Modified: P-8 — 반복 특성은 전투력으로
 
 
 func marks_preview() -> int:
@@ -1729,8 +1731,9 @@ static func trait_total() -> int:   # Added: C-194 — 특성을 전부 배우�
 	return n
 
 
-func traits_capped() -> bool:   # Added: C-194 — 특성과 환생 증표를 다 채울 만큼 얻음: 더 받아도 쓸 곳이 없음
-	return trait_points_earned >= trait_total() + REPEAT_MAX
+# Removed: P-8 — 반복 특성은 끝없이
+# func traits_capped() -> bool:   # Added: C-194 — 특성과 환생 증표를 다 채울 만큼 얻음: 더 받아도 쓸 곳이 없음
+# 	return trait_points_earned >= trait_total() + REPEAT_MAX
 
 
 func can_buy_trait(id: String) -> bool:
@@ -1755,13 +1758,14 @@ func repeat_available() -> bool:
 	for id in TRAIT_ORDER:
 		if not traits.has(id):
 			return false
-	return repeat_count < REPEAT_MAX and trait_points() >= 1
+	return trait_points() >= 1   # Modified: P-8
 
 
 func buy_repeat() -> bool:
 	if not repeat_available():
 		return false
 	repeat_count += 1
+	_cp = -1.0   # Added: P-8
 	return true
 
 
@@ -1777,6 +1781,7 @@ func respec() -> bool:
 		return false
 	traits.clear()
 	repeat_count = 0
+	_cp = -1.0   # Added: P-8
 	# C-211 — 길·시련 없앰
 	# Removed: path = ""
 	respec_free = false

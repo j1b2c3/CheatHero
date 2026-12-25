@@ -1465,7 +1465,7 @@ func _prestige_popup() -> void:
 	# Removed: vb.add_child(big)
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "증표", "%d → %d" % [game.marks, game.marks + gain], UiTheme.TEXT],
 	var ptr := []   # Added: C-194 — 쓸 곳이 없으면 빼는 줄
-	if not game.traits_capped():
+	if true:   # Modified: P-8 — 포인트는 늘 쓸 곳이 있음
 		# Removed: ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD]]
 		ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+1", UiTheme.GOLD]]   # Modified: C-211
 	# Removed: _rows(vb, [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % (2 if game.trial != "" and not game.trials_done.has(game.trial) else 1), UiTheme.GOLD],   # Modified: C-72 — 위 큰 글자와 겹치던 "증표 0 → 4" 대신
@@ -8142,9 +8142,9 @@ func _trait_banner(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-145 — �
 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * (0.0058 if mt else 0.0078), game.owned)   # Modified: C-239 — 이 화면만 산 외형을 벗은 용사이던 것
 	battle_view.draw_hero(ci, Vector2(sz.x * 0.82, sz.y - 14.0), sz.y * 0.0078, game.owned)   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	# Removed: ci.draw_texture_rect(hero, Rect2(sz.x * 0.72, sz.y - hh, hw, hh), false)
-	if game.repeat_count >= PlayerGame.REPEAT_MAX and PlayerGame.TRAIT_ORDER.all(func(t): return game.traits.has(t)):   # Added: C-239 — 쓸 곳이 없는 포인트는 안 보임
-		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
-		return
+	# Removed: if game.repeat_count >= PlayerGame.REPEAT_MAX and PlayerGame.TRAIT_ORDER.all(func(t): return game.traits.has(t)):   # Added: C-239 — 쓸 곳이 없는 포인트는 안 보임   # P-8 — 반복 특성은 끝없이
+		# ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+		# return
 	_pic_text(ci, Vector2(20, 44), "특성 포인트", 20, Color.WHITE)
 	_pic_text(ci, Vector2(20, 100), str(game.trait_points()), 52, UiTheme.GOLD)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
@@ -8268,7 +8268,7 @@ func _build_traits() -> void:
 	v.add_child(rrow)
 	# Removed: btn_repeat = _btn(rrow, "", func(): game.buy_repeat(); _refresh())
 	var rpt := Label.new()   # Added: C-215 — 글 단추 하나 → 이름, 막대, 값 단추
-	rpt.text = "환생 증표"
+	rpt.text = "전투력"   # Modified: P-8
 	rpt.custom_minimum_size.x = 116
 	rpt.add_theme_color_override("font_color", UiTheme.GOLD)
 	rrow.add_child(rpt)
@@ -14242,7 +14242,7 @@ func _refresh() -> void:
 	if page_big:   # Added: C-402 — 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
 		trait_ban.custom_minimum_size.y = 190.0 if trait_go.visible and gm.traits.has("auto") else 250.0
 	# Removed: trait_info.visible = not trait_ban.visible
-	trait_info.visible = not trait_ban.visible and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215
+	trait_info.visible = not trait_ban.visible   # Modified: P-8   # Modified: C-215
 	# C-211 — 길·시련 없앰
 	# Removed: var tbox: Array = [trait_ban, trait_info, trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid"), btn_repeat.get_parent()]
 	# Removed: if tall != (trait_info.get_index() > 1):   # Modified: C-145
@@ -14316,16 +14316,18 @@ func _refresh() -> void:
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	# Removed: btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
 	# Removed: btn_repeat.text = "환생 증표 +%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-194 — 지금 얼마인지
-	repeat_bar[0].value = float(gm.repeat_count) / PlayerGame.REPEAT_MAX   # Modified: C-215
-	repeat_bar[1].text = "+%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]
+	repeat_bar[0].value = 1.0   # Modified: P-8 — 끝이 없음   # Modified: C-215
+	# Removed: repeat_bar[1].text = "+%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # P-8 — 반복 특성은 끝없이
+	var rmx := pow(PlayerGame.REPEAT_MULT, gm.repeat_count)   # Added: P-8
+	repeat_bar[1].text = "x%.2f" % rmx if rmx < 100.0 else "x" + NumFmt.korean(rmx)
 	repeat_bar[0].visible = tall
 	repeat_bar[2].visible = tall
 	_hl(btn_repeat, gm.repeat_available())   # Added: C-71 — 남은 포인트를 쓸 곳
 	btn_repeat.disabled = not gm.repeat_available()
 	# Removed: btn_repeat.text = "%d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Added: C-260
-	btn_repeat.text = "강화  %d점" % maxi(mini(gm.trait_points(), PlayerGame.REPEAT_MAX - gm.repeat_count), 1)   # Modified: C-286 — 값만 적혀 무엇을 하는 단추인지 모르던 것 / C-260
+	btn_repeat.text = "강화  %d점" % maxi(gm.trait_points(), 1)   # Modified: C-286 — 값만 적혀 무엇을 하는 단추인지 모르던 것 / C-260
 	# Removed: btn_repeat.visible = tall   # Added: C-116 — 다 배운 뒤에만 쓰는 버튼
-	btn_repeat.visible = tall and gm.repeat_count < PlayerGame.REPEAT_MAX   # Modified: C-215 — 다 올리면 단추 없음
+	btn_repeat.visible = tall   # Modified: P-8 /   # Modified: C-215 — 다 올리면 단추 없음
 	# Removed: btn_respec.disabled = not gm.respec_free
 	# Removed: btn_respec.visible = gm.respec_free and not gm.traits.is_empty()   # Modified: C-29 — 할 수 있을 때만. C-136 — 배운 것이 없으면 무료 기회만 쓰이던 것
 	btn_respec.visible = gm.respec_free and not gm.traits.is_empty() and gm.trait_points_earned < PlayerGame.trait_total()   # Modified: C-194 — 다 배울 수 있으면 되돌릴 까닭이 없음
