@@ -6,7 +6,8 @@ extends RefCounted
 const OPEN_STAGE := 300
 # Removed: const NAME := "치트용사단"
 const NAME := "새벽용사단"   # Modified: 루프 15회차 — 인게임 치트 표기 금지(사용자 지시)
-const MEMBERS := ["불꽃검객", "달빛궁수", "철벽방패", "새벽마법사", "바람도적", "은빛성녀", "강철망치", "별빛소환사", "그림자"]
+# Removed: const MEMBERS := ["불꽃검객", "달빛궁수", "철벽방패", "새벽마법사", "바람도적", "은빛성녀", "강철망치", "별빛소환사", "그림자"]
+const MEMBERS := ["만렙백수", "밥먹고옴", "주말만해요", "딸둘아빠", "버스기사", "도토리", "심야식당", "곰돌이", "우리막내"]   # Modified: C-360 — "철벽방패"가 수녀 그림이던 것 → 직업이 없는 별명
 const MAX_LV := 30
 const BUFF_STEP := 0.02        # 길드 레벨 1당 전투력 +2%
 const DONATE_N := 3
