@@ -45,8 +45,13 @@ static func left(p, key: String) -> int:
 	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
 
 
+static func skip(p) -> bool:   # Added: C-364 — 광고 제거를 샀는지 (단추에서 "광고"를 뺌)
+	return p.owned.get("ad_remove", false)
+
+
 static func full(p, key: String) -> bool:   # Added: C-339 — 30분을 더 쌓을 자리가 없음 (최대 2시간인데 더 봐도 횟수만 줄던 것)
-	return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and p.ad_atk_left > 5400.0)
+	# Removed: return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and p.ad_atk_left > 5400.0)
+	return (key == "gold" and p.ad_gold_left > 5400.0) or (key == "atk" and (p.ad_atk_left > 5400.0 or skip(p)))   # Modified: C-364 — 광고 제거를 사면 공격 버프는 늘 켜져 있음
 
 
 static var last_pull := {}   # Added: C-75 — 방금 광고 소환한 결과

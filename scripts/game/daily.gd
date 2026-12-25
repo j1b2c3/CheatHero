@@ -283,6 +283,8 @@ static func attend_reward(p) -> Array:
 static func claim_attend(p) -> bool:
 	if not attend_ready(p):
 		return false
+	if Ads.skip(p) and Ads.left(p, "attend") > 0:   # Added: C-364 — 광고 제거를 샀으면 어디서 받든 2배 (watch 가 횟수를 먼저 쓰고 다시 부르므로 한 번만)
+		return Ads.watch(p, "attend")
 	var r := attend_reward(p)
 	p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
 	p.attend_count += 1

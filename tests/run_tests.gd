@@ -1269,6 +1269,13 @@ func _test_player() -> void:
 		cm_t.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0]
 	Companions.auto_form(cm_t)
 	_check("comp auto roles", Companions.synergy(cm_t) and Companions.passive_mult(cm_t, Companions.HP) > 1.3 and Companions.passive_mult(cm_t, Companions.HEAL) > 1.3, str(cm_t.comp_party))
+	var adk := PlayerGame.new()   # Added: C-364 — 광고 제거를 사면 공격 버프 칸이 꺼짐 (눌러도 횟수만 버림)
+	var adk0 := Ads.full(adk, "atk")
+	adk.owned["ad_remove"] = true
+	_check("ad remove atk full", not adk0 and Ads.full(adk, "atk") and not Ads.full(adk, "gold") and adk.ad_buff() > 1.0, str(adk.ad_buff()))
+	var adk_g: float = adk.gems
+	var adk_r: Array = Daily.attend_reward(adk)
+	_check("ad remove attend x2", Daily.claim_attend(adk) and is_equal_approx(adk.gems - adk_g, 2.0 * adk_r[1] * (100.0 if adk_r[0] == "소환권" else 1.0)) and adk.attend_count == 1 and not Daily.claim_attend(adk), str(adk.gems - adk_g))
 	var cm_i := PlayerGame.new()   # 계승: 쓴 재료가 그대로 옮겨 가고, 자동 편성은 덜 키운 높은 등급을 고름
 	for x in ["c21", "c23", "c24"]:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]

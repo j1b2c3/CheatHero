@@ -1598,7 +1598,9 @@ func _attend_popup() -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "출석 보상 (누적 %d일)" % game.attend_count
 	dlg.title = "출석 보상" + ("   누적 %d일" % game.attend_count if game.attend_count > 0 else "")   # Modified: C-72 — 첫날 "누적 0일" 뺌
-	dlg.ok_button_text = "출석 받기"
+	# Removed: dlg.ok_button_text = "출석 받기"
+	var x2: bool = Ads.skip(game) and Ads.left(game, "attend") > 0   # Added: C-364 — 광고 제거를 사면 2배가 기본 (금색 [출석 받기]를 누르면 2배를 놓치던 것)
+	dlg.ok_button_text = "2배 받기" if x2 else "출석 받기"
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
 	# Removed: dlg.add_child(hb)
@@ -1648,7 +1650,8 @@ func _attend_popup() -> void:
 		_sfx("enhance")
 		# Removed: _claim("출석 %d일째" % (game.attend_count + 1), func(): Daily.claim_attend(game)))   # Modified: C-130 — 글 → 보상 창
 		_claim("출석 보상", func(): Daily.claim_attend(game)))   # Modified: C-310 — 창에는 "5일째"인데 받으면 "33일째"라던 것
-	if Ads.left(game, "attend") > 0:   # Added: [광고 보고 2배] — 출석 전에만
+	# Removed: if Ads.left(game, "attend") > 0:
+	if Ads.left(game, "attend") > 0 and not x2:   # Modified: C-364 / Added: [광고 보고 2배] — 출석 전에만
 		dlg.add_button("광고 보고 2배 ▶", true, "x2")
 		dlg.custom_action.connect(func(_a):
 			# Removed: var r3: Array = Daily.attend_reward(game)
@@ -2103,7 +2106,8 @@ func _build_battle(root: Node) -> void:
 		# Removed: var bb := _btn(side, "", func(): Ads.watch(game, key); _refresh())
 		var bb := _btn(side, "", func():   # Modified: C-339 — 꽉 찼을 때 눌러 광고 횟수를 버리지 않게
 			if Ads.full(game, key):
-				battle_view.flash("최대 2시간")
+				# Removed: battle_view.flash("최대 2시간")
+				battle_view.flash("적용 중" if key == "atk" and Ads.skip(game) else "최대 2시간")   # Modified: C-364 — 광고 제거를 사도 "광고"가 남던 것
 			else:
 				Ads.watch(game, key)
 			_refresh())
@@ -9718,7 +9722,8 @@ func _refresh_contents() -> void:   # Added: C-27
 			ct["tower"]["cnt"].text = ""
 		# Removed: btn_tower.text = "광고 ▶" if ad and can else "도전"
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
-		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로
+		# Removed: btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로
+		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can and not Ads.skip(gm) else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))   # Modified: C-341 — 왜 꺼졌는지 단추에 바로   # Modified: C-364 — 광고 제거를 사도 "광고"가 남던 것
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
 	var e: Dictionary = ct["exp"]
@@ -9728,6 +9733,7 @@ func _refresh_contents() -> void:   # Added: C-27
 	if e["open"]:
 		e["sub"].text = ""
 		e["ad"].visible = Ads.left(gm, "exp") > 0
+		e["ad"].text = "즉시 완료" if Ads.skip(gm) else "광고 ▶\n즉시 완료"   # Added: C-364
 		var idle := Unlocks.idle_teams(gm)
 		for hb in e["hrow"].get_children():
 			hb.disabled = idle.is_empty()
@@ -10030,7 +10036,8 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 	var ok := Dungeons.max_level(gm) >= 1
 	# Removed: dg_info.text = "소탕 Lv.%d" % Dungeons.max_level(gm) if ok else "1-100 개방"
 	var any_ad := range(Dungeons.NAMES.size()).any(func(k): return Dungeons.ad_target(gm, k) == k)   # Added: C-206 — 던전이 함께 쓰는 광고 횟수는 머리에 한 번만
-	dg_info.text = "소탕 Lv.%d%s" % [Dungeons.max_level(gm), "   광고 %d / %d" % [Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if any_ad else ""] if ok else "1-100 개방"
+	# Removed: dg_info.text = "소탕 Lv.%d%s" % [Dungeons.max_level(gm), "   광고 %d / %d" % [Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if any_ad else ""] if ok else "1-100 개방"
+	dg_info.text = "소탕 Lv.%d%s" % [Dungeons.max_level(gm), "   %s %d / %d" % ["추가" if Ads.skip(gm) else "광고", Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if any_ad else ""] if ok else "1-100 개방"   # Modified: C-364 — 광고 제거를 사도 "광고"가 남던 것
 	var next_dg := range(Dungeons.OPEN.size()).filter(func(k): return gm.max_g < Dungeons.OPEN[k])   # Added: C-206 — 다음에 열릴 던전 하나는 미리 보임
 	var any := false
 	for i in range(Dungeons.NAMES.size()):
@@ -10059,7 +10066,8 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		# Removed: b["cnt"].visible = i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP   # Added: C-74 — 끝까지 모은 뒤에도 "3 / 3" 이 남던 것
 		b["cnt"].visible = not ad   # Modified: C-206 — 같은 "5 / 5" 가 카드마다 되풀이되던 것
 		# Removed: dg_btns[i].text = "광고 ▶" if ad else ("완료" if i == 2 and int(gm.dg_stat) >= Dungeons.STAT_CAP else "소탕")
-		dg_btns[i].text = "광고 ▶" if ad else "내일 다시" if left <= 0 else "소탕"   # Modified: C-329 — 다른 화면과 같은 글 (다 모은 스탯 던전은 숨김)
+		# Removed: dg_btns[i].text = "광고 ▶" if ad else "내일 다시" if left <= 0 else "소탕"   # Modified: C-329 — 다른 화면과 같은 글 (다 모은 스탯 던전은 숨김)
+		dg_btns[i].text = ("소탕" if Ads.skip(gm) else "광고 ▶") if ad else "내일 다시" if left <= 0 else "소탕"   # Modified: C-329 — 다른 화면과 같은 글 (다 모은 스탯 던전은 숨김)   # Modified: C-364 — 광고 제거를 사도 "광고"가 남던 것
 		dg_btns[i].disabled = not (can or ad)
 		# Removed: _hl(dg_btns[i], can)
 		_hl(dg_btns[i], false)   # Modified: C-235 — 금색은 위의 [모두 소탕] 하나만
@@ -12748,7 +12756,8 @@ func _refresh() -> void:
 		day_pic.queue_redraw()
 	for i in range(attend_tiles.size()):
 		var ac: Array = Daily.ATTEND_CYCLE[i]
-		_reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
+		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
+		_reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))   # Modified: C-364 — 오늘 받을 2배 그대로
 	var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
@@ -12910,6 +12919,7 @@ func _refresh() -> void:
 		_hl(ad_buttons[k], dry and ad_buttons[k].visible)
 		dry = dry and not ad_buttons[k].visible
 	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
+	ad_buttons["head"].text = "무료 보상" if Ads.skip(gm) else "광고 보상"   # Added: C-364
 	var gw := Daily.gift_wait(gm)   # Added: 접속 선물 칩 갱신
 	gift_btn.visible = gw >= 0.0 and not page_area.visible   # Modified: 메뉴 화면이 열려 있으면 숨김
 	# Removed: gift_btn.text = "🎁 받기!" if gw == 0.0 else "🎁 %d:%02d" % [int(gw / 60.0), int(gw) % 60]
@@ -12924,9 +12934,12 @@ func _refresh() -> void:
 		# Removed: buff_btns[bk].text = "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60] if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-43 — 그림 + 배수
 		buff_btns[bk].text = (("%d분" % int(left_s / 60.0)) if left_s >= 600.0 else "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()   # Modified: C-199 — 두 시간까지 쌓이면 칩이 넓어지던 것
 		# Removed: buff_btns[bk].modulate = Color(1, 1, 1) if left_s > 0.0 else Color(0.7, 0.7, 0.7)
-		_chip_lit(buff_btns[bk], left_s > 0.0)   # Modified: C-199 — 켜짐: 금색, 켤 수 있음: 흰색, 오늘 횟수 끝: 흐림
-		buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 else 1.0
-		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
+		# Removed: _chip_lit(buff_btns[bk], left_s > 0.0)   # Modified: C-199 — 켜짐: 금색, 켤 수 있음: 흰색, 오늘 횟수 끝: 흐림
+		_chip_lit(buff_btns[bk], left_s > 0.0 or (bk == "atk" and Ads.skip(gm)))   # Modified: C-199 — 켜짐: 금색, 켤 수 있음: 흰색, 오늘 횟수 끝: 흐림   # Modified: C-364 — 광고 제거를 사면 늘 켜짐
+		# Removed: buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 else 1.0
+		buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk) else 1.0   # Modified: C-364
+		# Removed: buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
+		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk)   # Modified: C-364
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
