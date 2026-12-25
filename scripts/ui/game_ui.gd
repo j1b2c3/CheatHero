@@ -6688,7 +6688,8 @@ func _build_shop() -> void:
 		(cv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var free: bool = it[2] is String
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("gem_pack_2" if free else "mat_%d" % it[2]), 110)   # Modified: C-143 — 크게 볼 때 그림도 크게
+		# Removed: ic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("gem_pack_2" if free else "mat_%d" % it[2]), 110)
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % (_gem_art(float(it[3])) if free else "mat_%d" % it[2]), 110)   # Modified: C-368 — 받는 창과 같은 그림 /   # Modified: C-143 — 크게 볼 때 그림도 크게
 		ic.custom_minimum_size.y = 78
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -6747,6 +6748,10 @@ func _build_shop() -> void:
 			var g2: Container = _grid3(v) if cat != "영구" else HFlowContainer.new()   # Modified: C-278 — 영구 상품은 마지막 줄도 폭을 꽉 채우게
 			if g2 is GridContainer:
 				g2.columns = 2
+				g2.sort_children.connect(func():   # Added: C-368 — 홀수로 끝나면 마지막 카드를 넓게 (오른쪽이 비던 것)
+					var vis := g2.get_children().filter(func(x): return x.visible)
+					if g2.columns == 2 and vis.size() % 2 == 1:
+						g2.fit_child_in_rect(vis[-1], Rect2(0, vis[-1].position.y, g2.size.x, vis[-1].size.y)))
 			else:
 				g2.add_theme_constant_override("h_separation", 6)
 				g2.add_theme_constant_override("v_separation", 6)
@@ -7337,6 +7342,8 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_slots 에서 떼어 냄 [[그림, 글]]
 	var items := []
 	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+	if game.is_diamond_product(id) and not game.pkg_buys.has(id):   # Added: C-368 — 2000을 주는데 결제 창에는 1000이던 것
+		dia *= 2.0
 	if id in PlayerGame.ONE_TIME:
 		items.append([PKG_ART[id], "영구"])
 	elif dia > 0.0:
@@ -7403,7 +7410,8 @@ func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 �
 	if id in PlayerGame.ONE_TIME:
 		var note := Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")
 		return "" if note == "영구" else note
-	return "첫 구매 2배!" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
+	# Removed: return "첫 구매 2배!" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
+	return "첫 구매 2배" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
 
 
 func _pkg_owned(gm: PlayerGame, id: String) -> bool:   # Added: C-46
