@@ -12648,7 +12648,7 @@ func _refresh() -> void:
 		lg_ui["zone"].text = ""   # Added: C-213
 	else:
 		var rk := League.rank(gm)
-		var rv := League.rival_power(gm)
+		# Removed: var rv := League.rival_power(gm)
 		# Modified: 루프 33회차 — "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (1~10위 승급, 91위 이하 강등. 정산까지 %d일)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("바로 위 라이벌까지 전투력 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "앞선 라이벌 없음 (1위)") + ("\n이 순위 정산 보상: 소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기
 		# Removed: league_label.text = "%s 리그  내 순위 %d / 100%s   (10위까지 승급 · 정산 %d일 전)\n%s   |   정산 %d회 · 승급 %d회 · 1위 %d회\n%s" % [League.NAMES[gm.league_tier], rk + 0, " (강등 위험!)" if rk >= 91 and gm.league_tier > 0 else "", Daily.week_days_left(gm), (("다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm))) if rv > 0.0 else "1위") + ("\n정산 보상  소환권 %d · 다이아 %s" % [int(League.reward_for(rk, gm.league_tier)[0]), NumFmt.korean(League.reward_for(rk, gm.league_tier)[1])]), gm.league_settles, gm.league_up, gm.league_firsts, gm.last_settle + "\n" + "\n".join(League.rival_lines(gm))]   # Modified: 치트 5인방 상태 추가 / Modified: 루프 47회차 — 정산 보상 미리보기   # Modified: C-24 — 글 줄임
@@ -12658,8 +12658,10 @@ func _refresh() -> void:
 		league_head.text = "%s 리그  %d위" % [League.NAMES[gm.league_tier].replace(" 리그", ""), rk]   # Modified: C-110
 		# Removed: league_label.text = "다음 순위까지 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else ""
 		# Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   다음 순위 x%s" % NumFmt.korean(rv / League.power(gm)) if rv > 0.0 else "")   # Modified: C-110
-		var gap_r := rv / League.power(gm)   # Added: C-208 — "다음 순위 x1.02" → "5위까지 전투력 +2%"
-		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   %d위까지 전투력 %s" % [rk - 1, "x" + NumFmt.korean(gap_r) if gap_r >= 10.0 else "+%s%%" % _short_pct((gap_r - 1.0) * 100.0)] if rv > 0.0 else "")
+		# Removed: var gap_r := rv / League.power(gm)   # Added: C-208 — "다음 순위 x1.02" → "5위까지 전투력 +2%"
+		# Modified: C-371 — 상대도 내 성장의 90% 만큼 따라 커서(League.pace) "+4.7%" 라던 순위가 실제로는 +58% 였음 → 틀린 수를 빼고 승급 기준
+		league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   10위까지 승급" if rk > 10 and gm.league_tier < 7 else "")
+		# Removed: league_label.text = "정산 %d일 전" % Daily.week_days_left(gm) + ("   %d위까지 전투력 %s" % [rk - 1, "x" + NumFmt.korean(gap_r) if gap_r >= 10.0 else "+%s%%" % _short_pct((gap_r - 1.0) * 100.0)] if rv > 0.0 else "")
 		# Removed: lg_ui["cnt"].text = "%d위\n정산 %d일 전" % [rk, Daily.week_days_left(gm)]
 		# Removed: lg_ui["cnt"].text = "%d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-110 — 다른 배너처럼 남은 횟수
 		lg_ui["cnt"].text = "대전  %d / %d" % [League.duel_left(gm), League.DUEL_N]   # Modified: C-208 / C-110
