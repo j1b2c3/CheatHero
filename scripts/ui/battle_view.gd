@@ -1081,11 +1081,11 @@ func _draw() -> void:
 	# Removed: var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var lunge := maxf(0.0, sin(_t * 3.0)) * 22.0   # Modified: C-108 — 막힌 보스전에서도 싸움
 	# var hx := w * 0.27 + lunge   # Removed
-	var hx := (w * 0.27 if not _narrow() else 100.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+	var hx := (w * 0.27 if not _narrow() else 122.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치) / Modified: C-411 — 100 → 122
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Removed: var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))
 	if h >= 700.0:   # Added: C-117
-		hx = w * 0.375 + lunge
+		hx = w * 0.40 + lunge   # Modified: C-420 — 0.375, 맨 뒤 동료의 왼쪽이 잘리던 것
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else "hero")   # Modified: 그래픽 개편 —   # Modified: 일러스트 기반 픽셀아트 (tools/illust_to_pixel.py)
 	# Removed: var hsc := 5.0 * k * 16.0 / _tex("hero_px").get_height()
 	# Removed: var hsc := 5.0 * k * 26.0 / _tex("hero").get_height()   # Modified: 16 → 21 (조금 크게)   # Added: 예전 16도트 용사와 같은 화면 높이 (도트가 더 촘촘)
@@ -1094,11 +1094,14 @@ func _draw() -> void:
 	var team: Array = info.get("team", [])   # Added: 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
 	# Removed: const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
 	# Removed: var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]
-	var tpos := [[-84.0, 10.0], [-142.0, 6.0], [-114.0, -46.0], [-50.0, 14.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
+	# Removed: var tpos := [[-84.0, 10.0], [-142.0, 6.0], [-114.0, -46.0], [-50.0, 14.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
+	var tpos := [[-106.0, -22.0], [-154.0, 8.0], [-56.0, 6.0], [-110.0, 24.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-411 — 탱커가 맨 뒤에서 떠 보이던 것 → 용사 바로 뒤에, 세 명을 고르게 벌리고 펫은 그 앞에
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
 		# Removed: tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
 		# Removed: tpos = [[-58.0, 30.0], [-98.0, 6.0], [-66.0, -36.0], [-14.0, 50.0]]   # Modified: C-117 — 커진 만큼 앞뒤로 겹쳐 섬
-		tpos = [[-54.0, 38.0], [-112.0, 18.0], [-90.0, -50.0], [-10.0, 54.0]]   # Modified: C-340 — 키가 커진 동료 셋의 얼굴이 모두 보이게 벌림
+		# Removed: tpos = [[-54.0, 38.0], [-112.0, 18.0], [-90.0, -50.0], [-10.0, 54.0]]   # Modified: C-340 — 키가 커진 동료 셋의 얼굴이 모두 보이게 벌림
+		tpos = [[-66.0, -22.0], [-116.0, 8.0], [-70.0, 48.0], [2.0, 62.0]]   # Modified: C-420 — 뒤쪽 동료가 공중에 떠 보이던 것 → 용사와 가까운 높이로
+		# Removed: tpos = [[-90.0, -50.0], [-112.0, 18.0], [-54.0, 38.0], [-10.0, 54.0]]   # Modified: C-411 — 탱커를 앞줄로 / C-340 — 키가 커진 동료 셋의 얼굴이 모두 보이게 벌림
 	var order := range(team.size())   # Added: C-100 — 뒤에 선 동료부터 그림 (뒤쪽 동료가 앞사람을 덮던 것)
 	var slot_of := func(i: int) -> int: return 3 if team[i][2] else mini(i, 2)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
@@ -1308,6 +1311,8 @@ func _draw() -> void:
 			var mnm: String = wmons[(i + 1) % 3 if i > 2 else i]   # Modified: C-139
 			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
 			var mx := w * ((0.55 if not _narrow() else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
+			if _narrow():   # Added: C-425 — 맨 오른쪽 몬스터가 [배속]·[절전] 단추 뒤에 가리던 것 → 조금 왼쪽으로, 간격도 좁게
+				mx = w * (0.59 + 0.115 * i)
 			var mg := ground   # Added: C-117 — 몬스터마다 다른 바닥 높이
 			if h >= 700.0:
 				# Removed: mx = w * [0.64, 0.8, 0.87][i]
@@ -1452,6 +1457,9 @@ func _draw() -> void:
 		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
 		var fs := 20 if _narrow() else 24
+		if _narrow():   # Added: C-423 — "보스 처치!"와 같은 자리에 겹치던 것 → 용사 머리 위
+			fx = maxf(108.0, hx - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0)
+			fy = top_y - 14.0
 		# Removed: if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
 		if maxf(_banner_t, _fail_t) > 0.0:   # Added: C-53 — 개방·실패 띠 아래로
 			fy = size.y * 0.36 + 98.0
@@ -1461,7 +1469,7 @@ func _draw() -> void:
 			fy = maxf(96.0, ground - 180.0 * k - 40.0) + 88.0
 		if h >= 700.0:   # Added: C-302 — 전투 보기에서는 하늘 구석이 아니라 용사 머리 위에
 			fs = 26
-			fx = w * 0.375 + 11.0 - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0
+			fx = w * 0.40 + 11.0 - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0
 			fy = top_y - 14.0
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)

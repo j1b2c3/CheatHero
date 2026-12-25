@@ -56,6 +56,13 @@ func _process(_dt: float) -> bool:
 	_f += 1
 	if _f == 1:
 		_s._ready_done = false   # 실제 세이브를 건드리지 않음
+		for z in [Vector2i(1920, 1080), Vector2i(720, 1280)]:   # Added: C-424 — 넓은 창에서도 게임은 720 폭으로 가운데, 세로 창은 그대로 (창 없는 실행은 크기 신호가 안 와서 직접 부름)
+			root.size = z
+			_s._wide_fit()
+			var vw := root.get_visible_rect().size.x
+			if absf(_s.size.x - 720.0) > 1.0 or absf(_s.position.x - (vw - 720.0) / 2.0) > 1.0 or _s.side_bg.visible != (z.x > z.y):
+				_bad += 1
+				print("FAIL 넓은 창 %s: 폭 %s 자리 %s 화면 %s" % [z, _s.size.x, _s.position.x, vw])
 	if _f == 6:
 		_build()
 	if _f < 10:

@@ -8,6 +8,12 @@ var total := 0
 
 
 func _initialize() -> void:
+	# Added: C-416 — 둘로 나눠 동시에 돌릴 수 있게 (-- rules / -- sim, 없으면 전부)
+	var part := OS.get_cmdline_user_args()
+	if "rules" in part:
+		_test_player()
+		_finish()
+		return
 	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
 	for c in d["boss_hp"]: _near("boss_hp(%d)" % c[0], Formulas.boss_hp(int(c[0])), c[1])
@@ -51,8 +57,13 @@ func _initialize() -> void:
 		if absf(bot["loops"].size() - d["run_cheat"][style]["loops"].size()) > 2:
 			fails += 1
 			print("FAIL bot %s loop count" % style)
-	_test_player()
+	if not "sim" in part:   # Modified: C-416
+		_test_player()
 	_test_sampler()
+	_finish()
+
+
+func _finish() -> void:   # Added: C-416
 	print("%d / %d passed" % [total - fails, total])
 	quit(1 if fails > 0 else 0)
 
@@ -303,6 +314,35 @@ func _test_player() -> void:
 	_check("realistic prices", Packages.CATALOG.keys().all(func(q): return Packages.price(sbp, q) >= 1100.0 and Packages.price(sbp, q) <= 119000.0), "")
 	_check("pkg wall support hidden", not Packages.can_buy(pk, "wall_support"), "")
 	_check("pkg shop badge on limited offer", Badges.menus(pk).has("상점"), str(Badges.menus(pk)))   # Added: 신규 패키지(첫 7일)가 열려 있음
+	var scn := PlayerGame.new(1)   # Added: C-426 — 합 공식이 한 레벨씩 센 것과 같은지
+	scn.batch_cheat = false
+	var scn_bad := ""
+	for sci in range(4):
+		for scl in [0, scn.old_cap(sci) - 5, scn.old_cap(sci) + 40]:
+			for scg in [0.0, 1.5, 3e4, 7.7e12]:
+				for scm in [10, 100, 1000000]:
+					scn.stats[sci] = scl
+					scn.gold = scg * scn.stat_cost(sci)
+					var scr: Array = scn.stat_cost_n(sci, scm)
+					var scc := 0.0
+					var sck := 0
+					while sck < scm and (scm < 1000000 or scc + scn.stat_cost(sci) <= scn.gold):
+						scc += scn.stat_cost(sci)
+						scn.stats[sci] += 1
+						sck += 1
+					if sck != int(scr[1]) or absf(scc - float(scr[0])) > 1e-6 * maxf(scc, 1.0):
+						scn_bad += "%s " % [[sci, scl, scg, scm, sck, scc, scr]]
+	_check("stat_cost_n matches loop", scn_bad == "", scn_bad)
+	var ssn := PlayerGame.new(1)   # Added: C-421 — 본 상품에는 점이 없고, 날이 바뀐 상품에는 다시
+	ssn.vip_claim()
+	Daily.shop_buy(ssn, 0)
+	var ssn0: bool = Badges.menus(ssn).has("상점")
+	for sct in ["추천", "한정"]:
+		ssn.shop_seen[sct] = Packages.offers(ssn, sct)
+	ssn.from_dict(JSON.parse_string(JSON.stringify(ssn.to_dict())))
+	var ssn1: bool = Badges.menus(ssn).has("상점")
+	ssn.day += 1
+	_check("shop badge only for new offers", ssn0 and not ssn1 and Packages.is_new(ssn, "추천"), "%s %s" % [ssn0, ssn1])
 	var sfd := PlayerGame.new(1)   # Added: C-322 — 추천 상품을 다 사도 무료 상자가 남으면 상점에 점
 	for id in Packages.ids("추천"):
 		while Packages.can_buy(sfd, id):
@@ -1988,8 +2028,14 @@ func _test_player() -> void:
 	var ws_r := wsx.summon(0, 1)
 	_check("wish guarantees chosen grade at gauge", ws_r["got"][ws_k] >= 1 and int(wsx.wish_gauge[0]) < wsx.wish_need(0), str(wsx.wish_gauge))
 	wsx.wish_gauge[0] = 50   # Modified: 루프 62회차 — 확정 등급을 바꿔도 천장 횟수 유지
+	_check("wish hidden while pity is faster", wsx.wish_covered(0), "")   # Added: C-412
+	wsx.max_g = 30001; wsx.best = 30000   # Modified: C-412 — 월드 7: 고를 등급이 셋 다 천장보다 높음
+	_check("wish useful in later worlds", not wsx.wish_covered(0) and wsx.wish_grade(0) == wsx.pool_top() - 1, str(wsx.pool_top()))
 	wsx.wish_cycle(0)
 	_check("wish cycle keeps gauge", int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 50, "")
+	wsx.max_g = 15001; wsx.best = 15000; wsx.wish[0] = 0   # 월드 4: 하나만 쓸모 있음
+	wsx.wish_cycle(0)
+	_check("wish cycle skips covered grades", int(wsx.wish[0]) == 0 and not wsx.wish_covered(0), str(wsx.pool_top()))
 	# Removed: 직업 테스트 삭제 (직업 기능 제거)
 	var syx := PlayerGame.new(3)
 	syx.holdings[4][0] = 16 + 17

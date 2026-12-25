@@ -96,6 +96,9 @@ static func overlay(b: Button, icon_only: bool) -> void:
 		var sb: StyleBox = StyleBoxEmpty.new() if icon_only else box(Color(0.03, 0.04, 0.1, 0.75 if st == "pressed" else 0.5), Color(1, 1, 1, 0.18), 12, 1)
 		sb.set_content_margin_all(2 if icon_only else 6)
 		b.add_theme_stylebox_override(st, sb)
+	if icon_only:   # Added: C-415 — 상자 없는 글자가 밝은 구름 위에서 안 읽히던 것
+		b.add_theme_constant_override("outline_size", 9)
+		b.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.12))
 
 
 static var _icons := {}
@@ -221,8 +224,9 @@ static func make() -> Theme:
 	t.set_constant("close_v_offset", "Window", 44)
 	t.set_color("title_outline_modulate", "Window", Color(0.03, 0.03, 0.08))
 	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
-	t.set_constant("buttons_min_height", "AcceptDialog", 48)   # Added: 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서
-	t.set_constant("buttons_min_width", "AcceptDialog", 120)
+	# Modified: C-418 — [받기]·[환생하기]처럼 창에서 가장 중요한 단추가 작던 것 (120x48 → 190x60)
+	t.set_constant("buttons_min_height", "AcceptDialog", 60)   # Added: 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서
+	t.set_constant("buttons_min_width", "AcceptDialog", 190)
 	# Added: C-94 — 세로 스크롤 막대와 내용 사이를 띄움 (칸의 오른쪽 테두리가 막대에 붙던 것). 투명한 왼쪽 테두리로 막대를 좁혀 그림
 	for st in [["scroll", Color(0, 0, 0, 0.3)], ["grabber", Color("8f97b3")], ["grabber_highlight", Color("b4bbd2")], ["grabber_pressed", Color("d5daea")]]:
 		var bx := StyleBoxFlat.new()

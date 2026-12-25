@@ -260,6 +260,14 @@ static func lim_open(p) -> Array:   # Added: BM — 지금 살 수 있는 한정
 	return out
 
 
+static func offers(p, cat: String) -> Array:   # Added: C-421 — 지금 파는 상품을 기간까지 붙여서 (날이 바뀌면 새 상품)
+	return ids(cat).filter(func(id): return can_buy(p, id)).map(func(id): return "%s@%s" % [id, key_of(p, id)])
+
+
+static func is_new(p, cat: String) -> bool:   # Added: C-421 — 아직 안 본 상품이 있는지
+	return offers(p, cat).any(func(o): return not p.shop_seen.get(cat, []).has(o))
+
+
 static func hero_of(p, id: String) -> String:   # Added: BM — 확정으로 주는 동료
 	return str(p.limits[id][1]) if id == "lim_hero" and p.limits.has(id) else featured(p)
 

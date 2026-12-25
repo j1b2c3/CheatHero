@@ -194,6 +194,7 @@ var formation := {}   # Added: 편성 ("시스템" → ["등급_종류", ...])
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
 var opt_locks: Array = [[false, false, false], [false, false, false], [false, false, false], [false, false, false], [false, false, false]]
 var excl: Array = [0, 0, 0, 0, 0]               # Added: 전용 장비 단계 (0 = 미제작)
+var shop_seen: Dictionary = {}   # Added: C-421 — 상점 탭 → 본 상품 (빨간 점은 새 상품에만)
 var race_claimed: Array = []     # Added: 이번 주 받은 처치 레이스 구간
 
 # Added: 리그 상태 (league.gd)
@@ -1313,8 +1314,17 @@ func wish_need(s: int) -> int:
 	return int(ceil(2.0 / (0.7 * pow(Formulas.GRADE_RATE, wish_grade(s)))))
 
 
+func wish_covered(s: int) -> bool:   # Added: C-412 — 짧은 천장이 같거나 더 높은 등급을 더 빨리 주는가 (그러면 소원은 쓸모가 없음)
+	for i in range(PITY.size()):
+		if pity_left(s, i) >= 0 and int(Codex.rarities[PITY[i][0]]["min_grade"]) >= wish_grade(s) and PITY[i][1] <= wish_need(s):
+			return true
+	return false
+
+
 func wish_cycle(s: int) -> void:
 	wish[s] = (int(wish[s]) + 1) % 3
+	if wish_covered(s):   # Added: C-412 — 쓸모 있는 등급만 (아래 등급은 모두 천장에 덮임)
+		wish[s] = 0
 	# Removed: wish_gauge[s] = 0   (버튼 한 번에 쌓은 천장이 말없이 사라짐 — 장르 픽업 천장은 이어짐. 소환 횟수 그대로라 악용 여지 없음)   # Modified: 루프 62회차
 
 
@@ -1370,17 +1380,37 @@ func stat_cost(i: int) -> float:
 
 # Added: G-11 — 배수만큼 올릴 때 드는 골드와 횟수 ([비용, 횟수]). n 이 1000000(최대)이면 가진 골드 안에서
 func stat_cost_n(i: int, n: int) -> Array:
-	var s0: int = stats[i]
+	# Modified: C-426 — 한 레벨씩 세던 반복문이 골드가 많으면 화면을 느리게 하던 것 → 등비 합 (옛 상한 아래·위 두 구간)
+	# Removed: var s0: int = stats[i]
+	# Removed: var c := 0.0
+	# Removed: var k := 0
+	# Removed: while k < n and stats[i] < level_cap(i):
+	# Removed: var nc := stat_cost(i)
+	# Removed: if n >= 1000000 and c + nc > gold:
+	# Removed: break
+	# Removed: c += nc
+	# Removed: stats[i] += 1
+	# Removed: k += 1
+	# Removed: stats[i] = s0
+	# Removed: return [c, k]
 	var c := 0.0
 	var k := 0
-	while k < n and stats[i] < level_cap(i):
-		var nc := stat_cost(i)
-		if n >= 1000000 and c + nc > gold:
+	var lv: int = stats[i]
+	for seg in range(2):
+		var top := mini(level_cap(i), old_cap(i)) if seg == 0 else level_cap(i)
+		var m := mini(n - k, top - lv)
+		if m <= 0:
+			continue
+		var r := GOLD_COST_R * (1.0 if seg == 0 else CRIT_OVER_R if i == 2 else STAT_OVER_R)
+		var a := GOLD_COST_BASE * pow(GOLD_COST_R, lv) * pow(r / GOLD_COST_R, maxi(0, lv - old_cap(i)))
+		var room := m
+		if n >= 1000000:
+			m = clampi(int(log(maxf(gold - c, 0.0) * (r - 1.0) / a + 1.0) / log(r)), 0, room)
+		c += a * (pow(r, m) - 1.0) / (r - 1.0)
+		k += m
+		lv += m
+		if m < room:
 			break
-		c += nc
-		stats[i] += 1
-		k += 1
-	stats[i] = s0
 	return [c, k]
 
 
@@ -2008,6 +2038,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM
+		"shop_seen",   # Added: C-421
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs"]   # Modified: 우편함·길드
