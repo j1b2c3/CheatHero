@@ -226,7 +226,8 @@ func _test_player() -> void:
 	_check("pkg daily diamond buy", Packages.purchase(pk, "daily") == 600.0 and pk.gems == pg0 + 600.0, "%s" % pk.gems)
 	_check("pkg daily limit", Packages.purchase(pk, "daily") < 0.0 and Packages.left(pk, "daily") == 0, "")
 	_check("pkg paid 0 won, not cheat", pk.paid_total == 0.0 and pk.charged_total == 0.0 and pk.first_cheat_sec < 0.0 and pk.spent_total == 3300.0, "%s %s" % [pk.paid_total, pk.spent_total])
-	_check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 300, str(Packages.value(pk, "event_hero")))   # Added: C-368
+	# Removed: _check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 300, str(Packages.value(pk, "event_hero")))   # Added: C-368
+	_check("pkg event beats plain gems", Packages.value(pk, "event_hero") == 330, str(Packages.value(pk, "event_hero")))   # Added: C-368 / C-401: 330
 	_check("pkg diamond first purchase x2", Packages.purchase(pk, "diamond_10") == 2000.0, "")   # Modified: 첫 구매 2배
 	pk.real_days_passed(1)
 	_check("pkg diamond second purchase x1", Packages.purchase(pk, "diamond_10") == 1000.0, "")
@@ -254,6 +255,18 @@ func _test_player() -> void:
 	var sfd_on: bool = Badges.menus(sfd).has("상점")
 	Daily.shop_buy(sfd, 0)
 	_check("shop badge on free box", sfd_on and not Badges.menus(sfd).has("상점"), "%s %s" % [sfd_on, Badges.menus(sfd)])
+	var pdm: Array = []   # Added: C-401 — 같은 기간에 더 싸거나 같은 값으로 더 주는 상품이 있으면 안 됨 (정가 다이아·행운 상자 제외)
+	var pgive := func(id: String) -> Array:
+		var pex: Dictionary = Packages.EXTRA.get(id, {})
+		return [float(sfd.products[id]["diamonds"]), float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
+	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구"] and id != "lucky_box")
+	for pa in pids:
+		for pb in pids:
+			var ga: Array = pgive.call(pa)
+			var gb: Array = pgive.call(pb)
+			if Packages.CATALOG[pa][2] == Packages.CATALOG[pb][2] and ga != gb and range(ga.size()).all(func(i): return gb[i] >= ga[i]):
+				pdm.append("%s < %s" % [pa, pb])
+	_check("no dominated package", pids.size() > 20 and pdm.is_empty(), str(pdm))
 	var slb := PlayerGame.new(1)   # Added: C-328 — 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점
 	for k in range(Formulas.SYSTEM_COUNT):
 		slb.daily["free1_%d" % k] = 1

@@ -1848,7 +1848,8 @@ func virtual_spend() -> float:
 	var seasons := ceili(day / 28.0)
 	var weeks := ceili(day / 7.0)
 	var used := total_pulls * PULL_GEMS
-	var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 33000.0 * weeks + 165000.0 + 44000.0
+	# Removed: var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 33000.0 * weeks + 165000.0 + 44000.0
+	var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 16500.0 * weeks + 165000.0 + 44000.0   # Modified: C-401 — 주간 다이아 패키지 정가
 	if auto_tickets:
 		fixed += STONE_TICKET_WON * TICKETS_PER_DAY * days_skipped
 	var fixed_dia := 7000.0 * months + 30000.0 * seasons + 600000.0 + 600.0 * day + 5000.0 * weeks
