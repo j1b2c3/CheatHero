@@ -3032,7 +3032,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)   # Modified: 루프 21회차 — 등급 선택권 결과엔 다이아 소환 버튼 안 붙임
 		# Removed: dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
-		var again := dlg.add_button("다시 소환  %s" % NumFmt.korean(minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS)) * PlayerGame.PULL_GEMS), true, "again")   # Modified: C-66 — 횟수는 제목에 있으니 값을
+		# Removed: var again := dlg.add_button("다시 소환  %s" % NumFmt.korean(minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS)) * PlayerGame.PULL_GEMS), true, "again")   # Modified: C-66 — 횟수는 제목에 있으니 값을
+		var an := minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS))
+		var again := dlg.add_button("%s  %s" % ["다시 소환" if an >= float(r["n"]) else "%s회 소환" % _cnt(an), NumFmt.korean(an * PlayerGame.PULL_GEMS)], true, "again")   # Modified: C-363 — 다이아가 모자라 횟수가 줄 때도 "다시 소환"이라 10회를 100에 하는 것처럼 보이던 것
 		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		again.custom_minimum_size = Vector2(240, 60)   # Added: C-138
 		dlg.custom_action.connect(func(_a):
