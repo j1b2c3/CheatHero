@@ -664,6 +664,23 @@ func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움
 		skill_pick[j] = old
 
 
+func skill_best() -> Array:   # Added: C-373 — [자동 장착]: 가진 스킬 중 센 셋을 효과가 큰 칸부터. 지금이 가장 좋으면 []
+	var w := range(SKILLS.size()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
+	var own: Array = Codex.list(1).map(func(it): return it["id"]).filter(func(id): return Codex.copies(self, id) > 0)
+	own.sort_custom(func(x, y): return skill_power(0, x) > skill_power(0, y))
+	var ord := range(SKILLS.size())
+	ord.sort_custom(func(x, y): return w[x] > w[y])
+	var out: Array = ["", "", ""]
+	for k in range(mini(ord.size(), own.size())):
+		out[ord[k]] = own[k]
+	var sum := func(ids: Array) -> float:
+		var s := 0.0
+		for i in range(ids.size()):
+			s += w[i] * ((skill_power(i, ids[i]) if ids[i] != "" else SKILLS[i][1]) - 1.0) / (SKILLS[i][1] - 1.0)
+		return s
+	return out if sum.call(out) > sum.call(range(SKILLS.size()).map(func(i): return active_skill(i))) + 0.000001 else []
+
+
 func skill_better(id: String) -> bool:   # Added: C-234 — 어느 칸이든 끼우면 지금보다 세지는 스킬인지
 	return range(SKILLS.size()).any(func(i): return skill_power(i, id) > skill_power(i))
 

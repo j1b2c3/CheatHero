@@ -4970,6 +4970,14 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
+	var autob: Button = null
+	if si == 1:   # Added: C-373 — 더 센 스킬이 있어도 알 수 없던 것 (동료의 [자동 편성]과 같은 모양)
+		autob = _btn(hb, "자동 장착", func():
+			var best := game.skill_best()
+			if not best.is_empty():
+				game.skill_pick = best
+				_sfx("enhance")
+			_refresh())
 	var upb := _btn(hb, "별 강화", func():   # Modified: C-227 / 루프 54회차 — 강화 가능한 종 수 표시용으로 버튼 보관
 		var near: Array = codex_ui[si]["cells"].filter(func(x): return x[0].is_visible_in_tree() and tabs.get_global_rect().encloses(x[0].get_global_rect()))   # Added: C-331 — 화면에 보이는 칸
 		var lvs := func() -> Array: return near.map(func(x): return Codex.lv(game, x[1]))
@@ -5016,7 +5024,8 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			_tile(b, Vector2(cw, 146), 86)
 			cells.append([b, id])
 	# Removed: codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb}
-	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob}   # Modified: C-244 — "go" 추가 / 루프 54회차 — "up" 추가
+	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob, "auto": autob}   # Modified: C-373 — "auto" 추가
+	# Removed: codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob}   # Modified: C-244 — "go" 추가 / 루프 54회차 — "up" 추가
 
 
 # Removed: func _fit_flow(flow: HFlowContainer) -> void:   # Added: C-78 — 한 줄에 5칸(6종이면 6칸)이 꼭 차게
@@ -5061,7 +5070,14 @@ func _refresh_codex(si: int) -> void:
 	ui["up"].text = "별 강화 %d" % ups if ups > 0 else "별 강화"   # Modified: C-227 — [강화] 탭의 [모두 강화]와 다른 일인데 이름이 같던 것
 	ui["up"].visible = found > 0   # 아직 하나도 없으면 숨김
 	# Removed: ui["up"].modulate = Color(1.0, 0.85, 0.3) if ups > 0 else Color.WHITE
-	_hl(ui["up"], ups > 0)
+	var eqb := si == 1 and not game.skill_best().is_empty()   # Added: C-373
+	if si == 1:
+		ui["auto"].text = "자동 장착" if eqb else "최적 장착"
+		ui["auto"].disabled = not eqb
+		ui["auto"].visible = found > 0
+		_hl(ui["auto"], eqb)
+	_hl(ui["up"], ups > 0 and not eqb)   # Modified: C-373 — 금색은 하나만: 장착 먼저
+	# Removed: _hl(ui["up"], ups > 0)
 	ui["up"].disabled = ups == 0   # Added: C-244 — 눌러도 "조각이 부족합니다"만 나오던 것
 	_hl(ui["go"], found == 0)   # Added: C-244 — 동료 화면처럼 하나도 없으면 [소환]을 금색으로
 	ui["go"].custom_minimum_size = Vector2(420, 48) if found == 0 else Vector2.ZERO   # Added: C-351 — 처음에 할 일이 소환뿐인데 단추가 구석에 작게 있던 것
@@ -5176,6 +5192,8 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 		_tile(b, Vector2(176, 150), 76)
 		_eq_tile(b, game.active_skill(k), "x%.2f ▶ x%.2f\n%d초마다" % [game.skill_power(k), game.skill_power(k, id), int(PlayerGame.SKILLS[k][3])])
 		# Removed: b.add_theme_color_override("font_color", Color("8dff9a") if game.skill_power(k, id) > game.skill_power(k) else Color("ff9a8a"))   # Added: C-149 — 세지면 초록, 약해지면 빨강   (아래로)
+		if is_equal_approx(game.skill_power(k), game.skill_power(k, id)):   # Added: C-373 — "x2.26 ▶ x2.26"
+			_eq_tile(b, game.active_skill(k), "x%.2f\n%d초마다" % [game.skill_power(k), int(PlayerGame.SKILLS[k][3])])
 		if game.active_skill(k) == "":
 			# Removed: b.icon = UiTheme.icon("res://assets/icons/skill_%d.png" % k)
 			_base_skill_tile(b, k)   # Modified: C-234
@@ -5257,7 +5275,8 @@ func _codex_detail(id: String) -> void:
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
 	skl.add_theme_color_override("font_color", Color("8fd0ff"))
-	skl.visible = ski >= 0
+	skl.visible = it["system"] == 1   # Modified: C-373 — 끼우지 않은 스킬은 공격 효과가 안 보이던 것
+	# Removed: skl.visible = ski >= 0
 	vb.add_child(skl)
 	vb.move_child(skl, 2)
 	ls[0].add_theme_color_override("font_color", Codex.color(id).lightened(0.2))
@@ -5308,6 +5327,8 @@ func _codex_detail(id: String) -> void:
 			ls[2].text += "  ▶  +%.1f%%" % (Codex.value(game, id, sl + 1) * 100.0)
 		if ski >= 0:   # Added: C-60
 			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), int(PlayerGame.SKILLS[ski][3])]
+		elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
+			skl.text = "공격 최대 x%.2f" % range(PlayerGame.SKILLS.size()).map(func(i): return game.skill_power(i, id)).max()
 		bar.visible = own
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]

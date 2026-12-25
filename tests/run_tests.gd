@@ -935,6 +935,15 @@ func _test_player() -> void:
 	skw.codex["s17"] = [1, 0, 0]
 	skw.skill_put(0, "s17")
 	skw.skill_put(0, "s16")
+	var skb := PlayerGame.new()   # Added: C-373 — [자동 장착]: 다른 갈래의 센 스킬도 찾아 끼우고, 끼운 뒤에는 더 권하지 않음
+	var skb0 := skb.skill_best().is_empty()
+	for sid in Codex.list(1).map(func(it): return it["id"]):
+		skb.codex[sid] = [1, 0, 0]
+	var skb_own: Array = Codex.list(1).map(func(it): return int(it["rarity"]))
+	skb.skill_pick = [Codex.list(1)[0]["id"], Codex.list(1)[1]["id"], Codex.list(1)[2]["id"]]
+	var skb1 := skb.skill_best()
+	skb.skill_pick = skb1
+	_check("skill best", skb0 and skb1.size() == 3 and skb1.all(func(x): return int(Codex.item(x)["rarity"]) == skb_own.max()) and skb.skill_best().is_empty(), str(skb1))
 	_check("skill swap", skw_a and skw.active_skill(0) == "s16" and skw.active_skill(1) == "s17", str(skw.skill_pick))
 	# Removed: C-108 의 "blocked boss hp" (화면에서만 흉내 내던 체력)
 	var bw3 := PlayerGame.new(8)   # Added: C-115 — 보스 피해는 30초 동안 쌓임: 모자라면 시간 초과, 중간의 강한 구간은 버려지지 않음

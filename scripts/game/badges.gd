@@ -53,6 +53,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	# Removed: if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
 	if comp_up(p):   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
+	if not p.skill_best().is_empty():   # Added: C-373 — [자동 장착] 단추와 같은 기준
+		out[PlayerGame.SYSTEM_NAMES[1]] = true
 	if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음
 		out["길드"] = true
 	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # Added: 동료 — 빈 편성 칸이나 별 강화 가능
