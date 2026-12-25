@@ -112,6 +112,7 @@ func flash(txt: String) -> void:
 var _skill_t := 0.0
 var _world_t := 0.0   # Added: 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
+var _world_n := 0   # Added: C-359 — 알림에 적은 월드 (0 이면 지금 월드)
 var on_tap := func() -> bool: return false   # Added: 탭 공격 (game_ui 가 연결)
 var on_fail := Callable()   # Added: C-85 — 보스 제한 시간 실패
 var _hint_ms := 0   # Added: C-83 — 탭 안내가 처음 보인 때
@@ -583,6 +584,7 @@ func rebirth(got: String) -> void:   # Modified: C-195 — 얻은 것을 글로 
 	_world_t = 2.2
 	# Removed: _world_txt = "환생\n증표 +%d" % gain
 	_world_txt = "환생\n" + got   # Modified: C-195
+	_world_n = 0   # Added: C-359
 
 
 func banner(txt: String) -> void:
@@ -753,6 +755,7 @@ func update_state(d: Dictionary) -> void:
 	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
 		_world_t = 2.2
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
+		_world_n = int(d["world"])   # Added: C-359
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
 		_boss_time = BOSS_TIME
 		# Removed: _bin = 0.0   # Added: C-127
@@ -1802,7 +1805,8 @@ func _draw() -> void:
 		if parts.size() > 1:
 			draw_string(get_theme_default_font(), Vector2(0, size.y * 0.42 + 50), parts[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(1, 1, 1, ta))
 		draw_rect(Rect2(size.x * 0.3, size.y * 0.42 + 66, size.x * 0.4 * ta, 3), Color(1, 0.8, 0.3, ta))
-		var cw := clampi(int(info.get("world", 1)), 1, Formulas.WORLDS)   # Added: 이 월드의 몬스터 3종(왼쪽→가운데) + 보스(오른쪽) 그림을 카드 아래에
+		# Removed: var cw := clampi(int(info.get("world", 1)), 1, Formulas.WORLDS)
+		var cw := clampi(_world_n if _world_n > 0 else int(info.get("world", 1)), 1, Formulas.WORLDS)   # Modified: C-359 — 알림 중 월드가 바뀌면 이름과 몬스터가 어긋나던 것 / Added: 이 월드의 몬스터 3종(왼쪽→가운데) + 보스(오른쪽) 그림을 카드 아래에
 		var cy := size.y * 0.42 + 84
 		var cms := world_mons(cw)
 		for ci in range(cms.size()):

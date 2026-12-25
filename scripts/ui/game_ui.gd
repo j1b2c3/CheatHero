@@ -13180,6 +13180,9 @@ func _refresh() -> void:
 		# Removed: battle_view.toast("시련 완료   특성 포인트 +1")
 	# Removed: 	battle_view.toast("시련 완료   다이아 +%s" % NumFmt.korean(PlayerGame.TRIAL_GEMS) if gm.traits_capped() else "시련 완료   특성 포인트 +1")   # Modified: C-194
 	# Removed: 	gm.trial_news = ""
+	if gm.rebirth_news > 0:   # Added: C-359 — 자동 환생이 말없이 일어나 전투력이 갑자기 떨어져 보이던 것
+		battle_view.rebirth("증표 +%d" % gm.rebirth_news)
+		gm.rebirth_news = 0
 	if gm.batch_news > 0:   # Added: C-192 — 다이아가 말없이 줄어들던 것
 		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
 		gm.batch_news = 0

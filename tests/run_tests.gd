@@ -1757,6 +1757,15 @@ func _test_player() -> void:
 	bon.batch_on = true
 	bon._auto_batch()
 	_check("auto batch switch", bon_g == 5000.0 and bon.gems < 5000.0 and bon.batch_news == int(bon.total_pulls) and bon.batch_news > 0, "")
+	var arbn := PlayerGame.new(3)   # Added: C-359 — 자동 환생은 얻은 증표를 알림
+	arbn.traits = {"batch": true, "auto": true}
+	arbn.batch_on = false
+	arbn.g = 5000
+	arbn.best = 4999
+	arbn.max_g = 5000
+	var arbn_m := arbn.marks_preview()
+	arbn._auto()
+	_check("auto rebirth news", arbn_m > 0 and arbn.loops == 1 and arbn.marks == arbn_m and arbn.rebirth_news == arbn_m, "%d %d %d" % [arbn_m, arbn.loops, arbn.rebirth_news])
 	bon.tier = 3
 	var bon_n: int = bon.gold_box_gain().max()
 	bon.won = 1e6
