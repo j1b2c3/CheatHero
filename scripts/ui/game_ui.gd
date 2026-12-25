@@ -7261,7 +7261,8 @@ func _hand_target() -> Button:
 				if db.is_visible_in_tree() and not db.disabled:
 					return db
 		return quest_btn
-	if game.quest_idx >= 5:   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
+	# Removed: if game.quest_idx >= 5:
+	if game.quest_idx >= (5 if _at_wall() else 10):   # Modified: C-396 — 둘째 바퀴(5~9번)도 첫 바퀴처럼 안내: 손이 끊겨 "강화 1회"가 몇 분씩 0/1 이던 것 / Added: C-166 — 초반에 다이아를 쥔 채 막히면 [강해지기], 소환 화면에서는 [10회]
 		# Removed: if game.best >= 1000 or game.gems < 1000.0 or not _at_wall():
 		# Removed: if game.best >= 1000 or (game.gems < 1000.0 and not _gold_rich()) or not _at_wall():   # Modified: C-218 — 골드만 쌓여 있어도
 			# Removed: return null

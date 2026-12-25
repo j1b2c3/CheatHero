@@ -342,6 +342,18 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		if w is Window and w.visible:
 			w.hide()
 	var h4: Button = _s._hand_target()
+	_s.game.blocked = false   # Added: C-396 — 막히지 않아도 둘째 바퀴(9번)까지는 퀘스트의 [이동]을 가리키고, 10번부터는 없음
+	_s.game.farming = false
+	_s.game.quest_idx = 9
+	_s.game.quest_got = 0
+	_s._refresh()
+	var h6: Button = _s._hand_target()
+	_s.game.quest_idx = 10
+	if h6 != _s.quest_btn or _s._hand_target() != null:
+		fails += 1
+		print("FAIL second lap hand ", h6, " ", _s._hand_target())
+	_s.game.quest_idx = 7
+	_s.game.blocked = true
 	_s.game.prestige()
 	var h5: Button = _s._hand_target()
 	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"]:
