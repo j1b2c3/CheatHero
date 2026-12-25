@@ -423,18 +423,31 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL summon banner ", mid - hw, " ", mid + hw)
 	sbx.free()
-	var tb_best: int = _s.game.best   # Added: C-274 — 잠긴 길드 화면을 보는 중에 열려도 그대로 길드
+	var tb_best: int = _s.game.best   # Added: C-274 — 잠긴 화면을 보는 중에 열려도 그대로 길드
 	var tb_max: int = _s.game.max_g
-	_s.game.best = 299
-	_s.game.max_g = 299
+	_s.game.best = 49
+	_s.game.max_g = 49
 	_s._apply_tab_open(_s.game)
-	_s._open_page("길드")
-	_s.game.best = 300
-	_s.game.max_g = 300
+	_s._open_page("도감")
+	_s.game.best = 50
+	_s.game.max_g = 50
 	_s._apply_tab_open(_s.game)
-	if _s._cur() == null or _s._cur().name != "길드":
+	if _s._cur() == null or _s._cur().name != "도감":
 		fails += 1
-		print("FAIL guild unlock while open ", _s._cur())
+		print("FAIL page unlock while open ", _s._cur())
+	var rp_e: bool = _s.game.ended   # Added: P-25 — 기록 화면은 엔딩 전엔 숨고, 엔딩 뒤엔 열림
+	for rp in [false, true]:
+		_s.game.ended = rp
+		_s._apply_tab_open(_s.game)
+		if _s._tab_hidden.get("리포트", false) == rp:
+			fails += 1
+			print("FAIL report after ending ", rp)
+	_s._open_page("리포트")
+	if _s._cur() == null or _s._cur().name != "리포트":
+		fails += 1
+		print("FAIL report page ", _s._cur())
+	_s._close_page()
+	_s.game.ended = rp_e
 	_s.game.best = tb_best
 	_s.game.max_g = tb_max
 	_s._apply_tab_open(_s.game)
@@ -459,18 +472,18 @@ func _check_contest() -> void:
 		if _s._two_line(tw[0]) != tw[1]:
 			fails += 1
 			print("FAIL two line ", tw[0], " ", _s._two_line(tw[0]).c_escape())
-	var gdm: int = _s.game.best   # Added: C-269 — 크게 본 길드 화면이 스크롤 없이 들어오는지 (720x1280 에서 940 까지)
-	var gdb: bool = _s.page_big
-	_s.game.best = maxi(gdm, Guild.OPEN_STAGE)
-	_s.page_big = true
-	_s._refresh_guild()
-	var gdh: float = (_s.guild_ui["mem"].get_parent() as Control).get_combined_minimum_size().y
-	if gdh > 940.0 or gdh < 600.0 or _s.guild_ui["mem"].get_child_count() != 10:
-		fails += 1
-		print("FAIL guild fits ", gdh, " ", _s.guild_ui["mem"].get_child_count())
-	_s.game.best = gdm
-	_s.page_big = gdb
-	_s._refresh_guild()
+	# Removed: var gdm: int = _s.game.best   # Added: C-269 — 크게 본 길드 화면이 스크롤 없이 들어오는지 (720x1280 에서 940 까지)   # P-25
+	# var gdb: bool = _s.page_big
+	# _s.game.best = maxi(gdm, Guild.OPEN_STAGE)
+	# _s.page_big = true
+	# _s._refresh_guild()
+	# var gdh: float = (_s.guild_ui["mem"].get_parent() as Control).get_combined_minimum_size().y
+	# if gdh > 940.0 or gdh < 600.0 or _s.guild_ui["mem"].get_child_count() != 10:
+		# fails += 1
+		# print("FAIL guild fits ", gdh, " ", _s.guild_ui["mem"].get_child_count())
+	# _s.game.best = gdm
+	# _s.page_big = gdb
+	# _s._refresh_guild()
 	var gbt: Control = _s.gold_box_btn.get_parent().get_parent().get_parent()   # Added: C-268 — 골드 상자는 오를 것이 있을 때만
 	var gbs: Array = _s.game.stats.duplicate()
 	var gbk: int = _s.game.gold_box_stock
@@ -594,26 +607,26 @@ func _check_contest() -> void:
 			bxd.hide()
 	_s.game = bxo
 	_s._refresh()
-	var glg := PlayerGame.new(1)   # Added: C-336 — 출석으로 길드 레벨이 오르면 보상 창과 배너에 바로 보임
-	glg.best = 1200
-	glg.guild["exp"] = Guild.exp_need(glg) - 5
-	var glo = _s.game
-	_s.game = glg
-	_s._apply_tab_open(glg)
-	_s._open_page("길드")
-	_s._refresh()
-	var gls: String = _s.guild_ui["pic"].get_meta("sig", "")
-	_s.guild_ui["check"].pressed.emit()
-	var glt: bool = _s.find_children("*", "Label", true, false).any(func(q): return q.text == "길드 Lv 2")
-	if Guild.lv(glg) != 2 or _s.guild_ui["pic"].get_meta("sig", "") == gls or not glt:
-		fails += 1
-		print("FAIL 길드 레벨 업 ", Guild.lv(glg), " ", gls, " ", glt)
-	for gld in _s.find_children("*", "AcceptDialog", true, false):
-		if gld.visible:
-			gld.hide()
-	_s._close_page()
-	_s.game = glo
-	_s._apply_tab_open(glo)
+	# Removed: var glg := PlayerGame.new(1)   # Added: C-336 — 출석으로 길드 레벨이 오르면 보상 창과 배너에 바로 보임   # P-25
+	# glg.best = 1200
+	# glg.guild["exp"] = Guild.exp_need(glg) - 5
+	# var glo = _s.game
+	# _s.game = glg
+	# _s._apply_tab_open(glg)
+	# _s._open_page("길드")
+	# _s._refresh()
+	# var gls: String = _s.guild_ui["pic"].get_meta("sig", "")
+	# _s.guild_ui["check"].pressed.emit()
+	# var glt: bool = _s.find_children("*", "Label", true, false).any(func(q): return q.text == "길드 Lv 2")
+	# if Guild.lv(glg) != 2 or _s.guild_ui["pic"].get_meta("sig", "") == gls or not glt:
+		# fails += 1
+		# print("FAIL 길드 레벨 업 ", Guild.lv(glg), " ", gls, " ", glt)
+	# for gld in _s.find_children("*", "AcceptDialog", true, false):
+		# if gld.visible:
+			# gld.hide()
+	# _s._close_page()
+	# _s.game = glo
+	# _s._apply_tab_open(glo)
 	_s._refresh()
 	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
 	hbg.season_banked = 600

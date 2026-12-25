@@ -68,15 +68,15 @@ func _run(seed_v: int) -> int:
 			if not nonew:
 				Daily.shop_buy(p, 0)
 				Mailbox.claim_all(p)
-				Guild.check_in(p)
-				while Guild.donate(p):
-					pass
-				while Guild.boss(p) > 0:
-					pass
-				while Guild.buy(p, 0):
-					pass
-				while Guild.skill_up(p):   # Added: P-10
-					pass
+				# Removed: Guild.check_in(p)   # P-25
+				# while Guild.donate(p):
+					# pass
+				# while Guild.boss(p) > 0:
+					# pass
+				# while Guild.buy(p, 0):
+					# pass
+				# while Guild.skill_up(p):   # Added: P-10
+					# pass
 			Daily.claim_attend(p)   # 성실한 플레이어: 출석·일일 상자를 받고 하루를 보냄
 			for i in range(Daily.CHEST_POINTS.size()):
 				Daily.claim_chest(p, i)

@@ -911,14 +911,14 @@ func _test_player() -> void:
 	var ex_g0 := exg.gems
 	var ex_ok := Ads.watch(exg, "exp", 0)
 	_check("ad expedition finish", ex_before == 0 and ex_ok and not exg.exp_teams.has(ex_id) and exg.gems > ex_g0 and Ads.left(exg, "exp") == 0, "%s %s %s" % [ex_before, ex_ok, exg.gems - ex_g0])
-	var cpg := PlayerGame.new()   # Added: 쿠폰 — 1회만, 대소문자 무시, 없는 코드 거절, 저장 유지
-	var cp_g0 := cpg.gems
-	Daily.redeem(cpg, " welcome ")
-	var cp_r2 := Daily.redeem(cpg, "WELCOME")
-	var cp_r3 := Daily.redeem(cpg, "NOPE")
-	var cpl := PlayerGame.new()
-	cpl.from_dict(cpg.to_dict())
-	_check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
+	# Removed: var cpg := PlayerGame.new()   # Added: 쿠폰 — 1회만, 대소문자 무시, 없는 코드 거절, 저장 유지   # P-25
+	# var cp_g0 := cpg.gems
+	# Daily.redeem(cpg, " welcome ")
+	# var cp_r2 := Daily.redeem(cpg, "WELCOME")
+	# var cp_r3 := Daily.redeem(cpg, "NOPE")
+	# var cpl := PlayerGame.new()
+	# cpl.from_dict(cpg.to_dict())
+	# _check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
 	var mbx := PlayerGame.new(1)   # Added: C-326 — 우편함이 넘쳐도 보상을 잃지 않음
 	mbx.inbox.clear()
 	var mbx_g: float = mbx.gems
@@ -1180,7 +1180,7 @@ func _test_player() -> void:
 	# Added: 루프 15회차 — 인게임 문구에 '치트' 금지 (길드 이름·환영 우편)
 	var nct := PlayerGame.new()
 	Mailbox.on_world(nct, 1)
-	_check("no cheat text in game", not Guild.NAME.contains("치트") and nct.inbox.all(func(m): return not str(m).contains("치트")), Guild.NAME)
+	_check("no cheat text in game", nct.inbox.all(func(m): return not str(m).contains("치트")), "")   # Modified: P-25
 	# Added: 루프 19회차 — 확률 공개를 N~EX 로 묶어도 합이 100%
 	var rrs: float = 0.0
 	for x in Info.rarity_rates(1):
@@ -1198,19 +1198,19 @@ func _test_player() -> void:
 	dsg.excl[0] = 1
 	var dsg_g: float = dsg.gold
 	# Removed: _check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 1)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차
-	_check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 3)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차 / C-403
+	# Removed: _check("guild shop keeps materials", Guild.item(dsg, 2)[2] is int and Guild.item(dsg, 3)[2] == 2, str(Guild.item(dsg, 2)))   # Added: 루프 26회차 / C-403   # P-25
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
-	var gd391 := PlayerGame.new()   # Added: C-391 — 이어서 기부: 골드만큼만, 남은 횟수까지
-	gd391.best = 600
-	gd391.gold = Guild.donate_cost(gd391) * 2.5
-	var n391 := [Guild.donate_n(gd391)]
-	gd391.gold = Guild.donate_cost(gd391) * 9.5
-	n391.append(Guild.donate_n(gd391))
-	Guild.donate(gd391)
-	n391.append(Guild.donate_n(gd391))
-	Guild.boss(gd391)
-	n391.append(Guild.boss_n(gd391))
-	_check("guild batch", n391 == [2, 3, 2, 2], str(n391))
+	# Removed: var gd391 := PlayerGame.new()   # Added: C-391 — 이어서 기부: 골드만큼만, 남은 횟수까지   # P-25
+	# gd391.best = 600
+	# gd391.gold = Guild.donate_cost(gd391) * 2.5
+	# var n391 := [Guild.donate_n(gd391)]
+	# gd391.gold = Guild.donate_cost(gd391) * 9.5
+	# n391.append(Guild.donate_n(gd391))
+	# Guild.donate(gd391)
+	# n391.append(Guild.donate_n(gd391))
+	# Guild.boss(gd391)
+	# n391.append(Guild.boss_n(gd391))
+	# _check("guild batch", n391 == [2, 3, 2, 2], str(n391))
 	var at389 := PlayerGame.new()   # Added: C-389 — 출석 칸에 적은 양 = 받은 양 (광고 제거 전·후)
 	var ok389 := true
 	for own in [false, true]:
@@ -1359,40 +1359,40 @@ func _test_player() -> void:
 	mb._day_pass(false)
 	mbl.from_dict(JSON.parse_string(JSON.stringify(mb.to_dict())))
 	_check("mailbox", mb_n == 3 and mb_c == 3 and mb.gems - mb_g0 == 500.0 + 600.0 + 900.0 and mbl.inbox.size() == 1 and mbl.inbox_world == 3, "%d %s" % [mb_n, mb.gems - mb_g0])
-	var gd := PlayerGame.new(7)
-	var gd_closed := Guild.check_in(gd)
-	gd.best = 400
-	gd.gold = 1e15
-	var gd_ok := Guild.check_in(gd) and not Guild.check_in(gd)
-	var gd_d := 0
-	while Guild.donate(gd):
-		gd_d += 1
-	var gd_b := 0
-	while Guild.boss(gd) > 0:
-		gd_b += 1
-	var gd_cp0 := gd.cp()
-	gd.guild["exp"] = 0
-	for _d in range(10):
-		gd._day_pass(false)
-	_check("guild", not gd_closed and gd_ok and gd_d == 3 and gd_b == 3 and Guild.lv(gd) >= 2 and gd.cp() > gd_cp0 and Guild.left(gd) == 7, "%d %d %d" % [gd_d, gd_b, Guild.lv(gd)])
-	var gd_c := Guild.coin(gd)
-	# Removed: var gd_buy := Guild.buy(gd, 1)
-	var gd_buy := Guild.buy(gd, 3)   # Modified: C-403 — 영혼석 칸 번호
-	_check("guild shop", gd_buy == (gd_c >= 60) and Guild.member_rows(gd).size() == 10, str(gd_c))
-	for gac in [150, 1000]:   # Added: C-403 — [모두 구매]에 적힌 값 = 실제로 쓰는 코인 (모자랄 때, 넉넉할 때)
-		for gai in range(Guild.SHOP.size()):
-			gd.daily.erase("gs%d" % gai)
-		gd.guild["coin"] = gac
-		var gacost := Guild.all_cost(gd)
-		for gai in range(Guild.SHOP.size()):
-			Guild.buy(gd, gai)
-		_check("guild buy all cost %d" % gac, gacost > 0 and gac - Guild.coin(gd) == gacost, "%d %d" % [gacost, Guild.coin(gd)])
-	gd.guild["coin"] = 350   # Added: P-10 — 길드 기술: 100, 200 코인, 레벨마다 전투력 x1.1
-	var gs_cp := gd.cp()
-	var gs_n := 0
-	while Guild.skill_up(gd):
-		gs_n += 1
-	_check("guild skill", gs_n == 2 and Guild.coin(gd) == 50 and absf(gd.cp() / gs_cp - 1.21) < 1e-6, "%d %s" % [gs_n, gd.cp() / gs_cp])
+	# Removed: var gd := PlayerGame.new(7)   # P-25
+	# var gd_closed := Guild.check_in(gd)
+	# gd.best = 400
+	# gd.gold = 1e15
+	# var gd_ok := Guild.check_in(gd) and not Guild.check_in(gd)
+	# var gd_d := 0
+	# while Guild.donate(gd):
+		# gd_d += 1
+	# var gd_b := 0
+	# while Guild.boss(gd) > 0:
+		# gd_b += 1
+	# var gd_cp0 := gd.cp()
+	# gd.guild["exp"] = 0
+	# for _d in range(10):
+		# gd._day_pass(false)
+	# _check("guild", not gd_closed and gd_ok and gd_d == 3 and gd_b == 3 and Guild.lv(gd) >= 2 and gd.cp() > gd_cp0 and Guild.left(gd) == 7, "%d %d %d" % [gd_d, gd_b, Guild.lv(gd)])
+	# var gd_c := Guild.coin(gd)
+	# # Removed: var gd_buy := Guild.buy(gd, 1)
+	# var gd_buy := Guild.buy(gd, 3)   # Modified: C-403 — 영혼석 칸 번호
+	# _check("guild shop", gd_buy == (gd_c >= 60) and Guild.member_rows(gd).size() == 10, str(gd_c))
+	# for gac in [150, 1000]:   # Added: C-403 — [모두 구매]에 적힌 값 = 실제로 쓰는 코인 (모자랄 때, 넉넉할 때)
+		# for gai in range(Guild.SHOP.size()):
+			# gd.daily.erase("gs%d" % gai)
+		# gd.guild["coin"] = gac
+		# var gacost := Guild.all_cost(gd)
+		# for gai in range(Guild.SHOP.size()):
+			# Guild.buy(gd, gai)
+		# _check("guild buy all cost %d" % gac, gacost > 0 and gac - Guild.coin(gd) == gacost, "%d %d" % [gacost, Guild.coin(gd)])
+	# gd.guild["coin"] = 350   # Added: P-10 — 길드 기술: 100, 200 코인, 레벨마다 전투력 x1.1
+	# var gs_cp := gd.cp()
+	# var gs_n := 0
+	# while Guild.skill_up(gd):
+		# gs_n += 1
+	# _check("guild skill", gs_n == 2 and Guild.coin(gd) == 50 and absf(gd.cp() / gs_cp - 1.21) < 1e-6, "%d %s" % [gs_n, gd.cp() / gs_cp])
 	# Added: 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
 	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_parts(12) == [2, 2] and Codex.star_parts(5) == [0, 5] and Codex.star_parts(30) == [4, 10] and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# Added: 동료 (companions.gd) — 소환 → 동료, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장
@@ -1938,11 +1938,11 @@ func _test_player() -> void:
 	for sbq in sbx.summon(0, 1000)["got"]:
 		sbn += int(sbq)
 	_check("summon level bonus", absi(sbn - 1000 - roundi(1000 * sbx.sumlv_bonus(0))) <= 1, str(sbn))
-	var gbn := {}   # Added: C-256 — 길드 보스는 주마다 바뀌고, 이름은 그 월드 보스의 것
-	for gbk in range(Formulas.WORLDS):
-		sbx.day = gbk * 7 + 3
-		gbn[Guild.boss_name(sbx)] = WorldData.zone_info(Guild.boss_world(sbx) * Formulas.STAGES)["kind"]
-	_check("guild boss weekly", gbn.size() == Formulas.WORLDS and gbn.values().all(func(x): return x == "월드 보스"), str(gbn))
+	# Removed: var gbn := {}   # Added: C-256 — 길드 보스는 주마다 바뀌고, 이름은 그 월드 보스의 것   # P-25
+	# for gbk in range(Formulas.WORLDS):
+		# sbx.day = gbk * 7 + 3
+		# gbn[Guild.boss_name(sbx)] = WorldData.zone_info(Guild.boss_world(sbx) * Formulas.STAGES)["kind"]
+	# _check("guild boss weekly", gbn.size() == Formulas.WORLDS and gbn.values().all(func(x): return x == "월드 보스"), str(gbn))
 	slx.gems = 1e8
 	var sl_f0: float = slx.frag[0]
 	slx.summon(0, 1000)
@@ -1986,16 +1986,16 @@ func _test_player() -> void:
 	_check("raid coin table", Exchange.raid_coins(3, 0) == 15.0 and Exchange.raid_coins(6, 0) == 36.0 and Exchange.raid_coins(11, 0) == 68.0 and Exchange.raid_coins(25, 1) == 170.0 * 1.5, "")
 	var xs := PlayerGame.new(70)
 	xs.raid_coins = 1e5
-	var xg := xs.gems
-	_check("exchange weekly limit", Exchange.buy(xs, "raid_tickets", 100) == 40 and xs.gems == xg + 40 * 300.0 and xs.raid_coins == 1e5 - 40 * 300.0 and Exchange.buy(xs, "raid_tickets") == 0, "")
+	# Removed: var xg := xs.gems   # P-25
+	# Removed: _check("exchange weekly limit", Exchange.buy(xs, "raid_tickets", 100) == 40 and xs.gems == xg + 40 * 300.0 and xs.raid_coins == 1e5 - 40 * 300.0 and Exchange.buy(xs, "raid_tickets") == 0, "")   # P-25
 	xs.exp_coins = 100.0
 	# Removed: _check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0 and Exchange.buy(xs, "exp_petrelic") == 0, "")
-	_check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0, "")   # Modified: C-207
+	# Removed: _check("exchange needs coins", Exchange.buy(xs, "exp_tickets", 5) == 0, "")   # Modified: C-207   # P-25
 	xs.exp_coins = 1e5   # Added: C-207
-	_check("exchange expedition limit", Exchange.buy(xs, "exp_tickets", 100) == 28 and xs.exp_coins == 1e5 - 28 * 200.0, "")
+	# Removed: _check("exchange expedition limit", Exchange.buy(xs, "exp_tickets", 100) == 28 and xs.exp_coins == 1e5 - 28 * 200.0, "")   # P-25
 	xs.exp_coins = 100.0
 	xs.day = 8
-	_check("limit resets next week", Exchange.left(xs, "raid_tickets") == 40, "")
+	# Removed: _check("limit resets next week", Exchange.left(xs, "raid_tickets") == 40, "")   # P-25
 	xs.raid_coins = 0.0
 	xs.best = 2000
 	xs.cheat_charge(1e9)

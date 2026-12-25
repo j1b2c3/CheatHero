@@ -336,4 +336,4 @@ static func end_day(p) -> void:
 		Options.add_mat(p, 4, 30.0)   # Added: 보석
 	p.exp_clock = 0.0
 	p.mine_cycles = 0
-	Exchange.buy_all(p)   # 치트 하루 종료: 코인을 주간 한도까지 자동 교환
+	# Removed: Exchange.buy_all(p)   # 치트 하루 종료: 코인을 주간 한도까지 자동 교환   # P-25

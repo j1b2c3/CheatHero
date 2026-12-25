@@ -21,7 +21,7 @@ const SLOTS := [
 ]
 const CHEST_POINTS := [20, 40, 60, 80, 100]
 # Removed: const CHEST_GEMS := [200.0, 250.0, 300.0, 350.0, 400.0]
-const CHEST_GEMS := [400.0, 500.0, 600.0, 700.0, 800.0]   # Modified: P-3 — 광고에서 줄인 다이아의 일부를 미션으로
+const CHEST_GEMS := [450.0, 550.0, 650.0, 750.0, 900.0]   # Modified: P-25 — 길드 상점의 하루 다이아 300을 옮김   # Modified: P-3 — 광고에서 줄인 다이아의 일부를 미션으로
 # Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["소환권", 5.0], ["다이아", 300.0], ["소환권", 5.0], ["다이아", 400.0], ["소환권", 7.0], ["소환권", 30.0]]
 const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 300.0], ["다이아", 400.0], ["다이아", 500.0], ["다이아", 500.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-372 — 500 다음 날 300 으로 줄던 순서 → 날이 갈수록 큼 (합은 같음)
 # Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 500.0], ["다이아", 300.0], ["다이아", 500.0], ["다이아", 400.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-73 — 소환권이라 적고 다이아(1장 = 100)를 주던 칸을 실제로 주는 것으로
@@ -76,7 +76,7 @@ const WSLOTS := [
 	["돌발 이벤트 20회", "events", 20],   # Modified: C-257
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
-const WCHEST_GEMS := [500.0, 700.0, 800.0, 1000.0]
+const WCHEST_GEMS := [700.0, 900.0, 1000.0, 1200.0]   # Modified: P-25 — 길드 주간 우편을 옮김
 
 
 static func wslot_info(p, i: int) -> Array:
@@ -267,6 +267,7 @@ static func claim_chest(p, i: int) -> bool:
 	p.daily_chests.append(i)
 	p.gems += CHEST_GEMS[i]
 	Options.add_mat(p, 3, 5.0)   # Added: 펫 먹이 (펫 초월)
+	Options.add_mat(p, i, 5.0)   # Added: P-25 — 길드 상점의 재료를 옮김 (상자마다 한 종류)
 	p.runes += 3.0   # Added: 룬
 	if i == CHEST_POINTS.size() - 1:
 		p.weekly["boxdays"] = int(p.weekly.get("boxdays", 0)) + 1   # 100점 상자를 연 날
@@ -353,23 +354,26 @@ static func claim_gift(p) -> float:
 
 
 # Added: 쿠폰 (상용 공통 — 코드 입력 보상, 코드당 1회). 보상은 다이아.
-const COUPONS := {"WELCOME": 1000.0, "HERO2026": 2000.0, "IDLEKING": 500.0}
+# Removed: const COUPONS := {"WELCOME": 1000.0, "HERO2026": 2000.0, "IDLEKING": 500.0}
 
 
 # 결과 문구를 돌려줌 (대소문자·공백 무시)
-static func redeem(p, code: String) -> String:
-	var c := code.strip_edges().to_upper()
-	if not COUPONS.has(c):
-		return "없는 쿠폰 코드입니다."
-	if p.coupons.has(c):
-		return "이미 사용한 쿠폰입니다."
-	p.coupons.append(c)
-	p.gems += COUPONS[c]
-	return "쿠폰 보상: 다이아 %d" % int(COUPONS[c])
+# Removed: P-25 — 쿠폰 없앰
+# static func redeem(p, code: String) -> String:
+# 	var c := code.strip_edges().to_upper()
+# 	if not COUPONS.has(c):
+# 		return "없는 쿠폰 코드입니다."
+# 	if p.coupons.has(c):
+# 		return "이미 사용한 쿠폰입니다."
+# 	p.coupons.append(c)
+# 	p.gems += COUPONS[c]
+# 	return "쿠폰 보상: 다이아 %d" % int(COUPONS[c])
+#
+#
+# # 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령   # Modified: 접속 선물 블록이 끼어들어 떨어진 설명을 함수 바로 위로
+# # Added: 빠른 사냥 (방치형 공통 — 지금 스테이지 사냥 2시간치 골드를 즉시). 하루 무료 2회 + 다이아 100·200·…·500 (최대 7회)
 
 
-# 하루가 바뀔 때: 오늘 미션 초기화. auto 이면 (치트 하루 종료) 그날 출석과 상자를 자동 수령   # Modified: 접속 선물 블록이 끼어들어 떨어진 설명을 함수 바로 위로
-# Added: 빠른 사냥 (방치형 공통 — 지금 스테이지 사냥 2시간치 골드를 즉시). 하루 무료 2회 + 다이아 100·200·…·500 (최대 7회)
 const QH_SEC := 7200.0
 const QH_FREE := 2
 const QH_MAX := 7

@@ -1,3 +1,4 @@
+# Removed: P-25 — 게임에서 뺌. 아무 데서도 쓰지 않음 (옛 저장의 guild 값만 그대로 둠)
 # Added: 길드 (방치형 공통 — 출석·기부·길드 보스·길드 상점·길드 버프). 서버가 없으므로 봇 길드원과 함께하는 가상 길드.
 # D:\agent\CheatHero_장르비교_보완.md. 상태 p.guild = {"lv", "exp", "coin"} (저장), 하루 횟수는 p.daily 의 g_* 키 (매일 초기화).
 class_name Guild

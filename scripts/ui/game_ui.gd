@@ -437,7 +437,7 @@ func _ready() -> void:
 	# Removed: _build_owned()   # Added: 보유 장비·스킬·동료·펫·유물 목록 — 비판 평가 C-8: 옛 15등급 이름 글 목록이라 도감·장비 화면(그림 격자)과 이름이 달라 헷갈림
 	_build_report()
 	_build_settings()
-	_build_guild()   # Added: 길드
+	# Removed: _build_guild()   # Added: 길드   # P-25
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
@@ -1259,47 +1259,50 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	dlg.popup_centered()
 
 
-func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
-	var dlg := ConfirmationDialog.new()
-	dlg.title = "쿠폰 입력"
-	dlg.ok_button_text = "받기"
-	dlg.cancel_button_text = "취소"
-	var le := LineEdit.new()
-	# Removed: le.placeholder_text = "쿠폰 코드"   # C-323 — 제목과 같은 말이고 커서가 글 가운데에 겹침
-	# Removed: le.custom_minimum_size = Vector2(260, 0)
-	le.custom_minimum_size = Vector2(440, 56)   # Modified: C-239
-	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Removed: dlg.add_child(le)
-	var cv := VBoxContainer.new()   # Modified: C-323 — 틀린 까닭을 입력 칸 아래에
-	cv.add_child(le)
-	var msg := Label.new()
-	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	msg.add_theme_color_override("font_color", Color("ff8a7a"))
-	msg.visible = false
-	cv.add_child(msg)
-	dlg.add_child(cv)
-	dlg.dialog_hide_on_ok = false   # Added: C-323 — 틀려도 창이 닫혀 처음부터 다시 열어야 하던 것
-	dlg.get_ok_button().disabled = true   # Added: C-323 — 빈 칸으로는 못 누름
-	le.text_changed.connect(func(t: String):
-		dlg.get_ok_button().disabled = t.strip_edges() == ""
-		msg.visible = false)
-	dlg.register_text_enter(le)
-	dlg.confirmed.connect(func():
-		# Removed: battle_view.flash(Daily.redeem(game, le.text))
-		var g0 := game.gems   # Modified: C-323 — 글 한 줄 → 다른 보상처럼 받은 것 창
-		msg.text = Daily.redeem(game, le.text)
-		msg.visible = game.gems <= g0
-		if not msg.visible:
-			dlg.hide()
-			_gain_popup("쿠폰", [[["cur_gem"], game.gems - g0]])
-		_refresh())
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	add_child(dlg)
-	dlg.popup_centered()
-	le.grab_focus()
+# Removed: P-25 — 쿠폰 없앰 (코드를 알 방법이 없음)
+# func _coupon() -> void:   # Added: 쿠폰 입력 (설정 화면 버튼)
+# 	var dlg := ConfirmationDialog.new()
+# 	dlg.title = "쿠폰 입력"
+# 	dlg.ok_button_text = "받기"
+# 	dlg.cancel_button_text = "취소"
+# 	var le := LineEdit.new()
+# 	# Removed: le.placeholder_text = "쿠폰 코드"   # C-323 — 제목과 같은 말이고 커서가 글 가운데에 겹침
+# 	# Removed: le.custom_minimum_size = Vector2(260, 0)
+# 	le.custom_minimum_size = Vector2(440, 56)   # Modified: C-239
+# 	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 	# Removed: dlg.add_child(le)
+# 	var cv := VBoxContainer.new()   # Modified: C-323 — 틀린 까닭을 입력 칸 아래에
+# 	cv.add_child(le)
+# 	var msg := Label.new()
+# 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 	msg.add_theme_color_override("font_color", Color("ff8a7a"))
+# 	msg.visible = false
+# 	cv.add_child(msg)
+# 	dlg.add_child(cv)
+# 	dlg.dialog_hide_on_ok = false   # Added: C-323 — 틀려도 창이 닫혀 처음부터 다시 열어야 하던 것
+# 	dlg.get_ok_button().disabled = true   # Added: C-323 — 빈 칸으로는 못 누름
+# 	le.text_changed.connect(func(t: String):
+# 		dlg.get_ok_button().disabled = t.strip_edges() == ""
+# 		msg.visible = false)
+# 	dlg.register_text_enter(le)
+# 	dlg.confirmed.connect(func():
+# 		# Removed: battle_view.flash(Daily.redeem(game, le.text))
+# 		var g0 := game.gems   # Modified: C-323 — 글 한 줄 → 다른 보상처럼 받은 것 창
+# 		msg.text = Daily.redeem(game, le.text)
+# 		msg.visible = game.gems <= g0
+# 		if not msg.visible:
+# 			dlg.hide()
+# 			_gain_popup("쿠폰", [[["cur_gem"], game.gems - g0]])
+# 		_refresh())
+# 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+# 	add_child(dlg)
+# 	dlg.popup_centered()
+# 	le.grab_focus()
+#
+#
+# # Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
 
 
-# Added: 닉네임 바꾸기 (최대 8자, 비우면 "용사")
 func _rename() -> void:
 	var dlg := ConfirmationDialog.new()
 	# Removed: dlg.title = "이름 바꾸기"
@@ -1747,8 +1750,8 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   
 
 
 const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전", "리그"], "미션": ["일일", "이벤트", "업적", "패스"],   # Modified: G-4 — 이벤트 탭
-	 "기록": ["도감", "리포트"], "일괄": ["강화", "옵션", "정보"]}   # Modified: C-49 "정보" 를 숨김 묶음으로 — 거의 빈 정보 탭 숨김 (확률은 소환, 결제 안내는 설정에 있음)   # Modified: C-8 — "보유" 제거
-const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "기록": "도감", "일괄": "강화"}
+	 "일괄": ["강화", "옵션", "정보"]}   # Modified: C-49 "정보" 를 숨김 묶음으로 — 거의 빈 정보 탭 숨김 (확률은 소환, 결제 안내는 설정에 있음)   # Modified: C-8 — "보유" 제거
+const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
 func _fill_tabs(gc: TabContainer) -> void:   # Added: C-98 — 왼쪽에 작게 몰려 있던 안쪽 탭이 폭을 채우게
@@ -3190,8 +3193,8 @@ func _refresh_extras(gm) -> void:
 		_hl(b, float(it[1]) == 0.0 and not bought)   # Modified: C-30 — 금색 글자 → 금색 버튼, 물건 그림
 		# Removed: b.icon = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % it[2] if it[2] is int else "cur_gem" if it[2] == "gems" else "cur_gold"), 38)
 		b.icon = null if bought or float(it[1]) == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)   # Modified: C-97 — 물건 그림은 카드에
-	if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":
-		_refresh_guild()
+	# Removed: if not guild_ui.is_empty() and page_area.visible and page_title.text == "길드":   # P-25
+		# _refresh_guild()
 
 
 func _mail_popup() -> void:
@@ -3362,192 +3365,193 @@ func _qh_popup() -> void:
 	dlg.popup_centered()
 
 
-func _build_guild() -> void:
-	var v := VBoxContainer.new()
-	v.name = "길드"
-	tabs.add_child(v)
-	var head := Label.new()
-	head.add_theme_color_override("font_color", UiTheme.GOLD)
-	# Removed: head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_theme_font_size_override("font_size", 20)   # Modified: C-58
-	# Removed: v.add_child(head)
-	var hrow := HBoxContainer.new()   # Modified: C-58 — 이름 · 효과 · 코인을 한 줄에
-	hrow.add_theme_constant_override("separation", 14)
-	hrow.visible = false   # Added: C-133 — 이름·효과는 길드 배너 그림 위에, 코인은 상점 제목 옆에
-	var gp := Control.new()
-	gp.custom_minimum_size.y = 92
-	gp.clip_contents = true
-	# Removed: gp.draw.connect(func(): _guild_draw(gp, gp.size))
-	gp.draw.connect(func(): _guild_draw(gp, gp.size - Vector2(0, 22 if Guild.is_open(game) else 0)))   # Modified: C-269 — 아래에 경험치 막대
-	gp.set_meta("big", 170)
-	gp.set_meta("small", 104)
-	banner_pics.append(gp)
-	v.add_child(gp)
-	gp.add_child(hrow)   # 숨겨 둔 글 (갱신 코드가 씀)
-	hrow.add_child(head)
-	var buff := Label.new()
-	buff.add_theme_color_override("font_color", Color("7dff8a"))
-	buff.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hrow.add_child(buff)
-	var coin := Label.new()
-	var bar := ProgressBar.new()
-	# Removed: bar.custom_minimum_size = Vector2(0, 18)
-	bar.custom_minimum_size = Vector2(0, 22)   # Modified: C-58
-	bar.show_percentage = false
-	# Removed: v.add_child(bar)
-	gp.add_child(bar)   # Modified: C-269 — 배너 안 아래로
-	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -22
-	var bt := Label.new()   # Added: C-58 — 막대 위 경험치 숫자
-	bt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bt.add_theme_font_size_override("font_size", 14)
-	bar.add_child(bt)
-	var bb := _banner(v, 8, UiTheme.sprite("boss_8"), "길드 보스")   # Added: C-58 — 글 버튼이던 보스를 다른 도전처럼 배너로
-	# Removed: var acts := HFlowContainer.new()
-	var acts := _grid3(null)   # Modified: C-97
-	acts.columns = 2
-	acts.add_theme_constant_override("h_separation", 6)
-	acts.add_theme_constant_override("v_separation", 6)
-	v.add_child(acts)
-	var b_check := _btn(acts, "", func():
-		# Removed: if Guild.check_in(game):
-			# Removed: battle_view.flash("길드 출석! 코인 +10")
-			# Removed: _sfx("click")
-		# Removed: _refresh())
-		_sfx("click")
-		# Removed: _claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-133 — 글 → 보상 창
-		_guild_claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-336 — 길드 레벨이 올라도 알리지 않던 것
-	var b_don := _btn(acts, "", func():
-		# Removed: if Guild.donate(game):
-			# Removed: battle_view.flash("길드 기부! 코인 +5 · 길드 경험치 +20")
-			# Removed: _sfx("click")
-		# Removed: _refresh())
-		_sfx("click")
-		# Removed: _claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-133
-		# Removed: _guild_claim("길드 기부", func(): Guild.donate(game)))
-		_guild_claim("길드 기부", func():   # Modified: C-391 — 하루 세 번 따로 누르던 것
-			for k in range(Guild.donate_n(game)):
-				Guild.donate(game)))   # Modified: C-336
-	# Removed: var b_boss := _btn(acts, "", func():
-	var b_boss := _btn(bb["side"], "도전", func():   # Modified: C-58
-		# Removed: var n := Guild.boss(game)
-		# Removed: var n := 0 if battle_view.in_contest() else Guild.boss(game)   # Modified: C-35
-		# Removed: if n > 0:
-			# Removed: # Removed: battle_view.flash("길드 보스 공격! 코인 +%d" % n)
-			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "코인 +%d" % n)   # Modified: C-35 — 전투 장면
-			# Removed: _sfx("enhance")
-		# Removed: _refresh())
-		# Removed: _claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
-		# Removed: _guild_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-336
-		_guild_claim("길드 보스", func():   # Modified: C-391 — 항상 이기는 같은 싸움을 하루 세 번 보던 것
-			for k in range(Guild.boss_n(game)):
-				Guild.boss(game), func():   # Modified: C-336
-			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
-			battle_view.contest(Guild.boss_world(game), ["boss_%d" % Guild.boss_world(game)], Guild.boss_name(game), 0, 1, "", "승리!")))   # Modified: C-256
-	# Removed: for b in [b_check, b_don, b_boss]:
-	for b in [b_check, b_don]:   # Modified: C-58
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Removed: b.custom_minimum_size = Vector2(216, 52)
-		# Removed: b.custom_minimum_size = Vector2(0, 60)   # Modified: C-110 — 52, 두 줄 글이 테두리에 닿던 것
-		b.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-269 — 한 줄 글
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sl := Label.new()
-	# Removed: sl.text = "■ 길드 상점"
-	sl.text = "길드 상점"   # Modified: C-24 — 글 줄임
-	sl.add_theme_color_override("font_color", UiTheme.GOLD)
-	# Removed: v.add_child(sl)
-	var gsr := HBoxContainer.new()   # Added: P-10 — 길드 기술
-	gsr.add_theme_constant_override("separation", 10)
-	v.add_child(gsr)
-	var gst := Label.new()
-	gst.add_theme_color_override("font_color", UiTheme.GOLD)
-	gst.add_theme_font_size_override("font_size", 18)
-	gsr.add_child(gst)
-	var gse := Label.new()
-	gse.text = "전투력 +%d%%" % roundi(Guild.SKILL_STEP * 100.0)
-	gse.add_theme_color_override("font_color", Color("7dff8a"))
-	gse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gsr.add_child(gse)
-	var gsb := _btn(gsr, "", func():
-		if Guild.skill_up(game):
-			_sfx("enhance")
-			_boost(gst, "+1")
-			_refresh())
-	gsb.custom_minimum_size = Vector2(130, 44)
-	gsb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
-	var slr := HBoxContainer.new()   # Modified: C-133 — 제목 옆에 가진 코인
-	slr.add_theme_constant_override("separation", 10)
-	v.add_child(slr)
-	sl.add_theme_font_size_override("font_size", 18)
-	slr.add_child(sl)
-	var cic := TextureRect.new()
-	cic.texture = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
-	cic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	slr.add_child(cic)
-	slr.add_child(coin)
-	coin.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-208
-	var gall := _btn(slr, "모두 구매", func(): _claim("길드 상점", func():   # Added: C-208 — 매일 여섯 칸을 하나씩 누르던 것
-		for k in range(Guild.SHOP.size()):
-			Guild.buy(game, k)))
-	gall.custom_minimum_size = Vector2(130, 44)
-	# Removed: var shop := HFlowContainer.new()
-	var shop := _grid3(null)   # Modified: C-97
-	shop.add_theme_constant_override("h_separation", 6)
-	shop.add_theme_constant_override("v_separation", 6)
-	v.add_child(shop)
-	var sbtns: Array = []
-	for i in range(Guild.SHOP.size()):
-		var ix := i
-		var scv := _card(shop)   # Modified: C-133 — 글 단추 → 일일 상점과 같은 그림 카드
-		(scv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var spc := TextureRect.new()
-		# Removed: spc.custom_minimum_size.y = 62
-		spc.custom_minimum_size.y = 38   # Modified: P-10 / Modified: C-269
-		spc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		scv.add_child(spc)
-		var snl := Label.new()
-		snl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		snl.add_theme_font_size_override("font_size", 18)
-		scv.add_child(snl)
-		var sb := _btn(scv, "", func():
-			# Removed: if Guild.buy(game, ix):
-				# Removed: battle_view.flash("길드 상점: %s" % Guild.item(game, ix)[0])   # Modified: 루프 26회차
-				# Removed: _sfx("click")
-			# Removed: _refresh())
-			_sfx("click")
-			_claim("길드 상점", func(): Guild.buy(game, ix)))   # Modified: C-133
-		# Removed: sb.custom_minimum_size = Vector2(216, 48)
-		# Removed: sb.custom_minimum_size = Vector2(0, 48)
-		sb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-133
-		sb.set_meta("pic", spc)
-		sb.set_meta("nm", snl)
-		sb.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-110
-		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sbtns.append(sb)
-	var ml := Label.new()
-	# Removed: ml.text = "■ 길드원"
-	# Removed: ml.text = "길드원"   # Modified: C-24 — 글 줄임
-	ml.text = "길드원"   # Modified: C-24 — 글 줄임
-	ml.visible = false   # Added: C-269 — 얼굴과 기여가 보여 줌
-	ml.add_theme_color_override("font_color", UiTheme.GOLD)
-	v.add_child(ml)
-	# var mem := Label.new()   # Removed: UI-8 — 길드원 글 덩어리
-	# Removed: var mem := VBoxContainer.new()   # Modified: UI-8 — 길드원 한 명씩 카드
-	var mem := GridContainer.new()   # Modified: C-269 — 열 줄이 길게 이어지던 것 → 두 칸씩 / UI-8 — 길드원 한 명씩 카드
-	mem.columns = 2
-	mem.add_theme_constant_override("h_separation", 6)
-	mem.add_theme_constant_override("v_separation", 4)
-	v.add_child(mem)
-	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
-	var lk := _banner(v, 1, load("res://assets/icons/tab_길드.png"), "길드")   # Added: C-51 — 열리기 전엔 잠긴 배너 하나만
-	_lock(lk, Guild.OPEN_STAGE)
-	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
-	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
-	guild_ui["all"] = gall   # Added: C-208
-	guild_ui["skill"] = [gst, gsb]   # Added: P-10
-	guild_ui["pic"] = gp   # Added: C-160
+# Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
+# func _build_guild() -> void:
+# 	var v := VBoxContainer.new()
+# 	v.name = "길드"
+# 	tabs.add_child(v)
+# 	var head := Label.new()
+# 	head.add_theme_color_override("font_color", UiTheme.GOLD)
+# 	# Removed: head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+# 	head.add_theme_font_size_override("font_size", 20)   # Modified: C-58
+# 	# Removed: v.add_child(head)
+# 	var hrow := HBoxContainer.new()   # Modified: C-58 — 이름 · 효과 · 코인을 한 줄에
+# 	hrow.add_theme_constant_override("separation", 14)
+# 	hrow.visible = false   # Added: C-133 — 이름·효과는 길드 배너 그림 위에, 코인은 상점 제목 옆에
+# 	var gp := Control.new()
+# 	gp.custom_minimum_size.y = 92
+# 	gp.clip_contents = true
+# 	# Removed: gp.draw.connect(func(): _guild_draw(gp, gp.size))
+# 	gp.draw.connect(func(): _guild_draw(gp, gp.size - Vector2(0, 22 if Guild.is_open(game) else 0)))   # Modified: C-269 — 아래에 경험치 막대
+# 	gp.set_meta("big", 170)
+# 	gp.set_meta("small", 104)
+# 	banner_pics.append(gp)
+# 	v.add_child(gp)
+# 	gp.add_child(hrow)   # 숨겨 둔 글 (갱신 코드가 씀)
+# 	hrow.add_child(head)
+# 	var buff := Label.new()
+# 	buff.add_theme_color_override("font_color", Color("7dff8a"))
+# 	buff.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 	hrow.add_child(buff)
+# 	var coin := Label.new()
+# 	var bar := ProgressBar.new()
+# 	# Removed: bar.custom_minimum_size = Vector2(0, 18)
+# 	bar.custom_minimum_size = Vector2(0, 22)   # Modified: C-58
+# 	bar.show_percentage = false
+# 	# Removed: v.add_child(bar)
+# 	gp.add_child(bar)   # Modified: C-269 — 배너 안 아래로
+# 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+# 	bar.offset_top = -22
+# 	var bt := Label.new()   # Added: C-58 — 막대 위 경험치 숫자
+# 	bt.set_anchors_preset(Control.PRESET_FULL_RECT)
+# 	bt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 	bt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+# 	bt.add_theme_font_size_override("font_size", 14)
+# 	bar.add_child(bt)
+# 	var bb := _banner(v, 8, UiTheme.sprite("boss_8"), "길드 보스")   # Added: C-58 — 글 버튼이던 보스를 다른 도전처럼 배너로
+# 	# Removed: var acts := HFlowContainer.new()
+# 	var acts := _grid3(null)   # Modified: C-97
+# 	acts.columns = 2
+# 	acts.add_theme_constant_override("h_separation", 6)
+# 	acts.add_theme_constant_override("v_separation", 6)
+# 	v.add_child(acts)
+# 	var b_check := _btn(acts, "", func():
+# 		# Removed: if Guild.check_in(game):
+# 			# Removed: battle_view.flash("길드 출석! 코인 +10")
+# 			# Removed: _sfx("click")
+# 		# Removed: _refresh())
+# 		_sfx("click")
+# 		# Removed: _claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-133 — 글 → 보상 창
+# 		_guild_claim("길드 출석", func(): Guild.check_in(game)))   # Modified: C-336 — 길드 레벨이 올라도 알리지 않던 것
+# 	var b_don := _btn(acts, "", func():
+# 		# Removed: if Guild.donate(game):
+# 			# Removed: battle_view.flash("길드 기부! 코인 +5 · 길드 경험치 +20")
+# 			# Removed: _sfx("click")
+# 		# Removed: _refresh())
+# 		_sfx("click")
+# 		# Removed: _claim("길드 기부", func(): Guild.donate(game)))   # Modified: C-133
+# 		# Removed: _guild_claim("길드 기부", func(): Guild.donate(game)))
+# 		_guild_claim("길드 기부", func():   # Modified: C-391 — 하루 세 번 따로 누르던 것
+# 			for k in range(Guild.donate_n(game)):
+# 				Guild.donate(game)))   # Modified: C-336
+# 	# Removed: var b_boss := _btn(acts, "", func():
+# 	var b_boss := _btn(bb["side"], "도전", func():   # Modified: C-58
+# 		# Removed: var n := Guild.boss(game)
+# 		# Removed: var n := 0 if battle_view.in_contest() else Guild.boss(game)   # Modified: C-35
+# 		# Removed: if n > 0:
+# 			# Removed: # Removed: battle_view.flash("길드 보스 공격! 코인 +%d" % n)
+# 			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "코인 +%d" % n)   # Modified: C-35 — 전투 장면
+# 			# Removed: _sfx("enhance")
+# 		# Removed: _refresh())
+# 		# Removed: _claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-133 — 레이드처럼 전투 뒤 보상 창
+# 		# Removed: _guild_claim("길드 보스", func(): Guild.boss(game), func():   # Modified: C-336
+# 		_guild_claim("길드 보스", func():   # Modified: C-391 — 항상 이기는 같은 싸움을 하루 세 번 보던 것
+# 			for k in range(Guild.boss_n(game)):
+# 				Guild.boss(game), func():   # Modified: C-336
+# 			# Removed: battle_view.contest(8, ["boss_8"], "길드 보스", 0, 1, "", "승리!")))
+# 			battle_view.contest(Guild.boss_world(game), ["boss_%d" % Guild.boss_world(game)], Guild.boss_name(game), 0, 1, "", "승리!")))   # Modified: C-256
+# 	# Removed: for b in [b_check, b_don, b_boss]:
+# 	for b in [b_check, b_don]:   # Modified: C-58
+# 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 		# Removed: b.custom_minimum_size = Vector2(216, 52)
+# 		# Removed: b.custom_minimum_size = Vector2(0, 60)   # Modified: C-110 — 52, 두 줄 글이 테두리에 닿던 것
+# 		b.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-269 — 한 줄 글
+# 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 	var sl := Label.new()
+# 	# Removed: sl.text = "■ 길드 상점"
+# 	sl.text = "길드 상점"   # Modified: C-24 — 글 줄임
+# 	sl.add_theme_color_override("font_color", UiTheme.GOLD)
+# 	# Removed: v.add_child(sl)
+# 	var gsr := HBoxContainer.new()   # Added: P-10 — 길드 기술
+# 	gsr.add_theme_constant_override("separation", 10)
+# 	v.add_child(gsr)
+# 	var gst := Label.new()
+# 	gst.add_theme_color_override("font_color", UiTheme.GOLD)
+# 	gst.add_theme_font_size_override("font_size", 18)
+# 	gsr.add_child(gst)
+# 	var gse := Label.new()
+# 	gse.text = "전투력 +%d%%" % roundi(Guild.SKILL_STEP * 100.0)
+# 	gse.add_theme_color_override("font_color", Color("7dff8a"))
+# 	gse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 	gsr.add_child(gse)
+# 	var gsb := _btn(gsr, "", func():
+# 		if Guild.skill_up(game):
+# 			_sfx("enhance")
+# 			_boost(gst, "+1")
+# 			_refresh())
+# 	gsb.custom_minimum_size = Vector2(130, 44)
+# 	gsb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
+# 	var slr := HBoxContainer.new()   # Modified: C-133 — 제목 옆에 가진 코인
+# 	slr.add_theme_constant_override("separation", 10)
+# 	v.add_child(slr)
+# 	sl.add_theme_font_size_override("font_size", 18)
+# 	slr.add_child(sl)
+# 	var cic := TextureRect.new()
+# 	cic.texture = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
+# 	cic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# 	slr.add_child(cic)
+# 	slr.add_child(coin)
+# 	coin.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-208
+# 	var gall := _btn(slr, "모두 구매", func(): _claim("길드 상점", func():   # Added: C-208 — 매일 여섯 칸을 하나씩 누르던 것
+# 		for k in range(Guild.SHOP.size()):
+# 			Guild.buy(game, k)))
+# 	gall.custom_minimum_size = Vector2(130, 44)
+# 	# Removed: var shop := HFlowContainer.new()
+# 	var shop := _grid3(null)   # Modified: C-97
+# 	shop.add_theme_constant_override("h_separation", 6)
+# 	shop.add_theme_constant_override("v_separation", 6)
+# 	v.add_child(shop)
+# 	var sbtns: Array = []
+# 	for i in range(Guild.SHOP.size()):
+# 		var ix := i
+# 		var scv := _card(shop)   # Modified: C-133 — 글 단추 → 일일 상점과 같은 그림 카드
+# 		(scv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 		var spc := TextureRect.new()
+# 		# Removed: spc.custom_minimum_size.y = 62
+# 		spc.custom_minimum_size.y = 38   # Modified: P-10 / Modified: C-269
+# 		spc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+# 		scv.add_child(spc)
+# 		var snl := Label.new()
+# 		snl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+# 		snl.add_theme_font_size_override("font_size", 18)
+# 		scv.add_child(snl)
+# 		var sb := _btn(scv, "", func():
+# 			# Removed: if Guild.buy(game, ix):
+# 				# Removed: battle_view.flash("길드 상점: %s" % Guild.item(game, ix)[0])   # Modified: 루프 26회차
+# 				# Removed: _sfx("click")
+# 			# Removed: _refresh())
+# 			_sfx("click")
+# 			_claim("길드 상점", func(): Guild.buy(game, ix)))   # Modified: C-133
+# 		# Removed: sb.custom_minimum_size = Vector2(216, 48)
+# 		# Removed: sb.custom_minimum_size = Vector2(0, 48)
+# 		sb.icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-133
+# 		sb.set_meta("pic", spc)
+# 		sb.set_meta("nm", snl)
+# 		sb.custom_minimum_size = Vector2(0, 44)   # Modified: P-10 / Modified: C-110
+# 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# 		sbtns.append(sb)
+# 	var ml := Label.new()
+# 	# Removed: ml.text = "■ 길드원"
+# 	# Removed: ml.text = "길드원"   # Modified: C-24 — 글 줄임
+# 	ml.text = "길드원"   # Modified: C-24 — 글 줄임
+# 	ml.visible = false   # Added: C-269 — 얼굴과 기여가 보여 줌
+# 	ml.add_theme_color_override("font_color", UiTheme.GOLD)
+# 	v.add_child(ml)
+# 	# var mem := Label.new()   # Removed: UI-8 — 길드원 글 덩어리
+# 	# Removed: var mem := VBoxContainer.new()   # Modified: UI-8 — 길드원 한 명씩 카드
+# 	var mem := GridContainer.new()   # Modified: C-269 — 열 줄이 길게 이어지던 것 → 두 칸씩 / UI-8 — 길드원 한 명씩 카드
+# 	mem.columns = 2
+# 	mem.add_theme_constant_override("h_separation", 6)
+# 	mem.add_theme_constant_override("v_separation", 4)
+# 	v.add_child(mem)
+# 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": ""}
+# 	var lk := _banner(v, 1, load("res://assets/icons/tab_길드.png"), "길드")   # Added: C-51 — 열리기 전엔 잠긴 배너 하나만
+# 	_lock(lk, Guild.OPEN_STAGE)
+# 	# Removed: guild_ui = {"head": head, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}
+# 	guild_ui = {"head": head, "buff": buff, "coin": coin, "bt": bt, "bb": bb, "bar": bar, "check": b_check, "don": b_don, "boss": b_boss, "shop": sbtns, "mem": mem, "msig": "", "lock": lk["root"]}   # Modified: C-58
+# 	guild_ui["all"] = gall   # Added: C-208
+# 	guild_ui["skill"] = [gst, gsb]   # Added: P-10
+# 	guild_ui["pic"] = gp   # Added: C-160
 
 
 func _bot_id(bot: int) -> String:   # Added: C-98 — 순위표 상대의 그림으로 쓰는 동료
@@ -3658,122 +3662,125 @@ func _rank_row(box: Node, rank: String, bot: int, nm: String, sub: String, val: 
 		row.add_child(l)
 
 
-func _refresh_guild() -> void:
-	var gm := game
-	# Removed: var op := Guild.is_open(gm)
-	var op := Guild.is_open(gm)
-	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
-		# Removed: ch.visible = op != (ch == guild_ui["lock"])
-		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"]) and not (ch is Label)   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
-	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
-	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
-	guild_ui["pic"].set_meta("big", 104 if op else 940)   # Modified: P-10 — 기술 줄 자리 / Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
-	guild_ui["pic"].set_meta("small", 104 if op else 380)
-	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
-	var gsig := str([op, Guild.lv(gm), Guild.skill(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
-	if guild_ui["pic"].get_meta("sig", "") != gsig:
-		guild_ui["pic"].set_meta("sig", gsig)
-		guild_ui["pic"].queue_redraw()
-	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
-	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
-	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
-	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
-	# Removed: guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
-	if not battle_view.in_contest() or guild_ui["coin"].text == "":   # Modified: C-110 — 보스를 잡기도 전에 코인이 오르던 것
-		guild_ui["coin"].text = NumFmt.korean(float(Guild.coin(gm)))
-	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
-	guild_ui["bar"].max_value = Guild.exp_need(gm)
-	guild_ui["bar"].visible = op   # Added: C-269
-	guild_ui["skill"][0].text = "길드 기술 Lv %d" % Guild.skill(gm)   # Added: P-10
-	guild_ui["skill"][1].text = str(Guild.skill_cost(gm))
-	guild_ui["skill"][1].disabled = Guild.coin(gm) < Guild.skill_cost(gm)
-	_mid_icon(guild_ui["skill"][1])
-	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
-	var u := func(k): return int(gm.daily.get(k, 0))
-	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
-	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
-	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
-	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
-	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
-	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
-	_mid_icon(guild_ui["check"])   # Added: C-370
-	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
-	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
-	guild_ui["check"].disabled = not op or u.call("g_check") > 0
-	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
-	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
-	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
-	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
-	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
-	var dn := Guild.donate_n(gm)   # Added: C-391
-	# Removed: guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
-	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "%d회 기부   %s" % [dn, NumFmt.korean(Guild.donate_cost(gm) * dn)] if dn > 1 else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
-	_mid_icon(guild_ui["don"])   # Added: C-370
-	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
-	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
-	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
-	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
-	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
-	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
-	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
-	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
-	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * (Guild.BOSS_N if u.call("g_boss") >= Guild.BOSS_N else Guild.boss_n(gm)))]])   # Modified: C-403 — 다 쓴 뒤 1회분으로 줄어 보이던 것 / C-391
-	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
-	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
-	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
-	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
-	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
-	# Removed: guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"
-	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "%d회 도전" % Guild.boss_n(gm) if Guild.boss_n(gm) > 1 else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
-	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
-	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
-		_hl(guild_ui[gk], not guild_ui[gk].disabled)
-	for i in range(Guild.SHOP.size()):
-		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
-		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
-		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 38)   # Modified: C-269 — 58 / C-133
-		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
-# Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
-		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
-		# Removed: guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
-		guild_ui["shop"][i].text = "내일 다시" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])   # Modified: C-303 — 언제 다시 살 수 있는지
-		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
-		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
-	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
-	guild_ui["all"].text = "모두 구매   %d" % Guild.all_cost(gm)   # Added: C-403 — 일일 상점처럼 값
-	guild_ui["all"].icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
-	_mid_icon(guild_ui["all"])
-	var lines: Array = []
-	for r in Guild.member_rows(gm):
-		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
-	# guild_ui["mem"].text = "\n".join(lines)   # Removed: UI-8
-	if "\n".join(lines) != guild_ui["msig"]:   # Added: UI-8 — 바뀔 때만 카드 다시 그림
-		guild_ui["msig"] = "\n".join(lines)
-		for ch in guild_ui["mem"].get_children():
-			guild_ui["mem"].remove_child(ch)   # Added: C-269 — 새 줄과 한 프레임 겹치지 않게
-			ch.queue_free()
-# Removed: 		for ln in lines:
-# Removed: 			var gl := Label.new()
-# Removed: 			gl.text = ln
-# Removed: 			if str(ln).begins_with("나 "):
-# Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
-# Removed: 			_card(guild_ui["mem"]).add_child(gl)
-		# Removed: var mi := 0
-		# Removed: for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
-		# Removed: _rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
-		# Removed: mi += 1
-		var mr := Guild.member_rows(gm)   # Modified: C-58 — 오늘 기여가 많은 순서로 순위를 붙임
-		var ord := range(mr.size())
-		ord.sort_custom(func(x, y): return mr[x][2] > mr[y][2] or (mr[x][2] == mr[y][2] and x < y))
-		for k in range(ord.size()):
-			var r: Array = mr[ord[k]]
-			# Removed: _rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], ord[k] == 0)
-			_rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "", "기여 %d" % r[2], ord[k] == 0)   # Modified: C-269 — 승급 단 뺌
-			(guild_ui["mem"].get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+# Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
+# func _refresh_guild() -> void:
+# 	var gm := game
+# 	# Removed: var op := Guild.is_open(gm)
+# 	var op := Guild.is_open(gm)
+# 	for ch in guild_ui["lock"].get_parent().get_children():   # Added: C-51
+# 		# Removed: ch.visible = op != (ch == guild_ui["lock"])
+# 		ch.visible = ch != guild_ui["lock"] and (op or ch == guild_ui["pic"]) and not (ch is Label)   # Modified: C-160 — 잠겨 있을 땐 어두운 길드 그림만 크게
+# 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 380)
+# 	# Removed: guild_ui["pic"].set_meta("big", 170 if op else 900)   # Modified: C-225 — 잠긴 길드 화면 아래가 비던 것
+# 	guild_ui["pic"].set_meta("big", 104 if op else 940)   # Modified: P-10 — 기술 줄 자리 / Modified: C-269 — 길드원까지 한 화면에 / C-225 — 잠긴 길드 화면 아래가 비던 것
+# 	guild_ui["pic"].set_meta("small", 104 if op else 380)
+# 	guild_ui["pic"].custom_minimum_size.y = guild_ui["pic"].get_meta("big" if page_big else "small")
+# 	var gsig := str([op, Guild.lv(gm), Guild.skill(gm)])   # Added: C-336 — 레벨이 올라도 배너의 Lv·전투력이 그대로이던 것
+# 	if guild_ui["pic"].get_meta("sig", "") != gsig:
+# 		guild_ui["pic"].set_meta("sig", gsig)
+# 		guild_ui["pic"].queue_redraw()
+# 	# Removed: guild_ui["head"].text = ("%s  Lv %d / %d (경험치 %d / %d)  ·  코인 %d\n길드 버프: 전투력 +%d%% (레벨당 +%d%%)  ·  길드원이 매일 경험치를 쌓고, 주마다 보상 우편이 옵니다" % [Guild.NAME, Guild.lv(gm), Guild.MAX_LV, int(gm.guild.get("exp", 0)), Guild.exp_need(gm), Guild.coin(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), int(Guild.BUFF_STEP * 100.0)]) if op else "🔒 길드는 스테이지 %d 돌파 후 열립니다 (지금 최고 %d)" % [Guild.OPEN_STAGE, gm.best]   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)
+# 	# Removed: guild_ui["head"].text = ("%s  Lv %d\n전투력 +%d%%  ·  코인 %d" % [Guild.NAME, Guild.lv(gm), int(round((Guild.cp_mult(gm) - 1.0) * 100.0)), Guild.coin(gm)]) if op else "스테이지 %d부터" % Guild.OPEN_STAGE   # Modified: 루프 58회차 — 다음 레벨까지 경험치 수치 (막대만 있었음)   # Modified: C-24 — 글 줄임
+# 	guild_ui["head"].text = "%s  Lv %d" % [Guild.NAME, Guild.lv(gm)]   # Modified: C-58
+# 	guild_ui["buff"].text = "전투력 +%d%%" % roundi((Guild.cp_mult(gm) - 1.0) * 100.0)
+# 	# Removed: guild_ui["coin"].text = "코인 %s" % NumFmt.korean(float(Guild.coin(gm)))
+# 	if not battle_view.in_contest() or guild_ui["coin"].text == "":   # Modified: C-110 — 보스를 잡기도 전에 코인이 오르던 것
+# 		guild_ui["coin"].text = NumFmt.korean(float(Guild.coin(gm)))
+# 	guild_ui["bt"].text = "최고 레벨" if Guild.lv(gm) >= Guild.MAX_LV else "%d / %d" % [int(gm.guild.get("exp", 0)), Guild.exp_need(gm)]
+# 	guild_ui["bar"].max_value = Guild.exp_need(gm)
+# 	guild_ui["bar"].visible = op   # Added: C-269
+# 	guild_ui["skill"][0].text = "길드 기술 Lv %d" % Guild.skill(gm)   # Added: P-10
+# 	guild_ui["skill"][1].text = str(Guild.skill_cost(gm))
+# 	guild_ui["skill"][1].disabled = Guild.coin(gm) < Guild.skill_cost(gm)
+# 	_mid_icon(guild_ui["skill"][1])
+# 	guild_ui["bar"].value = int(gm.guild.get("exp", 0))
+# 	var u := func(k): return int(gm.daily.get(k, 0))
+# 	# Removed: guild_ui["check"].text = "출석  (%s)\n코인 +10 · 경험치 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")
+# 	# Removed: guild_ui["check"].text = "출석 (%s)\n코인 +10" % ("완료" if u.call("g_check") > 0 else "오늘 1회")   # Modified: C-24 — 글 줄임
+# 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n코인 +10"   # Modified: C-58
+# 	# Removed: guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석\n+10"   # Modified: C-225 — 코인·골드는 글 대신 그림
+# 	guild_ui["check"].text = "출석 완료" if u.call("g_check") > 0 else "출석  +10"   # Modified: C-269 / C-225 — 코인·골드는 글 대신 그림
+# 	guild_ui["check"].icon = null if u.call("g_check") > 0 else UiTheme.icon("res://assets/icons/coin_guild.png", 28)
+# 	_mid_icon(guild_ui["check"])   # Added: C-370
+# 	# Removed: guild_ui["don"].icon = UiTheme.icon("res://assets/icons/cur_gold.png", 28)
+# 	guild_ui["don"].icon = null if u.call("g_don") >= Guild.DONATE_N else UiTheme.icon("res://assets/icons/cur_gold.png", 28)   # Modified: C-325
+# 	guild_ui["check"].disabled = not op or u.call("g_check") > 0
+# 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s → 코인 +5" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+# 	# Removed: guild_ui["don"].text = "골드 기부  %d/%d\n골드 %s" % [u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-24 — 글 줄임
+# 	# Removed: guild_ui["don"].text = "기부  %d / %d\n골드 %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-58 — 남은 횟수로 통일
+# 	# Removed: guild_ui["don"].text = "기부  %d / %d\n%s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-225
+# 	# Removed: guild_ui["don"].text = "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-269 / C-225
+# 	var dn := Guild.donate_n(gm)   # Added: C-391
+# 	# Removed: guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]
+# 	guild_ui["don"].text = "기부 완료" if u.call("g_don") >= Guild.DONATE_N else "%d회 기부   %s" % [dn, NumFmt.korean(Guild.donate_cost(gm) * dn)] if dn > 1 else "기부 %d/%d   %s" % [Guild.DONATE_N - u.call("g_don"), Guild.DONATE_N, NumFmt.korean(Guild.donate_cost(gm))]   # Modified: C-325 — 다 하고도 값이 남아 있던 것
+# 	_mid_icon(guild_ui["don"])   # Added: C-370
+# 	guild_ui["don"].disabled = not op or u.call("g_don") >= Guild.DONATE_N or gm.gold < Guild.donate_cost(gm)
+# 	# Removed: guild_ui["boss"].text = "길드 보스  %d/%d\n코인 +%d" % [u.call("g_boss"), Guild.BOSS_N, Guild.boss_coin(gm)]
+# 	guild_ui["bb"]["cnt"].text = "%d / %d" % [Guild.BOSS_N - u.call("g_boss"), Guild.BOSS_N]   # Modified: C-58 — 다른 배너처럼 남은 횟수
+# 	# Removed: guild_ui["bb"]["sub"].text = "코인 +%d" % Guild.boss_coin(gm)
+# 	# Removed: guild_ui["bb"]["sub"].visible = false   # Modified: C-225
+# 	guild_ui["bb"]["sub"].text = "길드 보스"   # Modified: C-256 — 제목은 이번 주 보스 이름
+# 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm))]])
+# 	# Removed: _chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * Guild.boss_n(gm))]])   # Modified: C-391
+# 	_chips(guild_ui["bb"]["chips"], [[["coin_guild"], float(Guild.boss_coin(gm) * (Guild.BOSS_N if u.call("g_boss") >= Guild.BOSS_N else Guild.boss_n(gm)))]])   # Modified: C-403 — 다 쓴 뒤 1회분으로 줄어 보이던 것 / C-391
+# 	var gbw := Guild.boss_world(gm)   # Added: C-256 — 이번 주 보스
+# 	guild_ui["bb"]["title"].text = Guild.boss_name(gm)
+# 	guild_ui["bb"]["pic"].texture = UiTheme.sprite("boss_%d" % gbw)
+# 	(guild_ui["bb"]["root"].get_child(0) as TextureRect).texture = UiTheme.backdrop(gbw)
+# 	# Removed: guild_ui["boss"].text = "완료" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+# 	# Removed: guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "도전"
+# 	guild_ui["boss"].text = "내일 다시" if u.call("g_boss") >= Guild.BOSS_N else "%d회 도전" % Guild.boss_n(gm) if Guild.boss_n(gm) > 1 else "도전"   # Modified: C-325 — 하루 횟수를 다 쓴 다른 단추와 같은 말
+# 	guild_ui["boss"].disabled = not op or u.call("g_boss") >= Guild.BOSS_N
+# 	for gk in ["check", "don", "boss"]:   # Added: C-29 — 오늘 할 수 있는 일은 금색
+# 		_hl(guild_ui[gk], not guild_ui[gk].disabled)
+# 	for i in range(Guild.SHOP.size()):
+# 		guild_ui["shop"][i].disabled = not op or Guild.coin(gm) < int(Guild.SHOP[i][1]) or Guild.bought(gm, i)   # Modified: 하루 1회
+# 		var gk: Variant = Guild.item(gm, i)[2]   # Added: C-29 — 물건 그림
+# 		(guild_ui["shop"][i].get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ("mat_%d" % gk if gk is int else "cur_gem" if gk == "gems" else "cur_gold"), 38)   # Modified: C-269 — 58 / C-133
+# 		# Removed: guild_ui["shop"][i].text = "%s\n%s" % [Guild.item(gm, i)[0],   # Modified: 루프 26회차 — 다 쓴 재료는 골드 주머니
+# # Removed:  "구매함" if Guild.bought(gm, i) else "코인 %d" % Guild.SHOP[i][1]]   # Added
+# 		(guild_ui["shop"][i].get_meta("nm") as Label).text = Guild.item(gm, i)[0]   # Modified: C-133
+# 		# Removed: guild_ui["shop"][i].text = "구매함" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])
+# 		guild_ui["shop"][i].text = "내일 다시" if Guild.bought(gm, i) else str(Guild.SHOP[i][1])   # Modified: C-303 — 언제 다시 살 수 있는지
+# 		guild_ui["shop"][i].icon = null if Guild.bought(gm, i) else UiTheme.icon("res://assets/icons/coin_guild.png", 26)   # Added: C-303 — 산 뒤에도 코인 그림이 남던 것
+# 		(guild_ui["shop"][i].get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if Guild.bought(gm, i) else Color.WHITE   # Added: C-303 — 일일 상점처럼
+# 	guild_ui["all"].visible = guild_ui["shop"].filter(func(b): return not b.disabled).size() >= 2   # Added: C-208
+# 	guild_ui["all"].text = "모두 구매   %d" % Guild.all_cost(gm)   # Added: C-403 — 일일 상점처럼 값
+# 	guild_ui["all"].icon = UiTheme.icon("res://assets/icons/coin_guild.png", 26)
+# 	_mid_icon(guild_ui["all"])
+# 	var lines: Array = []
+# 	for r in Guild.member_rows(gm):
+# 		lines.append("%s  ·  승급 %d단  ·  오늘 기여 %d" % r)
+# 	# guild_ui["mem"].text = "\n".join(lines)   # Removed: UI-8
+# 	if "\n".join(lines) != guild_ui["msig"]:   # Added: UI-8 — 바뀔 때만 카드 다시 그림
+# 		guild_ui["msig"] = "\n".join(lines)
+# 		for ch in guild_ui["mem"].get_children():
+# 			guild_ui["mem"].remove_child(ch)   # Added: C-269 — 새 줄과 한 프레임 겹치지 않게
+# 			ch.queue_free()
+# # Removed: 		for ln in lines:
+# # Removed: 			var gl := Label.new()
+# # Removed: 			gl.text = ln
+# # Removed: 			if str(ln).begins_with("나 "):
+# # Removed: 				gl.add_theme_color_override("font_color", Color(1, 0.86, 0.4))
+# # Removed: 			_card(guild_ui["mem"]).add_child(gl)
+# 		# Removed: var mi := 0
+# 		# Removed: for r in Guild.member_rows(gm):   # Modified: C-47 — 글 한 줄 → 얼굴 있는 줄
+# 		# Removed: _rank_row(guild_ui["mem"], "", mi - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], mi == 0)
+# 		# Removed: mi += 1
+# 		var mr := Guild.member_rows(gm)   # Modified: C-58 — 오늘 기여가 많은 순서로 순위를 붙임
+# 		var ord := range(mr.size())
+# 		ord.sort_custom(func(x, y): return mr[x][2] > mr[y][2] or (mr[x][2] == mr[y][2] and x < y))
+# 		for k in range(ord.size()):
+# 			var r: Array = mr[ord[k]]
+# 			# Removed: _rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "승급 %d단" % r[1], "기여 %d" % r[2], ord[k] == 0)
+# 			_rank_row(guild_ui["mem"], str(k + 1), ord[k] - 1, str(r[0]), "", "기여 %d" % r[2], ord[k] == 0)   # Modified: C-269 — 승급 단 뺌
+# 			(guild_ui["mem"].get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+#
+#
+#
+# # Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
 
 
-
-# Added: 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
 var comp_ui := {}
 
 
@@ -9768,7 +9775,7 @@ func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat)]]
 	# Removed: var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5)]]   # Modified: C-332 — 시즌 보너스 전투력도 보상 창에
-	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["coin_guild"], float(Guild.coin(game))], [["stat_0"], float(game.dg_stat) + 2.0 * mini(game.hero_count, 5) + (Guild.BUFF_STEP * 100.0 * (Guild.lv(game) - 1) if Guild.is_open(game) else 0.0)]]   # Modified: C-336 — 길드 레벨 전투력도
+	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["coin_raid"], game.raid_coins], [["coin_exp"], game.exp_coins], [["stat_0"], float(game.dg_stat) + (Passes.HERO_MULT - 1.0) * 100.0 * game.hero_count]]   # Modified: P-25 — 길드 뺌, 시즌 보너스 +50%   # Modified: C-336 — 길드 레벨 전투력도
 	a.push_front([["tab_패스"], float(game.grade_tickets())])   # Added: C-187 — 등급 선택권은 받아도 보상 창에 안 나오던 것
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
@@ -9806,13 +9813,14 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		_gain_popup(res.get("title", title) if win else "패배", got, win)   # Modified: C-318 — 도달한 층·단계를 제목에 / C-177 — 져도 이긴 것처럼 축하하던 것
 
 
-func _guild_claim(title: String, fn: Callable, show := Callable()) -> void:   # Added: C-336 — 길드 레벨이 오르면 보상 창 제목에
-	var r := {}
-	var was := Guild.lv(game)
-	_claim(title, func():
-		fn.call()
-		if Guild.lv(game) > was:
-			r["title"] = "길드 Lv %d" % Guild.lv(game), show, 0.0, r)
+# Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
+# func _guild_claim(title: String, fn: Callable, show := Callable()) -> void:   # Added: C-336 — 길드 레벨이 오르면 보상 창 제목에
+# 	var r := {}
+# 	var was := Guild.lv(game)
+# 	_claim(title, func():
+# 		fn.call()
+# 		if Guild.lv(game) > was:
+# 			r["title"] = "길드 Lv %d" % Guild.lv(game), show, 0.0, r)
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 — h 그림 높이
@@ -9976,8 +9984,8 @@ func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified
 
 # ── 도전 탭 (레이드·탑·원정·채굴·교환소) — C-27 ──
 var ct := {}   # 배너와 버튼
-const EX_ICON := {"raid_tickets": "cur_gem", "raid_gold": "cur_gold", "exp_tickets": "cur_gem", "exp_petrelic": "cur_gem"}
-const EX_GEMS := {"raid_tickets": 300.0, "exp_tickets": 200.0, "exp_petrelic": 500.0}   # Exchange.buy 와 같은 양
+# Removed: const EX_ICON := {"raid_tickets": "cur_gem", "raid_gold": "cur_gold", "exp_tickets": "cur_gem", "exp_petrelic": "cur_gem"}   # P-25
+# Removed: const EX_GEMS := {"raid_tickets": 300.0, "exp_tickets": 200.0, "exp_petrelic": 500.0}   # Exchange.buy 와 같은 양   # P-25
 
 
 func _build_contents() -> void:   # Modified: C-27
@@ -10070,42 +10078,42 @@ func _build_contents() -> void:   # Modified: C-27
 	mb.max_value = 8.0
 	ct["mine"]["side"].add_child(mb)
 	ct["mine"]["bar"] = mb
-	var sh := HBoxContainer.new()
-	sh.add_theme_constant_override("separation", 16)
-	v.add_child(sh)
-	ct["shop_head"] = sh
-	var sl := Label.new()
-	sl.text = "교환소"
-	sl.add_theme_font_size_override("font_size", 20)
-	sl.add_theme_color_override("font_color", UiTheme.GOLD)
-	sh.add_child(sl)
-	ct["coins"] = HBoxContainer.new()
-	ct["coins"].add_theme_constant_override("separation", 14)
-	sh.add_child(ct["coins"])
-	var grid := GridContainer.new()
-	grid.columns = 2
-	v.add_child(grid)
-	ct["shop"] = grid
-	for id in Exchange.ITEMS:
-		var it: Array = Exchange.ITEMS[id]
-		var cv := _card(grid)
-		cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var top := HBoxContainer.new()
-		cv.add_child(top)
-		var cb := HBoxContainer.new()
-		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(cb)
-		var el := Label.new()
-		el.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-		top.add_child(el)
-		shop_labels[id] = el
-		var br := HBoxContainer.new()
-		cv.add_child(br)
-		var b1 := _btn(br, NumFmt.korean(it[2]), func(): _claim("교환", func(): Exchange.buy(game, id, 1)))
-		b1.icon = UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)
-		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var b2 := _btn(br, "최대", func(): _claim("교환", func(): Exchange.buy(game, id, 100000)))
-		ct["ex_" + id] = [cb, b1, b2, cv.get_parent()]
+	# Removed: var sh := HBoxContainer.new()   # P-25 — 교환소 없앰
+	# sh.add_theme_constant_override("separation", 16)
+	# v.add_child(sh)
+	# ct["shop_head"] = sh
+	# var sl := Label.new()
+	# sl.text = "교환소"
+	# sl.add_theme_font_size_override("font_size", 20)
+	# sl.add_theme_color_override("font_color", UiTheme.GOLD)
+	# sh.add_child(sl)
+	# ct["coins"] = HBoxContainer.new()
+	# ct["coins"].add_theme_constant_override("separation", 14)
+	# sh.add_child(ct["coins"])
+	# var grid := GridContainer.new()
+	# grid.columns = 2
+	# v.add_child(grid)
+	# ct["shop"] = grid
+	# for id in Exchange.ITEMS:
+		# var it: Array = Exchange.ITEMS[id]
+		# var cv := _card(grid)
+		# cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# var top := HBoxContainer.new()
+		# cv.add_child(top)
+		# var cb := HBoxContainer.new()
+		# cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# top.add_child(cb)
+		# var el := Label.new()
+		# el.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		# top.add_child(el)
+		# shop_labels[id] = el
+		# var br := HBoxContainer.new()
+		# cv.add_child(br)
+		# var b1 := _btn(br, NumFmt.korean(it[2]), func(): _claim("교환", func(): Exchange.buy(game, id, 1)))
+		# b1.icon = UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)
+		# b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# var b2 := _btn(br, "최대", func(): _claim("교환", func(): Exchange.buy(game, id, 100000)))
+		# ct["ex_" + id] = [cb, b1, b2, cv.get_parent()]
 
 
 func _refresh_contents() -> void:   # Added: C-27
@@ -10225,28 +10233,28 @@ func _refresh_contents() -> void:   # Added: C-27
 		ct["mine"]["sub"].text = ""
 		ct["mine"]["bar"].value = fmod(gm.exp_clock, 8.0)
 		ct["mine"]["cnt"].text = "%d분" % ceili(8.0 - fmod(gm.exp_clock, 8.0))
-	var coins: Array = []
-	for k in [["raid", "raid"], ["exp", "exp"]]:
-		if ct[k[0]]["open"]:
-			coins.append([["coin_" + k[1]], floorf(Exchange.coins(gm, k[1]))])
-	_chips(ct["coins"], coins)
-	ct["shop_head"].visible = not coins.is_empty()
+	# Removed: var coins: Array = []   # P-25 — 교환소 없앰
+	# for k in [["raid", "raid"], ["exp", "exp"]]:
+		# if ct[k[0]]["open"]:
+			# coins.append([["coin_" + k[1]], floorf(Exchange.coins(gm, k[1]))])
+	# _chips(ct["coins"], coins)
+	# ct["shop_head"].visible = not coins.is_empty()
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
-	for id in Exchange.ITEMS:
-		var it: Array = Exchange.ITEMS[id]
-		var x: Array = ct["ex_" + id]
-		x[3].visible = ct[it[0]]["open"]
-		_chips(x[0], [[[EX_ICON[id]], EX_GEMS[id] if EX_GEMS.has(id) else Daily.gold_hours(gm, 1.0)]], 30)
-		shop_labels[id].text = "%d / %d" % [Exchange.left(gm, id), it[3]]
-		var no: bool = Exchange.left(gm, id) <= 0 or Exchange.coins(gm, it[0]) < it[2]
-		x[1].disabled = no
-		# Removed: x[2].disabled = no
-		var have := floorf(Exchange.coins(gm, it[0]))   # Added: C-207 — 모자라면 모은 만큼, [최대]는 둘 이상 살 수 있을 때만
-		x[1].text = "%d일 뒤" % Daily.week_days_left(gm) if Exchange.left(gm, id) <= 0 else NumFmt.korean(it[2]) if not no else "%s / %s" % [NumFmt.korean(have), NumFmt.korean(it[2])]
-		x[1].icon = null if Exchange.left(gm, id) <= 0 else UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)   # Added: C-329 — 매진이면 "3일 뒤" 옆에 코인이 남던 것
-		x[2].visible = not no and Exchange.left(gm, id) >= 2 and have >= it[2] * 2.0
-	(ct["shop"] as GridContainer).columns = 3 if ct["exp"]["open"] else 2   # Added: C-207 — 세 가지를 한 줄로
+	# Removed: for id in Exchange.ITEMS:   # P-25 — 교환소 없앰
+		# var it: Array = Exchange.ITEMS[id]
+		# var x: Array = ct["ex_" + id]
+		# x[3].visible = ct[it[0]]["open"]
+		# _chips(x[0], [[[EX_ICON[id]], EX_GEMS[id] if EX_GEMS.has(id) else Daily.gold_hours(gm, 1.0)]], 30)
+		# shop_labels[id].text = "%d / %d" % [Exchange.left(gm, id), it[3]]
+		# var no: bool = Exchange.left(gm, id) <= 0 or Exchange.coins(gm, it[0]) < it[2]
+		# x[1].disabled = no
+		# # Removed: x[2].disabled = no
+		# var have := floorf(Exchange.coins(gm, it[0]))   # Added: C-207 — 모자라면 모은 만큼, [최대]는 둘 이상 살 수 있을 때만
+		# x[1].text = "%d일 뒤" % Daily.week_days_left(gm) if Exchange.left(gm, id) <= 0 else NumFmt.korean(it[2]) if not no else "%s / %s" % [NumFmt.korean(have), NumFmt.korean(it[2])]
+		# x[1].icon = null if Exchange.left(gm, id) <= 0 else UiTheme.icon("res://assets/icons/coin_%s.png" % it[0], 24)   # Added: C-329 — 매진이면 "3일 뒤" 옆에 코인이 남던 것
+		# x[2].visible = not no and Exchange.left(gm, id) >= 2 and have >= it[2] * 2.0
+	# (ct["shop"] as GridContainer).columns = 3 if ct["exp"]["open"] else 2   # Added: C-207 — 세 가지를 한 줄로
 
 
 # Removed: C-27 — 결과는 보상 창(_claim)으로
@@ -11470,36 +11478,37 @@ func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 	ci.set_meta("kept", kept)
 
 
-func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길드 배너: 성 앞에 선 길드원과 용사, 이름, 효과
-	var bg := UiTheme.backdrop(1)
-	ci.set_meta("bg", bg)
-	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
-	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.75, 0.75, 0.9))
-	# Removed: var u := sz.y / 170.0
-	var u := minf(sz.y / 170.0, sz.x / 420.0)   # Modified: C-160 — 큰 그림에서 길드원이 밖으로 나가지 않게
-	for k in range(4):
-		# Removed: var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
-		var t := UiTheme.icon(_bot_pic(k), roundi(118.0 * u))   # Modified: C-349
-		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
-	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
-	var foot := game.owned.duplicate()   # Modified: C-292 — 탈것 때문에 길드원보다 작던 용사 → 걸어서 섬
-	# Removed: foot["mount"] = false
-	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u * 1.2, foot)
-	if not Guild.is_open(game):   # Added: C-160
-		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
-		_pic_text(ci, Vector2(16, 44), "길드", 32, UiTheme.GOLD)
-		_pic_text(ci, Vector2(16, 76), "%s 개방" % Formulas.label(Guild.OPEN_STAGE), 18, UiTheme.TEXT)
-		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
-		return
-	# Removed: _pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
-	var ty := minf(76.0, sz.y - 14.0)   # Added: C-281 — 반쪽 화면에서 아래 글이 테두리에 닿던 것
-	_pic_text(ci, Vector2(16, ty - 32.0), Guild.NAME, 32, UiTheme.GOLD)   # Modified: C-281
-	# Removed: _pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
-	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
-	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d   전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-292 / C-281
-	var gup := roundi((Guild.cp_mult(game) - 1.0) * 100.0)   # Added: C-349 — 레벨 1 에서 "전투력 +0%" 가 붙던 것
-	_pic_text(ci, Vector2(16, ty), "Lv %d" % Guild.lv(game) + ("   전투력 +%d%%" % gup if gup > 0 else ""), 18, UiTheme.TEXT)   # Modified: C-349
-	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
+# Removed: P-25 — 길드 없앰 (길드원이 모두 가짜이고 할 일이 단추 누르기뿐이라)
+# func _guild_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-133 — 길드 배너: 성 앞에 선 길드원과 용사, 이름, 효과
+# 	var bg := UiTheme.backdrop(1)
+# 	ci.set_meta("bg", bg)
+# 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+# 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.75, 0.75, 0.9))
+# 	# Removed: var u := sz.y / 170.0
+# 	var u := minf(sz.y / 170.0, sz.x / 420.0)   # Modified: C-160 — 큰 그림에서 길드원이 밖으로 나가지 않게
+# 	for k in range(4):
+# 		# Removed: var t := UiTheme.icon(Companions.illust(game, _bot_id(k)), roundi(118.0 * u))
+# 		var t := UiTheme.icon(_bot_pic(k), roundi(118.0 * u))   # Modified: C-349
+# 		ci.draw_texture(t, Vector2(sz.x - (330.0 - k * 58.0) * u - 30.0 - t.get_width() / 2.0, sz.y - 10.0 * u - t.get_height()))
+# 	# Removed: battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u, game.owned)
+# 	var foot := game.owned.duplicate()   # Modified: C-292 — 탈것 때문에 길드원보다 작던 용사 → 걸어서 섬
+# 	# Removed: foot["mount"] = false
+# 	battle_view.draw_hero(ci, Vector2(sz.x - 62.0 * u - 14.0, sz.y - 8.0 * u), u * 1.2, foot)
+# 	if not Guild.is_open(game):   # Added: C-160
+# 		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.03, 0.12, 0.6))
+# 		_pic_text(ci, Vector2(16, 44), "길드", 32, UiTheme.GOLD)
+# 		_pic_text(ci, Vector2(16, 76), "%s 개방" % Formulas.label(Guild.OPEN_STAGE), 18, UiTheme.TEXT)
+# 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
+# 		return
+# 	# Removed: _pic_text(ci, Vector2(16, 44), Guild.NAME, 32, UiTheme.GOLD)
+# 	var ty := minf(76.0, sz.y - 14.0)   # Added: C-281 — 반쪽 화면에서 아래 글이 테두리에 닿던 것
+# 	_pic_text(ci, Vector2(16, ty - 32.0), Guild.NAME, 32, UiTheme.GOLD)   # Modified: C-281
+# 	# Removed: _pic_text(ci, Vector2(16, 76), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)
+# 	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d  ·  전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-281
+# 	# Removed: _pic_text(ci, Vector2(16, ty), "Lv %d   전투력 +%d%%" % [Guild.lv(game), roundi((Guild.cp_mult(game) - 1.0) * 100.0)], 18, UiTheme.TEXT)   # Modified: C-292 / C-281
+# 	var gup := roundi((Guild.cp_mult(game) - 1.0) * 100.0)   # Added: C-349 — 레벨 1 에서 "전투력 +0%" 가 붙던 것
+# 	_pic_text(ci, Vector2(16, ty), "Lv %d" % Guild.lv(game) + ("   전투력 +%d%%" % gup if gup > 0 else ""), 18, UiTheme.TEXT)   # Modified: C-349
+# 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
 func _chip_lit(b: Button, on: bool) -> void:   # Added: C-199 — 전투 화면 칩: 켜져 있으면 금색 테두리와 글자
@@ -11759,7 +11768,7 @@ func _build_settings() -> void:
 	save_label.visible = false   # 빈 줄이 남지 않게, 저장·불러오기를 누른 뒤에만
 	for b in srow.get_children():
 		pass   # Removed: b.pressed.connect(func(): save_label.show())   # C-369
-	_btn(srow, "쿠폰 입력", _coupon)
+	# Removed: _btn(srow, "쿠폰 입력", _coupon)   # P-25
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()   # Modified: 개발용 버튼은 출시 빌드에서 숨김
 	# Modified: 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
@@ -11794,11 +11803,11 @@ func _build_settings() -> void:
 	for b in srow.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: for bi in range(4):   # Added: C-153
-	for bi in range(3):   # Modified: C-250 — 저장, 쿠폰, 새 게임
+	for bi in range(2):   # Modified: P-25 / C-250 — 저장, 쿠폰, 새 게임
 		var sb: Button = srow.get_child(bi)
 		_tile(sb, Vector2(0, 104), 52)
 		# Removed: sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_load", "tab_패스", "set_new"][bi], 52)
-		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "tab_패스", "set_new"][bi], 52)   # Modified: C-250
+		sb.icon = UiTheme.icon("res://assets/art/%s.png" % ["set_save", "set_new"][bi], 52)   # Modified: C-250
 		_tile_state(sb, "", false, -1.0)
 		_tile_look(sb, Color("39406080"), false)
 		sb.add_theme_font_size_override("font_size", 16)
@@ -11892,7 +11901,7 @@ func _process(delta: float) -> void:
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
 # const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]   # Removed: G-5
 # Modified: G-5 — 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·길드·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
-const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["길드", 300, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["리그", 300, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # Modified: P-25 — 기록 화면은 엔딩을 본 뒤에만
 
 
 # Added: 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
@@ -11910,13 +11919,13 @@ func _apply_tab_icons() -> void:
 # Removed: const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "일괄", "설정"]
 # const MENU_ORDER := ["성장", "장비", "스킬", "동료", "펫", "유물", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Removed: G-1
 # Removed: const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: G-1 — 하단 10칸 → 8칸   # Modified: 길드 추가 / Modified: 세로 화면 장르 표준 — 기본 탭(성장)을 맨 왼쪽, 상점은 [더보기] 바로 옆 오른쪽
-const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "기록", "길드", "설정"]   # Modified: C-42 — 거의 빈 "일괄" 메뉴 제거 (버튼은 쓰는 화면으로)
+const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "도감", "설정"]   # Modified: P-25   # Modified: C-42 — 거의 빈 "일괄" 메뉴 제거 (버튼은 쓰는 화면으로)
 
 
 # const MENU_MORE := ["특성", "미션", "기록", "일괄", "치트", "설정"]   # Removed: 재설계 — 치트 메뉴 없음
 # Removed: const MENU_MORE := ["특성", "미션", "기록", "일괄", "설정"]
 # Removed: const MENU_MORE := ["특성", "미션", "기록", "길드", "일괄", "설정"]   # Modified: 길드 추가 / Added: [더보기] 안에 들어가는 메뉴 (하단 바는 핵심 메뉴만)
-const MENU_MORE := ["특성", "미션", "기록", "길드", "설정"]   # Modified: C-42
+const MENU_MORE := ["특성", "미션", "도감", "설정"]   # Modified: P-25 — 길드 없앰, 도감 하나만 남은 "기록" 은 바로 도감으로
 var more_grid: GridContainer   # Added: 더보기 격자 (하단 바 바로 위, 평소 숨김)
 var more_btn: Button
 var more_dot: Panel

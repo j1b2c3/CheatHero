@@ -38,7 +38,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if p.repeat_available():   # Added: C-71 — 남은 포인트·안 고른 길   # Modified: C-211
 		out["특성"] = true
 	if Items.codex_ready(p) >= 0:   # Added: 도감 달성 보상을 받을 수 있으면 [기록]에 점
-		out["기록"] = true
+		# Removed: out["기록"] = true   # P-25
 		out["도감"] = true   # Added: C-57
 	for s in Items.SYS:   # Added: 편성 칸이 비어 있는데 넣을 아이템이 있으면 그 시스템 메뉴에 점
 		if Items.team(p, s).size() < mini(Items.SLOTS[s], Items.discovered(p, s)):
@@ -55,8 +55,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if not p.skill_best().is_empty():   # Added: C-373 — [자동 장착] 단추와 같은 기준
 		out[PlayerGame.SYSTEM_NAMES[1]] = true
-	if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음
-		out["길드"] = true
+	# Removed: if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음   # P-25
+		# out["길드"] = true
 	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # Added: 동료 — 빈 편성 칸이나 별 강화 가능
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:
