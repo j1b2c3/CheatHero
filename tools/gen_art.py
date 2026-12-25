@@ -91,7 +91,8 @@ JOBS = {
     "bg_3": bg("golden desert empire, sand dunes, distant pyramids and palace, warm orange sky, palm trees, sandy path"),
     "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
     "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
-    "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
+    # Removed: "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
+    "bg_6": bg("volcanic land, side view, empty wide flat dark basalt rock floor filling the lower half, distant erupting volcanoes far behind the floor, thin lava river far away, black fortress in the distance, red sky, embers"),   # Modified: C-348 — 용암 절벽 위에 떠서 싸우던 것 (시드 62)
     # Removed: "bg_7": bg("greek temple terrace, wide stone tile floor in the foreground, white marble columns, marble balustrade, flower pots, white palace towers in the distance, clouds, bright blue sky, sunny day"),
     "bg_7": bg("sky palace terrace, side view, empty wide white marble tile floor filling the lower third, low marble balustrade far behind the floor, distant white towers and domes, big clouds, bright blue sky, sunny day"),   # Modified: C-213 — 앞쪽 화분 위에 서서 싸우던 것
     "bg_11": bg("ancient roman arena, colosseum interior, side view, empty wide sand floor filling the lower third, curved stone wall far behind, spectator stands with crowd silhouettes, red and gold banners, warm sunset sky"),   # Added: C-213 — 리그 대전
