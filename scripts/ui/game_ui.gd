@@ -2498,6 +2498,9 @@ func _refresh_stage() -> void:
 		var key := func(x) -> Array: return [int(is_c and pt.has(x["id"])), x["rarity"], Companions.star(game, x["id"]) if is_c else Codex.lv(game, x["id"])]
 		own.sort_custom(func(a, b): return key.call(a) > key.call(b))
 		own = own.slice(0, 5)
+		box.modulate = Color(0.42, 0.42, 0.55) if own.is_empty() else Color.WHITE   # Added: C-384 — 가진 것이 없으면 그림 자리가 사라져 아래 절반이 비던 것 → 얻을 수 있는 SR 다섯을 어둡게
+		if own.is_empty():
+			own = (Companions.all if is_c else Codex.list(si)).filter(func(x): return x["rarity"] == 2).slice(0, 5)
 		box.visible = not own.is_empty()
 		var sig := str(own.map(func(x): return x["id"]), game.pool_world())
 		if own.is_empty() or box.get_meta("sig", "") == sig:
@@ -10570,7 +10573,8 @@ func _build_enhance() -> void:
 					ex += ew[k] + 44.0)
 		for mb in mrow.get_children():
 			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			mb.custom_minimum_size.y = 56
+			# Removed: mb.custom_minimum_size.y = 56
+			mb.custom_minimum_size.y = 68 if si == 3 else 56   # Modified: C-384 — [펫 진화]는 두 줄 글이 위아래 테두리에 붙던 것
 		enh_spare.append([syb, mlb])
 		# Removed: var head := HBoxContainer.new()
 		# Removed: cv.add_child(head)
