@@ -250,12 +250,14 @@ func _ready() -> void:
 		var wr := window_rect(DisplayServer.screen_get_usable_rect())
 		DisplayServer.window_set_size(wr.size)
 		DisplayServer.window_set_position(wr.position)
-	child_entered_tree.connect(func(n: Node):   # Added: C-32 — 창마다 눌러야 할 버튼 하나를 금색으로
-		if n is AcceptDialog:
-			_gold_ok.call_deferred(n))   # 나중에 붙는 버튼까지 본 뒤
+	# Removed: child_entered_tree.connect(func(n: Node):   # Added: C-32 — 창마다 눌러야 할 버튼 하나를 금색으로
+		# Removed: if n is AcceptDialog:
+			# Removed: _gold_ok.call_deferred(n))   # 나중에 붙는 버튼까지 본 뒤
 	get_tree().node_added.connect(func(n: Node):   # Added: C-212 — 모든 창의 글자와 그림이 흐리던 것
 		if n.has_meta("hooked"):   # Modified: C-214 — 자리를 옮겨 다시 붙은 것
 			return
+		if n is AcceptDialog:   # Modified: C-374 — 화면에 바로 붙은 창만 보아, 창 위에 겹쳐 뜬 창은 금색 단추가 없던 것
+			_gold_ok.call_deferred(n)
 		if n is Window:
 			n.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # Added: C-283 — 창 안의 크게 줄인 그림이 거칠던 것 (본 화면과 같게)
 			n.msaa_2d = get_viewport().msaa_2d   # Added: C-286 — 창 안의 빛살·룰렛 같은 도형도 본 화면처럼 가장자리를 매끈하게
@@ -5852,6 +5854,9 @@ func _build_summon() -> void:
 				tv.add_child(ex)
 				sumlv_ex.append(ex)
 			parts.append_array(_bar(hb) + [t])
+			if k == 0:   # Added: C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
+				var fp := _pic(parts[0], UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28), 28)
+				fp.position = Vector2(8, 1)
 			var b := _btn(hb, "레벨 업" if k == 0 else "등급 변경", (func():
 				var n0: int = game.item_tickets.size()
 				var lv0: int = int(game.sumlv[s])
