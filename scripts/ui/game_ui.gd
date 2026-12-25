@@ -7427,7 +7427,8 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 	if ex.has("gold_h"):
 		items.append(["cur_gold", "%d시간" % int(ex["gold_h"])])
 	if ex.has("stone_days"):
-		items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
+		# Removed: items.append(["cur_stone", "%d일치" % int(ex["stone_days"])])
+		items.append(["cur_stone", str(CheatModel.stone_per_day(game.tier) * int(ex["stone_days"]))])   # Modified: C-379 — "1일치"라 몇 개인지 사고 나서야 알던 것
 	if ex.has("pick"):
 		items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
 	return items
@@ -7463,6 +7464,9 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 		cv.add_child(ic)
 		var l := Label.new()
 		l.text = it[1]
+		if it[0] == "cur_stone":   # Added: C-379 — 승급하면 늘어나므로 다시 적음
+			l.set_meta("pkg", id)
+			l.add_to_group("pkg_stone")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 14)
 		cv.add_child(l)
@@ -13717,10 +13721,19 @@ func _refresh() -> void:
 	for cat in pkg_soon:
 		if pkg_soon[cat].get_meta("cell").get_parent().get_parent().visible:
 			said.append(pkg_soon[cat].text)
+	var soon_l: Label = null   # Added: C-379 — 상품 사이마다 "다음 입고"가 끼던 것 → 가장 빠른 날 하나만 맨 아래에
 	for cat in pkg_soon:
 		if pkg_soon[cat].visible:
 			pkg_soon[cat].visible = not pkg_soon[cat].text in said
 			said.append(pkg_soon[cat].text)
+			if pkg_soon[cat].visible:
+				if soon_l != null:
+					soon_l.visible = false
+					if _soon_day(soon_l.text.trim_prefix("다음 입고   ")) < _soon_day(pkg_soon[cat].text.trim_prefix("다음 입고   ")):
+						pkg_soon[cat].text = soon_l.text
+				soon_l = pkg_soon[cat]
+	for sl in get_tree().get_nodes_in_group("pkg_stone"):   # Added: C-379
+		sl.text = str(CheatModel.stone_per_day(gm.tier) * int(Packages.EXTRA[sl.get_meta("pkg")]["stone_days"]))
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)
 	# Removed: if not perm.is_empty():
 		# Removed: (pkg_rows[perm[0]][0].get_parent() as GridContainer).columns = 3 if perm.size() in [3, 5] else 2
