@@ -11044,6 +11044,9 @@ func _build_enhance() -> void:
 		var mrow := HBoxContainer.new()   # Added: C-42 — 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
 		enh_all.append(_btn(tg, "모두 강화", func():
+			if not Enhance.any(game, si):   # Added: C-437 — 재료가 없을 때는 얻는 곳으로
+				_open_page("던전")
+				return
 			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
 			if Enhance.all(game, si) > 0:
 				_sfx("enhance")
@@ -11163,7 +11166,10 @@ func _refresh_enhance() -> void:
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
-			enh_all[si].disabled = not Enhance.any(gm, si)
+			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
+			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))   # Added: C-437 — 단추가 모두 꺼지기만 하고 재료를 어디서 얻는지 알 수 없던 것 → 던전 횟수가 남았으면 바로 보냄
+			enh_all[si].text = "재료 얻기" if get_mat else "모두 강화"
+			enh_all[si].disabled = not get_mat and not Enhance.any(gm, si)
 			var spare := [0, 0]   # Added: C-42 — [합성할 수 있는지, 분해할 수 있는지]
 			for k in range(Formulas.GRADE_COUNT):
 				var ex: int = int(gm.holdings[si][k]) - Formulas.STAR_COPIES[-1]
