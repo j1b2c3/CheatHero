@@ -679,6 +679,15 @@ func _test_player() -> void:
 		stg.repeat_count = sn
 		stv.append([0, 1, 2].map(func(k): return roundi(stg.step_bonus(k) * 100.0)))
 	_check("trait step bonus", stv == [[0, 0, 0], [10, 0, 0], [10, 20, 0], [10, 20, 10], [20, 20, 10]] and is_equal_approx(stg.gold_mult() / stg0, 1.2), str(stv))
+	# Added: C-462 — 전투 도트마다 숨쉬기 장면이 있고 크기가 맞는지 (새 그림을 넣고 tools/gen_breathe.py 를 안 돌리면 걸림)
+	var idle_bad: Array = []
+	for idf in DirAccess.get_files_at("res://assets/pixel"):
+		if idf.begins_with("px_") and idf.ends_with(".png") and not idf.begins_with("px_chest") and idf != "px_hero_atk.png":
+			var idp := "res://assets/pixel/idle/" + idf.trim_prefix("px_")
+			var idw: int = (load("res://assets/pixel/" + idf) as Texture2D).get_width()
+			if not ResourceLoader.exists(idp) or (load(idp) as Texture2D).get_width() != (idw + 12) * 6:
+				idle_bad.append(idf)
+	_check("battle sprites breathe", idle_bad.is_empty(), str(idle_bad))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

@@ -825,6 +825,11 @@ func _process(dt: float) -> void:
 	for cx in _cfx:   # Added: C-34
 		cx[3] += dt
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
+	if _idle_n > 120:   # Added: C-462 — 지나간 몬스터·보스의 장면을 비움 (지금 보이는 9마리는 54장)
+		for ck in _cache.keys():
+			if str(ck).begins_with("idle_"):
+				_cache.erase(ck)
+		_idle_n = 0
 	_skill_t = maxf(_skill_t - dt, 0.0)   # Added
 	_pw_t = maxf(_pw_t - dt, 0.0)   # Added: C-147
 	_bdie = maxf(_bdie - dt, 0.0)   # Added: C-127
@@ -996,6 +1001,34 @@ func _px(name: String, lh := 0) -> Texture2D:   # Added: C-340 — 전투용 도
 	return t
 
 
+var _idle_n := 0   # Added: C-462 — 올려 둔 숨쉬기 장면 수
+
+
+# Added: C-462 — 숨 쉬는 도트 (tools/gen_breathe.py): 발은 그대로, 몸만 오르내림. 가로 6장, 원래 그림보다 양옆 6·위 8 도트 넓음
+# r = 원래 그림을 그리던 자리 (폭이 음수면 좌우 뒤집기), ph = 0~1 되풀이
+func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
+	var path := "res://assets/pixel/idle/%s.png" % nm
+	var i := int(fposmod(ph, 1.0) * 6.0)
+	var key := "idle_%s_%d" % [nm, i]
+	if not _cache.has(key):
+		_cache[key] = null
+		if ResourceLoader.exists(path):
+			var all: Image = (load(path) as Texture2D).get_image()
+			var fw := all.get_width() / 6
+			var img := all.get_region(Rect2i(i * fw, 0, fw, all.get_height()))
+			img.resize(fw * 6, all.get_height() * 6, Image.INTERPOLATE_NEAREST)
+			img.generate_mipmaps()
+			_cache[key] = ImageTexture.create_from_image(img)
+			_idle_n += 1
+	var t: Texture2D = _cache[key]
+	if t == null:
+		return false
+	var a := Vector2(t.get_size()) / 6.0   # 여백까지 도트 수
+	var u := Vector2(absf(r.size.x) / (a.x - 12.0), r.size.y / (a.y - 8.0))
+	draw_texture_rect(t, Rect2(r.position - Vector2(6.0, 8.0) * u, a * u * Vector2(signf(r.size.x), 1.0)), false, col)
+	return true
+
+
 func _ground() -> float:   # Added: C-54 — 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
 	# Removed: return size.y - 64.0 - maxf(size.y - 600.0, 0.0) * 0.4
 	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.4)   # Modified: C-100 — 작은 화면에서 발과 펫이 스킬 단추에 가리던 것
@@ -1115,7 +1148,7 @@ func _draw() -> void:
 			var ph := ps * pt.get_height()
 			draw_texture_rect(pt, Rect2(px0 + pr[1] * k, ground - ph + 6, pw, ph), false, Color(0.85, 0.85, 0.9))   # 살짝 어둡게 (뒤쪽 느낌)
 		px0 += period
-	var bob := sin(_t * (14.0 if dash else 6.0)) * 3.0
+	var bob := sin(_t * 14.0) * 3.0 if dash else 0.0   # Modified: C-462 — 서 있을 때는 숨쉬기(_idle)로
 	var blocked: bool = info.get("blocked", false) and not in_contest()   # Modified: C-35
 	# Removed: var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var lunge := maxf(0.0, sin(_t * 3.0)) * 22.0   # Modified: C-108 — 막힌 보스전에서도 싸움
@@ -1155,7 +1188,7 @@ func _draw() -> void:
 		# Removed: var tsz := 1.9 * k
 		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
 		var tx: float = hx + tpos[slot][0] * k + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0
-		var ty: float = ground + tpos[slot][1] * k - absf(sin(_t * (12.0 if dash else 5.0) + ti * 2.0)) * 4.0
+		var ty: float = ground + tpos[slot][1] * k - (absf(sin(_t * 12.0 + ti * 2.0)) * 4.0 if dash else 0.0)   # Modified: C-462
 		var tcol: Color = tm[1]
 		# Removed: draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		_glow(Vector2(tx, ty + 8), 24.0 * k, Color(tcol, 0.7 + 0.2 * absf(sin(_t * 3.0))), 0.35)   # Modified: C-107 — 발밑에 삐져나온 단색 동그라미 → 바닥 빛
@@ -1174,7 +1207,10 @@ func _draw() -> void:
 		elif ap < 0.22:
 			lean = lerpf(1.0, 0.0, ap / 0.22)
 		draw_set_transform(shk + Vector2(tx + lean * 16.0 * k, ty + 10), lean * 0.2)
-		draw_texture_rect(tt, Rect2(-tsz * tt.get_width() / 2.0, -tsz * tt.get_height(), tsz * tt.get_width(), tsz * tt.get_height()), false, Color.WHITE.lerp(Color(1.3, 1.3, 1.25), maxf(lean, 0.0)))
+		var trc := Rect2(-tsz * tt.get_width() / 2.0, -tsz * tt.get_height(), tsz * tt.get_width(), tsz * tt.get_height())
+		var tlit := Color.WHITE.lerp(Color(1.3, 1.3, 1.25), maxf(lean, 0.0))
+		if not _idle(tm[0].get_file().get_basename(), trc, _t * 0.55 + ti * 0.31, tlit):   # Added: C-462
+			draw_texture_rect(tt, trc, false, tlit)
 		draw_set_transform(shk)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
 			# Removed: shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
@@ -1254,7 +1290,8 @@ func _draw() -> void:
 				_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
 	# Removed: draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
 	# Removed: _hero_draw(self, hpic, hr, cos_, k * 1.19, sin(_t * 9.0) * 0.08)   # Modified: C-340
-	_hero_draw(self, hpic, hr)   # Modified: C-346 — 왕관·날개 없앰
+	if hpic != "hero" or not _idle("hero", hr, _t * 0.6):   # Added: C-462
+		_hero_draw(self, hpic, hr)   # Modified: C-346 — 왕관·날개 없앰
 	var gear: Array = info.get("gear", [])   # Added: 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):   # Removed: range(gear.size()) — 비판 평가 C-11, 떠다니는 장비가 용사를 가림
 		if not _cache.has(gear[gi]):
@@ -1288,6 +1325,7 @@ func _draw() -> void:
 		_draw_ct(ground, k)
 	elif boss:
 		# Removed: var bt := _tex("boss_%d" % wd)
+		var b_nm := boss_pic(int(info.get("g", 0)))   # Added: C-462
 		var bt := _tex(boss_pic(int(info.get("g", 0))))   # Modified: C-141 — 구역 보스는 제 그림
 		var bx := w * 0.74
 		var bkind: String = str(info.get("boss_kind", ""))   # Added: 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
@@ -1299,6 +1337,7 @@ func _draw() -> void:
 			# Removed: bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])
 			var wbm := world_mons(wd)   # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
 			# Removed: bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
+			b_nm = "mon_%s_%d_big" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd]   # Added: C-462
 			bt = _tex("mon_%s_%d_big" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])   # Modified: C-340 — 크게 그려도 도트 크기가 같게
 			bsc = 9.0
 		if h >= 700.0:   # Added: C-117 — 옆으로 넓은 보스(개구리 등)가 화면 밖으로 잘리지 않게
@@ -1321,7 +1360,9 @@ func _draw() -> void:
 		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
 		# Removed: draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT if hit else Color.WHITE)
 		_b_tint = ZONE_TINT[wd - 1] if bkind == "구역 보스" else Color.WHITE   # Added: C-141
-		draw_texture_rect(bt, Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10 - bob, -bw, bh), false, HIT_LIT * _b_tint if hit else _b_tint)
+		var brc := Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10, -bw, bh)
+		if not _idle(b_nm, brc, _t * 0.5, HIT_LIT * _b_tint if hit else _b_tint):   # Added: C-462
+			draw_texture_rect(bt, brc, false, HIT_LIT * _b_tint if hit else _b_tint)
 		var lbt := maxf(ground - bh, 76.0)   # Added: 이름·HP 막대 기준 높이 — 전투 띠가 낮아지면(페이지 열림) 위 전투력·"마왕성 %" 글자와 겹치던 것, 76 아래로만
 		var lshort := ground - bh < 76.0   # Added: 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -1361,7 +1402,7 @@ func _draw() -> void:
 				mg += [12.0, -34.0, 40.0, -76.0, -100.0][i] * k
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
-			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0
+			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0   # Modified: C-462 — 아래에서 떠 있는 것만 씀
 			# Removed: var fly := 30.0 * k if shapes[(wd + i) % shapes.size()] == "bat" else 0.0
 			var fly := 30.0 * k if mnm in ["bat", "fish", "cloud", "flame", "bee", "skybird", "jelly", "gargoyle", "deye"] else 0.0   # Modified: 가고일도 떠 있음   # Modified: 꿀벌·하늘새·해파리도 떠 있음   # Modified: 교체된 몬스터 기준 (구름 정령도 떠 있음)
 			if i > 2:   # Added: C-139 — 뒷줄은 작게
@@ -1377,7 +1418,10 @@ func _draw() -> void:
 			if mal > 0.5:
 				draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
 			var hit := _atk_t > 0.0 and i == _hit_i and dq < 0.35   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
-			draw_texture_rect(mt, Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - j - fly, -mw, mh), false, Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal))   # Modified: C-113   # Modified: C-126
+			var mrc := Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - (j if fly > 0.0 else 0.0) - fly, -mw, mh)
+			var mlit := Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal)
+			if not _idle("mon_%s_%d" % [mnm, wd], mrc, _t * 0.7 + i * 0.37, mlit):   # Added: C-462
+				draw_texture_rect(mt, mrc, false, mlit)   # Modified: C-113   # Modified: C-126
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
 			# Removed: _mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)   # Added: C-125
 			pass
