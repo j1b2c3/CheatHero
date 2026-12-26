@@ -701,6 +701,11 @@ func _test_player() -> void:
 		for ak in range(4):
 			amx_ok = amx_ok and is_equal_approx(now[ak] - had[ak], ait[1] if ak == at_k else 0.0) and ait[1] > 0.0
 	_check("attend mixed gifts", amx_ok and amx.gems - amx_g == 5600.0, str(amx.gems - amx_g))
+	var snd_miss := []   # Added: C-468 — 스킬마다 소리가 있음
+	for snd_k in PlayerGame.SKILL_SHAPES + ["guard", "heal", "buff", "cut", "fire", "ice", "bolt", "shadow", "moon", "sun", "blood", "poison", "steel"]:
+		if load("res://assets/sfx/s_%s.wav" % snd_k) == null:
+			snd_miss.append(snd_k)
+	_check("skill sounds exist", snd_miss.is_empty(), str(snd_miss))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

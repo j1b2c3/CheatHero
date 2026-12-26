@@ -339,6 +339,7 @@ func skill_fx(i: int, nm: String, ic := "") -> void:   # Modified: C-103 — i =
 	_skill_i = i
 	_skill_name = nm
 	_shake_t = 0.25   # Added: 스킬 발동 흔들림
+	_skill_snd(PlayerGame.SKILL_SHAPES[clampi(i, 0, PlayerGame.SKILL_SHAPES.size() - 1)])   # Added: C-468
 	_atk_t = 0.3
 
 
@@ -375,6 +376,25 @@ static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연
 func comp_fx(role: String, face: Texture2D, skill: String, col := "fire") -> void:   # Modified: C-453 — col: 도트 이펙트 색
 	if _cfx.size() < 3:
 		_cfx.append([role, face, skill, 0.0, col])
+		_skill_snd({"탱커": "guard", "힐러": "heal", "지원": "buff"}.get(role, col))   # Added: C-468
+
+
+var _snd_ms := -9999
+var _snd_next := ""
+func _skill_snd(nm: String) -> void:   # Added: C-468 — 스킬 소리 (tools/gen_sfx.py). 한꺼번에 쓰면 하나만 (공격 스킬이 먼저), 질주 중엔 생략
+	if _snd_next == "":
+		_snd_play.call_deferred()
+	if _snd_next in ["", "guard", "heal", "buff"]:
+		_snd_next = nm
+
+
+func _snd_play() -> void:   # Added: C-468
+	var nm := _snd_next
+	_snd_next = ""
+	if Time.get_ticks_msec() - _snd_ms < 500 or info.get("dash", false):
+		return
+	_snd_ms = Time.get_ticks_msec()
+	sfx.call("s_" + (nm if ResourceLoader.exists("res://assets/sfx/s_%s.wav" % nm) else "cut"))
 
 
 # Removed: func _glow(c: Vector2, r: float, col: Color) -> void:

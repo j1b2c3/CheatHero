@@ -85,3 +85,52 @@ def boss_kill():
     return (thump + rise) * 0.45 * np.minimum(1.0, t / 0.003)
 save("hit", hit())
 save("boss_kill", boss_kill())
+
+# Added: C-468 — 스킬 소리 (s_*.wav). 자주 나므로 타격음보다 작고 짧게, 고음은 여리게
+def noise(dur, f0, f1, q=0.5, seed=3):   # 가운데 주파수가 f0→f1 로 옮겨 가는 바람 소리
+    n = int(R * dur); x = np.random.default_rng(seed).normal(0, 1, n); X = np.fft.rfft(x); fr = np.fft.rfftfreq(n, 1 / R) + 1
+    a, b = [np.fft.irfft(X * np.exp(-(np.log(fr / f) / q) ** 2), n) for f in (f0, f1)]
+    k = np.linspace(0, 1, n); y = a / np.abs(a).max() * (1 - k) + b / np.abs(b).max() * k
+    return y
+def fall(dur, f0, f1, dec):   # 주파수가 미끄러지는 울림
+    t = np.arange(int(R * dur)) / R
+    return np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-8 * t)) / R) * np.exp(-dec * t) * np.minimum(1, t / 0.004)
+def ring(freqs, dur, dec):   # 금속·얼음 울림
+    t = np.arange(int(R * dur)) / R
+    return sum(np.sin(2 * np.pi * f * t) * np.exp(-dec * (1 + i * 0.4) * t) / (1 + i) for i, f in enumerate(freqs)) * np.minimum(1, t / 0.003)
+def dec(x, k):
+    t = np.arange(len(x)) / R
+    return x * np.exp(-k * t) * np.minimum(1, t / 0.005)
+def whoosh(dur=0.2, f0=900, f1=2600, seed=3):
+    return noise(dur, f0, f1, 0.45, seed) * np.sin(np.pi * np.linspace(0, 1, int(R * dur))) ** 2
+def mix(parts, peak):   # parts = [(시작 초, 소리, 세기)]
+    out = np.zeros(max(int(R * at) + len(x) for at, x, _ in parts))
+    for at, x, k in parts:
+        i = int(R * at); out[i:i + len(x)] += x * k
+    n = int(R * 0.05); out[-n:] *= np.linspace(1, 0, n)
+    return out / np.abs(out).max() * peak
+CUTS = [(0, whoosh(), 0.5), (0.18, whoosh(seed=4), 0.5)]   # 동료 스킬 앞부분의 베기 두 번. 마지막 한 방은 0.34초
+rg = np.random.default_rng(5)
+crack = np.repeat(rg.uniform(0, 1, 60) > 0.55, R // 120)[:int(R * 0.45)].astype(float)
+END = {
+    "fire": [(0.34, dec(noise(0.7, 500, 160, 0.8), 4), 1), (0.34, fall(0.5, 130, 45, 7), 0.9)],
+    "ice": [(0.34, ring([1568, 2349, 3322], 0.5, 9), 0.5), (0.41, ring([2093, 3136], 0.45, 9), 0.4), (0.34, dec(noise(0.25, 5000, 3000), 16), 0.5)],
+    "bolt": [(0.34, dec(noise(0.45, 3000, 900, 1.0)[:len(crack)] * crack, 6), 1), (0.34, fall(0.4, 160, 50, 8), 0.7)],
+    "shadow": [(0.30, fall(0.7, 220, 48, 4), 1), (0.30, dec(noise(0.6, 250, 120), 5), 0.6)],
+    "moon": [(0.34, bell([(0, 784, 1), (0.05, 1175, .7), (0.1, 1568, .4)], 0.75, 1, 5), 0.7)],
+    "sun": [(0.34, bell([(0, 523, 1), (0.04, 784, .8), (0.08, 1047, .6)], 0.7, 1, 6), 0.6), (0.34, dec(noise(0.5, 700, 300), 6), 0.6)],
+    "blood": [(0.34, dec(noise(0.3, 700, 250, 0.7), 11), 1), (0.34, fall(0.35, 110, 50, 9), 0.9)],
+    "poison": [(0.34 + i * 0.07, fall(0.1, f, f * 1.7, 22), 0.8) for i, f in enumerate([300, 420, 260, 500, 360])],
+    "steel": [(0.34, ring([1244, 2010, 2930], 0.5, 9), 0.7), (0.34, dec(noise(0.12, 4000, 2500), 30), 0.6)],
+}
+for k, v in END.items():
+    save("s_" + k, mix(CUTS + v, 0.24))
+save("s_cut", mix(CUTS + [(0.34, whoosh(0.26, 1200, 3000, 6), 0.8)], 0.22))
+save("s_guard", mix([(0, ring([392, 622, 1010], 0.6, 6), 1), (0, dec(noise(0.1, 1800, 900), 30), 0.5)], 0.22))
+save("s_heal", bell([(0, 659, 1), (.09, 880, .8), (.18, 1319, .5)], 0.8, 0.14, 5))
+save("s_buff", bell([(0, 392, 1), (.08, 523, .9), (.16, 784, .7)], 0.7, 0.15, 6))
+save("s_sk_slash", mix([(0, whoosh(0.28, 700, 2600), 1), (0.12, dec(noise(0.2, 1500, 500), 14), 0.7)], 0.26))   # 용사 스킬: 바로 터짐
+save("s_sk_bolt", mix([(0, dec(noise(0.45, 3000, 900, 1.0)[:len(crack)] * crack, 6), 1), (0, fall(0.4, 160, 50, 8), 0.7)], 0.26))
+save("s_sk_whirl", mix([(i * 0.13, whoosh(0.2, 700, 1900, 7 + i), 1) for i in range(4)], 0.22))
+save("s_sk_pierce", mix([(i * 0.13, whoosh(0.13, 1800, 4000, 11 + i), 1) for i in range(3)], 0.22))
+save("s_sk_blast", mix([(0, dec(noise(0.7, 600, 140, 0.8), 5), 1), (0, fall(0.5, 140, 42, 6), 1)], 0.3))
