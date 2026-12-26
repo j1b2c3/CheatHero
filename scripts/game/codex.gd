@@ -12,9 +12,18 @@ extends RefCounted
 # Removed: const SYS := [0, 3, 4]   # 장비 · 펫 · 유물
 const SYS := [0, 1, 3, 4]   # Modified: 장비 · 스킬 · 펫 · 유물 (루프 2회차 — 스킬도 N~EX 도감: 베기·찌르기·폭발·낙뢰·회오리 x 6등급)
 # Removed: const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "오프라인 시간"]
-const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
-const CP_EFFECTS := [0, 1, 2]
-const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배
+# Removed: const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "방치 시간"]
+# Modified: C-455 — 6번부터는 유물 하나씩만 갖는 고유 효과 (사용자 지시: 모으면 유물에 따라 고유한 효과)
+const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "방치 시간",
+	"치명 확률", "스킬 피해", "스킬 대기", "동료 공격력", "동료 스킬 대기", "보스전 시간", "레이드 피해", "탑 피해", "던전 조각", "강화 재료",
+	"경험치", "소환 경험치", "추가 소환", "방치 골드", "골드 던전", "빠른 사냥", "능력치 비용", "강화 비용", "장비 공격력", "펫 공격력",
+	"룬 획득", "원정 보상", "환생 등반", "스킬 지속", "방치 다이아", "보스 다이아"]   # Modified: C-309 — 방치 보상 창과 같은 말로
+# Removed: const CP_EFFECTS := [0, 1, 2]
+const CP_EFFECTS := [0, 1, 2, 6, 9, 24, 25]   # Modified: C-455
+const CUT_EFFECTS := [8, 10, 22, 23]   # Added: C-455 — 줄어드는 효과 (1 / (1 + 값) 이라 0 이 되지 않음)
+const ONE_EFFECTS := [0, 1, 2, 5, 6, 9, 11, 18, 24, 25]   # 배수 1, 나머지는 2
+const RELIC_X := 1.5   # Added: C-455 — 같은 효과를 여러 유물이 나눠 갖던 것이 하나로 모여 그만큼 크게
+# Removed: const EFFECT_SCALE := [1.0, 1.0, 1.0, 2.0, 2.0, 1.0]   # 전투력 외 효과는 체감되게 2배
 const LV_STEP := 0.25   # 강화 1단계당 기본 효과 +25%
 
 static var rarities: Array = []   # [{id, name, min_grade, base, color}]
@@ -153,7 +162,28 @@ static func upgrade_all(p, s := -1) -> int:   # 조각이 되는 만큼 전부 (
 static func value(p, id: String, at_lv := -1) -> float:   # 효과 비율 (0.05 = +5%)
 	var it := item(id)
 	var l := lv(p, id) if at_lv < 0 else at_lv
-	return float(rarities[it["rarity"]]["base"]) * EFFECT_SCALE[it["effect"]] * (1.0 + LV_STEP * l)
+	# Removed: return float(rarities[it["rarity"]]["base"]) * EFFECT_SCALE[it["effect"]] * (1.0 + LV_STEP * l)
+	return float(rarities[it["rarity"]]["base"]) * (1.0 if ONE_EFFECTS.has(it["effect"]) else 2.0) * (RELIC_X if it["system"] == 4 else 1.0) * (1.0 + LV_STEP * l)   # Modified: C-455
+
+
+static var _relic_of := {}   # Added: C-455 — 효과 번호 → 유물
+
+
+static func eff(p, e: int) -> float:   # Added: C-455 — 유물 고유 효과(6번부터)의 배율. 없으면 1, 줄어드는 효과는 1보다 작음
+	if p.batch_cheat or sim_off:
+		return 1.0
+	if _relic_of.is_empty():
+		for it in list(4):
+			_relic_of[it["effect"]] = it["id"]
+	if copies(p, _relic_of[e]) <= 0:
+		return 1.0
+	var v := 1.0 + value(p, _relic_of[e])
+	return 1.0 / v if CUT_EFFECTS.has(e) else v
+
+
+static func eff_text(p, id: String, at_lv := -1) -> String:   # Added: C-455 — "+16.0%" 또는 "-10.7%"
+	var v := value(p, id, at_lv)
+	return "-%.1f%%" % ((1.0 - 1.0 / (1.0 + v)) * 100.0) if CUT_EFFECTS.has(item(id)["effect"]) else "+%.1f%%" % (v * 100.0)
 
 
 static func pet(p) -> String:   # Added: C-102 — 함께 다니는 펫: 고른 것, 없으면 가장 좋은 것 (등급, 강화 순)
@@ -264,6 +294,6 @@ static func describe(p, id: String) -> String:
 	if c == 0:
 		# Removed: return "???  [%s]\n얻으면 %s +%.1f%%\n아직 발견하지 못함 — %s 소환에서 얻을 수 있음%s" % [rarity_name(id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, PlayerGame.SYSTEM_NAMES[it["system"]], "" if rarity_open(p, it["rarity"]) else "\n(이 등급은 더 높은 월드에서 소환에 나옴)"]   # Modified: C-17 — 효과 미리보기
 		# Removed: return "???  [%s]\n%s +%.1f%%" % [rarity_name(id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0]   # Modified: C-17 — 효과 미리보기   # Modified: C-24 — 글 줄임
-		return "%s  [%s]\n%s +%.1f%%" % [it["name"], rarity_name(id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0]   # Modified: C-69 — 이름도 보여 줌
+		return "%s  [%s]\n%s %s" % [it["name"], rarity_name(id), EFFECT_NAMES[it["effect"]], eff_text(p, id)]   # Modified: C-455 / C-69 — 이름도 보여 줌
 	# Removed: return "%s  [%s]  %s (+%d강)\n효과: %s +%.1f%%  (다음 강화 +%.1f%%)\n보유 %s장 · 조각 %s / %s" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, value(p, id, lv(p, id) + 1) * 100.0, NumFmt.korean(float(c)), NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(need(p, id)))]   # Modified: 큰 수 표시 (억·조)
-	return "%s  [%s]  %s (+%d강)\n%s +%.1f%%\n조각 %s / %s" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], value(p, id) * 100.0, NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(need(p, id)))]   # Modified: 큰 수 표시 (억·조)   # Modified: C-24 — 글 줄임
+	return "%s  [%s]  %s (+%d강)\n%s %s\n조각 %s / %s" % [it["name"], rarity_name(id), star_text(lv(p, id)), lv(p, id), EFFECT_NAMES[it["effect"]], eff_text(p, id), NumFmt.korean(float(shards(p, id))), NumFmt.korean(float(need(p, id)))]   # Modified: 큰 수 표시 (억·조)   # Modified: C-24 — 글 줄임

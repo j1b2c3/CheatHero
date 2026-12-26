@@ -606,6 +606,43 @@ func _test_player() -> void:
 	var pp2 := PlayerGame.new(5)
 	pp2.from_dict(JSON.parse_string(JSON.stringify(pp.to_dict())))
 	_check("pet pick", none and auto and Codex.pet(pp) == pl[0]["id"] and Codex.pet(pp2) == pl[0]["id"], "%s %s %s" % [none, auto, Codex.pet(pp2)])
+	# Added: C-455 — 유물 32종의 효과가 모두 다르고, 하나를 얻으면 그 효과가 닿는 값이 실제로 바뀜
+	var rel_fx := {
+		0: func(rq): return rq.cp(), 1: func(rq): return rq.cp(), 2: func(rq): return rq.cp(), 6: func(rq): return rq.cp(), 9: func(rq): return rq.cp(), 24: func(rq): return rq.cp(), 25: func(rq): return rq.cp(),
+		3: func(rq): return rq.gold_mult(), 4: func(rq): return Codex.boss_mult(rq), 5: func(rq): return Codex.offline_mult(rq),
+		7: func(rq): return rq.skill_power(0, "s01"), 8: func(rq): return -rq.skill_wait(0), 10: func(rq): return -Companions.skill_cd(rq, "c01"), 11: func(rq): return rq.boss_limit(),
+		12: func(rq): return Unlocks.raid_damage_mult(rq), 13: func(rq): return Unlocks.tower_reach(rq), 15: func(rq): return Options.mat_gain(rq),
+		14: func(rq): return _got(rq, "frag", func(): Dungeons.run(rq, 3)), 26: func(rq): return _got(rq, "runes", func(): Dungeons.run(rq, 4)),
+		16: func(rq): return _got(rq, "hero_exp", func(): rq._clear()), 31: func(rq): return _got(rq, "gems", func(): rq._clear()),
+		17: func(rq): return _got(rq, "sum_exp", func(): rq.summon(0, 10)), 18: func(rq): return rq.sumlv_bonus(0),
+		19: func(rq): return rq.offline_reward(36000.0), 30: func(rq): return _got(rq, "gems", func(): rq.offline_reward(360000.0)),
+		20: func(rq): return Dungeons.gold_reward(rq), 21: func(rq): return Daily.quick_hunt(rq),
+		22: func(rq): return -rq.stat_cost_n(0, 10)[0], 23: func(rq): return -Enhance.cost(rq, 0, 0),
+		27: func(rq): return Unlocks.exp_reward(rq, Unlocks.TEAMS.keys()[0], Unlocks.HOUR_MULT.keys()[0]), 28: func(rq): return rq.climb_speed(), 29: func(rq): return rq.skill_dur(0)}
+	var rel_seen := {}
+	var rel_dead := []
+	for ri in Codex.list(4):
+		rel_seen[ri["effect"]] = true
+		var rvals := []
+		for has in [false, true]:
+			var rq := PlayerGame.new(9)
+			rq.stats = [900, 900, 300, 300]
+			rq.g = 4950
+			rq.best = 4940
+			rq.max_g = 24000
+			rq.record_start = 9000
+			rq.gems = 1e6
+			rq.tower_floor = 0
+			if has:
+				rq.codex[ri["id"]] = [1, 40, 0]
+			rq._cp = -1.0
+			if ri["effect"] == 13:   # 탑: 3층을 막 못 넘는 힘
+				rq._cp = Unlocks.tower_floor_req(3) * 0.99 / (rq.ad_buff() * rq.event_cp_mult())
+			rvals.append(float(rel_fx[ri["effect"]].call(rq)))
+		if rvals[1] <= rvals[0]:
+			rel_dead.append([ri["id"], ri["effect"], rvals])
+	_check("relic effects unique", Codex.list(4).size() == 32 and rel_seen.size() == 32, str(rel_seen.size()))
+	_check("relic effects work", rel_dead.is_empty(), str(rel_dead))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
@@ -1061,7 +1098,7 @@ func _test_player() -> void:
 	_check("items party synergy", not isy_dup and Companions.synergy(isy), "%s" % isy_dup)
 	var iof := PlayerGame.new()   # Modified: 도감 모래시계(유물) 보유 → 오프라인 한도 증가
 	var iof0 := Codex.offline_mult(iof)
-	iof.codex = {"r04": [1, 0, 0]}
+	iof.codex = {"r33": [1, 0, 0]}   # Modified: C-455 — 방치 시간은 황금 나침반
 	_check("items offline effect", iof0 == 1.0 and Codex.offline_mult(iof) > 1.0, "%s %s" % [iof0, Codex.offline_mult(iof)])
 	iof.offline_reward(3600.0)   # Added: 보상 메시지에 모래시계 안내
 	# Removed: _check("items offline msg", iof.offline_msg.contains("모래시계"), iof.offline_msg)
@@ -2447,6 +2484,13 @@ func _test_player() -> void:
 	print("events in 30 min: %d shown, %d done; stage %s" % [ev.ev_shown, ev.ev_done, Formulas.label(ev.g)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sv + ".bak"))
+
+
+func _got(q, f: String, act: Callable) -> float:   # Added: C-455 — act 로 늘어난 양 (배열이면 합)
+	var sum := func(v): return v.reduce(func(m, x): return m + float(x), 0.0) if v is Array else float(v)
+	var was: float = sum.call(q.get(f))
+	act.call()
+	return sum.call(q.get(f)) - was
 
 
 func _check(name: String, ok: bool, detail: String) -> void:

@@ -190,7 +190,7 @@ def make(it):
         return
     r = it["rarity"]
     px = {}
-    shape(it["shape"], px, METAL[r], GEM[int(it["effect"])])
+    shape(it["shape"], px, METAL[r], GEM[int(it["effect"]) % len(GEM)])
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for (x, y), c in px.items():
         im.putpixel((x, y), c + (255,))

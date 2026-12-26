@@ -657,9 +657,19 @@ func _buff_gain(base: float) -> float:
 func cast_skill(i: int) -> bool:   # Added
 	if i < 0 or i >= SKILLS.size() or skill_cd[i] > 0.0:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return false
-	skill_cd[i] = SKILLS[i][3]
-	skill_left[i] = SKILLS[i][2]
+	# Removed: skill_cd[i] = SKILLS[i][3]
+	# Removed: skill_left[i] = SKILLS[i][2]
+	skill_cd[i] = skill_wait(i)   # Modified: C-455
+	skill_left[i] = skill_dur(i)
 	return true
+
+
+func skill_wait(i: int) -> float:   # Added: C-455 — 유물이 줄인 대기 시간
+	return SKILLS[i][3] * Codex.eff(self, 8)
+
+
+func skill_dur(i: int) -> float:
+	return SKILLS[i][2] * Codex.eff(self, 29)
 
 
 # Added: 루프 3회차 — 전투 스킬 3칸 = 스킬 도감에서 가장 좋은 베기·낙뢰·회오리 (장르 공통: 뽑은 스킬을 장착해 자동 사용)
@@ -693,7 +703,7 @@ func skill_power(i: int, of := "") -> float:   # Modified: C-60 — of: 그 도�
 		return base
 	# Removed: return 1.0 + (base - 1.0) * (1.0 + 0.5 * int(Codex.item(id)["rarity"])) * (1.0 + 0.1 * Codex.lv(self, id))
 	var r := int(Codex.item(id)["rarity"])   # Modified: C-383 — 별을 많이 쌓은 N(x4.40)이 새 EX(x4.50)와 같던 것 → 별 한 단계의 효과도 등급에 비례 (N 2% ~ UR 10% ~ EX 12%)
-	return 1.0 + (base - 1.0) * SKILL_GRADE[r] * (1.0 + 0.02 * (r + 1) * Codex.lv(self, id))
+	return 1.0 + (base - 1.0) * SKILL_GRADE[r] * (1.0 + 0.02 * (r + 1) * Codex.lv(self, id)) * Codex.eff(self, 7)   # Modified: C-455
 
 
 func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움. 다른 칸에 있던 스킬이면 두 칸을 맞바꿈
@@ -706,7 +716,7 @@ func skill_put(k: int, id: String) -> void:   # Added: C-242 — k 칸에 끼움
 
 func skill_put_gain(k: int, id: String) -> float:   # Added: C-404 — k 칸에 끼우면(서로 바뀌는 칸까지) 평균 공격이 얼마나 달라지는지 (0.02 = +2%)
 	var avg := func() -> float:   # ponytail: 두 스킬이 겹쳐 켜지는 시간은 따로 곱하지 않음 (skill_best 와 같은 기준)
-		return range(SKILLS.size()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * SKILLS[i][2] / SKILLS[i][3], 1.0)
+		return range(SKILLS.size()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * skill_dur(i) / skill_wait(i), 1.0)   # Modified: C-455
 	var keep := skill_pick.duplicate()
 	var was: float = avg.call()
 	skill_put(k, id)
@@ -1089,8 +1099,9 @@ func step(dt: float) -> void:
 				boss_g = g
 				boss_dmg = 0.0
 				boss_t = 0.0
+			var lim := boss_limit()   # Added: C-455
 			var per := r * speed() / Formulas.T_BOSS   # 1초에 깎는 비율
-			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (Formulas.T_BOSS - boss_t) / speed())))
+			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (lim - boss_t) / speed())))   # Modified: C-455
 			boss_dmg += per * use
 			boss_t += use * speed()
 			_carry -= use
@@ -1098,7 +1109,7 @@ func step(dt: float) -> void:
 				blocked = true
 				_farm_gold(use / climb)   # Modified: P-19
 			if boss_dmg < 1.0 - 1e-9:
-				if boss_t >= Formulas.T_BOSS - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
+				if boss_t >= lim - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
 					boss_last = [g, 1.0 - boss_dmg]   # Added: C-165
 					boss_dmg = 0.0
 					boss_t = 0.0
@@ -1114,6 +1125,10 @@ func step(dt: float) -> void:
 		farming = false   # Added: G-3 — 보스를 넘으면 반복 사냥 끝
 		# Removed: if ended:   # P-24
 		# Removed: 	return
+
+
+func boss_limit() -> float:   # Added: C-455 — 보스 제한 시간
+	return Formulas.T_BOSS * Codex.eff(self, 11)
 
 
 # Added: G-3 — [보스 도전]: 반복 사냥을 멈추고 다음 틱에 보스에 다시 도전 (전투력이 모자라면 다시 짐)
@@ -1134,7 +1149,7 @@ func _clear() -> void:
 	# Removed: 	_finish_trial()
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
 	# Removed: hero_exp += 1.0 + Formulas.world_of(g)
-	hero_exp += 1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
+	hero_exp += (1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))) * Codex.eff(self, 16)   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
 	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
 		last_boss_line = "%s: %s" % [WorldData.boss_name(g), WorldData.zone_info(g)["line"]]
 	if is_boss():
@@ -1148,6 +1163,7 @@ func _clear() -> void:
 	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
 		# Removed: gems += 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
 		boss_gem = 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)   # Modified: C-198
+		boss_gem = roundf(boss_gem * Codex.eff(self, 31))   # Added: C-455
 		gems += boss_gem
 	# gold += Formulas.boss_hp(g) / 1000.0 * gold_mult()   # Removed: 골드 수입을 훈련소 기준(Training.income)으로 교체
 	gold += Training.income(g) * gold_mult()   # Modified: 광고 골드 버프·옵션·훈련 반영
@@ -1230,7 +1246,7 @@ func summon(s: int, n: int) -> Dictionary:
 	gems -= n * PULL_GEMS
 	total_pulls += n
 	mileage += n   # Added: 마일리지 적립
-	sum_exp[s] = float(sum_exp[s]) + n   # Added: C-400 — 소환할수록 소환 레벨이 오름 (조각으로 올라 100번 뽑아도 0 / 150 이던 것)
+	sum_exp[s] = float(sum_exp[s]) + n * Codex.eff(self, 17)   # Added: C-400 — 소환할수록 소환 레벨이 오름 (조각으로 올라 100번 뽑아도 0 / 150 이던 것)
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
 	# Removed: if not batch_cheat and int(sumlv[s]) > 0:
@@ -1292,7 +1308,7 @@ func sumlv_cap() -> int:
 
 func sumlv_bonus(s: int) -> float:   # Added: C-254 — 추가 소환 비율 (화면에도 같은 값)
 	# Removed: return 0.015 * int(sumlv[s])
-	return 0.015 * int(sumlv[s]) + vip_sum("summon")   # Modified: C-443
+	return 0.015 * int(sumlv[s]) + vip_sum("summon") + Codex.eff(self, 18) - 1.0   # Modified: C-443
 
 
 func sumlv_cost(s: int) -> float:
@@ -1395,7 +1411,7 @@ const CRIT_OVER_R := 1.03   # Added: C-23 — 치명 확률은 완만하게 (1.1
 
 func stat_cost(i: int) -> float:
 	# Removed: return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
-	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(CRIT_OVER_R if i == 2 else STAT_OVER_R, maxi(0, stats[i] - old_cap(i)))   # Modified: 상한 초과분 비용 가중
+	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(CRIT_OVER_R if i == 2 else STAT_OVER_R, maxi(0, stats[i] - old_cap(i))) * Codex.eff(self, 22)   # Modified: C-455 / 상한 초과분 비용 가중
 
 
 # Added: G-11 — 배수만큼 올릴 때 드는 골드와 횟수 ([비용, 횟수]). n 이 1000000(최대)이면 가진 골드 안에서
@@ -1422,7 +1438,7 @@ func stat_cost_n(i: int, n: int) -> Array:
 		if m <= 0:
 			continue
 		var r := GOLD_COST_R * (1.0 if seg == 0 else CRIT_OVER_R if i == 2 else STAT_OVER_R)
-		var a := GOLD_COST_BASE * pow(GOLD_COST_R, lv) * pow(r / GOLD_COST_R, maxi(0, lv - old_cap(i)))
+		var a := GOLD_COST_BASE * pow(GOLD_COST_R, lv) * pow(r / GOLD_COST_R, maxi(0, lv - old_cap(i))) * Codex.eff(self, 22)   # Modified: C-455
 		var room := m
 		if n >= 1000000:
 			m = clampi(int(log(maxf(gold - c, 0.0) * (r - 1.0) / a + 1.0) / log(r)), 0, room)
@@ -1668,9 +1684,10 @@ func offline_reward(sec: float) -> float:
 	var used := minf(sec, cap)
 	var before := gold
 	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
+	gold += (gold - before) * (Codex.eff(self, 19) - 1.0)   # Added: C-455
 	var got := gold - before
 	offline_gold = got   # Added
-	offline_gems = floorf(OFFLINE_GEMS_H * used / 3600.0)   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
+	offline_gems = floorf(OFFLINE_GEMS_H * Codex.eff(self, 30) * used / 3600.0)   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
 	gems += offline_gems
 	offline_items = idle_items(used / 3600.0)   # Added: C-428
 	give_idle(offline_items)
@@ -1754,7 +1771,7 @@ const CLIMB_SPEED := 3.0   # Added: P-19 — 환생 뒤 전 기록까지 다시 
 
 
 func climb_speed() -> float:
-	return CLIMB_SPEED if g <= record_start else 1.0
+	return CLIMB_SPEED * Codex.eff(self, 28) if g <= record_start else 1.0
 
 
 func start_stage() -> int:

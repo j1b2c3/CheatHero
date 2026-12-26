@@ -3449,7 +3449,7 @@ func _qh_popup() -> void:
 	# Removed: var qg := game.farm_preview(Daily.QH_SEC)
 	# Removed: _pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg))
 	var qn := maxi(Daily.qh_free(game) - Daily.qh_used(game), 1)   # Added: C-390 — 무료는 한 번에 (하나씩 누르고 창을 다시 열던 것)
-	var qg := game.farm_preview(Daily.QH_SEC * qn)
+	var qg := game.farm_preview(Daily.QH_SEC * qn) * Codex.eff(game, 21)   # Modified: C-455
 	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg, qn))   # Modified: C-146
 	var ql := Label.new()
 	# Removed: ql.text = "오늘 %d / %d" % [Daily.qh_used(game), Daily.QH_MAX]
@@ -4207,7 +4207,7 @@ func _comp_cut(id: String) -> void:   # Modified: C-452 — 동료 말고 도감
 	pic.pivot_offset = pic.size / 2.0
 	c.add_child(pic)
 	# Removed: var inf := Companions.info(id)
-	var inf := Companions.info(id) if it.is_empty() else {"rarity": it["rarity"], "name": it["name"], "role": "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]}   # Modified: C-452
+	var inf := Companions.info(id) if it.is_empty() else {"rarity": it["rarity"], "name": it["name"], "role": "%s %s" % [Codex.EFFECT_NAMES[it["effect"]], Codex.eff_text(game, id)]}   # Modified: C-452
 	for t in [["NEW", 0.08, 40, UiTheme.GOLD], [Codex.rarities[inf["rarity"]]["name"], 0.72, 64, col.lightened(0.2)], [inf["name"], 0.79, 40, Color.WHITE], [inf["role"], 0.84, 24, col.lightened(0.45)]]:   # Modified: C-452
 		var l := Label.new()
 		l.text = t[0]
@@ -5578,7 +5578,7 @@ func _refresh_codex(si: int) -> void:
 		_tile_look(b, Codex.color(id), own)   # Added: C-18
 		if own:
 			# Removed: b.text = "%s%s\n%s · %s" % ["▲" if Codex.can_up(game, id) else "", Codex.item(id)["name"], Codex.star_text(Codex.lv(game, id)), _shard_text(Codex.shards(game, id), Codex.need(game, id))]   # Modified: C-10   # Modified: 색 별   # Modified: 큰 수 표시 (억·조)
-			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-18 — 별은 왼쪽 위 딱지로
+			b.text = _two_line(Codex.item(id)["name"]) if si != 4 else "%s\n%s" % [Codex.item(id)["name"], Codex.EFFECT_NAMES[Codex.item(id)["effect"]]]   # Modified: C-455 — 유물은 고유 효과를 이름 아래에 / C-18 — 별은 왼쪽 위 딱지로
 			# Removed: _tile_state(b, Codex.star_text(Codex.lv(game, id)) if Codex.lv(game, id) > 0 else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			# Removed: _tile_state(b, "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))   # Modified: C-60 — 장착 딱지   # Modified: C-377 — 펫은 모습만 바뀌는데 "장착"이라 강해지는 줄 알던 것
@@ -5591,7 +5591,7 @@ func _refresh_codex(si: int) -> void:
 			b.modulate = Color.WHITE
 		else:
 			# Removed: b.text = "???\n%s" % Codex.rarity_name(id)
-			b.text = _two_line(Codex.item(id)["name"])   # Modified: C-69 — 못 얻은 것도 이름과 그림을 보여 줌 (동료 목록처럼 무엇을 노릴지 알게)
+			b.text = _two_line(Codex.item(id)["name"]) if si != 4 else "%s\n%s" % [Codex.item(id)["name"], Codex.EFFECT_NAMES[Codex.item(id)["effect"]]]   # Modified: C-455 — 유물은 고유 효과를 이름 아래에 / C-69 — 못 얻은 것도 이름과 그림을 보여 줌 (동료 목록처럼 무엇을 노릴지 알게)
 			# Removed: _stars(b, 0, Rect2(0, 68, b.custom_minimum_size.x, 22))
 			_stars(b, 0, Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))   # Modified: C-271
 			_tile_state(b, "", false, -1.0)   # Added: C-18
@@ -5645,12 +5645,12 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 		var gain := game.skill_put_gain(k, id)   # Modified: C-404 — "30초 x4.60 ▶ x5.20 / 20초 x2.26 ▶ x2.08" 은 읽기 어렵고 약해지는 줄도 초록이던 것 → 끼운 결과 하나로
 		var gtx := "%+.1f%%" % (gain * 100.0)
 		var same := gtx in ["+0.0%", "-0.0%"]
-		_eq_tile(b, game.active_skill(k), "%s\n%d초마다" % ["변화 없음" if same else "공격 " + gtx, int(PlayerGame.SKILLS[k][3])])
+		_eq_tile(b, game.active_skill(k), "%s\n%d초마다" % ["변화 없음" if same else "공격 " + gtx, game.skill_wait(k)])
 		if game.active_skill(k) == "":
 			_base_skill_tile(b, k)   # Modified: C-234
 		b.add_theme_color_override("font_color", Color.WHITE if same else Color("8dff9a") if gain > 0.0 else Color("ff9a8a"))
 		if game.active_skill(k) == id:   # Added: C-242 — 지금 있는 칸
-			b.text = "장착 중\n%d초마다" % int(PlayerGame.SKILLS[k][3])
+			b.text = "장착 중\n%d초마다" % game.skill_wait(k)
 			b.disabled = true
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -5773,11 +5773,11 @@ func _codex_detail(id: String) -> void:
 		ls[1].visible = sl > 0
 		ls[1].add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(sl)[0]])
 		# Removed: ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
-		ls[2].text = "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]
+		ls[2].text = "%s %s" % [Codex.EFFECT_NAMES[it["effect"]], Codex.eff_text(game, id)]   # Modified: C-455
 		if own:   # Added: C-49 — 다음 강화 효과
-			ls[2].text += "  ▶  +%.1f%%" % (Codex.value(game, id, sl + 1) * 100.0)
+			ls[2].text += "  ▶  %s" % Codex.eff_text(game, id, sl + 1)   # Modified: C-455
 		if ski >= 0:   # Added: C-60
-			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), int(PlayerGame.SKILLS[ski][3])]
+			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), game.skill_wait(ski)]
 		elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
 			skl.text = "공격 최대 x%.2f" % range(PlayerGame.SKILLS.size()).map(func(i): return game.skill_power(i, id)).max()
 		bar.visible = own
@@ -13452,7 +13452,7 @@ func _refresh() -> void:
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
@@ -14267,7 +14267,7 @@ func _refresh() -> void:
 		if sk_slots[i].is_visible_in_tree():
 			if i == 0:   # Added: C-135
 				sk_slots[0].get_parent().queue_redraw()
-			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])])
+			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), gm.skill_wait(i)])
 			if sid == "":
 				# Removed: sk_slots[i].icon = UiTheme.icon("res://assets/icons/skill_%d.png" % i)
 				_base_skill_tile(sk_slots[i], i)   # Modified: C-234
@@ -14280,7 +14280,7 @@ func _refresh() -> void:
 			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))   # Added: C-200
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
-		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3])]   # Modified: C-24 — 글 줄임
+		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), gm.skill_wait(i)]   # Modified: C-24 — 글 줄임
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			# Removed: battle_view.skill_fx(i, sn)
@@ -14289,7 +14289,7 @@ func _refresh() -> void:
 		_skill_on[i] = on
 		# Removed: skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))
 		# Removed: skill_btns[i].text = sn + ("\n%.0f초" % (gm.skill_left[i] if on else ceilf(gm.skill_cd[i])) if on or gm.skill_cd[i] > 0.0 else "\n준비")
-		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], float(PlayerGame.SKILLS[i][3]))   # Modified: C-43
+		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], gm.skill_wait(i))   # Modified: C-455 / C-43
 		# Removed: skill_btns[i].add_theme_color_override("font_disabled_color", Color("7dff9a") if on else Color("8f98c0"))   # Modified: C-34 — "발동 16초" 는 칸에서 잘림 → 쓰는 중이면 초록 숫자
 		pass
 		# Removed: skill_btns[i].disabled = gm.skill_cd[i] > 0.0

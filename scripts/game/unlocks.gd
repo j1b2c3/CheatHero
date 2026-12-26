@@ -67,7 +67,7 @@ static func raid_hp(p) -> float:
 
 static func raid_damage_mult(p) -> float:
 	var dmg: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Formulas.T_BOSS
-	return dmg / raid_hp(p)   # Modified: C-429
+	return dmg / raid_hp(p) * Codex.eff(p, 12)   # Modified: C-429
 
 
 static func raid_lv(p) -> int:   # Added: C-74 — 지금 받을 단계. 스테이지를 깰수록 단계가 떨어지던 것 → 한 번 깬 단계는 유지
@@ -153,6 +153,7 @@ static func run_tower(p) -> Dictionary:
 		return {}
 	p.tower_runs += 1
 	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult()
+	power *= Codex.eff(p, 13)   # Added: C-455
 	var cap := tower_max_floor(p)
 	var f: int = p.tower_floor
 	var gained := 0
@@ -172,11 +173,11 @@ static func run_tower(p) -> Dictionary:
 
 # Added: C-27 — 다음 층을 이길 수 있을 때만 도전 (못 이길 도전으로 횟수만 쓰지 않게)
 static func tower_can(p) -> bool:
-	return tower_sections(p) > 0 and p.tower_floor < tower_max_floor(p) and p.cp() * p.ad_buff() * p.event_cp_mult() >= tower_floor_req(p.tower_floor + 1)
+	return tower_sections(p) > 0 and p.tower_floor < tower_max_floor(p) and p.cp() * p.ad_buff() * p.event_cp_mult() * Codex.eff(p, 13) >= tower_floor_req(p.tower_floor + 1)   # Modified: C-455
 
 
 static func tower_reach(p) -> int:   # Added: C-231 — 지금 도전하면 닿는 층
-	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult()
+	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Codex.eff(p, 13)   # Modified: C-455
 	var f: int = p.tower_floor
 	while f < tower_max_floor(p) and power >= tower_floor_req(f + 1):
 		f += 1
@@ -184,7 +185,7 @@ static func tower_reach(p) -> int:   # Added: C-231 — 지금 도전하면 닿�
 
 
 static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요한 전투력
-	return 0.1 * raid_hp(p) / Formulas.T_BOSS   # Modified: C-429
+	return 0.1 * raid_hp(p) / Formulas.T_BOSS / Codex.eff(p, 12)   # Modified: C-429
 
 
 static func raid_ready(p) -> bool:   # Added: C-27 — 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)
@@ -264,7 +265,7 @@ static func team_grade(p, id: String) -> float:
 
 
 static func exp_reward(p, id: String, hours: int) -> float:
-	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT[hours]
+	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT[hours] * Codex.eff(p, 27)   # Modified: C-455
 
 
 static func dispatch(p, id: String, hours: int) -> bool:

@@ -347,7 +347,7 @@ static func skill_dur(id: String) -> float:
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
 	var v := passive_sum(p, party(p), CDR)
-	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v))
+	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * Codex.eff(p, 10)   # Modified: C-455
 
 
 static func passive_sum(p, ids: Array, t: int) -> float:

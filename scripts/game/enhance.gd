@@ -107,7 +107,7 @@ static func shown_mult(p, s: int) -> float:   # Added: C-366 — 강화 화면 �
 static func cost(p, s: int, t: int) -> float:
 	var n := lvl(p, s, t)
 	match t:
-		0: return Training.income(maxi(p.best, 1)) * 20.0   # Modified: 골드 수입 기준 통일 * pow(1.15, n)
+		0: return Training.income(maxi(p.best, 1)) * 20.0 * Codex.eff(p, 23)   # Modified: C-455 / 골드 수입 기준 통일 * pow(1.15, n)
 		1: return 100.0 * pow(1.35, n)
 		_: return 20.0 * pow(1.35, n)   # Modified: P-27
 		# Removed: _: return 100.0 * pow(1.5, n)   # 돌파: 콘텐츠 코인   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
