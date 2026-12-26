@@ -472,7 +472,7 @@ func _ready() -> void:
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false   # Modified: 탭 바는 숨기고 메뉴 버튼으로 페이지를 연다
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_area.add_child(tabs)
+	# Removed: page_area.add_child(tabs)   # C-508 — 아래에서 다 만든 뒤 붙임
 	_build_summon()
 	_build_growth()
 	# Removed: 훈련소 탭 삭제 (골드는 강화 레벨·마일스톤으로 사용)
@@ -496,6 +496,7 @@ func _ready() -> void:
 	_build_system_pages()   # Added: 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # Added: 긴 탭은 스크롤
 	_build_groups()   # Added: 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
+	page_area.add_child(tabs)   # Modified: C-508 — 화면에 붙인 채 만들면 칸을 옮길 때마다 테마를 다시 돌려 켜는 시간이 늘던 것
 	_fit_portrait(tabs)   # Added: 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # Added: 메인 화면 메뉴 버튼 격자
 	_open_page.call_deferred(HOME_PAGE)   # Added: 시작하면 아래 패널에 기본 탭(성장)
