@@ -2103,6 +2103,13 @@ func _sfx(nm: String, pitch := 1.0) -> void:   # Modified: C-451 — pitch: 소�
 	if not _sfx_players.has(nm):
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/sfx/%s.wav" % nm)
+		if nm == "hit":   # Added: C-615 — 1분에 108번 나는 소리. 세 가지를 섞고 높이·크기도 조금씩 다르게
+			var rz := AudioStreamRandomizer.new()
+			for hs in [p.stream, load("res://assets/sfx/hit_2.wav"), load("res://assets/sfx/hit_3.wav")]:
+				rz.add_stream(-1, hs)
+			rz.random_pitch = 1.1
+			rz.random_volume_offset_db = 2.0
+			p.stream = rz
 		add_child(p)
 		_sfx_players[nm] = p
 	_sfx_players[nm].volume_db = linear_to_db(maxf(float(vol["sfx"]), 0.0001))   # Added: 효과음 음량

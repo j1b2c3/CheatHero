@@ -11,7 +11,7 @@ def tone(freqs, dur, vol=0.4, decay=6.0, wave_kind="sq"):
     n = int(R * 0.008); out[-n:] *= np.linspace(1, 0, n)   # Added: C-451 — 끝이 툭 끊기던 것
     return out * vol
 # Added: C-551 — 휴대폰 스피커는 350Hz 아래를 거의 못 냄. 낮은 소리에 배음(350~1600Hz)을 얹어 그 위에서 들리는 크기(dB)를 맞춤
-PHONE = {"boss_kill": -20, "hit": -27, "fail": -21, "s_shadow": -25, "s_bolt": -25, "s_blood": -25, "s_fire": -24, "s_sk_bolt": -24, "s_sk_blast": -23}
+PHONE = {"boss_kill": -20, "hit": -27, "hit_2": -28, "hit_3": -28, "fail": -21, "s_shadow": -25, "s_bolt": -25, "s_blood": -25, "s_fire": -24, "s_sk_bolt": -24, "s_sk_blast": -23}
 def band(x, lo, hi):   # 경계가 부드러운 거르개
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / R) + 1e-3
     return np.fft.irfft(X / (1 + (lo / f) ** 4) / (1 + (f / hi) ** 6), len(x))
@@ -96,11 +96,11 @@ def bgm(part=0):
 save("bgm", np.concatenate([bgm(i) for i in range(4)]))
 
 # Added: 타격음(낮고 짧은 '툭') · 보스 처치음(낮은 '쿵' + 짧은 상승음). 삑 소리가 나지 않게 고음·사각파는 쓰지 않음
-def hit():
+def hit(f=180, nd=90, nk=0.3, seed=2):   # Modified: C-615 — 낮은 울림 f, 바람 소리 길이 nd·세기 nk
     t = np.arange(int(R * 0.06)) / R
-    rng = np.random.default_rng(2)
-    body = np.sin(2*np.pi*(180 - 900*t)*t) * np.exp(-50 * t)
-    noise = rng.uniform(-1, 1, len(t)) * np.exp(-90 * t) * 0.3
+    rng = np.random.default_rng(seed)
+    body = np.sin(2*np.pi*(f - 900*t)*t) * np.exp(-50 * t)
+    noise = rng.uniform(-1, 1, len(t)) * np.exp(-nd * t) * nk
     return (body + noise) * 0.35 * np.minimum(1.0, t / 0.002)
 def boss_kill():
     t = np.arange(int(R * 0.35)) / R
@@ -108,6 +108,8 @@ def boss_kill():
     rise = np.sin(2*np.pi*(330 + 400*t)*t) * np.exp(-8 * t) * 0.25
     return (thump + rise) * 0.45 * np.minimum(1.0, t / 0.003)
 save("hit", hit())
+save("hit_2", hit(150, 60, 0.45, 3))   # Added: C-615 — 같은 타격음이 0.55초마다 되풀이되던 것
+save("hit_3", hit(215, 130, 0.35, 4))
 save("boss_kill", boss_kill())
 
 # Added: C-468 — 스킬 소리 (s_*.wav). 자주 나므로 타격음보다 작고 짧게, 고음은 여리게
