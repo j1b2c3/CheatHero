@@ -6488,7 +6488,9 @@ func _face_tile(box: Node, s: int, x: Dictionary) -> void:   # Added: C-45 — �
 	_tile(b, Vector2(124, 150), 92 if is_c else 78)
 	_tile_look(b, Codex.rarities[x["rarity"]]["color"], true)
 	b.add_theme_color_override("icon_normal_color", Color.WHITE)
-	_tile_state(b, Codex.rarities[x["rarity"]]["name"], false, -1.0)
+	# Removed: _tile_state(b, Codex.rarities[x["rarity"]]["name"], false, -1.0)
+	_tile_state(b, "", false, -1.0)
+	_rar_mark(b, int(x["rarity"]))   # Modified: C-577 — UR·EX 딱지가 SSR 과 같은 노란색이던 것
 	if is_c:
 		# Removed: _pic(b, _role_icon(Companions.ROLES.find(x["role"]), 26), 26).position = Vector2(5, 74)
 		_pic(b, _role_icon(Companions.ROLES.find(x["role"]), 26), 26).position = Vector2(5, 32)   # Modified: C-294 — 별을 오른쪽으로 밀던 역할 그림 → 왼쪽 위
@@ -7269,10 +7271,15 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	# Removed: dlg.add_child(v)
 	_stage_dlg(dlg, v, dlg.title, Color("ffd75e"))   # Modified: C-138
 	var cells: Array = []   # Added: C-449
-	var one: HBoxContainer = null   # Added: C-385 — 종류마다 한 장뿐이면(무료 소환) 빈 줄 다섯 대신 한 줄에 크게
-	if rs.all(func(q): return q.get("gain", {}).size() <= 1):
-		one = HBoxContainer.new()
-		one.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Removed: var one: HBoxContainer = null   # Added: C-385 — 종류마다 한 장뿐이면(무료 소환) 빈 줄 다섯 대신 한 줄에 크게
+	# Removed: if rs.all(func(q): return q.get("gain", {}).size() <= 1):
+	# Removed: 	one = HBoxContainer.new()
+	# Removed: 	one.alignment = BoxContainer.ALIGNMENT_CENTER
+	var one: HFlowContainer = null   # Modified: C-577 — 추가 소환이 한 장만 붙어도 다섯 줄로 돌아가 거의 비던 것 → 열다섯 장까지는 이어서 크게
+	if rs.reduce(func(a, q): return a + mini(q.get("gain", {}).size(), 5), 0) <= 15:
+		one = HFlowContainer.new()
+		one.alignment = FlowContainer.ALIGNMENT_CENTER
+		one.custom_minimum_size.x = 690
 		v.add_child(one)
 	for r in rs:
 		var si := int(r["system"])
@@ -7282,7 +7289,7 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 		var ids: Array = gain.keys()
 		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
 		# Removed: var hb := HBoxContainer.new()
-		var hb := one if one != null else HBoxContainer.new()   # Modified: C-385
+		var hb: Container = one if one != null else HBoxContainer.new()   # Modified: C-577 / C-385
 		if one == null:
 			_card(v).add_child(hb)
 		var im := TextureRect.new()
