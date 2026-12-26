@@ -1886,6 +1886,7 @@ func prestige() -> bool:
 	loop_log.append([play_sec, best])
 	record_start = best
 	g = start_stage()   # Modified: 출발 지점 특성 (기존: 항상 1)
+	Codex.mon_pass(self, g - 1)   # Added: C-578 — 건너뛴 구간도 잡은 것으로. 빨리 지나간 낮은 월드의 도감이 영영 안 차던 것
 	stats = [0, 0, 0, 0]
 	gold = 0.0
 	gold_box_stock += 1
@@ -2254,8 +2255,10 @@ func from_dict(d: Dictionary) -> void:
 			_:
 				set(f, v)
 	if not d.has("mon_kills"):   # Added: C-575 — 옛 저장: 지나온 스테이지만큼은 잡은 것으로
-		for i in range(mon_kills.size()):
-			mon_kills[i] = clampi(best - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (50 if i % 4 == 3 else 3)
+		# Removed: for i in range(mon_kills.size()):
+		# Removed: 	mon_kills[i] = clampi(best - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (50 if i % 4 == 3 else 3)
+		mon_kills.fill(0)
+		Codex.mon_pass(self, best)   # Modified: C-578 — 환생과 같은 셈
 	if not d.has("ticket_ask"):   # Added: C-408 — 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔
 		auto_tickets = false
 	if not d.has("sum_exp") and d.has("frag"):   # Added: C-400 — 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌

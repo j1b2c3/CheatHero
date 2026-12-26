@@ -12350,6 +12350,17 @@ func _build_codex() -> void:
 			wmt.set_meta("mon", mn)   # Added: 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # Added: 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
 			wmr.add_child(wmt)
+		var wmb := ProgressBar.new()   # Added: C-578 — 몬스터 도감이 얼마나 찼는지 (월드를 하나씩 열어 봐야 알던 것)
+		wmb.show_percentage = false
+		wmb.max_value = 4 * Codex.MON_STEPS.size()
+		wmb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wsk.add_child(wmb)
+		wmb.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		wmb.offset_left = 8
+		wmb.offset_right = -8
+		wmb.offset_top = -13
+		wmb.offset_bottom = -5
+		wp.set_meta("mbar", wmb)
 		var wgo := Button.new()   # Added: C-334 — 누르면 큰 그림과 몬스터 이름 (이름이 마우스 설명글에만 있던 것)
 		wgo.flat = true
 		wgo.focus_mode = Control.FOCUS_NONE
@@ -14437,6 +14448,10 @@ func _refresh() -> void:
 		# Removed: (item_codex_label.get_parent() as ProgressBar).value = float(tot) / (Codex.items.size() + Companions.all.size())   # Added: C-312
 		(item_codex_label.get_parent() as ProgressBar).value = float(cgp) / Items.codex_goal(cgi)   # Modified: C-410
 		mon_label.text = "몬스터 도감   전투력 +%.1f%%" % ((Codex.mon_mult(gm) - 1.0) * 100.0)   # Added: C-575
+		for wi in range(world_cells.size()):   # Added: C-578
+			var wmb: ProgressBar = world_cells[wi].get_meta("mbar")
+			wmb.value = range(wi * 4, wi * 4 + 4).reduce(func(a, i): return a + Codex.mon_lv(gm, i), 0)
+			wmb.visible = gm.max_g > wi * Formulas.STAGES
 		for cs in codex_tiles:   # Added: C-81
 			var cf: int = Companions.discovered(gm) if cs == Companions.SYS else Codex.discovered(gm, cs)
 			var ca: int = Companions.all.size() if cs == Companions.SYS else Codex.list(cs).size()

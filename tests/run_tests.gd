@@ -764,6 +764,14 @@ func _test_player() -> void:
 	mdx_d["best"] = 7500
 	var mdx_o := PlayerGame.new(3)
 	mdx_o.from_dict(mdx_d)
+	var mdx_s := PlayerGame.new(3)   # Added: C-578 — 환생으로 건너뛴 구간도 셈
+	mdx_s.traits["start1"] = true
+	mdx_s.traits["start2"] = true
+	mdx_s.best = 20000
+	mdx_s.max_g = 20000
+	mdx_s.g = 20000
+	mdx_s.prestige()
+	_check("monster codex counts skipped stages", mdx_s.g > 5000 and mdx_s.mon_kills.slice(0, 4) == [1666, 1666, 1666, 100] and mdx_s.mon_kills[16] == 0, "%d %s" % [mdx_s.g, mdx_s.mon_kills.slice(0, 20)])
 	_check("monster codex", Codex.mon_lv(mdx, 1) == 1 and Codex.mon_lv(mdx, 7) == 1 and is_equal_approx(mdx.cp() / mdx_c, 1.01) and mdx_b.mon_kills == mdx.mon_kills and mdx_o.mon_kills.slice(0, 9) == [1666, 1666, 1666, 100, 833, 833, 833, 50, 0], "%s %s" % [mdx.cp() / mdx_c, mdx_o.mon_kills])
 	var smt := PlayerGame.new(3)   # Added: C-574 — 재료 교환: 상한에 닿은 종류의 남는 재료만, 다음 세 단계 몫은 남김
 	smt.mats = [1e9, 5.0, 7.0, 1e9, 0.0]

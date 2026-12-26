@@ -291,6 +291,12 @@ static func mon_kill(p, g: int, n := 1) -> void:
 		p._cp = -1.0
 
 
+static func mon_pass(p, upto: int) -> void:   # Added: C-578 — 1 ~ upto 스테이지를 한 번씩 지나온 만큼
+	for i in range(p.mon_kills.size()):
+		p.mon_kills[i] = int(p.mon_kills[i]) + clampi(upto - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (50 if i % 4 == 3 else 3)
+	p._cp = -1.0
+
+
 static func mon_mult(p) -> float:
 	if p.batch_cheat or sim_off:
 		return 1.0
