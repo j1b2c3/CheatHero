@@ -5951,7 +5951,7 @@ func _codex_detail(id: String) -> void:
 	pass   # Modified: C-49 — [강화]·[최대 강화] 둘 → [강화] 하나 (모은 조각만큼)
 	# Removed: var upm := dlg.add_button("최대 강화", false, "max")
 	var upm := dlg.add_button("별 강화", false, "max")   # Modified: C-49   # Modified: C-377 — 목록의 [별 강화]와 같은 일인데 이름이 다르던 것
-	var cgo := dlg.add_button("소환하러 가기", false, "go")   # Added: C-17
+	var cgo := dlg.add_button("소환", false, "go")   # Modified: C-546 — 동료 창과 같은 말   # Added: C-17
 	var clk := Codex.rarity_lock(game, int(it["rarity"])) if Codex.copies(game, id) <= 0 else ""   # Added: C-233
 	if clk != "":
 		cgo.text = clk
@@ -6863,7 +6863,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 	# Removed: dlg.title = "월드 %d 개방 — 소환 최고 [%s] 등급!" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름
 	# Removed: dlg.title = "월드 %d 개방!  [%s] 등급 등장" % [world, _gname(k)]   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
 	dlg.title = "월드 %d 개방!  %s 등급 등장" % [world, _gname(k)]   # Modified: C-254 — 대괄호 뺌
-	dlg.ok_button_text = "소환하러 가기 ▶"
+	dlg.ok_button_text = "소환"   # Modified: C-546
 	if not fresh:   # Added: C-88
 		dlg.title = "월드 %d 개방!" % world
 		dlg.ok_button_text = "확인"
