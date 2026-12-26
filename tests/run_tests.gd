@@ -837,6 +837,7 @@ func _test_player() -> void:
 	sxp.day += Passes.SEASON_DAYS
 	Passes.new_season_check(sxp, false)
 	_check("season shop", sx0 == Passes.season_points(PlayerGame.new(4)) * 10 + 15000 and sx1 == 5 and is_equal_approx(sxgg, 5000.0) and not sx2 and sx3 and Companions.wearing(sxp, "c33") and sx4 == sx0 + 5000 - 7500 - 12000 and Passes.shop_left(sxp, "gem") == 5, "%s %s %s %s %s" % [sx0, sx1, sx2, sx3, sx4])
+	_check("ex gear every slot", Codex.EQ_SHAPES.all(func(sh): return Codex.list(0).any(func(q): return q["rarity"] == 5 and sh.has(q["shape"]))), "")   # Added: C-491
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

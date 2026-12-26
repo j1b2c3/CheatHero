@@ -230,6 +230,11 @@ ITEMS2 = {
     "cur_won": "bundle of green banknotes, money, paper money", "skill_0": "giant war hammer, hammer, yellow impact shockwave, diagonal", "sys_1": "fireball, ball of fire, flame, orange fire", "sys_2": "silver knight helmet with blue plume, helmet",
     "ct_raid": "two crossed swords, crossed swords, red gems", "tab_강화": "hammer on an anvil, blacksmith anvil, sparks", "tab_리그": "gold medal with laurel wreath, medal, red ribbon", "tab_상점": "open brown pouch full of gold coins, coin pouch, gold", "tab_업적": "golden trophy cup, trophy, two handles", "tab_훈련소": "straw training dummy on a wooden post, target",
 }
+ITEMS2.update({   # Added: C-491 — EX 에 없던 장갑·신발·방패
+    "e55": "pair of ornate golden gauntlets, armor gloves, gauntlets only, wrist length, red ruby on the back of the hand, flame shaped engraving",
+    "e56": "pair of ornate armored boots, boots, starry night blue leather, gold trim, small golden stars",
+    "e57": "ornate round shield, shield, front view, white enamel, gold rim, gold filigree, large aqua gem in the center",
+})
 for _n, _d in ITEMS2.items():
     JOBS[_n] = item2(_d)
 # Added: C-25 — 동료 전용 장비 [전용 무기 gw_, 전용 장신구 ga_] (data/companions.csv 의 이름대로)
@@ -545,7 +550,7 @@ def post(path, data):
         return json.loads(a.read() or b"{}")
 
 
-GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe", "EternalReturn.exe")   # Modified: C-295 / C-141
+GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe", "EternalReturn.exe", "TFTClient-Win64-Shipping.exe")   # Modified: C-491 — TFT / C-295 / C-141
 
 
 def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼
