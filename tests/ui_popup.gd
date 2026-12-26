@@ -122,6 +122,10 @@ func _process(_dt: float) -> bool:
 			print("ui_popup: %d popups, %d fail" % [_q.size(), _bad])
 			quit(1 if _bad > 0 else 0)
 	elif t == 1 and _i < _q.size():
+		var left := root.find_children("*", "AcceptDialog", true, false).filter(func(x): return not x.visible)   # Added: C-550 — 닫은 창이 지워지지 않고 쌓이던 것
+		if not left.is_empty():
+			_bad += 1
+			print("FAIL %s 앞: 닫은 창이 남음 %s" % [_q[_i][0], left.map(func(x): return x.title)])
 		_q[_i][1].call()
 	elif t == 7 and _i < _q.size():
 		var shown := 0

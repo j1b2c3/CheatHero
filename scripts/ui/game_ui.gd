@@ -313,6 +313,9 @@ func _ready() -> void:
 			return
 		if n is AcceptDialog:   # Modified: C-374 — 화면에 바로 붙은 창만 보아, 창 위에 겹쳐 뜬 창은 금색 단추가 없던 것
 			_gold_ok.call_deferred(n)
+			n.visibility_changed.connect(func():   # Added: C-550 — 창 안의 칸을 눌러 닫으면 지워지지 않고 쌓이던 것 ([강해지기] · 패키지 모음 · 방치 보상). 숨긴 창을 다시 띄우는 곳은 없음
+				if not n.visible:
+					n.queue_free())
 		if n is Window:
 			n.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # Added: C-283 — 창 안의 크게 줄인 그림이 거칠던 것 (본 화면과 같게)
 			n.msaa_2d = get_viewport().msaa_2d   # Added: C-286 — 창 안의 빛살·룰렛 같은 도형도 본 화면처럼 가장자리를 매끈하게
