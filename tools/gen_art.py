@@ -596,5 +596,15 @@ def main():
     print("DONE", len(todo), flush=True)
 
 
+# Added: C-639 — 이름과 다르거나 투박하던 장비 아이콘 (item2, seed: e03 6126·아래 벨트 잘라 냄, e05·e45 6113)
+GEAR_639 = {
+    "e03": "brown leather hat, adventurer hat, wide brim, stitched leather, belt band with buckle, single small feather",
+    "e05": "pair of brown leather gloves, gloves, stitched, buckle strap, fur cuff",
+    "e45": "pair of emerald green and gold armored boots, boots, large white feathered wings on heels, winged footwear, green gem, gold trim",
+}
+for _n, _d in GEAR_639.items():
+    JOBS[_n] = item2(_d)
+
+
 if __name__ == "__main__":
     main()
