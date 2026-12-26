@@ -13799,7 +13799,14 @@ func _title_popup() -> void:   # Added: C-533 — 칭호 목록: 가진 것부�
 		var t: Array = Achievements.TITLES[id]
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 10)
-		_card(v).add_child(hb)
+		# Removed: _card(v).add_child(hb)
+		var tcv := _card(v)
+		tcv.add_child(hb)
+		if id == worn:   # Added: C-635 — 지금 단 칭호가 다른 줄과 똑같아 보이던 것 → 금색 테두리
+			var wsb := UiTheme.box(Color("3d4a94"), UiTheme.GOLD, 10, 3)
+			wsb.set_content_margin_all(8)
+			wsb.content_margin_left = 12
+			tcv.get_parent().add_theme_stylebox_override("panel", wsb)
 		var c := VBoxContainer.new()
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
