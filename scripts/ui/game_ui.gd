@@ -750,6 +750,79 @@ func _hold_repeat(b: Button) -> void:
 		b.pressed.emit())
 
 
+# Added: C-509 — 멈춘 그림 한 장이던 엔딩: 지나온 열 월드와 보스가 스쳐 가고(누르면 건너뜀), 일행이 하나씩 나타나며 꽃잎이 날림
+func _ending_show(row: Control, info: Control) -> void:
+	var gt := GradientTexture2D.new()   # 꽃잎 한 장
+	gt.gradient = Gradient.new()
+	gt.gradient.colors = PackedColorArray([Color("ffe3ee"), Color("ff9fc4"), Color("ff9fc400")])
+	gt.gradient.offsets = PackedFloat32Array([0.0, 0.85, 1.0])
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 18
+	gt.height = 11
+	var pt := CPUParticles2D.new()
+	pt.texture = gt
+	pt.amount = 46
+	pt.lifetime = 11.0
+	pt.preprocess = 11.0
+	pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pt.emission_rect_extents = Vector2(size.x * 0.7, 10)
+	pt.position = Vector2(size.x * 0.35, -20)
+	pt.direction = Vector2(0.35, 1.0)
+	pt.spread = 18.0
+	pt.gravity = Vector2(4, 6)
+	pt.initial_velocity_min = 70.0
+	pt.initial_velocity_max = 130.0
+	pt.angular_velocity_min = -110.0
+	pt.angular_velocity_max = 110.0
+	pt.angle_max = 360.0
+	pt.scale_amount_min = 0.6
+	pt.scale_amount_max = 1.3
+	ending_layer.add_child(pt)
+	var past := TextureRect.new()
+	past.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	past.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	past.set_anchors_preset(Control.PRESET_FULL_RECT)
+	past.texture = UiTheme.backdrop(1)
+	ending_layer.add_child(past)
+	var foe := TextureRect.new()
+	foe.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foe.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	foe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	foe.anchor_left = 0.12
+	foe.anchor_right = 0.88
+	foe.anchor_top = 0.36
+	foe.anchor_bottom = 0.72
+	past.add_child(foe)
+	var nm := Label.new()
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.anchor_right = 1.0
+	nm.anchor_top = 0.2
+	nm.add_theme_font_size_override("font_size", 44)
+	nm.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.12))
+	nm.add_theme_constant_override("outline_size", 12)
+	past.add_child(nm)
+	var tw := create_tween()
+	for w in range(1, Formulas.WORLDS + 1):
+		tw.tween_callback(func():
+			past.texture = UiTheme.backdrop(w)
+			foe.texture = UiTheme.sprite("boss_%d" % w)
+			nm.text = WorldData.world_name(w))
+		tw.tween_property(past, "self_modulate", Color.WHITE, 0.18).from(Color(0.1, 0.1, 0.2))
+		tw.parallel().tween_property(foe, "modulate:a", 1.0, 0.18).from(0.0)
+		tw.tween_interval(0.62)
+	tw.tween_callback(_sfx.bind("tier"))
+	tw.tween_property(past, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(past.queue_free)
+	for c in row.get_children():
+		c.modulate.a = 0.0
+		tw.tween_property(c, "modulate:a", 1.0, 0.35)
+	info.modulate.a = 0.0
+	tw.tween_property(info, "modulate:a", 1.0, 0.5)
+	past.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: tw.custom_step(60.0))
+
+
 func _ending_on() -> void:   # Added: C-51 — 엔딩: 평화를 되찾은 초원에 용사와 함께 싸운 동료, 기록 셋
 	ending_layer = TextureRect.new()
 	ending_layer.texture = UiTheme.backdrop(1)
@@ -808,8 +881,10 @@ func _ending_on() -> void:   # Added: C-51 — 엔딩: 평화를 되찾은 초�
 		ending_layer = null
 		_open_page("리포트"))
 	ok.custom_minimum_size = Vector2(320, 72)
+	ok.add_theme_font_size_override("font_size", 26)   # Added: C-509
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_hl(ok, true)
+	_ending_show(row, b)   # Added: C-509
 	ending_layer.modulate.a = 0.0
 	create_tween().tween_property(ending_layer, "modulate:a", 1.0, 1.0)
 	_sfx("world")
