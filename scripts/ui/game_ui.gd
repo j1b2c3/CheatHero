@@ -14608,7 +14608,7 @@ func _refresh() -> void:
 	# Removed: sbg = sg
 	# Removed: sbest = si
 	grow_all_btn.disabled = sbest < 0   # Added: C-354 — 살 것이 없는데 눌리는 색이던 것
-	grow_all_btn.text = "골드 부족" if sbest < 0 else "일괄 강화"   # Added: C-376 — 왜 꺼졌는지 단추에 바로
+	grow_all_btn.text = "일괄 강화" if sbest >= 0 else "승급 필요" if gm.stat_wait_tier(0) and gm.stat_wait_tier(1) else "골드 부족"   # Modified: C-481 / Added: C-376 — 왜 꺼졌는지 단추에 바로
 	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))   # Added: C-444
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
@@ -14645,7 +14645,10 @@ func _refresh() -> void:
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
-		_charge(stat_btns[i], 0.0 if smax else clampf(gm.gold / gm.stat_cost(i), 0.0, 1.0))   # Added: C-444
+		if gm.stat_wait_tier(i):   # Added: C-481 — 승급해야 오르는데 몇백 일 치 골드 값이 적혀 있던 것
+			stat_btns[i].text = "승급 필요"
+			stat_btns[i].icon = null
+		_charge(stat_btns[i], 0.0 if smax or gm.stat_wait_tier(i) else clampf(gm.gold / gm.stat_cost(i), 0.0, 1.0))   # Added: C-444
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 	# Removed: growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임

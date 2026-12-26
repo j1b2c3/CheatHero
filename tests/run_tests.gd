@@ -783,6 +783,12 @@ func _test_player() -> void:
 			var slow := range(1, Passes.rows(kd).size() + 1).any(func(lv): return ["f", "n", "s"].slice(0, 3 if kd == "시즌" else 2).any(func(k): return Passes.cell(pr, kd, lv, k) == 1))
 			pr_ok = pr_ok and Passes.ready(pr, kd) == slow
 	_check("pass ready", pr_ok, "")
+	var sw := PlayerGame.new(1)   # Added: C-481 — 승급이 먼저일 때만 "승급 필요": 상한 아래는 골드로
+	sw.g = 20000
+	sw.best = 20000
+	sw.tier = 30
+	sw.stats = [sw.old_cap(0) - 1, sw.old_cap(1) + 200, 0, 0]
+	_check("stat waits for tier", not sw.stat_wait_tier(0) and sw.stat_wait_tier(1) and not sw.stat_wait_tier(2), str([sw.stats, sw.stat_cost(1), sw.gold_per_min()]))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

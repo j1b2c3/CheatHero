@@ -1422,6 +1422,10 @@ const STAT_OVER_R := 1.15   # Modified: 1.06 은 너무 약함 (원인 분리 �
 const CRIT_OVER_R := 1.03   # Added: C-23 — 치명 확률은 완만하게 (1.15 로는 엔딩 무렵에야 100% 라 다중 치명이 안 보임)
 
 
+func stat_wait_tier(i: int) -> bool:   # Added: C-481 — 승급 단계의 레벨을 다 올려, 골드를 8시간 넘게 모으는 것보다 승급이 먼저인지
+	return i < 2 and tier < CheatModel.MAX_TIER and stats[i] >= old_cap(i) and gold < stat_cost(i) and stat_cost(i) > gold_per_min() * 480.0
+
+
 func stat_cost(i: int) -> float:
 	# Removed: return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i])
 	return GOLD_COST_BASE * pow(GOLD_COST_R, stats[i]) * pow(CRIT_OVER_R if i == 2 else STAT_OVER_R, maxi(0, stats[i] - old_cap(i))) * Codex.eff(self, 22)   # Modified: C-455 / 상한 초과분 비용 가중
