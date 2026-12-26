@@ -20,7 +20,8 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 # Added: 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
 # Removed: const LV_CAP_MAX := 80
 const LV_CAP_MAX := 128   # Modified: C-487 — 60일차에 80으로 끝나 엔딩까지 540일 동안 안 오르던 것 → 승급 100단 · 10월드에서 딱 끝  # Modified: 60 → 150 (후반 재화 과잉 해소: 월드 개방으로 상한이 계속 늘어남)
-const LATE_W := 7   # Added: C-472 — 월드 8부터는 월드마다 3 대신 LATE_STEP 스테이지마다 1 (60일차에 모두 최대가 되어 재료 수억이 쓸 곳 없이 쌓이던 것)
+# Removed: const LATE_W := 7
+const LATE_W := 5   # Modified: C-514 — 6 · 7월드에 80일씩 머물게 되어(C-495) 그동안 각성·초월이 하나도 안 오르던 것 → 월드 6부터 / Added: C-472 — 월드 8부터는 월드마다 3 대신 LATE_STEP 스테이지마다 1 (60일차에 모두 최대가 되어 재료 수억이 쓸 곳 없이 쌓이던 것)
 const LATE_STEP := 250
 const MILE_EVERY := 10
 const MILE_MULT := 1.10
