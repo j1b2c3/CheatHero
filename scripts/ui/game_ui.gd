@@ -927,10 +927,10 @@ func _sleep_on() -> void:
 		sleep_layer = ColorRect.new()
 		sleep_layer.color = Color(0, 0, 0, 1.0)
 		sleep_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-		sleep_layer.gui_input.connect(func(ev):
-			if ev is InputEventMouseButton and ev.pressed:
-				sleep_layer.visible = false
-				_refresh())
+		# Removed: sleep_layer.gui_input.connect(func(ev):
+		# Removed: 	if ev is InputEventMouseButton and ev.pressed:
+		# Removed: 		sleep_layer.visible = false
+		# Removed: 		_refresh())
 		sleep_label = Label.new()
 		sleep_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		sleep_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -956,11 +956,25 @@ func _sleep_on() -> void:
 		sbox.add_child(shero)
 		sleep_clock = sleep_label.duplicate()   # Added: C-34 — 큰 시계
 		# Removed: sleep_clock.offset_bottom = -330.0
-		var shint: Label = sleep_label.duplicate()   # Added: C-64
-		shint.text = "화면을 누르면 해제"
+		# Removed: var shint: Label = sleep_label.duplicate()   # Added: C-64
+		# Removed: shint.text = "화면을 누르면 해제"
+		var shint: Label = sleep_label.duplicate()   # Modified: C-596
+		shint.text = "밀어서 해제"
 		shint.offset_top = 1000.0
 		shint.modulate.a = 0.6
 		sleep_layer.add_child(shint)
+		var from := [Vector2.INF]
+		sleep_layer.gui_input.connect(func(ev):   # Modified: C-596 — 스치기만 해도 풀리던 것 → 밀어서 해제 (장르 공통)
+			if ev is InputEventMouseButton:
+				from[0] = ev.position if ev.pressed else Vector2.INF
+				shint.position.x = 0.0
+			elif ev is InputEventMouseMotion and from[0] != Vector2.INF:
+				shint.position.x = ev.position.x - from[0].x
+				if from[0].distance_to(ev.position) >= SLIDE:
+					from[0] = Vector2.INF
+					shint.position.x = 0.0
+					sleep_layer.visible = false
+					_refresh())
 		sleep_clock.add_theme_font_size_override("font_size", 84)
 		# Removed: sleep_layer.add_child(sleep_clock)
 		sbox.add_child(sleep_clock)   # Modified: C-64
@@ -984,6 +998,7 @@ func _sleep_on() -> void:
 	_sleep_text()
 
 
+const SLIDE := 180.0   # Added: C-596 — 이만큼 밀면 절전이 풀림
 const AUTO_SLEEP := 300.0   # Added: C-549 — 이만큼(초) 아무것도 누르지 않으면 절전
 var _touch_ms := 0
 
@@ -1004,6 +1019,7 @@ func _sleep_text() -> void:
 	# Removed: sleep_label.text = "절전 모드\n\n방치 시간  %d분 %02d초\n획득 골드  +%s\n스테이지  %s  (최고 +%d)\n\n화면을 누르면 돌아갑니다" % [
 		# Removed: int(sec / 60.0), int(sec) % 60, NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), Formulas.label(game.g), game.best - int(_sleep_start[2])]
 	sleep_clock.text = Time.get_time_string_from_system().left(5)   # Modified: C-34 — 큰 시계 + 숫자 세 줄만
+	(sleep_clock.get_parent() as Control).position = Vector2(cos(floorf(sec / 60.0) * 2.4) * 60.0, sin(floorf(sec / 60.0) * 2.4) * 140.0 - 40.0)   # Added: C-596 — 밤새 같은 자리에 떠 있어 화면에 자국이 남지 않게 1분마다 옮김
 	# Removed: sleep_label.text = "%s\n골드 +%s\n%d:%02d:%02d\n\n\n화면을 누르면 해제" % [
 	# Removed: Formulas.label(game.g), NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
 	var s0: int = _sleep_start[2]   # Modified: C-64

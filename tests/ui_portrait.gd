@@ -719,6 +719,18 @@ func _check_contest() -> void:
 		_s._touch_ms = Time.get_ticks_msec() - 301000
 		_s._sleep_tick()
 		asl.append(_s._sleeping())
+	var sld: Array = []   # Added: C-596 — 닿기만 해서는 안 풀리고, 밀어야 풀림
+	for sld_x in [0.0, 40.0, 200.0]:
+		var sld_b := InputEventMouseButton.new()
+		sld_b.pressed = true
+		_s.sleep_layer.gui_input.emit(sld_b)
+		var sld_m := InputEventMouseMotion.new()
+		sld_m.position = Vector2(sld_x, 0)
+		_s.sleep_layer.gui_input.emit(sld_m)
+		sld.append(_s._sleeping())
+	if sld != [true, true, false]:
+		fails += 1
+		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
 	var asl_w := ConfirmationDialog.new()
 	_s.add_child(asl_w)
