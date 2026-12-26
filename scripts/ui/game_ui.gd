@@ -8600,7 +8600,7 @@ func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜�
 		var tv := VBoxContainer.new()
 		# Removed: tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		pc.add_child(tv)   # Modified: C-289 — 혜택이 적힌 칸만 이름이 위로 올라가 줄이 안 맞던 것 → 위에서부터
-		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else str(100 * n), 18, Color.WHITE], [PlayerGame.vip_text(n), 15, Color("7dff8a")]]:
+		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else NumFmt.korean(PlayerGame.VIP_GIFT[n - 1]), 18, Color.WHITE], [PlayerGame.vip_text(n), 15, Color("7dff8a")]]:
 			if q[0] == "":
 				continue
 			var l := Label.new()
@@ -8611,7 +8611,8 @@ func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜�
 			l.add_theme_constant_override("line_spacing", -4)
 			tv.add_child(l)
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+		# Removed: ic.texture = UiTheme.icon("res://assets/icons/cur_gem.png", 34)
+		ic.texture = _rw_icon(PlayerGame.VIP_GIFT[n - 1], 38)   # Modified: C-539 — 양에 맞는 다이아 더미
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		tv.add_child(ic)
 		tv.move_child(ic, 1)
@@ -13380,7 +13381,12 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	var ttn := Achievements.title(game)
 	if ttn != "":
 		ttb.text = Achievements.TITLES[ttn][0]
-		ttb.add_theme_color_override("font_color", Codex.rarities[Achievements.TITLES[ttn][2]]["color"])
+		# Removed: ttb.add_theme_color_override("font_color", Codex.rarities[Achievements.TITLES[ttn][2]]["color"])
+		var ttc: Color = Codex.rarities[Achievements.TITLES[ttn][2]]["color"]   # Modified: C-539 — 파란 단추 위 보라·파랑 글자가 안 읽히던 것 → 어두운 바탕에 등급 색 테두리
+		for tk in ["font_color", "font_hover_color", "font_pressed_color"]:
+			ttb.add_theme_color_override(tk, ttc.lightened(0.15))
+		for tk in ["normal", "hover", "pressed"]:
+			ttb.add_theme_stylebox_override(tk, UiTheme.box(Color("141a3c"), ttc, 10, 2))
 	ttb.custom_minimum_size = Vector2(240, 48)
 	ttb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var cpl := Label.new()

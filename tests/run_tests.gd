@@ -1230,7 +1230,7 @@ func _test_player() -> void:
 	vp.spent_total = 1e10
 	_check("vip 15 and achievement", vp.vip_level() == 15 and Achievements.list(vp).filter(func(a): return a[0] == "vip15")[0][2], "")
 	var vpg := vp.gems   # Added: C-189 — 단계 선물은 한 번만, 무료 빠른 사냥은 5·15단계에서 늘어남
-	_check("vip gift once", vp.vip_claim() == 12000.0 and vp.vip_claim() == 0.0 and vp.gems == vpg + 12000.0 and vp.to_dict()["vip_gift"] == 15, "")
+	_check("vip gift once", vp.vip_claim() == 959500.0 and vp.vip_claim() == 0.0 and vp.gems == vpg + 959500.0 and vp.to_dict()["vip_gift"] == 15, "")
 	var vk := PlayerGame.new(96)   # Added: C-443 — 단계마다 혜택이 있고, 적힌 만큼 실제로 늘어남
 	var vk0 := [vk.gold_mult(), vk.sumlv_bonus(0), Dungeons.daily(vk)]
 	vk.spent_total = 1e10

@@ -228,6 +228,7 @@ const DEMON_WON := 99000.0
 const VIP_PERKS := {1: ["idle", 1], 2: ["gold", 0.2], 3: ["summon", 0.01], 4: ["gold", 0.2], 5: ["hunt", 1], 6: ["summon", 0.01], 7: ["dungeon", 1], 8: ["gold", 0.3],
 	9: ["summon", 0.01], 10: ["idle", 5], 11: ["gold", 0.3], 12: ["summon", 0.02], 13: ["dungeon", 1], 14: ["gold", 0.5], 15: ["hunt", 1]}
 const VIP_TEXT := {"idle": "방치\n+%d시간", "gold": "골드\n+%d%%", "summon": "추가 소환\n+%d%%", "hunt": "무료 빠른\n사냥 +%d", "dungeon": "던전마다\n+%d회"}
+const VIP_GIFT := [500, 1000, 2000, 4000, 7000, 10000, 15000, 20000, 30000, 50000, 70000, 100000, 150000, 200000, 300000]   # Added: C-539 — 3,000만 원을 써야 하는 VIP 15 가 1500개이던 것
 var vip_gift := 0   # Added: C-189 — 선물을 받은 단계
 
 
@@ -264,11 +265,12 @@ static func vip_text(n: int) -> String:   # Added: C-443
 	return VIP_TEXT[k[0]] % roundi(k[1] * (100.0 if k[1] < 1 else 1.0))
 
 
-func vip_claim() -> float:   # Added: C-189 — 안 받은 단계의 선물(단계 × 다이아 100)을 모두 받음
+func vip_claim() -> float:   # Added: C-189 — 안 받은 단계의 선물을 모두 받음
 	var got := 0.0
 	while vip_gift < vip_level():
 		vip_gift += 1
-		got += 100.0 * vip_gift
+		# Removed: got += 100.0 * vip_gift
+		got += VIP_GIFT[vip_gift - 1]   # Modified: C-539
 	gems += got
 	return got
 
