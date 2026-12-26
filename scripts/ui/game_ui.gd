@@ -10222,8 +10222,8 @@ func _tall(b: Dictionary, draw: Callable) -> Dictionary:   # Added: C-142 — �
 	gt.gradient.offsets = PackedFloat32Array([0.36, 0.58])   # Modified: C-255 — 이름이 배경의 붉은 문 빛과 섞이던 것
 	var pic := Control.new()
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.custom_minimum_size.y = 110
-	pic.set_meta("small", 110)
+	pic.custom_minimum_size.y = 80   # Modified: C-492 (110) — 아래 원정대의 파견 단추가 반쯤 잘리던 것
+	pic.set_meta("small", 80)   # Modified: C-492 (110)
 	pic.set_meta("big", 126)
 	pic.draw.connect(func(): draw.call(pic, pic.size))
 	banner_pics.append(pic)
@@ -14006,7 +14006,8 @@ func _refresh() -> void:
 		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])   # Modified: C-364 — 오늘 받을 2배 그대로
 	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # Added: C-430 — 첫 주의 마지막 칸은 SSR 동료 얼굴
 	if hero7:
-		attend_tiles[-1].icon = _comp_face(gm, Daily.ATTEND_HERO)
+		# Removed: attend_tiles[-1].icon = _comp_face(gm, Daily.ATTEND_HERO)
+		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)   # Modified: C-492 — 이 칸만 높아져 나머지 칸의 수량이 날짜를 덮던 것
 		attend_tiles[-1].set_meta("amt", -1.0)
 		(attend_tiles[-1].get_node("amt") as Label).text = "SSR"
 	var any_r: bool = _badge.has("미션")   # Modified: C-426 — 위에서 이미 계산함
