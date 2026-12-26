@@ -11551,7 +11551,7 @@ func _build_options() -> void:
 			oic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			h.add_child(oic)
 			var otl := Label.new()
-			otl.custom_minimum_size.x = 44
+			otl.custom_minimum_size.x = 52   # Modified: C-538 — 44, "UR+" 가 들어가게
 			h.add_child(otl)
 			var ol := Label.new()
 			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -11625,7 +11625,8 @@ func _refresh_options() -> void:
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	# Removed: const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
-	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d"), GRADE_COLORS[5], GRADE_COLORS[6], Color("ff9a3c"), Color("6fffd0")]   # Modified: C-515 (EX) / C-486
+	# Removed: const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d"), GRADE_COLORS[5], GRADE_COLORS[6], Color("ff9a3c"), Color("6fffd0")]   # Modified: C-515 (EX) / C-486
+	var TIER_COL := Options.TIER_RARITY.map(func(r): return Codex.rarities[r]["color"])   # Modified: C-538 — 도감과 같은 색 (UR 과 영웅이 거의 같은 색이던 것)
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		_hl(opt_many_btns[si], opt_many)   # Added: C-486
 		opt_many_btns[si].visible = gm.runes >= 200.0 or opt_many

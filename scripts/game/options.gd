@@ -6,7 +6,9 @@ extends RefCounted
 # Removed: const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
 const TYPES := ["전투력", "골드 획득", "재료 획득", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
 # Removed: const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
-const TIER_NAMES := ["일반", "희귀", "영웅", "전설", "SSR", "UR", "LR", "EX"]   # Modified: C-515 — 430일쯤 모두 LR 이 되고 룬만 쌓이던 것 → EX /  C-486 — 60일차면 다 끝나고 룬만 쌓이던 것 (엔딩까지 75만 개)
+# Removed: const TIER_NAMES := ["일반", "희귀", "영웅", "전설", "SSR", "UR", "LR", "EX"]
+const TIER_RARITY := [0, 1, 2, 2, 3, 4, 4, 5]   # Added: C-538 — 단계마다 도감 등급 (색)
+const TIER_NAMES := ["N", "R", "SR", "SR+", "SSR", "UR", "UR+", "EX"]   # Modified: C-538 — "전설" 다음이 SSR 이라 순서를 알 수 없던 것 → 도감과 같은 이름   # Modified: C-515 — 430일쯤 모두 LR 이 되고 룬만 쌓이던 것 → EX /  C-486 — 60일차면 다 끝나고 룬만 쌓이던 것 (엔딩까지 75만 개)
 # Removed: const TIER_RATE := [0.60, 0.28, 0.10, 0.02]   # P-28 — 빈 칸은 일반부터
 # Modified: P-11 — 전투력 2·4·7·12% 더하기 → 5·10·20·40% 곱하기
 # Removed: const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]

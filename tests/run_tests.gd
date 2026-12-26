@@ -2434,7 +2434,7 @@ func _test_player() -> void:
 		if int(olk.opts[0][0][1]) == Options.RANK_UP.size():
 			break
 	olk.opt_locks[0][0] = false
-	_check("opt batch keeps kind", olk_b and int(olk.opts[0][0][1]) == 7 and not Options.reroll_many(olk, 0, 0, 100) and Options.VALUE.all(func(v): return v.size() == Options.TIER_NAMES.size()), str(olk.opts[0][0]))
+	_check("opt batch keeps kind", olk_b and int(olk.opts[0][0][1]) == 7 and not Options.reroll_many(olk, 0, 0, 100) and Options.VALUE.all(func(v): return v.size() == Options.TIER_NAMES.size()) and Options.TIER_RARITY.size() == Options.TIER_NAMES.size() and Options.TIER_RARITY.max() < Codex.rarities.size(), str(olk.opts[0][0]))
 	var olk_c: float = olk.runes
 	olk.opt_locks[0][0] = false
 	Options.reroll_many(olk, 0, 0, 100)
