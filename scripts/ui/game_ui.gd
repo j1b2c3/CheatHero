@@ -4983,7 +4983,7 @@ func _refresh_comp() -> void:
 
 func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
 	var m: int = Companions.MAT[key]
-	return "%s %s/%s" % [Enhance.MAT_NAMES[m], NumFmt.korean(float(game.mats[m])), NumFmt.korean(Companions.up_cost(game, id, key))]
+	return "%s %s/%s" % [Enhance.MAT_NAMES[m], NumFmt.korean(floorf(game.mats[m])), NumFmt.korean(Companions.up_cost(game, id, key))]   # Modified: C-497 — "18.0/5" 처럼 재료가 소수로 나오던 것
 
 
 func _comp_detail(first: String) -> void:
@@ -5198,7 +5198,7 @@ func _comp_detail(first: String) -> void:
 					# Removed: _tile_look(b, col, tier > 0)   — C-316: 강화할 수 있어도 어두운 붉은색이라 못 누르는 칸처럼 보이던 것 → 위 네 칸과 같은 파란 버튼
 			b.disabled = not can
 			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
-			(b.get_node("gain") as Label).text = "" if capped else ("+%.1f%%" if Companions.gain(game, id, key) < 1.0 else "+%.0f%%") % (Companions.gain(game, id, key) * 100.0)
+			(b.get_node("gain") as Label).text = "" if capped else ("+%.2f%%" if Companions.gain(game, id, key) < 0.001 else "+%.1f%%" if Companions.gain(game, id, key) < 1.0 else "+%.0f%%") % (Companions.gain(game, id, key) * 100.0)
 		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
@@ -9626,7 +9626,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	b.text = cond   # Modified: C-212
-	(b.get_node("amt") as Label).text = NumFmt.korean(amount)
+	(b.get_node("amt") as Label).text = NumFmt.korean(floorf(amount))   # Modified: C-497 — "78.2" 개
 	(b.get_node("ok") as Label).text = "✔"
 	(b.get_node("ok") as Label).visible = got
 	if b.get_meta("amt", -1.0) != amount:   # Added: C-112
