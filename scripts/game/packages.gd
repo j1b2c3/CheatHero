@@ -157,7 +157,14 @@ const CATALOG := {
 # Added: 다이아 말고 주는 것 — gold_h: 지금 사냥 속도로 N시간분 골드, stone_days: 승급석 N일치
 # Removed: const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1}}
 # Modified: pick = 그 시스템 종류 선택권 N장 (사용자 방향: 픽업 소환 대신 패키지로 선택권)
-const EXTRA := {"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
+# Modified: C-458 — 이름은 승급·성장·이벤트인데 다이아만 들어 있던 상품에 이름에 맞는 구성품 (값과 다이아는 그대로. 소환 패키지 둘만 다이아를 10% 올림)
+const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "wall_support": {"gold_h": 4.0, "stone_days": 2},
+		"pkg_tier": {"stone_days": 3}, "pkg_world": {"pick": [2, 1], "gold_h": 8.0}, "pkg_stage": {"gold_h": 4.0}, "lim_return": {"gold_h": 12.0, "stone_days": 3},
+		"daily_growth": {"stone_days": 2}, "weekly_growth": {"stone_days": 1, "enh": [[-1, 1, 1]]}, "monthly_growth": {"gold_h": 12.0, "enh": [[-1, 1, 2]]},
+		"weekly_box": {"pick": [0, 1]}, "event_hero": {"gold_h": 12.0, "enh": [[2, 1, 3]]}, "season_limited": {"enh": [[-1, 2, 3]]},
+		"month_step_1": {"gold_h": 4.0}, "season_step_1": {"gold_h": 4.0}, "season_step_2": {"gold_h": 8.0}, "world_step_1": {"gold_h": 1.0}, "world_step_2": {"gold_h": 2.0}, "world_step_3": {"gold_h": 4.0},
+		"world_step_5": {"pick": [3, 1]}, "world_step_7": {"enh": [[-1, 2, 1]]},
+		"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
 		# Removed: "sys_equip": {"pick": [0, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]}}
 		"sys_equip": {"pick": [0, 1]}, "sys_skill": {"pick": [1, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]},   # Modified: C-333 — 같은 값인데 스킬만 확정 1장이 없던 것
 		# Added: BM — enh: [[종류(-1 은 다섯 종 모두), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 동료 n명

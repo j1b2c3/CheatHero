@@ -666,6 +666,12 @@ func _test_player() -> void:
 	var eq_up := eqg.cp() / Codex.cp_mult(eqg) / eq_cp
 	eqg.batch_cheat = true
 	_check("gear equip effect", is_equal_approx(eq1, 1.025) and eq1 == eq2 and is_equal_approx(eq3, 1.8) and Codex.worn(eqg, 0) == "e51" and is_equal_approx(eq_up, eq3 / eq2) and Codex.equip_mult(eqg) == 1.0, "%s %s %s %s" % [eq1, eq2, eq3, eq_up])
+	# Added: C-458 — 다이아·소환·행운 상품이 아니면 다이아 말고도 들어 있어야 함 (승급 패키지에 다이아뿐이던 것)
+	var pkg_thin := []
+	for pid in Packages.CATALOG:
+		if not Packages.EXTRA.has(pid) and not Packages.SUB.has(pid) and not Packages.LUCKY.has(pid) and not pid.begins_with("diamond_") and not pid in ["daily", "weekly", "lim_empty", "daily_ticket", "weekly_ticket", "monthly_ticket", "summon_up", "season_summon", "speed2x", "ad_remove"]:
+			pkg_thin.append(pid)
+	_check("package contents fit name", pkg_thin.is_empty(), str(pkg_thin))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
