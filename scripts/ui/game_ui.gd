@@ -7460,7 +7460,8 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
 	var r := Rect2(sz.x * 0.42, sz.y - 98.0, sz.x * 0.55, 84)
 	ci.draw_style_box(UiTheme.box(Color(0.07, 0.07, 0.18, 0.85), UiTheme.GOLD, 12, 2), r)
 	# Removed: _pic_text(ci, r.position + Vector2(16, 36), "VIP %d" % lv, 28, UiTheme.GOLD)
-	_pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv if lv < 15 else "VIP 15  MAX", 28 if lv < 15 else 34, UiTheme.GOLD)   # Modified: C-493 — 최고 단계면 칸 아래 절반이 비던 것
+	# Removed: _pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv if lv < 15 else "VIP 15  MAX", 28 if lv < 15 else 34, UiTheme.GOLD)
+	_pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv, 28 if lv < 15 else 34, UiTheme.GOLD)   # Modified: C-493 — 최고 단계면 칸 아래 절반이 비던 것
 	if lv < 15:
 		var a := PlayerGame.vip_threshold(lv) if lv > 0 else 0.0
 		var b := PlayerGame.vip_threshold(lv + 1)
@@ -7473,6 +7474,13 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
 			ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), bar)   # Modified: C-367
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
 		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
+	else:   # Added: C-513 — 다 채우면 칸의 반이 비던 것 → 받고 있는 혜택 셋
+		var vx := r.position.x + 142.0
+		var vw := (r.end.x - vx - 8.0) / 3.0
+		for q in [["cur_gold", "+%d%%" % roundi(game.vip_sum("gold") * 100.0)], ["tab_소환", "+%d%%" % roundi(game.vip_sum("summon") * 100.0)], ["../art/chest", "+%d시간" % int(game.vip_sum("idle"))]]:
+			ci.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % q[0]), Rect2(vx + vw / 2.0 - 20.0, r.position.y + 9.0, 40, 40), false)
+			_pic_text(ci, Vector2(vx + (vw - get_theme_default_font().get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, r.position.y + 70.0), q[1], 17, Color.WHITE)
+			vx += vw
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
 
@@ -15030,7 +15038,8 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	# Removed: dshop_lbl.visible = shop_tab == "" or shop_tab == "일일"
 		var secs: Array = SHOP_TABS[shop_tab]   # Modified: C-156 — 두 분류가 한 탭에 있을 때만 제목
 		# Removed: pkg_heads[cat].visible = has and cat in secs and secs.size() > 1
-		pkg_heads[cat].visible = has and cat in secs and secs.size() > 1 and shop_tab == "추천"   # Modified: C-300 — 탭 이름과 겹치는 소제목을 빼 한 화면에
+		var buy: bool = cat in ["일일", "추천"] or Packages.ids(cat).any(func(id): return Packages.can_buy(gm, id))   # Added: C-513 — 추천 탭에서 다 산 시즌이 제목과 입고일만 남던 것
+		pkg_heads[cat].visible = has and buy and cat in secs and secs.size() > 1 and shop_tab == "추천"   # Modified: C-300 — 탭 이름과 겹치는 소제목을 빼 한 화면에
 		for b in shop_tab_btns:
 			if cat == SHOP_TABS[b.get_meta("k")][-1]:
 				b.visible = has or cat == "한정" or SHOP_TABS[b.get_meta("k")].size() > 1 or shop_tab == b.get_meta("k")   # Modified: BM — 한정 메뉴는 늘 보임
@@ -15137,7 +15146,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n")   # Modified: C-259
 		cell.get_parent().get_parent().visible = odd and cat in SHOP_TABS[shop_tab] and not when.is_empty()
 		cell.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd and not bare   # Modified: C-226
+		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd and not bare and (shop_tab != "추천" or not open_ids.is_empty())   # Modified: C-226
 		# Removed: (pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
 		var sgp := pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer   # Modified: C-278 — 영구 상품은 격자가 아님
 		if sgp != null:
