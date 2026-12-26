@@ -7079,7 +7079,8 @@ func _odds_popup() -> void:   # Added: C-52
 	for ri in range(rr.size() - 1, -1, -1):
 		if rr[ri] > 0.0:
 			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
-			rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 2 if rr[ri] >= 0.01 else 4) + "%", Codex.rarities[ri]["color"]])   # Modified: C-229 — "91.0002%"
+			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 2 if rr[ri] >= 0.01 else 4) + "%", Codex.rarities[ri]["color"]])   # Modified: C-229 — "91.0002%"
+			rows.append([null, Codex.rarities[ri]["name"], Info.rate_txt(rr[ri]), Codex.rarities[ri]["color"]])   # Modified: C-505
 	_rows_popup("소환 확률", rows)
 
 

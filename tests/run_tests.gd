@@ -846,6 +846,7 @@ func _test_player() -> void:
 	gbp.promote()
 	gbp.dungeon_runs = 99
 	_check("badge promote", not gbp0 and gbp1 and not Badges.menus(gbp).has("성장"), "%s %s" % [gbp0, gbp1])
+	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

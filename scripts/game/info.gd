@@ -50,6 +50,10 @@ static func text(p) -> String:
 	return "\n".join(lines)
 
 
+static func rate_txt(r: float) -> String:   # Added: C-505 — 확률 자릿수가 줄마다 다르고 EX 0.000124% 가 0.0001% 로 나오던 것 → 넷째 자리로 맞추고, 더 작으면 여섯째 자리까지
+	return ("%.4f%%" if r >= 0.00001 else "%.6f%%") % (r * 100.0)
+
+
 static func rarity_rates(w: int) -> Array:   # Added: 루프 19회차 — 15단계 확률을 도감 등급(N~EX)별로 합침
 	Codex._ensure()
 	var rates := Formulas.grade_rates(w)
