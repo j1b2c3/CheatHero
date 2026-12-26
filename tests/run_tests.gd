@@ -2091,6 +2091,14 @@ func _test_player() -> void:
 	var adk_g: float = adk.gems
 	var adk_r: Array = Daily.attend_reward(adk)
 	_check("ad remove attend x2", Daily.claim_attend(adk) and is_equal_approx(adk.gems - adk_g, 2.0 * adk_r[1] * (100.0 if adk_r[0] == "소환권" else 1.0)) and adk.attend_count == 1 and not Daily.claim_attend(adk), str(adk.gems - adk_g))
+	var atc := PlayerGame.new()   # Added: C-567 — 많이 키운 뒤에도 골드 지원보다 보스를 빨리 잡는 팀, EX 가 있으면 EX
+	for x in ["c41", "c42", "c45", "c46", "c47"]:
+		atc.comp[x] = [40, 0, 8, 200, 30, 30, 0, 0, 2400, 2400, 12, 12]
+	atc.comp_party = ["c41", "c47", "c45"]
+	var atc1 := Companions.best_team(atc)
+	atc.comp["c53"] = [14, 0, 5, 0, 0, 0, 0, 0, 0, 0, 12, 12]
+	var atc2 := Companions.best_team(atc)
+	_check("comp auto combat first", atc1.has("c46") and atc1.has("c47") and not atc1.has("c45") and atc2.has("c53"), "%s %s" % [atc1, atc2])
 	var cm_i := PlayerGame.new()   # 계승: 쓴 재료가 그대로 옮겨 가고, 자동 편성은 덜 키운 높은 등급을 고름
 	for x in ["c21", "c23", "c24"]:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]

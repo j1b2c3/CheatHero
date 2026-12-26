@@ -468,10 +468,15 @@ static func toggle(p, id: String) -> bool:
 # Removed: 	p._cp = -1.0
 
 
+const GOLD_W := 0.01   # Added: C-567 — 자동 편성에서 골드의 무게. 후반에는 골드가 10배여도 전투력이 1% 남짓만 오름 (잰 값 0.002~0.09제곱)
+
+
 static func team_value(p, ids: Array) -> float:   # Added: C-25 — 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
-	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), 0.3)
+	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)   # Modified: C-567 — 골드 0.3제곱 → GOLD_W
 	for id in ids:
-		m *= pow(1.0 + skill_value(p, id), 0.3 if info(id)["skill_type"] != 2 else 0.1)
+		# Removed: m *= pow(1.0 + skill_value(p, id), 0.3 if info(id)["skill_type"] != 2 else 0.1)
+		var up: float = 1.0 + skill_value(p, id) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])   # Modified: C-567 — 스킬이 수백 배면 0.3제곱이 너무 낮아 3.8배 약한 팀을 고르던 것 → 켜져 있는 시간만큼 그대로 곱함
+		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
 	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SLOTS else 1.0)
 
 
@@ -505,7 +510,11 @@ static func best_team(p) -> Array:   # Modified: C-362 — auto_form 에서 고�
 	var pool: Array = []
 	for r in ROLES:
 		var c: Array = all.filter(func(x): return x["role"] == r and owned(p, x["id"])).map(func(x): return x["id"])
-		c.sort_custom(func(a, b): return passive(p, a) + skill_value(p, a) * 0.3 > passive(p, b) + skill_value(p, b) * 0.3)
+		# Removed: c.sort_custom(func(a, b): return passive(p, a) + skill_value(p, a) * 0.3 > passive(p, b) + skill_value(p, b) * 0.3)
+		var w := {}   # Modified: C-567 — 전투 패시브 합 x 스킬 (고르는 점수와 같은 뜻, 혼자 세운 점수는 두 종류를 가진 쪽이 부풀려짐)
+		for id in c:
+			w[id] = [ATK, HP, HEAL, BOSS].reduce(func(m, t): return m + passive_sum(p, [id], t), 0.01) * (1.0 + skill_value(p, id))
+		c.sort_custom(func(a, b): return w[a] > w[b])
 		pool.append_array(c.slice(0, 3))
 	var best: Array = pool.slice(0, SLOTS)
 	var bv := 0.0
