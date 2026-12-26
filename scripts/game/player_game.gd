@@ -557,7 +557,7 @@ func speed() -> float:
 static var WALL_R := 3.0   # Modified: P-24 — 패키지를 모두 사고 하루 30분이면 엔딩까지 2년쯤 (사용자 결정 2026-12-26)
 # Removed: const WALL_EXP := 1.5
 # Removed: static var WALL_EXP := 2.2
-static var WALL_EXP := 2.25   # Modified: C-466 — 패키지를 모두 산 사람이 482일에 끝나던 것 → 약 2년 / P-24 — 1.5 에서 올림. 측정할 때 바꿔 볼 수 있게 static
+static var WALL_EXP := 2.237   # Modified: C-484 (2.25) — 강화 상한·비용을 고친 규칙으로 다시 재니 2.22 는 646일, 2.25 는 약 795일 / C-466 — 패키지를 모두 산 사람이 482일에 끝나던 것 → 약 2년 / P-24 — 1.5 에서 올림. 측정할 때 바꿔 볼 수 있게 static
 
 
 func wall(gx: int) -> float:

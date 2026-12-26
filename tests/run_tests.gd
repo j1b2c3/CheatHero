@@ -2424,10 +2424,19 @@ func _test_player() -> void:
 	bon.won = 1e6
 	_check("gold box gain", bon_n > 0 and bon.buy_gold_box() and bon.gold_box_gain().max() == 0, "")
 	var fst := PlayerGame.new(3)   # Added: C-187 — 놓친 업적은 목록에 남지 않음, 월드 미션 보상은 모두 실제로 줌
-	var fst_ids := func(): return Achievements.list(fst).map(func(a): return a[0])
-	var fst_a: bool = fst_ids.call().has("fast_ending")
-	fst.play_sec = Achievements.FAST_SEC + 1.0
-	_check("missed achievement hidden", fst_a and not fst_ids.call().has("fast_ending"), "")
+	# Removed: "missed achievement hidden" (fast_ending)   # C-484 — 그 업적을 없앰
+	fst.best = Formulas.TOTAL   # Added: C-484 — 측정한 엔딩 무렵의 기록이면 목록이 모두 찬 막대 (깰 수 없는 업적이 없음), 처음이면 모두 0~1
+	fst.max_g = Formulas.TOTAL
+	fst.tier = 100
+	fst.loops = 79
+	fst.total_pulls = 4.1e6
+	fst.raid_best = [50, 80, 117]
+	fst.tower_floor = 1229
+	fst.attend_count = 720
+	fst.ev_done = 300
+	var fst_bad := Achievements.list(fst).filter(func(a): return not a[0] in ["vip15", "normal_hero"] and (not a[2] or Achievements.ratio(fst, a[0]) < 1.0)).map(func(a): return a[0])
+	var fst_new := PlayerGame.new(3)
+	_check("achievements reachable", fst_bad.is_empty() and Achievements.list(fst_new).all(func(a): return Achievements.ratio(fst_new, a[0]) >= 0.0 and Achievements.progress(fst_new, a[0]) != ""), str(fst_bad))
 	_check("world missions all pay", range(1, WorldOpen.MISSIONS.size()).all(func(k): return WorldOpen.MISSIONS[k][1] > 0.0), "")
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)

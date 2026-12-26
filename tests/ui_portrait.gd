@@ -238,7 +238,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	var ab: Array = _s.ach_box.find_children("*", "Button", true, false)
 	if not ab.is_empty():
 		ab[0].pressed.emit()
-	if ab.size() < 5 or _s.page_title.text != "성장":
+	if ab.size() < 5 or not _s.page_title.text in _s.ACH_GO.values():   # Modified: C-484 — 동점인 칸의 순서가 바뀌어도 되게 ("성장"만 보던 것)
 		fails += 1
 		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
 	_s._open_page("패스")   # Added: C-248 — 잠긴 유료 칸을 누르면 결제창, 끌어서 넘기면 안 열림

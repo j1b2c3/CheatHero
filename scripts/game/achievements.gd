@@ -9,8 +9,12 @@ const REWARD := 100.0   # 기본. 어려운 업적은 아래
 const GEMS := {"stage_1": 200.0, "stage_2": 500.0, "stage_3": 2000.0, "stage_4": 10000.0,
 	"world_3": 200.0, "world_4": 300.0, "world_5": 500.0, "world_6": 1000.0, "world_7": 1500.0, "world_8": 2000.0, "world_9": 3000.0, "world_10": 5000.0,
 	"tier_30": 200.0, "tier_50": 500.0, "tier_70": 1000.0, "tier_99": 3000.0, "tier_100": 5000.0, "prestige_10": 300.0, "prestige_30": 1000.0,
-	"pull_100만": 1000.0, "pull_1억": 3000.0, "pull_10억": 5000.0, "event_1000": 1000.0, "raid_20": 1000.0, "tower_200": 1000.0, "vip15": 3000.0,
-	"ending": 10000.0, "fast_ending": 10000.0}
+	# Removed: "pull_1억": 3000.0, "pull_10억": 5000.0, "fast_ending": 10000.0   # C-484
+	"tier_80": 1500.0, "tier_90": 2000.0, "prestige_50": 2000.0, "prestige_70": 3000.0, "pull_10만": 500.0, "pull_300만": 3000.0,   # Added: C-484
+	"raid_50": 1500.0, "raid_80": 2000.0, "raid_110": 3000.0, "tower_500": 1500.0, "tower_1000": 2000.0, "tower_1200": 3000.0,
+	"attend_30": 300.0, "attend_100": 1000.0, "attend_365": 3000.0, "attend_700": 5000.0,
+	"pull_100만": 1000.0, "event_1000": 1000.0, "raid_20": 1000.0, "tower_200": 1000.0, "vip15": 3000.0,
+	"ending": 10000.0}
 
 
 static func reward(id: String) -> float:
@@ -19,7 +23,7 @@ static func reward(id: String) -> float:
 
 
 const EVENT_N := 300.0   # Added: C-187
-const FAST_SEC := 40.0 * 3600.0   # Added: C-187
+# Removed: const FAST_SEC := 40.0 * 3600.0   # Added: C-187   # C-484 — 엔딩이 약 2년(365시간)이라 깰 수 없음
 
 
 static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
@@ -32,11 +36,11 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	for w in range(2, 11):
 		# Removed: L.append(["world_%d" % w, "%d월드 진입" % w, p.max_g > (w - 1) * Formulas.STAGES])
 		L.append(["world_%d" % w, "%s 진입" % WorldData.world_name(w), p.max_g > (w - 1) * Formulas.STAGES])   # Modified: C-267 — "5월드" → "심해 왕국"
-	for t in [10, 30, 50, 70, 99, 100]:
+	for t in [10, 30, 50, 70, 80, 90, 99, 100]:   # Modified: C-484 — 80 · 90 (120일차부터 엔딩까지 깰 업적이 한둘뿐이던 것)
 		L.append(["tier_%d" % t, "승급 %d단" % t, p.tier >= t])
-	for n in [1, 10, 30]:
+	for n in [1, 10, 30, 50, 70]:   # Modified: C-484
 		L.append(["prestige_%d" % n, "환생 %d회" % n, p.loops >= n])
-	for pl in [[1e4, "1만"], [1e6, "100만"], [1e8, "1억"], [1e9, "10억"]]:
+	for pl in [[1e4, "1만"], [1e5, "10만"], [1e6, "100만"], [3e6, "300만"]]:   # Modified: C-484 — 1억 · 10억은 엔딩까지 소환해도 400만 회라 깰 수 없음
 		L.append(["pull_" + pl[1], "누적 소환 %s회" % pl[1], p.total_pulls >= pl[0]])
 	# Removed: var cheated: bool = p.first_cheat_sec >= 0.0
 	# Removed: L.append(["normal_hero", "평범한 용사: 첫 벽 도달", not cheated and p.blocked and p.best >= 300])   # Modified: 치트 문구 삭제
@@ -45,17 +49,20 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	# Removed: L.append(["ending", "마왕 처치", p.ended])
 	# L.append(["no_cheat_end", "치트 없이 엔딩", ...])   # Removed: 치트는 게임 밖 요소
 	# Removed: L.append(["fast_ending", "최단 엔딩 (4시간 미만)", p.ended and p.play_sec < 4.0 * 3600.0])
-	if p.ach_done.has("fast_ending") or p.play_sec < FAST_SEC:   # Modified: C-187 — 4시간은 불가능(패키지 구매자도 약 32시간), 놓치면 목록에서 뺌
-		L.append(["fast_ending", "40시간 안에 엔딩", p.ended and p.play_sec < FAST_SEC])
+	# Removed: if p.ach_done.has("fast_ending") or p.play_sec < FAST_SEC:   # Modified: C-187 — 4시간은 불가능(패키지 구매자도 약 32시간), 놓치면 목록에서 뺌   # C-484
+	# Removed: 	L.append(["fast_ending", "40시간 안에 엔딩", p.ended and p.play_sec < FAST_SEC])
 	# Removed: L.append(["event_1000", "돌발 이벤트 1,000회 처리", p.ev_done >= 1000])
 	# Removed: L.append(["event_1000", "돌발 이벤트 %d회 처리" % int(EVENT_N), p.ev_done >= EVENT_N])   # C-257 글 줄임
 	L.append(["event_1000", "돌발 이벤트 %d회" % int(EVENT_N), p.ev_done >= EVENT_N])   # Modified: C-187 — 1,000 → 300 (약 2분에 하나라 엔딩까지 하나도 안 놓쳐야 1,000)
-	L.append(["raid_20", "레이드 20단계", p.raid_best.max() >= 20])
-	L.append(["tower_200", "무한의 탑 200층", p.tower_floor >= 200])
+	for n in [20, 50, 80, 110]:   # Modified: C-484 — 20단계 · 200층에서 끝나던 것
+		L.append(["raid_%d" % n, "레이드 %d단계" % n, p.raid_best.max() >= n])
+	for n in [200, 500, 1000, 1200]:
+		L.append(["tower_%d" % n, "무한의 탑 %d층" % n, p.tower_floor >= n])
 	# C-211 — 길·시련 없앰
 	# Removed: L.append(["trial_all", "시련 4종 모두 완료", p.trials_done.size() >= 4])
 	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
-	L.append(["attend_7", "출석 7일", p.attend_count >= 7])
+	for n in [7, 30, 100, 365, 700]:   # Modified: C-484 — 7일에서 끝나던 것
+		L.append(["attend_%d" % n, "출석 %d일" % n, p.attend_count >= n])
 	return L
 
 
@@ -104,19 +111,19 @@ static func progress(p, id: String) -> String:
 		return "지금 %d" % p.ev_done
 	if id == "normal_hero":   # Added: C-394 — 이 칸만 진행 막대가 비어 있던 것
 		return "지금 0회"
-	if id == "raid_20":   # Added: C-29
+	if id.begins_with("raid_"):   # Added: C-29
 		return "지금 %d단계" % p.raid_best.max()
 	# C-211 — 길·시련 없앰
 	# Removed: if id == "trial_all":
 	# Removed: 	return "지금 %d/4" % p.trials_done.size()
 	if id == "vip15":
 		return "지금 VIP %d" % p.vip_level()
-	if id == "tower_200":
+	if id.begins_with("tower_"):
 		return "지금 %d층" % p.tower_floor
-	if id == "attend_7":
+	if id.begins_with("attend_"):
 		return "지금 %d일" % p.attend_count
-	if id == "fast_ending":   # Added: C-380 — 몇 시간이 남았는지 알 수 없던 것 (다 지나면 목록에서 빠짐)
-		return "지금 %d시간 남음" % ceili((FAST_SEC - p.play_sec) / 3600.0)
+	# Removed: if id == "fast_ending":   # Added: C-380 — 몇 시간이 남았는지 알 수 없던 것 (다 지나면 목록에서 빠짐)
+	# Removed: 	return "지금 %d시간 남음" % ceili((FAST_SEC - p.play_sec) / 3600.0)
 	return ""
 
 
@@ -128,14 +135,14 @@ static func ratio(p, id: String) -> float:
 		"world": return minf(p.max_g / ((n - 1.0) * Formulas.STAGES + 1.0), 1.0)
 		"tier": return minf(p.tier / n, 1.0)
 		"prestige": return minf(p.loops / n, 1.0)
-		"pull": return minf(p.total_pulls / {"1만": 1e4, "100만": 1e6, "1억": 1e8, "10억": 1e9}[id.get_slice("_", 1)], 1.0)
+		"pull": return minf(p.total_pulls / {"1만": 1e4, "10만": 1e5, "100만": 1e6, "300만": 3e6}[id.get_slice("_", 1)], 1.0)
 		# Removed: "event": return minf(p.ev_done / 1000.0, 1.0)
 		"normal": return 0.0   # Added: C-394
 		"event": return minf(p.ev_done / EVENT_N, 1.0)   # Modified: C-187
-		"raid": return minf(p.raid_best.max() / 20.0, 1.0)
-		"tower": return minf(p.tower_floor / 200.0, 1.0)
+		"raid": return minf(p.raid_best.max() / n, 1.0)
+		"tower": return minf(p.tower_floor / n, 1.0)
 		# C-211 — 길·시련 없앰
 		# Removed: "trial": return minf(p.trials_done.size() / 4.0, 1.0)
 		"vip15": return minf(p.vip_level() / 15.0, 1.0)
-		"attend": return minf(p.attend_count / 7.0, 1.0)
+		"attend": return minf(p.attend_count / n, 1.0)
 	return -1.0
