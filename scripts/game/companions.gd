@@ -228,6 +228,11 @@ static func inherit(p, from: String, to: String) -> void:
 		# Modified: C-528 — 수천 단계를 하나씩 더하고 빼 500일차에는 [교체] 창 하나가 0.2초씩 멈추던 것 → 미리 더해 둔 표로 (결과는 같음)
 		var unit := cost_at(to, 0)
 		var budget: float = cost_at(from, 0) * _cost_sum(n)
+		if not is_finite(budget):   # Added: C-620 — C-476 이전 저장(강화 25만 단계)은 재료 합이 무한대라 10억 번을 헤아리다 게임이 얼던 것 → 레벨처럼 높은 쪽을 넘김
+			var o := up_lv(p, to, key)
+			_s(p, from, _IDX[key], mini(n, o))
+			_s(p, to, _IDX[key], mini(maxi(n, o), up_cap(p, to, key)))
+			continue
 		_s(p, from, _IDX[key], 0)
 		var k0 := up_lv(p, to, key)
 		var k := k0

@@ -11030,7 +11030,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 	box.add_child(g)
 	for it in items:
 		var cv := _card(g)
-		cv.custom_minimum_size = Vector2(h * 2, 0)
+		cv.custom_minimum_size = Vector2(minf(h * 2, 680.0 / g.columns - 32.0), 0)   # Modified: C-620 (h * 2) — 방치 보상이 네 종류면 창이 화면보다 넓어 X 와 마지막 칸이 잘리던 것
 		if it.size() > 2:   # Added: C-576 — [그림, 양, 등급]
 			_rar_mark(cv.get_parent(), it[2])
 		if it[0][0] == "perk":   # Added: C-178 — 영구 상품

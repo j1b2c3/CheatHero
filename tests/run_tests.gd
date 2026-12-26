@@ -13,6 +13,7 @@ func _initialize() -> void:
 	if "rules" in part:
 		_test_player()
 		_test_sfx()   # Added: C-614
+		_test_old_inherit()   # Added: C-620
 		_finish()
 		return
 	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
@@ -3134,6 +3135,15 @@ func _test_sampler() -> void:
 	if absf(need[trials / 2] - 0.99) > 0.1:
 		fails += 1
 		print("FAIL sampler median need %s" % need[trials / 2])
+
+
+func _test_old_inherit() -> void:   # Added: C-620 — 강화 25만 단계인 옛 저장: 얼지 않고, 단계와 재료가 멀쩡해야 함
+	var oi := PlayerGame.new()
+	for oi_id in ["c51", "c52"]:
+		oi.comp[oi_id] = [1]
+		Companions._s(oi, oi_id, Companions.SK, 257472 if oi_id == "c51" else 3)
+	Companions.inherit(oi, "c51", "c52")
+	_eq("옛 저장 계승", [Companions.up_lv(oi, "c51", "skill"), Companions.up_lv(oi, "c52", "skill"), is_finite(oi.mats[Companions.MAT["skill"]])], [3, 257472, true])
 
 
 func _test_sfx() -> void:   # Added: C-614 — 드문 순간의 소리는 파일이 빠져도 알아채기 어려움

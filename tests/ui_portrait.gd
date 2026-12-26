@@ -278,8 +278,9 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	_s._open_page("업적")   # Added: C-238 — 업적 칸을 누르면 그 업적을 하러 가는 화면으로
 	_s._refresh()
 	var ab: Array = _s.ach_box.find_children("*", "Button", true, false)
-	if not ab.is_empty():
-		ab[0].pressed.emit()
+	for abt in ab:   # Modified: C-620 (ab[0] 만) — 첫 칸이 아직 잠긴 화면인 저장도 있음
+		if _s.page_title.text == "업적":
+			abt.pressed.emit()
 	if ab.size() < 5 or not _s.page_title.text in _s.ACH_GO.values():   # Modified: C-484 — 동점인 칸의 순서가 바뀌어도 되게 ("성장"만 보던 것)
 		fails += 1
 		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
@@ -768,7 +769,7 @@ func _check_contest() -> void:
 	var enw_a: String = _s.page_title.text
 	_s._enh_t = -1000
 	_s._enhance_buy(0, 0)
-	if enw_a != "장비" or _s.page_title.text != "성장":
+	if enw_a != "장비" or _s.page_title.text != ("성장" if Enhance.wait_tier(_s.game, 0, 0) else "장비"):   # Modified: C-620 — 승급을 끝까지 한 저장은 갈 곳이 없어 그대로
 		fails += 1
 		print("FAIL 승급 필요 칸 ", enw_a, " → ", _s.page_title.text)
 	_s.game.enh[0] = enw_e

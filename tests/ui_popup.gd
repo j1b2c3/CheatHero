@@ -41,6 +41,8 @@ func _build() -> void:
 	g.offline_span = [7200.0, 28800.0]
 	g.offline_gold = 1.2e6
 	g.offline_msg = "2시간 방치"
+	g.offline_gems = 800.0   # Added: C-620 — 보상이 네 종류일 때 (골드·다이아·조각·재료)
+	g.offline_items = [18.0, 40.0, 0.0]
 	_s.game.comp["c46"] = [1]   # Added: C-327 — 교체 창은 가진 동료로만 열림
 	for pc in ["c01", "c02", "c03"]:   # Added: C-616 — 교체 창은 편성이 꽉 찼을 때만 열림. 새 저장에서도 같은 조건이 되게
 		if not _s.game.comp.has(pc):
