@@ -87,6 +87,15 @@ func _process(_dt: float) -> bool:
 			_s._got_state(gb, false, cid, "", later)
 			bars.append([(gb.get_node("bar") as ProgressBar).value, gb.get_node("up").visible])
 			gb.free()
+		var sv := VBoxContainer.new()   # Added: C-449 — 결과 창의 [별 강화]: 누르면 강화할 것이 남지 않음
+		_s.add_child(sv)
+		_s._star_btn(sv, [0], [])
+		var sb: Button = sv.get_child(0)
+		sb.pressed.emit()
+		if Codex.can_up(_s.game, cid) or int(_s.game.codex[cid][1]) != 3 or not sb.disabled:
+			_bad += 1
+			print("FAIL 결과 창 별 강화: ", _s.game.codex[cid], sb.text)
+		sv.free()
 		_s.game.codex = old
 		if bars != [[0.5, false], [1.0, true], [1.0, true]]:
 			_bad += 1

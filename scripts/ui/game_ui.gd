@@ -3058,6 +3058,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		pc.add_child(l)
 		flow.add_child(pc)
 	var reveal: Array = []   # Added: C-36
+	var cells: Array = []   # Added: C-449
 	var gain: Dictionary = r.get("gain", {})   # Added: 루프 6회차 — 뽑은 아이템을 그림 카드로 (장르 공통: 결과 창에 실제 아이템), 높은 등급부터 최대 20종
 	if not gain.is_empty():
 		var ids: Array = gain.keys()
@@ -3071,7 +3072,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		vb.add_child(grow)
 		flow.visible = ids.size() > 10   # Added: C-36 — 몇 종 안 되면 아래 카드와 같은 말
 		# Removed: for id in ids.slice(0, 20):
-		var shown: Array = ids.slice(0, 20)
+		# Removed: var shown: Array = ids.slice(0, 20)
+		var cap := 20 if r.get("gear", []).is_empty() else 15   # Added: C-449 — 전용 장비 줄이 함께 나오면 창이 화면보다 길어지던 것
+		var shown: Array = ids.slice(0, cap)
 		var single := float(r["n"]) <= 10.0   # Added: C-138 — 10회까지는 "x4" 로 묶지 않고 뽑은 만큼 한 장씩
 		if single:
 			shown = []
@@ -3085,6 +3088,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var hero := 0
 		if not single and top >= 2 and shown.size() - rest <= 3 and rest >= 5:
 			hero = 150 if rest <= 10 and not geared else 110 if rest <= 15 or not geared else 0
+		if hero > 0:   # Added: C-449 — 큰 카드 아래로 세 줄, 전용 장비 줄도 있으면 두 줄까지 (넘으면 창이 화면보다 길어짐)
+			shown = shown.slice(0, shown.size() - rest + (10 if geared else 15))
 		var trow := HBoxContainer.new()
 		trow.alignment = BoxContainer.ALIGNMENT_CENTER
 		trow.add_theme_constant_override("separation", 18)
@@ -3159,9 +3164,10 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			# Removed: _tile_state(gb, _n_tag(1.0 if single else float(gain[id]), nw), false, -1.0)   # Modified: C-229
 			_got_state(gb, is_cg, id, _n_tag(1.0 if single else float(gain[id]), nw), float(gain[id]) - seen[id] if single else 0.0)   # Modified: C-448
 			reveal.append([gb, rar.call(id)])   # Added: C-36
-		if ids.size() > 20:
+			cells.append([gb, is_cg, id])   # Added: C-449
+		if not single and shown.size() < ids.size():   # Modified: C-449
 			var more := Label.new()
-			more.text = "외 %d종" % (ids.size() - 20)
+			more.text = "외 %d종" % (ids.size() - shown.size())
 			more.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 			grow.add_child(more)
 	if not r.get("gear", []).is_empty():   # Added: C-25 — 함께 나온 동료 전용 장비 (높은 등급 주인부터 최대 5개)
@@ -3187,13 +3193,18 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
 	vb.add_child(nl)
+	var srow := HBoxContainer.new()   # Added: C-449 — 확정 횟수와 [별 강화]를 한 줄에 (따로 두면 카드가 많을 때 창이 화면보다 길어짐)
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override("separation", 18)
+	vb.add_child(srow)
 	if not r.has("ticket"):   # Added: BM — 확정까지 남은 횟수
 		var wl := Label.new()
 		wl.text = _pity_text(si)
 		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		wl.add_theme_font_size_override("font_size", 20)
 		wl.add_theme_color_override("font_color", UiTheme.GOLD)
-		vb.add_child(wl)
+		srow.add_child(wl)   # Modified: C-449
+	_star_btn(srow, [si], cells)   # Added: C-449
 	var irow := HFlowContainer.new()
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
 	irow.custom_minimum_size = Vector2(560, 0)
@@ -6502,6 +6513,37 @@ func _got_state(b: Button, is_c: bool, id: String, tag: String, later := 0.0) ->
 	_tile_state(b, tag, have >= need, have / need)
 
 
+func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # Added: C-449 — 소환 결과에서 바로 별 강화 (종류마다 제 화면에 가서 누르던 것). cells = [칸, 동료인지, id]
+	var n := 0
+	for s in sys:
+		n += (Companions.all if s == Companions.SYS else Codex.list(s)).filter(func(x): return Companions.owned(game, x["id"]) and Companions.shards(game, x["id"]) >= Companions.star_need(game, x["id"]) if s == Companions.SYS else Codex.can_up(game, x["id"])).size()
+	if n == 0:
+		return
+	var b := _btn(v, "별 강화 %d" % n, func(): pass)
+	b.custom_minimum_size = Vector2(220, 56)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 23)
+	b.pressed.connect(func():
+		game._cp = -1.0
+		var was := game.cp()
+		for s in sys:
+			if s != Companions.SYS:
+				Codex.upgrade_all(game, s)
+				continue
+			for c in Companions.all:
+				while Companions.star_up(game, c["id"]):
+					pass
+		game._cp = -1.0
+		_sfx("enhance")
+		b.disabled = true
+		var pct := (game.cp() / was - 1.0) * 100.0
+		b.text = "전투력 +%.1f%%" % pct if pct >= 0.05 else "강화 완료"
+		b.add_theme_color_override("font_disabled_color", Color("7dff9a"))
+		for c in cells:
+			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text)
+		_refresh())
+
+
 func _show_summon(r: Dictionary) -> void:
 	# Removed: summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
 	if r.is_empty():   # Modified: C-52
@@ -6856,6 +6898,7 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	var v := VBoxContainer.new()
 	# Removed: dlg.add_child(v)
 	_stage_dlg(dlg, v, dlg.title, Color("ffd75e"))   # Modified: C-138
+	var cells: Array = []   # Added: C-449
 	var one: HBoxContainer = null   # Added: C-385 — 종류마다 한 장뿐이면(무료 소환) 빈 줄 다섯 대신 한 줄에 크게
 	if rs.all(func(q): return q.get("gain", {}).size() <= 1):
 		one = HBoxContainer.new()
@@ -6886,9 +6929,11 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			# Removed: _tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
 			_got_state(b, is_c, id, _n_tag(float(gain[id]), r.get("new_items", []).has(id)))   # Modified: C-448
+			cells.append([b, is_c, id])   # Added: C-449
 			# Removed: b.text = Codex.rarities[rar.call(id)]["name"]
 			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]   # Modified: C-264 — "N, N, N, N" 만 반복되던 것 → 이름 (등급은 칸 색)
 			b.add_theme_color_override("font_color", Color.WHITE)
+	_star_btn(v, rs.map(func(q): return int(q["system"])), cells)   # Added: C-449
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	# Removed: dlg.popup_centered()
