@@ -135,26 +135,36 @@ static func claim_race(p, i: int) -> bool:
 
 
 # Added: 주간 행운 룰렛 (25 문서 3장). 하루 2회, 한 주에 10회 돌리면 완주 상자. 보상표·완주 상자(고등급 확정 상자 → 다이아 1,000 대체)는 근사, 황금 룰렛 결제는 없음
-const ROULETTE_GEMS := [100.0, 100.0, 150.0, 150.0, 200.0, 300.0, 500.0]
+# Removed: const ROULETTE_GEMS := [100.0, 100.0, 150.0, 150.0, 200.0, 300.0, 500.0]
+# Modified: C-460 — 다이아뿐이던 돌림판 → 여덟 칸 중 넷은 골드(시간)·승급석(일)·동료 재료(던전 횟수). 다이아 평균 214 → 212
+const ROULETTE := [["cur_gem", 100.0], ["cur_gold", 2.0], ["cur_gem", 200.0], ["cur_stone", 0.5], ["cur_gem", 400.0], ["cur_gold", 4.0], ["cur_gem", 1000.0], ["mat_2", 2.0]]
 const ROULETTE_DAILY := 2
 const ROULETTE_GOAL := 10
 const ROULETTE_BOX := 1000.0
+
+
+static func gift(p, it: Array) -> Array:   # Added: C-460 — [그림, 다이아·시간·일·횟수] → [그림, 실제로 받는 양]
+	match it[0]:
+		"cur_gold": return [it[0], gold_hours(p, it[1])]
+		"cur_stone": return [it[0], ceilf(CheatModel.stone_per_day(p.tier) * it[1])]
+		"cur_gem": return it
+	return [it[0], maxf(Dungeons.rewards(p, 1)[2][1], 15.0) * it[1]]
 
 
 static func roulette_left(p) -> int:
 	return ROULETTE_DAILY - count(p, "spin")
 
 
-# 돌려서 받은 다이아를 돌려준다. 횟수가 없으면 -1
-static func spin_roulette(p) -> float:
+# 멈춘 칸을 돌려준다. 횟수가 없으면 -1   # Modified: C-460 — 다이아 양 → 칸 번호
+static func spin_roulette(p) -> int:
 	if roulette_left(p) <= 0:
-		return -1.0
-	var got: float = ROULETTE_GEMS[p._rng.randi() % ROULETTE_GEMS.size()]
+		return -1
+	var slot: int = p._rng.randi() % ROULETTE.size()
+	Passes._give(p, gift(p, ROULETTE[slot]))
 	add(p, "spin")
 	if wcount(p, "spin") == ROULETTE_GOAL:   # 완주 상자는 한 주에 한 번
-		got += ROULETTE_BOX
-	p.gems += got
-	return got
+		p.gems += ROULETTE_BOX
+	return slot
 
 
 # Added: 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 50, 한 바퀴(20칸) 넘으면 완주 상자(다이아 1,000 대체) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
@@ -163,7 +173,13 @@ const DICE_TILES := 20
 const DICE_STEP_GEMS := 50.0
 const DICE_BOX := 1000.0
 # Added: C-222 — 어느 칸이든 50 이던 것 → 칸마다 다른 다이아 (1~20번 칸, 평균은 그대로 50)
-const DICE_GEMS := [30.0, 30.0, 50.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 140.0]
+# Removed: const DICE_GEMS := [30.0, 30.0, 50.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 100.0, 30.0, 50.0, 30.0, 30.0, 140.0]
+const DICE_GEMS := [40.0, 40.0, 100.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 120.0]   # Modified: C-460 — 0 인 칸은 DICE_GIFT, 평균 50 은 그대로
+const DICE_GIFT := {5: ["cur_gold", 2.0], 10: ["cur_stone", 0.5], 15: ["mat_2", 1.0]}   # Added: C-460
+
+
+static func dice_gift(p, tile: int) -> Array:   # Added: C-460 — 그 칸에서 받는 것 [그림, 양]
+	return gift(p, DICE_GIFT.get(tile, ["cur_gem", DICE_GEMS[tile - 1]]))
 
 
 static func dice_left(p) -> int:
@@ -190,7 +206,8 @@ static func roll_dice(p) -> int:
 	p.weekly["dicepos"] = wcount(p, "dicepos") + n
 	# Removed: p.gems += DICE_STEP_GEMS
 	# Removed: if before < DICE_TILES and dice_pos(p) >= DICE_TILES:
-	p.gems += DICE_GEMS[dice_pos(p) - 1]   # Modified: C-222
+	# Removed: p.gems += DICE_GEMS[dice_pos(p) - 1]
+	Passes._give(p, dice_gift(p, dice_pos(p)))   # Modified: C-460 / C-222
 	if before < DICE_TILES and wcount(p, "dicepos") >= DICE_TILES:   # 완주 상자는 한 주에 한 번
 		p.gems += DICE_BOX
 	return n

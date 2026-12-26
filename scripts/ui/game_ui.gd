@@ -922,12 +922,10 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	dlg.ok_button_text = "닫기"   # Modified: C-159 — 카드를 누르자마자 횟수를 쓰던 것 → 창 안의 [돌리기]
 	dlg.get_ok_button().hide()   # Added: C-212 — 닫기는 오른쪽 위 X 하나로
 	# Added: C-90 — 4+3 칸짜리 표 → 돌아가는 돌림판
-	var n := Daily.ROULETTE_GEMS.size()
-	var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음
-	var kinds: Array = []
-	for w in Daily.ROULETTE_GEMS:
-		if not kinds.has(w):
-			kinds.append(w)
+	var n := Daily.ROULETTE.size()   # Modified: C-460
+	var gifts: Array = Daily.ROULETTE.map(func(it): return Daily.gift(game, it))   # Added: C-460
+	# Removed: var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음   # C-460 — 표가 이미 번갈아 있음
+	# Removed: var kinds — C-460
 	var pal := [Color("3f6fd8"), Color("7a4fd0"), Color("2f9e8f"), Color("d9682f"), Color("e0a91f"), Color("d04f8a")]
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -954,14 +952,14 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			var pts := PackedVector2Array([m])
 			for q in range(13):
 				pts.append(m + Vector2.from_angle(a0 + arc * q / 12.0) * 180.0)
-			var v: float = Daily.ROULETTE_GEMS[ord[k]]
-			wh.draw_colored_polygon(pts, pal[kinds.find(v) % pal.size()])
+			var v: float = gifts[k][1]   # Modified: C-460
+			wh.draw_colored_polygon(pts, pal[k % pal.size()])
 			wh.draw_line(m, pts[1], Color(1, 0.93, 0.7), 3.0, true)
 			wh.draw_set_transform(m, a0 + arc / 2.0 + PI / 2.0)
-			wh.draw_texture_rect(gem, Rect2(-24, -164, 48, 48), false)
+			wh.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % gifts[k][0], 52) if gifts[k][0] != "cur_gem" else _rw_icon(v, 52), Rect2(-26, -168, 52, 52), false)   # Modified: C-460
 			var fnt := wh.get_theme_default_font()
-			wh.draw_string_outline(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 26, 8, Color(0.05, 0.05, 0.15))
-			wh.draw_string(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 26, Color.WHITE)
+			wh.draw_string_outline(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
+			wh.draw_string(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)
 			wh.draw_set_transform(Vector2.ZERO)
 		for k in range(n * 3):   # 테두리 전구
 			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
@@ -1004,10 +1002,10 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	paint.call()
 	go.pressed.connect(func():
 		var got := Daily.spin_roulette(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
-		if got < 0.0:
+		if got < 0:   # Modified: C-460 — 칸 번호
 			return
-		var base := got - Daily.ROULETTE_BOX if got > Daily.ROULETTE_GEMS.max() else got   # 완주 상자 몫을 뺀 칸 값
-		var to: float = -arc * (ord.find(Daily.ROULETTE_GEMS.find(base)) + 0.5)
+		var box: float = Daily.ROULETTE_BOX if Daily.wcount(game, "spin") == Daily.ROULETTE_GOAL else 0.0
+		var to: float = -arc * (got + 0.5)
 		go.disabled = true
 		_gem_hold = true   # Added: C-304
 		res.text = " "
@@ -1019,11 +1017,11 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 		tw.tween_callback(func():
 			_gem_hold = false   # Added: C-304
 			_sfx("enhance")
-			res.text = "다이아 +%s" % NumFmt.korean(got)
+			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)   # C-460 — 안 보이는 글
 			paint.call()
 			_refresh()
 			# Removed: _gain_popup("룰렛", [[["cur_gem"], got]])))
-			_box_popup("룰렛", got, Daily.ROULETTE_BOX if got > base else 0.0)))   # Modified: C-337 — 완주 상자를 받아도 숫자에 섞여 안 보이던 것
+			_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])))   # Modified: C-337 — 완주 상자를 받아도 숫자에 섞여 안 보이던 것
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())   # Modified: C-304
@@ -1048,6 +1046,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	# Removed: var at := [float(Daily.dice_pos(game))]   # 말 위치 (칸 사이는 소수)
 	var at := [float(Daily.wcount(game, "dicepos"))]   # Modified: C-222 — 이번 주에 간 칸 수 (칸 사이는 소수)
 	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 44)   # Added: C-222
+	var gifts: Array = [[]] + range(1, Daily.DICE_TILES + 1).map(func(t): return Daily.dice_gift(game, t))   # Added: C-460
 	var eye := [6]
 	var cell := func(i: int) -> Vector2:
 		var row := i / 7
@@ -1064,7 +1063,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			sb.set_border_width_all(3)
 			# Removed: sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else (Color("4a63c8") if i <= at[0] else Color("28305f"))
 			# Removed: sb.border_color = UiTheme.GOLD if i <= at[0] or i == Daily.DICE_TILES else Color("5a6bb5")
-			var rich: bool = i > 0 and Daily.DICE_GEMS[i - 1] >= 100.0   # Modified: C-222
+			var rich: bool = i > 0 and (Daily.DICE_GIFT.has(i) or Daily.DICE_GEMS[i - 1] >= 100.0)   # Modified: C-460 / C-222
 			sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else Color("6a3fb0") if rich else (Color("4a63c8") if i <= now else Color("28305f"))
 			sb.border_color = UiTheme.GOLD if i <= now or i == Daily.DICE_TILES else Color("5a6bb5")
 			bd.draw_style_box(sb, r)
@@ -1078,8 +1077,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발", HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
 			else:
 				var last: bool = i == Daily.DICE_TILES and not boxed
-				bd.draw_texture_rect(chest if last else gem, Rect2(r.position + (Vector2(5, 3) if last else Vector2(12, 5)), Vector2(60, 60) if last else Vector2(46, 46)), false)
-				_corner_text(bd, r, NumFmt.korean(Daily.DICE_BOX if last else Daily.DICE_GEMS[i - 1]))
+				bd.draw_texture_rect(chest if last else gem if gifts[i][0] == "cur_gem" else UiTheme.icon("res://assets/icons/%s.png" % gifts[i][0], 44), Rect2(r.position + (Vector2(5, 3) if last else Vector2(12, 5)), Vector2(60, 60) if last else Vector2(46, 46)), false)
+				_corner_text(bd, r, NumFmt.korean(Daily.DICE_BOX if last else gifts[i][1]))
 		var lo := int(floor(at[0]))
 		var fr: float = at[0] - lo
 		# Removed: var p: Vector2 = cell.call(lo).lerp(cell.call(mini(lo + 1, Daily.DICE_TILES)), fr) - Vector2(0, 26.0 * sin(PI * fr))
@@ -1123,13 +1122,14 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		_hl(go, left > 0)
 	paint.call()
 	go.pressed.connect(func():
-		var g0 := game.gems
+		var w0 := Daily.wcount(game, "dicepos")   # Modified: C-460
 		var n := Daily.roll_dice(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
 		if n <= 0:
 			return
-		var got := game.gems - g0
 		# Removed: var to := float(Daily.dice_pos(game))
 		var to := float(Daily.wcount(game, "dicepos"))   # Modified: C-222
+		var got: Array = gifts[Daily.dice_pos(game)]   # Modified: C-460
+		var box: float = Daily.DICE_BOX if w0 < Daily.DICE_TILES and to >= Daily.DICE_TILES else 0.0
 		go.disabled = true
 		_gem_hold = true   # Added: C-304
 		# Removed: res.text = " "
@@ -1148,7 +1148,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			# Removed: _boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
 			_gem_hold = false   # Added: C-304
 			# Removed: _gain_popup("완주" if got >= Daily.DICE_BOX else "주사위", [[["cur_gem"], got]])   # Modified: C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
-			_box_popup("주사위", got, Daily.DICE_BOX if got >= Daily.DICE_BOX else 0.0)   # Modified: C-337 / C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
+			_box_popup("주사위", got[1] + box, box, got[0])   # Modified: C-337 / C-304 — 흰 주사위 위의 작은 글이라 안 보이던 것 → 룰렛처럼
 			paint.call()
 			_refresh()))
 	# Removed: dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free(); _refresh())
@@ -1157,8 +1157,8 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 	dlg.popup_centered()
 
 
-func _box_popup(title: String, got: float, box: float) -> void:   # Added: C-337 — 룰렛·주사위·빙고: 완주 상자는 상자 그림으로 따로
-	var items: Array = [[["cur_gem"], got - box]]
+func _box_popup(title: String, got: float, box: float, icon := "cur_gem") -> void:   # Modified: C-460 — 다이아 말고도   # Added: C-337 — 룰렛·주사위·빙고: 완주 상자는 상자 그림으로 따로
+	var items: Array = [[[icon], got - box]]
 	if box > 0.0:
 		items.append([["chest_open"], box])
 	_gain_popup("완주" if box > 0.0 else title, items)
@@ -8653,6 +8653,9 @@ func _build_traits() -> void:
 		while game.buy_repeat():
 			rn += 1
 		if rn > 0:
+			var st1 := int(game.repeat_count) / PlayerGame.REPEAT_STEP   # Added: C-460 — 단계를 넘으면 오른 칸도 번쩍
+			for si in range((int(game.repeat_count) - rn) / PlayerGame.REPEAT_STEP, st1):
+				_boost(step_cards[si % 3][0], "+%d%%" % roundi(PlayerGame.STEP_PCT[si % 3] * 100.0))
 			_sfx("enhance")
 			# Removed: _boost(rrow, "+%d%%" % rn)
 			_boost(rrow, "")   # Modified: C-319 — 막대 숫자와 겹치던 글 (막대에 같은 값이 있음)

@@ -132,6 +132,7 @@ static func _give(p, it: Array) -> void:   # Added: C-209
 	match it[0]:
 		"cur_gem": p.gems += it[1]
 		"cur_gold": p.gold += it[1]
+		"cur_stone": p.stones += int(it[1])   # Added: C-460
 		"tab_패스": p.bonus_tickets += int(it[1])
 		_:
 			var k := int(str(it[0]).trim_prefix("mat_"))

@@ -947,10 +947,22 @@ func _test_player() -> void:
 	# Added: 행운 룰렛 — 하루 2회 제한, 완주 상자는 10번째에 한 번
 	var rm := PlayerGame.new()
 	rm.gems = 0.0
-	_check("roulette daily cap", Daily.spin_roulette(rm) > 0.0 and Daily.spin_roulette(rm) > 0.0 and Daily.spin_roulette(rm) < 0.0, "")
+	_check("roulette daily cap", Daily.spin_roulette(rm) >= 0 and Daily.spin_roulette(rm) >= 0 and Daily.spin_roulette(rm) < 0, "")   # Modified: C-460
 	rm.weekly["spin"] = 9
 	rm.daily["spin"] = 0
-	_check("roulette goal box", Daily.spin_roulette(rm) >= 1100.0, "")
+	# Removed: _check("roulette goal box", Daily.spin_roulette(rm) >= 1100.0, "")
+	var rmb: float = rm.gems   # Modified: C-460 — 칸마다 적힌 것이 그대로 들어오고, 열 번째에는 상자까지
+	var rmi := Daily.spin_roulette(rm)
+	_check("roulette goal box", rm.gems == rmb + 1000.0 + (Daily.ROULETTE[rmi][1] if Daily.ROULETTE[rmi][0] == "cur_gem" else 0.0), str(rmi))
+	var rmx := []
+	for ri in Daily.ROULETTE + Daily.DICE_GIFT.values():
+		var rg := Daily.gift(rm, ri)
+		var rv := [rm.gems, rm.gold, float(rm.stones), float(rm.mats[2])]
+		Passes._give(rm, rg)
+		var rk := ["cur_gem", "cur_gold", "cur_stone", "mat_2"].find(ri[0])
+		if rg[1] <= 0.0 or absf([rm.gems, rm.gold, float(rm.stones), float(rm.mats[2])][rk] - rv[rk] - rg[1]) > 0.01 * rg[1]:
+			rmx.append([ri, rg])
+	_check("roulette and dice gifts", rmx.is_empty(), str(rmx))
 	# Added: 주사위 — 하루 3개, 한 바퀴 완주 상자는 한 번
 	var dcm := PlayerGame.new()
 	dcm.gems = 0.0
