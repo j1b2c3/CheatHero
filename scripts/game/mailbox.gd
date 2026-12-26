@@ -85,15 +85,27 @@ static func reward_text(p, i: int) -> String:
 	return _reward_text(p.inbox[i])
 
 
+static func _daily(p, title: String, gems: float, gold := 0.0) -> void:   # Added: C-627 — 날마다 오는 우편은 안 받은 것에 이어 쌓음 (2주 쉬면 45통, 한 달이면 50통을 넘겨 월정액이 말없이 받아지던 것)
+	for m in p.inbox:
+		if m[0] == title or m[0] == "%s %s일분" % [title, m[1]]:
+			m[1] = str(maxi(int(m[1]), 1) + 1)   # 며칠분인지
+			m[0] = "%s %s일분" % [title, m[1]]
+			m[2] += gems
+			m[3] += gold
+			return
+	send(p, title, "", gems, gold)
+
+
 # 하루가 바뀔 때 (PlayerGame._day_pass)
 static func on_new_day(p) -> void:
 	# Removed: send(p, "접속 선물", "오늘도 와 주셔서 고마워요! (Day %d)" % (p.day + 1), DAILY_GEMS)
 	# Removed: send(p, "접속 선물", "%d일차" % (p.day + 1), DAILY_GEMS)   # Modified: C-256 — 글 줄임
-	send(p, "%d일차 접속 선물" % (p.day + 1), "", DAILY_GEMS, 0.0 if p.batch_cheat else Daily.gold_hours(p, 1.0))   # Modified: C-463 — 골드 1시간분도 함께   # Modified: C-361 — 여러 날 쌓이면 똑같은 줄이라 겹친 우편처럼 보이던 것
+	_daily(p, "접속 선물", DAILY_GEMS, 0.0 if p.batch_cheat else Daily.gold_hours(p, 1.0))   # Modified: C-463 — 골드 1시간분도 함께   # Modified: C-361 — 여러 날 쌓이면 똑같은 줄이라 겹친 우편처럼 보이던 것
 	for id in Packages.SUB:   # Added: P-4 — 월정액 하루 몫
 		if int(p.subs.get(id, 0)) > 0:
 			p.subs[id] = int(p.subs[id]) - 1
-			send(p, "%d일차 %s" % [p.day + 1, p.products[id]["name"]], "", Packages.SUB[id])
+			# Removed: send(p, "%d일차 %s" % [p.day + 1, p.products[id]["name"]], "", Packages.SUB[id])
+			_daily(p, p.products[id]["name"], Packages.SUB[id])   # Modified: C-627
 
 
 # 새 월드에 처음 들어갔을 때 (PlayerGame._auto). 저장되는 p.inbox_world 로 한 번씩만

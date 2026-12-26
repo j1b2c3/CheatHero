@@ -1552,6 +1552,13 @@ func _test_player() -> void:
 	# _check("coupon redeem once", cpg.gems - cp_g0 == Daily.COUPONS["WELCOME"] and cp_r2.contains("이미") and cp_r3.contains("없는") and cpl.coupons.has("WELCOME"), "%s %s" % [cp_r2, cp_r3])
 	var mbx := PlayerGame.new(1)   # Added: C-326 — 우편함이 넘쳐도 보상을 잃지 않음
 	mbx.inbox.clear()
+	mbx.subs["monthly"] = 30   # Added: C-627 — 오래 쉬어도 날마다 오는 우편은 한 통에, 몫은 그대로
+	mbx.real_days_passed(20)
+	mbx.inbox = JSON.parse_string(JSON.stringify(mbx.inbox))
+	mbx.real_days_passed(20)
+	var mbx_s: Array = mbx.inbox.filter(func(m): return str(m[0]).begins_with("월정액"))
+	_check("daily mail stacks", mbx_s.size() == 1 and mbx_s[0][0].ends_with(" 30일분") and mbx_s[0][2] == 45000.0 and mbx.inbox.size() < 12, "%s %d" % [mbx_s, mbx.inbox.size()])
+	mbx.inbox.clear()
 	var mbx_g: float = mbx.gems
 	for k in range(Mailbox.MAX + 7):
 		Mailbox.send(mbx, "선물", "", 10.0)
