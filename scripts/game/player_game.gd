@@ -1787,6 +1787,8 @@ func real_days_passed(n: int) -> void:
 		Packages.trigger(self, "lim_return")
 	for _i in range(clampi(n, 0, 60)):
 		_day_pass(false)
+	if n >= 3:   # Added: C-542 — 돌아온 사람에게 유료 패키지만 권하던 것 → 무료 복귀 선물 (맨 위 우편)
+		Mailbox.send(self, "복귀 선물", "", minf((n - 1) * Mailbox.BACK_GEMS, Mailbox.BACK_MAX))
 
 
 func _day_pass(auto: bool) -> void:

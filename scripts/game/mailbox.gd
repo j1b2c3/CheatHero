@@ -5,6 +5,8 @@ extends RefCounted
 
 const MAX := 50
 const DAILY_GEMS := 50.0
+const BACK_GEMS := 1000.0   # Added: C-542 — 쉰 하루마다
+const BACK_MAX := 10000.0
 const WORLD_GEMS := 300.0   # x 월드 번호
 
 

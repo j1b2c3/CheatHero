@@ -1133,6 +1133,13 @@ func _test_player() -> void:
 	# 실제 날짜: 불러올 때 며칠 지났으면 하루가 지나가고, 치트 기록은 남지 않는다
 	var rd := PlayerGame.new(110)
 	rd.real_days_passed(3)
+	var back := [rd.inbox[-1][0], rd.inbox[-1][2]]   # Added: C-542 — 복귀 선물: 이틀 넘게 쉬면 한 통, 하루 쉬면 없음, 위 한도
+	for bn in [2, 40]:
+		var rb := PlayerGame.new(111)
+		rb.real_days_passed(bn)
+		var rbm: Array = rb.inbox.filter(func(m): return m[0] == "복귀 선물")
+		back += [rbm.size(), rbm[0][2] if not rbm.is_empty() else 0.0]
+	_check("comeback gift", back == ["복귀 선물", 2000.0, 0, 0.0, 1, 10000.0], str(back))
 	_check("no unasked ticket purchase", rd.vip_level() == 0 and rd.spent_total == 0.0 and rd.ticket_runs == 0, str(rd.spent_total))   # Added: C-408 — 결제한 적 없으면 날이 지나도 산 것이 없음
 	var rdo := rd.to_dict()
 	rdo.erase("ticket_ask")
