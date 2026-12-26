@@ -1788,7 +1788,8 @@ func _draw() -> void:
 		# Removed: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
 		if _fail_new:   # Modified: C-197 — 30초마다 질 때마다 어두워지던 것
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
-		var fy := size.y * 0.36
+		# Removed: var fy := size.y * 0.36
+		var fy := 56.0 if _fail_new and size.y < 600.0 else size.y * 0.36   # Modified: C-572 — 메뉴를 연 화면에서 리본이 용사 머리와 칭호를 덮던 것 → 승리 리본과 같은 높이
 		# Removed: var flx := 74.0 if _narrow() else 0.0   # Added: 세로 화면 — 왼쪽 버튼 열(폭 64) 오른쪽 공간 가운데   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var flx := _sx0()   # Modified: C-76 — 양옆 아이콘 줄 사이
 		# Removed: draw_rect(Rect2(0, fy, w, 70), Color(0.15, 0.02, 0.05, 0.85 * fa2))
