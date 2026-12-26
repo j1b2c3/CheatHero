@@ -14741,6 +14741,7 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 
 
 func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop 의 상품 줄
+	var bare: bool = shop_tab != "추천" and not pkg_rows.keys().any(func(id): return pkg_cat[id] in SHOP_TABS[shop_tab] and Packages.can_buy(gm, id))   # Added: C-477 — 다 산 탭이 글 한 줄뿐이던 것 → 품절 상품을 어둡게
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
@@ -14776,7 +14777,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		# Removed: 	if sold:
 		# Removed: 		row[1].text = str(gm.products[id]["name"])
 		if sold and pkg_soon.has(pkg_cat[id]):   # Modified: C-205 — 다 산 칸이 화면 절반을 차지하던 것 → 숨기고 날짜만 한 줄 (pkg_soon)
-			row[0].visible = false
+			row[0].visible = row[0].visible and bare   # Modified: C-477 (false)
 		if LIM_WHEN.has(id) and Packages.secs(gm, id) <= 0:   # Added: C-414 — 한정 탭이 글 한 줄뿐이던 것 → 아직 닫힌 패키지를 어둡게
 			row[0].visible = shop_tab == "한정"
 			row[0].modulate = Color(0.75, 0.75, 0.82)
@@ -14809,7 +14810,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		cell.text = pkg_soon[cat].text.replace("다음 입고   ", "다음 입고\n")   # Modified: C-259
 		cell.get_parent().get_parent().visible = odd and cat in SHOP_TABS[shop_tab] and not when.is_empty()
 		cell.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd   # Modified: C-226
+		pkg_soon[cat].visible = cat in SHOP_TABS[shop_tab] and not when.is_empty() and not odd and not bare   # Modified: C-226
 		# Removed: (pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer).columns = 1 if open_ids.size() == 1 else 2
 		var sgp := pkg_rows[Packages.ids(cat)[0]][0].get_parent() as GridContainer   # Modified: C-278 — 영구 상품은 격자가 아님
 		if sgp != null:
