@@ -6668,6 +6668,7 @@ func _build_summon() -> void:
 	v.add_child(rates)
 	rates.visible = false   # Added: C-52 — 화면 맨 아래 글 → [확률] 창
 	_btn(allrow, "확률", _odds_popup).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn(allrow, "기록", _pull_log_popup).size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-532
 	summon_result.visible = false   # Added: C-52 — 맨 아래에 찍혀 안 보이던 결과 글 → 알림·창
 	v.move_child(tkrow, cards.get_index() + 1)
 	v.move_child(allrow, cards.get_index() + 2)
@@ -7180,6 +7181,51 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	_top_win().add_child(dlg)
 	# Removed: dlg.popup_centered()
 	dlg.popup(Rect2i(Vector2i(global_position), dlg.min_size))   # Modified: C-138
+
+
+func _pull_log_popup() -> void:   # Added: C-532 — 최근 소환에서 얻은 것 (장르 공통)
+	var dlg := AcceptDialog.new()
+	dlg.title = "%s 소환 기록" % PlayerGame.SYSTEM_NAMES[ad_system]
+	dlg.ok_button_text = "닫기"
+	var lg: Array = game.pull_log[ad_system]
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(600, clampi(lg.size() * 84, 120, 760))
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dlg.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	if lg.is_empty():
+		var el := Label.new()
+		el.text = "기록이 없습니다."
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.custom_minimum_size.y = 110
+		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		v.add_child(el)
+	var comp := ad_system == Companions.SYS
+	for e in lg:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		_card(v).add_child(hb)
+		var l := Label.new()
+		l.text = "%d일차\n%s회" % [int(e[0]), _cnt(e[1])]
+		l.custom_minimum_size.x = 96
+		hb.add_child(l)
+		for it in e[2]:
+			var c := VBoxContainer.new()
+			c.add_theme_constant_override("separation", 0)
+			c.custom_minimum_size.x = 72
+			hb.add_child(c)
+			_pic(c, _comp_face(game, it[0]) if comp else UiTheme.icon(Codex.icon(it[0]), 44), 44).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			var gl := Label.new()
+			gl.text = Codex.rarities[int(it[1])]["name"] + (" x%s" % _cnt(it[2]) if int(it[2]) > 1 else "")
+			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			gl.add_theme_font_size_override("font_size", 14)
+			gl.add_theme_color_override("font_color", Codex.rarities[int(it[1])]["color"])
+			c.add_child(gl)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
 
 
 func _odds_popup(world := 0) -> void:   # Modified: C-524 — 글 세 줄뿐이던 것 → 등급마다 나오는 것들의 그림, ◀ ▶ 로 월드별 확률   # Added: C-52

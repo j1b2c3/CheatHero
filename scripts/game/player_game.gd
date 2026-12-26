@@ -153,6 +153,7 @@ const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
 var mileage := 0                 # Added: 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,000마다 등급 선택권 1장
 var tickets_used := 0
+var pull_log: Array = [[], [], [], [], []]   # Added: C-532 — 소환 기록: 종류마다 최근 PULL_LOG 번 [날, 횟수, [[아이템, 등급, 장수], …]]
 var pay_mon: Array = []   # Added: C-529 — 월간 누적 결제 [기간, 시작 때 누적, 받은 칸 수]
 var bonus_tickets := 0           # Added: 마일리지 외 등급 선택권 (월드 오픈 1일차, 출석 28일차)
 var hero_count := 0              # Added: 받은 시즌 이벤트 영웅 수 (수확형, passes.gd)
@@ -1327,6 +1328,12 @@ func summon(s: int, n: int) -> Dictionary:
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # Added: 새로 발견한 도감 아이템·동료 (소환 결과 창용)
 	if n >= 10 and gems < 10 * PULL_GEMS:   # Added: BM — 다이아를 다 쓴 때
 		Packages.trigger(self, "lim_empty")
+	if not batch_cheat:   # Added: C-532 — 높은 등급부터 여섯 가지만 남김
+		var pg: Dictionary = Companions.last_gain if s == Companions.SYS else Codex.last_gain
+		var pl := pg.keys().map(func(id): return [id, int((Companions.info(id) if s == Companions.SYS else Codex.item(id))["rarity"]), int(pg[id])])
+		pl.sort_custom(func(a, b): return a[1] > b[1] or a[1] == b[1] and a[2] > b[2])
+		pull_log[s].push_front([day, n, pl.slice(0, 6)])
+		pull_log[s].resize(mini(pull_log[s].size(), PULL_LOG))
 	# Removed: return {"system": s, "n": n, "got": got, "new_items": fresh}
 	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}   # Modified: 루프 7회차 — 동료도   # Modified: 아이템별 획득 (결과 창)
 
@@ -2154,6 +2161,7 @@ func report_lines() -> Array:
 
 # ── 저장 / 불러오기 ─────────────────────────────────────────────
 const SAVE_VERSION := 1
+const PULL_LOG := 30   # Added: C-532
 const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
@@ -2166,6 +2174,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"shop_seen",   # Added: C-421
 		"season_buys",   # Added: C-490
 		"pay_mon",   # Added: C-529
+		"pull_log",   # Added: C-532
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것

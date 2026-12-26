@@ -953,6 +953,15 @@ func _test_player() -> void:
 	Mailbox.claim_all(mlf)
 	mlf_r += [mlf.grade_tickets() > mlf_t, mlf.mats[0] > mlf_mat, mlf.inbox.size()]
 	_check("missed rewards by mail", mlf_r == [true, 1, 1250.0, 1, 0, true, true, true, 0], str(mlf_r))
+	var plg := PlayerGame.new(17)   # Added: C-532 — 소환 기록: 종류마다 최근 것부터 PULL_LOG 번, 높은 등급이 앞, 저장 뒤에도 남음
+	plg.gems = 1e7
+	for k in range(PlayerGame.PULL_LOG + 3):
+		plg.summon(Companions.SYS, 10 + k)
+	plg.summon(0, 50)
+	plg.from_dict(JSON.parse_string(JSON.stringify(plg.to_dict())))
+	var plg_e: Array = plg.pull_log[Companions.SYS]
+	_check("pull log", plg_e.size() == PlayerGame.PULL_LOG and int(plg_e[0][1]) == 12 + PlayerGame.PULL_LOG and plg.pull_log[0].size() == 1 and plg_e[0][2].size() in range(1, 7)
+		and int(plg_e[0][2][0][1]) >= int(plg_e[0][2][-1][1]), str(plg_e[0]))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
