@@ -20,6 +20,7 @@ const LV_STEP := 0.25   # 강화 1단계당 기본 효과 +25%
 static var rarities: Array = []   # [{id, name, min_grade, base, color}]
 static var items: Array = []      # [{id, system, rarity(번호), name, effect, shape}]
 static var _by_id := {}
+static var _by_sys := {}   # Added: C-447
 
 
 static func _ensure() -> void:
@@ -51,7 +52,11 @@ static func item(id: String) -> Dictionary:
 
 static func list(s: int) -> Array:   # 시스템 s 의 아이템 (등급 순, CSV 순)
 	_ensure()
-	return items.filter(func(it): return it["system"] == s)
+	# Removed: return items.filter(func(it): return it["system"] == s)
+	if not _by_sys.has(s):   # Modified: C-447 — 화면을 갱신할 때마다 도감 전체를 거르던 것 (내용은 CSV 라 바뀌지 않음)
+		_by_sys[s] = items.filter(func(it): return it["system"] == s)
+		_by_sys[s].make_read_only()
+	return _by_sys[s]
 
 
 static func rarity_of_grade(k: int) -> int:   # 소환 등급 k → 도감 등급 번호

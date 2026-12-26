@@ -1862,8 +1862,16 @@ func _cur() -> Control:
 	return c
 
 
+var _pages := {}   # Added: C-447
+
+
 func _find_page(nm: String) -> Node:
-	return tabs.find_child(nm, true, false)
+	# Removed: return tabs.find_child(nm, true, false)
+	if not _ready_done:   # 만드는 중에는 페이지가 스크롤·묶음 안으로 옮겨짐
+		return tabs.find_child(nm, true, false)
+	if not _pages.has(nm):   # Modified: C-447 — 0.1초마다 화면 전체를 뒤져 찾던 것
+		_pages[nm] = tabs.find_child(nm, true, false)
+	return _pages[nm]
 
 
 # Added: 효과음 (tools/gen_sfx.py 로 생성). 설정의 음소거로 끔
@@ -14472,6 +14480,12 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 					fp.remove_child(ch)
 					ch.queue_free()
 				_pkg_slots(fp, id)
+	if not _ticking or shop_tab_btns[0].is_visible_in_tree():   # Added: C-447 — 상점을 보고 있지 않을 때도 상품 줄을 모두 다시 쓰던 것 (열 때는 전부 갱신)
+		_refresh_pkgs(gm)
+	_refresh_shop_side(gm)
+
+
+func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop 의 상품 줄
 	for id in pkg_rows:   # Added: 패키지 줄 — 이름·구성·남은 횟수, 조건 안 맞으면 숨김
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
@@ -14577,6 +14591,9 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	# Removed: _dot_on(shop_tab_btns[1], not Packages.lim_open(gm).is_empty())
 	if shop_tab in ["추천", "한정"] and shop_tab_btns[0].is_visible_in_tree():   # Added: C-421 — 열어 본 탭의 상품은 본 것으로
 		gm.shop_seen[shop_tab] = Packages.offers(gm, shop_tab)
+
+
+func _refresh_shop_side(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop 의 나머지
 	_dot_on(shop_tab_btns[1], Packages.is_new(gm, "한정"))   # Modified: C-421
 	var lo := Packages.lim_open(gm)
 	lim_btn.visible = not lo.is_empty()
