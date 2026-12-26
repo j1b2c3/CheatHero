@@ -2567,7 +2567,7 @@ var sys_stage: Array = []   # Added: C-121 — [배너 자리, 첫 상자] 종�
 func _refresh_stage() -> void:
 	for si in range(sys_stage.size()):
 		var box: HBoxContainer = sys_stage[si][0]
-		var on: bool = page_big and not sys_stage[si][1].visible
+		var on: bool = page_big and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)   # Modified: C-438
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
@@ -2625,7 +2625,7 @@ func _build_system_pages() -> void:
 		var pg := VBoxContainer.new()
 		pg.name = PlayerGame.SYSTEM_NAMES[si]
 		tabs.add_child(pg)
-		var seg := _segments(pg, ["편성" if si == Companions.SYS else "도감", "강화", "옵션"])   # Modified: C-28 — 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
+		var seg := _segments(pg, ["편성" if si == Companions.SYS else "도감", "강화", "옵션"] + (["인연"] if si == Companions.SYS else []))   # Modified: C-438   # Modified: C-28 — 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
 		var stg := HBoxContainer.new()   # Added: C-121
 		pg.add_child(stg)
 		pg.move_child(stg, 1)
@@ -2756,6 +2756,7 @@ func _build_system_pages() -> void:
 			_build_codex_grid(v, si)
 		elif si == Companions.SYS:   # Added: 동료 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
+			_build_bonds(seg[1][3], seg[0][3])   # Added: C-438
 		enh_titles.append(seg[0][1])   # Modified: C-28 — 제목 글 대신 위 버튼 (_apply_tab_open 이 숨기고 보임)
 		opt_titles.append(seg[0][2])
 		var card: Control = enh_cards[si]
@@ -4601,7 +4602,102 @@ func _build_comp(v: VBoxContainer) -> void:
 	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
 
 
+# ── 인연 (Added: C-438) ──
+var bond_ui := {}
+
+
+func _build_bonds(v: VBoxContainer, tab: Button) -> void:
+	Companions._ensure()
+	var top := HBoxContainer.new()
+	_card(v).add_child(top)
+	var sum := Label.new()
+	sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum.add_theme_color_override("font_color", UiTheme.GOLD)
+	sum.add_theme_font_size_override("font_size", 20)
+	top.add_child(sum)
+	var go := _btn(top, "모두 켜기", func():
+		var ups := Companions.bond_all(game)
+		_sfx("enhance")
+		for i in ups:
+			var c: Control = bond_ui["rows"][i]["card"]
+			var up: Node = c   # 반쯤 가려진 칸에서는 빛이 아래 메뉴까지 덮으므로 다 보이는 칸만
+			while up != null and not up is ScrollContainer:
+				up = up.get_parent()
+			if c.is_visible_in_tree() and up != null and up.get_global_rect().encloses(c.get_global_rect()):
+				_boost(c, "+%.1f%%" % (Companions.bond_pct(i, Companions.bond_lv(game, i)) * 100.0))
+		_refresh())
+	go.custom_minimum_size.x = 170
+	var rows: Array = []
+	for i in range(Companions.BONDS.size()):
+		var c := _card(v)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		c.add_child(hb)
+		var faces: Array = []
+		for id in Companions.BONDS[i][1]:
+			var b := _btn(hb, "", func(): _comp_detail(id))
+			_tile(b, Vector2(92, 104), 76)
+			faces.append([b, id])
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tx.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_child(tx)
+		var nm := Label.new()
+		nm.text = Companions.BONDS[i][0]
+		nm.add_theme_font_size_override("font_size", 20)
+		tx.add_child(nm)
+		var ef := Label.new()
+		tx.add_child(ef)
+		var lv := Label.new()
+		lv.add_theme_font_size_override("font_size", 22)
+		lv.custom_minimum_size.x = 84
+		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hb.add_child(lv)
+		rows.append({"card": c.get_parent(), "faces": faces, "name": nm, "eff": ef, "lv": lv})
+	bond_ui = {"box": v, "tab": tab, "sum": sum, "go": go, "rows": rows}
+
+
+func _refresh_bonds() -> void:
+	var on := Badges.bond_ready(game)
+	_dot_on(bond_ui["tab"], on)
+	if not bond_ui["box"].is_visible_in_tree():
+		return
+	bond_ui["sum"].text = "전투력 +%.1f%%" % ((Companions.bond_mult(game) - 1.0) * 100.0)
+	bond_ui["go"].disabled = not on
+	_hl(bond_ui["go"], on)
+	var order: Array = []
+	for i in range(bond_ui["rows"].size()):
+		var r: Dictionary = bond_ui["rows"][i]
+		var can := Companions.bond_can(game, i)
+		var cur := Companions.bond_lv(game, i)
+		var n: int = r["faces"].filter(func(f): return Companions.owned(game, f[1])).size()
+		order.append([0 if can > cur else 1 if cur > 0 else 2, -n if cur == 0 else 0, i, r["card"]])
+		r["lv"].text = "%d/3" % n if can == 0 else "Lv%d" % maxi(can, cur)
+		r["lv"].add_theme_color_override("font_color", UiTheme.GOLD if can > cur else Color.WHITE if cur > 0 else UiTheme.TEXT_DIM)
+		r["name"].add_theme_color_override("font_color", Color.WHITE if can > 0 else UiTheme.TEXT_DIM)
+		r["eff"].text = "전투력 +%.1f%%" % (Companions.bond_pct(i, maxi(1, maxi(can, cur))) * 100.0)
+		r["eff"].add_theme_color_override("font_color", Color("6fe06f") if can > 0 else UiTheme.TEXT_DIM)
+		for f in r["faces"]:
+			var b: Button = f[0]
+			var own := Companions.owned(game, f[1])
+			var sig := "%s|%d|%s" % [own, Companions.star(game, f[1]), Companions.wearing(game, f[1])]
+			if b.get_meta("sig", "") == sig:
+				continue
+			b.set_meta("sig", sig)
+			b.icon = _comp_face(game, f[1])
+			_tile_look(b, Companions.color(f[1]), own)
+			_tile_state(b, "", false, -1.0)
+			_stars(b, Companions.star(game, f[1]) if own else 0, Rect2(0, 76, 92, 24))
+			b.add_theme_color_override("icon_normal_color", Color.WHITE if own else Color(0.5, 0.5, 0.6))
+			b.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.65)
+	order.sort()
+	for k in range(order.size()):
+		if order[k][3].get_index() != k + 1:
+			order[k][3].get_parent().move_child(order[k][3], k + 1)
+
+
 func _refresh_comp() -> void:
+	_refresh_bonds()   # Added: C-438
 	var pt := Companions.party(game)
 	# Removed: comp_ui["head"].text = "동료 %d/%d   보유 효과 +%.1f%%" % [Companions.discovered(game), Companions.all.size(), (Companions.own_mult(game) - 1.0) * 100.0]
 	comp_ui["head"].text = "동료 %d/%d" % [Companions.discovered(game), Companions.all.size()]

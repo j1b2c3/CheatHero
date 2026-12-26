@@ -510,7 +510,65 @@ static func cp_mult(p) -> float:
 	if _off(p):
 		return 1.0
 	# Removed: return passive_mult(p, 0) * (1.0 + OWN_PCT * discovered(p)) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)
-	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)   # Modified: C-25
+	# Removed: return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)   # Modified: C-25
+	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * bond_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)   # Modified: C-438 — 인연
+
+
+# Added: C-438 — 인연: 정해진 세 명을 모두 모으면 켜고, 셋의 별이 함께 오를 때마다 한 단계. 40명 모두 한 곳 이상에 들어 있음. p.bonds[이름] = 켠 단계
+const BOND_STEP := 0.005   # 한 단계 = 0.5% x 세 명의 등급 순서(N 1 ~ EX 6) 합
+const BONDS := [
+	["시골 친구들", ["c01", "c02", "c03"]],
+	["든든한 어깨", ["c05", "c11", "c16"]],
+	["장터 사람들", ["c14", "c15", "c28"]],
+	["불꽃의 맹세", ["c12", "c25", "c31"]],
+	["유랑 악단", ["c17", "c22", "c38"]],
+	["성기사단", ["c21", "c26", "c33"]],
+	["치유의 손길", ["c24", "c27", "c36"]],
+	["설원의 추적자", ["c13", "c37", "c42"]],
+	["운명의 내기", ["c04", "c35", "c53"]],
+	["별을 읽는 자들", ["c32", "c34", "c51"]],
+	["폭풍 전야", ["c23", "c41", "c43"]],
+	["세계수의 숲", ["c13", "c45", "c47"]],
+	["최후의 성벽", ["c05", "c46", "c54"]],
+	["빛의 신전", ["c44", "c52", "c55"]],
+]
+
+
+static func bond_can(p, i: int) -> int:   # 지금 켤 수 있는 단계 (못 모았으면 0)
+	var lo := 1 << 30
+	for id in BONDS[i][1]:
+		if not owned(p, id):
+			return 0
+		lo = mini(lo, star(p, id))
+	return lo + 1
+
+
+static func bond_lv(p, i: int) -> int:
+	return int(p.bonds.get(BONDS[i][0], 0))
+
+
+static func bond_pct(i: int, n: int) -> float:
+	return BOND_STEP * n * BONDS[i][1].reduce(func(a, id): return a + int(info(id)["rarity"]) + 1, 0)
+
+
+static func bond_ready(p, i: int) -> bool:
+	return bond_can(p, i) > bond_lv(p, i)
+
+
+static func bond_all(p) -> Array:   # 켤 수 있는 것을 모두 켬. 반환 = 오른 인연 번호
+	_ensure()
+	var up_: Array = range(BONDS.size()).filter(func(i): return bond_ready(p, i))
+	for i in up_:
+		p.bonds[BONDS[i][0]] = bond_can(p, i)
+	p._cp = -1.0
+	return up_
+
+
+static func bond_mult(p) -> float:
+	var v := 1.0
+	for i in range(BONDS.size()):
+		v += bond_pct(i, bond_lv(p, i))
+	return v
 
 
 static func own_mult(p) -> float:   # Added: C-25 — 보유 효과

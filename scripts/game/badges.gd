@@ -51,7 +51,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
 			out[PlayerGame.SYSTEM_NAMES[cs]] = true
 	# Removed: if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
-	if comp_up(p):   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
+	if comp_up(p) or bond_ready(p):   # Modified: C-438 — 인연   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if not p.skill_best().is_empty():   # Added: C-373 — [자동 장착] 단추와 같은 기준
 		out[PlayerGame.SYSTEM_NAMES[1]] = true
@@ -175,6 +175,10 @@ static func claim_all(p) -> int:
 	if Passes.claim_hero(p):
 		n += 1
 	return n
+
+
+static func bond_ready(p) -> bool:   # Added: C-438
+	return range(Companions.BONDS.size()).any(func(i): return Companions.bond_ready(p, i))
 
 
 static func comp_up(p) -> bool:   # Added: C-25 — 지금 키울 수 있는 동료가 있음 (별은 전체, 재료 강화는 편성 동료)

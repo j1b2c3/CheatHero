@@ -1907,6 +1907,23 @@ func _test_player() -> void:
 	_check("hero claim once per season", Passes.claim_hero(hm) and not Passes.claim_hero(hm) and absf(Passes.hero_mult(hm) - 1.5) < 1e-9, str(hm.hero_count))
 	hm.hero_count = 9
 	_check("hero mult compounds", absf(Passes.hero_mult(hm) - pow(1.5, 9)) < 1e-9, "")   # Modified: P-10
+	var bnd := PlayerGame.new(9)   # Added: C-438 — 인연
+	_check("bond needs all three", Companions.bond_all(bnd).is_empty() and Companions.bond_mult(bnd) == 1.0, "")
+	for bnid in ["c01", "c02", "c03"]:
+		Companions.grant(bnd, bnid, 1)
+	var bncp := bnd.cp()
+	_check("bond on", Badges.bond_ready(bnd) and Companions.bond_all(bnd) == [0] and not Badges.bond_ready(bnd), str(bnd.bonds))
+	_check("bond power", absf(bnd.cp() / bncp - 1.015) < 1e-6, str(bnd.cp() / bncp))
+	bnd.comp["c01"][Companions.STAR] = 4
+	bnd.comp["c02"][Companions.STAR] = 2
+	_check("bond follows lowest star", not Badges.bond_ready(bnd), "")
+	bnd.comp["c03"][Companions.STAR] = 3
+	Companions.bond_all(bnd)
+	_check("bond level", Companions.bond_lv(bnd, 0) == 3, str(bnd.bonds))
+	var bnd2 := PlayerGame.new(9)
+	bnd2.from_dict(JSON.parse_string(JSON.stringify(bnd.to_dict())))
+	_check("bond saved", Companions.bond_lv(bnd2, 0) == 3 and absf(Companions.bond_mult(bnd2) - Companions.bond_mult(bnd)) < 1e-9, "")
+	_check("bond covers every companion", Companions.all.all(func(c): return Companions.BONDS.any(func(b): return b[1].has(c["id"]))), "")
 	# Added: 시스템 강화 (enhance.gd)
 	var enx := PlayerGame.new(5)
 	enx.holdings[2][3] = 20

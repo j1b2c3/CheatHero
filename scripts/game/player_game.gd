@@ -186,6 +186,7 @@ var codex_claimed := []   # Added: 받은 도감 달성 보상 단계 (items.gd)
 var codex := {}       # Added: 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
 var comp := {}        # Added: 동료 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
 var comp_party: Array = []   # Added: 동료 편성 id 3칸
+var bonds := {}   # Added: C-438 — 켠 인연 {이름: 단계}
 var comp_cd := {}     # Added: 동료 스킬 남은 쿨타임 (저장 안 함)
 var comp_buffs: Array = []   # Added: 켜진 동료 스킬 버프 (저장 안 함)
 var comp_casts: Array = []   # Added: 화면 알림용 발동 기록 (UI 가 비움, 저장 안 함)
@@ -1938,6 +1939,7 @@ func grow_collections() -> void:
 	# Removed: Companions._ensure() / for c in Companions.all: while Companions.star_up(self, c["id"]): pass
 	Companions.auto_form(self)
 	Companions.grow_all(self)   # Modified: C-25 — 별만 올리던 것 → 레벨·스킬·패시브·전용 장비까지
+	Companions.bond_all(self)   # Added: C-438
 	Companions.auto_form(self)
 
 
@@ -2063,6 +2065,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM
 		"shop_seen",   # Added: C-421
+		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
 		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs"]   # Modified: 우편함·길드
