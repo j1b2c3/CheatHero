@@ -7139,11 +7139,11 @@ func _summon_text(r: Dictionary) -> String:
 # Added: G-11 — 줄 비용을 위쪽 배수(x10·x100·최대)만큼
 func _grow_cost_text(gm, i: int) -> String:
 	if grow_mult == 1:
-		return NumFmt.korean(gm.stat_cost(i))
+		return NumFmt.korean(ceilf(gm.stat_cost(i)))   # Modified: C-502 — 첫날 "96.7" 골드
 	var r: Array = gm.stat_cost_n(i, grow_mult)
 	if int(r[1]) == 0:
-		return NumFmt.korean(gm.stat_cost(i))
-	return "%s (%d회)" % [NumFmt.korean(float(r[0])), int(r[1])]
+		return NumFmt.korean(ceilf(gm.stat_cost(i)))   # Modified: C-502 — 첫날 "96.7" 골드
+	return "%s (%d회)" % [NumFmt.korean(ceilf(r[0])), int(r[1])]
 
 
 var grow_cards: Array = []   # Added: C-147
@@ -14757,7 +14757,7 @@ func _refresh() -> void:
 			var wr := float(gm.wish_gauge[s]) / maxf(float(gm.wish_need(s)), 1.0)
 			summon_bars[s][3].value = wr
 			# Removed: summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)
-			summon_bars[s][4].text = "%s / %s" % [NumFmt.korean(float(gm.wish_gauge[s])), NumFmt.korean(float(gm.wish_need(s)))]   # Modified: C-215 — 19.8% 가 뽑힐 확률처럼 읽히던 것 → 위 소환 레벨 줄과 같은 꼴
+			summon_bars[s][4].text = "%s / %s" % [NumFmt.korean(floorf(gm.wish_gauge[s])), NumFmt.korean(ceilf(gm.wish_need(s)))]   # Modified: C-502 — "41.4 / 577" / C-215 — 19.8% 가 뽑힐 확률처럼 읽히던 것 → 위 소환 레벨 줄과 같은 꼴
 			var wrr: Dictionary = Codex.rarities[Codex.rarity_of_grade(gm.wish_grade(s))]
 			summon_bars[s][5].text = "%s%s 확정" % [wrr["name"], "+".repeat(gm.wish_grade(s) - int(wrr["min_grade"]))]   # Modified: C-89 — 이름은 같은 SR 인데 확정 횟수만 세 배로 늘어 보이던 것 → 더 센 SR 은 SR+
 			if gm.first_ten(s):   # Added: C-152
@@ -14773,7 +14773,7 @@ func _refresh() -> void:
 		# Removed: summon_bars[s][0].value = 1.0 if smx else float(gm.frag[s]) / maxf(gm.sumlv_cost(s), 1.0)
 		# Removed: summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]
 		summon_bars[s][0].value = 1.0 if smx else float(gm.sum_exp[s]) / maxf(gm.sumlv_cost(s), 1.0)   # Modified: C-400
-		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.sum_exp[s])), NumFmt.korean(ceilf(gm.sumlv_cost(s)))]
+		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(floorf(gm.sum_exp[s])), NumFmt.korean(ceilf(gm.sumlv_cost(s)))]
 		summon_bars[s][2].text = "소환 Lv %d" % gm.sumlv[s]
 		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
 		# Removed: sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
