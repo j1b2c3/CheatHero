@@ -60,7 +60,8 @@ JOBS = {
     "mon_hellhound_9": mon("hellhound puppy, black fur, flaming mane, spiked collar, glowing red eyes"),
     "mon_mimic_10": mon("mimic, living treasure chest monster, the wooden chest itself is the monster, gold trim, two glowing yellow eyes inside the dark open lid, sharp teeth on the rim, long purple tongue, single chest, no dinosaur"),
     "mon_gargoyle_10": mon("stone gargoyle, grey stone skin, bat wings, horns, glowing yellow eyes, crouching"),
-    "mon_dknight_10": mon("dark knight armor, empty black armor with purple glow, great sword, torn cape"),
+    # Removed: "mon_dknight_10": mon("dark knight armor, empty black armor with purple glow, great sword, torn cape"),
+    "mon_dknight_10": mon("haunted armor knight, (indigo violet armor:1.3), big helmet with two horns, single glowing pink visor slit, large round shoulder pads, wide glowing greatsword, simple shapes, flat colors"),   # Modified: C-638 — 검은 갑옷은 도트에서 뭉개짐 (seed 9105, 좌우 뒤집음, 바닥 얼룩 지움)
     # 구역·월드 보스
     "boss_1": boss("giant king slime, big round green jelly body, golden crown with rubies, red royal cape, wide evil grin, big round eyes"),
     "boss_2": boss("giant goblin chieftain, very muscular green body, bone crown, fur cape, huge spiked club, tusks, war paint"),
