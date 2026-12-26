@@ -17,6 +17,11 @@ static func count(v: float) -> String:
 	return str(int(v)) if v < 10000.0 else korean(v)
 
 
+# Added: C-558 — "체력 +106714142%" 처럼 자릿수를 세어야 하던 것 → 만 %부터는 다른 숫자처럼 줄임 (1.07억%)
+static func pct(v: float) -> String:
+	return ("%.0f%%" % v) if roundf(v) < 10000.0 else korean(roundf(v)) + "%"
+
+
 static func korean(v: float) -> String:
 	if v < 0.0:
 		return "-" + korean(-v)

@@ -833,14 +833,14 @@ static func passive_text(p, id: String, second := false) -> String:
 
 
 static func passive_num(ty: int, v: float) -> String:   # Added: C-253 — 쿨타임 패시브만 수치가 없던 것 (혼자일 때 줄어드는 만큼, skill_cd 와 같은 식)
-	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else ("+%.1f%%" if v < 1.0 else "+%.0f%%") % (v * 100.0)   # Modified: P-2 — 100%부터는 소수점 없이
+	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else "+%.1f%%" % (v * 100.0) if v < 1.0 else "+" + NumFmt.pct(v * 100.0)   # Modified: C-558   # Modified: P-2 — 100%부터는 소수점 없이
 
 
 static func skill_text(p, id: String, with_dur := true) -> String:   # Modified: C-493 — with_dur
 	var c := info(id)
 	# Removed: return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 	# Removed: return "%s +%.0f%%  %d초%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, int(skill_dur(id)), "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]   # Modified: C-181
-	return "%s +%.0f%%%s%s" % [SKILL_NAMES[c["skill_type"]], skill_value(p, id) * 100.0, "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]   # Modified: C-493
+	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]   # Modified: C-558   # Modified: C-493
 
 
 static func describe(p, id: String) -> String:   # Modified: C-25 — 마우스 올림 설명은 짧게 (자세한 값은 동료 창)

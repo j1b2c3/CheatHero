@@ -5373,7 +5373,7 @@ func _comp_detail(first: String) -> void:
 					# Removed: _tile_look(b, col, tier > 0)   — C-316: 강화할 수 있어도 어두운 붉은색이라 못 누르는 칸처럼 보이던 것 → 위 네 칸과 같은 파란 버튼
 			b.disabled = not can
 			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)   # Added: C-68
-			(b.get_node("gain") as Label).text = "" if capped else ("+%.2f%%" if Companions.gain(game, id, key) < 0.001 else "+%.1f%%" if Companions.gain(game, id, key) < 1.0 else "+%.0f%%") % (Companions.gain(game, id, key) * 100.0)
+			(b.get_node("gain") as Label).text = "" if capped else "+" + NumFmt.pct(Companions.gain(game, id, key) * 100.0) if Companions.gain(game, id, key) >= 1.0 else ("+%.2f%%" if Companions.gain(game, id, key) < 0.001 else "+%.1f%%") % (Companions.gain(game, id, key) * 100.0)   # Modified: C-558
 		# Removed: acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  다이아 %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]   # Modified: C-217
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
@@ -11687,7 +11687,7 @@ func _refresh_options() -> void:
 	var gm := game
 	# Removed: " | " 로 이어 붙인 한 줄 (P61)
 	# Removed: opt_info.text = "룬 %s (일일 상자·레이드·분해)\n옵션 칸은 초월 단계 %s 에서 열림, 재설정 비용은 잠근 칸이 많을수록 증가\n전투력 옵션 합 +%d%%, 골드 +%d%%, 재료 +%d%%, 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), "/".join(Options.SLOT_NEED.map(func(n): return str(n))), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)] + "\n" + Sets.text(gm)   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩
-	opt_info.text = "룬 %s\n전투력 +%d%% · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), roundi((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
+	opt_info.text = "룬 %s\n전투력 +%s · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), NumFmt.pct((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]   # Modified: 세트 단계 표시 · 룬 / 칸 / 옵션 합 한 줄씩   # Modified: C-24 — 글 줄임
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
