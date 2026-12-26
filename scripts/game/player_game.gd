@@ -830,6 +830,12 @@ func _next_phase() -> void:
 	finale_left = 5.0 if finale_phase == 4 else FINALE_LEFT
 
 
+func finale_sec() -> float:   # Added: C-478 — 마지막 전투에서 지난 시간 (막으면 그 단계만큼 건너뜀). 아니면 0
+	if g != Formulas.TOTAL or finale_phase < 1 or finale_phase > 4 or ratio() < 1.0:
+		return 0.0
+	return FINALE_LEFT * finale_phase - finale_left - (FINALE_LEFT - 5.0 if finale_phase == 4 else 0.0)
+
+
 func cancel_payment() -> bool:   # [결제 취소]
 	if finale_phase < 1 or finale_phase > 3:
 		return false

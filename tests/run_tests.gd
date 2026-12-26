@@ -743,6 +743,17 @@ func _test_player() -> void:
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
 	_check("late wall matches late caps", Enhance.late_x(35000) == 1.0 and lxr > 0.95 and lxr < 1.1, str(lxr))
 	_check("comp upgrade cost", Companions.cost_at("c54", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", 2800) > Companions.cost_at("c54", 1800) * 400.0, str(Companions.cost_at("c54", 2800)))   # Added: C-476
+	var fnl := PlayerGame.new(1)   # Added: C-478 — 마지막 전투의 진행: 시작 0초, 막으면 10초씩, 끝 35초
+	fnl.g = Formulas.TOTAL
+	fnl.marks = 40000
+	fnl.finale_phase = 1
+	fnl.finale_left = PlayerGame.FINALE_LEFT
+	var fn_t := [fnl.finale_sec()]
+	for k478 in range(3):
+		fnl.cancel_payment()
+		fn_t.append(fnl.finale_sec())
+	fnl.finale_left = 0.0
+	_check("finale progress", fn_t == [0.0, 10.0, 20.0, 30.0] and fnl.finale_sec() == 35.0, str([fn_t, fnl.finale_sec(), fnl.ratio()]))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
