@@ -1672,7 +1672,7 @@ var offline_items: Array = [0.0, 0.0, 0.0]
 
 func idle_items(hours: float) -> Array:
 	var u := Dungeons.max_level(self) * hours / 6.0
-	return [floorf(u), floorf(u * 0.2), floorf(u * 0.1)]
+	return [floorf(u * Enhance.run_x(self, 1, Dungeons.max_level(self))), floorf(u * 0.2), floorf(u * 0.1)]
 
 
 func give_idle(it: Array) -> void:

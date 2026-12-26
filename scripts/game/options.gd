@@ -78,7 +78,7 @@ static func gold_mult(p) -> float:
 
 
 static func mat_gain(p) -> float:
-	return (1.0 + _sum(p, 2)) * Codex.eff(p, 15)   # Removed: 직업 삭제 (Jobs.mat_mult)
+	return (1.0 + _sum(p, 2)) * Codex.eff(p, 15) * Enhance.run_x(p, 2, Dungeons.max_level(p) * 0.2)   # Modified: C-474   # Removed: 직업 삭제 (Jobs.mat_mult)
 
 
 static func offline_hours(p) -> float:

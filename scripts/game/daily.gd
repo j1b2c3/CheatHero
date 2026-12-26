@@ -289,7 +289,7 @@ static func claim_chest(p, i: int) -> bool:
 		return false
 	p.daily_chests.append(i)
 	p.gems += CHEST_GEMS[i]
-	var mn := maxf(5.0, floorf(Dungeons.mat_run(p) / 4.0))   # Added: C-440
+	var mn := maxf(5.0, floorf(Dungeons.mat_run(p) / Options.mat_gain(p) / 4.0))   # Modified: C-474 — add_mat 이 다시 곱해 재료 획득이 두 번 들어가던 것   # Added: C-440
 	Options.add_mat(p, 3, mn)   # Modified: C-440 (5) / Added: 펫 먹이 (펫 초월)
 	Options.add_mat(p, i, mn)   # Modified: C-440 (5)   # Added: P-25 — 길드 상점의 재료를 옮김 (상자마다 한 종류)
 	p.runes += 3.0   # Added: 룬
@@ -353,7 +353,7 @@ static func claim_gift(p) -> float:
 		return 0.0
 	var n := int(p.daily.get("gift", 0))
 	p.gems += GIFT_GEMS[n]
-	Options.add_mat(p, 4, maxf(10.0, floorf(Dungeons.mat_run(p) / 2.0)))   # Modified: C-440 (10) / Added: P-26 — 채굴장의 보석
+	Options.add_mat(p, 4, maxf(10.0, floorf(Dungeons.mat_run(p) / Options.mat_gain(p) / 2.0)))   # Modified: C-474   # Modified: C-440 (10) / Added: P-26 — 채굴장의 보석
 	p.daily["gift"] = n + 1
 	return GIFT_GEMS[n]
 

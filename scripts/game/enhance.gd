@@ -112,6 +112,16 @@ static func shown_mult(p, s: int) -> float:   # Added: C-366 — 강화 화면 �
 	return mult(p, s)   # Modified: P-27
 
 
+const RUN_SHARE := 0.02   # Added: C-474
+
+
+static func run_x(p, t: int, per_run: float) -> float:   # Added: C-474 — 던전 한 번 몫이 적어도 다음 비용(다섯 종류 평균 단계)의 2%가 되게 하는 배율. 비용은 단계마다 1.35배인데 보상은 스테이지에 비례해, 60일차에 던전 4만 번이 한 단계이던 것
+	var n := 0.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		n += lvl(p, s, t)
+	return maxf(1.0, [0.0, 100.0, 20.0][t] * pow(1.35, n / Formulas.SYSTEM_COUNT) * RUN_SHARE / maxf(per_run, 1.0))
+
+
 # 이 트랙의 다음 단계 비용. 단위: 0 골드 / 1 조각 / 2 시스템 재화
 static func cost(p, s: int, t: int) -> float:
 	var n := lvl(p, s, t)

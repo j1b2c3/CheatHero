@@ -725,6 +725,14 @@ func _test_player() -> void:
 	swp.stones = 980 + 990 + 1000 + 7
 	var swp_g := swp.gems
 	_check("spare stones swap", swp.swap_stones() == 7 and swp.stones == 2970 and swp.gems == swp_g + 7 and swp.swap_stones() == 0, str(swp.stones))
+	var rx := PlayerGame.new(1)   # Added: C-474 — 강화 단계가 높아도 던전 한 번이 다음 비용의 2%, 낮을 때는 예전 그대로
+	rx.best = 38000
+	rx.max_g = 38000
+	var rx_ok := Dungeons.mat_run(rx) == 76.0 and Dungeons.frag_run(rx) == 380.0
+	for s474 in range(5):
+		rx.enh[s474] = [80, 41, 41, 0]
+	Dungeons.run(rx, 1)
+	_check("dungeon keeps up with enhance cost", rx_ok and is_equal_approx(rx.mats[0], Enhance.cost(rx, 0, 2) * 0.02) and is_equal_approx(rx.frag[0], Enhance.cost(rx, 0, 1) * 0.02), "%s %s" % [rx.mats[0], rx.frag[0]])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
