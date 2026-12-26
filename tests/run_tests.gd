@@ -128,6 +128,17 @@ func _test_player() -> void:
 	for _i in range(400):
 		wlp.step(0.25)
 	_check("wall only at boss", wlp.g == 2050 and wlp.blocked and wlp.gold > 0.0, "%d %s" % [wlp.g, wlp.blocked])
+	var cg2_id: String = Companions.all.filter(func(c): return int(c["passive_type"]) in [Companions.ATK, Companions.HP, Companions.HEAL] and int(c["passive2_type"]) in [Companions.ATK, Companions.HP, Companions.HEAL] and c["passive_type"] != c["passive2_type"])[0]["id"]   # Added: C-560 — 두 번째 능력이 열리는 별 단추의 +% = 실제로 오른 전투력
+	var cg2 := PlayerGame.new(6)
+	cg2.batch_cheat = false
+	cg2.comp[cg2_id] = [1, 0, 0, 0, 0, 0, 0, 0]
+	Companions._s(cg2, cg2_id, Companions.STAR, Companions.SECOND_STAR - 1)
+	cg2.comp_party = [cg2_id]
+	var cg2_say := Companions.gain(cg2, cg2_id, "star")
+	var cg2_a := Companions.passive_mult(cg2, Companions.ATK) * Companions.passive_mult(cg2, Companions.HP) * Companions.passive_mult(cg2, Companions.HEAL)
+	Companions._s(cg2, cg2_id, Companions.STAR, Companions.SECOND_STAR)
+	var cg2_b := Companions.passive_mult(cg2, Companions.ATK) * Companions.passive_mult(cg2, Companions.HP) * Companions.passive_mult(cg2, Companions.HEAL)
+	_check("companion gain second passive", absf(cg2_b / cg2_a - 1.0 - cg2_say) < 1e-9 and cg2_say > 0.0, "%f %f" % [cg2_b / cg2_a - 1.0, cg2_say])
 	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf((1.0 + Companions.passive(cg, cg_id)) / (1.0 + cg_a) - 1.0 - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	# Removed: var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음   # P-26

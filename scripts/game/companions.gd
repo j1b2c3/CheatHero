@@ -379,7 +379,12 @@ static func passive(p, id: String, second := false) -> float:   # Modified: C-25
 
 static func gain(p, id: String, key: String) -> float:   # Added: C-68 — 한 단계 올리면 패시브(스킬·장신구는 스킬)가 지금보다 몇 배로 커지는지 (화면 표시용)
 	var i: int = {"lv": LV, "star": STAR}.get(key, _IDX.get(key, LV))
-	var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else passive(p, id)
+	# Removed: var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else passive(p, id)
+	var ts: Array = [int(info(id)["passive_type"])]   # Added: C-560 — 두 번째 능력이 열리는 별은 전투력이 137% 오르는데 +20% 로만 적히던 것 → 실제 규칙처럼 편성한 동료끼리 같은 능력을 더해서 셈
+	if int(info(id)["passive2_type"]) in [ATK, HP, HEAL, BOSS] and not ts.has(int(info(id)["passive2_type"])):
+		ts.append(int(info(id)["passive2_type"]))
+	var ids: Array = party(p) if party(p).has(id) else [id]
+	var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t)), 1.0) - 1.0   # Modified: C-560
 	var old := _g(p, id, i)
 	var a: float = val.call()
 	_s(p, id, i, old + 1)
