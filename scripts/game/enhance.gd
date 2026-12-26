@@ -34,6 +34,11 @@ static func cap(p, t: int) -> int:
 	return CAP[t] + 3 * mini(w, LATE_W) + maxi(mini(p.max_g, Formulas.TOTAL) - LATE_W * Formulas.STAGES, 0) / LATE_STEP   # Modified: C-472
 
 
+static func late_x(gx: int) -> float:   # Added: C-475 — C-472 로 늘어난 상한이 주는 전투력. 그 스테이지의 벽에 곱해 엔딩이 705일 → 160일쯤으로 당겨지던 것을 되돌림
+	var extra := maxf(gx - LATE_W * Formulas.STAGES, 0.0) * (1.0 / LATE_STEP - 3.0 / Formulas.STAGES)
+	return pow(AW_MULT * TR_MULT, extra * W.reduce(func(a, b): return a + b))
+
+
 static func cap_stage(p) -> int:   # Added: C-472 — 각성·초월 상한이 다음에 오르는 스테이지, 더 없으면 0
 	var late: int = LATE_W * Formulas.STAGES
 	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late else late + ((p.max_g - late) / LATE_STEP + 1) * LATE_STEP

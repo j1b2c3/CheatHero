@@ -733,6 +733,15 @@ func _test_player() -> void:
 		rx.enh[s474] = [80, 41, 41, 0]
 	Dungeons.run(rx, 1)
 	_check("dungeon keeps up with enhance cost", rx_ok and is_equal_approx(rx.mats[0], Enhance.cost(rx, 0, 2) * 0.02) and is_equal_approx(rx.frag[0], Enhance.cost(rx, 0, 1) * 0.02), "%s %s" % [rx.mats[0], rx.frag[0]])
+	var lx := PlayerGame.new(1)   # Added: C-475 — 새 상한까지 다 올린 전투력 = 벽이 높아진 만큼 (마지막 스테이지, 옛 상한 47)
+	for s475 in range(5):
+		lx.enh[s475] = [80, 47, 47, 0]
+	var lx0 := Enhance.total_mult(lx)
+	lx.max_g = Formulas.TOTAL
+	for s475 in range(5):
+		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
+	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
+	_check("late wall matches late caps", Enhance.late_x(35000) == 1.0 and lxr > 0.95 and lxr < 1.1, str(lxr))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

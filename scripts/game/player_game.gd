@@ -564,7 +564,7 @@ func wall(gx: int) -> float:
 	if batch_cheat:
 		return 1.0
 	# Removed: return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP))
-	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * early_ease(gx)   # Modified: 비판 평가 C-1 — 초반 완화
+	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * early_ease(gx) * Enhance.late_x(gx)   # Modified: C-475   # Modified: 비판 평가 C-1 — 초반 완화
 
 
 # Added: 비판 평가 C-1 — 1-1 권장 전투력이 234만인데 새 용사는 6.9 라 10연 소환을 해도 10분간 1-1 에 멈춰 있었음.

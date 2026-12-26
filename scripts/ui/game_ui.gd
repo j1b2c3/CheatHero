@@ -11007,7 +11007,8 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 		if i == 2:
 			# Removed: b["sub"].text = "누적 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]
 			# Removed: b["sub"].text = "전투력 +%d%% / %d%%" % [int(gm.dg_stat), Dungeons.STAT_CAP]   # Modified: C-206
-			b["sub"].text = "전투력 +%d%%   누적 +%d%%" % [maxi(left, 1), roundi((Dungeons.cp_mult(gm) - 1.0) * 100.0)]   # Modified: P-11 / Modified: C-329 — "+0% / 40%" 는 받는 양이 0 처럼 읽힘
+			var dcm := Dungeons.cp_mult(gm)   # Added: C-475 — 200일차에 "누적 +12566595%" → "x12.6만"
+			b["sub"].text = "전투력 +%d%%   누적 %s" % [maxi(left, 1), "x" + NumFmt.korean(dcm) if dcm >= 100.0 else "+%d%%" % roundi((dcm - 1.0) * 100.0)]   # Modified: P-11 / Modified: C-329 — "+0% / 40%" 는 받는 양이 0 처럼 읽힘
 		# Removed: b["chips"].visible = ok
 		# Removed: b["chips"].visible = ok and (i != 2 or int(gm.dg_stat) < Dungeons.STAT_CAP)   # Modified: C-170 — 다 모은 뒤에도 "+1%" 가 남던 것
 		b["chips"].visible = ok and i != 2   # Modified: C-206 — 스탯 던전은 위의 글로 충분
