@@ -329,6 +329,17 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if dm.size() != 1 or dm[0]["go"].text != "1-100" or _s.page_title.text == "던전":
 		fails += 1
 		print("FAIL mission lock ", dm.size(), " ", _s.page_title.text)
+	var tlp: Array = []   # Added: C-608 — 첫날에도 환생하면 이벤트(2회) · 업적·패스(3회)가 차례로 열림
+	for tln in range(4):
+		_s.game.loops = tln
+		_s._apply_tab_open(_s.game)
+		tlp.append(["특성", "이벤트", "업적", "패스"].filter(func(q): return not _s._tab_hidden[q]).size())
+	_s.game.loops = 1
+	_s._apply_tab_open(_s.game)
+	if tlp != [0, 1, 2, 4] or _s._page_lock("이벤트") != "환생 2회" or _s.side_btns["이벤트"].visible:
+		fails += 1
+		print("FAIL menus open by rebirth ", tlp, " ", _s._page_lock("이벤트"))
+	_s.game.loops = 0
 	_s.game.best = 100
 	_s._apply_tab_open(_s.game)
 	b.pressed.emit()

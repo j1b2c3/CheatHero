@@ -13321,6 +13321,7 @@ func _process(delta: float) -> void:
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
 # const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["리그", 300, 0], ["콘텐츠", 1000, 0], ["옵션", 2000, 0], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 0, 5]]   # Removed: G-5
 # Modified: G-5 — 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·길드·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
+const TAB_LOOP := {"특성": 1, "이벤트": 2, "업적": 3, "패스": 3}   # Added: C-608 — 날짜가 안 됐어도 환생하면 열림. 1일차에 시작하는 신규 용사 이벤트(7일)가 첫날 내내 안 보이던 것
 const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # Modified: P-25 — 기록 화면은 엔딩을 본 뒤에만
 
 
@@ -13467,7 +13468,8 @@ func _page_lock(nm: String) -> String:   # Added: C-230 — 아직 안 열린 �
 	if _tab_hidden.get(nm, false):
 		for t in TAB_OPEN:
 			if t[0] == nm:
-				return Formulas.label(t[1]) if t[1] > 0 else "%d일차" % t[2]
+				# Removed: return Formulas.label(t[1]) if t[1] > 0 else "%d일차" % t[2]
+				return Formulas.label(t[1]) if t[1] > 0 else "환생 %d회" % TAB_LOOP[nm]   # Modified: C-608
 	return ""
 
 
@@ -14146,7 +14148,8 @@ func _apply_tab_open(gm) -> void:
 		if c == null:
 			continue
 		# Removed: var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and gm.loops == 0
-		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and not (t[0] == "특성" and gm.loops > 0)   # Modified: C-31 — 첫 환생에 남은 메뉴가 한꺼번에 열려 특성 안내가 묻히던 것 → 특성만
+		# Removed: var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and not (t[0] == "특성" and gm.loops > 0)
+		var hide: bool = not (gm.best >= t[1] and gm.day >= t[2]) and not gm.ended and not (TAB_LOOP.has(t[0]) and gm.loops >= TAB_LOOP[t[0]])   # Modified: C-608   # Modified: C-31 — 첫 환생에 남은 메뉴가 한꺼번에 열려 특성 안내가 묻히던 것 → 특성만
 		var ptc := c.get_parent() as TabContainer   # Modified: 묶음 안의 탭도 지원
 		var pcur := ptc.current_tab   # Added: C-274
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
