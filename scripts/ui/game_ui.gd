@@ -254,6 +254,20 @@ static func window_rect(ur: Rect2i) -> Rect2i:
 var side_bg: TextureRect   # Added: C-424 — 가로로 넓은 창·전체 화면의 양옆
 
 
+var safe_root: Control   # Added: C-500 — 상단 줄·화면·하단 메뉴가 담긴 상자
+
+
+func _safe_fit() -> void:   # Added: C-500 — 휴대폰 카메라 구멍(노치)과 아래 제스처 막대에 이름·재화 줄, 메뉴가 가리지 않게
+	if OS.has_feature("mobile"):
+		_safe_pad(DisplayServer.get_display_safe_area(), DisplayServer.screen_get_size())
+
+
+func _safe_pad(sa: Rect2i, scr: Vector2i) -> void:
+	var k := size.y / maxf(scr.y, 1.0)
+	safe_root.offset_top = 12.0 + maxf(sa.position.y, 0.0) * k
+	safe_root.offset_bottom = -12.0 - maxf(scr.y - sa.end.y, 0.0) * k
+
+
 func _wide_fit() -> void:   # Added: C-424 — 넓은 창에서 양옆이 새까맣던 것 → 게임은 가운데 720 폭 그대로, 양옆은 어두운 월드 배경
 	var win := get_window()
 	var base := Vector2(win.content_scale_size)
@@ -324,6 +338,9 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	add_child(root)
+	safe_root = root   # Added: C-500
+	resized.connect(_safe_fit)
+	_safe_fit()
 	theme = UiTheme.make()   # Added: 전체 테마 (남색 + 금색)
 	get_window().size_changed.connect(_wide_fit)   # Added: C-424
 	_wide_fit()
@@ -960,8 +977,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			wh.draw_set_transform(m, a0 + arc / 2.0 + PI / 2.0)
 			wh.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % gifts[k][0], 52) if gifts[k][0] != "cur_gem" else _rw_icon(v, 52), Rect2(-26, -168, 52, 52), false)   # Modified: C-460
 			var fnt := wh.get_theme_default_font()
-			wh.draw_string_outline(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
-			wh.draw_string(fnt, Vector2(-50, -86), NumFmt.korean(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)
+			wh.draw_string_outline(fnt, Vector2(-50, -86), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
+			wh.draw_string(fnt, Vector2(-50, -86), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)   # Modified: C-500 — "39.1" 개
 			wh.draw_set_transform(Vector2.ZERO)
 		for k in range(n * 3):   # 테두리 전구
 			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
@@ -1737,7 +1754,7 @@ func _attend_popup() -> void:
 		# Removed: l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
 		# Removed: l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
 		# Removed: l.text = "%d" % int(r[1])
-		l.text = NumFmt.korean(r[1])   # Modified: C-463
+		l.text = _amt(r[1])   # Modified: C-500 — "78.2" 개 / C-463
 		# Removed: l.text = "%d" % int(Daily.attend_gems(game, i))   # Modified: C-389 / C-73 — 모두 다이아라 이름 뺌
 		l.add_theme_font_size_override("font_size", 22 if i < n - 1 else 26)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1815,7 +1832,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:   #
 	var bw := 150.0
 	ci.draw_texture_rect(box, Rect2(c - Vector2(bw / 2.0, 20.0), Vector2(bw, bw * box.get_height() / box.get_width())), false)
 	ci.draw_texture(gem, c - gem.get_size() / 2.0 - Vector2(0, 40.0 + 5.0 * sin(t * 2.4)))
-	var tx := "+" + NumFmt.korean(it[1])   # Modified: C-463
+	var tx := "+" + _amt(it[1])   # Modified: C-500   # Modified: C-463
 	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
@@ -6095,7 +6112,7 @@ func _bar(parent: Node) -> Array:   # Added: C-40 — 가운데 글이 있는 �
 
 
 func _spare_h() -> float:   # Added: C-498 — 720x1280 보다 긴 휴대폰(20:9 는 320)에서 남는 높이. 그림을 이만큼 키움
-	return clampf(size.y - 1280.0, 0.0, 400.0)
+	return clampf(safe_root.size.y - 1256.0, 0.0, 400.0)   # Modified: C-500 — 노치 자리를 뺀 높이 (위아래 여백 24)
 
 
 func _refresh_summon_faces(s: int) -> void:   # Modified: C-40 — 동료만 → 다섯 종류 모두, 지금 뽑을 수 있는 높은 등급부터 5개
@@ -9123,7 +9140,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Removed: cb.custom_minimum_size.y = 56
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
-			cb.set_meta("amt", NumFmt.korean(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
+			cb.set_meta("amt", _amt(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
 			cells.append(cb)
 		if rw["free"] >= 400.0 and season:   # Added: C-111 — 10단계마다 큰 보상 칸
 			nl.add_theme_font_size_override("font_size", 28)
@@ -9632,7 +9649,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	b.text = cond   # Modified: C-212
-	(b.get_node("amt") as Label).text = NumFmt.korean(floorf(amount))   # Modified: C-497 — "78.2" 개
+	(b.get_node("amt") as Label).text = _amt(amount)   # Modified: C-500 — 팝업과 같은 반올림 / C-497 — "78.2" 개
 	(b.get_node("ok") as Label).text = "✔"
 	(b.get_node("ok") as Label).visible = got
 	if b.get_meta("amt", -1.0) != amount:   # Added: C-112
