@@ -1581,7 +1581,7 @@ func _test_player() -> void:
 	var c231_twm: float = c231_twp.mats[1]
 	var c231_twr := Unlocks.run_tower(c231_twp)
 	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and absf(c231_twp.mats[1] - c231_twm - c231_tw0[1][1]) < 0.01
-	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], str([rrr, c231_twr, c231_tw0]))
+	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1", "t2"], str([rrr, c231_twr, c231_tw0]))   # Modified: C-442 — 2팀이 2-1에서 열림
 	var rlp := PlayerGame.new()   # Added: C-233 — 잠긴 등급에 적힌 월드가 실제로 나오는 첫 월드인지
 	var rl_ok := true
 	for rli in range(Codex.rarities.size()):
@@ -2043,8 +2043,8 @@ func _test_player() -> void:
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
 	var dpx := PlayerGame.new(5)
 	dpx.best = 25000
-	dpx.max_g = 11000
-	_check("pet nest locked before 12001", not Dungeons.can_run(dpx, 3), "")
+	dpx.max_g = 10000   # Modified: C-442 (11000)
+	_check("pet nest locked before 10001", not Dungeons.can_run(dpx, 3), "")
 	dpx.max_g = 17000
 	var dp_f: float = dpx.frag[3]
 	_check("pet nest and relic catacomb run after open", Dungeons.run(dpx, 3) and Dungeons.run(dpx, 4) and dpx.frag[3] > dp_f and dpx.frag[4] > 0.0, "")

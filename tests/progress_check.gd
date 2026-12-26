@@ -29,9 +29,9 @@ func _hit(p, id: String) -> bool:
 		"t1": return p.max_g >= 2000
 		"tw0": return p.max_g >= 3000
 		"tw1": return p.max_g >= 7500
-		"t2": return p.max_g >= 10001
+		"t2": return p.max_g >= 5001   # Modified: C-442
 		"pet": return p.max_g >= 25001
-		"pdg": return p.max_g >= 12001   # Added: 루프 96회차 — 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
+		"pdg": return p.max_g >= 10001   # Added: 루프 96회차 — 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
 		"rdg": return p.max_g >= 16001
 		"tw2": return p.max_g >= 30001
 		"t3": return p.max_g >= 35001

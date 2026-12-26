@@ -59,6 +59,7 @@ func _initialize() -> void:
 		return [t, Formulas.label(t * CheatModel.ZONE), _n(CheatModel.stone_per_tier(t - 1)), _n(range(t).reduce(func(a, k): return a + CheatModel.stone_per_tier(k), 0)), CheatModel.stone_per_day(t - 1)]))
 	_table("10. 레이드 단계", ["단계", "다이아 (1번째 보스)"], [1, 3, 5, 8, 10, 13, 15, 18, 20, 25].map(func(l): return [l, _n(Unlocks.raid_tickets(l) * 100.0)]))
 	_table("11. 별에 드는 조각 (EX 기준)", ["별", "조각"], [1, 2, 3, 5, 8, 10, 15, 20, 25, 30].map(func(l): return [l, _n(Codex.shard_need(l - 1, 5))]))
+	_table("12. 동료 인연", ["인연", "동료", "한 단계"], range(Companions.BONDS.size()).map(func(i): return [Companions.BONDS[i][0], ", ".join(Companions.BONDS[i][1].map(func(id): return Companions.info(id)["name"])), "%.1f%%" % (Companions.bond_pct(i, 1) * 100.0)]))   # Added: C-438
 	var f := FileAccess.open(dir + "/부록_수치표.md", FileAccess.WRITE)
 	if f == null:
 		push_error("쓸 수 없는 폴더: " + dir)
