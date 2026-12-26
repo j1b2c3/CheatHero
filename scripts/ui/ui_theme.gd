@@ -139,8 +139,8 @@ static func icon(path: String, height := 0) -> Texture2D:
 	return _icons[key]
 
 
-static func backdrop(world: int) -> Texture2D:   # 월드 배경 그림 (없으면 옛 하늘)
-	var path := "res://assets/art/bg_%d.jpg" % world
+static func backdrop(world: int, mood := "") -> Texture2D:   # Modified: C-485 — mood "b" · "c" 는 색과 시간대가 다른 같은 풍경 (tools/make_bg_moods.py)  # 월드 배경 그림 (없으면 옛 하늘)
+	var path := "res://assets/art/bg_%d%s.jpg" % [world, mood]
 	return load(path if ResourceLoader.exists(path) else "res://assets/pixel/sky_%d.png" % world)
 
 

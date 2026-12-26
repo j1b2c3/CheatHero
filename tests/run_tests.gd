@@ -789,6 +789,16 @@ func _test_player() -> void:
 	sw.tier = 30
 	sw.stats = [sw.old_cap(0) - 1, sw.old_cap(1) + 200, 0, 0]
 	_check("stat waits for tier", not sw.stat_wait_tier(0) and sw.stat_wait_tier(1) and not sw.stat_wait_tier(2), str([sw.stats, sw.stat_cost(1), sw.gold_per_min()]))
+	var zm_bad := []   # Added: C-485 — 구간마다 풍경과 몬스터 그림이 모두 있음
+	for zw in range(1, 11):
+		for zp in range(3):
+			var zg: int = (zw - 1) * Formulas.STAGES + zp * 1500 + 1
+			if BattleView.zone_part(zg) != zp or BattleView.zone_part(zg + 1499) != zp or not ResourceLoader.exists("res://assets/art/bg_%d%s.jpg" % [zw, ["", "b", "c"][zp]]):
+				zm_bad.append(zg)
+			for zn in BattleView.zone_mons(zg, zw):
+				if not ResourceLoader.exists("res://assets/pixel/px_mon_%s_%d_big.png" % zn) and not ResourceLoader.exists("res://assets/art/px_mon_%s_%d_big.png" % zn):
+					zm_bad.append(zn)
+	_check("zone looks exist", zm_bad.is_empty() and BattleView.zone_part(Formulas.TOTAL) == 2 and BattleView.zone_mons(44000, 9) != BattleView.zone_mons(40001, 9), str(zm_bad))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

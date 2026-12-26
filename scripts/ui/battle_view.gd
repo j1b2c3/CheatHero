@@ -26,6 +26,10 @@ var _dmg_lane := 0   # Added: C-26
 var _hit_i := 0   # Added: C-125 — 지금 맞는 몬스터 (0~2)
 var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]   # Added: C-125 — 몬스터 머리 위 자리
 var _boss_hp := 1.0
+var _bg_key := ""   # Added: C-485 — 지금 풍경 (월드 + 구간)
+var _bg_tex: Texture2D
+var _bg_old: Texture2D   # 사라지는 중인 앞 풍경
+var _bg_t := 0.0
 var _cache := {}
 const MON_SWAP := {1: {"bat": "bee", "mush": "rabbit"}, 2: {"skull": "frog", "mush": "maneater"}, 5: {"bat": "fish", "slime": "jelly"}, 3: {"mush": "scarab", "skull": "cactus"}, 4: {"snake": "penguin", "skull": "snowman", "slime": "seal"}, 7: {"mush": "cloud", "goblin": "skybird"}, 6: {"slime": "flame", "goblin": "salamander"}, 8: {"goblin": "zombie", "mush": "flame"}, 9: {"mush": "imp", "snake": "hellhound", "skull": "deye"}, 10: {"slime": "dknight", "snake": "gargoyle", "skull": "mimic"}}   # Modified: 천공 구름 정령(버섯 자리)   # Modified: 화산 용암 도롱뇽(고블린 자리)   # Modified: 얼음 눈사람(해골 자리)   # Modified: 심해 해파리(슬라임 자리)   # Modified: 천공 하늘새(고블린 자리)   # Modified: 망자 도깨비불(버섯 자리, 불꽃 정령 재채색)   # Modified: 초원 꿀벌(박쥐 자리)   # Modified: 밀림 개구리(해골 자리)   # Added: 월드 전용 몬스터 — 심해 물고기(박쥐 자리), 사막 풍뎅이(버섯 자리), 얼음 펭귄(뱀 자리) / Modified: 사막 해골 → 선인장 / Modified: 마계 뱀 → 지옥견 / Modified: 마왕성 뱀 → 가고일 / Modified: 밀림 버섯 → 식인초 / Modified: 얼음 슬라임 → 물범 / Modified: 초원 버섯 → 토끼 / Modified: 마계 해골 → 악마의 눈 / Modified: 마왕성 해골 → 미믹
 const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린", "mush": "버섯", "skull": "해골", "snake": "뱀", "bee": "꿀벌", "frog": "개구리", "scarab": "풍뎅이", "penguin": "펭귄", "snowman": "눈사람", "fish": "물고기", "jelly": "해파리", "flame": "불꽃 정령", "salamander": "용암 도롱뇽", "cloud": "구름 정령", "skybird": "하늘새", "zombie": "좀비", "imp": "임프", "dknight": "암흑 기사", "cactus": "선인장", "hellhound": "지옥견", "gargoyle": "가고일", "maneater": "식인초", "seal": "물범", "rabbit": "토끼", "deye": "악마의 눈", "mimic": "미믹",
@@ -57,15 +61,28 @@ func _boss_label(info: Dictionary) -> String:   # Added: 일반 보스(50마다)
 	if str(info.get("boss_kind", "")) != "":
 		return str(info.get("boss_name", "보스"))
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
-	var wbm := world_mons(wd)
-	var mn: String = wbm[(int(info.get("g", 0)) / 50) % wbm.size()]
+	# Removed: var wbm := world_mons(wd)
+	# Removed: var mn: String = wbm[(int(info.get("g", 0)) / 50) % wbm.size()]
+	var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[(int(info.get("g", 0)) / 50) % 3]   # Modified: C-485
 	# Removed: return "%s 거대 %s" % [WorldData.world_name(wd), MON_NAMES.get(mn, mn)]
 	# Removed: return "거대 %s" % MON_NAMES.get(mn, mn)
-	return "거대 %s" % mon_name(mn, wd)   # Modified: C-394 / C-31 — 월드 이름은 왼쪽 위에 이미 있음
+	return "거대 %s" % mon_name(wbm[0], wbm[1])   # Modified: C-485  # Modified: C-394 / C-31 — 월드 이름은 왼쪽 위에 이미 있음
 
 
 static func mon_name(mn: String, wd: int) -> String:   # Added: C-394
 	return MON_NAMES.get("%s_%d" % [mn, wd], MON_NAMES.get(mn, mn))
+
+
+static func zone_part(g: int) -> int:   # Added: C-485 — 월드 안의 세 구간 (1~3구역 0, 4~6구역 1, 7~10구역 2)
+	return mini(maxi(g - 1, 0) % Formulas.STAGES / 1500, 2)
+
+
+static func zone_mons(g: int, wd: int) -> Array:   # Added: C-485 — [[종류, 그림 월드] × 3]. 오래 머무는 9 · 10월드는 뒤 구간에서 한 마리가 앞 월드 몬스터로 바뀜
+	var out: Array = world_mons(wd).map(func(m): return [m, wd])
+	var part := zone_part(g)
+	if wd >= 9 and part > 0:
+		out[part - 1] = [world_mons(wd - 1)[part - 1], wd - 1]
+	return out
 
 
 static func world_mons(wd: int) -> Array:   # Added: 그 월드 일반 몬스터 3종 이름 (전용 몬스터 교체 반영)
@@ -1099,7 +1116,16 @@ func _draw() -> void:
 	_dot = maxf(1.0, roundf(1.5 * k * pxs)) / pxs
 	# Removed: draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	# Added: 그래픽 개편 — 월드 배경 그림 한 장을 좌우로 뒤집어 이어 붙이며 흘림 (옛 하늘·산·땅·소품 도트 층 대신)
-	var bgt := UiTheme.backdrop(wd)
+	# Removed: var bgt := UiTheme.backdrop(wd)
+	var bgk := "%d" % wd   # Modified: C-485 — 9월드 270일, 10월드 370일 동안 풍경이 하나이던 것 → 월드마다 세 구간으로 색과 시간대가 바뀜
+	if not in_contest():
+		bgk += (["b", "c", ""] if wd == 10 else ["", "b", "c"])[zone_part(int(info.get("g", 1)))]   # 10월드는 마지막이 원래의 붉은 달
+	if bgk != _bg_key:
+		_bg_old = _bg_tex
+		_bg_t = _t
+		_bg_key = bgk
+		_bg_tex = UiTheme.backdrop(wd, bgk.trim_prefix(str(wd)))
+	var bgt := _bg_tex
 	var bgw := bgt.get_width() * h / bgt.get_height()
 	var bgo := fmod(_t * (90.0 if dash else 30.0), bgw * 2.0)
 	if in_contest():   # Added: C-247 — 서서 싸우는데 배경이 흘러 화분 위에 서던 것 → 그림 한가운데(길)에 고정
@@ -1108,6 +1134,8 @@ func _draw() -> void:
 		var bgx := bi * bgw - bgo
 		if bgx > -bgw:
 			draw_texture_rect(bgt, Rect2(bgx, 0, -bgw if bi % 2 == 1 else bgw, h), false)
+			if _bg_old != null and _t - _bg_t < 1.0:   # Added: C-485 — 앞 풍경이 1초 동안 옅어짐
+				draw_texture_rect(_bg_old, Rect2(bgx, 0, -bgw if bi % 2 == 1 else bgw, h), false, Color(1, 1, 1, 1.0 - (_t - _bg_t)))
 	for layer in []:   # Removed: [["far", 4.0, 10.0], ["near", 4.0, 26.0]]   # 시차 산: [이름, 배율, 속도]
 		var tx := _tex("%s_%d" % [layer[0], wd])
 		var tw: float = tx.get_width() * layer[1] * k
@@ -1363,10 +1391,10 @@ func _draw() -> void:
 			# Removed: bt = _tex("mon_%s_%d" % [nbs[(int(info.get("g", 0)) / 50) % nbs.size()], wd])
 			# Removed: var nbn: String = nbs[(int(info.get("g", 0)) / 50) % nbs.size()]
 			# Removed: bt = _tex("mon_%s_%d" % [MON_SWAP.get(wd, {}).get(nbn, nbn), wd])
-			var wbm := world_mons(wd)   # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
+			var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[(int(info.get("g", 0)) / 50) % 3]   # Modified: C-485  # Modified: 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
 			# Removed: bt = _tex("mon_%s_%d" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])
-			b_nm = "mon_%s_%d_big" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd]   # Added: C-462
-			bt = _tex("mon_%s_%d_big" % [wbm[(int(info.get("g", 0)) / 50) % wbm.size()], wd])   # Modified: C-340 — 크게 그려도 도트 크기가 같게
+			b_nm = "mon_%s_%d_big" % wbm   # Added: C-462
+			bt = _tex(b_nm)   # Modified: C-340 — 크게 그려도 도트 크기가 같게
 			bsc = 9.0
 		if h >= 700.0:   # Added: C-117 — 옆으로 넓은 보스(개구리 등)가 화면 밖으로 잘리지 않게
 			bsc = minf(bsc, w * 0.5 / (k * bt.get_width()))
@@ -1408,7 +1436,7 @@ func _draw() -> void:
 	else:
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull"]
 		# Removed: var shapes := ["slime", "bat", "goblin", "mush", "skull", "snake"]
-		var wmons := world_mons(wd)   # Modified: 도감·개방 창과 같은 목록 (MON_SHAPES + MON_SWAP)
+		var wmons := zone_mons(int(info.get("g", 0)), wd)   # Modified: C-485  # Modified: 도감·개방 창과 같은 목록 (MON_SHAPES + MON_SWAP)
 		# Removed: for i in range(3):
 		# Removed: for i: int in ([1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림)
 		for i: int in ([3, 4, 1, 0, 2] if h >= 700.0 else [0, 1, 2]):   # Modified: C-117 — 크게 볼 때는 앞뒤로 벌려 섬 (뒤쪽부터 그림). C-139: 뒷줄 둘
@@ -1417,8 +1445,9 @@ func _draw() -> void:
 			# Removed: if mnm == "bat" and wd == 5: mnm = "fish"
 			# Removed: mnm = MON_SWAP.get(wd, {}).get(mnm, mnm)
 			# Removed: var mnm: String = wmons[i]
-			var mnm: String = wmons[(i + 1) % 3 if i > 2 else i]   # Modified: C-139
-			var mt := _tex("mon_%s_%d" % [mnm, wd])   # Modified: % 4 → 종류 수
+			var mnn: Array = wmons[(i + 1) % 3 if i > 2 else i]   # Modified: C-485
+			var mnm: String = mnn[0]   # Modified: C-139
+			var mt := _tex("mon_%s_%d" % mnn)   # Modified: % 4 → 종류 수
 			var mx := w * ((0.55 if not _narrow() else 0.6) + 0.13 * i)   # Modified: 확대 후 겹침 방지로 간격 확대 / 세로 화면은 용사가 오른쪽으로 온 만큼 0.6 부터   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 			if _narrow():   # Added: C-425 — 맨 오른쪽 몬스터가 [배속]·[절전] 단추 뒤에 가리던 것 → 조금 왼쪽으로, 간격도 좁게
 				mx = w * (0.59 + 0.115 * i)
@@ -1448,7 +1477,7 @@ func _draw() -> void:
 			var hit := _atk_t > 0.0 and i == _hit_i and dq < 0.35   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
 			var mrc := Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - (j if fly > 0.0 else 0.0) - fly, -mw, mh)
 			var mlit := Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal)
-			if not _idle("mon_%s_%d" % [mnm, wd], mrc, _t * 0.7 + i * 0.37, mlit):   # Added: C-462
+			if not _idle("mon_%s_%d" % mnn, mrc, _t * 0.7 + i * 0.37, mlit):   # Added: C-462
 				draw_texture_rect(mt, mrc, false, mlit)   # Modified: C-113   # Modified: C-126
 			# draw_rect(...) 두 줄   # Removed: 테두리 있는 HP 막대로 교체
 			# Removed: _mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)   # Added: C-125
