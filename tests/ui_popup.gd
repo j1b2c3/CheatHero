@@ -96,6 +96,12 @@ func _process(_dt: float) -> bool:
 		_s._attend_wait = true
 		_s._ready_done = true
 		var aw: Array = []
+		_s.battle_view._world_t = 1.0   # Added: C-610 — 환생 · 새 월드 연출 중에는 기다림
+		_s._check_offers(_s.game)
+		if _s._modal_open() or not _s._attend_wait:
+			_bad += 1
+			print("FAIL 연출 중 자동 창")
+		_s.battle_view._world_t = 0.0
 		for k in range(2):
 			_s._check_offers(_s.game)
 			aw.append(_s.get_children().filter(func(x): return x is Window and x.visible).map(func(x): return x.title.left(5)))

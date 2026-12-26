@@ -8218,6 +8218,8 @@ func _check_offers(gm) -> void:
 	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
 		_modal_ms = Time.get_ticks_msec()
 		return
+	if battle_view.in_contest() or battle_view._world_t > 0.0:   # Added: C-610 — 레이드·탑 전투와 환생·새 월드 연출이 끝난 뒤에 (첫 환생 연출을 0.1초 만에 패키지 창이 덮던 것)
+		return
 	if Time.get_ticks_msec() - _modal_ms < 300:   # Added: C-609 — 닫힌 창에 이어 뜨는 보상 창 뒤에 깔리지 않게
 		return
 	if page_area.visible and page_title.text != HOME_PAGE:   # Added: C-152 — 소환·장비 화면을 보는 중에 출석·패키지 창이 덮던 것
@@ -13317,6 +13319,7 @@ func _process(delta: float) -> void:
 			else:
 				_claim("던전 소탕", func(): game.real_days_passed(utc_day - _utc_day))   # Modified: C-408 — 켜 둔 채 날이 바뀌면 받은 것을 보여 줌
 			_utc_day = utc_day
+			_attend_wait = _attend_wait or Daily.attend_ready(game)   # Added: C-610 — 켜 둔 채 자정을 넘기면 출석 창이 안 뜨던 것
 		if sleep_layer != null and sleep_layer.visible:   # Added: 절전 중엔 무거운 화면 갱신 대신 요약 글만
 			_sleep_text()
 		else:
