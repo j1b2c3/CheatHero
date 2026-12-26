@@ -708,6 +708,18 @@ func _test_player() -> void:
 	_check("skill sounds exist", snd_miss.is_empty(), str(snd_miss))
 	var kst0 := 1798210800.0   # Added: C-469 — 한국 시간 2026-12-26 00:00 (세계 표준시 25일 15:00)
 	_check("day turns at local midnight", PlayerGame.local_day(kst0, 540) - PlayerGame.local_day(kst0 - 1.0, 540) == 1 and PlayerGame.local_day(kst0 + 9 * 3600.0, 540) == PlayerGame.local_day(kst0, 540) and PlayerGame.local_day(0.0, -300) == -1 and PlayerGame.day_left() in range(1, 86401), "")
+	var cap_p := PlayerGame.new(1)   # Added: C-472 — 상한이 오르는 스테이지 안내가 실제 상한과 맞는지, 줄어드는 곳이 없는지
+	var cap_ok := true
+	for g472 in range(1, Formulas.TOTAL + 1, 83):
+		cap_p.max_g = g472
+		var c472 := Enhance.cap(cap_p, 1)
+		var s472 := Enhance.cap_stage(cap_p)
+		if s472 > 0:
+			cap_p.max_g = s472 - 1
+			cap_ok = cap_ok and Enhance.cap(cap_p, 1) == c472
+			cap_p.max_g = s472
+			cap_ok = cap_ok and Enhance.cap(cap_p, 1) > c472
+	_check("enhance cap opens at the shown stage", cap_ok, "")
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

@@ -19,6 +19,8 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 
 # Added: 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
 const LV_CAP_MAX := 80   # Modified: 60 → 150 (후반 재화 과잉 해소: 월드 개방으로 상한이 계속 늘어남)
+const LATE_W := 7   # Added: C-472 — 월드 8부터는 월드마다 3 대신 LATE_STEP 스테이지마다 1 (60일차에 모두 최대가 되어 재료 수억이 쓸 곳 없이 쌓이던 것)
+const LATE_STEP := 250
 const MILE_EVERY := 10
 const MILE_MULT := 1.10
 
@@ -28,7 +30,14 @@ static func cap(p, t: int) -> int:
 	var w: int = maxi(p.pool_world() - 1, 0)   # Added: 월드가 열릴 때마다 상한 확장 (레벨·각성·초월 +5, 돌파 +1) / Modified: pool_world(마지막 월드 고정) — 엔딩 뒤 max_g=TOTAL+1 이 월드 11 상한을 열던 것
 	if t == 0:
 		return mini(LV_CAP_MAX, 10 + int(p.tier) + 2 * w)
-	return CAP[t] + (w if t == 3 else 3 * w)
+	# Removed: return CAP[t] + (w if t == 3 else 3 * w)
+	return CAP[t] + 3 * mini(w, LATE_W) + maxi(mini(p.max_g, Formulas.TOTAL) - LATE_W * Formulas.STAGES, 0) / LATE_STEP   # Modified: C-472
+
+
+static func cap_stage(p) -> int:   # Added: C-472 — 각성·초월 상한이 다음에 오르는 스테이지, 더 없으면 0
+	var late: int = LATE_W * Formulas.STAGES
+	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late else late + ((p.max_g - late) / LATE_STEP + 1) * LATE_STEP
+	return g if g <= Formulas.TOTAL else 0
 
 
 static func lvl(p, s: int, t: int) -> int:

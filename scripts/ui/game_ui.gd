@@ -11520,9 +11520,15 @@ func _refresh_enhance() -> void:
 				var n := Enhance.lvl(gm, si, t)
 				var done: bool = n >= Enhance.cap(gm, t)
 				var can := Enhance.can_buy(gm, si, t)
-				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
+				# Removed: b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
+				var more := ""   # Added: C-472 — 상한이 더 열리는데도 "최대"로 끝난 것처럼 보이던 것
+				if done and t == 0 and Enhance.cap(gm, 0) < Enhance.LV_CAP_MAX:
+					more = "승급 필요"
+				elif done and t > 0 and Enhance.cap_stage(gm) > 0:
+					more = Formulas.label(Enhance.cap_stage(gm)) + " 돌파"
+				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
 				b.disabled = not can
-				_maxed(b, done)   # Added: C-252
+				_maxed(b, done and more == "")   # Modified: C-472 / C-252
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			# Removed: enh_all[si].disabled = not Enhance.any(gm, si)
