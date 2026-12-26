@@ -1776,6 +1776,8 @@ func real_days_passed(n: int) -> void:
 
 func _day_pass(auto: bool) -> void:
 	cp_best = maxf(cp_best, cp())
+	if not auto and not batch_cheat:   # Added: C-531 — 못 받은 보상이 말없이 사라지던 것 → 우편
+		Mailbox.keep(self, "못 받은 보상", func(): Daily.claim_left(self))
 	_sweep_left(auto)   # Added: C-408
 	# Removed: League.start(self)   # P-26
 	# Removed: if Daily.week_of(self, day + 1) != Daily.week_of(self, day):   # 주가 바뀌는 날: 리그 정산   # P-26

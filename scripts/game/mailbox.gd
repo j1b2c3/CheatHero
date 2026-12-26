@@ -1,5 +1,5 @@
 # Added: 우편함 (방치형 공통 — 접속 선물·보상·공지가 우편으로 오고 [모두 받기]). D:\agent\CheatHero_장르비교_보완.md
-# 상태 p.inbox = [[제목, 내용, 다이아, 골드]] (받으면 지움, 최대 50통). 운영팀 해명 메일(mails_seen)과는 별개.
+# 상태 p.inbox = [[제목, 내용, 다이아, 골드, (C-531) 그 밖의 것 [[그림, 양], …]]] (받으면 지움, 최대 50통). 운영팀 해명 메일(mails_seen)과는 별개.
 class_name Mailbox
 extends RefCounted
 
@@ -17,12 +17,48 @@ static func send(p, title: String, body: String, gems := 0.0, gold := 0.0) -> vo
 		claim(p, 0)   # Modified: C-326 — 넘친 우편의 다이아가 말없이 사라지던 것 → 오래된 것부터 자동으로 받음
 
 
+# Added: C-531 — 못 받은 보상을 우편으로: fn 이 받는 것을 가로채 한 통에 담음
+static func keep(p, title: String, fn: Callable) -> void:
+	var had := [p.gems, p.gold, p.stones, p.runes, p.bonus_tickets, p.mats.duplicate()]
+	p.gems = 0.0
+	p.gold = 0.0
+	p.stones = 0
+	p.runes = 0.0
+	p.bonus_tickets = 0
+	p.mats.fill(0.0)
+	fn.call()
+	var its := [["tab_패스", p.bonus_tickets], ["cur_stone", p.stones], ["rune", p.runes]]
+	for k in range(p.mats.size()):
+		its.append(["mat_%d" % k, p.mats[k]])
+	its = its.filter(func(x): return x[1] > 0)
+	var g: float = p.gems
+	var o: float = p.gold
+	p.gems = had[0]
+	p.gold = had[1]
+	p.stones = had[2]
+	p.runes = had[3]
+	p.bonus_tickets = had[4]
+	p.mats = had[5]
+	if g > 0.0 or o > 0.0 or not its.is_empty():
+		send(p, title, "", g, o)
+		p.inbox[-1].append(its)
+
+
+static func items(m: Array) -> Array:   # Added: C-531 — 우편 한 통에 든 것 [[[그림], 양], …]
+	var out := [[["cur_gem"], float(m[2])], [["cur_gold"], float(m[3])]].filter(func(x): return x[1] > 0.0)
+	for it in (m[4] if m.size() > 4 else []):
+		out.append([[it[0]], float(it[1])])
+	return out
+
+
 static func claim(p, i: int) -> String:
 	if i < 0 or i >= p.inbox.size():
 		return ""
 	var m: Array = p.inbox[i]
 	p.gems += float(m[2])
 	p.gold += float(m[3])
+	for it in (m[4] if m.size() > 4 else []):   # Added: C-531
+		Passes._give(p, it)
 	p.inbox.remove_at(i)
 	return _reward_text(m)
 

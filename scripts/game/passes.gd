@@ -152,6 +152,11 @@ static func new_season_check(p, auto: bool) -> void:
 		if auto:
 			for lv in range(1, 31):
 				claim_season(p, lv)
+		elif not p.batch_cheat:   # Added: C-531 — 못 받은 칸이 시즌이 끝나면 (산 패스까지) 사라지던 것 → 우편
+			claim_hero(p)
+			Mailbox.keep(p, "시즌 패스 보상", func():
+				for lv in range(1, rows("시즌").size() + 1):
+					claim_season(p, lv))
 		p.season_idx = season_of(p)
 		Packages.trigger(p, "lim_season")   # Added: BM
 		p.season_banked = 0
@@ -181,6 +186,7 @@ static func _give(p, it: Array) -> void:   # Added: C-209
 		"cur_gem": p.gems += it[1]
 		"cur_gold": p.gold += it[1]
 		"cur_stone": p.stones += int(it[1])   # Added: C-460
+		"rune": p.runes += it[1]   # Added: C-531 — 우편
 		"tab_패스": p.bonus_tickets += int(it[1])
 		_:
 			var k := int(str(it[0]).trim_prefix("mat_"))

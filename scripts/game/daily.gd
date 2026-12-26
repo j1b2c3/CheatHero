@@ -505,6 +505,19 @@ static func shop_buy(p, i: int) -> bool:
 	return true
 
 
+static func claim_left(p) -> void:   # Added: C-531 — 날·주·월드 이벤트가 끝날 때 채워 두고 못 받은 것
+	for i in range(CHEST_POINTS.size()):
+		claim_chest(p, i)
+	if week_of(p, p.day + 1) != week_of(p, p.day):
+		for i in range(WCHEST_POINTS.size()):
+			claim_wchest(p, i)
+		for i in range(RACE_KILLS.size() + RACE_PULLS.size()):
+			claim_race(p, i)
+	if p.day + 1 - p.wopen_day >= WorldOpen.DAYS:
+		for i in range(WorldOpen.MISSIONS.size()):
+			WorldOpen.claim(p, i)
+
+
 static func new_day(p, auto: bool) -> void:
 	if auto:
 		for i in range(CHEST_POINTS.size()):

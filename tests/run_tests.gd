@@ -929,6 +929,30 @@ func _test_player() -> void:
 	srp.from_dict(JSON.parse_string(JSON.stringify(srp.to_dict())))
 	srp_r += [Daily.claim_race(srp, 7), Badges.mission_tabs(srp).has("이벤트")]
 	_check("summon race", srp_r == [true, true, true, false, 800.0, false, false], str(srp_r))
+	var mlf := PlayerGame.new(16)   # Added: C-531 — 채워 두고 못 받은 보상은 날·주·시즌이 바뀔 때 우편으로, 저장 뒤에도 그대로 받음
+	mlf.day = Passes.SEASON_DAYS   # 시즌 마지막 날
+	mlf.season_idx = Passes.season_of(mlf)
+	while Daily.week_of(mlf, mlf.day + 1) == Daily.week_of(mlf, mlf.day):   # 주도 같이 끝나게
+		mlf.day -= 1
+	Daily.add(mlf, "pulls", 320)
+	var mlf_g: float = mlf.gems
+	mlf.real_days_passed(1)
+	var mlf_m: Array = mlf.inbox.filter(func(m): return m[0] == "못 받은 보상")
+	var mlf_r := [mlf.gems == mlf_g, mlf_m.size(), mlf_m[0][2] if not mlf_m.is_empty() else 0.0]
+	mlf.season_banked = 5000
+	mlf.season_owned = 2
+	mlf.day = Passes.SEASON_DAYS
+	mlf.season_idx = 0
+	mlf.inbox.clear()
+	mlf.real_days_passed(5)
+	mlf_m = mlf.inbox.filter(func(m): return m[0] == "시즌 패스 보상")
+	mlf_r += [mlf_m.size(), mlf.inbox.filter(func(m): return m[0] == "못 받은 보상").size(), mlf.season_claimed.is_empty()]
+	mlf.from_dict(JSON.parse_string(JSON.stringify(mlf.to_dict())))
+	var mlf_t := mlf.grade_tickets()
+	var mlf_mat: float = mlf.mats[0]
+	Mailbox.claim_all(mlf)
+	mlf_r += [mlf.grade_tickets() > mlf_t, mlf.mats[0] > mlf_mat, mlf.inbox.size()]
+	_check("missed rewards by mail", mlf_r == [true, 1, 1250.0, 1, 0, true, true, true, 0], str(mlf_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))

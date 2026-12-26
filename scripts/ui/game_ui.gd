@@ -3487,6 +3487,14 @@ func _refresh_extras(gm) -> void:
 		# _refresh_guild()
 
 
+func _mail_gains(mails: Array) -> Array:   # Added: C-531 — 우편들에 든 것을 종류별로 더해 보상 창 모양으로
+	var sum := {}
+	for m in mails:
+		for it in Mailbox.items(m):
+			sum[it[0][0]] = sum.get(it[0][0], 0.0) + it[1]
+	return sum.keys().map(func(k): return [[k], "등급 선택권 %d" % int(sum[k]) if k == "tab_패스" else sum[k]])
+
+
 func _mail_popup() -> void:
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "우편함 (%d통)" % game.inbox.size()
@@ -3523,9 +3531,10 @@ func _mail_popup() -> void:
 		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], m[1], Mailbox.reward_text(game, i)]
 		# Removed: l.text = "%s\n%s\n보상: %s" % [m[0], str(m[1]).replace("치트용사", "용사"), Mailbox.reward_text(game, i)]   # Modified: 예전 세이브에 저장된 옛 제목
 		var mit := []   # Modified: C-32 — 인사말 대신 보상 그림
-		for mk in [[2, "cur_gem"], [3, "cur_gold"]]:
-			if float(m[mk[0]]) > 0.0:
-				mit.append([[mk[1]], float(m[mk[0]])])
+		# Removed: for mk in [[2, "cur_gem"], [3, "cur_gold"]]:
+			# Removed: if float(m[mk[0]]) > 0.0:
+				# Removed: mit.append([[mk[1]], float(m[mk[0]])])
+		mit = Mailbox.items(m)   # Modified: C-531 — 재료·룬·선택권도
 		# Removed: _pic(row, UiTheme.icon("res://assets/icons/tab_우편.png", 60), 60)   # Added: C-179 — 봉투, 제목 아래에 보상
 		var mart: String = "tab_우편" if mit.is_empty() else _gem_art(mit[0][1]) if mit[0][0][0] == "cur_gem" else mit[0][0][0]   # Added: C-315 — 줄마다 같은 봉투 → 받을 보상 그림 (공지는 봉투)
 		_pic(row, UiTheme.icon("res://assets/icons/%s.png" % mart, 60), 60)   # Modified: C-315 / C-179
@@ -3556,7 +3565,7 @@ func _mail_popup() -> void:
 			ma.add_theme_color_override("font_color", UiTheme.GOLD)
 			mch.add_child(ma)
 		else:
-			_chips(mch, mit, 28)
+			_chips(mch, mit.slice(0, 3), 28)   # Modified: C-531 — 여러 가지면 앞의 셋만 (나머지는 받을 때 보임)
 		var ix := i
 		# Removed: _btn(row, "받기", func():
 		var gbt := _btn(row, "받기", func():
@@ -3565,7 +3574,8 @@ func _mail_popup() -> void:
 			# Removed: dlg.hide()
 			# Removed: _refresh()
 			# Removed: _mail_popup.call_deferred())
-			var mg: Array = [[["cur_gem"], float(m[2])], [["cur_gold"], float(m[3])]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창, 남은 우편이 있을 때만 우편함을 다시 엶
+			# Removed: var mg: Array = [[["cur_gem"], float(m[2])], [["cur_gold"], float(m[3])]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창, 남은 우편이 있을 때만 우편함을 다시 엶
+			var mg := _mail_gains([m])   # Modified: C-531
 			var mt: String = m[0]
 			Mailbox.claim(game, ix)
 			_sfx("click")
@@ -3590,12 +3600,14 @@ func _mail_popup() -> void:
 		_hl(allb, true)
 		dlg.custom_action.connect(func(a):
 			if a == "all":
-				var g0: float = game.gems
-				var o0: float = game.gold
+				# Removed: var g0: float = game.gems
+				# Removed: var o0: float = game.gold
+				var mga := _mail_gains(game.inbox)   # Added: C-531
 				var n := Mailbox.claim_all(game)
 				# Removed: battle_view.flash("우편 %d통 받기 — 다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])
 				# Removed: battle_view.flash("우편 %d통   다이아 +%s" % [n, NumFmt.korean(game.gems - g0)])   # Modified: C-24 — 글 줄임
-				_gain_popup.call_deferred("우편 %d통" % n, [[["cur_gem"], game.gems - g0], [["cur_gold"], game.gold - o0]].filter(func(x): return x[1] > 0.0))   # Modified: C-32 — 보상 창
+				# Removed: _gain_popup.call_deferred("우편 %d통" % n, [[["cur_gem"], game.gems - g0], [["cur_gold"], game.gold - o0]].filter(func(x): return x[1] > 0.0))   # Modified: C-32 — 보상 창
+				_gain_popup.call_deferred("우편 %d통" % n, mga)   # Modified: C-531 / C-32 — 보상 창
 				_sfx("click")
 				dlg.hide()
 				_refresh())
