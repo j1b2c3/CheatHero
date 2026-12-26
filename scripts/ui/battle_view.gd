@@ -461,6 +461,10 @@ func _aura(foot: Vector2, h: float, col: Color, n: int, k: float) -> void:   # A
 		draw_rect(Rect2(gp, Vector2(gs, gs * 2.0)), Color(col.lightened(0.45), 1.0 - gq))
 
 
+const DARK_WD := 8   # Added: C-601 — 이 월드부터는 배경도 몬스터도 어두워 윤곽이 묻히던 것 → 등 뒤에 연한 빛
+const BACK_LIT := Color(0.86, 0.78, 1.0, 0.6)
+
+
 func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C-107 — sq: 세로로 눌러 바닥 그림자·발밑 빛으로
 	if _soft == null:
 		_soft = GradientTexture2D.new()
@@ -1478,6 +1482,8 @@ func _draw() -> void:
 		var bw := bsc * k * bt.get_width()   # Modified: 7.0 → bsc
 		var bh := bsc * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)
+		if bkind == "" and wd >= DARK_WD:   # Added: C-601
+			_glow(Vector2(bx, ground - bh * 0.5), maxf(bw, bh) * 0.75, BACK_LIT)
 		if bkind != "":
 			var gcol := Color(1.0, 0.25, 0.2) if bkind == "월드 보스" else Color(1.0, 0.8, 0.25)
 			var pulse := 0.5 + 0.5 * sin(_t * 3.0)
@@ -1554,6 +1560,8 @@ func _draw() -> void:
 			var mal: float = (1.0 - dq * dq) * minf(1.0, ms[2] * 2.0)
 			if mal > 0.5:
 				draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
+				if wd >= DARK_WD:   # Added: C-601
+					_glow(Vector2(mx, mg - mh * 0.5 - fly), maxf(mw, mh) * 0.75, BACK_LIT)
 			var hit := _atk_t > 0.0 and i == _hit_i and dq < 0.35   # Modified: C-125 — 차례로 맞음  # Added: 맨 앞 몬스터 피격 번쩍임·밀림
 			var mrc := Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - (j if fly > 0.0 else 0.0) - fly, -mw, mh)
 			var mlit := Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal)
