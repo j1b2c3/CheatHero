@@ -817,6 +817,42 @@ func _check_contest() -> void:
 	if slg != [0, 1]:
 		fails += 1
 		print("FAIL 절전 보상 창: ", slg)
+	var pkt_g: PlayerGame = _s.game   # Added: C-631 — 상품 칸에 적힌 다이아·승급석·확정 카드가 실제로 들어오는 것과 같은지, 모든 상품
+	var pkt := []
+	var pkt_n := 0
+	for pid: String in Packages.CATALOG:
+		var pg := PlayerGame.new(5)
+		_s.game = pg
+		pg.day = 40
+		pg.g = 6000
+		pg.best = 6000
+		pg.max_g = 6000
+		pg.tier = 5
+		if Packages.LIMITED.has(pid):
+			Packages.trigger(pg, pid, "c31" if pid == "lim_hero" else "1")
+		var chain: Array = []
+		while Packages.prev(pid if chain.is_empty() else chain[0]) != "":
+			chain.push_front(Packages.prev(pid if chain.is_empty() else chain[0]))
+		for c in chain:
+			Packages.purchase(pg, c)
+		if Packages.LUCKY.has(pid) or not Packages.can_buy(pg, pid):
+			continue
+		var said := {}
+		for it in _s._pkg_items(pid):
+			var k: String = "card" if str(it[1]).begins_with("확정") else "gem" if str(it[0]).begins_with("gem") or (it[0] == "cur_gem" and not str(it[1]).begins_with("매일")) else str(it[0])
+			said[k] = str(it[1]).trim_prefix("확정 ")
+		var cards := func() -> int: return pg.holdings.reduce(func(n, h): return n + h.reduce(func(x, y): return x + int(y), 0), 0)
+		var was := [pg.gems, pg.stones, cards.call()]
+		Packages.purchase(pg, pid)
+		pkt_n += 1
+		var real := {"gem": NumFmt.korean(pg.gems - was[0]), "cur_stone": str(pg.stones - was[1]), "card": str(cards.call() - was[2])}
+		for k in real:
+			if said.get(k, "0") != real[k]:
+				pkt.append([pid, k, said.get(k, "0"), real[k]])
+	_s.game = pkt_g
+	if not pkt.is_empty() or pkt_n < 60:
+		fails += 1
+		print("FAIL 상품 구성: ", pkt_n, " ", pkt)
 	var asl_w := ConfirmationDialog.new()
 	_s.add_child(asl_w)
 	asl_w.show()
