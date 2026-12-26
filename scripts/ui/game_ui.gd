@@ -1699,12 +1699,12 @@ func _grow_guide() -> void:
 		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
 		# Removed: [game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
 		[mb.has("특성"), "특성", "특성"],   # Modified: C-520 — 여섯 칸 밖으로 잘려, 환생을 네 번 하도록 포인트를 하나만 쓰던 것 → 공짜로 바로 강해지는 것부터
-		[rrow[0] and rm >= 2.0, rrow[1], rrow[2]],   # Added: C-196
+		[rrow[0] and rm >= 1.15, rrow[1], rrow[2]],   # Modified: C-521 (2.0) — 4~5분마다 1.2~1.4배라 가장 큰 성장인데 소환·던전 뒤로 밀리던 것 / Added: C-196
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],   # Modified: C-196 — 무료 소환이 남아 있어도
 		[mb.has("던전"), "던전", "던전"],   # Added: C-86 — 오늘 남은 던전 (첫 개방 뒤에도 알려주는 곳이 없던 것)
 		# Removed: [game.marks_preview() >= 3, "환생하기 — 증표 +%d, 전투력 x%.2f 로 다시 시작" % [game.marks_preview(), pow(Formulas.MARK_MULT, game.marks_preview())], "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창
 		# Removed: [game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
-		[rrow[0] and rm < 2.0, rrow[1], rrow[2]],   # Modified: C-196 / C-21 — 조금 오를 때는 소환이 먼저
+		[rrow[0] and rm < 1.15, rrow[1], rrow[2]],   # Modified: C-521 (2.0) / C-196 / C-21 — 조금 오를 때는 소환이 먼저
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-87 — 골드가 모자라도 ▲ 가 뜨던 것   # Modified: C-24 — 글 줄임
 		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
