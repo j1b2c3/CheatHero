@@ -8318,16 +8318,26 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 		var ns := npc.get_size() * (sz.y - 30.0) / npc.get_height()
 		ci.draw_texture_rect(npc, Rect2((sz.x - ns.x) / 2.0, 12, ns.x, ns.y), false)
 	var step := minf(150.0, sz.x / maxf(items.size(), 1))
+	var bw := minf(128.0, step - 8.0)   # Added: C-599 — 구성품마다 칸
 	for i in range(items.size()):
-		var tex := UiTheme.icon(_art_path(items[i][0]), 112)
+		# Removed: var tex := UiTheme.icon(_art_path(items[i][0]), 112)
+		var tex := UiTheme.icon(_art_path(items[i][0]), int(minf(108.0, bw - 12.0)))   # Modified: C-599
 		kept.append(tex)
 		var x := sz.x / 2.0 + (i - (items.size() - 1) / 2.0) * step
-		if items[i].size() > 2:   # Added: C-576 — 등급 상자
-			var rc: Color = Codex.rarities[items[i][2]]["color"]
-			ci.draw_style_box(UiTheme.box(_deep(rc, 0.55), rc, 10, 4), Rect2(x - 62.0, 12, 124, 124))
+		# Removed: if items[i].size() > 2:   # Added: C-576 — 등급 상자
+			# Removed: var rc: Color = Codex.rarities[items[i][2]]["color"]
+			# Removed: ci.draw_style_box(UiTheme.box(_deep(rc, 0.55), rc, 10, 4), Rect2(x - 62.0, 12, 124, 124))
+		var graded: bool = items[i].size() > 2   # Modified: C-599 — 등급 없는 구성품은 칸이 없고 등급 딱지도 빠져 있던 것 → 제안 창·상점과 같은 칸
+		var rc: Color = Codex.rarities[items[i][2]]["color"] if graded else UiTheme.GOLD.darkened(0.35)
+		ci.draw_style_box(UiTheme.box(_deep(rc, 0.55) if graded else Color("171b30"), rc, 10, 4 if graded else 2), Rect2(x - bw / 2.0, 14, bw, 148))
 		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
 		var w := get_theme_default_font().get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_pic_text(ci, Vector2(x - w / 2.0, 152), items[i][1], 22, Color.WHITE)
+		if graded:   # Added: C-599
+			var rn: String = Codex.rarities[items[i][2]]["name"]
+			var rnw := get_theme_default_font().get_string_size(rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+			ci.draw_style_box(UiTheme.box(rc, rc, 7, 0), Rect2(x - bw / 2.0 - 4.0, 6, rnw + 14.0, 26))
+			ci.draw_string(get_theme_default_font(), Vector2(x - bw / 2.0 + 3.0, 26), rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("14162a"))
 	ci.set_meta("kept", kept)
 	var rw := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 34.0), minf(maxf(240.0, rw + 60.0), sz.x - 50.0), 44.0, Color("b8322c"))
