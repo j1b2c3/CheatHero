@@ -3319,7 +3319,7 @@ func _refresh_extras(gm) -> void:
 	qh_btn.text = "빠른 사냥"   # Modified: C-43
 	qh_dot.visible = qc == 0.0
 	if dshop_lbl:   # Added: 루프 63회차 — 미션 화면과 같은 UTC 날짜 경계
-		var dsl_left := 86400 - int(Time.get_unix_time_from_system()) % 86400
+		var dsl_left := PlayerGame.day_left()   # Modified: C-469 — 자정까지
 		# Removed: dshop_lbl.text = "■ 일일 상점  (초기화까지 %d시간 %02d분)" % [dsl_left / 3600, dsl_left % 3600 / 60]
 		# Removed: dshop_lbl.text = "일일 상점  %d:%02d" % [dsl_left / 3600, dsl_left % 3600 / 60]   # Modified: C-24 — 글 줄임
 		dshop_lbl.text = "일일 상점   %s 뒤 초기화" % PlayerGame.fmt_time(maxf(dsl_left, 60.0))   # Modified: C-356 — "16:00" 이 오후 4시처럼 읽히던 것
@@ -12394,7 +12394,7 @@ func _process(delta: float) -> void:
 	_tick += delta
 	if _tick > 0.1:
 		_tick = 0.0
-		var utc_day := int(Time.get_unix_time_from_system() / 86400.0)   # Added: 켜 둔 채 날이 바뀌면 일일 초기화 (이전엔 다음 실행 때만)
+		var utc_day := PlayerGame.local_day(Time.get_unix_time_from_system())   # Modified: C-469 — 기기 시간 자정 / Added: 켜 둔 채 날이 바뀌면 일일 초기화 (이전엔 다음 실행 때만)
 		if _utc_day < 0:
 			_utc_day = utc_day
 		elif utc_day > _utc_day and _ready_done:
@@ -13897,7 +13897,7 @@ func _refresh() -> void:
 	for i in range(Daily.SLOTS.size()):   # Modified: C-50
 		var si := Daily.slot_info(gm, i)
 		_mission_set(mission_rows[i], si, Daily.count(gm, si[1]), Daily.slot_done(gm, i))
-	var left_day := 86400 - int(Time.get_unix_time_from_system()) % 86400   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
+	var left_day := PlayerGame.day_left()   # Modified: C-469 — 자정까지   # Added: 일일 초기화까지 남은 시간 (저장 기준과 같은 UTC 날짜 경계)
 	# Removed: dl.push_front("⏰ 초기화까지 %d시간 %02d분" % [left_day / 3600, left_day % 3600 / 60])
 	# Removed: dl.push_front("초기화  %d:%02d" % [left_day / 3600, left_day % 3600 / 60])   # Modified: C-24 — 글 줄임
 	# Removed: dl[0] += "    %d:%02d 뒤 초기화" % [left_day / 3600, left_day % 3600 / 60]   # Modified: C-29

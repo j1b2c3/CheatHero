@@ -706,6 +706,8 @@ func _test_player() -> void:
 		if load("res://assets/sfx/s_%s.wav" % snd_k) == null:
 			snd_miss.append(snd_k)
 	_check("skill sounds exist", snd_miss.is_empty(), str(snd_miss))
+	var kst0 := 1798210800.0   # Added: C-469 — 한국 시간 2026-12-26 00:00 (세계 표준시 25일 15:00)
+	_check("day turns at local midnight", PlayerGame.local_day(kst0, 540) - PlayerGame.local_day(kst0 - 1.0, 540) == 1 and PlayerGame.local_day(kst0 + 9 * 3600.0, 540) == PlayerGame.local_day(kst0, 540) and PlayerGame.local_day(0.0, -300) == -1 and PlayerGame.day_left() in range(1, 86401), "")
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

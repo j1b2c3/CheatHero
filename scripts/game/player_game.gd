@@ -1717,6 +1717,15 @@ func double_offline() -> float:
 	return add
 
 
+static func local_day(unix: float, tz := int(Time.get_time_zone_from_system()["bias"])) -> int:   # Added: C-469 — 하루가 세계 표준시로 바뀌어 한국에서는 아침 9시에 초기화되던 것 → 기기 시간 자정. tz = 분
+	return floori((unix + tz * 60.0) / 86400.0)
+
+
+static func day_left() -> int:   # Added: C-469 — 다음 자정까지 초
+	var now := Time.get_unix_time_from_system() + int(Time.get_time_zone_from_system()["bias"]) * 60.0
+	return 86400 - int(now) % 86400
+
+
 func real_days_passed(n: int) -> void:
 	if n >= 3:   # Added: BM — 이틀 넘게 쉬고 돌아옴
 		Packages.trigger(self, "lim_return")
@@ -2183,7 +2192,9 @@ func save_to(path_str: String) -> bool:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(to_dict()))
+	# Removed: f.store_string(JSON.stringify(to_dict()))
+	if not f.store_string(JSON.stringify(to_dict())):   # Modified: C-469 — 디스크가 가득 차 다 못 썼으면 멀쩡한 저장을 바꾸지 않음
+		return false
 	f.close()
 	if FileAccess.file_exists(path_str):
 		DirAccess.copy_absolute(path_str, path_str + ".bak")
@@ -2201,7 +2212,8 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # Modified: C-
 			if loaded.is_valid():
 				loaded.call()
 			if parsed.has("saved_unix"):   # 저장 뒤 지난 실제 날짜만큼 하루가 지난다
-				real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
+				# Removed: real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
+				real_days_passed(local_day(Time.get_unix_time_from_system()) - local_day(float(parsed["saved_unix"])))   # Modified: C-469
 				offline_reward(Time.get_unix_time_from_system() - float(parsed["saved_unix"]))   # Added: 오프라인 보상이 정의만 되고 호출되지 않던 버그 수정
 			return true
 	return false
