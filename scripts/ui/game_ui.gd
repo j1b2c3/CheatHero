@@ -153,6 +153,8 @@ var weekly_label: Label
 var wchest_buttons: Array = []
 var race_label: Label            # Added: 주간 처치 레이스
 var race_buttons: Array = []
+var sx_pic: Control              # Added: C-490 — 시즌 교환소 배너와 상품 칸 {id: [칸, 그림들, 남은 수, 버튼]}
+var sx_cells := {}
 var roulette_btn: Button         # Added: 주간 행운 룰렛
 var roulette_msg := ""
 var dice_btn: Button             # Added: 주간 주사위 보드
@@ -9932,6 +9934,7 @@ func _build_daily() -> void:
 	rcard.add_child(rrow)
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons.append(_btn(rrow, "", func(): _claim("처치 레이스", func(): Daily.claim_race(game, i))))
+	_season_shop(v)   # Added: C-490
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # Added: 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
 		# Removed: cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		# Removed: _reward_tile(cb, 84)   # Modified: C-29
@@ -10014,6 +10017,89 @@ func _build_daily() -> void:
 # 	cont_msg = Label.new()
 # 	cont_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 # 	v.add_child(cont_msg)
+
+
+func _season_shop(v: Node) -> void:   # Added: C-490 — 이벤트 화면 아래 절반이 비던 것 → 시즌 교환소
+	var cv := _card(v)
+	sx_pic = Control.new()
+	sx_pic.custom_minimum_size.y = 150
+	sx_pic.clip_contents = true
+	sx_pic.draw.connect(func(): _sx_draw(sx_pic, sx_pic.size))
+	cv.add_child(sx_pic)
+	var g3 := _grid3(cv)
+	for id in Passes.SHOP:
+		var price: String = NumFmt.korean(Passes.SHOP[id][0])
+		if id == "cos":   # 배너 왼쪽 아래
+			var cb := _btn(sx_pic, price, _sx_buy.bind(id))
+			cb.custom_minimum_size = Vector2(150, 48)
+			cb.position = Vector2(14, 90)
+			cb.icon = UiTheme.icon("res://assets/art/coin_raid.png", 26)
+			sx_cells[id] = [cb, null, null, cb]
+			continue
+		var c := _card(g3)
+		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var left := Label.new()
+		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		left.add_theme_font_size_override("font_size", 14)
+		left.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		c.add_child(left)
+		var box := HBoxContainer.new()
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.custom_minimum_size.y = 46
+		c.add_child(box)
+		var b := _btn(c, price, _sx_buy.bind(id))
+		b.custom_minimum_size.y = 48
+		b.icon = UiTheme.icon("res://assets/art/coin_raid.png", 24)
+		sx_cells[id] = [c.get_parent(), box, left, b]
+
+
+func _sx_buy(id: String) -> void:   # Added: C-490
+	if id != "cos":
+		_claim(Passes.theme(game.season_idx) + " 교환소", func(): Passes.shop_buy(game, id))
+		return
+	var cid := Packages.costume_of(game)
+	if Passes.shop_buy(game, id):
+		_gain_popup("%s  %s" % [_comp_short(cid), Companions.info(cid)["costume"]], [[["res://assets/art/face_comp_%s_cos.png" % cid], "코스튬"]])
+		_refresh()
+
+
+func _sx_draw(ci: Control, sz: Vector2) -> void:   # Added: C-490 — 시즌 배경, 코스튬을 입은 동료, 가진 주화
+	var bg: Texture2D = load("res://assets/art/season_%d.jpg" % (game.season_idx % Passes.THEMES.size()))
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
+	var kept := [bg]
+	var cid := Packages.costume_of(game) if Passes.shop_left(game, "cos") > 0 else ""
+	if cid != "":
+		var ct: Texture2D = load("res://assets/art/comp_%s_cos.png" % cid)
+		kept.append(ct)
+		var cs := ct.get_size()
+		var cw := sz.y * 1.25
+		ci.draw_texture_rect_region(ct, Rect2(sz.x - cw - 90.0, 0, cw, sz.y), Rect2(0, 0, cs.x, cs.x * sz.y / cw))
+	ci.set_meta("kept", kept)
+	_left_shade(ci, sz)
+	_pic_text(ci, Vector2(14, 36), Passes.theme(game.season_idx) + " 교환소", 26, UiTheme.GOLD)
+	_pic_text(ci, Vector2(14, 66), "%d일 남음  ·  미션 점수로 획득" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 17, UiTheme.TEXT)
+	var n := NumFmt.korean(Passes.coins(game))
+	var w := get_theme_default_font().get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 46.0
+	ci.draw_style_box(UiTheme.box(Color(0.05, 0.06, 0.14, 0.85), UiTheme.GOLD, 10, 2), Rect2(sz.x - w - 10.0, 10, w, 34))
+	ci.draw_texture_rect(UiTheme.icon("res://assets/art/coin_raid.png", 26), Rect2(sz.x - w - 4.0, 14, 26, 26), false)
+	_pic_text(ci, Vector2(sz.x - w + 26.0, 34), n, 20, UiTheme.TEXT)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
+func _refresh_sx(gm: PlayerGame) -> void:   # Added: C-490
+	sx_pic.queue_redraw()
+	for id in sx_cells:
+		var c: Array = sx_cells[id]
+		var left := Passes.shop_left(gm, id)
+		c[3].disabled = not Passes.shop_can(gm, id)
+		if id == "cos":
+			c[0].visible = left > 0 and Packages.costume_of(gm) != ""
+			_hl(c[3], not c[3].disabled)
+			continue
+		c[2].text = "%d/%d" % [left, Passes.SHOP[id][1]]
+		c[0].modulate = Color(0.75, 0.75, 0.82) if left <= 0 else Color.WHITE
+		_chips(c[1], [Passes.shop_item(gm, id)], 40)
 
 
 # ── C-27: 모험 화면 공통 — 배경 그림이 깔린 배너 카드 + 보상 그림 칩 ──
@@ -14033,7 +14119,8 @@ func _refresh() -> void:
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
 	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
 	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 470)   # Modified: C-162 — 330
-	wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 536) if wopen_box.visible else 536)   # Modified: C-483 (540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
+	wopen_label.set_meta("big", 170)   # Modified: C-490 — 빈 아래쪽을 메우려고 536 까지 키우던 것 → 아래에 시즌 교환소가 생김
+	# Removed: wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 536) if wopen_box.visible else 536)   # Modified: C-483 (540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
@@ -14141,6 +14228,8 @@ func _refresh() -> void:
 		summon_bars[s][6].visible = fr0 or gm.sumlv_ready(s)   # Modified: C-328
 	# Removed: race_label.text = "처치 레이스 (이번 주 스테이지 처치 %d)" % Daily.wcount(gm, "kill")   # Added
 	# Removed: race_label.text = "처치 레이스   %d" % Daily.wcount(gm, "kill")   # Modified: C-29
+	if sx_pic.is_visible_in_tree() or not _ticking:   # Added: C-490
+		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))   # Modified: C-222
 	for i in range(Daily.RACE_KILLS.size()):
 		# Removed: race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]

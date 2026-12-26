@@ -133,6 +133,7 @@ var world_enter_sec := {}         # 월드 → 처음 들어간 시점
 var loop_log: Array = []          # 회차별 [종료 시점 초, 도달 기록]
 # Added: 패스 상태 (passes.gd)
 var season_idx := 0
+var season_buys := {}            # Added: C-490 — 이번 시즌 교환소 구매 수
 var season_banked := 0
 var season_owned := 0            # 0 없음 / 1 일반 / 2 슈퍼
 var season_claimed := {}
@@ -2143,6 +2144,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM
 		"shop_seen",   # Added: C-421
+		"season_buys",   # Added: C-490
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것

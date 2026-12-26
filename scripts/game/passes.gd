@@ -91,6 +91,53 @@ static func season_step(p) -> Array:   # Added: C-237 — [도달한 단계, 다
 	return [rows("시즌").size(), 1.0, 1.0]
 
 
+# Added: C-490 — 시즌 교환소: 시즌 점수 1점 = 주화 10개. 쓴 만큼만 season_buys 에 남고, 시즌이 바뀌면 함께 사라짐
+const COIN_PER_POINT := 10
+const SHOP := {"cos": [12000, 1], "ticket": [6000, 1], "gem": [1500, 5], "stone": [1500, 3], "gold": [1500, 3], "mat": [1500, 3], "rune": [1500, 3]}   # [값, 시즌 한도]
+
+
+static func coins(p) -> int:
+	var n := season_points(p) * COIN_PER_POINT
+	for id in p.season_buys:
+		n -= int(SHOP[id][0]) * int(p.season_buys[id]) if SHOP.has(id) else 0
+	return n
+
+
+static func shop_left(p, id: String) -> int:
+	return int(SHOP[id][1]) - int(p.season_buys.get(id, 0))
+
+
+static func shop_item(p, id: String) -> Array:   # [[그림들], 양]
+	match id:
+		"ticket": return [["tab_패스"], 1.0]
+		"gem": return [["cur_gem"], 1000.0]
+		"stone": return [["cur_stone"], float(CheatModel.stone_per_day(p.tier))]
+		"gold": return [["cur_gold"], Daily.gold_hours(p, 8.0)]
+		"mat", "rune":   # 강화 던전 9회분
+			var rw: Array = Dungeons.rewards(p, 1)[2 if id == "mat" else 1]
+			return [rw[0], ceilf(rw[1] * 9.0)]
+	return [[], 1.0]
+
+
+static func shop_can(p, id: String) -> bool:
+	return shop_left(p, id) > 0 and coins(p) >= int(SHOP[id][0]) and (id != "cos" or Packages.costume_of(p) != "")
+
+
+static func shop_buy(p, id: String) -> bool:
+	if not shop_can(p, id):
+		return false
+	var it := shop_item(p, id)
+	match id:
+		"cos": Companions.wear_new(p, Packages.costume_of(p))
+		"mat":
+			for k in range(p.mats.size()):
+				p.mats[k] = float(p.mats[k]) + it[1]
+		"rune": p.runes += it[1]
+		_: _give(p, [it[0][0], it[1]])
+	p.season_buys[id] = int(p.season_buys.get(id, 0)) + 1
+	return true
+
+
 # 하루가 끝날 때(미션 초기화 직전) 포인트 적립, 주가 끝날 때 주간 포인트 적립
 static func bank(p, week_ends: bool) -> void:
 	p.season_banked += Daily.points(p)
@@ -108,6 +155,7 @@ static func new_season_check(p, auto: bool) -> void:
 		p.season_idx = season_of(p)
 		Packages.trigger(p, "lim_season")   # Added: BM
 		p.season_banked = 0
+		p.season_buys = {}   # Added: C-490
 		p.season_claimed = {}
 		p.season_owned = 0
 

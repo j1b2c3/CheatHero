@@ -822,6 +822,21 @@ func _test_player() -> void:
 	var cw1 := Packages.costume_of(cwp)
 	var cw2 := Packages.purchase(cwp, "cos_week")
 	_check("costume package", not cw0 and cw1 == "c33" and cw2 > 0.0 and Companions.wearing(cwp, "c33") and not Packages.can_buy(cwp, "cos_week") and Packages.costume_of(cwp) == "", "%s %s %s" % [cw0, cw1, cw2])
+	var sxp := PlayerGame.new(4)   # Added: C-490 — 시즌 교환소: 점수만큼만 쓰고, 한도를 넘지 않고, 저장·새 시즌에 맞게 이어짐
+	sxp.season_banked = 1500
+	var sx0 := Passes.coins(sxp)
+	var sxg: float = sxp.gems
+	var sx1 := range(6).filter(func(_i): return Passes.shop_buy(sxp, "gem")).size()
+	var sxgg: float = sxp.gems - sxg
+	var sx2 := Passes.shop_buy(sxp, "cos")   # 가진 동료가 없음
+	Companions.grant(sxp, "c33", 1)
+	sxp.season_banked = 2000
+	var sx3 := Passes.shop_buy(sxp, "cos")
+	sxp.from_dict(JSON.parse_string(JSON.stringify(sxp.to_dict())))
+	var sx4 := Passes.coins(sxp)
+	sxp.day += Passes.SEASON_DAYS
+	Passes.new_season_check(sxp, false)
+	_check("season shop", sx0 == Passes.season_points(PlayerGame.new(4)) * 10 + 15000 and sx1 == 5 and is_equal_approx(sxgg, 5000.0) and not sx2 and sx3 and Companions.wearing(sxp, "c33") and sx4 == sx0 + 5000 - 7500 - 12000 and Passes.shop_left(sxp, "gem") == 5, "%s %s %s %s %s" % [sx0, sx1, sx2, sx3, sx4])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
