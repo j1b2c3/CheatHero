@@ -1641,9 +1641,10 @@ func _draw() -> void:
 		var fy := 164.0 if _narrow() else size.y * 0.30   # Added: 세로 화면에서는 알림 띠(92~132) 아래로 — LEVEL UP 글자가 띠에 가리던 것   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 		var fx := 108.0 if _narrow() else 120.0   # Added: 세로 화면 — 왼쪽 버튼 열(오른쪽 끝 ~104) 바로 옆, 글자 20 으로 (보스 처치! 글자(x 0.38w~)와 겹치던 것)
 		var fs := 20 if _narrow() else 24
+		var fup := 14.0 if str(info.get("title", "")) == "" else 36.0   # Added: C-571 — LEVEL UP 이 칭호 글자 위에 그대로 겹치던 것 → 칭호 위로
 		if _narrow():   # Added: C-423 — "보스 처치!"와 같은 자리에 겹치던 것 → 용사 머리 위
 			fx = maxf(108.0, hx - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0)
-			fy = top_y - 14.0
+			fy = top_y - fup   # Modified: C-571 (14)
 		# Removed: if _warn_t > 0.0:   # Added: C-30 — 보스 경고 띠와 겹치면 띠 아래로
 		if maxf(_banner_t, _fail_t) > 0.0:   # Added: C-53 — 개방·실패 띠 아래로
 			fy = size.y * 0.36 + 98.0
@@ -1654,7 +1655,7 @@ func _draw() -> void:
 		if h >= 700.0:   # Added: C-302 — 전투 보기에서는 하늘 구석이 아니라 용사 머리 위에
 			fs = 26
 			fx = w * 0.40 + 11.0 - font.get_string_size(_flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0
-			fy = top_y - 14.0
+			fy = top_y - fup   # Modified: C-571 (14)
 		draw_string_outline(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.06, 0.02, fa))   # Added: 밝은 배경에서도 읽히게 외곽선
 		draw_string(font, Vector2(fx, fy), _flash_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 0.5, fa))   # Modified: x 14 → 120 (왼쪽 빠른 아이콘 열을 피함)
 	if _toast_on():   # Added: 상단 알림 띠
