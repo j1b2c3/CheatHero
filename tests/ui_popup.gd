@@ -76,6 +76,21 @@ func _process(_dt: float) -> bool:
 		if shown != [false, true]:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
+	if _f == 6:   # Added: C-448 — 소환 결과 칸의 막대: 겹친 카드마다 하나씩 차고, 다 찬 칸부터 ▲
+		var cid: String = Codex.list(0)[0]["id"]
+		var old: Dictionary = _s.game.codex.duplicate(true)
+		_s.game.codex[cid] = [4, 2, 0]   # 4장(조각 3), 2단계 → 다음 강화에 2조각
+		var bars := []
+		for later in [2.0, 1.0, 0.0]:
+			var gb := Button.new()
+			_s._tile(gb, Vector2(96, 96), 40)
+			_s._got_state(gb, false, cid, "", later)
+			bars.append([(gb.get_node("bar") as ProgressBar).value, gb.get_node("up").visible])
+			gb.free()
+		_s.game.codex = old
+		if bars != [[0.5, false], [1.0, true], [1.0, true]]:
+			_bad += 1
+			print("FAIL 소환 결과 막대: ", bars)
 	if _f == 6:
 		_build()
 	if _f < 10:

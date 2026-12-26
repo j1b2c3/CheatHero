@@ -3153,9 +3153,11 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
 			# Removed: _tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)   # Modified: C-138
-			seen[id] = true
+			# Removed: seen[id] = true
+			seen[id] = int(seen.get(id, 0)) + 1
 			# Removed: _tile_state(gb, ("NEW" if nw else "") if single else ("NEW x%s" if nw else "x%s") % _cnt(gain[id]), false, -1.0)
-			_tile_state(gb, _n_tag(1.0 if single else float(gain[id]), nw), false, -1.0)   # Modified: C-229
+			# Removed: _tile_state(gb, _n_tag(1.0 if single else float(gain[id]), nw), false, -1.0)   # Modified: C-229
+			_got_state(gb, is_cg, id, _n_tag(1.0 if single else float(gain[id]), nw), float(gain[id]) - seen[id] if single else 0.0)   # Modified: C-448
 			reveal.append([gb, rar.call(id)])   # Added: C-36
 		if ids.size() > 20:
 			var more := Label.new()
@@ -6494,6 +6496,12 @@ func _star5_all() -> void:
 	_refresh()
 
 
+func _got_state(b: Button, is_c: bool, id: String, tag: String, later := 0.0) -> void:   # Added: C-448 — 소환 결과 칸: 겹친 카드가 다음 강화를 얼마나 채웠는지 (later = 이 칸 뒤에 나온 같은 카드 수)
+	var have := maxf((Companions.shards(game, id) if is_c else Codex.shards(game, id)) - later, 0.0)
+	var need := maxf(Companions.star_need(game, id) if is_c else Codex.need(game, id), 1.0)
+	_tile_state(b, tag, have >= need, have / need)
+
+
 func _show_summon(r: Dictionary) -> void:
 	# Removed: summon_result.text = _summon_text(r) if not r.is_empty() else "다이아가 부족합니다."
 	if r.is_empty():   # Modified: C-52
@@ -6876,7 +6884,8 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)   # Modified: C-138 — 화면 폭에 맞춤
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
-			_tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
+			# Removed: _tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
+			_got_state(b, is_c, id, _n_tag(float(gain[id]), r.get("new_items", []).has(id)))   # Modified: C-448
 			# Removed: b.text = Codex.rarities[rar.call(id)]["name"]
 			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]   # Modified: C-264 — "N, N, N, N" 만 반복되던 것 → 이름 (등급은 칸 색)
 			b.add_theme_color_override("font_color", Color.WHITE)
