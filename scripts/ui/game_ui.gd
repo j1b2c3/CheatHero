@@ -1052,7 +1052,12 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 		var row := i / 7
 		return Vector2((i % 7 if row % 2 == 0 else 6 - i % 7) * 84.0 + 42.0, row * 88.0 + 43.0)
 	bd.draw.connect(func():
+		var bg := UiTheme.backdrop(game.pool_world())   # Added: C-471 — 맨바닥이던 말판에 지금 월드 그림
+		var gh := bg.get_width() * bd.size.y / bd.size.x
+		bd.draw_texture_rect_region(bg, Rect2(Vector2.ZERO, bd.size), Rect2(0, (bg.get_height() - gh) * 0.7, bg.get_width(), gh), Color(0.62, 0.62, 0.75))
+		bd.draw_rect(Rect2(Vector2.ONE, bd.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 		for i in range(Daily.DICE_TILES):
+			bd.draw_line(cell.call(i), cell.call(i + 1), Color(0.05, 0.05, 0.15, 0.8), 16.0)   # Added: C-471 — 그림 위에서도 길이 보이게
 			bd.draw_line(cell.call(i), cell.call(i + 1), Color("e0a91f"), 10.0)
 		var now := Daily.dice_tile(int(at[0]))   # Added: C-222
 		var boxed: bool = at[0] >= Daily.DICE_TILES   # Added: C-222 — 상자는 한 주에 한 번, 그 뒤에는 다이아 칸
