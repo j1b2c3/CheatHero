@@ -74,10 +74,16 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out["상점"] = true
 	if shop_ready(p):   # Modified: C-322 — 추천 탭의 점과 같은 판정을 씀
 		out["상점"] = true
+	if grow_ready(p):   # Added: C-494 — 16단을 한 번에 승급할 수 있어도 성장 화면을 열기 전에는 알 수 없던 것
+		out["성장"] = true
 	# Removed: for id in Packages.ids("추천"):   # Added: 재설계 — 한정(추천) 패키지를 살 수 있으면 상점에 빨간 점
 		# Removed: if Packages.can_buy(p, id):
 			# Removed: out["상점"] = true
 	return out
+
+
+static func grow_ready(p) -> bool:   # Added: C-494 — 성장 화면의 승급 단추가 금색인 때 (승급 · 승급석 교환 · 모자란 승급석을 주는 던전)
+	return p.can_promote() or p.stones_spare() > 0 or (p.dungeon_available() and p.stones < p.stone_need() and (p.tier > 0 or p.stones > 0 or p.best >= CheatModel.ZONE))
 
 
 static func shop_ready(p) -> bool:   # Added: C-322 — 추천 탭에 안 받은 무료 상자나 살 수 있는 한정 상품이 있음

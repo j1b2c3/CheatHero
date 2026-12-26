@@ -838,6 +838,14 @@ func _test_player() -> void:
 	Passes.new_season_check(sxp, false)
 	_check("season shop", sx0 == Passes.season_points(PlayerGame.new(4)) * 10 + 15000 and sx1 == 5 and is_equal_approx(sxgg, 5000.0) and not sx2 and sx3 and Companions.wearing(sxp, "c33") and sx4 == sx0 + 5000 - 7500 - 12000 and Passes.shop_left(sxp, "gem") == 5, "%s %s %s %s %s" % [sx0, sx1, sx2, sx3, sx4])
 	_check("ex gear every slot", Codex.EQ_SHAPES.all(func(sh): return Codex.list(0).any(func(q): return q["rarity"] == 5 and sh.has(q["shape"]))), "")   # Added: C-491
+	var gbp := PlayerGame.new(1)   # Added: C-494 — 승급할 수 있으면 성장 메뉴에 점, 승급하면 사라짐
+	var gbp0 := Badges.menus(gbp).has("성장")
+	gbp.best = CheatModel.ZONE
+	gbp.stones = gbp.stone_need()
+	var gbp1 := Badges.menus(gbp).has("성장")
+	gbp.promote()
+	gbp.dungeon_runs = 99
+	_check("badge promote", not gbp0 and gbp1 and not Badges.menus(gbp).has("성장"), "%s %s" % [gbp0, gbp1])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
