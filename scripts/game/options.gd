@@ -5,13 +5,16 @@ extends RefCounted
 
 # Removed: const TYPES := ["전투력", "골드 획득", "재료 획득", "오프라인 시간"]
 const TYPES := ["전투력", "골드 획득", "재료 획득", "방치 시간"]   # Modified: C-309 — 방치 보상 창과 같은 말로
-const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
+# Removed: const TIER_NAMES := ["일반", "희귀", "영웅", "전설"]
+const TIER_NAMES := ["일반", "희귀", "영웅", "전설", "SSR", "UR", "LR"]   # Modified: C-486 — 60일차면 다 끝나고 룬만 쌓이던 것 (엔딩까지 75만 개)
 # Removed: const TIER_RATE := [0.60, 0.28, 0.10, 0.02]   # P-28 — 빈 칸은 일반부터
 # Modified: P-11 — 전투력 2·4·7·12% 더하기 → 5·10·20·40% 곱하기
-const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]   # 전투력·골드·재료는 비율, 오프라인은 시간
+# Removed: const VALUE := [[0.05, 0.10, 0.20, 0.40], [0.05, 0.10, 0.18, 0.30], [0.05, 0.10, 0.18, 0.30], [0.5, 1.0, 2.0, 3.0]]
+const VALUE := [[0.05, 0.10, 0.20, 0.40, 0.60, 0.80, 1.00], [0.05, 0.10, 0.18, 0.30, 0.45, 0.60, 0.80], [0.05, 0.10, 0.18, 0.30, 0.45, 0.60, 0.80], [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]]   # Modified: C-486  # 전투력·골드·재료는 비율, 오프라인은 시간
 const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
 const REROLL_RUNES := 10.0
-const RANK_UP := [0.25, 0.06, 0.025]   # Added: P-28 — 재설정할 때 다음 등급으로 오를 확률. 등급은 내려가지 않음
+# Removed: const RANK_UP := [0.25, 0.06, 0.025]
+const RANK_UP := [0.25, 0.06, 0.025, 0.006, 0.0015, 0.0004]   # Modified: C-486  # Added: P-28 — 재설정할 때 다음 등급으로 오를 확률. 등급은 내려가지 않음
 # Removed: const EXCL_NAMES := ["전용 무기", "전용 기술서", "전용 계약서", "전용 알", "전용 성유물"]   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 # Removed: const EXCL_GRADE := 5               # 이 등급(신화) 이상을 보유해야 제작 가능   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 # Removed: const EXCL_MAX := 10   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
@@ -32,11 +35,13 @@ static func slot_open(p, s: int, i: int) -> bool:
 
 
 static func reroll_cost(p, s: int) -> float:
-	var locked := 0
-	for i in range(3):
-		if p.opt_locks[s][i]:
-			locked += 1
-	return REROLL_RUNES * (1 + locked)
+	# Removed: 잠근 칸 수만큼 비싸지던 것   # C-486 — 칸마다 따로 돌리는데 다른 칸을 잠갔다고 세 배를 내던 것
+	# Removed: var locked := 0
+	# Removed: for i in range(3):
+	# Removed: 	if p.opt_locks[s][i]:
+	# Removed: 		locked += 1
+	# Removed: return REROLL_RUNES * (1 + locked)
+	return REROLL_RUNES
 
 
 static func reroll(p, s: int, i: int) -> bool:
@@ -45,12 +50,34 @@ static func reroll(p, s: int, i: int) -> bool:
 	p.runes -= reroll_cost(p, s)
 	var o: Array = p.opts[s][i]   # Modified: P-28 — 종류는 새로 뽑고 등급은 그대로거나 한 칸 오름
 	var was: int = int(o[1]) if o.size() == 2 else 0
-	var up: bool = o.size() == 2 and was < 3 and p._rng.randf() < RANK_UP[was]
+	var up: bool = o.size() == 2 and was < RANK_UP.size() and p._rng.randf() < RANK_UP[was]
 	p.opts[s][i] = [p._rng.randi() % 4, was + int(up)]
-	if up and was == 2:   # Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
+	if up and was >= 2:   # Modified: C-486 (== 2) / Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
 		p.opt_locks[s][i] = true
 	p._cp = -1.0
 	return true
+
+
+static func batch_n(p) -> int:   # Added: C-486 — "100회"로 돌릴 때의 횟수 (종류를 되돌릴 룬 10번치는 남김)
+	return clampi(int(p.runes / REROLL_RUNES) - 10, 1, 100)
+
+
+static func reroll_many(p, s: int, i: int, n: int) -> bool:   # Added: C-486 — 종류는 그대로 두고 등급이 오를 때까지 n번. 올랐으면 true
+	var o: Array = p.opts[s][i]
+	if o.size() < 2 or p.opt_locks[s][i] or int(o[1]) >= RANK_UP.size():   # 끝 등급은 종류만 한 번씩
+		reroll(p, s, i)
+		return false
+	var kind := int(o[0])
+	var was := int(o[1])
+	var k := 0
+	while (k < n and int(p.opts[s][i][1]) == was) or int(p.opts[s][i][0]) != kind:
+		p.opt_locks[s][i] = false
+		if not reroll(p, s, i):
+			break
+		k += 1
+	var up := int(p.opts[s][i][1]) > was
+	p.opt_locks[s][i] = up and int(p.opts[s][i][1]) >= 3
+	return up
 
 
 static func _sum(p, kind: int) -> float:
@@ -197,6 +224,12 @@ static func auto(p) -> void:
 					break
 				n += 1
 	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # 잠근 칸은 룬이 남는 만큼 연마   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
+	for s in range(Formulas.SYSTEM_COUNT):   # Added: C-486 — 남는 룬으로 등급 올리기
+		for i in range(3):
+			if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < RANK_UP.size() and p.runes >= REROLL_RUNES * 110.0:
+				p.opt_locks[s][i] = false
+				reroll_many(p, s, i, 100)
+				p.opt_locks[s][i] = true
 		# for i in range(3):
 			# var m := 0
 			# while polish_can(p, s, i) and m < 200:

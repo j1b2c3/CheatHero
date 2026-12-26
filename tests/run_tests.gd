@@ -2215,6 +2215,26 @@ func _test_player() -> void:
 		# if Options.polish(olk, 0, 0):
 			# break
 	# _check("opt legendary locks on polish", int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
+	olk.opt_locks[0][0] = false   # Added: C-486 — 전설 위 세 등급, 100회는 종류를 지키고 오르면 멈춤, 끝 등급에서 더 오르지 않음
+	olk.opts[0][0] = [0, 3]
+	var olk_b := true
+	for k in range(5000):
+		var olk_w := int(olk.opts[0][0][1])
+		olk.opt_locks[0][0] = false
+		var olk_u := Options.reroll_many(olk, 0, 0, 100)
+		olk_b = olk_b and int(olk.opts[0][0][0]) == 0 and olk_u == (int(olk.opts[0][0][1]) > olk_w) and olk.opt_locks[0][0] == olk_u
+		if int(olk.opts[0][0][1]) == Options.RANK_UP.size():
+			break
+	olk.opt_locks[0][0] = false
+	_check("opt batch keeps kind", olk_b and int(olk.opts[0][0][1]) == 6 and not Options.reroll_many(olk, 0, 0, 100) and Options.VALUE.all(func(v): return v.size() == Options.TIER_NAMES.size()), str(olk.opts[0][0]))
+	var olk_c: float = olk.runes
+	olk.opt_locks[0][0] = false
+	Options.reroll_many(olk, 0, 0, 100)
+	_check("opt batch single at top", olk_c - olk.runes == 10.0, str(olk_c - olk.runes))
+	olk.runes = 55.0
+	olk.opts[0][0] = [0, 3]
+	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))
+	_check("opt batch never overspends", olk.runes >= 0.0 and Options.batch_n(olk) == 1, str(olk.runes))
 	opx.opts[0][0] = [1, 3]
 	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
 	var opy := PlayerGame.new(7)

@@ -11049,6 +11049,8 @@ var opt_info: Label
 var opt_head: Label   # Added: G-23 — 룬 보유 큰 글
 # Removed: var opt_excl: Array = []   # P-27 — 시스템 전용 장비 없앰 (동료 전용 무기와 이름이 같고, 각성·초월과 같은 재료로 전투력을 올림)
 var opt_runes: Array = []   # Added: C-28
+var opt_many := false   # Added: C-486 — 재설정을 한 번에 100회
+var opt_many_btns: Array = []
 var opt_xlbl: Array = []   # Added: C-175 — 전용 장비 이름과 효과
 var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
 
@@ -11082,6 +11084,11 @@ func _build_options() -> void:
 		xl.add_theme_font_size_override("font_size", 18)
 		row0.add_child(xl)
 		opt_xlbl.append(xl)
+		var mb := _btn(row0, "100회", func():   # Added: C-486 — 룬이 수만 개인데 한 번에 10개씩만 쓰던 것
+			opt_many = not opt_many
+			_refresh())
+		mb.custom_minimum_size.x = 84
+		opt_many_btns.append(mb)
 		var rc := HBoxContainer.new()
 		row0.add_child(rc)
 		opt_runes.append(rc)
@@ -11139,7 +11146,8 @@ func _build_options() -> void:
 			# Removed: var rb := _btn(h, "", func(): Options.reroll(game, si, i); _refresh())
 			var rb := _btn(h, "", func():   # Modified: C-309 — 전설이 나와도 아무 반응이 없던 것
 				var ot0: int = int(game.opts[si][i][1]) if game.opts[si][i].size() == 2 else 0   # Modified: P-28 — 등급이 오를 때마다
-				if Options.reroll(game, si, i) and int(game.opts[si][i][1]) > ot0:
+				# Removed: if Options.reroll(game, si, i) and int(game.opts[si][i][1]) > ot0:
+				if (Options.reroll_many(game, si, i, Options.batch_n(game)) if opt_many else Options.reroll(game, si, i)) and int(game.opts[si][i][1]) > ot0:   # Modified: C-486
 					_sfx("enhance")
 					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
 				_refresh())
@@ -11190,8 +11198,11 @@ func _refresh_options() -> void:
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # Added: G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
-	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
+	# Removed: const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
+	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d"), GRADE_COLORS[5], GRADE_COLORS[6], GRADE_COLORS[8]]   # Modified: C-486
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
+		_hl(opt_many_btns[si], opt_many)   # Added: C-486
+		opt_many_btns[si].visible = gm.runes >= 200.0 or opt_many
 		if not opt_xlbl[si].is_visible_in_tree() and opt_xlbl[si].text != "":   # Modified: P-27
 			continue
 		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
@@ -11260,9 +11271,10 @@ func _refresh_options() -> void:
 					osb.set_content_margin_all(8)
 				opc.add_theme_stylebox_override("panel", osb)
 			# Removed: rb.text = "재설정 %d" % int(Options.reroll_cost(gm, si))
-			var rup: String = "" if o.size() < 2 or int(o[1]) >= 3 else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.RANK_UP[int(o[1])] * 100.0, 1).trim_suffix(".0")   # Added: P-28
-			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)), rup]   # Modified: P-28 /   # Modified: C-287 — 큰 화면에서는 두 줄로
+			var rup: String = "" if o.size() < 2 or int(o[1]) >= Options.RANK_UP.size() else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.RANK_UP[int(o[1])] * 100.0, 2).trim_suffix(".0")   # Modified: C-486 (소수 한 자리) / Added: P-28
+			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (Options.batch_n(gm) if opt_many and o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]   # Modified: C-486     # Modified: P-28 /   # Modified: C-287 — 큰 화면에서는 두 줄로
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			rb.custom_minimum_size.x = 150 if page_big else 252   # Added: C-486 — 글 길이에 따라 자물쇠가 줄마다 어긋나던 것
 			if not rb.has_meta("ic"):   # Added: C-355 — 잠근 줄의 재설정이 값만 적힌 채 꺼져 룬이 모자란 것처럼 보이던 것
 				rb.set_meta("ic", rb.icon)
 			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
