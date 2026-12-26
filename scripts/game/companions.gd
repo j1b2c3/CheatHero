@@ -377,7 +377,7 @@ static func passive(p, id: String, second := false) -> float:   # Modified: C-25
 		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
 
 
-static func gain(p, id: String, key: String) -> float:   # Added: C-68 — 한 단계 올리면 늘어나는 패시브(스킬·장신구는 스킬) 수치 (화면 표시용)
+static func gain(p, id: String, key: String) -> float:   # Added: C-68 — 한 단계 올리면 패시브(스킬·장신구는 스킬)가 지금보다 몇 배로 커지는지 (화면 표시용)
 	var i: int = {"lv": LV, "star": STAR}.get(key, _IDX.get(key, LV))
 	var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else passive(p, id)
 	var old := _g(p, id, i)
@@ -385,7 +385,8 @@ static func gain(p, id: String, key: String) -> float:   # Added: C-68 — 한 �
 	_s(p, id, i, old + 1)
 	var b: float = val.call()
 	_s(p, id, i, old)
-	return b - a
+	# Removed: return b - a
+	return (1.0 + b) / (1.0 + a) - 1.0   # Modified: C-559 — 늘어나는 수치를 그대로 적어 후반에 전투력 0.5% 오르는 레벨이 "+7159%" 로 보이던 것 → 강화·성장 화면과 같은 기준
 
 
 static func second_open(p, id: String) -> bool:

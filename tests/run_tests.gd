@@ -128,7 +128,7 @@ func _test_player() -> void:
 	for _i in range(400):
 		wlp.step(0.25)
 	_check("wall only at boss", wlp.g == 2050 and wlp.blocked and wlp.gold > 0.0, "%d %s" % [wlp.g, wlp.blocked])
-	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf(Companions.passive(cg, cg_id) - cg_a - cg_say) < 1e-9, "%f" % cg_say)
+	_check("companion gain preview", cg_ok and cg_say > 0.0 and absf((1.0 + Companions.passive(cg, cg_id)) / (1.0 + cg_a) - 1.0 - cg_say) < 1e-9, "%f" % cg_say)
 	_check("enhance gain preview", eg_ok and eg_say > 0.0 and absf(eg.cp() / eg_cp - 1.0 - eg_say) < 1e-6, "%f %f" % [eg_say, eg.cp() / eg_cp - 1.0])
 	# Removed: var lgr := PlayerGame.new(6)   # Added: C-62 — 전투력이 아주 높아도 한 주를 시작할 때는 이길 상대가 있음   # P-26
 	# lgr.league_tier = 3
