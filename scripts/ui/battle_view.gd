@@ -176,6 +176,10 @@ func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적
 	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END)) * (1.0 if _ct["win"] else 0.7)   # Modified: C-110
 
 
+func _ct_over() -> bool:   # Added: C-465 — 대전이 끝나고 결과 리본이 떠 있는 동안
+	return in_contest() and float(_ct["t"]) >= CT_T - CT_END
+
+
 func _ct_step(dt: float) -> void:
 	_ct["t"] += dt
 	_warn_t = 0.0
@@ -227,7 +231,9 @@ func _draw_ct(ground: float, k: float) -> void:
 		_b_pic = mt   # Added: C-128 — 등장·쓰러짐은 보스와 같은 연출, 적도 앞으로 덤빔
 		_b_rect = Rect2(bx - mw / 2.0, ground - mh + 10.0, mw, mh)
 		var cdx := pow(1.0 - _bin, 2.0) * size.x * 0.5 - (maxf(0.0, sin(_t * 5.0)) * 26.0 * k if _bin >= 1.0 and not over else 0.0)
-		draw_texture_rect(mt, Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)
+		var crc := Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh)
+		if not _idle(mn, crc, _t * 0.5, HIT_LIT if hit else Color.WHITE):   # Added: C-465 — 대전의 적도 숨을 쉼
+			draw_texture_rect(mt, crc, false, HIT_LIT if hit else Color.WHITE)
 		# Removed: C-143 — 위쪽 큰 막대와 같은 내용
 		# _hp_bar(Rect2(bx - 60.0 * k, ground - mh - 8.0, 120.0 * k, 9), 1.0 - fmod(p, 1.0), Color(0.9, 0.2, 0.2))
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
@@ -1202,7 +1208,9 @@ func _draw() -> void:
 		# Removed: draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		var ap := fmod(_t * 0.7 + ti * 0.37, 1.0)   # Added: C-127 — 탄을 던지는 순간 몸을 젖혔다 앞으로 내지름 (탄과 같은 박자)
 		var lean := 0.0
-		if ap > 0.86:
+		if _ct_over():   # Added: C-465
+			lean = 0.0
+		elif ap > 0.86:
 			lean = -(ap - 0.86) / 0.14 * 0.5
 		elif ap < 0.22:
 			lean = lerpf(1.0, 0.0, ap / 0.22)
@@ -1212,7 +1220,7 @@ func _draw() -> void:
 		if not _idle(tm[0].get_file().get_basename(), trc, _t * 0.55 + ti * 0.31, tlit):   # Added: C-462
 			draw_texture_rect(tt, trc, false, tlit)
 		draw_set_transform(shk)
-		if true:   # Modified: 펫도 공격 (이전: 동료만)
+		if not _ct_over():   # Modified: C-465 — 적이 쓰러진 뒤에도 빈 곳을 때리던 것 / 펫도 공격 (이전: 동료만)
 			# Removed: shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
 			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti, tm[5] if tm.size() > 5 else "wind star spark"])   # Modified: C-453
 	# Removed: for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
@@ -1253,7 +1261,7 @@ func _draw() -> void:
 	# Removed: var hr := Rect2(hx - 40 * k, ground - 5.0 * k * ht.get_height() + 10 + bob - lift, 5.0 * k * ht.get_width(), 5.0 * k * ht.get_height())
 	# Removed: var hr := Rect2(hx - 40 * k, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())
 	# Removed: var hr := Rect2(hx - hsc * ht.get_width() / 2.0, ground - hsc * ht.get_height() + 10 + bob - lift, hsc * ht.get_width(), hsc * ht.get_height())   # Modified: 가운데 맞춤 (공격 그림이 더 넓음)   # Modified: 새 스프라이트 배율
-	var hpic := "hero_atk" if _atk_t > 0.0 else "hero"   # Modified: C-340
+	var hpic := "hero_atk" if _atk_t > 0.0 and not _ct_over() else "hero"   # Modified: C-465   # Modified: C-340
 	var hr := _hero_rect(hpic, Vector2(hx, ground + 10 + bob), k * 1.19)   # Modified: C-340 — 어른 비율이라 조금 크게
 	var lose: float = 0.0   # Added: C-128 — 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
 	if in_contest() and not _ct["win"]:
@@ -1435,6 +1443,8 @@ func _draw() -> void:
 		var bl := lerpf(2.2, 1.0, minf(1.0, bq * 4.0))
 		draw_texture_rect(_b_pic, Rect2(-_b_rect.size.x / 2.0, -_b_rect.size.y, -_b_rect.size.x, _b_rect.size.y), false, Color(bl, bl, bl, 1.0 - bq * bq) * _b_tint)   # Modified: C-141
 		draw_set_transform(shk)
+		if in_contest() or _win_big:   # Added: C-465 — 구역·월드 보스와 대전의 적은 쓰러질 때 크게 터짐 (일반 보스는 자주 나와 뺌)
+			_fx("px_boom", bq, Vector2(_b_rect.get_center().x, _b_rect.end.y))
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
@@ -1586,7 +1596,8 @@ func _draw() -> void:
 
 		# Removed: draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
 		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), ttx, HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
-	_draw_cfx(font, hx, ground, k)   # Added: C-34
+	if not _ct_over():   # Added: C-465 — 결과 리본을 스킬 연출이 가리던 것
+		_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0 and lose <= 0.0:   # Added: 스킬 발동 연출   # Modified: C-128
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
 		var scol: Color = SKILL_COLS[_skill_i % SKILL_COLS.size()]
