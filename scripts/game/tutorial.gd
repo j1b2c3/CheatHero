@@ -138,6 +138,12 @@ static func claim_quest(p) -> bool:
 	return true
 
 
+static func skip_stuck(p) -> void:   # Added: C-557 — 벽에 막히면 "돌파" 퀘스트 하나에 8일 넘게 묶이던 것 → 날이 바뀌면 다음 퀘스트로 (보상 없음, 열 번째 큰 보상 자리는 돌파가 아님)
+	if quest_def(p)[0] == "stage" and not quest_ready(p):
+		p.quest_idx += 1
+		p.quest_got = 0
+
+
 static func next_unlock(p) -> String:
 	for u in UNLOCKS:
 		if p.max_g < u[0]:

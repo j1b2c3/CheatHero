@@ -1809,6 +1809,7 @@ func _day_pass(auto: bool) -> void:
 	day += 1
 	if not batch_cheat:   # Added: C-529 — 30일이 바뀌면 안 받은 누적 결제 보상을 주고 새로 시작
 		Packages.paid_month(self)
+		Tutorial.skip_stuck(self)   # Added: C-557
 	Passes.new_season_check(self, auto)
 	# Removed: dungeon_runs = 0   # C-408 — 위로 옮김
 	# Removed: ticket_runs = 0

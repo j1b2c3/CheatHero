@@ -249,6 +249,20 @@ func _test_player() -> void:
 	_check("quest dungeon after unlock", qk0 == "pulls" and Tutorial.quest_def(qnb)[0] == "dungeon", qk0)
 	var qld := PlayerGame.new(3)
 	qld.from_dict(bd.to_dict())
+	var qsk := PlayerGame.new(3)   # Added: C-557 — 못 깬 돌파 퀘스트는 날이 바뀌면 다음 퀘스트로, 다 깬 것은 받을 때까지 그대로
+	qsk.batch_cheat = false
+	qsk.quest_idx = 7
+	qsk.quest_got = 1649
+	qsk.best = 1649
+	qsk._day_pass(false)
+	var qsk1 := [qsk.quest_idx, qsk.quest_got]
+	qsk._day_pass(false)
+	var qsk2 := qsk.quest_idx
+	qsk.quest_idx = 7
+	qsk.quest_got = 1649
+	qsk.best = 1650
+	qsk._day_pass(false)
+	_check("quest skip stuck stage", qsk1 == [8, 0] and qsk2 == 8 and qsk.quest_idx == 7 and range(100).all(func(i): return i % 5 != 2 or (i + 1) % Tutorial.QUEST_LAP != 0), str([qsk1, qsk2, qsk.quest_idx]))
 	_check("quest kill while farming + save", Tutorial.quest_ready(bd) and qld.quest_got == bd.quest_got and qld.quest_idx == 3, "%s %s" % [bd.quest_got, qld.quest_got])
 	bd.blocked = false
 	Tutorial.claim_quest(bd)
