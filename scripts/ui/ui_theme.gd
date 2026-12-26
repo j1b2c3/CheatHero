@@ -12,12 +12,19 @@ const TEXT := Color("e8ecff")
 const TEXT_DIM := Color("9aa3d0")
 
 
+const RAYS := preload("res://assets/ui/rays.png")   # Added: C-583 — tools/gen_circle.py
+
+
 static func rays(ci: CanvasItem, at: Vector2, r: float, col: Color, t: float) -> void:   # Added: C-150 — 도는 빛살
 	if r < 1.0:   # Added: C-235 — 길이 0 인 빛살은 그리기 오류가 남
 		return
-	for i in range(14):
-		var a := t * 0.25 + i * TAU / 14.0
-		ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * r, at + Vector2.from_angle(a + 0.22) * r]), PackedColorArray([col, Color(col, 0.0), Color(col, 0.0)]))
+	# Removed: for i in range(14):
+	# Removed: 	var a := t * 0.25 + i * TAU / 14.0
+	# Removed: 	ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * r, at + Vector2.from_angle(a + 0.22) * r]), PackedColorArray([col, Color(col, 0.0), Color(col, 0.0)]))
+	for k in range(2):   # Modified: C-583 — 폭이 똑같은 딱딱한 부채꼴 → 굵기가 제각각인 부드러운 빛살 두 겹이 엇갈려 돎
+		var q := Vector2.from_angle(t * (0.25 if k == 0 else -0.17) + k * 2.0 + PI / 4.0) * r * 1.25 * sqrt(2.0)
+		var cc := Color(col, minf(col.a * (1.5 if k == 0 else 0.8), 1.0))
+		ci.draw_colored_polygon(PackedVector2Array([at - q, at + q.orthogonal(), at + q, at - q.orthogonal()]), cc, PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]), RAYS)
 
 
 static func ribbon(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color, a := 1.0) -> void:   # Added: C-150 — 승리·보상·실패 제목 뒤의 리본

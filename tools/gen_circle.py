@@ -1,5 +1,5 @@
 # Added: C-582 — 소환 마법진 두 겹 (assets/ui/circle_out.png · circle_in.png). 흰색이라 게임에서 등급 색을 입힘.
-# 실행: python tools/gen_circle.py
+# 실행: python tools/gen_circle.py   (빛살 rays.png 도 만듦 — C-583)
 from math import cos, sin, tau
 from pathlib import Path
 import numpy as np
@@ -99,3 +99,25 @@ ring(d, R * 0.245, 4)
 for k in range(14):
     gem(d, tau * (k + 0.5) / 14, R * 0.43, R * 0.045, 0.045)
 save(im, "circle_in.png")
+
+
+# Added: C-583 — 보상·소환 뒤에서 도는 빛살 (assets/ui/rays.png). 굵기·길이·밝기가 제각각이고 가장자리가 부드러움
+N = 512
+rng = np.random.default_rng(7)
+y, x = np.mgrid[0:N, 0:N] - (N - 1) / 2
+rho = np.hypot(x, y) / (N / 2)
+th = np.arctan2(y, x)
+al = np.zeros((N, N))
+K = 22
+for k in range(K):
+    a = tau * (k + rng.uniform(-0.28, 0.28)) / K
+    wd = rng.uniform(0.035, 0.12)
+    ln = rng.uniform(0.7, 1.0)
+    dv = np.abs((th - a + np.pi) % tau - np.pi)
+    al = np.maximum(al, np.exp(-(dv / wd) ** 2 * 1.6) * np.clip(1 - rho / ln, 0, 1) ** 0.9 * rng.uniform(0.55, 1.0))
+al = np.clip(al + np.exp(-(rho / 0.16) ** 2) * 0.8, 0, 1)   # 가운데 빛덩이
+px = np.full((N, N, 4), 255, np.uint8)
+px[..., 3] = (al * 255).astype(np.uint8)
+p = Path(__file__).parent.parent / "assets/ui/rays.png"
+Image.fromarray(px).save(p, optimize=True)
+print(p.name, p.stat().st_size // 1024, "KB")

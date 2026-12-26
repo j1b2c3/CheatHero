@@ -1562,9 +1562,10 @@ func _rebirth_draw(ci: CanvasItem, sz: Vector2, got: String) -> void:   # Modifi
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.7), bs), false, Color(0.75, 0.75, 0.9))
 	var t := Time.get_ticks_msec() / 1000.0
 	var at := Vector2(sz.x / 2.0, sz.y * 0.46)
-	for i in range(12):   # 도는 빛살
-		var a := t * 0.25 + i * TAU / 12.0
-		ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * sz.x, at + Vector2.from_angle(a + 0.24) * sz.x]), Color(1.0, 0.85, 0.4, 0.13))
+	# Removed: for i in range(12):   # 도는 빛살
+	# Removed: 	var a := t * 0.25 + i * TAU / 12.0
+	# Removed: 	ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * sz.x, at + Vector2.from_angle(a + 0.24) * sz.x]), Color(1.0, 0.85, 0.4, 0.13))
+	UiTheme.rays(ci, at, sz.x * 0.8, Color(1.0, 0.85, 0.4, 0.4), t)   # Modified: C-583
 	# Removed: for i in range(4):   # 빛기둥
 	# Removed: 	var w := 150.0 - i * 32.0
 	# Removed: 	ci.draw_rect(Rect2(at.x - w / 2.0, 0, w, sz.y), Color(1.0, 0.92, 0.6, 0.09 + 0.02 * sin(t * 3.0)))
@@ -4432,10 +4433,11 @@ func _comp_cut(id: String) -> void:   # Modified: C-452 — 동료 말고 도감
 		var a := clampf(t / 0.25, 0.0, 1.0)
 		var m := c.size * Vector2(0.5, 0.44)
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.94 * a))
-		for i in range(14):   # 도는 빛줄기 — 가운데 밝고 끝은 투명
-			var an := i * TAU / 14.0 + t * 0.35
-			var far := 900.0 * a
-			c.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * far, m + Vector2.from_angle(an + 0.24) * far]), PackedColorArray([Color(col.lightened(0.4), 0.75 * a), Color(col, 0.0), Color(col, 0.0)]))
+		# Removed: for i in range(14):   # 도는 빛줄기 — 가운데 밝고 끝은 투명
+		# Removed: 	var an := i * TAU / 14.0 + t * 0.35
+		# Removed: 	var far := 900.0 * a
+		# Removed: 	c.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * far, m + Vector2.from_angle(an + 0.24) * far]), PackedColorArray([Color(col.lightened(0.4), 0.75 * a), Color(col, 0.0), Color(col, 0.0)]))
+		UiTheme.rays(c, m, 900.0 * a, Color(col.lightened(0.25), 0.75 * a), t * 1.4)   # Modified: C-583 — 딱딱한 부채꼴 → 소환과 같은 빛살
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(1, 1, 1, clampf(1.0 - t / 0.45, 0.0, 1.0) * 0.9)))
 	var pic := TextureRect.new()
 	# Removed: pic.texture = load(Companions.illust(game, id))
@@ -5486,9 +5488,10 @@ func _show_draw(ci: CanvasItem, sz: Vector2, tex: Texture2D, col: Color, own: bo
 	var at := Vector2(x, sz.y * 0.5)
 	var rr := 80.0 if item else 112.0   # 발판
 	if own:
-		for i in range(12):   # 도는 빛살
-			var a := t * 0.2 + i * TAU / 12.0
-			ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * 330.0, at + Vector2.from_angle(a + 0.26) * 330.0]), PackedColorArray([Color(col, 0.55), Color(col, 0.0), Color(col, 0.0)]))
+		# Removed: for i in range(12):   # 도는 빛살
+		# Removed: 	var a := t * 0.2 + i * TAU / 12.0
+		# Removed: 	ci.draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a) * 330.0, at + Vector2.from_angle(a + 0.26) * 330.0]), PackedColorArray([Color(col, 0.55), Color(col, 0.0), Color(col, 0.0)]))
+		UiTheme.rays(ci, at, 330.0, Color(col, 0.55), t)   # Modified: C-583
 	var dark := Color(0.04, 0.05, 0.14, 0.86)   # 글 뒤는 어둡게
 	if tx > 0.0:
 		ci.draw_polygon(PackedVector2Array([Vector2(tx - 76, 0), Vector2(tx + 24, 0), Vector2(tx + 24, sz.y), Vector2(tx - 76, sz.y)]), PackedColorArray([Color(dark, 0.0), dark, dark, Color(dark, 0.0)]))
