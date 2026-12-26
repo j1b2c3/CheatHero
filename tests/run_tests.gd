@@ -1896,6 +1896,12 @@ func _test_player() -> void:
 	# _check("mine counts from unlock", mn_burst == 0.0 and mnp.gems - mng == 100.0, "%s / %s" % [mn_burst, mnp.gems - mng])
 	# Added: 루프 42회차 — 골드 던전 = 최소 지금 사냥 30분치
 	var gdp := PlayerGame.new(800)
+	gdp.best = 200   # Added: C-570 — 첫 던전 셋이 두 시간치 골드라 그 뒤로 강화가 끊기던 것 (전에는 셋에 240만)
+	gdp.g = 200
+	var gd_e := Dungeons.gold_reward(gdp) * 3.0
+	gdp.best = 1000
+	gdp.g = 1000
+	_check("gold dungeon small at start", gd_e > 1e5 and gd_e < 6e5, str(gd_e))
 	_check("gold dungeon >= 30min", Dungeons.gold_reward(gdp) >= gdp.gold_per_min() * 30.0 * 0.999, str(Dungeons.gold_reward(gdp)))
 	# Added: 루프 40회차 — 업적 진행 표시
 	var acp := PlayerGame.new()
