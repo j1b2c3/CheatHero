@@ -1698,6 +1698,7 @@ func _grow_guide() -> void:
 		# Removed: [game.can_prestige(), "환생하기 — 증표로 처음부터 더 강하게", "성장"],
 		# Removed: [game.gems >= 1000.0, "소환하기 — 다이아 %s개로 더 높은 등급을" % NumFmt.korean(game.gems), "소환"],
 		# Removed: [game.gems >= 1000.0, "소환", "소환"],   # Modified: C-24 — 글 줄임
+		[mb.has("특성"), "특성", "특성"],   # Modified: C-520 — 여섯 칸 밖으로 잘려, 환생을 네 번 하도록 포인트를 하나만 쓰던 것 → 공짜로 바로 강해지는 것부터
 		[rrow[0] and rm >= 2.0, rrow[1], rrow[2]],   # Added: C-196
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],   # Modified: C-196 — 무료 소환이 남아 있어도
 		[mb.has("던전"), "던전", "던전"],   # Added: C-86 — 오늘 남은 던전 (첫 개방 뒤에도 알려주는 곳이 없던 것)
@@ -1714,7 +1715,7 @@ func _grow_guide() -> void:
 		# Removed: [mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
 		[mb.has("동료"), "동료 강화", "동료"],   # Modified: C-64
 		[mb.has("스킬"), "스킬 강화", "스킬"],   # Added: C-196
-		[mb.has("특성"), "특성", "특성"],   # Added: C-196
+		# Removed: [mb.has("특성"), "특성", "특성"],   # Added: C-196
 		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 		# Removed: [false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # Added: C-165 — 공짜 골드
