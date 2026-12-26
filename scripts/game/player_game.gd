@@ -155,6 +155,7 @@ var offline_gems := 0.0   # Added: 접속 보상 창 표시용 (저장 안 함)
 const OFFLINE_MAX_SEC := 12.0 * 3600.0   # 오프라인 보상 최대 12시간 (13 문서 9장)
 const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
+var pig := 0.0   # Added: C-634 — 저금통에 쌓인 다이아 (packages.gd PIG_*)
 var mileage := 0                 # Added: 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,000마다 등급 선택권 1장
 var tickets_used := 0
 var pull_log: Array = [[], [], [], [], []]   # Added: C-532 — 소환 기록: 종류마다 최근 PULL_LOG 번 [날, 횟수, [[아이템, 등급, 장수], …]]
@@ -1299,6 +1300,7 @@ func summon(s: int, n: int) -> Dictionary:
 	gems -= n * PULL_GEMS
 	total_pulls += n
 	mileage += n   # Added: 마일리지 적립
+	pig = minf(Packages.PIG_CAP, pig + n * PULL_GEMS * Packages.PIG_RATE)   # Added: C-634
 	sum_exp[s] = float(sum_exp[s]) + n * Codex.eff(self, 17)   # Added: C-400 — 소환할수록 소환 레벨이 오름 (조각으로 올라 100번 뽑아도 0 / 150 이던 것)
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
@@ -2229,7 +2231,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",   # Modified: C-211
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM

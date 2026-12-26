@@ -399,7 +399,7 @@ func _test_player() -> void:
 		for e in pex.get("enh", []):
 			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
 		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
-	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id))   # Modified: BM — 한정은 여는 조건이 서로 다름
+	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id) and id != "pig")   # Modified: C-634 — 저금통은 소환을 해야 차서 뺌 / BM — 한정은 여는 조건이 서로 다름
 	for pa in pids:
 		for pb in pids:
 			var ga: Array = pgive.call(pa)
@@ -703,8 +703,18 @@ func _test_player() -> void:
 	# Added: C-458 — 다이아·소환·행운 상품이 아니면 다이아 말고도 들어 있어야 함 (승급 패키지에 다이아뿐이던 것)
 	var pkg_thin := []
 	for pid in Packages.CATALOG:
-		if not Packages.EXTRA.has(pid) and not Packages.SUB.has(pid) and not Packages.LUCKY.has(pid) and not pid.begins_with("diamond_") and not pid in ["daily", "weekly", "lim_empty", "daily_ticket", "weekly_ticket", "monthly_ticket", "summon_up", "season_summon", "speed2x", "ad_remove"]:
+		if not Packages.EXTRA.has(pid) and not Packages.SUB.has(pid) and not Packages.LUCKY.has(pid) and not pid.begins_with("diamond_") and not pid in ["pig", "daily", "weekly", "lim_empty", "daily_ticket", "weekly_ticket", "monthly_ticket", "summon_up", "season_summon", "speed2x", "ad_remove"]:
 			pkg_thin.append(pid)
+	var pgg := PlayerGame.new(3)   # Added: C-634 — 저금통: 소환에 쓴 다이아의 10% 가 한도까지 쌓이고, 사면 쌓인 만큼 받고 빔
+	pgg.gems = 1e7
+	pgg.summon(0, 500)
+	var pg1 := [pgg.pig, Packages.can_buy(pgg, "pig")]
+	pgg.summon(0, 100)
+	var pg2: float = JSON.parse_string(JSON.stringify(pgg.to_dict()))["pig"]
+	var pgm: float = pgg.gems
+	var pg3 := [Packages.purchase(pgg, "pig"), pgg.gems - pgm, pgg.pig]
+	pgg.summon(0, 50000)
+	_check("diamond piggy bank", pg1 == [5000.0, false] and pg2 == 6000.0 and pg3 == [6000.0, 6000.0, 0.0] and pgg.pig == Packages.PIG_CAP and not Packages.can_buy(pgg, "pig"), str([pg1, pg2, pg3, pgg.pig]))
 	_check("package contents fit name", pkg_thin.is_empty(), str(pkg_thin))
 	var stg := PlayerGame.new(1)   # Added: C-459 — 10·20·30강에서 보스 피해, 골드, 방치 시간 차례로, 40강에서 다시 보스 피해
 	var stv := []

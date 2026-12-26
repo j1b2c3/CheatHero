@@ -8745,6 +8745,8 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 	elif dia > 0.0:
 		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
 		items.append([_gem_art(dia), ("%s~%s" % [NumFmt.korean(dia * Packages.LUCKY[id][2]), NumFmt.korean(dia * Packages.LUCKY[id][1])]) if Packages.LUCKY.has(id) else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
+	if id == "pig":   # Added: C-634
+		items.append(["res://assets/art/pig.png", NumFmt.korean(floorf(game.pig))])
 	if Packages.SUB.has(id):   # Added: P-4
 		items.append(["cur_gem", "매일 %s" % NumFmt.korean(Packages.SUB[id])])
 		items.append(Packages.SUB_PERK[id])   # Added: C-431
@@ -8796,7 +8798,7 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 			if str(it[0]).begins_with("sys_"):   # 확정권은 월드가 열리면 등급이 오름
 				pc.add_to_group("pkg_pick")
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon(_art_path(it[0]), 66 if big else 50)   # Modified: C-131 — 36 / C-80
+		ic.texture = UiTheme.icon(_art_path(it[0]), 72 if id == "pig" else 66 if big else 50)   # Modified: C-131 — 36 / C-80
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		cv.add_child(ic)
 		var l := Label.new()
@@ -8804,6 +8806,8 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 		if it[0] == "cur_stone":   # Added: C-379 — 승급하면 늘어나므로 다시 적음
 			l.set_meta("pkg", id)
 			l.add_to_group("pkg_stone")
+		if id == "pig":   # Added: C-634 — 소환할 때마다 늘어나므로 다시 적음
+			l.add_to_group("pkg_pig")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		cv.add_child(l)
@@ -8824,9 +8828,11 @@ func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 �
 		# Removed: return "10% 확률로 3배"
 	if Packages.LUCKY.has(id):   # Modified: BM
 		# Removed: return "%d%% 확률로 %d배" % [roundi(Packages.LUCKY[id][0] * 100.0), int(Packages.LUCKY[id][1])]
-		var lk: Array = Packages.LUCKY[id]   # Modified: C-632 — 무엇의 몇 배인지, 나머지는 얼마인지 없던 것 → 다이아 양과 확률
+		var lk: Array = Packages.LUCKY[id]   # Modified: C-634 — 소환 패키지 창이 화면보다 넓어져 두 줄로 / C-632 — 무엇의 몇 배인지, 나머지는 얼마인지 없던 것 → 다이아 양과 확률
 		var lb: float = game.products[id]["diamonds"] * Packages.GEM_MULT
-		return "%s  %d%%    %s~%s  %d%%" % [NumFmt.korean(lb * lk[1]), roundi(lk[0] * 100.0), NumFmt.korean(lb * lk[2]), NumFmt.korean(lb * lk[3]), roundi((1.0 - lk[0]) * 100.0)]
+		return "%s  %d%%\n%s~%s  %d%%" % [NumFmt.korean(lb * lk[1]), roundi(lk[0] * 100.0), NumFmt.korean(lb * lk[2]), NumFmt.korean(lb * lk[3]), roundi((1.0 - lk[0]) * 100.0)]
+	if id == "pig":   # Added: C-634
+		return "가득 참" if game.pig >= Packages.PIG_CAP else "%s / %s" % [NumFmt.korean(floorf(game.pig)), NumFmt.korean(Packages.PIG_CAP)]
 	if id == "comp_star" or id == "comp_new_5":   # Added: BM — 누구인지
 		return Companions.info(Packages.featured(game))["name"]
 	if id == "pkg_newbie":   # Added: C-387 — 7일 뒤 사라지는데 남은 날이 없던 것
@@ -8853,7 +8859,7 @@ func _pkg_text(id: String) -> String:   # 이름 / 한도 + 그림으로 못 보
 		return "%s\n%s / %s%s" % [_pkg_name(id), id.get_slice("_", id.count("_")), last.get_slice("_", last.count("_")), fnm]
 	if Packages.LIMITED.has(id):   # Added: BM
 		return "%s\n%s%s" % [_pkg_name(id), _hms(Packages.secs(game, id)), "  ·  %d/%d" % [Packages.left(game, id), Packages.CATALOG[id][1]] if Packages.CATALOG[id][1] > 1 else ""]
-	if Packages.LUCKY.has(id) or id == "comp_star":   # Modified: BM
+	if Packages.LUCKY.has(id) or id in ["comp_star", "pig"]:   # Modified: C-634 / BM
 		# Removed: note = "\n10% 확률로 3배"
 		# Removed: note = "  ·  10% 확률로 3배"   # Modified: C-300 — 세 줄 → 두 줄
 		note = "\n" + _pkg_note(id)   # Modified: BM
@@ -8950,7 +8956,7 @@ func _menu_packages() -> void:   # Added: 이 메뉴용 패키지 창 — 줄마
 		var ok := Packages.can_buy(game, id)
 		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else "구매 완료"
 		# Removed: r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id)   # Modified: C-183
-		r[2].text = "₩" + _won(Packages.price(game, id)) if ok else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id).replace("내일", "내일 다시")   # Modified: C-322 — 다른 화면의 다 쓴 단추와 같은 말
+		r[2].text = "₩" + _won(Packages.price(game, id)) if ok or id == "pig" and Packages.left(game, id) > 0 else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id).replace("내일", "내일 다시")   # Modified: C-322 — 다른 화면의 다 쓴 단추와 같은 말
 		r[2].disabled = not ok
 		# Removed: _hl(r[2], ok)
 		_hl(r[2], ok and i == 0)   # Modified: C-357 — 셋 다 금색이던 것 (살 수 있는 것이 맨 앞)
@@ -14168,6 +14174,7 @@ func _layout_page(open: bool) -> void:
 		if not big:
 			main_area.move_child(quest_card, quest_at)
 			main_area.move_child(event_card, quest_at + 1)
+	banner_pics = banner_pics.filter(func(q): return is_instance_valid(q))   # Added: C-634 — 닫힌 패키지 창의 그림이 남아 오류가 나던 것
 	for bp in banner_pics:   # Added: C-122
 		bp.custom_minimum_size.y = bp.get_meta("big") if big else bp.get_meta("small", 92)   # Modified: C-132 — small
 	# Removed: page_big_btn.visible = page_title.text != HOME_PAGE
@@ -16077,6 +16084,8 @@ func _refresh_shop_side(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_s
 		lim_btn.text = _hms(Packages.secs(gm, lo[0]))
 	for pl in get_tree().get_nodes_in_group("pity"):   # Added: BM
 		pl.text = _pity_text(pl.get_meta("s"), "\n")
+	for gl in get_tree().get_nodes_in_group("pkg_pig"):   # Added: C-634
+		gl.text = NumFmt.korean(floorf(gm.pig))
 	for sl in get_tree().get_nodes_in_group("pkg_stone"):   # Added: C-379
 		sl.text = str(CheatModel.stone_per_day(gm.tier) * int(Packages.EXTRA[sl.get_meta("pkg")]["stone_days"]))
 	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # Added: C-190 — 영구 상품이 홀수면 세 칸씩 (하나만 남아 화면 밖으로 잘리던 것)

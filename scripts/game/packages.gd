@@ -34,6 +34,7 @@ const CATALOG := {
 	# Removed: "daily_ticket": ["정기", 1, "day"],
 	"daily_ticket": ["일간", 1, "day"],   # Modified: BM — 분류
 	# Removed: "weekly": ["정기", 1, "week"],
+	"pig": ["주간", 1, "week"],   # Added: C-634 — 저금통
 	"weekly": ["주간", 1, "week"],   # Modified: BM — 분류
 	# Removed: "weekly_ticket": ["정기", 1, "week"],
 	"weekly_ticket": ["주간", 1, "week"],   # Modified: BM — 분류
@@ -187,6 +188,10 @@ const LIMITED := {"lim_hero": 6, "pkg_world": 24, "lim_world": 24, "lim_season":
 const LIM_DAILY := ["lim_empty", "lim_rebirth", "wall_support"]   # 하루 한 번만 열림
 # Added: BM — 행운 상자: [대박 확률, 대박 배수, 보통 최소, 보통 최대]. 기대값은 모두 약 1배
 const LUCKY := {"lucky_box": [0.1, 3.0, 0.5, 1.05], "lucky_gold": [0.05, 10.0, 0.4, 0.65], "lucky_legend": [0.02, 20.0, 0.4, 0.8]}
+# Added: C-634 — 저금통: 소환에 쓴 다이아의 일부가 쌓이고(p.pig), 사면 쌓인 만큼 한꺼번에 받음. PIG_MIN 부터 살 수 있음
+const PIG_RATE := 0.1
+const PIG_CAP := 25000.0
+const PIG_MIN := 5500.0
 # Added: P-4 — 월정액: 산 날부터 30일 동안 매일 우편으로 오는 다이아 (mailbox.gd). 즉시 주는 몫은 products.csv
 const SUB := {"monthly": 1500.0, "monthly_premium": 3000.0}
 const SUB_PERK := {"monthly": ["tab_일일", "한 번에"], "monthly_premium": ["tab_던전", "하루 +1"]}   # Added: C-431 — 다이아 말고 월정액에만 있는 것 [그림, 글]
@@ -195,7 +200,7 @@ const SUB_DAYS := 30
 const MENU_PKG := {
 	"장비": ["sys_equip", "aw_equip", "tr_equip", "summon_up"], "스킬": ["sys_skill", "aw_skill", "tr_skill", "summon_up"],
 	"동료": ["sys_comp", "aw_comp", "tr_comp", "summon_up"], "펫": ["sys_pet", "aw_pet", "tr_pet", "summon_up"],
-	"유물": ["sys_relic", "aw_relic", "tr_relic", "summon_up"], "소환": ["summon_up", "daily_ticket", "weekly_ticket", "lucky_box", "lucky_gold", "lucky_legend"],
+	"유물": ["sys_relic", "aw_relic", "tr_relic", "summon_up"], "소환": ["pig", "summon_up", "daily_ticket", "weekly_ticket", "lucky_box", "lucky_gold", "lucky_legend"],
 	"성장": ["gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
 	"모험": ["adventure_pkg", "stone_pkg", "weekly_box"], "미션": ["daily", "weekly", "monthly"],
 	"기록": ["event_hero", "season_limited"], "일괄": ["speed2x", "ad_remove"], "설정": ["ad_remove", "speed2x"],
@@ -396,6 +401,8 @@ static func shown(p, id: String) -> bool:
 static func can_buy(p, id: String) -> bool:
 	if not CATALOG.has(id) or not p.products.has(id) or not shown(p, id) or left(p, id) <= 0:
 		return false
+	if id == "pig" and p.pig < PIG_MIN:   # Added: C-634
+		return false
 	return not (id in PlayerGame.ONE_TIME and p.owned[id])
 
 
@@ -503,6 +510,9 @@ static func purchase(p, id: String) -> float:
 			# Removed: got *= 3.0 if p._rng.randf() < 0.1 else p._rng.randf_range(0.5, 1.05)
 		if LUCKY.has(id):   # Modified: BM
 			got *= LUCKY[id][1] if p._rng.randf() < LUCKY[id][0] else p._rng.randf_range(LUCKY[id][2], LUCKY[id][3])
+		if id == "pig":   # Added: C-634
+			got = floorf(p.pig)
+			p.pig = 0.0
 		p.gems += got
 		if SUB.has(id):   # Added: P-4 — 남은 날에 이어 붙음
 			p.subs[id] = int(p.subs.get(id, 0)) + SUB_DAYS

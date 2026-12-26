@@ -52,7 +52,7 @@ func _build() -> void:
 		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],   # Modified: C-512 — 잠든 8시간의 방치 보상 (출석 창이 이어 뜨지 않게 미뤄 둠)
 		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
-		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()], ["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],
+		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()]] + Packages.MENU_PKG.keys().map(func(k): return ["%s 패키지" % k, func(): _s.page_title.text = k; _s._menu_packages()]) + [["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],
 		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()],
 		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()],   # Added: C-21
 		["전투 뒤 보상", func(): _s._claim("레이드 보상", func(): g.gems += 100.0, func(): _s.battle_view.contest(9, ["raid_boss_0"], "레이드", 0, 3, "단계", "3단계")); _s.battle_view._ct["t"] = 99.0]]   # Added: C-35 — 전투 장면이 끝나면 보상 창이 뜨는지
