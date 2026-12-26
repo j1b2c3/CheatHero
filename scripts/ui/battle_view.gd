@@ -2042,6 +2042,8 @@ func _draw() -> void:
 		var el := 2.2 - _world_t
 		var dark := clampf(el / 0.4, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.92 * dark))
+		if _world_n == 0:   # Added: C-589 — 환생: 빛살과 솟는 알갱이 속 용사
+			_draw_reborn(clampf((el - 0.2) / 0.3, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0))
 		var ta := clampf((el - 0.3) / 0.3, 0.0, 1.0) * clampf(_world_t / 0.6, 0.0, 1.0)
 		var parts := _world_txt.split("\n")
 		draw_string(get_theme_default_font(), Vector2(0, size.y * 0.42), parts[0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(1, 0.8, 0.3, ta))
@@ -2052,14 +2054,26 @@ func _draw() -> void:
 		var cw := clampi(_world_n if _world_n > 0 else int(info.get("world", 1)), 1, Formulas.WORLDS)   # Modified: C-359 — 알림 중 월드가 바뀌면 이름과 몬스터가 어긋나던 것 / Added: 이 월드의 몬스터 3종(왼쪽→가운데) + 보스(오른쪽) 그림을 카드 아래에
 		var cy := size.y * 0.42 + 84
 		var cms := world_mons(cw)
-		for ci in range(cms.size()):
+		# Removed: for ci in range(cms.size()):
+		for ci in range(cms.size() if _world_n > 0 else 0):   # Modified: C-589 — 환생에는 상관없는 몬스터를 안 세움
 			var cmt := _tex("mon_%s_%d" % [cms[ci], cw])
 			var cs := 3.0
 			draw_texture_rect(cmt, Rect2(size.x * 0.5 - 150 + ci * 64, cy + 54 - cmt.get_height() * cs, -cmt.get_width() * cs, cmt.get_height() * cs), false, Color(1, 1, 1, ta))
 		var cbt := _tex("boss_%d" % cw)
 		# Modified: C-2 와 같은 좌표 오류(음수 폭은 그 자리에서 뒤집힘) — 폭만큼 더하던 것 뺌, 새 그림이 커서 4 → 3배
-		draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60, cy + 54 - cbt.get_height() * 3.0, -cbt.get_width() * 3.0, cbt.get_height() * 3.0), false, Color(1, 1, 1, ta))
+		if _world_n > 0: draw_texture_rect(cbt, Rect2(size.x * 0.5 + 60, cy + 54 - cbt.get_height() * 3.0, -cbt.get_width() * 3.0, cbt.get_height() * 3.0), false, Color(1, 1, 1, ta))
 	_draw_win()   # Added: C-198
+
+
+func _draw_reborn(a: float) -> void:   # Added: C-589 — 환생 알림 그림 (환생 창의 장면과 같은 구성)
+	if a <= 0.0 or size.y < 600.0:   # 페이지를 열어 띠가 낮으면 글만
+		return
+	var foot := Vector2(size.x / 2.0, size.y * 0.42 + 330.0)
+	UiTheme.rays(self, foot - Vector2(0, 120), size.x * 0.62, Color(1.0, 0.85, 0.4, 0.34 * a), _t)
+	if a >= 1.0:   # 알갱이는 옅어지는 값을 안 받아 다 밝아진 동안만
+		_aura(foot, 230.0, Color(1.0, 0.88, 0.5), 16, 1.6)
+	draw_texture_rect(_tex("hero"), _hero_rect("hero", foot, 1.5), false, Color(1, 1, 1, a))
+
 
 var _bar := StyleBoxFlat.new()   # Added: 둥근 막대
 
