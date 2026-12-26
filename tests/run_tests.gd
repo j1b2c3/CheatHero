@@ -3157,12 +3157,20 @@ func _test_online_idle() -> void:   # Added: C-624 — 켜 두나 끄나 다이�
 		tp.gems = 0.0
 		tp.quest_idx = 0
 	for h in range(8):
-		on.on_sec = h * 3600.0 + 3599.9
+		on.idle_sec = h * 3600.0 + 3599.9
 		on.step(0.25)
 	off.offline_reward(8 * 3600.0)
 	_eq("켜 둔 다이아", on.idle_news, off.offline_gems)
 	_eq("켜 둔 재료", [on.mats, on.frag, on.runes], [off.mats, off.frag, off.runes])
 	_eq("켜 둔 재료가 있음", on.mats[0] > 0.0, true)
+	var oft := PlayerGame.new()   # Added: C-625 — 10분마다 접속해도 같아야 함
+	oft.g = 2000
+	oft.best = 2000
+	oft.max_g = 2000
+	oft.gems = 0.0
+	for k in range(48):
+		oft.offline_reward(600.0)
+	_eq("자주 접속", [oft.gems, oft.mats, oft.frag, oft.runes], [off.gems, off.mats, off.frag, off.runes])
 
 
 func _test_sfx() -> void:   # Added: C-614 — 드문 순간의 소리는 파일이 빠져도 알아채기 어려움

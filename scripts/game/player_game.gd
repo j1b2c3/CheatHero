@@ -360,7 +360,8 @@ var exp_teams := {}               # 팀 id → {hours, left}
 var exp_clock := 0.0              # 게임 시계 (시간). 실제 1초 = 게임 1분, 하루 종료 = 24시간
 var mine_cycles := 0
 var exp_total := 0
-var on_sec := 0.0   # Added: C-624 — 켜 둔 시간 (1시간마다 방치 보상을 줌)
+var idle_sec := 0.0   # Modified: C-625 (on_sec, C-624) — 켜 둔 시간과 비운 시간을 합친 방치 시계
+var idle_paid := 0.0   # Added: C-625 — 그중 다이아·재료를 이미 준 데까지
 var idle_news := 0.0   # Added: C-624 — 방금 들어온 방치 다이아 (화면에 알리고 0 으로, 저장 안 함)
 var exp_news := 0.0   # Added: C-182 — 방금 끝난 원정의 다이아 (화면에 알리고 0 으로, 저장 안 함)
 
@@ -1105,10 +1106,9 @@ func step(dt: float) -> void:
 		_idle_t = 0.0
 		say("idle")
 	Unlocks.advance(self, dt / 60.0)   # Added: 원정 게임 시계
-	var on_h := floorf(on_sec / 3600.0)   # Added: C-624
-	on_sec += dt
-	if floorf(on_sec / 3600.0) > on_h:
-		_give_online(on_h, floorf(on_sec / 3600.0))
+	idle_sec += dt   # Added: C-624 / Modified: C-625
+	if idle_sec - idle_paid >= 3600.0:
+		_give_online()
 	_ach_t += dt
 	if _ach_t >= 1.0:   # Added: 업적 판정은 1초마다
 		_ach_t = 0.0
@@ -1735,14 +1735,21 @@ func idle_items(hours: float) -> Array:
 	return [floorf(u * Enhance.run_x(self, 1, Dungeons.max_level(self))), floorf(u * 0.2), floorf(u * 0.1)]
 
 
-func _give_online(h0: float, h1: float) -> void:   # Added: C-624 — 끄고 오면 다이아·조각·재료·룬을 받는데 켜 두면 골드뿐이라, 켜 둘수록 손해이던 것
+func _idle_due() -> Array:   # Added: C-625 — [다이아, 재료]: 지난번에 준 뒤로 쌓인 만큼. 누적의 차이로 셈해, 자주 접속하면 매번 소수점이 버려져 재료·룬이 0이던 것
+	var a := idle_items(idle_paid / 3600.0)
+	var b := idle_items(idle_sec / 3600.0)
+	var r: float = OFFLINE_GEMS_H * Codex.eff(self, 30) / 3600.0
+	var gm := floorf(r * idle_sec) - floorf(r * idle_paid)
+	idle_paid = idle_sec
+	return [gm, range(3).map(func(i): return b[i] - a[i])]
+
+
+func _give_online() -> void:   # Added: C-624 — 끄고 오면 다이아·조각·재료·룬을 받는데 켜 두면 골드뿐이라, 켜 둘수록 손해이던 것
 	var k := 2.0 if Ads.skip(self) else 1.0   # 방치 보상 창도 광고 제거면 늘 2배
-	var gm := floorf(OFFLINE_GEMS_H * Codex.eff(self, 30) * (h1 - h0)) * k
-	gems += gm
-	idle_news += gm
-	var a := idle_items(h0)   # 누적의 차이로: 초반엔 1시간분이 1개가 안 되어 매번 버려짐
-	var b := idle_items(h1)
-	give_idle(range(3).map(func(i): return (b[i] - a[i]) * k))
+	var due := _idle_due()   # Modified: C-625
+	gems += due[0] * k
+	idle_news += due[0] * k
+	give_idle(due[1].map(func(x): return x * k))
 
 
 func give_idle(it: Array) -> void:
@@ -1772,9 +1779,12 @@ func offline_reward(sec: float) -> float:
 	gold += (gold - before) * (Codex.eff(self, 19) - 1.0)   # Added: C-455
 	var got := gold - before
 	offline_gold = got   # Added
-	offline_gems = floorf(OFFLINE_GEMS_H * Codex.eff(self, 30) * used / 3600.0)   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
+	idle_sec += used   # Added: C-625
+	var due := _idle_due()
+	# Removed: offline_gems = floorf(OFFLINE_GEMS_H * Codex.eff(self, 30) * used / 3600.0)
+	offline_gems = due[0]   # Modified: C-625   # Added: 루프 13회차 — 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
 	gems += offline_gems
-	offline_items = idle_items(used / 3600.0)   # Added: C-428
+	offline_items = due[1]   # Modified: C-625 (idle_items(used / 3600.0))   # Added: C-428
 	give_idle(offline_items)
 	offline_span = [used, cap]   # Added: 접속 보상 창의 한도 막대용
 	offline_msg = "자리 비운 %d시간 %d분: 골드 +%s  (사냥 %s회)" % [int(used / 3600.0), int(fmod(used, 3600.0) / 60.0), NumFmt.korean(got), NumFmt.korean(hunts)]   # Modified: 사냥 횟수 표시
@@ -2213,7 +2223,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",   # Modified: C-211
-		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "on_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
+		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
