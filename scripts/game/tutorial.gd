@@ -46,7 +46,8 @@ const QUESTS := [
 	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
 	# Removed: ["kill", "몬스터 %s마리 처치", 100, 20, 500, "성장"],
 	# Removed: ["kill", "몬스터 %s마리 처치", 40, 30, 500, "성장"],
-	["kill", "몬스터 %s마리 처치", 15, 30, 500, "성장"],   # Modified: C-406 — 40, 30 (첫 10분 가운데 4분 넘게 구경만 하던 것)
+	# Removed: ["kill", "몬스터 %s마리 처치", 15, 30, 500, "성장"],
+	["kill", "몬스터 %s마리 처치", 15, 10, 300, "성장"],   # Modified: C-445 — 네 바퀴째에 벌써 2분 반씩 구경만 하던 것   # Modified: C-406 — 40, 30 (첫 10분 가운데 4분 넘게 구경만 하던 것)
 	# Removed: ["grow", "장비·스킬·동료 강화 %s회", 3, 1, 5, "동료"],
 	["grow", "장비·스킬·동료 강화 %s회", 3, 0, 3, "동료"],   # Modified: C-31 — 5회까지 늘면 환생 직후(수입은 줄고 비용은 최고 기록 기준) 한 시간 넘게 막힘
 ]
@@ -82,7 +83,8 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
 	# Removed: if q[0] == "dungeon":   # Added: C-114 — 오늘 이미 다 소탕했으면 내일까지 못 끝내므로 오늘 한 것도 셈   # P-18
-	if q[0] in ["upg", "pulls", "dungeon"]:   # Modified: P-18 — 골드 강화와 소환도 오늘 한 것을 셈 (골드·다이아를 다 쓴 뒤에 받으면 기다려야 하던 것)
+	# Removed: if q[0] in ["upg", "pulls", "dungeon"]:
+	if q[0] in ["upg", "pulls", "dungeon", "grow"]:   # Modified: C-445 — 재료를 다 쓴 뒤 "강화 1회"를 받으면 새 재료가 생길 때까지 갇히던 것   # Modified: P-18 — 골드 강화와 소환도 오늘 한 것을 셈 (골드·다이아를 다 쓴 뒤에 받으면 기다려야 하던 것)
 		cur = maxi(cur, Daily.count(p, q[0]))
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 
@@ -107,6 +109,8 @@ static func quest_page(p) -> String:   # 아직 못 끝낸 퀘스트의 [바로 
 
 
 static func count(p, key: String, n: int = 1) -> void:   # 지금 퀘스트와 같은 일이면 센다 (Daily.add 와 강화·반복 사냥에서 부름)
+	if key == "grow":   # Added: C-445 — 강화는 Daily.add 를 거치지 않아 여기서 오늘 몫을 셈
+		p.daily["grow"] = Daily.count(p, "grow") + n
 	if key != "stage" and quest_def(p)[0] == key:   # Modified: C-114
 		p.quest_got += n
 

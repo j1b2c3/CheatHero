@@ -231,6 +231,11 @@ func _test_player() -> void:
 	qnb.daily["upg"] = 10
 	var qu1 := Tutorial.claim_quest(qnb)
 	_check("quest counts today", not qu0 and qu1 and Tutorial.quest_def(qnb)[0] == "pulls" and Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
+	qnb.quest_idx = 8   # Added: C-445 — 처치 퀘스트 중에 미리 한 강화도 다음 "강화 1회"로 셈
+	Tutorial.count(qnb, "grow")
+	qnb.quest_idx = 9
+	qnb.quest_got = 0
+	_check("quest grow counts today", Tutorial.quest_def(qnb)[0] == "grow" and Tutorial.quest_ready(qnb), str(qnb.daily))
 	qnb.quest_idx = 6
 	var qk0: String = Tutorial.quest_def(qnb)[0]
 	qnb.best = 100
