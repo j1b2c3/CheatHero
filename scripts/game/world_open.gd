@@ -20,9 +20,23 @@ const MISSIONS := [
 ]
 
 
+# Added: C-535 — 첫 월드(새 게임의 첫 7일)의 미션. 보상은 위와 같고 목표만 7일에 맞게. [글, 집계 이름들, 목표]
+const FIRST := [
+	["스테이지 15000회 돌파", ["kill"], 15000], ["레이드·탑·원정 30회", ["raid", "tower", "exp"], 30], ["보스 250마리 처치", ["boss"], 250],
+	["소환 800회", ["pulls"], 800], ["던전 소탕 45회", ["dungeon"], 45], ["승급 5회", ["promo"], 5]]
+
+
+static func title(p, i: int) -> String:   # Added: C-535
+	return FIRST[i][0] if p.wopen_world == 1 and i < FIRST.size() else MISSIONS[i][0]
+
+
 static func start(p, world: int) -> void:
 	if world < 2 or world <= p.wopen_world:
 		return
+	if active(p) and not p.batch_cheat:   # Added: C-535 — 7일이 다 가기 전에 다음 월드로 가면 못 받은 것은 우편으로
+		Mailbox.keep(p, "못 받은 보상", func():
+			for i in range(MISSIONS.size()):
+				claim(p, i))
 	p.wopen_world = world
 	p.wopen_day = p.day
 	p.wopen_claimed = []
@@ -30,7 +44,7 @@ static func start(p, world: int) -> void:
 
 
 static func active(p) -> bool:
-	return p.wopen_world >= 2 and p.day - p.wopen_day < DAYS
+	return p.wopen_world >= 1 and p.day - p.wopen_day < DAYS   # Modified: C-535 — 첫 월드도 (2)
 
 
 static func _n(p, key: String) -> int:
@@ -54,6 +68,9 @@ static func _n(p, key: String) -> int:
 static func prog(p, i: int) -> Array:   # Added: C-42 — [지금, 목표] (화면 막대와 완료 판정이 같은 수를 쓰게)
 	var c := 0
 	var m := 1
+	if p.wopen_world == 1 and i < FIRST.size():   # Added: C-535
+		m = FIRST[i][2]
+		return [mini(FIRST[i][1].reduce(func(a, k): return a + _n(p, k), 0), m), m]
 	match i:
 		0: c = _n(p, "kill"); m = 50
 		1: c = _n(p, "raid") + _n(p, "tower") + _n(p, "exp")

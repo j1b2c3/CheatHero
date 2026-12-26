@@ -12316,7 +12316,7 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월�
 		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
 	# Removed: _pic_text(ci, Vector2(16, 40), "월드 %d 오픈" % w, 20, UiTheme.TEXT)
 	_left_shade(ci, sz)   # Added: C-310
-	_pic_text(ci, Vector2(16, 36), "월드 %d 오픈  ·  %d일 남음" % [w, maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)   # Modified: C-132
+	_pic_text(ci, Vector2(16, 36), "%s  ·  %d일 남음" % ["월드 %d 오픈" % w if w > 1 else "신규 용사 이벤트", maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)   # Modified: C-535 / C-132
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
 	# Removed: _pic_text(ci, Vector2(16, 108), "%d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 18, UiTheme.TEXT)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
@@ -14628,6 +14628,7 @@ func _refresh() -> void:
 		var got: bool = gm.wopen_claimed.has(i)
 		wopen_buttons[i].get_parent().get_parent().get_parent().visible = not got   # Added: C-299 — 일일 미션처럼 받은 줄은 숨김 (끝난 줄 때문에 스크롤이 길던 것)
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
+		(wopen_bars[i][0].get_parent().get_child(0) as Label).text = WorldOpen.title(gm, i)   # Added: C-535 — 첫 월드는 목표가 다름
 		wopen_bars[i][1].text = "%d / %d" % wp
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else NumFmt.korean(WorldOpen.MISSIONS[i][1]))   # Modified: C-187

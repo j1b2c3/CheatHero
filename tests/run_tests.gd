@@ -975,6 +975,20 @@ func _test_player() -> void:
 	ttp.title = "-"
 	ttp_r.append(Achievements.title(ttp))
 	_check("titles", ttp_r == [true, "", "stage_1", true, "stage_0", ""], "%s %f" % [ttp_r, ttp.cp() / ttp_c])
+	var nwo := PlayerGame.new(19)   # Added: C-535 — 새 게임의 첫 7일 월드 미션: 목표가 따로 있고, 일찍 2월드로 가면 못 받은 것은 우편, 예전 저장에는 안 생김
+	var nwo_r := [WorldOpen.active(nwo), WorldOpen.done(nwo, 4)]
+	Daily.add(nwo, "dungeon", 44)
+	nwo_r.append(WorldOpen.claim(nwo, 4))
+	Daily.add(nwo, "dungeon", 1)
+	nwo_r.append(WorldOpen.done(nwo, 4))
+	WorldOpen.start(nwo, 2)
+	nwo_r += [nwo.inbox.filter(func(m): return m[0] == "못 받은 보상" and m[2] == 500.0).size(), WorldOpen.prog(nwo, 4)[1]]
+	var nwo_o: Dictionary = nwo.to_dict()
+	nwo_o["wopen_world"] = 0
+	nwo_o["wopen_day"] = 0
+	nwo.from_dict(nwo_o)
+	nwo_r.append(WorldOpen.active(nwo))
+	_check("first week missions", nwo_r == [true, false, false, true, 1, 3, false], str(nwo_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
