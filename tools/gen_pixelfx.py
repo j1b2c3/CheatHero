@@ -1,10 +1,11 @@
 # Added: C-461 — pixelfx(https://github.com/patch-gg/pixelfx, MIT) 이펙트를 전투용 시트로 굽는 도구
-# 사용: python tools/gen_pixelfx.py <pixelfx 받은 폴더>   → assets/fx/px_*.png (가로 20칸, 가운데 = 맞는 자리, 아래 12줄 = 바닥)
+# 사용: python tools/gen_pixelfx.py <pixelfx 받은 폴더> [이름 하나만]   → assets/fx/px_*.png (가로 20칸, 가운데 = 맞는 자리, 아래 12줄 = 바닥)
 import json
 import os
 import subprocess
 import sys
 
+import numpy as np
 from PIL import Image
 
 N, FOOT = 20, 12
@@ -14,13 +15,23 @@ FX = {
     "fire": ["fire/meteor", None, 4, 66], "ice": ["ice/ice-spikes", None, 2, 67], "bolt": ["lightning/lightning-strike", None, 14, 50],
     "shadow": ["shadow/dark-explosion", None, 2, 78], "moon": ["arcane/magic-circle-cast", None, 34, 95], "sun": ["fire/flame-pillar", None, 7, 80],
     "blood": ["shadow/shadow-tendrils", RED, 1, 86], "poison": ["nature/acid-splash", None, 0, 60], "steel": ["impacts/ground-slam", None, 0, 40],
-    "boom": ["explosions/small-explosion", None, 0, 46],
+    # Removed: "boom": ["explosions/small-explosion", None, 0, 46],
+    "boom": ["explosions/small-explosion", None, 0, 27],   # Modified: C-584 — 불꽃만 (연기는 no_smoke 로 걷음)
 }
 
 
-def main(src):
+def no_smoke(im):   # Added: C-584 — 반투명하거나 색이 죽은 연기 점을 지움
+    a = np.asarray(im).copy()
+    c = a[..., :3].astype(int)
+    a[(a[..., 3] < 250) | ((c.max(-1) - c.min(-1) < 70) & (c.max(-1) < 200))] = 0
+    return Image.fromarray(a)
+
+
+def main(src, only=None):
     tmp = os.path.join(src, "records_cheathero")
     for name, (fid, pal, a, b) in FX.items():
+        if only and name != only:
+            continue
         cmd = ["node", "tools/render.mjs", fid, "--sheet", "--no-actor", "--max", "2", "--out", tmp]
         if pal:
             cmd += ["--opts", json.dumps({"palette": pal})]
@@ -33,6 +44,8 @@ def main(src):
         ims = [sheet.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])) for r in (f["frame"] for f in fr)]
         b = min(b, len(ims) - 1)
         ims = [ims[round(a + (b - a) * k / (N - 1))] for k in range(N)]
+        if name == "boom":
+            ims = [no_smoke(im) for im in ims]
         px, py = meta["meta"]["pixelfx"]["pivot"].values() if isinstance(meta["meta"]["pixelfx"]["pivot"], dict) else meta["meta"]["pixelfx"]["pivot"]
         boxes = [im.point(lambda v: 255 if v > 24 else 0).getchannel("A").getbbox() for im in ims]
         boxes = [q for q in boxes if q]
@@ -43,7 +56,11 @@ def main(src):
         for k, im in enumerate(ims):
             out.paste(im.crop((int(px) - half, y0, int(px) + half, y1)), (k * half * 2, 0))
         out.save("assets/fx/px_%s.png" % name, optimize=True)
+        if name == "boom":   # Added: C-584 — 얼음(빨강↔파랑)·풀(빨강↔초록) 색
+            r, g, bl, al = out.split()
+            Image.merge("RGBA", (bl, g, r, al)).save("assets/fx/px_boomice.png", optimize=True)
+            Image.merge("RGBA", (g, r, bl, al)).save("assets/fx/px_boomleaf.png", optimize=True)
         print(name, fid, "장면 %d~%d / %d" % (a, b, len(fr)), out.size, os.path.getsize("assets/fx/px_%s.png" % name) // 1024, "KB")
 
 
-main(sys.argv[1])
+main(*sys.argv[1:3])

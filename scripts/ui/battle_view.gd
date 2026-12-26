@@ -1547,7 +1547,9 @@ func _draw() -> void:
 		draw_texture_rect(_b_pic, Rect2(-_b_rect.size.x / 2.0, -_b_rect.size.y, -_b_rect.size.x, _b_rect.size.y), false, Color(bl, bl, bl, 1.0 - bq * bq) * _b_tint)   # Modified: C-141
 		draw_set_transform(shk)
 		if in_contest() or _win_big:   # Added: C-465 — 구역·월드 보스와 대전의 적은 쓰러질 때 크게 터짐 (일반 보스는 자주 나와 뺌)
-			_fx("px_boom", bq, Vector2(_b_rect.get_center().x, _b_rect.end.y))
+			# Removed: _fx("px_boom", bq, Vector2(_b_rect.get_center().x, _b_rect.end.y))
+			for bm: Array in [[0.0, 0.0, 0.3], [0.16, -0.26, 0.6], [0.3, 0.24, 0.45]]:   # Modified: C-584 — 발밑 한 번 → 몸 세 곳에서 이어 터짐 [시작, 옆, 높이]
+				_fx("px_boom", (bq - bm[0]) / 0.7, Vector2(_b_rect.get_center().x + _b_rect.size.x * bm[1], _b_rect.end.y - _b_rect.size.y * bm[2]))
 	var ct := _gold_icon()
 	if not _chest.is_empty():   # Added: 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
