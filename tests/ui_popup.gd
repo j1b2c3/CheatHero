@@ -60,6 +60,10 @@ func _build() -> void:
 		["특성 재배치", func(): _s._respec_popup()], ["기기 이전", func(): _s._move_in(g.to_code())], ["게임 종료", func(): _s._open_page("상점"); range(3).map(func(_k): _s._go_back())], ["시즌 패스 결제", func(): _s._pass_checkout(true)], ["성장 패스 결제", func(): g.tier = maxi(g.tier, 5); g.growth_bought = {}; _s._buy_all_growth()], ["골드 상자 결제", func(): _s._buy_gold_box()]]   # Added: C-35 — 전투 장면이 끝나면 보상 창이 뜨는지
 
 
+var _late := 0   # Added: C-641
+var _late_ok := false
+
+
 func _process(_dt: float) -> bool:
 	_f += 1
 	if _f == 1:
@@ -188,8 +192,23 @@ func _process(_dt: float) -> bool:
 		return false
 	var t := (_f - 10) % 8
 	if t == 0:
+		_late_ok = _late_ok or _late > 0 and _s.get_children().any(func(x): return x is Window and x.visible and x.find_children("*", "Label", true, false).any(func(l): return l.text == "던전 소탕"))
 		_clear()
 		if _i >= _q.size():
+			if _late == 0:   # Added: C-641 — 다른 창이 떠 있을 때 자정이 지나면 그 창을 닫은 뒤 소탕 보상 창이 뜸
+				_late = Time.get_ticks_msec()
+				_s._title_popup()
+				_s._day_later(1)
+				var lw := _s.get_children().filter(func(x): return x is Window and x.visible)
+				if lw.size() != 1:
+					_bad += 1
+					print("FAIL 자정 보상: 떠 있는 창 위에 겹침 ", lw.size())
+				return false   # 다음 차례의 _clear 가 창을 닫음
+			if not _s._modal_open() and not _late_ok:
+				if Time.get_ticks_msec() - _late < 3000:
+					return false
+				_bad += 1
+				print("FAIL 자정 보상: 창을 닫아도 안 뜸")
 			_bad += _err.n
 			print("ui_popup: %d popups, %d fail" % [_q.size(), _bad])
 			quit(1 if _bad > 0 else 0)

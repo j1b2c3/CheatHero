@@ -11008,6 +11008,17 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 	return a
 
 
+func _gains(b: Array, paid := 0.0) -> Array:   # Added: C-641 — b 를 찍은 뒤로 늘어난 것 (_claim 에서 떼어 냄)
+	var a := _purse()
+	var got: Array = []
+	for i in range(a.size()):
+		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
+		if d > 0.001:
+			# Removed: got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
+			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d])   # Modified: C-187
+	return got
+
+
 # 버튼을 누르면 fn 을 하고, 늘어난 것을 보상 창으로 (장르 공통 — 예전에는 아무 표시가 없거나 화면 맨 아래에 글로만 나왔음)
 # Removed: func _claim(title: String, fn: Callable) -> void:
 # Removed: func _claim(title: String, fn: Callable, show := Callable()) -> void:   # Modified: C-35 — show: 보상 창 전에 보여 줄 전투 장면
@@ -11017,7 +11028,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	var b := _purse()
 	var att0 := game.attend_count   # Added: C-430
 	fn.call()
-	var a := _purse()
+	var more := _gains(b, paid)   # Modified: C-641 — 아래 반복문을 함수로 (등장 장면 전에 셈)
 	var got: Array = []
 	if Packages.pay_hero != "":   # Added: C-529 — 누적 결제 마지막 칸의 신규 동료
 		var phid: String = Packages.pay_hero
@@ -11027,11 +11038,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	if att0 < 7 and game.attend_count >= 7:   # Added: C-430 — 첫 7일 출석의 SSR 동료 (출석 창·칸·모두 받기 어디서 받든)
 		await _comp_cut(Daily.ATTEND_HERO)
 		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"], int(Companions.info(Daily.ATTEND_HERO)["rarity"])])   # Modified: C-576
-	for i in range(a.size()):
-		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
-		if d > 0.001:
-			# Removed: got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else d])
-			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d])   # Modified: C-187
+	got.append_array(more)
 	# Removed: _refresh()
 	if not got.is_empty() and show.is_valid():   # Added: C-35
 		show.call()
@@ -13342,6 +13349,16 @@ func _woke_popup(swept: Array) -> void:
 	_attend_wait = _attend_wait or Daily.attend_ready(game)   # Modified: C-609 — 위와 같은 이유
 
 
+func _day_later(n: int) -> void:   # Added: C-641 — 다른 창이 떠 있을 때 자정이 지나면 소탕 보상이 말없이 들어오던 것 → 그 창을 닫은 뒤에 보여 줌
+	var b := _purse()
+	game.real_days_passed(n)
+	var got := _gains(b)
+	while _modal_open() or battle_view.in_contest():
+		await get_tree().create_timer(0.3).timeout
+	if not got.is_empty():
+		_gain_popup("던전 소탕", got)
+
+
 func _process(delta: float) -> void:
 	if _woke(Time.get_unix_time_from_system()):   # Added: C-512
 		return
@@ -13378,8 +13395,11 @@ func _process(delta: float) -> void:
 			_utc_day = maxi(utc_day, game._seen_day)   # Modified: C-600
 		elif utc_day > _utc_day and _ready_done:
 			# Removed: game.real_days_passed(utc_day - _utc_day)
-			if _modal_open() or battle_view.in_contest() or (sleep_layer != null and sleep_layer.visible):
+			# Removed: if _modal_open() or battle_view.in_contest() or (sleep_layer != null and sleep_layer.visible):
+			if sleep_layer != null and sleep_layer.visible:   # Modified: C-641 — 절전 중에 받은 것은 절전 보상 창이 보여 줌
 				game.real_days_passed(utc_day - _utc_day)
+			elif _modal_open() or battle_view.in_contest():
+				_day_later(utc_day - _utc_day)
 			else:
 				_claim("던전 소탕", func(): game.real_days_passed(utc_day - _utc_day))   # Modified: C-408 — 켜 둔 채 날이 바뀌면 받은 것을 보여 줌
 			_utc_day = utc_day
