@@ -1813,7 +1813,7 @@ func _test_player() -> void:
 	var bd_id: String = Codex.list(0)[0]["id"]
 	var bd_before: bool = Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0])
 	bdp.codex[bd_id] = [50, 0, 0]
-	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]), "before=%s" % bd_before)
+	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0] + "_0"), "before=%s" % bd_before)
 	# Removed: var evr := PlayerGame.new()   # Added: C-241 — 펫 진화는 화면에 보이는 등급으로 판정 (3단계: UR 이면 됨)   # P-27 — 펫 진화 없앰 (펫에만 있는 세 번짜리 단추)
 	# evr.pet_evo = 2
 	# evr.frag[3] = 1e9
@@ -1833,7 +1833,7 @@ func _test_player() -> void:
 	emr.gold = 1e30
 	var emr_gold: bool = Enhance.any(emr, 0) and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0])
 	emr.frag[0] = 1e30
-	var emr_mat: bool = Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0])
+	var emr_mat: bool = Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0]) and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0] + "_0")   # Modified: C-537 — 강화 탭의 일은 첫 탭에 점을 안 켬
 	emr.best = 99
 	_check("badge enhance material", emr_gold and emr_mat and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0]), "%s %s" % [emr_gold, emr_mat])
 	# Added: 루프 48회차 — 주 끝까지 남은 날

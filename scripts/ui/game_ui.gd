@@ -14020,6 +14020,8 @@ func _refresh() -> void:
 	_refresh_extras(gm)   # Added: 우편함·빠른 사냥·일일 상점·길드
 	if _due(1):   # Added: C-426
 		_badge = Badges.menus(gm)
+		for bi in range(enh_titles.size()):   # Added: C-537 — 첫 탭(도감·편성)의 점
+			_dot_on(enh_titles[bi].get_parent().get_child(0), _badge.has(PlayerGame.SYSTEM_NAMES[bi] + "_0"))
 	# Removed: var badge := Badges.menus(gm)
 	var badge := _badge   # Added: 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:

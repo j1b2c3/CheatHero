@@ -41,35 +41,42 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if Items.codex_ready(p) >= 0:   # Added: 도감 달성 보상을 받을 수 있으면 [기록]에 점
 		# Removed: out["기록"] = true   # P-25
 		out["도감"] = true   # Added: C-57
+	var t0 := {}   # Added: C-537 — 첫 탭(도감·편성)에서 할 일이 있는 시스템. 메뉴에는 점이 있는데 안쪽 탭에는 없던 것
 	for s in Items.SYS:   # Added: 편성 칸이 비어 있는데 넣을 아이템이 있으면 그 시스템 메뉴에 점
 		if Items.team(p, s).size() < mini(Items.SLOTS[s], Items.discovered(p, s)):
-			out[PlayerGame.SYSTEM_NAMES[s]] = true
+			t0[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif p.item_tickets.any(func(t): return int(t[0]) == s):   # Added: 안 쓴 종류 선택권·랜덤권
-			out[PlayerGame.SYSTEM_NAMES[s]] = true
+			t0[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif s != 2 and Items.auto_better(p, s):   # Added: 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
-			out[PlayerGame.SYSTEM_NAMES[s]] = true
+			t0[PlayerGame.SYSTEM_NAMES[s]] = true
 	for cs in Codex.SYS:   # Added: 루프 56회차 — 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
-			out[PlayerGame.SYSTEM_NAMES[cs]] = true
+			t0[PlayerGame.SYSTEM_NAMES[cs]] = true
 	# Removed: if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):   # Added: 루프 56회차 — 동료 별 강화
-	if comp_up(p) or bond_ready(p):   # Modified: C-438 — 인연   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
+	# Removed: if comp_up(p) or bond_ready(p):   # Modified: C-438 — 인연   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
+	if bond_ready(p):   # Modified: C-438 / C-537 — 인연 탭에 점이 따로 있음
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
+	if comp_up(p):   # Modified: C-25 — 스킬·패시브·전용 장비 강화도
+		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if not p.skill_best().is_empty():   # Added: C-373 — [자동 장착] 단추와 같은 기준
-		out[PlayerGame.SYSTEM_NAMES[1]] = true
+		t0[PlayerGame.SYSTEM_NAMES[1]] = true
 	# Removed: if Guild.left(p) > 0:   # Added: 길드 — 오늘 할 일(출석·기부·보스)이 남음   # P-25
 		# out["길드"] = true
 	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # Added: 동료 — 빈 편성 칸이나 별 강화 가능
-		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
+		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:
 		for c in Companions.all:
 			if Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"]):
-				out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
+				t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 				break
 	# Removed: for s in Codex.SYS:   # Added: 장비·유물 도감 — 조각이 모여 강화할 수 있는 아이템이 있으면 점   # C-480 — 위(루프 56회차)와 같은 판정이라 뺌
 	# Removed: 	for it in Codex.list(s):
 	# Removed: 		if Codex.can_up(p, it["id"]):
 	# Removed: 			out[PlayerGame.SYSTEM_NAMES[s]] = true
 	# Removed: 			break
+	for nm in t0:   # Added: C-537
+		out[nm] = true
+		out[nm + "_0"] = true
 	if p.vip_level() > p.vip_gift:   # Added: C-189 — 안 받은 VIP 선물
 		out["상점"] = true
 	if Packages.pay_ready(p):   # Added: C-529 — 누적 결제 보상
