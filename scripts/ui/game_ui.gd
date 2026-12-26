@@ -14310,7 +14310,7 @@ func _refresh() -> void:
 # # Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
 # # Removed: 					row.add_child(cl)
 				# _rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.cp(lbr[2]), lbr[3])   # Modified: C-47   # Modified: C-113 — NumFmt.cp
-	if not _ticking or ach_box.is_visible_in_tree():   # Modified: C-527 — 안 보일 때도 0.1초마다 업적 76개를 다섯 번 세던 것
+	if ach_box.is_visible_in_tree() or ach_sig == "":   # Modified: C-528 — 누를 때도 볼 때만 (옛 조건: not _ticking or 보임) / C-527 — 안 보일 때도 0.1초마다 업적 76개를 다섯 번 세던 것
 		_refresh_ach(gm)
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
@@ -15204,7 +15204,9 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 					fp.remove_child(ch)
 					ch.queue_free()
 				_pkg_slots(fp, id)
-	if not _ticking or shop_tab_btns[0].is_visible_in_tree():   # Added: C-447 — 상점을 보고 있지 않을 때도 상품 줄을 모두 다시 쓰던 것 (열 때는 전부 갱신)
+	# Removed: if not _ticking or shop_tab_btns[0].is_visible_in_tree():   # Added: C-447 — 상점을 보고 있지 않을 때도 상품 줄을 모두 다시 쓰던 것 (열 때는 전부 갱신)
+	if shop_tab_btns[0].is_visible_in_tree() or not shop_tab_btns[0].has_meta("drawn"):   # Modified: C-528 — 다른 화면에서 단추를 누를 때마다 안 보이는 상품 줄을 모두 다시 써 9~20ms 멈추던 것 (처음 한 번은 채워 둠)
+		shop_tab_btns[0].set_meta("drawn", true)
 		_refresh_pkgs(gm)
 	_refresh_shop_side(gm)
 

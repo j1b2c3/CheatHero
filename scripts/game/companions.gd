@@ -204,17 +204,39 @@ static func up(p, id: String, key: String) -> bool:
 	return true
 
 
+static var _sums := PackedFloat64Array([0.0])   # Added: C-528
+
+
+static func _cost_sum(n: int) -> float:   # Added: C-528 — 0단계부터 n단계까지 드는 재료 합 (N등급 첫 단계 = 1)
+	while _sums.size() <= n:
+		var i := _sums.size() - 1
+		_sums.append(_sums[i] + (i + 1) * pow(1.35, maxi(i - 1800, 0) / 50.0))   # cost_at 과 같은 식
+	return _sums[n]
+
+
 # Added: C-25 — 계승: from 에 쓴 강화 재료를 to 에 그대로 다시 쓰고(남으면 돌려줌), 레벨은 높은 쪽을 가짐. 새로 뽑은 높은 등급이 처음부터 키워야 해서 못 쓰이던 것 방지
 static func inherit(p, from: String, to: String) -> void:
 	for key in _IDX:
 		var n := up_lv(p, from, key)
 		# Removed: var budget: float = 5.0 * (info(from)["rarity"] + 1) * n * (n + 1) / 2.0
-		var budget: float = range(n).reduce(func(a, i): return a + cost_at(from, i), 0.0)   # Modified: C-476
+		# Removed: var budget: float = range(n).reduce(func(a, i): return a + cost_at(from, i), 0.0)   # Modified: C-476
+		# Removed: _s(p, from, _IDX[key], 0)
+		# Removed: while up_lv(p, to, key) < up_cap(p, to, key) and budget >= up_cost(p, to, key):
+		# Removed: budget -= up_cost(p, to, key)
+		# Removed: _s(p, to, _IDX[key], up_lv(p, to, key) + 1)
+		# Removed: p.mats[MAT[key]] = float(p.mats[MAT[key]]) + budget
+		# Modified: C-528 — 수천 단계를 하나씩 더하고 빼 500일차에는 [교체] 창 하나가 0.2초씩 멈추던 것 → 미리 더해 둔 표로 (결과는 같음)
+		var unit := cost_at(to, 0)
+		var budget: float = cost_at(from, 0) * _cost_sum(n)
 		_s(p, from, _IDX[key], 0)
-		while up_lv(p, to, key) < up_cap(p, to, key) and budget >= up_cost(p, to, key):
-			budget -= up_cost(p, to, key)
-			_s(p, to, _IDX[key], up_lv(p, to, key) + 1)
-		p.mats[MAT[key]] = float(p.mats[MAT[key]]) + budget
+		var k0 := up_lv(p, to, key)
+		var k := k0
+		var top := up_cap(p, to, key)
+		var goal: float = (_cost_sum(k0) + budget / unit) * (1.0 + 1e-12)
+		while k < top and _cost_sum(k + 1) <= goal:
+			k += 1
+		_s(p, to, _IDX[key], k)
+		p.mats[MAT[key]] = float(p.mats[MAT[key]]) + maxf(0.0, budget - unit * (_cost_sum(k) - _cost_sum(k0)))
 	var a := lv(p, from)
 	var b := lv(p, to)
 	_s(p, from, LV, mini(a, b))
@@ -266,16 +288,39 @@ static func grow_all(p, part := 0.05) -> int:   # Modified: C-86 — 직접 누�
 			n += 1
 	for key in _IDX:
 		# Removed: var keep: float = float(p.mats[MAT[key]]) * 0.5
-		while true:
-			var best := ""
-			for id in pt:
+		# Removed: while true:
+		# Removed: var best := ""
+		# Removed: for id in pt:
 				# Removed: if can_up(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):
-				if can_grow(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):   # Modified: C-327
-					best = id
+		# Removed: if can_grow(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):   # Modified: C-327
+		# Removed: best = id
 			# Removed: if best == "" or float(p.mats[MAT[key]]) - up_cost(p, best, key) < keep or not up(p, best, key):
-			if best == "" or not up(p, best, key):   # Modified: C-327
+		# Removed: if best == "" or not up(p, best, key):   # Modified: C-327
+		# Removed: break
+		# Removed: n += 1
+		# Modified: C-528 — 한 단계마다 셋의 비용을 두 번씩 다시 세어, 재료를 많이 모았으면 0.6초 멈추던 것 → 오른 동료 것만 다시 셈 (고르는 순서는 같음)
+		var have: float = p.mats[MAT[key]]
+		var lvs: Array = pt.map(func(id): return up_lv(p, id, key))
+		var caps: Array = pt.map(func(id): return up_cap(p, id, key))
+		var costs: Array = pt.map(func(id): return up_cost(p, id, key))
+		var done := 0
+		while true:
+			var best := -1
+			for i in range(pt.size()):
+				if lvs[i] < caps[i] and costs[i] <= have * 0.5 and (best < 0 or costs[i] < costs[best]):   # can_grow 와 같은 기준
+					best = i
+			if best < 0:
 				break
-			n += 1
+			have -= costs[best]
+			lvs[best] += 1
+			costs[best] = cost_at(pt[best], lvs[best])
+			done += 1
+		if done > 0:
+			p.mats[MAT[key]] = have
+			for i in range(pt.size()):
+				_s(p, pt[i], _IDX[key], lvs[i])
+			Tutorial.count(p, "grow", done)
+			n += done
 	return n
 
 

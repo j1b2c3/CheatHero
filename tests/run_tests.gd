@@ -876,6 +876,33 @@ func _test_player() -> void:
 				cmx_bad += 1
 			cmx._cp = cmx_c
 	_check("codex mult memo", cmx_bad == 0 and Codex.boss_mult(cmx) > 1.0 and Codex.gold_mult(cmx) > 1.0, "%d" % cmx_bad)
+	var ihp := PlayerGame.new(12)   # Added: C-528 — 계승: 같은 등급이면 단계가 그대로 옮겨지고, 다른 등급이면 재료가 새지도 불지도 않음
+	var ih_bad := []
+	var ih_sum := func(id: String, n: int) -> float: return range(n).reduce(func(a, x): return a + Companions.cost_at(id, x), 0.0)
+	var ih_r := {}
+	for ih_c in Companions.all:
+		ih_r[ih_c["rarity"]] = ih_r.get(ih_c["rarity"], []) + [ih_c["id"]]
+	for ih_n in [1, 7, 700, 2290, 2353]:
+		for ih_to in [ih_r[4][1], ih_r[5][0], ih_r[1][0]]:
+			var ih_from: String = ih_r[4][0]
+			ihp.comp = {ih_from: [1], ih_to: [1]}
+			Companions._s(ihp, ih_from, Companions.SK, ih_n)
+			Companions._s(ihp, ih_to, Companions.SK, 3)
+			ihp.mats = [0.0, 0.0, 0.0, 0.0, 0.0]
+			var ih_all: float = ih_sum.call(ih_from, ih_n) + ih_sum.call(ih_to, 3)
+			Companions.inherit(ihp, ih_from, ih_to)
+			var ih_k := Companions.up_lv(ihp, ih_to, "skill")
+			var ih_left: float = ihp.mats.reduce(func(a, x): return a + float(x), 0.0)
+			if absf(ih_sum.call(ih_to, ih_k) + ih_left - ih_all) > ih_all * 1e-9 or ih_left > Companions.cost_at(ih_to, ih_k) or Companions.up_lv(ihp, ih_from, "skill") != 0:
+				ih_bad.append([ih_n, ih_to, ih_k, ih_left])
+	_check("inherit keeps mats", ih_bad.is_empty(), str(ih_bad))
+	ihp.comp = {ih_r[4][0]: [1], ih_r[4][1]: [1], ih_r[1][0]: [1]}   # [모두 강화]: 재료 절반을 남기는 기준까지 다 쓰고 멈춤
+	ihp.comp_party = ihp.comp.keys()
+	ihp.mats = [4e6, 4e6, 4e6, 4e6, 4e6]
+	ihp.gold = 0.0
+	var ih_g := Companions.grow_all(ihp, 0.5)
+	var ih_u: float = ihp.comp_party.reduce(func(a, id): return a + ih_sum.call(id, Companions.up_lv(ihp, id, "skill")), 0.0)
+	_check("grow all spends", ih_g > 100 and is_equal_approx(4e6 - ih_u, float(ihp.mats[Companions.MAT["skill"]])) and not ihp.comp_party.any(func(id): return Companions.can_grow(ihp, id, "skill")), "%d %s" % [ih_g, ihp.mats])
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
