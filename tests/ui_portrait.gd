@@ -737,6 +737,17 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL buzz ", bz_on)
 	_s.view_opt["buzz"] = bz_was
+	var bm_was: bool = _s.view_opt["bgmute"]   # Added: C-619 — 다른 창을 보는 동안만, 켜 둔 때만 음소거
+	var bm: Array = []
+	for bm_on in [true, false]:
+		_s.view_opt["bgmute"] = bm_on
+		for bm_n in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+			_s._notification(bm_n)
+			bm.append(_s._mute())
+	_s.view_opt["bgmute"] = bm_was
+	if bm != [true, false, false, false]:
+		fails += 1
+		print("FAIL bgmute ", bm)
 	var asl_was: bool = _s.view_opt["sleep"]   # Added: C-549 — 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있으면 미루고, 5분이 지나면 켜짐
 	var asl: Array = []
 	var asl_end = _s.ending_layer   # 앞 시험이 띄운 엔딩 화면 (엔딩 중에는 절전하지 않음)

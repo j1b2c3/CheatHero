@@ -341,7 +341,8 @@ func _ready() -> void:
 		for w in get_window().find_children("*", "Window", true, false):
 			_crisp(w), CONNECT_DEFERRED)
 	get_tree().quit_on_go_back = false   # Added: 출시 폴리싱 — 뒤로 가기는 _notification 에서 처리 (기본값은 곧바로 종료)
-	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
+	_mute()   # Modified: C-619
+	# Removed: AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
 	if AudioServer.get_bus_effect_count(0) == 0:   # Added: C-618 — 전투 전체 -24 → -20 LUFS (휴대용 기기 권장 -18±2). 겹친 소리가 깨지지 않게 리미터 안에서 키움
 		var lim := AudioEffectHardLimiter.new()
 		lim.pre_gain_db = 2.5
@@ -2145,7 +2146,7 @@ func _load_vol() -> void:
 	_fps()
 
 
-var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep": OS.has_feature("mobile"), "buzz": OS.has_feature("mobile")}   # Modified: C-553 — 진동   # Modified: C-549 — 이펙트 끄기, 자동 절전 (휴대폰만 처음부터 켜짐)   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
+var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep": OS.has_feature("mobile"), "buzz": OS.has_feature("mobile"), "bgmute": true}   # Modified: C-619 — bgmute   # Modified: C-553 — 진동   # Modified: C-549 — 이펙트 끄기, 자동 절전 (휴대폰만 처음부터 켜짐)   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
 
 
 func _fps() -> void:
@@ -13078,6 +13079,10 @@ func _build_settings() -> void:
 		sl.drag_ended.connect(func(_changed: bool):   # Added: 효과음 막대를 놓으면 그 음량으로 한 번 들려줌
 			if key == "sfx":
 				_sfx("hit"))
+	if not OS.has_feature("mobile"):   # Added: C-619 — 휴대폰은 앱이 뒤로 가면 저절로 멈춤
+		_switch(snd, "다른 창을 볼 때 음소거", view_opt["bgmute"], func(on: bool):
+			view_opt["bgmute"] = on
+			_cfg_save("view", "bgmute", on))
 	save_label = Label.new()
 	# Removed: srow.add_child(save_label)
 	# Removed: sav.add_child(save_label)
@@ -13568,6 +13573,15 @@ func _save() -> bool:
 	return game.save_to(SAVE_PATH)
 
 
+var _away := false   # Added: C-619 — 다른 창을 보는 중
+
+
+func _mute() -> bool:   # Added: C-619 — PC 에서 다른 창을 보는 동안에도 소리가 계속 나던 것. 소스에서 띄운 실행은 늘 음소거 (R-4)
+	var off: bool = _away and view_opt["bgmute"]
+	AudioServer.set_bus_mute(0, off or not OS.has_feature("template"))
+	return off
+
+
 # Added: 창을 닫거나 다른 창으로 넘어갈 때 저장 (자동 저장 60초 사이의 진행·구매를 잃지 않게)
 func _notification(what: int) -> void:
 	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and _ready_done and game != null:
@@ -13575,7 +13589,11 @@ func _notification(what: int) -> void:
 		_save()   # Modified: _save 경유
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # Added: 출시 폴리싱 — 창이 뒤로 가면 초당 10프레임만 (방치형은 켜 둔 채 다른 일을 함 → CPU·GPU·배터리 절약, 계산은 delta 로 그대로)
 		Engine.max_fps = 10
+		_away = true   # Added: C-619
+		_mute()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = false   # Added: C-619
+		_mute()
 		# Removed: Engine.max_fps = 0
 		_fps()   # Modified: C-153
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)   # Modified: C-526 — _go_back 으로
