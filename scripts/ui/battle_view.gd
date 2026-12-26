@@ -665,7 +665,8 @@ func cp_up(pct: float) -> void:
 	# Removed: _floats.append(["전투력 ▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 60, 72), Color(0.4, 1.0, 0.5), 20])   # Modified: 세로 화면은 가운데   # Modified: 상세 버튼과 겹치지 않게 전투력 글자 왼쪽   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치)
 	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
 	# Removed: _floats.append(["▲ +%s%%" % (("%.1f" % pct) if pct < 100.0 else NumFmt.korean(pct)), 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 86), Color(0.4, 1.0, 0.5), 20])   # Modified: C-30 — 위쪽 막대와 겹치던 것 → 막대 아래
-	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 74), Color(0.4, 1.0, 0.5), 20])   # Modified: C-33 — 수천 % 는 몇 배로   # Modified: C-46 — 86 → 74, 알림 띠에 가리던 것
+	# Removed: _floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x * 0.5 - 40, 74), Color(0.4, 1.0, 0.5), 20])   # Modified: C-33 — 수천 % 는 몇 배로   # Modified: C-46 — 86 → 74, 알림 띠에 가리던 것
+	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x, 92), Color(0.4, 1.0, 0.5), 20])   # Modified: C-516 — 뜨자마자 위쪽 막대 뒤로 숨던 것 → 막대 오른쪽, 전투력 숫자 아래
 
 
 # Added: 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
