@@ -7301,6 +7301,9 @@ func _build_growth() -> void:
 	stone_bar = _bar(gcol)
 	stone_bar[0].custom_minimum_size.y = 24
 	grow_dg_btn = _btn(row2, "", func():   # 오늘 횟수가 남으면 승급 던전, 없으면 입장권
+		if game.stones_spare() > 0 and not game.can_promote():   # Added: C-473
+			_claim("승급석 교환", func(): game.swap_stones())
+			return
 		if game.can_promote():   # Added: C-87 — 재료가 다 찼는데 카드에는 유료 입장권만 보이던 것
 			btn_promote.pressed.emit()
 		elif game.dungeon_available():
@@ -14642,7 +14645,8 @@ func _refresh() -> void:
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 	# Removed: growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임
-	growth_info.visible = gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)   # Modified: P-24 — 100단을 다 오르면 승급 칸을 뺌   # Modified: C-179 — 1-500 전에는 승급할 수 없는데 막힌 화면에서 금색으로 권하던 것 / C-84
+	var spare := gm.stones_spare()   # Added: C-473
+	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)   # Modified: P-24 — 100단을 다 오르면 승급 칸을 뺌   # Modified: C-179 — 1-500 전에는 승급할 수 없는데 막힌 화면에서 금색으로 권하던 것 / C-84
 # Removed: 	growth_info.get_parent().get_child(growth_info.get_index() - 1).visible = growth_info.visible
 	# Removed: growth_info.get_parent().visible = growth_info.visible   # Modified: C-39
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible   # Modified: C-55
@@ -14668,7 +14672,14 @@ func _refresh() -> void:
 	if gm.can_promote():   # Added: C-87
 		grow_dg_btn.text = "승급 %d단" % gm.promote_target()
 		grow_dg_btn.disabled = false
-	_hl(grow_dg_btn, (gdg and gm.stones < gm.stone_need()) or gm.can_promote())   # Modified: C-440 — 승급석이 남아도 금색이던 것 / C-87
+	elif spare > 0:   # Added: C-473
+		grow_dg_btn.text = "교환 +%s" % NumFmt.korean(spare)
+		grow_dg_btn.disabled = false
+		if gm.tier >= CheatModel.MAX_TIER:
+			stone_bar[0].value = 1.0
+			stone_bar[1].text = "최대"
+	grow_dg_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if spare > 0 and not gm.can_promote() else null   # Added: C-473
+	_hl(grow_dg_btn, (gdg and gm.stones < gm.stone_need()) or gm.can_promote() or spare > 0)   # Modified: C-440 — 승급석이 남아도 금색이던 것 / C-87
 	btn_promote.visible = btn_promote.visible and not growth_info.visible   # Added: C-87 — 카드에 있으면 머리의 버튼은 뺌
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	if _due(2):   # Added: C-426 — 상점은 따로 떼어 번갈아

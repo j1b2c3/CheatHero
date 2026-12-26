@@ -1547,6 +1547,17 @@ func stone_need() -> int:
 	return CheatModel.stone_per_tier(tier)
 
 
+func stones_spare() -> int:   # Added: C-473 — 100단까지 다 올라도 남는 승급석
+	return maxi(stones - range(tier, CheatModel.MAX_TIER).reduce(func(a, t): return a + CheatModel.stone_per_tier(t), 0), 0)
+
+
+func swap_stones() -> int:   # Added: C-473 — 남는 승급석 1개 = 다이아 1개 (패키지를 다 사면 60일차에 6만 개가 쓸 곳 없이 남던 것)
+	var n := stones_spare()
+	stones -= n
+	gems += n
+	return n
+
+
 func can_promote() -> bool:
 	return tier < CheatModel.MAX_TIER and best >= (tier + 1) * CheatModel.ZONE and stones >= stone_need()
 

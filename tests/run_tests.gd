@@ -720,6 +720,11 @@ func _test_player() -> void:
 			cap_p.max_g = s472
 			cap_ok = cap_ok and Enhance.cap(cap_p, 1) > c472
 	_check("enhance cap opens at the shown stage", cap_ok, "")
+	var swp := PlayerGame.new(1)   # Added: C-473 — 남는 승급석만 다이아로: 100단까지 드는 몫은 그대로
+	swp.tier = 97
+	swp.stones = 980 + 990 + 1000 + 7
+	var swp_g := swp.gems
+	_check("spare stones swap", swp.swap_stones() == 7 and swp.stones == 2970 and swp.gems == swp_g + 7 and swp.swap_stones() == 0, str(swp.stones))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
