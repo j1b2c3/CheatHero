@@ -962,6 +962,19 @@ func _test_player() -> void:
 	var plg_e: Array = plg.pull_log[Companions.SYS]
 	_check("pull log", plg_e.size() == PlayerGame.PULL_LOG and int(plg_e[0][1]) == 12 + PlayerGame.PULL_LOG and plg.pull_log[0].size() == 1 and plg_e[0][2].size() in range(1, 7)
 		and int(plg_e[0][2][0][1]) >= int(plg_e[0][2][-1][1]), str(plg_e[0]))
+	var ttp := PlayerGame.new(18)   # Added: C-533 — 칭호: 업적이 있는 것만, 달성하면 전투력이 바로 오르고, 고르지 않으면 가장 높은 것
+	var ttp_c := ttp.cp()
+	var ttp_ids: Array = Achievements.list(ttp).map(func(a): return a[0])
+	var ttp_r := [Achievements.TITLES.keys().all(func(id): return id in ttp_ids), Achievements.title(ttp)]
+	ttp.best = 5000
+	ttp.loops = 1
+	Achievements.check(ttp)
+	ttp_r += [Achievements.title(ttp), is_equal_approx(ttp.cp() / ttp_c, 1.02)]
+	ttp.title = "stage_0"
+	ttp_r.append(Achievements.title(ttp))
+	ttp.title = "-"
+	ttp_r.append(Achievements.title(ttp))
+	_check("titles", ttp_r == [true, "", "stage_1", true, "stage_0", ""], "%s %f" % [ttp_r, ttp.cp() / ttp_c])
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))

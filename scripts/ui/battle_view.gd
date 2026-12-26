@@ -1412,6 +1412,11 @@ func _draw() -> void:
 	# Removed: var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - (20.0 * k if cos_.get("costume", false) else 6.0 * k) - 12   # Modified: C-340 — 칼끝이 아니라 머리 위에
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - 6.0 * k - 12   # Modified: C-346 — 왕관·날개 없앰 / C-340 — 칼끝이 아니라 머리 위에
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
+	if str(info.get("title", "")) != "":   # Added: C-533 — 칭호
+		var tf := get_theme_default_font()
+		var tw := tf.get_string_size(info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08))
+		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, info["title_col"])
 	# C-270: 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	# Removed: draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
 	# Removed: draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))

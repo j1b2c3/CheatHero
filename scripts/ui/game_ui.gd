@@ -13250,6 +13250,63 @@ const BATTLE_H_PAGE := 230.0
 const BATTLE_H_PORTRAIT := 470.0   # Added: 세로 화면(720x1280) 전투 화면 높이 — 화면의 약 37%
 
 
+func _title_popup() -> void:   # Added: C-533 — 칭호 목록: 가진 것부터, 누르면 바꿔 닮
+	var dlg := AcceptDialog.new()
+	dlg.title = "칭호   전투력 +%.1f%%" % ((Achievements.title_mult(game) - 1.0) * 100.0)
+	dlg.ok_button_text = "닫기"
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(600, 760)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dlg.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	var cond := {}
+	for a in Achievements.list(game):
+		cond[a[0]] = a[1]
+	var ids: Array = Achievements.TITLES.keys()
+	var own: Array = ids.filter(func(id): return game.ach_done.has(id))
+	own.reverse()
+	var worn := Achievements.title(game)
+	for id in own + ids.filter(func(id): return not game.ach_done.has(id)):
+		var has: bool = game.ach_done.has(id)
+		var t: Array = Achievements.TITLES[id]
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		_card(v).add_child(hb)
+		var c := VBoxContainer.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_child(c)
+		var n := Label.new()
+		n.text = t[0]
+		n.add_theme_font_size_override("font_size", 22)
+		n.add_theme_color_override("font_color", Codex.rarities[t[2]]["color"] if has else UiTheme.TEXT_DIM)
+		c.add_child(n)
+		if not has:   # 가진 칭호의 조건은 다시 적지 않음
+			var q := Label.new()
+			q.text = cond[id]
+			q.add_theme_font_size_override("font_size", 16)
+			c.add_child(q)
+		var e := Label.new()
+		e.text = "전투력 +%.1f%%" % (t[1] * 100.0)
+		e.add_theme_color_override("font_color", UiTheme.GOLD if has else UiTheme.TEXT_DIM)
+		hb.add_child(e)
+		if has:
+			var b := _btn(hb, "해제" if id == worn else "장착", func():
+				_sfx("click")
+				game.title = "-" if id == worn else id
+				dlg.hide()
+				_refresh()
+				_title_popup.call_deferred())
+			b.custom_minimum_size = Vector2(96, 48)
+		else:
+			hb.custom_minimum_size.y = 48
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
 func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 기본 전투력)
 	# Removed: 비판 평가 C-16 — 배율 글 목록(아래 막대 표로 바꿈)
 	# var lines: Array = []
@@ -13286,6 +13343,16 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	# Removed: _char_slot(dlg, cols[sl[0]], sl[1], UiTheme.icon(Codex.icon(id), 76) if id != "" else null, str(Codex.item(id)["name"]) if id != "" else "", Codex.color(id) if id != "" else Color.WHITE)
 	for ek in range(6):   # Modified: C-493 — 여섯 칸 가운데 하나만 보이던 것 → 용사 양옆에 장비 세 칸씩 (장비 화면과 같은 차례)
 		_char_slot(dlg, cols[0 if ek < 3 else 2], 0, Codex.worn(game, ek), ek)
+	var ttb := _btn(vb, "칭호", func():   # Added: C-533
+		dlg.hide()
+		dlg.queue_free()
+		_title_popup.call_deferred())
+	var ttn := Achievements.title(game)
+	if ttn != "":
+		ttb.text = Achievements.TITLES[ttn][0]
+		ttb.add_theme_color_override("font_color", Codex.rarities[Achievements.TITLES[ttn][2]]["color"])
+	ttb.custom_minimum_size = Vector2(240, 48)
+	ttb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var cpl := Label.new()
 	cpl.text = "전투력 %s" % NumFmt.cp(game.cp() * game.ad_buff())   # Modified: C-64 — 위쪽 전투력과 다른 값이던 것   # Modified: C-113 — NumFmt.cp
 	cpl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -14225,7 +14292,8 @@ func _refresh() -> void:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
 	var fin := gm.finale_sec()   # Added: C-478 — 마지막 전투 35초 동안 마왕의 체력과 시간이 멈춰 있던 것
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	var ttl := Achievements.title(gm)   # Added: C-533
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188

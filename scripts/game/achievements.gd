@@ -90,6 +90,37 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	return L
 
 
+# Added: C-533 — 칭호 (장르 공통): 업적을 달성하면 얻고, 가진 칭호의 전투력이 모두 더해짐. 업적 → [이름, 전투력, 등급 색]
+const TITLES := {
+	"stage_0": ["견습 용사", 0.005, 1], "prestige_1": ["돌아온 용사", 0.005, 1], "attend_7": ["성실한 용사", 0.005, 1], "comp_15": ["용병대장", 0.005, 1],
+	"stage_1": ["초원의 수호자", 0.01, 2], "tier_30": ["기사단장", 0.01, 2], "pull_10만": ["소환사", 0.01, 2], "raid_50": ["토벌대장", 0.01, 2],
+	"tower_500": ["탑의 도전자", 0.01, 2], "attend_100": ["노련한 모험가", 0.01, 2],
+	"stage_3": ["대륙의 영웅", 0.015, 3], "comp_30": ["군단장", 0.015, 3], "tier_70": ["왕의 검", 0.015, 3], "pull_100만": ["대소환사", 0.015, 3], "raid_80": ["거수 사냥꾼", 0.015, 3],
+	"world_10": ["마왕의 숙적", 0.02, 4], "tier_100": ["영웅왕", 0.02, 4], "raid_110": ["재앙을 벤 자", 0.02, 4], "tower_1200": ["탑의 지배자", 0.02, 4],
+	"vip15": ["황금의 주인", 0.02, 4], "attend_365": ["전설의 용사", 0.02, 4],
+	"stage_4": ["마왕을 쓰러뜨린 자", 0.03, 5],
+}
+
+
+static func title_mult(p) -> float:   # Added: C-533
+	var m := 1.0
+	if not p.batch_cheat:   # 시뮬레이션 기준선 유지
+		for id in TITLES:
+			if p.ach_done.has(id):
+				m += TITLES[id][1]
+	return m
+
+
+static func title(p) -> String:   # Added: C-533 — 단 칭호의 업적 이름. 고르지 않았으면 가진 것 가운데 가장 높은 것, "-" 면 숨김
+	if p.title == "-" or p.ach_done.has(p.title):
+		return "" if p.title == "-" else p.title
+	var best := ""
+	for id in TITLES:   # 낮은 것부터 적혀 있음
+		if p.ach_done.has(id):
+			best = id
+	return best
+
+
 static func got(p) -> int:   # Added: C-258 — 달성 수 (옛 저장에 남은, 지금은 없는 업적은 빼고)
 	return list(p).filter(func(a): return p.ach_done.has(a[0])).size()
 
@@ -112,6 +143,8 @@ static func check(p) -> Array:
 			p.ach_done[a[0]] = true
 			# Removed: p.gems += REWARD
 			p.gems += reward(a[0])   # Modified: C-211
+			if TITLES.has(a[0]) and not p.batch_cheat:   # Added: C-533
+				p._cp = -1.0
 			fresh.append(a[1])
 	for m in milestones(p):
 		var paid := float(p.ms_paid.get(m[0], 0.0))

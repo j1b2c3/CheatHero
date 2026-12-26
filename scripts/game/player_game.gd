@@ -304,6 +304,7 @@ var shop_bought := {}
 var shop_week := 0
 
 # Added: 업적 상태 (achievements.gd)
+var title := ""   # Added: C-533 — 고른 칭호 (업적 이름, "" 는 가장 높은 것, "-" 는 숨김)
 var ach_done := {}
 var ms_paid := {}
 var last_ach: Array = []   # 최근 달성 업적 이름 (저장 안 함)
@@ -510,6 +511,7 @@ func cp() -> float:
 			m *= system_mult(s) * complete_mult(s)
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
+		m *= Achievements.title_mult(self)   # Added: C-533
 		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Codex.equip_mult(self) * Companions.cp_mult(self)   # Modified: C-457 / Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
 	return _cp
 
@@ -540,6 +542,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	out.append(["장비·스킬·펫·유물 도감", Codex.cp_mult(self)])   # Modified: 루프 11회차 — 도감 범위 이름 맞춤
 	out.append(["장비 장착", Codex.equip_mult(self)])   # Added: C-457
 	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
+	out.append(["칭호", Achievements.title_mult(self)])   # Added: C-533
 	# Removed: out.append(["길드 버프", Guild.cp_mult(self)])   # Added   # P-25
 	return out
 
@@ -2175,6 +2178,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"season_buys",   # Added: C-490
 		"pay_mon",   # Added: C-529
 		"pull_log",   # Added: C-532
+		"title",   # Added: C-533
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
