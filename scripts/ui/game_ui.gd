@@ -1973,6 +1973,34 @@ func _start_bgm() -> void:
 	create_tween().tween_property(bgm, "volume_db", -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)   # Modified: 저장된 음량까지
 
 
+# Added: C-456 — 월드마다 다른 배경 음악 (월드 1 은 bgm.wav, 나머지는 tools/gen_bgm.py). 환생 뒤 월드를 빠르게 지나갈 때 곡이 자꾸 바뀌지 않게 8초 머문 뒤에
+var _bgm_w := 1
+var _bgm_at := 0
+
+
+static func bgm_path(w: int) -> String:
+	return "res://assets/sfx/bgm.wav" if w <= 1 else "res://assets/sfx/bgm_%d.ogg" % w
+
+
+func _bgm_world(w: int) -> void:
+	if bgm == null or w == _bgm_w:
+		_bgm_at = 0
+		return
+	if _bgm_at == 0:
+		_bgm_at = Time.get_ticks_msec()
+	if Time.get_ticks_msec() - _bgm_at < 8000:
+		return
+	_bgm_w = w
+	_bgm_at = 0
+	var tw := create_tween()
+	tw.tween_property(bgm, "volume_db", -50.0, 1.2)
+	tw.tween_callback(func():
+		bgm.stream = load(bgm_path(w))
+		bgm.play()
+		bgm.stream_paused = float(vol["bgm"]) <= 0.0)
+	tw.tween_method(func(k: float): bgm.volume_db = -10.0 + linear_to_db(maxf(float(vol["bgm"]) * k, 0.0001)), 0.0, 1.0, 1.5)
+
+
 const BTN_MIN_H := 48.0   # Added: UI 평가 (tests/ui_audit.gd 기준)
 
 
@@ -13102,6 +13130,7 @@ func _due(k: int) -> bool:   # Added: C-426 — 무거운 묶음은 자동 갱�
 
 func _refresh() -> void:
 	var gm := game
+	_bgm_world(Formulas.world_of(gm.g))   # Added: C-456
 	var dg_open := 0
 	for o in Dungeons.OPEN:
 		if gm.max_g >= o:

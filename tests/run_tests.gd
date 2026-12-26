@@ -643,6 +643,13 @@ func _test_player() -> void:
 			rel_dead.append([ri["id"], ri["effect"], rvals])
 	_check("relic effects unique", Codex.list(4).size() == 32 and rel_seen.size() == 32, str(rel_seen.size()))
 	_check("relic effects work", rel_dead.is_empty(), str(rel_dead))
+	# Added: C-456 — 월드마다 자기 음악 파일이 있고 모두 다름
+	var bgms := {}
+	for bgw in range(1, Formulas.WORLDS + 1):
+		var bp: String = load("res://scripts/ui/game_ui.gd").bgm_path(bgw)
+		if ResourceLoader.exists(bp) and (load(bp) as AudioStream).get_length() > 30.0:
+			bgms[bp] = true
+	_check("bgm per world", bgms.size() == Formulas.WORLDS, str(bgms.keys()))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
