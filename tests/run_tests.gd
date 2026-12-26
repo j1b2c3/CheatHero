@@ -1924,6 +1924,13 @@ func _test_player() -> void:
 	bnd2.from_dict(JSON.parse_string(JSON.stringify(bnd.to_dict())))
 	_check("bond saved", Companions.bond_lv(bnd2, 0) == 3 and absf(Companions.bond_mult(bnd2) - Companions.bond_mult(bnd)) < 1e-9, "")
 	_check("bond covers every companion", Companions.all.all(func(c): return Companions.BONDS.any(func(b): return b[1].has(c["id"]))), "")
+	var ql := PlayerGame.new(9)   # Added: C-439 — 열 번째 퀘스트만 큰 보상
+	ql.quest_idx = 8
+	_check("quest ninth gems", Tutorial.quest_gems(ql) == 100.0, "")
+	ql.quest_idx = 9
+	ql.quest_got = 1000
+	var ql0 := ql.gems
+	_check("quest tenth gems", Tutorial.claim_quest(ql) and ql.gems == ql0 + 1000.0 and Tutorial.quest_gems(ql) == 100.0, "%s" % (ql.gems - ql0))
 	# Added: 시스템 강화 (enhance.gd)
 	var enx := PlayerGame.new(5)
 	enx.holdings[2][3] = 20

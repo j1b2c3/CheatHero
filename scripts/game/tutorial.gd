@@ -115,12 +115,21 @@ static func quest_ready(p) -> bool:
 	return q[1] >= q[2]
 
 
+const QUEST_LAP := 10          # Added: C-439 — 열 번째마다 큰 보상 (100개를 똑같이 100씩 받아 끝내는 맛이 없던 것)
+const QUEST_LAP_GEMS := 1000.0
+
+
+static func quest_gems(p) -> float:   # 지금 퀘스트의 보상
+	return QUEST_LAP_GEMS if (p.quest_idx + 1) % QUEST_LAP == 0 else QUEST_GEMS
+
+
 static func claim_quest(p) -> bool:
 	if not quest_ready(p):
 		return false
+	p.gems += quest_gems(p)   # Modified: C-439 — 번호를 올리기 전에
 	p.quest_idx += 1
 	p.quest_got = p.best if QUESTS[p.quest_idx % QUESTS.size()][0] == "stage" else 0   # Added: C-20
-	p.gems += QUEST_GEMS
+	# Removed: p.gems += QUEST_GEMS   # C-439
 	return true
 
 

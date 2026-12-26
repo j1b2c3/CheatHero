@@ -36,6 +36,8 @@ var battle_view: BattleView
 var hint: Label
 var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
+var quest_pips: Control   # Added: C-439
+var stat_brks: Array = []   # Added: C-439 — 공격력·체력 줄의 돌파 막대 [상자, 막대, 글]
 var quest_num: Label   # Added: C-202
 var quest_gem: HBoxContainer
 var quest_prog: ProgressBar   # Added: 퀘스트 진행 막대
@@ -2361,7 +2363,23 @@ func _build_battle(root: Node) -> void:
 	qcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	qcol.add_theme_constant_override("separation", 2)
 	qrow.add_child(qcol)
-	qcol.add_child(quest_label)
+	# Removed: qcol.add_child(quest_label)
+	var qtop := HBoxContainer.new()   # Modified: C-439 — 글 오른쪽에 열 칸 표시 (다 차면 큰 보상)
+	qcol.add_child(qtop)
+	qtop.add_child(quest_label)
+	quest_pips = Control.new()
+	quest_pips.custom_minimum_size = Vector2(150, 18)
+	quest_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	quest_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_pips.draw.connect(func():
+		var done: int = game.quest_idx % Tutorial.QUEST_LAP
+		for k in range(Tutorial.QUEST_LAP - 1):
+			var at := Vector2(6 + k * 14, 9)
+			quest_pips.draw_circle(at, 5.0, Color(0.03, 0.03, 0.09))
+			quest_pips.draw_circle(at, 3.6, UiTheme.GOLD if k < done else Color("4a5488"))
+		var gt := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
+		quest_pips.draw_texture_rect(gt, Rect2(127, -2, 22, 22), false, Color.WHITE if done == Tutorial.QUEST_LAP - 1 else Color(0.75, 0.75, 0.85)))
+	qtop.add_child(quest_pips)
 	quest_prog = ProgressBar.new()
 	quest_prog.show_percentage = false
 	# Removed: quest_prog.custom_minimum_size.y = 6
@@ -2388,6 +2406,7 @@ func _build_battle(root: Node) -> void:
 	qgl.text = str(int(Tutorial.QUEST_GEMS))
 	qgl.add_theme_font_size_override("font_size", 16)
 	quest_gem.add_child(qgl)
+	quest_gem.set_meta("n", qgl)   # Added: C-439
 	quest_btn = _btn(qrow, "보상 받기", func():
 		if not Tutorial.quest_ready(game):   # Added: 아직이면 바로 가기 (스테이지 → 성장, 소환 → 소환)
 			# Removed: _open_page("소환" if game.quest_idx % 2 == 1 else "성장")
@@ -2404,9 +2423,10 @@ func _build_battle(root: Node) -> void:
 					qtw.tween_property(grow_all_btn, "modulate", Color(1.25, 1.25, 1.25), 0.2)   # Modified: C-83 — 1.7 은 샛노랗게 타서 글자가 안 읽힘
 					qtw.tween_property(grow_all_btn, "modulate", Color.WHITE, 0.2)
 			return
+		var qg := int(Tutorial.quest_gems(game))   # Added: C-439
 		if Tutorial.claim_quest(game):
-			_sfx("click")
-			battle_view.flash("퀘스트 완료!  다이아 +%d" % int(Tutorial.QUEST_GEMS))
+			_sfx("click" if qg <= int(Tutorial.QUEST_GEMS) else "enhance")   # Modified: C-439
+			battle_view.flash("퀘스트 완료!  다이아 +%d" % qg)   # Modified: C-439
 		_refresh())
 	msg_box = PanelContainer.new()   # Added: 맨 글자로 떠 있던 안내·공지를 어두운 시스템 메시지 상자에 담음
 	msg_box.add_theme_stylebox_override("panel", UiTheme.tex("chip", 12, 6))
@@ -7006,7 +7026,27 @@ func _build_growth() -> void:
 		var lg := Label.new()
 		lg.add_theme_font_size_override("font_size", 17)
 		lg.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
-		lv.add_child(lg)
+		# Removed: lv.add_child(lg)
+		var lgr := HBoxContainer.new()   # Modified: C-439 — "Lv 1900 돌파 +10%" 글 → 100레벨 막대
+		lgr.add_theme_constant_override("separation", 10)
+		lv.add_child(lgr)
+		lgr.add_child(lg)
+		if i < 2:
+			var bb := HBoxContainer.new()
+			bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lgr.add_child(bb)
+			var bp := ProgressBar.new()
+			bp.show_percentage = false
+			bp.custom_minimum_size.y = 16
+			bp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bb.add_child(bp)
+			var bl := Label.new()
+			bl.text = "+%d%%" % roundi((Formulas.STAT_BREAK - 1.0) * 100.0)
+			bl.add_theme_font_size_override("font_size", 16)
+			bl.add_theme_color_override("font_color", UiTheme.GOLD)
+			bb.add_child(bl)
+			stat_brks.append([bb, bp, _bar_text(bp)])
 		stat_gains.append(lg)
 		stat_rows.append(l)
 		# _hold_repeat(_btn(row, "+1", func(): _flash_if(l, game.upgrade_stat(i, 1)); _refresh()))   # Modified: 꾹 누르면 연속 강화 · 강화되면 줄 번쩍   # Removed: G-10
@@ -14142,14 +14182,18 @@ func _refresh() -> void:
 		cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	# Removed: quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
-	quest_label.text = "퀘스트   %s" % qq[0]   # Modified: C-202
+	quest_label.text = "퀘스트 %d   %s" % [gm.quest_idx + 1, qq[0]]   # Modified: C-439 — 번호 / C-202
+	if quest_pips.get_meta("i", -1) != gm.quest_idx:   # Added: C-439
+		quest_pips.set_meta("i", gm.quest_idx)
+		quest_pips.queue_redraw()
+	(quest_gem.get_meta("n") as Label).text = str(int(Tutorial.quest_gems(gm)))   # Added: C-439
 	quest_num.text = "%s / %s" % [NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_gem.visible = not Tutorial.quest_ready(gm)
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
 	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
 	# Removed: quest_btn.text = "보상 받기" if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Added
 	# Removed: quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "바로 가기 ▶"   # Modified: C-72 — 무엇을 받는지
-	quest_btn.text = "받기  %d" % int(Tutorial.QUEST_GEMS) if Tutorial.quest_ready(gm) else "이동"   # Modified: C-202 / C-72 — 무엇을 받는지
+	quest_btn.text = "받기  %d" % int(Tutorial.quest_gems(gm)) if Tutorial.quest_ready(gm) else "이동"   # Modified: C-202 / C-72 — 무엇을 받는지
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
 	_mid_icon(quest_btn)   # Added: C-370
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # Added: C-124 — 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
@@ -14299,8 +14343,12 @@ func _refresh() -> void:
 		# Removed: stat_rows[i].add_theme_color_override("font_color", UiTheme.GOLD if i == sbest else UiTheme.TEXT)
 		stat_gains[i].text = stat_rows[i].text.get_slice("\n", 1)   # Added: C-55
 		var brk: int = (mini(gm.stats[0], gm.stats[1]) / 100 + 1) * 100   # Added: C-434 — 공격력과 체력이 함께 100레벨을 넘을 때마다 있던 보너스가 어디에도 안 보이던 것
-		if i < 2 and gm.stats[i] < brk and brk <= gm.level_cap(i):
-			stat_gains[i].text += "   Lv %d 돌파 +%d%%" % [brk, roundi((Formulas.STAT_BREAK - 1.0) * 100.0)]
+		if i < 2:   # Modified: C-439
+			var bon: bool = gm.stats[i] < brk and brk <= gm.level_cap(i)
+			stat_brks[i][0].visible = bon
+			stat_brks[i][1].value = maxi(0, gm.stats[i] - brk + 100)
+			stat_brks[i][2].text = "%d / 100" % maxi(0, gm.stats[i] - brk + 100)
+			# Removed: stat_gains[i].text += "   Lv %d 돌파 +%d%%" % [brk, roundi((Formulas.STAT_BREAK - 1.0) * 100.0)]
 		stat_rows[i].text = stat_rows[i].text.get_slice("\n", 0)
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # Added: C-9 — 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
