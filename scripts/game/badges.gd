@@ -72,6 +72,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	# Removed: 			break
 	if p.vip_level() > p.vip_gift:   # Added: C-189 — 안 받은 VIP 선물
 		out["상점"] = true
+	if Packages.pay_ready(p):   # Added: C-529 — 누적 결제 보상
+		out["상점"] = true
 	if shop_ready(p):   # Modified: C-322 — 추천 탭의 점과 같은 판정을 씀
 		out["상점"] = true
 	if grow_ready(p):   # Added: C-494 — 16단을 한 번에 승급할 수 있어도 성장 화면을 열기 전에는 알 수 없던 것

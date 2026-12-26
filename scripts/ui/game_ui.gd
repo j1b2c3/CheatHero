@@ -232,6 +232,9 @@ var mail_btn: Button   # Added: 전투 화면 오른쪽 — 우편함
 var mail_dot: Panel
 var qh_btn: Button     # Added: 전투 화면 오른쪽 — 빠른 사냥
 var dshop_box: GridContainer   # Added: C-97
+var pay_card: Control   # Added: C-529 — 월간 누적 결제
+var pay_label: Label
+var pay_btns: Array = []
 var pkg_soon := {}   # Added: C-205 — 분류 → 다 산 상품이 다시 나오는 날 한 줄
 var dshop_btns: Array = []   # Added: 일일 상점 버튼
 var dshop_all: Button   # Added: C-387
@@ -7672,6 +7675,17 @@ func _build_shop() -> void:
 		db.set_meta("pic", ic)
 		dshop_btns.append(db)
 	dshop_box = dsf
+	var pyc := _card(v)   # Added: C-529 — 월간 누적 결제: 이번 30일 동안 산 만큼 차는 보상 칸
+	pay_card = pyc.get_parent()
+	pay_label = Label.new()
+	pay_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	pyc.add_child(pay_label)
+	var pyr := HBoxContainer.new()
+	pyc.add_child(pyr)
+	for pi in range(Packages.PAY.size()):
+		var pyb := _btn(pyr, "", func(): _claim("누적 결제 보상", func(): Packages.pay_claim(game)))
+		_reward_tile(pyb, 100)
+		pay_btns.append(pyb)
 	# Added: 재설계 — 분류별 패키지 목록 (구매는 결제창, 결제 0원, 기간 한도)
 	for cat in Packages.CATS:
 		var hl := Label.new()
@@ -10592,6 +10606,11 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	fn.call()
 	var a := _purse()
 	var got: Array = []
+	if Packages.pay_hero != "":   # Added: C-529 — 누적 결제 마지막 칸의 신규 동료
+		var phid: String = Packages.pay_hero
+		Packages.pay_hero = ""
+		await _comp_cut(phid)
+		got.append([[Companions.face(game, phid)], Companions.info(phid)["name"]])
 	if att0 < 7 and game.attend_count >= 7:   # Added: C-430 — 첫 7일 출석의 SSR 동료 (출석 창·칸·모두 받기 어디서 받든)
 		await _comp_cut(Daily.ATTEND_HERO)
 		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"]])
@@ -15205,6 +15224,7 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 					ch.queue_free()
 				_pkg_slots(fp, id)
 	# Removed: if not _ticking or shop_tab_btns[0].is_visible_in_tree():   # Added: C-447 — 상점을 보고 있지 않을 때도 상품 줄을 모두 다시 쓰던 것 (열 때는 전부 갱신)
+	_refresh_pay(gm)   # Added: C-529
 	if shop_tab_btns[0].is_visible_in_tree() or not shop_tab_btns[0].has_meta("drawn"):   # Modified: C-528 — 다른 화면에서 단추를 누를 때마다 안 보이는 상품 줄을 모두 다시 써 9~20ms 멈추던 것 (처음 한 번은 채워 둠)
 		shop_tab_btns[0].set_meta("drawn", true)
 		_refresh_pkgs(gm)
@@ -15319,6 +15339,27 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 	# Removed: _dot_on(shop_tab_btns[1], not Packages.lim_open(gm).is_empty())
 	if shop_tab in ["추천", "한정"] and shop_tab_btns[0].is_visible_in_tree():   # Added: C-421 — 열어 본 탭의 상품은 본 것으로
 		gm.shop_seen[shop_tab] = Packages.offers(gm, shop_tab)
+
+
+func _refresh_pay(gm: PlayerGame) -> void:   # Added: C-529
+	var won := Packages.paid_month(gm)
+	for b in shop_tab_btns:
+		if b.get_meta("k") == "월간":
+			_dot_on(b, Packages.pay_ready(gm))
+	pay_card.visible = shop_tab == "월간" or shop_tab == "추천" and gm.spent_total <= 0.0   # 아직 아무것도 안 샀으면 첫 화면에서 첫 결제 보상을 보임
+	if not pay_card.is_visible_in_tree():
+		return
+	pay_label.text = "누적 결제   ₩%s   %d일 남음" % [_won(won), 30 - (gm.day - 1) % 30]
+	for i in range(Packages.PAY.size()):
+		var r: Array = Packages.PAY[i]
+		var got: bool = i < int(gm.pay_mon[2])
+		var hero: bool = r[1] == "hero"
+		_reward_state(pay_btns[i], r[2], "₩" + NumFmt.korean(r[0]), got, not got and won >= r[0], won / r[0], "sys_2" if hero else r[1])
+		if hero:
+			var hid := Packages.featured(gm)
+			if hid != "" and pay_btns[i].get_meta("hero", "") != hid:   # 월드가 열려 신규 동료가 바뀌면 얼굴도
+				pay_btns[i].set_meta("hero", hid)
+				pay_btns[i].icon = UiTheme.icon(Companions.face(gm, hid), 50)
 
 
 func _refresh_shop_side(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop 의 나머지

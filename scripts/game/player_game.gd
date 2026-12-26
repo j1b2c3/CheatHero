@@ -153,6 +153,7 @@ const OFFLINE_MIN_SEC := 60.0
 var ads_watched := 0             # Added: 본 가짜 광고 수 (ads.gd, 엔딩 리포트 건너뛴 광고 계산 차기)
 var mileage := 0                 # Added: 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,000마다 등급 선택권 1장
 var tickets_used := 0
+var pay_mon: Array = []   # Added: C-529 — 월간 누적 결제 [기간, 시작 때 누적, 받은 칸 수]
 var bonus_tickets := 0           # Added: 마일리지 외 등급 선택권 (월드 오픈 1일차, 출석 28일차)
 var hero_count := 0              # Added: 받은 시즌 이벤트 영웅 수 (수확형, passes.gd)
 var hero_season := -1
@@ -1784,6 +1785,8 @@ func _day_pass(auto: bool) -> void:
 	Mailbox.on_new_day(self)   # Added: 접속 선물 우편
 	Daily.new_day(self, auto)   # Added: 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
 	day += 1
+	if not batch_cheat:   # Added: C-529 — 30일이 바뀌면 안 받은 누적 결제 보상을 주고 새로 시작
+		Packages.paid_month(self)
 	Passes.new_season_check(self, auto)
 	# Removed: dungeon_runs = 0   # C-408 — 위로 옮김
 	# Removed: ticket_runs = 0
@@ -2160,6 +2163,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"pity", "limits",   # Added: BM
 		"shop_seen",   # Added: C-421
 		"season_buys",   # Added: C-490
+		"pay_mon",   # Added: C-529
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것

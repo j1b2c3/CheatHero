@@ -360,6 +360,7 @@ func _test_player() -> void:
 		while Packages.can_buy(sfd, id):
 			Packages.purchase(sfd, id)
 	sfd.vip_claim()
+	Packages.pay_claim(sfd)   # Added: C-529 — 산 만큼 찬 누적 결제 보상도 점을 띄움
 	var sfd_on: bool = Badges.menus(sfd).has("상점")
 	Daily.shop_buy(sfd, 0)
 	_check("shop badge on free box", sfd_on and not Badges.menus(sfd).has("상점"), "%s %s" % [sfd_on, Badges.menus(sfd)])
@@ -903,6 +904,24 @@ func _test_player() -> void:
 	var ih_g := Companions.grow_all(ihp, 0.5)
 	var ih_u: float = ihp.comp_party.reduce(func(a, id): return a + ih_sum.call(id, Companions.up_lv(ihp, id, "skill")), 0.0)
 	_check("grow all spends", ih_g > 100 and is_equal_approx(4e6 - ih_u, float(ihp.mats[Companions.MAT["skill"]])) and not ihp.comp_party.any(func(id): return Companions.can_grow(ihp, id, "skill")), "%d %s" % [ih_g, ihp.mats])
+	var pmo := PlayerGame.new(13)   # Added: C-529 — 월간 누적 결제: 찬 칸만 한 번씩, 저장 뒤에도 다시 안 받고, 30일이 바뀌면 남은 칸을 주고 처음부터
+	var pmo_r := [Packages.pay_ready(pmo)]
+	pmo.spent_total = 3.5e4
+	var pmo_g: float = pmo.gems
+	var pmo_t := pmo.grade_tickets()
+	pmo_r += [Packages.pay_ready(pmo), Packages.pay_claim(pmo), pmo.gems - pmo_g, pmo.grade_tickets() - pmo_t, Packages.pay_claim(pmo)]
+	var pmo2 := PlayerGame.new(14)
+	pmo2.from_dict(JSON.parse_string(JSON.stringify(pmo.to_dict())))
+	pmo_r += [Packages.pay_claim(pmo2), Packages.paid_month(pmo2)]
+	pmo2.spent_total += 7e4   # 10만 5천 → 셋째 칸이 찬 채로 달이 바뀜
+	pmo2.day = 30
+	pmo_g = pmo2.gems
+	pmo2.real_days_passed(1)
+	pmo_r += [pmo2.gems - pmo_g, Packages.paid_month(pmo2), Packages.pay_ready(pmo2)]
+	pmo2.spent_total += 6e6
+	pmo_r += [Packages.pay_claim(pmo2), Packages.pay_hero != "" and Companions.owned(pmo2, Packages.pay_hero)]
+	Packages.pay_hero = ""
+	_check("monthly pay rewards", pmo_r == [false, true, 2, 1e4, 1, 0, 0, 3.5e4, 2e4, 0.0, false, 7, true], str(pmo_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))

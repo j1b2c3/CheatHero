@@ -298,6 +298,46 @@ static func pick_sys(p, id: String) -> int:   # Added: BM — 확정 카드의 �
 	return s if s >= 0 else int(p.limits[id][1]) if p.limits.has(id) else 0
 
 
+# Added: C-529 — 월간 누적 결제 (장르 공통). [정가 합계, 보상, 개수] — 30일마다 처음부터. 첫 칸은 무엇이든 하나 사면 되는 첫 결제 보상
+const PAY := [[1e3, "tab_패스", 1.0], [3e4, "cur_gem", 1e4], [1e5, "cur_gem", 2e4], [3e5, "tab_패스", 2.0], [1e6, "cur_gem", 1e5], [3e6, "cur_gem", 2e5], [6e6, "hero", 1.0]]
+static var pay_hero := ""   # 방금 받은 확정 동료 (등장 장면용)
+
+
+static func paid_month(p) -> float:   # 이번 30일 동안 산 정가 합계. p.pay_mon = [기간, 시작 때의 누적, 받은 칸 수]
+	var k := period_key(p, "month")
+	if p.pay_mon.is_empty():
+		p.pay_mon = [k, 0.0 if p.day <= 30 else p.spent_total, 0]
+	elif str(p.pay_mon[0]) != k:
+		_pay_give(p)   # 안 받은 칸은 넘어갈 때 자동으로
+		p.pay_mon = [k, p.spent_total, 0]
+	return p.spent_total - float(p.pay_mon[1])
+
+
+static func pay_ready(p) -> bool:
+	var won := paid_month(p)
+	return int(p.pay_mon[2]) < PAY.size() and won >= PAY[int(p.pay_mon[2])][0]
+
+
+static func pay_claim(p) -> int:   # 찬 칸을 모두 받음. 돌려주는 값은 받은 칸 수
+	paid_month(p)
+	return _pay_give(p)
+
+
+static func _pay_give(p) -> int:
+	var n := 0
+	while int(p.pay_mon[2]) < PAY.size() and p.spent_total - float(p.pay_mon[1]) >= PAY[int(p.pay_mon[2])][0]:
+		var r: Array = PAY[int(p.pay_mon[2])]
+		match r[1]:
+			"cur_gem": p.gems += r[2]
+			"tab_패스": p.bonus_tickets += int(r[2])
+			"hero":
+				pay_hero = featured(p)
+				Companions.grant(p, pay_hero, int(r[2]))
+		p.pay_mon[2] = int(p.pay_mon[2]) + 1
+		n += 1
+	return n
+
+
 static func key_of(p, id: String) -> String:   # Added: BM
 	return "L%d" % int(p.limits.get(id, [0, "", 0])[2]) if LIMITED.has(id) else period_key(p, CATALOG[id][2])
 
