@@ -159,11 +159,50 @@ static func value(p, id: String, at_lv := -1) -> float:   # 효과 비율 (0.05 
 static func pet(p) -> String:   # Added: C-102 — 함께 다니는 펫: 고른 것, 없으면 가장 좋은 것 (등급, 강화 순)
 	if copies(p, p.pet_pick) > 0:
 		return p.pet_pick
+	return _best(p, 3)
+
+
+static func _best(p, s: int) -> String:   # Modified: C-454 — 유물도 함께 쓰게 나눔
 	var top := ""
-	for it in list(3):
+	for it in list(s):
 		if copies(p, it["id"]) > 0 and (top == "" or [it["rarity"], lv(p, it["id"])] > [item(top)["rarity"], lv(p, top)]):
 			top = it["id"]
 	return top
+
+
+# Added: C-454 — 장착 유물 하나가 전투에서 직접 발동 (능력치만 더하던 유물의 자기 역할). 갈래는 유물의 보유 효과가 정함
+#   0 보스 체력을 깎고 시작 · 1 보스전 시간 연장 · 2 골드 터짐 · 3 동료 스킬 대기 단축
+const RELIC_KIND := [0, 3, 0, 2, 0, 1]   # EFFECT_NAMES 순서
+const RELIC_POWER := [0.02, 0.03, 0.05, 0.08, 0.12, 0.20]   # 등급 N → EX, 별 강화 20단계까지 x1.5
+const RELIC_EVERY := 30.0   # 골드가 터지는 간격(초)
+
+
+static func relic(p) -> String:   # 장착 유물: 고른 것, 없으면 가장 좋은 것
+	if copies(p, p.relic_pick) > 0:
+		return p.relic_pick
+	return _best(p, 4)
+
+
+static func relic_power(p, id: String) -> float:
+	return RELIC_POWER[item(id)["rarity"]] * (1.0 + 0.025 * mini(lv(p, id), 20))
+
+
+static func relic_val(p, kind: int) -> float:   # 장착 유물이 그 갈래면 위력, 아니면 0 (1·2 는 초)
+	if p.batch_cheat or sim_off:
+		return 0.0
+	var id := relic(p)
+	if id == "" or RELIC_KIND[item(id)["effect"]] != kind:
+		return 0.0
+	return relic_power(p, id) * (45.0 if kind == 1 or kind == 2 else 1.0)
+
+
+static func relic_text(p, id: String) -> String:
+	var w := relic_power(p, id)
+	match RELIC_KIND[item(id)["effect"]]:
+		0: return "보스 체력 %.1f%% 깎고 시작" % (w * 100.0)
+		1: return "보스전 시간 +%.1f초" % (w * 45.0)
+		2: return "%d초마다 골드 %.1f초치" % [int(RELIC_EVERY), w * 45.0]
+	return "동료 스킬 대기 -%.1f%%" % (w * 100.0)
 
 
 static func discovered(p, s: int) -> int:

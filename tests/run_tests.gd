@@ -606,6 +606,28 @@ func _test_player() -> void:
 	var pp2 := PlayerGame.new(5)
 	pp2.from_dict(JSON.parse_string(JSON.stringify(pp.to_dict())))
 	_check("pet pick", none and auto and Codex.pet(pp) == pl[0]["id"] and Codex.pet(pp2) == pl[0]["id"], "%s %s %s" % [none, auto, Codex.pet(pp2)])
+	var rel_a := PlayerGame.new(5)   # Added: C-454 — 장착 유물 네 갈래: 고른 것만 발동, 저장됨, 치트 경로에서는 꺼짐
+	for rid in ["r51", "r41", "r54", "r52"]:
+		rel_a.codex[rid] = [1, 0, 0]
+	var rv := []
+	for rid in ["r51", "r41", "r54", "r52"]:
+		rel_a.relic_pick = rid
+		rv.append(range(4).map(func(kk): return snappedf(Codex.relic_val(rel_a, kk), 0.001)))
+	var rel_b := PlayerGame.new(5)
+	rel_b.from_dict(JSON.parse_string(JSON.stringify(rel_a.to_dict())))
+	rel_a.relic_pick = "r51"
+	rel_a.g = 10
+	rel_a.stat_auto = false
+	rel_a._cp = rel_a.req() * 0.85   # 30초면 85% — 20% 깎고 시작하면 이김
+	var won_with: bool = rel_a.ratio() < 1.0
+	for i in range(320):
+		rel_a._cp = Formulas.req_cp(10) * rel_a.wall(10) * 0.85 / Codex.boss_mult(rel_a)
+		if rel_a.g == 10:
+			rel_a.step(0.1)
+	_check("relic kinds", rv == [[0.2, 0.0, 0.0, 0.0], [0.0, 5.4, 0.0, 0.0], [0.0, 0.0, 9.0, 0.0], [0.0, 0.0, 0.0, 0.2]] and Codex.relic(rel_b) == "r52", str(rv))
+	_check("relic strike beats boss", won_with and rel_a.g > 10 and rel_a.boss_fails == 0, "%d %d" % [rel_a.g, rel_a.boss_fails])
+	rel_a.batch_cheat = true
+	_check("relic off in cheat path", Codex.relic_val(rel_a, 0) == 0.0, "")
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

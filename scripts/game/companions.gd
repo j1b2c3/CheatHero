@@ -347,7 +347,7 @@ static func skill_dur(id: String) -> float:
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
 	var v := passive_sum(p, party(p), CDR)
-	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v))
+	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * (1.0 - Codex.relic_val(p, 3))   # Modified: C-454 — 장착 유물
 
 
 static func passive_sum(p, ids: Array, t: int) -> float:
@@ -613,6 +613,8 @@ static func cast(p, id: String) -> bool:   # Added: 동료 스킬 발동 (손으
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
 	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
 	# Removed: p.comp_casts.append(p.comp_buffs[-1][3])
+	if Codex.relic_val(p, 3) > 0.0:   # Added: C-454
+		p.relic_cast = 3
 	p.comp_casts.append(id)   # Modified: C-34 — 연출에 초상화·역할이 필요해 글 대신 동료 번호
 	return true
 

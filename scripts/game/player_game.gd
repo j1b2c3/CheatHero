@@ -337,6 +337,9 @@ var attend_day := 0
 var raid_runs := 0
 var raid_best: Array = [0, 0, 0]  # 보스별 최고 단계
 var skill_pick: Array = ["", "", ""]   # Added: C-103 — 칸마다 직접 고른 스킬 (빈 글 = 그 갈래에서 가장 좋은 것)
+var relic_pick := ""   # Added: C-454 — 직접 고른 장착 유물 (빈 글 = 가장 좋은 유물)
+var relic_cast := -1   # 방금 발동한 유물 갈래 (화면이 읽고 -1 로, 저장 안 함)
+var _relic_t := 0.0
 var pet_pick := ""   # Added: C-102 — 직접 고른 함께 다니는 펫 (빈 글 = 가장 좋은 펫)
 var raid_peak: Array = [0, 0]   # Added: C-93 — [보스, 도달한 최고 단계] (아직 안 깼어도 내려가지 않게)
 var raid_total := 0
@@ -1040,6 +1043,13 @@ func step(dt: float) -> void:
 	blocked = false
 	_tick_events(dt)   # Added
 	Companions.tick(self, dt)   # Added: 동료 스킬 자동 발동
+	_relic_t += dt   # Added: C-454 — 골드 유물
+	if _relic_t >= Codex.RELIC_EVERY:
+		_relic_t = 0.0
+		var rsec := Codex.relic_val(self, 2)
+		if rsec > 0.0:
+			gold += gold_per_min() / 60.0 * rsec
+			relic_cast = 2
 	if play_sec < 1.0:
 		say("start", true)
 	if was_blocked:
@@ -1087,21 +1097,27 @@ func step(dt: float) -> void:
 		else:   # Modified: C-115 — 스킬이 꺼지면 넣은 피해를 버리던 것 → 제한 시간 30초 동안 쌓음
 			if boss_g != g:
 				boss_g = g
-				boss_dmg = 0.0
-				boss_t = 0.0
+				# Removed: boss_dmg = 0.0
+				# Removed: boss_t = 0.0
+				_boss_open()   # Modified: C-454
+			var lim := boss_limit()   # Added: C-454
+			var t0 := boss_t
 			var per := r * speed() / Formulas.T_BOSS   # 1초에 깎는 비율
-			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (Formulas.T_BOSS - boss_t) / speed())))
+			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (lim - boss_t) / speed())))   # Modified: C-454
 			boss_dmg += per * use
 			boss_t += use * speed()
+			if t0 < Formulas.T_BOSS and boss_t > Formulas.T_BOSS:   # Added: C-454 — 유물이 준 시간으로 넘어감
+				relic_cast = 1
 			_carry -= use
 			if r < 1.0:   # 모자란 동안에는 이전 스테이지를 반복하며 골드 사냥
 				blocked = true
 				_farm_gold(use / climb)   # Modified: P-19
 			if boss_dmg < 1.0 - 1e-9:
-				if boss_t >= Formulas.T_BOSS - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
+				if boss_t >= lim - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
 					boss_last = [g, 1.0 - boss_dmg]   # Added: C-165
-					boss_dmg = 0.0
-					boss_t = 0.0
+					# Removed: boss_dmg = 0.0
+					# Removed: boss_t = 0.0
+					_boss_open()   # Modified: C-454
 					boss_fails += 1
 					Packages.trigger(self, "wall_support")   # Added: BM
 					farming = true   # Added: G-3
@@ -1114,6 +1130,17 @@ func step(dt: float) -> void:
 		farming = false   # Added: G-3 — 보스를 넘으면 반복 사냥 끝
 		# Removed: if ended:   # P-24
 		# Removed: 	return
+
+
+func boss_limit() -> float:   # Added: C-454 — 보스 제한 시간 (유물이 늘림)
+	return Formulas.T_BOSS + Codex.relic_val(self, 1)
+
+
+func _boss_open() -> void:   # Added: C-454 — 보스전 시작: 강타 유물이 먼저 깎음
+	boss_t = 0.0
+	boss_dmg = Codex.relic_val(self, 0)
+	if boss_dmg > 0.0:
+		relic_cast = 0
 
 
 # Added: G-3 — [보스 도전]: 반복 사냥을 멈추고 다음 틱에 보스에 다시 도전 (전투력이 모자라면 다시 짐)
@@ -2085,6 +2112,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM
 		"shop_seen",   # Added: C-421
+		"relic_pick",   # Added: C-454
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
