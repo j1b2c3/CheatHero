@@ -1063,7 +1063,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	var gifts: Array = Daily.ROULETTE.map(func(it): return Daily.gift(game, it))   # Added: C-460
 	# Removed: var ord: Array = range(0, n, 2) + range(1, n, 2)   # 같은 값이 나란히 오지 않게 섞음   # C-460 — 표가 이미 번갈아 있음
 	# Removed: var kinds — C-460
-	var pal := [Color("3f6fd8"), Color("7a4fd0"), Color("2f9e8f"), Color("d9682f"), Color("e0a91f"), Color("d04f8a")]
+	# Removed: var pal := [Color("3f6fd8"), Color("7a4fd0"), Color("2f9e8f"), Color("d9682f"), Color("e0a91f"), Color("d04f8a")]
+	var pal := [Color("2f5fc4"), Color("6a3fc0"), Color("1f8f80"), Color("c9562a"), Color("c98f1a"), Color("c03f7c"), Color("3c8f3f"), Color("b8323c")]   # Modified: C-591 — 여덟 칸이 모두 다른 색
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	dlg.add_child(vb)
@@ -1079,7 +1080,8 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 	res.visible = false   # Added: C-240 — 바로 뜨는 보상 창과 같은 말이고, 돌리기 전에는 빈 줄이던 것
 	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 52)
 	var arc := TAU / n
-	var rot := [0.0]
+	# Removed: var rot := [0.0]
+	var rot := [-arc / 2.0]   # Modified: C-591 — 바늘이 칸 경계가 아니라 칸 가운데를 가리키며 시작
 	wh.draw.connect(func():
 		var m := Vector2(wh.size.x / 2.0, 222.0)
 		wh.draw_circle(m, 200.0, Color("6b4312"))
@@ -1090,18 +1092,26 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			for q in range(13):
 				pts.append(m + Vector2.from_angle(a0 + arc * q / 12.0) * 180.0)
 			var v: float = gifts[k][1]   # Modified: C-460
-			wh.draw_colored_polygon(pts, pal[k % pal.size()])
+			# Removed: wh.draw_colored_polygon(pts, pal[k % pal.size()])
+			var pc: Color = pal[k % pal.size()]   # Modified: C-591 — 단색 → 가운데는 어둡고 바깥은 밝게, 칸 양옆은 그늘
+			var pcs := PackedColorArray([pc.darkened(0.6)])
+			for q in range(13):
+				pcs.append(pc.lightened(0.22 * sin(PI * q / 12.0)).darkened(0.18 * absf(q - 6.0) / 6.0))
+			wh.draw_polygon(pts, pcs)
 			wh.draw_line(m, pts[1], Color(1, 0.93, 0.7), 3.0, true)
-			wh.draw_set_transform(m, a0 + arc / 2.0 + PI / 2.0)
-			wh.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % gifts[k][0], 52) if gifts[k][0] != "cur_gem" else _rw_icon(v, 52), Rect2(-26, -168, 52, 52), false)   # Modified: C-460
+			# Removed: wh.draw_set_transform(m, a0 + arc / 2.0 + PI / 2.0)
+			wh.draw_set_transform(m + Vector2.from_angle(a0 + arc / 2.0) * 124.0)   # Modified: C-591 — 아래쪽 숫자가 거꾸로 서고 칸 밖으로 나가던 것 → 늘 바로 섬
+			wh.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % gifts[k][0], 52) if gifts[k][0] != "cur_gem" else _rw_icon(v, 52), Rect2(-29, -40, 58, 58), false)   # Modified: C-591 / C-460
 			var fnt := wh.get_theme_default_font()
-			wh.draw_string_outline(fnt, Vector2(-50, -86), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
-			wh.draw_string(fnt, Vector2(-50, -86), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)   # Modified: C-500 — "39.1" 개
+			wh.draw_string_outline(fnt, Vector2(-50, 32), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
+			wh.draw_string(fnt, Vector2(-50, 32), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)   # Modified: C-500 — "39.1" 개
 			wh.draw_set_transform(Vector2.ZERO)
 		for k in range(n * 3):   # 테두리 전구
 			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
 		wh.draw_circle(m, 34.0, Color("6b4312"))
 		wh.draw_circle(m, 29.0, UiTheme.GOLD)
+		wh.draw_circle(m, 22.0, UiTheme.GOLD.darkened(0.25))   # Added: C-591 — 볼록한 축
+		wh.draw_circle(m + Vector2(-2, -3), 19.0, UiTheme.GOLD.lightened(0.25))
 		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-24, -218), m + Vector2(24, -218), m + Vector2(0, -166)]), Color("6b4312"))
 		wh.draw_colored_polygon(PackedVector2Array([m + Vector2(-17, -214), m + Vector2(17, -214), m + Vector2(0, -175)]), Color("ff5648")))
 	# Removed: var tw := dlg.create_tween()
