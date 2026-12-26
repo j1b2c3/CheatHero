@@ -194,7 +194,8 @@ const PIG_CAP := 25000.0
 const PIG_MIN := 5500.0
 # Added: P-4 — 월정액: 산 날부터 30일 동안 매일 우편으로 오는 다이아 (mailbox.gd). 즉시 주는 몫은 products.csv
 const SUB := {"monthly": 1500.0, "monthly_premium": 3000.0}
-const SUB_PERK := {"monthly": ["tab_일일", "한 번에"], "monthly_premium": ["tab_던전", "하루 +1"]}   # Added: C-431 — 다이아 말고 월정액에만 있는 것 [그림, 글]
+# Removed: const SUB_PERK := {"monthly": ["tab_일일", "한 번에"], "monthly_premium": ["tab_던전", "하루 +1"]}
+const SUB_PERK := {"monthly": ["tab_일일", "일일 완료"], "monthly_premium": ["tab_던전", "하루 +1"]}   # Modified: C-643 — 무엇이 "한 번에"인지 알 수 없던 것 /   # Added: C-431 — 다이아 말고 월정액에만 있는 것 [그림, 글]
 const SUB_DAYS := 30
 # Added: 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
