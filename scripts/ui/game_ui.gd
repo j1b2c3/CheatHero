@@ -12328,7 +12328,36 @@ func _license_popup() -> void:   # Added: C-217 — MIT·OFL 은 라이선스 �
 	dlg.popup_centered()
 
 
+# Added: C-464 — 위쪽 재화가 툭툭 끊겨 바뀌던 것 → 새 값까지 굴러감. 다이아·승급석은 늘 때 그림과 글자가 번쩍임 (골드는 늘 오르므로 안 함)
+var _rolls := {}   # 글 → [보이는 값, 실제 값]
+
+
+func _roll_to(l: Label, v: float) -> void:
+	v = floorf(v)
+	if not _rolls.has(l) or not _ready_done:   # 불러오는 중에는 바로
+		_rolls[l] = [v, v]
+		l.text = NumFmt.korean(v)
+		return
+	if l != chip_gold and v > _rolls[l][1]:
+		for c: CanvasItem in [l.get_parent().get_child(0), l]:
+			c.modulate = Color(2.2, 2.2, 2.2) if c != l else UiTheme.GOLD
+			c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.5)
+	_rolls[l][1] = v
+
+
+func _roll_tick(delta: float) -> void:
+	for l: Label in _rolls:
+		var r: Array = _rolls[l]
+		if r[0] == r[1]:
+			continue
+		r[0] = lerpf(r[0], r[1], minf(1.0, delta * 12.0))
+		if absf(r[1] - r[0]) <= maxf(absf(r[1]) * 0.004, 0.6):
+			r[0] = r[1]
+		l.text = NumFmt.korean(floorf(r[0]))
+
+
 func _process(delta: float) -> void:
+	_roll_tick(delta)   # Added: C-464
 	# Removed: dim.visible = _modal_open()   # Added: C-15
 	dim.visible = _modal_open(false)   # Modified: C-96 — 동료 등장 장면 위까지 어두운 막이 덮이던 것   # Added: C-15
 	var left := delta * time_scale
@@ -13283,7 +13312,8 @@ func _refresh() -> void:
 	_seen_level = hl[0]
 	# Removed: top.text = "%d일차 · 환생 %d회 · 승급 %d단" % [gm.day, gm.loops, gm.tier]   # Added
 	top.text = "%d일차%s%s" % [gm.day, " · 환생 %d회" % gm.loops if gm.loops > 0 else "", " · 승급 %d단" % gm.tier if gm.tier > 0 else ""]   # Modified: C-203 — 0 은 숨김
-	chip_gold.text = NumFmt.korean(gm.gold)
+	# Removed: chip_gold.text = NumFmt.korean(gm.gold)
+	_roll_to(chip_gold, gm.gold)   # Modified: C-464
 	# Removed: gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())   # Added
 	if _vip_seen < 0:   # Added: C-190
@@ -13292,8 +13322,10 @@ func _refresh() -> void:
 	# Removed: chip_gem.text = NumFmt.korean(floorf(gm.gems))   # Modified: C-117 — "96.2"
 	# Removed: if not battle_view.in_contest():
 	if not battle_view.in_contest() and not _gem_hold:   # Modified: C-304 — 룰렛·주사위가 멈추기 전에도 / C-296 — 싸움이 끝나기 전에 보상 다이아가 먼저 오르던 것
-		chip_gem.text = NumFmt.korean(floorf(gm.gems))
-	chip_stone.text = NumFmt.korean(gm.stones)
+		# Removed: chip_gem.text = NumFmt.korean(floorf(gm.gems))
+		_roll_to(chip_gem, gm.gems)   # Modified: C-464
+	# Removed: chip_stone.text = NumFmt.korean(gm.stones)
+	_roll_to(chip_stone, gm.stones)   # Modified: C-464
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름
