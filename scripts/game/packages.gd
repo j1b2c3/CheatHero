@@ -212,8 +212,11 @@ static func ids(cat: String) -> Array:
 	return CATALOG.keys().filter(func(id): return CATALOG[id][0] == cat)
 
 
+const PART_FROM := 5   # Added: C-504 — 5~8월드도 한 달 넘게 머물게 되어, 월드 상품이 구간마다 다시 채워지는 월드를 9 → 5 부터로
+
+
 static func world_part(p) -> int:   # Added: C-488 — 월드 상품이 다시 채워지는 구간 (풍경이 바뀌는 구간과 같음, 9월드부터)
-	return mini((mini(p.max_g, Formulas.TOTAL) - 1) % Formulas.STAGES / 1500, 2) if p.pool_world() >= 9 else 0
+	return mini((mini(p.max_g, Formulas.TOTAL) - 1) % Formulas.STAGES / 1500, 2) if p.pool_world() >= PART_FROM else 0
 
 
 static func period_key(p, per: String) -> String:
@@ -320,7 +323,7 @@ static func again(p, id: String) -> String:   # Added: C-183 — 다 산 상품�
 		"tier":
 			return "다음 승급"
 		"world":
-			if p.pool_world() >= 9 and world_part(p) < 2:   # Added: C-488
+			if p.pool_world() >= PART_FROM and world_part(p) < 2:   # Added: C-488
 				return Formulas.label((p.pool_world() - 1) * Formulas.STAGES + (world_part(p) + 1) * 1500) + " 돌파"
 			return "다음 월드"
 	return "구매 완료"

@@ -561,11 +561,22 @@ static var WALL_R := 3.0   # Modified: P-24 — 패키지를 모두 사고 하�
 static var WALL_EXP := 2.264   # Modified: C-491 (2.237) — 옵션 상위 등급·레벨 상한·한정 패키지를 넣은 규칙으로 다시 재니 2.25 는 670일, 2.27 은 767일 / C-484 (2.25) — 강화 상한·비용을 고친 규칙으로 다시 재니 2.22 는 646일, 2.25 는 약 795일 / C-466 — 패키지를 모두 산 사람이 482일에 끝나던 것 → 약 2년 / P-24 — 1.5 에서 올림. 측정할 때 바꿔 볼 수 있게 static
 
 
+# Added: C-495 — 60일이면 8월드까지 끝나고 남은 두 월드에 670일이 걸리던 것 → 5~8월드의 벽을 높여 시간을 나눔.
+# n월드를 다 깼을 때 요구 전투력에 곱하는 10의 지수 (사이는 고르게 이음). 처음 두 월드와 엔딩은 0 이라 그대로
+static var WORLD_X := [0.0, 0.0, 0.0, 1.0, 4.0, 17.0, 17.0, 13.8, 12.7, 4.5, -1.0]
+
+
+static func world_x(gx: int) -> float:
+	var w := clampf(float(gx - 1) / Formulas.STAGES, 0.0, 9.9999)
+	return pow(10.0, lerpf(WORLD_X[int(w)], WORLD_X[int(w) + 1], w - int(w)))
+
+
 func wall(gx: int) -> float:
 	if batch_cheat:
 		return 1.0
 	# Removed: return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP))
-	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * early_ease(gx) * Enhance.late_x(gx)   # Modified: C-475   # Modified: 비판 평가 C-1 — 초반 완화
+	# Removed: return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * early_ease(gx) * Enhance.late_x(gx)
+	return pow(WALL_R, pow(float(gx - 1) / Formulas.STAGES, WALL_EXP)) * world_x(gx) * early_ease(gx) * Enhance.late_x(gx)   # Modified: C-495   # Modified: C-475   # Modified: 비판 평가 C-1 — 초반 완화
 
 
 # Added: 비판 평가 C-1 — 1-1 권장 전투력이 234만인데 새 용사는 6.9 라 10연 소환을 해도 10분간 1-1 에 멈춰 있었음.

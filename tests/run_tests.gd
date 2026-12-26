@@ -805,12 +805,12 @@ func _test_player() -> void:
 	var lvc_a := Enhance.cap(lvc, 0)
 	lvc.tier = 100
 	_check("level cap grows to last tier", lvc_a == Enhance.LV_CAP_MAX - 1 and Enhance.cap(lvc, 0) == Enhance.LV_CAP_MAX, "%d %d" % [lvc_a, Enhance.cap(lvc, 0)])
-	var lwp := PlayerGame.new(3)   # Added: C-488 — 9월드부터 월드 상품이 구간마다 다시 채워지고, 다 모은 뒤에도 별이 오르면 한정 패키지가 열림
+	var lwp := PlayerGame.new(3)   # Added: C-488 — 5월드부터(C-504) 월드 상품이 구간마다 다시 채워지고, 다 모은 뒤에도 별이 오르면 한정 패키지가 열림
 	var lwk := []
-	for lwg in [35001, 39999, 40001, 41500, 41501, 43001, 45001, 48001, Formulas.TOTAL + 1]:
+	for lwg in [15001, 19999, 20001, 24999, 35001, 39999, 40001, 41500, 41501, 43001, 45001, 48001, Formulas.TOTAL + 1]:
 		lwp.max_g = lwg
 		lwk.append(Packages.period_key(lwp, "world"))
-	_check("world shop restocks late", lwk == ["W8", "W8", "W9", "W9", "W9b", "W9c", "W10", "W10c", "W10c"], str(lwk))
+	_check("world shop restocks late", lwk == ["W4", "W4", "W5", "W5c", "W8", "W8c", "W9", "W9", "W9b", "W9c", "W10", "W10c", "W10c"], str(lwk))
 	var lwc: String = Companions.all.filter(func(c): return c["rarity"] == 5)[0]["id"]
 	lwp.comp[lwc] = [99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	var lwi: String = Codex.items.filter(func(c): return c["rarity"] == 5)[0]["id"]
@@ -846,6 +846,16 @@ func _test_player() -> void:
 	gbp.promote()
 	gbp.dungeon_runs = 99
 	_check("badge promote", not gbp0 and gbp1 and not Badges.menus(gbp).has("성장"), "%s %s" % [gbp0, gbp1])
+	var ww := PlayerGame.new(1)   # Added: C-495 — 월드별 난이도 표를 고쳐도 스테이지가 오를수록 어려워지기만 해야 함
+	ww.batch_cheat = false
+	var ww_last := 0.0
+	var ww_bad := 0
+	for wg in range(1, Formulas.TOTAL + 1, 25):
+		ww.g = wg
+		if ww.req() <= ww_last:
+			ww_bad += 1
+		ww_last = ww.req()
+	_check("world wall rises", ww_bad == 0 and PlayerGame.WORLD_X.size() == 11 and PlayerGame.WORLD_X[0] == 0.0, "%d" % ww_bad)
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
