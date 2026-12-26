@@ -111,6 +111,10 @@ func _label(e) -> String:
 
 
 func _check_page(nm: String) -> void:
+	for bl in _s.find_children("*", "Label", true, false):   # Added: C-633 — 막대 위 글이 막대 가운데에 있는지
+		if bl.get_parent() is ProgressBar and bl.is_visible_in_tree() and absf(bl.get_global_rect().get_center().y - bl.get_parent().get_global_rect().get_center().y) > 1.0:
+			fails += 1
+			print("FAIL %s: 막대 글 '%s' 이 막대 가운데에서 벗어남" % [nm, bl.text])
 	if not _s.page_area.visible or _s._find_page(nm.get_slice("/", 0)) == null:
 		return
 	var limit: float = _s.page_area.size.x

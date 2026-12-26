@@ -2830,6 +2830,7 @@ func _bar_text(b: ProgressBar) -> Label:   # Added: C-202 — 막대 가운데 �
 	l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
+	l.grow_vertical = Control.GROW_DIRECTION_BOTH   # Added: C-633 — 글 칸(22)이 막대(16)보다 커서 아래로만 자라 글이 막대 밖으로 처지던 것
 	b.add_child(l)
 	return l
 
@@ -10084,6 +10085,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (15)
 	pl.add_theme_color_override("font_outline_color", Color("14142b"))
 	pl.add_theme_constant_override("outline_size", 6)
+	pl.grow_vertical = Control.GROW_DIRECTION_BOTH   # Added: C-633
 	pb.add_child(pl)
 	# Removed: pb.modulate.a = 1.0 if Achievements.ratio(gm, a[0]) >= 0.0 else 0.0   # 잴 수 없는 업적은 막대 자리만
 	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0 or pl.text != ""   # Modified: C-380 — 남은 시간만 있는 업적   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
