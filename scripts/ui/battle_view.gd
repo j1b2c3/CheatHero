@@ -1252,7 +1252,8 @@ func _draw() -> void:
 	# Removed: var lunge := 0.0 if blocked else maxf(0.0, sin(_t * 3.0)) * 22.0
 	var lunge := maxf(0.0, sin(_t * 3.0)) * 22.0   # Modified: C-108 — 막힌 보스전에서도 싸움
 	# var hx := w * 0.27 + lunge   # Removed
-	var hx := (w * 0.27 if not _narrow() else 122.0 + 150.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치) / Modified: C-411 — 100 → 122
+	# Modified: C-569 — 150k → 172k
+	var hx := (w * 0.27 if not _narrow() else 122.0 + 172.0 * k) + lunge   # Modified: 140 → 100 (왼쪽 버튼 열 폭 84 → 64)   # Modified: 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게   # Modified: 폭 900 기준 → _narrow() (태블릿 3:4 세로도 세로 배치) / Modified: C-411 — 100 → 122
 	# Removed: var ht := _tex("hero_atk" if _atk_t > 0.0 else ("hero_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero"))   # Modified: 걷기 2프레임 + 공격 프레임
 	# Removed: var ht := _tex("hero_px_atk" if _atk_t > 0.0 else ("hero_px_2" if int(_t * (8.0 if dash else 4.0)) % 2 == 1 else "hero_px"))
 	if h >= 700.0:   # Added: C-117
@@ -1266,7 +1267,9 @@ func _draw() -> void:
 	# Removed: const TPOS := [[-112.0, 2.0], [-136.0, -16.0], [-86.0, -22.0], [-62.0, 8.0]]   # [x, y] 동료 1~3, 펫
 	# Removed: var tpos := [[-90.0, 6.0], [-140.0, 2.0], [-115.0, -36.0], [-56.0, 12.0]]
 	# Removed: var tpos := [[-84.0, 10.0], [-142.0, 6.0], [-114.0, -46.0], [-50.0, 14.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-100 — 좁게 겹쳐 서던 것 → 세모꼴로 벌림
-	var tpos := [[-106.0, -22.0], [-154.0, 8.0], [-56.0, 6.0], [-110.0, 24.0]]   # [x, y] 동료 1~3, 펫   # Modified: C-411 — 탱커가 맨 뒤에서 떠 보이던 것 → 용사 바로 뒤에, 세 명을 고르게 벌리고 펫은 그 앞에
+	# Removed: var tpos := [[-106.0, -22.0], [-154.0, 8.0], [-56.0, 6.0], [-110.0, 24.0]]
+	var tpos := [[-126.0, -22.0], [-176.0, 8.0], [-74.0, 6.0], [-130.0, 24.0]]   # Modified: C-569 — 탱커가 용사에 거의 다 가려지던 것 → 용사를 오른쪽으로 옮기고 고르게 벌림 (맨 뒤 자리는 왼쪽 버튼 때문에 그대로)
+	# 자리   # [x, y] 동료 1~3, 펫   # Modified: C-411 — 탱커가 맨 뒤에서 떠 보이던 것 → 용사 바로 뒤에, 세 명을 고르게 벌리고 펫은 그 앞에
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
 		# Removed: tpos = [[-86.0, 26.0], [-142.0, 10.0], [-112.0, -36.0], [-48.0, 42.0]]
 		# Removed: tpos = [[-58.0, 30.0], [-98.0, 6.0], [-66.0, -36.0], [-14.0, 50.0]]   # Modified: C-117 — 커진 만큼 앞뒤로 겹쳐 섬
