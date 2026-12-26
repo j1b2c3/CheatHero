@@ -2215,16 +2215,21 @@ func save_to(path_str: String) -> bool:
 	f.close()
 	if FileAccess.file_exists(path_str):
 		DirAccess.copy_absolute(path_str, path_str + ".bak")
+		var old := path_str + ".day"   # Added: C-479 — .bak 은 1분 전 것이라 함께 상하면 새 게임으로 시작했음 → 하루 한 번 따로 보관
+		if not FileAccess.file_exists(old) or local_day(FileAccess.get_modified_time(old)) != local_day(Time.get_unix_time_from_system()):
+			DirAccess.copy_absolute(path_str, old)
 	return DirAccess.rename_absolute(tmp, path_str) == OK
 
 
 # Removed: func load_from(path_str: String) -> bool:
 func load_from(path_str: String, loaded := Callable()) -> bool:   # Modified: C-408 — loaded: 지난 날을 셈하기 전에 부름 (받은 것을 견주려고)
-	for p in [path_str, path_str + ".bak"]:   # 손상 시 직전 백업으로
+	for p in [path_str, path_str + ".bak", path_str + ".day"]:   # 손상 시 직전 백업으로   # Modified: C-479 — 그것도 상했으면 하루 백업으로
 		if not FileAccess.file_exists(p):
 			continue
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if parsed is Dictionary and parsed.has("version"):
+			if p != path_str:
+				DirAccess.copy_absolute(p, path_str)   # Added: C-479 — 상한 파일이 다음 저장 때 백업을 덮지 않게
 			from_dict(parsed)
 			if loaded.is_valid():
 				loaded.call()

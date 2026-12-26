@@ -754,6 +754,19 @@ func _test_player() -> void:
 		fn_t.append(fnl.finale_sec())
 	fnl.finale_left = 0.0
 	_check("finale progress", fn_t == [0.0, 10.0, 20.0, 30.0] and fnl.finale_sec() == 35.0, str([fn_t, fnl.finale_sec(), fnl.ratio()]))
+	var dsv := "user://test_day.json"   # Added: C-479 — 저장과 직전 백업이 함께 상해도 하루 백업으로 이어짐
+	var ds := PlayerGame.new(1)
+	ds.nick = "백업"
+	for k479 in range(3):
+		ds.save_to(dsv)
+	for e479 in ["", ".bak"]:
+		var bf := FileAccess.open(dsv + e479, FileAccess.WRITE)
+		bf.store_string("[]")
+		bf.close()
+	var dl := PlayerGame.new(1)
+	_check("daily backup", dl.load_from(dsv) and dl.nick == "백업" and FileAccess.get_file_as_string(dsv).begins_with("{"), dl.nick)
+	for e479 in ["", ".bak", ".day"]:
+		DirAccess.remove_absolute(dsv + e479)
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
