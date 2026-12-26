@@ -10803,11 +10803,14 @@ func _team_scene(ci: Control, sz: Vector2, id: String) -> void:   # Added: C-154
 
 func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142 — 층층이 쌓인 탑: 아래는 용사가 선 층, 위는 다음 상대
 	var f := game.tower_floor
-	var fh := sz.y * 0.5
+	var one := sz.y < 150.0   # Added: C-590 — 접힌 화면에서는 두 층이 납작해져 못 알아보던 것 → 다음 층 하나에서 용사와 상대가 마주 섬
+	var fh := sz.y * (1.0 if one else 0.5)   # Modified: C-590
 	var x0 := sz.x * 0.12
 	var w := sz.x * 0.76
-	for i in range(3):
-		var base := sz.y - 2.0 - fh * i
+	# Removed: for i in range(3):
+	for i: int in ([1] if one else [0, 1, 2]):   # Modified: C-590
+		# Removed: var base := sz.y - 2.0 - fh * i
+		var base := sz.y - 2.0 - (0.0 if one else fh * i)   # Modified: C-590
 		var r := Rect2(x0, base - fh, w, fh)
 		# Removed: ci.draw_rect(r, Color(0.2, 0.16, 0.34, 0.92) if i != 1 else Color(0.36, 0.14, 0.24, 0.92))
 		# Removed: for px: float in [x0 - 8.0, x0 + w - 4.0]:
@@ -10830,13 +10833,15 @@ func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-142 — 층�
 			var tw := (f / 10) % 10 + 1
 			var m := UiTheme.sprite("boss_%d" % tw if (f + 1) % 10 == 0 else "mon_%s_%d" % [BattleView.world_mons(tw)[f % 3], tw])
 			ci.set_meta("tex", m)
-			var mh := (fh - 8.0) * 0.95
+			var mh := (fh - 8.0) * (0.72 if one else 0.95)   # Modified: C-590
 			var mw := mh * m.get_width() / m.get_height()
-			ci.draw_texture_rect(m, Rect2(x0 + w * 0.62 - mw / 2.0, base - 5.0 - mh, -mw, mh), false, Color.WHITE if f < Unlocks.tower_max_floor(game) else Color(0.12, 0.08, 0.18))   # 아직 못 가는 층은 그림자만
+			if one:   # Added: C-590
+				battle_view.draw_hero(ci, Vector2(x0 + w * 0.42, base - 5.0), mh / 105.0, {})
+			ci.draw_texture_rect(m, Rect2(x0 + w * (0.76 if one else 0.62) - mw / 2.0, base - 5.0 - mh, -mw, mh), false, Color.WHITE if f < Unlocks.tower_max_floor(game) else Color(0.12, 0.08, 0.18))   # 아직 못 가는 층은 그림자만
 		elif i == 0:
 			battle_view.draw_hero(ci, Vector2(x0 + w * 0.6, base - 5.0), fh * 0.95 / 105.0, {})
 		if i < 2:
-			_pic_text(ci, Vector2(x0 + 14.0, base - fh * 0.5 + 6.0), "%d층" % (f + i), 18, UiTheme.GOLD if i == 0 else Color.WHITE)
+			_pic_text(ci, Vector2(x0 + 14.0, base - fh * (0.78 if one else 0.5) + 6.0), "%d층" % (f + i), 18, UiTheme.GOLD if i == 0 else Color.WHITE)
 
 
 func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어둡게, 여는 곳만 적음
@@ -15390,6 +15395,8 @@ func _refresh() -> void:
 	if Tutorial.quest_def(gm)[0] == "stage" and qq[1] >= qq[2] - 50:   # Added: C-476 — "4.39만 / 4.39만"으로 늘 꽉 차 보이던 것 → 이번 50스테이지에서 얼마나 왔는지
 		qq = [qq[0], qq[1] - qq[2] + 50, 50]
 	quest_num.text = "%s / %s" % [NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
+	if Tutorial.quest_def(gm)[0] == "stage" and qq[2] > 50:   # Added: C-590 — "3-4000 돌파"에 "1.29만 / 1.4만"으로 나와 지금 스테이지와 이어지지 않던 것
+		quest_num.text = Formulas.label(int(qq[1]))
 	quest_gem.visible = not Tutorial.quest_ready(gm)
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
 	# quest_btn.disabled = not Tutorial.quest_ready(gm)   # Removed: 아직이면 [바로 가기 ▶]
