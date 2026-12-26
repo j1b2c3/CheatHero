@@ -4585,6 +4585,8 @@ func _rar_mark(host: Control, r: int) -> void:   # Added: C-576 — 등급 색 �
 		if host is Container:
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			var lift := func(): chip.position = Vector2(-4, -7)   # Added: C-592 — 작은 상품 칸에서 딱지가 동료 얼굴을 가리던 것 → 모서리에 걸침
+			host.sort_children.connect(lift)
 		else:
 			chip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 			chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -7950,6 +7952,11 @@ func _build_shop() -> void:
 				g2.columns = 2
 				g2.sort_children.connect(func():   # Added: C-368 — 홀수로 끝나면 마지막 카드를 넓게 (오른쪽이 비던 것)
 					var vis := g2.get_children().filter(func(x): return x.visible)
+					var half: float = (g2.size.x - 6.0) / 2.0   # Added: C-592 — 맨 아래 넓은 카드의 최소 폭이 왼쪽 줄을 밀어 두 칸 폭이 다르던 것
+					var duo: Array = vis.slice(0, vis.size() - vis.size() % 2)
+					if g2.columns == 2 and duo.all(func(x): return x.get_combined_minimum_size().x <= half):
+						for qi in range(duo.size()):
+							g2.fit_child_in_rect(duo[qi], Rect2((half + 6.0) * (qi % 2), duo[qi].position.y, half, duo[qi].size.y))
 					if g2.columns == 2 and vis.size() % 2 == 1:
 						g2.fit_child_in_rect(vis[-1], Rect2(0, vis[-1].position.y, g2.size.x, vis[-1].size.y)))
 			else:
