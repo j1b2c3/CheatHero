@@ -1700,11 +1700,11 @@ func _attend_popup() -> void:
 	avb.add_theme_constant_override("separation", 8)
 	dlg.add_child(avb)
 	# Removed: _pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, float(Daily.ATTEND_CYCLE[today][1])))
-	var amt0 := Daily.attend_gems(game, today)   # Modified: C-389
+	var amt0 := Daily.attend_item(game, today)   # Modified: C-463 / C-389
 	_pop_scene(avb, Vector2(624, 236), func(ci, sz): _attend_draw(ci, sz, today + 1, amt0))
 	avb.add_child(hb)
 	for i in range(n):
-		var r: Array = Daily.ATTEND_CYCLE[i]
+		var r := Daily.attend_item(game, i)   # Modified: C-463
 		var pc := PanelContainer.new()
 		var st := UiTheme.tex("card_white", 8, 6)
 		st.modulate_color = Color("ffb02e") if i == today else (Color("3a4a6a") if i < today else Color("2a3350"))
@@ -1714,7 +1714,8 @@ func _attend_popup() -> void:
 		# Removed: l.text = "%d일\n%s\n%d%s" % [i + 1, r[0], int(r[1]), "\n✔" if i < today else ""]
 		# Removed: l.text = "%s\n%d" % [r[0], int(r[1])]   # Modified: C-15 — 글자뿐이던 칸에 보상 그림
 		# Removed: l.text = "%d" % int(r[1])
-		l.text = "%d" % int(Daily.attend_gems(game, i))   # Modified: C-389 / C-73 — 모두 다이아라 이름 뺌
+		l.text = NumFmt.korean(r[1])   # Modified: C-463
+		# Removed: l.text = "%d" % int(Daily.attend_gems(game, i))   # Modified: C-389 / C-73 — 모두 다이아라 이름 뺌
 		l.add_theme_font_size_override("font_size", 22 if i < n - 1 else 26)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1729,7 +1730,8 @@ func _attend_popup() -> void:
 		var aic := TextureRect.new()
 		# Removed: aic.texture = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if r[0] == "다이아" else "tab_소환"), 44)
 		# Removed: aic.texture = _rw_icon(r[1], 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)
-		aic.texture = _rw_icon(Daily.attend_gems(game, i), 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
+		aic.texture = _it_icon(r, 44)   # Modified: C-463
+		# Removed: aic.texture = _rw_icon(Daily.attend_gems(game, i), 44) if r[0] == "다이아" else UiTheme.icon("res://assets/icons/tab_소환.png", 44)   # Modified: C-112
 		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		if i == n - 1 and game.attend_count < n:   # Added: C-430
 			aic.texture = _comp_face(game, Daily.ATTEND_HERO)
@@ -1777,10 +1779,11 @@ func _attend_popup() -> void:
 # Modified: G-1 — 장르 대표 하단 탭(성장·장비·스킬·동료·소환·던전·상점)에 맞춰 유물은 장비 안, 펫은 동료 안 하위 탭으로
 
 
-func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   # Added: C-173 — 지금 월드의 용사, 빛나는 상자와 오늘 받을 다이아
+func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:   # Modified: C-463 — 양 → [그림, 양]
+# Removed: func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   # Added: C-173 — 지금 월드의 용사, 빛나는 상자와 오늘 받을 다이아
 	_stage_draw(ci, sz, 150.0, 1.25)
 	var box := UiTheme.sprite("chest_open")
-	var gem := _rw_icon(amt, 84)
+	var gem := _it_icon(it, 84)   # Modified: C-463
 	ci.set_meta("kept", [box, gem])
 	var c := Vector2(sz.x * 0.7, sz.y * 0.56)
 	var t := Time.get_ticks_msec() / 1000.0
@@ -1789,7 +1792,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, amt: float) -> void:   
 	var bw := 150.0
 	ci.draw_texture_rect(box, Rect2(c - Vector2(bw / 2.0, 20.0), Vector2(bw, bw * box.get_height() / box.get_width())), false)
 	ci.draw_texture(gem, c - gem.get_size() / 2.0 - Vector2(0, 40.0 + 5.0 * sin(t * 2.4)))
-	var tx := "+" + NumFmt.korean(amt)
+	var tx := "+" + NumFmt.korean(it[1])   # Modified: C-463
 	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
@@ -9535,11 +9538,15 @@ func _wait_look(b: Button, on: bool) -> void:   # Added: C-73 — 아직 못 받
 		b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 
 
+func _it_icon(it: Array, px: int) -> Texture2D:   # Added: C-463 — [그림, 양] → 그림 (다이아는 많을수록 큰 더미)
+	return _rw_icon(it[1], px) if it[0] == "cur_gem" else UiTheme.icon("res://assets/icons/%s.png" % it[0], px)
+
+
 func _rw_icon(n: float, px: int) -> Texture2D:   # Added: C-112 — 보상 다이아가 많을수록 큰 더미 그림
 	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3"), px)
 
 
-func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0) -> void:   # Added: C-29
+func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0, pic := "cur_gem") -> void:   # Modified: C-463 — pic: 다이아가 아닌 보상 그림 / Added: C-29
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	# Removed: b.text = "%s\n%s" % [NumFmt.korean(amount), cond]
 	b.text = cond   # Modified: C-212
@@ -9549,7 +9556,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	if b.get_meta("amt", -1.0) != amount:   # Added: C-112
 		b.set_meta("amt", amount)
 		# Removed: b.icon = _rw_icon(amount, 34)
-		b.icon = _rw_icon(amount, 46)   # Modified: C-212
+		b.icon = _it_icon([pic, amount], 46)   # Modified: C-463 / C-212
 	b.disabled = not can
 	_hl(b, can)
 	_wait_look(b, not got and not can)
@@ -13792,7 +13799,8 @@ func _refresh() -> void:
 		# Removed: var ac: Array = Daily.ATTEND_CYCLE[i]
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
-		_reward_state(attend_tiles[i], Daily.attend_gems(gm, i), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))   # Modified: C-364 — 오늘 받을 2배 그대로
+		var ait := Daily.attend_item(gm, i)   # Added: C-463
+		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])   # Modified: C-364 — 오늘 받을 2배 그대로
 	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # Added: C-430 — 첫 주의 마지막 칸은 SSR 동료 얼굴
 	if hero7:
 		attend_tiles[-1].icon = _comp_face(gm, Daily.ATTEND_HERO)

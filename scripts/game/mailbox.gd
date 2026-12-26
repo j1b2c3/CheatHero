@@ -51,7 +51,7 @@ static func reward_text(p, i: int) -> String:
 static func on_new_day(p) -> void:
 	# Removed: send(p, "접속 선물", "오늘도 와 주셔서 고마워요! (Day %d)" % (p.day + 1), DAILY_GEMS)
 	# Removed: send(p, "접속 선물", "%d일차" % (p.day + 1), DAILY_GEMS)   # Modified: C-256 — 글 줄임
-	send(p, "%d일차 접속 선물" % (p.day + 1), "", DAILY_GEMS)   # Modified: C-361 — 여러 날 쌓이면 똑같은 줄이라 겹친 우편처럼 보이던 것
+	send(p, "%d일차 접속 선물" % (p.day + 1), "", DAILY_GEMS, 0.0 if p.batch_cheat else Daily.gold_hours(p, 1.0))   # Modified: C-463 — 골드 1시간분도 함께   # Modified: C-361 — 여러 날 쌓이면 똑같은 줄이라 겹친 우편처럼 보이던 것
 	for id in Packages.SUB:   # Added: P-4 — 월정액 하루 몫
 		if int(p.subs.get(id, 0)) > 0:
 			p.subs[id] = int(p.subs[id]) - 1

@@ -688,6 +688,19 @@ func _test_player() -> void:
 			if not ResourceLoader.exists(idp) or (load(idp) as Texture2D).get_width() != (idw + 12) * 6:
 				idle_bad.append(idf)
 	_check("battle sprites breathe", idle_bad.is_empty(), str(idle_bad))
+	var amx := PlayerGame.new()   # Added: C-463 — 출석 이레: 골드·승급석·재료 칸이 그 자원으로, 적힌 만큼 들어오고 다이아 합은 5600
+	var amx_ok := true
+	var amx_g := amx.gems
+	for ad in range(7):
+		var ait := Daily.attend_item(amx, ad)
+		var had := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2])]
+		amx.attend_day = -1
+		amx_ok = amx_ok and Daily.claim_attend(amx)
+		var now := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2])]
+		var at_k: int = ["cur_gem", "cur_gold", "cur_stone", "mat_2"].find(ait[0])
+		for ak in range(4):
+			amx_ok = amx_ok and is_equal_approx(now[ak] - had[ak], ait[1] if ak == at_k else 0.0) and ait[1] > 0.0
+	_check("attend mixed gifts", amx_ok and amx.gems - amx_g == 5600.0, str(amx.gems - amx_g))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
@@ -1423,11 +1436,12 @@ func _test_player() -> void:
 	for own in [false, true]:
 		at389.owned["ad_remove"] = own
 		at389.attend_day = -1
+		at389.attend_count = 2   # Added: C-463 — 다이아 칸으로 고정 (다른 보상은 아래 "attend mixed gifts")
 		var i389: int = at389.attend_count % Daily.ATTEND_CYCLE.size()
-		var say389 := Daily.attend_gems(at389, i389)
+		var say389: float = Daily.attend_item(at389, i389)[1]   # Modified: C-463
 		var g389: float = at389.gems
 		Daily.claim_attend(at389)
-		ok389 = ok389 and at389.gems - g389 == say389 and Daily.attend_gems(at389, i389) == say389
+		ok389 = ok389 and at389.gems - g389 == say389 and Daily.attend_item(at389, i389)[1] == say389
 	_check("attend shown = got", ok389, str(at389.gems))
 	var ds387 := PlayerGame.new()   # Added: C-387 — [모두 구매]에 적은 값 = 실제로 든 다이아 (무료 칸 몫 제외)
 	ds387.gems = Daily.shop_cost(ds387)

@@ -23,7 +23,10 @@ const CHEST_POINTS := [20, 40, 60, 80, 100]
 # Removed: const CHEST_GEMS := [200.0, 250.0, 300.0, 350.0, 400.0]
 const CHEST_GEMS := [450.0, 550.0, 650.0, 750.0, 900.0]   # Modified: P-25 — 길드 상점의 하루 다이아 300을 옮김   # Modified: P-3 — 광고에서 줄인 다이아의 일부를 미션으로
 # Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["소환권", 5.0], ["다이아", 300.0], ["소환권", 5.0], ["다이아", 400.0], ["소환권", 7.0], ["소환권", 30.0]]
-const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 300.0], ["다이아", 400.0], ["다이아", 500.0], ["다이아", 500.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-372 — 500 다음 날 300 으로 줄던 순서 → 날이 갈수록 큼 (합은 같음)
+# Modified: C-463 — 이레 내내 다이아뿐이던 것 → 2일 골드(시간)·4일 승급석(일)·6일 동료 재료(던전 횟수). 다이아 합 5600 은 그대로, 7일차에 몰아줌
+const ATTEND_CYCLE := [["cur_gem", 200.0], ["cur_gold", 4.0], ["cur_gem", 600.0], ["cur_stone", 1.0], ["cur_gem", 800.0], ["mat_2", 4.0], ["cur_gem", 4000.0]]
+const ATTEND_BATCH := [200.0, 300.0, 400.0, 500.0, 500.0, 700.0, 3000.0]   # Added: C-463 — 압축 시뮬레이션은 옛 값 (파이썬 모델과 같게)
+# Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 300.0], ["다이아", 400.0], ["다이아", 500.0], ["다이아", 500.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-372 — 500 다음 날 300 으로 줄던 순서 → 날이 갈수록 큼 (합은 같음)
 # Removed: const ATTEND_CYCLE := [["다이아", 200.0], ["다이아", 500.0], ["다이아", 300.0], ["다이아", 500.0], ["다이아", 400.0], ["다이아", 700.0], ["다이아", 3000.0]]   # Modified: C-73 — 소환권이라 적고 다이아(1장 = 100)를 주던 칸을 실제로 주는 것으로
 
 
@@ -299,14 +302,16 @@ static func attend_ready(p) -> bool:
 	return p.attend_day != p.day
 
 
-static func attend_reward(p) -> Array:
-	return ATTEND_CYCLE[p.attend_count % ATTEND_CYCLE.size()]
+static func attend_reward(p) -> Array:   # Modified: C-463 — [그림, 실제로 받는 양] (2배는 빼고)
+	var i: int = p.attend_count % ATTEND_CYCLE.size()
+	return ["cur_gem", ATTEND_BATCH[i]] if p.batch_cheat else gift(p, ATTEND_CYCLE[i])
 
 
-static func attend_gems(p, i: int) -> float:   # Added: C-389 — 칸에 적을 양 = 실제로 받는 양 (광고 제거를 샀으면 날마다 2배)
-	var r: Array = ATTEND_CYCLE[i]
+static func attend_item(p, i: int) -> Array:   # Modified: C-463 — 이름 attend_gems, 다이아 양만 돌려주던 것 → [그림, 양]
+# Removed: static func attend_gems(p, i: int) -> float:   # Added: C-389 — 칸에 적을 양 = 실제로 받는 양 (광고 제거를 샀으면 날마다 2배)
+	var r := gift(p, ATTEND_CYCLE[i])   # Modified: C-463
 	var x2: bool = Ads.skip(p) and (i != int(p.attend_count) % ATTEND_CYCLE.size() or not attend_ready(p) or Ads.left(p, "attend") > 0)
-	return r[1] * (100.0 if r[0] == "소환권" else 1.0) * (2.0 if x2 else 1.0)
+	return [r[0], r[1] * (2.0 if x2 else 1.0)]   # Modified: C-463
 
 
 # 출석: 하루 한 번, 누적 출석 (빠져도 초기화 없음). 소환권 1장 = 다이아 100
@@ -315,8 +320,7 @@ static func claim_attend(p) -> bool:
 		return false
 	if Ads.skip(p) and Ads.left(p, "attend") > 0:   # Added: C-364 — 광고 제거를 샀으면 어디서 받든 2배 (watch 가 횟수를 먼저 쓰고 다시 부르므로 한 번만)
 		return Ads.watch(p, "attend")
-	var r := attend_reward(p)
-	p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
+	Passes._give(p, attend_reward(p))   # Modified: C-463 — 다이아만 넣던 것
 	p.attend_count += 1
 	if p.attend_count == ATTEND_CYCLE.size() and not p.batch_cheat:   # Added: C-430 — 첫 7일을 채우면 SSR 동료. 무과금은 첫 SSR 확정까지 한 달 가까이 걸렸음
 		Companions.grant(p, ATTEND_HERO, 1)

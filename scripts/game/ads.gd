@@ -92,7 +92,7 @@ static func watch(p, key: String, s: int = 0) -> bool:
 		"attend":   # Added: 오늘 출석 보상을 두 번 (소환권 1장 = 다이아 100, claim_attend 와 같은 환산)
 			var r: Array = Daily.attend_reward(p)
 			Daily.claim_attend(p)
-			p.gems += r[1] * (100.0 if r[0] == "소환권" else 1.0)
+			Passes._give(p, r)   # Modified: C-463 — 다이아만 넣던 것
 		"summon":
 			p.gems += 10.0 * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
 			# Removed: p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)
