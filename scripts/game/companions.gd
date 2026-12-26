@@ -135,6 +135,8 @@ static func star_up(p, id: String) -> bool:
 		return false
 	_s(p, id, SPENT, _g(p, id, SPENT) + star_need(p, id))
 	_s(p, id, STAR, star(p, id) + 1)
+	if info(id)["rarity"] >= 5:   # Added: C-488
+		Packages.trigger(p, "lim_hero", id)
 	Tutorial.count(p, "grow")   # Added: C-20
 	return true
 

@@ -211,6 +211,10 @@ static func ids(cat: String) -> Array:
 	return CATALOG.keys().filter(func(id): return CATALOG[id][0] == cat)
 
 
+static func world_part(p) -> int:   # Added: C-488 — 월드 상품이 다시 채워지는 구간 (풍경이 바뀌는 구간과 같음, 9월드부터)
+	return mini((mini(p.max_g, Formulas.TOTAL) - 1) % Formulas.STAGES / 1500, 2) if p.pool_world() >= 9 else 0
+
+
 static func period_key(p, per: String) -> String:
 	match per:
 		"day":
@@ -224,7 +228,8 @@ static func period_key(p, per: String) -> String:
 		"world":
 			# Removed: return "W%d" % Formulas.world_of(maxi(p.g, 1))
 			# Removed: return "W%d" % Formulas.world_of(clampi(p.g, 1, Formulas.TOTAL))   # Modified: 엔딩 뒤 "W11" 새 회차로 월드 진입 패키지가 다시 열리던 것
-			return "W%d" % p.pool_world()   # Modified: BM — 환생해 앞 월드로 돌아가면 이미 산 월드 상품이 다시 열리던 것
+			# Removed: return "W%d" % p.pool_world()
+			return "W%d%s" % [p.pool_world(), ["", "b", "c"][world_part(p)]]   # Modified: C-488 — 9 · 10월드는 월드마다 세 번 (300일 넘게 다시 안 채워지던 것)  # Modified: BM — 환생해 앞 월드로 돌아가면 이미 산 월드 상품이 다시 열리던 것
 		"season":   # Added: BM
 			return "s%d" % Passes.season_of(p)
 		"lim":   # Added: BM — 열릴 때마다 새로 (lim_key)
@@ -314,6 +319,8 @@ static func again(p, id: String) -> String:   # Added: C-183 — 다 산 상품�
 		"tier":
 			return "다음 승급"
 		"world":
+			if p.pool_world() >= 9 and world_part(p) < 2:   # Added: C-488
+				return Formulas.label((p.pool_world() - 1) * Formulas.STAGES + (world_part(p) + 1) * 1500) + " 돌파"
 			return "다음 월드"
 	return "구매 완료"
 

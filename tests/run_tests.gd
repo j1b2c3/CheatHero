@@ -805,6 +805,17 @@ func _test_player() -> void:
 	var lvc_a := Enhance.cap(lvc, 0)
 	lvc.tier = 100
 	_check("level cap grows to last tier", lvc_a == Enhance.LV_CAP_MAX - 1 and Enhance.cap(lvc, 0) == Enhance.LV_CAP_MAX, "%d %d" % [lvc_a, Enhance.cap(lvc, 0)])
+	var lwp := PlayerGame.new(3)   # Added: C-488 — 9월드부터 월드 상품이 구간마다 다시 채워지고, 다 모은 뒤에도 별이 오르면 한정 패키지가 열림
+	var lwk := []
+	for lwg in [35001, 39999, 40001, 41500, 41501, 43001, 45001, 48001, Formulas.TOTAL + 1]:
+		lwp.max_g = lwg
+		lwk.append(Packages.period_key(lwp, "world"))
+	_check("world shop restocks late", lwk == ["W8", "W8", "W9", "W9", "W9b", "W9c", "W10", "W10c", "W10c"], str(lwk))
+	var lwc: String = Companions.all.filter(func(c): return c["rarity"] == 5)[0]["id"]
+	lwp.comp[lwc] = [99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var lwi: String = Codex.items.filter(func(c): return c["rarity"] == 5)[0]["id"]
+	lwp.codex[lwi] = [99, 0, 0]
+	_check("star up opens limited", Companions.star_up(lwp, lwc) and Codex.upgrade(lwp, lwi) and Packages.secs(lwp, "lim_hero") > 0 and Packages.secs(lwp, "lim_gear") > 0, str(lwp.limits))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
@@ -1966,7 +1977,7 @@ func _test_player() -> void:
 	var ecap := Enhance.cap(edm, 0)
 	edm.max_g = Formulas.TOTAL + 1
 	edm.g = Formulas.TOTAL + 1
-	_check("ending stays in last world", edm.pool_world() == Formulas.WORLDS and Enhance.cap(edm, 0) == ecap and Packages.period_key(edm, "world") == "W%d" % Formulas.WORLDS, "%d %d/%d %s" % [edm.pool_world(), Enhance.cap(edm, 0), ecap, Packages.period_key(edm, "world")])
+	_check("ending stays in last world", edm.pool_world() == Formulas.WORLDS and Enhance.cap(edm, 0) == ecap and Packages.period_key(edm, "world") == "W%dc" % Formulas.WORLDS, "%d %d/%d %s" % [edm.pool_world(), Enhance.cap(edm, 0), ecap, Packages.period_key(edm, "world")])
 	# Added: 시즌 테마 순환·전환 글
 	var sm := PlayerGame.new()
 	sm.day = 28

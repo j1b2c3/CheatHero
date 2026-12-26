@@ -144,6 +144,8 @@ static func upgrade(p, id: String) -> bool:
 	var e: Array = p.codex[id]
 	e[2] = int(e[2]) + need(p, id)
 	e[1] = int(e[1]) + 1
+	if item(id)["rarity"] >= 5:   # Added: C-488 — 다 모은 뒤(60일차)로는 "SSR 획득" 한정 패키지가 한 번도 안 뜨던 것 → 가장 높은 등급의 별이 오를 때도
+		Packages.trigger(p, "lim_gear", str(item(id)["system"]))
 	p._cp = -1.0
 	Tutorial.count(p, "grow")   # Added: C-20
 	return true

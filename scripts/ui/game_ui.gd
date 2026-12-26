@@ -7320,7 +7320,7 @@ func _build_growth() -> void:
 # ── 상점 탭 ──
 # Removed: const SHOP_TABS := {"추천": ["일일", "추천"], "다이아": ["다이아", "정기"], "성장": ["메뉴", "성장"], "영구": ["영구"]}   # Modified: C-216 — 반쯤 빈 재화 탭을 성장에 합침
 # Added: C-414 — 닫힌 한정 패키지의 단추 글 (여는 조건)
-const LIM_WHEN := {"lim_world": "월드 개방", "lim_hero": "SSR 동료 영입", "lim_gear": "SSR 획득", "pkg_tier": "승급", "pkg_stage": "스테이지 돌파", "lim_rebirth": "환생"}
+const LIM_WHEN := {"lim_world": "월드 개방", "lim_hero": "SSR 동료 획득·별", "lim_gear": "SSR 획득·별", "pkg_tier": "승급", "pkg_stage": "스테이지 돌파", "lim_rebirth": "환생"}
 # Modified: C-414 — 추천 탭 아래 절반이 비던 것 → 열린 한정 패키지와 시즌 상품 둘도 보임
 const SHOP_TABS := {"추천": ["일일", "한정", "시즌", "추천"], "한정": ["한정"], "일간": ["일간"], "주간": ["주간"], "월간": ["월간"], "시즌": ["시즌"], "월드": ["월드"], "동료": ["동료"], "각성": ["각성"], "다이아": ["다이아", "영구"]}   # Modified: BM — 파는 주기와 쓰임으로 나눔
 # Removed: const SHOP_TABS := {"추천": ["일일", "추천"], "재화": ["메뉴"], "다이아": ["다이아", "정기"], "성장": ["성장"], "영구": ["영구"]}   # Added: C-156 — 탭 여덟 → 다섯 (반쯤 빈 칸끼리 합침)
@@ -8134,7 +8134,7 @@ static func _art_path(n: String) -> String:   # Added: BM — 아이콘 이름�
 
 func _pkg_name(id: String) -> String:   # Added: BM — 시즌 상품은 지금 시즌 이름으로
 	if id == "lim_hero":
-		return "%s 영입 기념" % _comp_short(Packages.hero_of(game, id))
+		return "%s %s 기념" % [_comp_short(Packages.hero_of(game, id)), "별 상승" if Companions.star(game, Packages.hero_of(game, id)) > 0 else "영입"]   # Modified: C-488
 	return str(game.products[id]["name"]).replace("시즌", Passes.theme(Passes.season_of(game)))
 
 
