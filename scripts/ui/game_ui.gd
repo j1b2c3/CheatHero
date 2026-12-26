@@ -8,6 +8,7 @@ var profile_name: Label   # Added: 프로필 이름·VIP 줄
 var exp_bar: ProgressBar   # Added: 용사 경험치 막대
 var _seen_level := -1
 var gold_rate: Label   # Added
+var _rate_hid := false   # Added: C-552
 var sleep_layer: ColorRect   # Added: 절전 모드 검은 화면 (누르면 해제)
 var sleep_label: Label
 var _utc_day := -1   # Added: 지금 세션의 UTC 날짜 (자정 넘김 감지)
@@ -2095,7 +2096,7 @@ var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep"
 
 func _fps() -> void:
 	# Removed: Engine.max_fps = 30 if view_opt["fps30"] else 0
-	Engine.max_fps = 10 if _sleeping() else 30 if view_opt["fps30"] else 0   # Modified: C-324 — 절전
+	Engine.max_fps = 10 if _sleeping() else 30 if view_opt["fps30"] else 60 if OS.has_feature("mobile") else 0   # Modified: C-552 — 120Hz 휴대폰에서 초당 120번 그려 배터리를 두 배로 쓰던 것   # Modified: C-324 — 절전
 
 
 func _set_vol(k: String, v: float) -> void:
@@ -2318,7 +2319,7 @@ func _build_battle(root: Node) -> void:
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
 		# qb.custom_minimum_size = Vector2(84, 30)   # Removed
 		qb.custom_minimum_size = Vector2(64, 50)   # Modified: 세로 화면 장르 표준 — 아이콘 위·글자 아래 작은 네모 버튼 (전투 화면을 덜 가림)
-		qb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		qb.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 		qb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		qb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		qb.expand_icon = true
@@ -2355,7 +2356,7 @@ func _build_battle(root: Node) -> void:
 		_open_page("상점")
 		_shop_go("한정"))
 	lim_btn.custom_minimum_size = Vector2(66, 60)
-	lim_btn.add_theme_font_size_override("font_size", 14)
+	lim_btn.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	lim_btn.icon = UiTheme.icon("res://assets/art/chest.png")
 	lim_btn.expand_icon = true
 	lim_btn.add_theme_constant_override("icon_max_width", 40)
@@ -2364,7 +2365,7 @@ func _build_battle(root: Node) -> void:
 	UiTheme.overlay(lim_btn, true)
 	for rb in [mail_btn, qh_btn]:
 		rb.custom_minimum_size = Vector2(66, 48)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
-		rb.add_theme_font_size_override("font_size", 14)
+		rb.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		var rart := "tab_우편" if rb == mail_btn else "tab_사냥"   # Added: C-5 — 왼쪽 열과 같은 그림 버튼
 		if ResourceLoader.exists("res://assets/art/%s.png" % rart):
 			# Removed: rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart, 40)
@@ -2397,11 +2398,11 @@ func _build_battle(root: Node) -> void:
 			_shop_go("다이아")   # Modified: BM
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64 (세로 화면)   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
-	speed_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+	speed_btn.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 	# Removed: var sleep_btn := _btn(side, …)
 	var sleep_btn := _btn(rside, "절전", func(): _sleep_on())   # Added: 절전(방치) 모드 버튼
 	sleep_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (44)   # Modified: C-427 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
-	sleep_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+	sleep_btn.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 	side_extra.append(sleep_btn)   # Added
 	UiTheme.overlay(speed_btn, false)   # Added: C-5
 	UiTheme.overlay(sleep_btn, false)
@@ -2410,7 +2411,7 @@ func _build_battle(root: Node) -> void:
 	for ec in [["cp", "stat_3"], ["dash", "tab_특성"]]:   # Added: C-203 — 돌발 이벤트 버프(각성·질풍) 남은 시간
 		var eb := _btn(rside, "", func(): pass)
 		eb.custom_minimum_size = Vector2(74, 48)   # Modified: C-433 — 누르는 자리 48 (36)
-		eb.add_theme_font_size_override("font_size", 14)
+		eb.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		eb.icon = UiTheme.icon("res://assets/art/%s.png" % ec[1], 20)
 		eb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eb.visible = false
@@ -2424,7 +2425,7 @@ func _build_battle(root: Node) -> void:
 		# Removed: _refresh())
 		_claim("접속 선물", func(): Daily.claim_gift(game)))   # Modified: C-130 — 글 → 보상 창
 	gift_btn.custom_minimum_size = Vector2(64, 48)   # Modified: C-433 — 누르는 자리 48 (36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)  (옛: # Modified: 84 → 64   # Modified: 30→26 (접속 선물 칩이 늘어 아래 동료와 겹치지 않게))
-	gift_btn.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+	gift_btn.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 	# Removed: UiTheme.overlay(gift_btn, false)   # Added: C-5
 	UiTheme.overlay(gift_btn, false)
 	gift_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 20)   # Added: C-43 — 무엇의 시간인지 그림으로
@@ -2440,7 +2441,7 @@ func _build_battle(root: Node) -> void:
 			_refresh())
 		# Removed: bb.custom_minimum_size = Vector2(64, 36)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
 		bb.custom_minimum_size = Vector2(74, 48)   # Modified: C-433 — 누르는 자리 48 (36)   # Modified: C-199 — "118분" 이 들어가도 폭이 안 바뀌게
-		bb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+		bb.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 		# Removed: buff_btns[key] = bb
 		buff_btns[key] = bb
 		# Removed: bb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if key == "gold" else "stat_0"), 20)   # Added: C-43
@@ -2456,7 +2457,7 @@ func _build_battle(root: Node) -> void:
 	cpb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	cpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cpb.position += Vector2(-12, 46)
-	cpb.add_theme_font_size_override("font_size", 14)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)
+	cpb.add_theme_font_size_override("font_size", 16)   # Modified: UI-3 — 전투 화면 빠른 버튼 키움 (ui_audit: 26px 칩·11px 글자)   # C-552 (14)
 	# Removed: grow_btn = _btn(battle_view, "⚡ 강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)
 	grow_btn = _btn(battle_view, "강해지기", func(): _grow_guide())   # Added: 보스에 막혔을 때만 보이는 성장 가이드 (상용 공통)   # Modified: C-24 — 글 줄임
 	grow_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -2519,7 +2520,7 @@ func _build_battle(root: Node) -> void:
 		_skill_slot(sb)   # Modified: C-43 — 이름·초 글 칸 → 네모 그림 + 쿨타임 가림막
 		for ick in HUG:   # Added: C-517 — 가는 스킬 그림이 작은 칸에서 칙칙하던 것
 			sb.add_theme_color_override(ick, Color(1.45, 1.45, 1.45))
-		sb.add_theme_font_size_override("font_size", 15)   # Added: "회오리"가 잘리지 않게
+		sb.add_theme_font_size_override("font_size", 16)   # Added: "회오리"가 잘리지 않게   # C-552 (15)
 		sb.clip_text = true   # Added: 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
 		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # Added: 키보드 단축키 안내
@@ -2547,7 +2548,7 @@ func _build_battle(root: Node) -> void:
 		_skill_slot(cb)   # Modified: C-43
 		cb.clip_text = true
 		cb.expand_icon = false
-		cb.add_theme_font_size_override("font_size", 14)
+		cb.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		cb.visible = false
 		comp_sk_btns.append(cb)
 	bar = ProgressBar.new()
@@ -2652,15 +2653,15 @@ func _build_battle(root: Node) -> void:
 	mv.add_theme_constant_override("separation", 2)
 	msg_box.add_child(mv)
 	hint = Label.new()
-	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	mv.add_child(hint)   # Modified: root → 메시지 상자
 	ticker_label = Label.new()   # Added: 가짜 서버 공지
 	ticker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ticker_label.add_theme_font_size_override("font_size", 14)
+	ticker_label.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	mv.add_child(ticker_label)   # Modified: root → 메시지 상자
 	line_label = Label.new()
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line_label.add_theme_font_size_override("font_size", 14)
+	line_label.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	mv.add_child(line_label)   # Modified: root → 메시지 상자
 	# Added: 엔딩 연출 패널 (피날레 / 운영팀 메일 / 컷신). 필요할 때만 보임
 	# Removed: finale_box = HBoxContainer.new()
@@ -2751,7 +2752,7 @@ func _bar_text(b: ProgressBar) -> Label:   # Added: C-202 — 막대 가운데 �
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 	b.add_child(l)
@@ -2923,7 +2924,7 @@ func _build_system_pages() -> void:
 				# Removed: var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)))
 				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)) else: _open_summon(0))   # Modified: C-101 — 빈 칸을 누르면 장비 소환으로
 				# Removed: _tile(eb, Vector2(0, 104), 52)
-				_tile(eb, Vector2(0, 112), 76)   # Modified: C-94 — 그림이 작고 아래가 비던 것
+				_tile(eb, Vector2(0, 112), 68)   # Modified: C-552 (76) — 글자가 커진 만큼   # Modified: C-94 — 그림이 작고 아래가 비던 것
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # Added: G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
@@ -2958,7 +2959,7 @@ func _build_system_pages() -> void:
 			for k in range(PlayerGame.SKILLS.size()):   # Modified: C-60 — 장비 칸과 같은 등급 색 카드
 				var kb := _btn(skr, "", func(): if _eq_id(1, k) != "": _codex_detail(_eq_id(1, k)))
 				# Removed: _tile(kb, Vector2(0, 124), 56)
-				_tile(kb, Vector2(0, 132), 76)   # Modified: C-94
+				_tile(kb, Vector2(0, 132), 68)   # Modified: C-552 (76)   # Modified: C-94
 				kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sk_slots.append(kb)
 		# Removed: G-7/G-9 — 장르 공통: 소환은 [소환] 탭에서만 (각 화면 맨 위 소환 버튼 4개 중복)
@@ -3067,7 +3068,7 @@ func _build_items(v: VBoxContainer, si: int) -> void:
 			# Removed: b.icon = load("res://assets/icons/item_%d_%d.png" % [si, iv])
 			b.icon = UiTheme.icon(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림   # Modified: 그래픽 개편
 			b.custom_minimum_size = Vector2(150, 52)   # Modified: UI-2 — 14px 글자에 맞춰 칸 키움
-			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			b.add_theme_font_size_override("font_size", 16)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px   # C-552 (14)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.append([b, k, iv])
 	item_ui[si] = {"head": hl, "slots": slots, "grid": grid, "own": own_only, "auto": ab, "tk": tkb}
@@ -3105,11 +3106,11 @@ func _refresh_items(si: int) -> void:
 			b.icon = UiTheme.icon(Items.icon(si, k, iv))   # Modified: 등급 단계별 그림   # Modified: 그래픽 개편
 			# Removed: b.modulate = GRADE_COLORS[k].lightened(0.3)
 			b.add_theme_color_override("font_color", GRADE_COLORS[k].lightened(0.3))   # Modified: 글자만 등급 색 (그림 테두리가 보이게)
-			b.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			b.add_theme_font_size_override("font_size", 16)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px   # C-552 (14)
 		else:
 			var e := _btn(slots, "빈 칸\n(아래 목록에서 선택)", func(): pass)
 			e.disabled = true
-			e.add_theme_font_size_override("font_size", 14)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px
+			e.add_theme_font_size_override("font_size", 16)   # Modified: UI-2 — 11px 는 폰에서 읽기 어려움 (ui_audit 작은 글자) → 14px   # C-552 (14)
 	for it in ui["grid"]:
 		var b: Button = it[0]
 		var k: int = it[1]
@@ -4150,7 +4151,7 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.add_theme_constant_override("icon_max_width", icon_w)
-	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	var bar := ProgressBar.new()
 	bar.name = "bar"
 	bar.show_percentage = false
@@ -4166,7 +4167,7 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 	for t in [["tag", Control.PRESET_TOP_LEFT, UiTheme.GOLD], ["up", Control.PRESET_TOP_RIGHT, Color("6fe06f")]]:
 		var tl := Label.new()
 		tl.name = t[0]
-		tl.add_theme_font_size_override("font_size", 14)
+		tl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		tl.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
 		tl.add_theme_constant_override("outline_size", 0)
 		var sb := UiTheme.box(t[2], Color(0, 0, 0, 0), 5, 0)
@@ -6105,7 +6106,7 @@ func _use_item_ticket(si: int) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(120, 90)
-		b.add_theme_font_size_override("font_size", 14)   # Modified: UI-4 — ui_audit 작은 글자/버튼
+		b.add_theme_font_size_override("font_size", 16)   # Modified: UI-4 — ui_audit 작은 글자/버튼   # C-552 (14)
 		if Items.count(game, si, k, v) == 0:   # Added: 미보유 종류 — 도감이 늘어나는 선택
 			b.text = "%s\nNEW · 도감+" % Items.name_of(si, k, v)
 			b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
@@ -6557,7 +6558,7 @@ func _build_summon() -> void:
 			tv.add_child(t)
 			if k == 0:
 				var ex := Label.new()
-				ex.add_theme_font_size_override("font_size", 15)
+				ex.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (15)
 				ex.add_theme_color_override("font_color", Color("7dff8a"))
 				tv.add_child(ex)
 				sumlv_ex.append(ex)
@@ -6579,7 +6580,7 @@ func _build_summon() -> void:
 						nx.texture = UiTheme.icon("res://assets/icons/cur_gem.png", 18)
 						nx.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 					else:
-						nx.add_theme_font_size_override("font_size", 14)
+						nx.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 						nx.add_theme_constant_override("outline_size", 5)
 					nx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					nr.add_child(nx)
@@ -6657,7 +6658,7 @@ func _build_summon() -> void:
 		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK["gem_box" if k == "gem" else k][1], 36)   # Modified: C-75
 		ab.custom_minimum_size.y = 60
 		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ab.add_theme_font_size_override("font_size", 15)
+		ab.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (15)
 		ab.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 	# Removed: ad_sys_pick = OptionButton.new()
 	# Removed: ad_sys_pick.custom_minimum_size.y = BTN_MIN_H   # Added: UI-5 — 고르기 칸도 누르기 쉬운 높이
@@ -7255,7 +7256,7 @@ func _pull_log_popup() -> void:   # Added: C-532 — 최근 소환에서 얻은 
 			var gl := Label.new()
 			gl.text = Codex.rarities[int(it[1])]["name"] + (" x%s" % _cnt(it[2]) if int(it[2]) > 1 else "")
 			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			gl.add_theme_font_size_override("font_size", 14)
+			gl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 			gl.add_theme_color_override("font_color", Codex.rarities[int(it[1])]["color"])
 			c.add_child(gl)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -7475,7 +7476,7 @@ func _build_growth() -> void:
 		lt.text = "추천"
 		lt.visible = false
 		lt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lt.add_theme_font_size_override("font_size", 14)
+		lt.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		lt.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
 		lt.add_theme_constant_override("outline_size", 0)
 		var lsb := UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 5, 0)
@@ -8446,7 +8447,7 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 	cv.add_child(al)
 	var pl := Label.new()   # 첫 구매 2배
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.add_theme_font_size_override("font_size", 14)
+	pl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	pl.add_theme_color_override("font_color", UiTheme.GOLD)
 	cv.add_child(pl)
 	var pb := _btn(cv, "", func(): _buy_package(id))
@@ -8548,7 +8549,7 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 			l.set_meta("pkg", id)
 			l.add_to_group("pkg_stone")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		cv.add_child(l)
 
 
@@ -9758,7 +9759,7 @@ func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 �
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		v.add_child(l)
 
 
@@ -9794,7 +9795,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 		gb.pressed.connect(func(): _sfx("click"); _go_page(ACH_GO[fam]))
 		var gl := Label.new()
 		gl.text = "▶"
-		gl.add_theme_font_size_override("font_size", 14)
+		gl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		gl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		gl.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		gb.add_child(gl)
@@ -9817,7 +9818,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pl.add_theme_font_size_override("font_size", 15)
+	pl.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (15)
 	pl.add_theme_color_override("font_outline_color", Color("14142b"))
 	pl.add_theme_constant_override("outline_size", 6)
 	pb.add_child(pl)
@@ -9978,7 +9979,7 @@ func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # Added: 
 	v.add_child(l)
 	var bar := _bar(v)
 	bar[0].custom_minimum_size.y = 20
-	bar[1].add_theme_font_size_override("font_size", 14)
+	bar[1].add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	var pl := Label.new()
 	pl.text = "+%d점" % pts
 	pl.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -10373,7 +10374,7 @@ func _season_shop(v: Node) -> void:   # Added: C-490 — 이벤트 화면 아래
 		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var left := Label.new()
 		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		left.add_theme_font_size_override("font_size", 14)
+		left.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 		left.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		c.add_child(left)
 		var box := HBoxContainer.new()
@@ -13043,7 +13044,7 @@ func _build_menu() -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = false
-		b.add_theme_font_size_override("font_size", 14)   # Modified: 16 → 14
+		b.add_theme_font_size_override("font_size", 16)   # Modified: 16 → 14   # C-552 (14)
 		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)   # Modified: 묶음 아이콘
 		var sidx := PlayerGame.SYSTEM_NAMES.find(GROUP_ICON.get(nm, nm))   # Modified: G-1 — 장비·유물 묶음은 장비 아이콘
 		if sidx >= 0:
@@ -13085,7 +13086,7 @@ func _build_menu() -> void:
 		if nm == "소환":   # Modified: C-19 — 하단 메뉴 5곳에 붙던 FREE 를 소환 하나로 (무료 1연이 소환 화면에 모임)
 			var ft := Label.new()
 			ft.text = "FREE"
-			ft.add_theme_font_size_override("font_size", 14)   # Modified: C-425 — 11
+			ft.add_theme_font_size_override("font_size", 16)   # Modified: C-425 — 11   # C-552 (14)
 			ft.add_theme_color_override("font_color", Color(0.15, 0.08, 0.0))
 			ft.add_theme_constant_override("outline_size", 0)   # Added: 테마 글자 외곽선이 작은 글자를 뭉개서 끔
 			var fsb := StyleBoxFlat.new()
@@ -13108,7 +13109,7 @@ func _build_menu() -> void:
 	more_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	more_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	more_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	more_btn.add_theme_font_size_override("font_size", 14)
+	more_btn.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
 	if ResourceLoader.exists("res://assets/icons/tab_정보.png"):
 		# Removed: var mi: Image = (load("res://assets/icons/tab_정보.png") as Texture2D).get_image()
 		# Removed: mi.resize(32, 32, Image.INTERPOLATE_NEAREST)
@@ -14126,6 +14127,7 @@ func _refresh() -> void:
 	var hl: Array = gm.hero_level()   # Added: 용사 레벨·경험치
 	# Removed: profile_name.text = "%s Lv.%d   VIP %d" % [gm.nick, hl[0], gm.vip_level()]   # Modified: 닉네임
 	profile_name.text = "%s Lv.%d%s" % [gm.nick, hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]   # Modified: C-203 — 0 은 숨김 / 닉네임
+	profile_name.add_theme_font_size_override("font_size", 15 if gm.nick.length() > 5 else 18)   # Added: C-552 — 여덟 글자 이름에 VIP 까지 붙으면 윗줄이 넘침
 	# profile_name.text = "용사 Lv.%d   VIP %d" % [hl[0], gm.vip_level()]   # Removed   # Modified: 치트 이름 삭제, 레벨 표시
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level:
@@ -14148,6 +14150,10 @@ func _refresh() -> void:
 		_roll_to(chip_gem, gm.gems)   # Modified: C-464
 	# Removed: chip_stone.text = NumFmt.korean(gm.stones)
 	_roll_to(chip_stone, gm.stones)   # Modified: C-464
+	# Added: C-552 — 긴 이름·VIP·큰 숫자가 겹치면 윗줄이 넘쳐 화면 전체가 오른쪽으로 밀려 잘리던 것 → 그때만 분당 골드를 숨김 (20 은 깜빡임 방지)
+	if gold_rate.visible and (safe_root.get_child(0) as Control).get_combined_minimum_size().x > size.x - 24.0 - (20.0 if _rate_hid else 0.0):
+		gold_rate.visible = false
+	_rate_hid = not gold_rate.visible
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
 	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # Added: 다음(또는 현재) 보스 이름

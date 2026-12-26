@@ -464,6 +464,20 @@ func _check_contest() -> void:
 	_s.game.best = tb_best
 	_s.game.max_g = tb_max
 	_s._apply_tab_open(_s.game)
+	var tb: Array = [_s.game.nick, _s.game.spent_total, _s.game.day, _s.game.loops, _s.game.gems, _s.game.stones, _s.game.gold, _s.game.tier]   # Added: C-552 — 가장 긴 윗줄도 화면 안에
+	_s.game.nick = "가나다라마바사아"; _s.game.spent_total = 1e12; _s.game.day = 731; _s.game.loops = 199
+	_s.game.gems = 123456.0; _s.game.stones = 987654.0; _s.game.gold = 5.55e60; _s.game.tier = 96
+	for tbi in range(2):
+		_s._refresh()
+		for tbc in [_s.chip_gold, _s.chip_gem, _s.chip_stone]:
+			tbc.text = "55.5만" if tbc != _s.chip_gold else "55.5am"
+	_s._refresh()
+	if _s.safe_root.get_child(0).get_combined_minimum_size().x > 696.0:
+		fails += 1
+		print("FAIL top bar width ", _s.safe_root.get_child(0).get_combined_minimum_size().x)
+	_s.game.nick = tb[0]; _s.game.spent_total = tb[1]; _s.game.day = tb[2]; _s.game.loops = tb[3]
+	_s.game.gems = tb[4]; _s.game.stones = tb[5]; _s.game.gold = tb[6]; _s.game.tier = tb[7]
+	_s._refresh()
 	var wk: Array = [_s.game.gems, _s.game.sum_exp.duplicate(), _s.game.daily.duplicate()]   # Added: C-519 — 다이아가 없으면 레벨 업할 수 있는 소환 탭을 엶
 	_s.game.gems = 0.0
 	for k in range(Formulas.SYSTEM_COUNT):
