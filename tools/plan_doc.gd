@@ -41,7 +41,8 @@ func _initialize() -> void:
 
 	_table("1. 월드별 요구 전투력", ["월드", "이름", "마지막 보스", "기본 곡선", "월드 벽", "실제 요구 전투력"], range(1, 11).map(func(w):
 		var g: int = w * Formulas.STAGES
-		return [w, WorldData.world_name(w), WorldData.boss_name(g), _e(Formulas.req_cp(g)), "x%s" % _n(p.wall(g)) if p.wall(g) >= 1000 else "x%.1f" % p.wall(g), _e(Formulas.req_cp(g) * p.wall(g))]))
+		# Removed: return [w, WorldData.world_name(w), WorldData.boss_name(g), _e(Formulas.req_cp(g)), "x%s" % _n(p.wall(g)) if p.wall(g) >= 1000 else "x%.1f" % p.wall(g), _e(Formulas.req_cp(g) * p.wall(g))]))
+		return [w, WorldData.world_name(w), WorldData.boss_name(g), _e(Formulas.req_cp(g)), "x%s" % (_n(p.wall(g)) if p.wall(g) < 1e9 else _e(p.wall(g))) if p.wall(g) >= 1000 else "x%.1f" % p.wall(g), _e(Formulas.req_cp(g) * p.wall(g))]))   # Modified: C-644 — 정수로 담지 못하는 큰 배율
 	_table("2. 월드별 소환 확률", ["월드"] + R, range(1, 11).map(func(w): return [w] + Info.rarity_rates(w).map(func(x): return "%.4f%%" % (x * 100.0) if x > 0.0 else "없음")))
 	_table("3. 등급별 값", ["등급", "도감 기본 효과", "동료 전투 패시브 기본", "동료 보조 패시브 기본", "동료 강화 효율", "전용 장비 확률", "용사 스킬 위력", "여는 월드"], range(6).map(func(r):
 		return [R[r], "%.1f%%" % (Codex.rarities[r]["base"] * 100.0), "%d%%" % roundi(Companions.POWER_BASE[r] * 100.0), "%d%%" % roundi(Companions.PASSIVE_BASE[r] * 100.0), "x%s" % Companions.GROW_R[r], "%d%%" % roundi(Companions.GEAR_RATE[r] * 100.0), "x%s" % PlayerGame.SKILL_GRADE[r], maxi(1, int(Codex.rarities[r]["min_grade"]) - 4)]))
@@ -81,7 +82,7 @@ func _facts(p) -> Array:
 		["04", "모두 배우는 데 %d포인트" % PlayerGame.trait_total()], ["04", "%d골드에서 시작해 레벨마다 %s배" % [PlayerGame.GOLD_COST_BASE, PlayerGame.GOLD_COST_R]], ["04", "1회 %d + 현재 단 × %d개" % [CheatModel.stone_per_day(0), CheatModel.stone_per_day(1) - CheatModel.stone_per_day(0)]],
 		["05", "1회 다이아 %d" % PlayerGame.PULL_GEMS], ["05", "확률이 %s배" % Formulas.GRADE_RATE], ["05", "유물 %d종" % Codex.items.size()], ["05", "기본 효과의 %d%%가" % (Codex.LV_STEP * 100)], ["05", "%d번째에 %d개" % [Codex.SHARD_STEPS.size(), Codex.SHARD_STEPS[-1]]],
 		["06", "%d명이 있고" % Companions.all.size()], ["06", "전투력 +%d%%" % roundi(Companions.SYNERGY_PCT * 100)], ["06", "다이아 %s × 등급 순서" % _n(Companions.COSTUME_GEMS)], ["06", "재사용 시간이 %s배" % Companions.SET_CD], ["06", "시간 %d초 감소" % Companions.HEAL_CD_CUT],
-		["07", "+%d%%, %d레벨마다 %s배" % [Enhance.LV_PCT * 100, Enhance.MILE_EVERY, Enhance.MILE_MULT]], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.AW_MULT], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.TR_MULT], ["07", "룬 %d개" % Options.REROLL_RUNES], ["07", "같은 등급 %d장" % Enhance.SYNTH_N],
+		["07", "+%d%%, %d레벨마다 %s배" % [Enhance.LV_PCT * 100, Enhance.MILE_EVERY, Enhance.MILE_MULT]], ["07", "룬 %d개" % Options.REROLL_RUNES], ["07", "같은 등급 %d장" % Enhance.SYNTH_N],
 		["08", "종류마다 하루 %d회" % Dungeons.DAILY], ["08", "하루 무료 %d회, 다이아 %d으로 %d회 더" % [Unlocks.RAID_FREE, Unlocks.RAID_PAID_GEMS, Unlocks.RAID_PAID]], ["08", "하루 %d회. 한 번 도전하면" % Unlocks.TOWER_RUNS], ["08", "정가 %s원" % _n(PlayerGame.STONE_TICKET_WON)],
 		["09", "합계 다이아 %s" % _n(Daily.CHEST_GEMS.reduce(func(x, y): return x + y))], ["09", "합계 %s" % _n(Daily.RACE_GEMS.reduce(func(x, y): return x + y))], ["09", "한 줄에 %d" % Daily.BINGO_LINE_GEMS], ["09", "정가 %s원) 다이아 %s" % [_n(Passes.GROWTH_WON), _n(Passes.rows("성장")[0]["normal"])]], ["09", "무료 다이아 %s" % _n(Passes.rows("성장")[0]["free"])], ["09", "시즌 점수 %d을" % Passes.HERO_POINTS],
 		# Removed: ["10", "봇 %d명" % League.BOTS], ["10", "하루 %d번. 위" % League.DUEL_N], ["10", "이기면 다이아 %d, %d, %d, 지면 %d" % [League.FOE_GEMS[0], League.FOE_GEMS[1], League.FOE_GEMS[2], League.DUEL_GEMS[0]]], ["10", "| 1위 | %s |" % _n(League.reward_for(1, 0)[0] * 100.0 + League.reward_for(1, 0)[1])],   # P-26
@@ -90,7 +91,24 @@ func _facts(p) -> Array:
 	]
 	a.append(["05", "SR은 %d회, SSR은 %s회 안에" % [PlayerGame.PITY[0][1], _n(PlayerGame.PITY[1][1])]])   # Added: BM
 	a.append_array([["04", "1포인트마다 전투력 %s배 |" % PlayerGame.REPEAT_MULT], ["04", "시즌마다 %s배, 한도 없음" % Passes.HERO_MULT], ["04", "전투가 %d배 빠르다" % PlayerGame.CLIMB_SPEED], ["08", "전투력 %s배, 한도 없음" % Dungeons.STAT_MULT]])   # Added: P-10·P-11·P-8·P-19
-	a.append_array([["09", "| 다이아 | %s |" % " | ".join(Daily.WCHEST_GEMS.map(_n))], ["09", "다이아 %s. 선물마다" % ", ".join(Daily.GIFT_GEMS.map(_n))], ["07", "| 일반 | %d%% | %d%% |" % [roundi(Options.RANK_UP[0] * 100), roundi(Options.VALUE[0][0] * 100)]]])   # Added: P-26·P-28
+	a.append_array([["09", "| 다이아 | %s |" % " | ".join(Daily.WCHEST_GEMS.map(_n))], ["09", "다이아 %s. 선물마다" % ", ".join(Daily.GIFT_GEMS.map(_n))]])   # Added: P-26·P-28
+	# Removed: ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.AW_MULT], ["07", "| %s배 | 20 + 월드마다 3 |" % Enhance.TR_MULT], ["07", "| 일반 | %d%% | %d%% |" % [roundi(Options.RANK_UP[0] * 100), roundi(Options.VALUE[0][0] * 100)]]
+	for m in [Enhance.AW_MULT, Enhance.TR_MULT]:   # Modified: C-644 — 6월드부터 다른 한도(C-514), 옵션 여덟 등급(C-538)
+		a.append(["07", "| %s배 | 20 + 월드마다 3, %d월드부터 %d스테이지마다 1. 최대 %d |" % [m, Enhance.LATE_W + 1, Enhance.LATE_STEP, Enhance.CAP[1] + 3 * Enhance.LATE_W + (Formulas.TOTAL - Enhance.LATE_W * Formulas.STAGES) / Enhance.LATE_STEP]])
+	a.append(["07", "월드마다 2, 최대 %d" % Enhance.LV_CAP_MAX])
+	for i in range(Options.TIER_NAMES.size()):
+		var up: String = "%s%% | %s회" % [str(snappedf(Options.RANK_UP[i] * 100.0, 0.001)).trim_suffix(".0"), _n(ceili(2.0 / Options.RANK_UP[i]))] if i < Options.RANK_UP.size() else " | "
+		a.append(["07", "| %s | %s | %d%% | %d%% | %s시간 |" % [Options.TIER_NAMES[i], up, roundi(Options.VALUE[0][i] * 100), roundi(Options.VALUE[1][i] * 100), str(Options.VALUE[3][i]).trim_suffix(".0")]])
+	for n in range(1, 16):
+		var pk: Array = PlayerGame.VIP_PERKS[n]
+		a.append(["11", "| %d | %s | %s |" % [n, {"idle": "방치 시간 +%d시간", "gold": "골드 획득 +%d%%", "summon": "추가 소환 +%d%%", "hunt": "무료 빠른 사냥 +%d회", "dungeon": "던전마다 +%d회"}[pk[0]] % (pk[1] if pk[1] >= 1 else roundi(pk[1] * 100.0)), _n(PlayerGame.VIP_GIFT[n - 1])]])
+	a.append(["12", "`WALL_EXP` %s" % PlayerGame.WALL_EXP])
+	a.append(["12", "`WORLD_X` %s" % ", ".join(PlayerGame.WORLD_X.map(func(x): return str(x).trim_suffix(".0")))])
+	a.append(["08", "단계 × 0.2"])
+	a.append(["09", "업적은 %d개" % Achievements.list(p).size()])
+	a.append(["09", "칭호 %d개" % Achievements.TITLES.size()])
+	for r in Codex.list(4):
+		a.append(["05", "%s(%s)" % [r["name"], Codex.EFFECT_NAMES[r["effect"]]]])
 	a.append(["11", "상품은 %d개다" % Packages.CATALOG.size()])
 	a.append(["05", "| 다이아 | %s | %s |" % [" | ".join(Items.CODEX_GEMS.map(func(x): return _n(x))), _n(Items.codex_gems(Items.CODEX_GOALS.size()))]])   # Added: P-9
 	for id in Packages.LIMITED:
