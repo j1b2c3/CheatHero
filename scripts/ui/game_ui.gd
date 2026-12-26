@@ -3597,7 +3597,7 @@ func _mail_popup() -> void:
 	if game.inbox.is_empty():
 		var el := Label.new()
 		# Removed: el.text = "받은 우편이 없습니다.\n매일 접속 선물, 새 월드 도달 축하, 길드 주간 보상이 우편으로 옵니다."
-		el.text = "받은 우편이 없습니다."   # Modified: C-24 — 글 줄임
+		el.text = "받은 우편이 없습니다"   # Modified: C-24 — 글 줄임   # Modified: C-612 — 다른 화면과 같은 말
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER   # Added: C-146
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		el.custom_minimum_size.y = 40   # Modified: C-159 — 76
@@ -5472,7 +5472,7 @@ func _comp_detail(first: String) -> void:
 					var need := Companions.star_need(game, id)
 					can = have >= need
 					# Removed: b.text = "별 %s\n조각 %s/%s" % [Codex.star_text(Companions.star(game, id)), NumFmt.korean(float(have)), NumFmt.korean(float(need))]
-					b.text = "별 올리기\n조각 %s/%s" % [NumFmt.korean(float(have)), NumFmt.korean(float(need))]   # Modified: C-36
+					b.text = "별 강화\n조각 %s/%s" % [NumFmt.korean(float(have)), NumFmt.korean(float(need))]   # Modified: C-36   # Modified: C-612 — 다른 화면과 같은 말
 					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
 				"skill", "pas":
 					can = Companions.can_up(game, id, key)
@@ -7398,7 +7398,7 @@ func _pull_log_popup() -> void:   # Added: C-532 — 최근 소환에서 얻은 
 	sc.add_child(v)
 	if lg.is_empty():
 		var el := Label.new()
-		el.text = "기록이 없습니다."
+		el.text = "기록이 없습니다"   # Modified: C-612 — 다른 화면과 같은 말
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		el.custom_minimum_size.y = 110
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
