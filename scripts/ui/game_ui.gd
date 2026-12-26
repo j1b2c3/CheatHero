@@ -7809,20 +7809,25 @@ func _perk_draw(ci: CanvasItem, id: String, foot: Vector2, k: float) -> void:   
 	# Removed: 	battle_view.draw_hero(ci, foot, k, {id: true})
 	# Removed: 	return
 	var m := foot - Vector2(0, 72.0 * k)
+	var tex := UiTheme.icon("res://assets/art/%s.png" % ("perk_speed" if id == "speed2x" else "perk_ad"), roundi(150 * k))   # Modified: C-496 — 평평한 도형 → 다른 상품처럼 입체 그림
+	ci.set_meta("perk", tex)
+	ci.draw_texture_rect(tex, Rect2(m - tex.get_size() / 2.0, tex.get_size()), false)
 	if id == "speed2x":
-		for d: float in [-46.0, 6.0]:
-			var tri := PackedVector2Array([m + Vector2(d, -44) * k, m + Vector2(d + 48.0, 0) * k, m + Vector2(d, 44) * k])
-			ci.draw_colored_polygon(tri, UiTheme.GOLD)
-			tri.append(tri[0])
-			ci.draw_polyline(tri, Color("5a3208"), 4.0 * k, true)
-		_pic_text(ci, m + Vector2(30, 56) * k, "x2", roundi(34 * k), Color.WHITE)
-		return
-	ci.draw_style_box(UiTheme.box(Color("f4ecd8"), Color("5a3208"), 10, 4), Rect2(m - Vector2(62, 38) * k, Vector2(124, 76) * k))
-	var fs := roundi(46 * k)
-	var w := get_theme_default_font().get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	ci.draw_string(get_theme_default_font(), m + Vector2(-w / 2.0, 17.0 * k), "AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("4a3a5c"))
-	ci.draw_arc(m, 54.0 * k, 0.0, TAU, 40, Color("e23b30"), 10.0 * k, true)
-	ci.draw_line(m + Vector2.from_angle(-2.4) * 54.0 * k, m + Vector2.from_angle(0.74) * 54.0 * k, Color("e23b30"), 10.0 * k, true)
+		_pic_text(ci, m + Vector2(34, 66) * k, "x2", roundi(38 * k), Color.WHITE)
+	# Removed: if id == "speed2x":
+	# Removed: for d: float in [-46.0, 6.0]:
+	# Removed: var tri := PackedVector2Array([m + Vector2(d, -44) * k, m + Vector2(d + 48.0, 0) * k, m + Vector2(d, 44) * k])
+	# Removed: ci.draw_colored_polygon(tri, UiTheme.GOLD)
+	# Removed: tri.append(tri[0])
+	# Removed: ci.draw_polyline(tri, Color("5a3208"), 4.0 * k, true)
+	# Removed: _pic_text(ci, m + Vector2(30, 56) * k, "x2", roundi(34 * k), Color.WHITE)
+	# Removed: return
+	# Removed: ci.draw_style_box(UiTheme.box(Color("f4ecd8"), Color("5a3208"), 10, 4), Rect2(m - Vector2(62, 38) * k, Vector2(124, 76) * k))
+	# Removed: var fs := roundi(46 * k)
+	# Removed: var w := get_theme_default_font().get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	# Removed: ci.draw_string(get_theme_default_font(), m + Vector2(-w / 2.0, 17.0 * k), "AD", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("4a3a5c"))
+	# Removed: ci.draw_arc(m, 54.0 * k, 0.0, TAU, 40, Color("e23b30"), 10.0 * k, true)
+	# Removed: ci.draw_line(m + Vector2.from_angle(-2.4) * 54.0 * k, m + Vector2.from_angle(0.74) * 54.0 * k, Color("e23b30"), 10.0 * k, true)
 
 
 func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") -> void:   # Added: C-157 — 결제창: 배경, 빛살, 큰 구성품(없으면 상점 주인), 리본 이름
