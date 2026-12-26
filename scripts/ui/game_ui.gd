@@ -15237,7 +15237,11 @@ func _refresh() -> void:
 			if gm.wish_covered(s):   # Added: C-412 — 옛 저장에서 쓸모없는 등급을 골라 둔 때
 				gm.wish[s] = 0
 			wish_btns[s].get_parent().visible = gm.first_ten(s) or not gm.wish_covered(s)   # Added: C-412 — "SSR 확정까지 920회" 아래에 더 늦은 "SSR 확정 80 / 3920" 이 또 있던 것
-			wish_btns[s].visible = not gm.wish_covered(s)
+			# Removed: wish_btns[s].visible = not gm.wish_covered(s)
+			var w0: int = int(gm.wish[s])   # Modified: C-545 — 고를 등급이 하나뿐이면 [등급 변경] 을 숨김
+			gm.wish_cycle(s)
+			wish_btns[s].visible = not gm.wish_covered(s) and int(gm.wish[s]) != w0
+			gm.wish[s] = w0
 			var wr := float(gm.wish_gauge[s]) / maxf(float(gm.wish_need(s)), 1.0)
 			summon_bars[s][3].value = wr
 			# Removed: summon_bars[s][4].text = "%d회 남음" % wleft if wleft < 10000 else "%.1f%%" % (wr * 100.0)

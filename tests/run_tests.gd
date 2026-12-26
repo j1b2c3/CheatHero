@@ -2555,10 +2555,15 @@ func _test_player() -> void:
 	wsx.wish_gauge[0] = 50   # Modified: 루프 62회차 — 확정 등급을 바꿔도 천장 횟수 유지
 	_check("wish hidden while pity is faster", wsx.wish_covered(0), "")   # Added: C-412
 	wsx.max_g = 30001; wsx.best = 30000   # Modified: C-412 — 월드 7: 고를 등급이 셋 다 천장보다 높음
-	_check("wish useful in later worlds", not wsx.wish_covered(0) and wsx.wish_grade(0) == wsx.pool_top() - 1, str(wsx.pool_top()))
+	var ws_ur: int = int(Codex.rarities[4]["min_grade"])   # Modified: C-545 — 등급째로 고르고 그 등급에서 가장 빠른 확정
+	_check("wish useful in later worlds", not wsx.wish_covered(0) and wsx.wish_grade(0) == ws_ur, str(wsx.wish_grade(0)))
 	wsx.wish_cycle(0)
-	_check("wish cycle keeps gauge", int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 50, "")
-	wsx.max_g = 15001; wsx.best = 15000; wsx.wish[0] = 0   # 월드 4: 하나만 쓸모 있음
+	_check("wish has one choice in world 7", int(wsx.wish[0]) == 0, "")
+	wsx.max_g = 45001; wsx.best = 45000   # 월드 10: EX 와 UR
+	var ws_ex: int = wsx.wish_grade(0)
+	wsx.wish_cycle(0)
+	_check("wish cycle keeps gauge", ws_ex == int(Codex.rarities[5]["min_grade"]) and wsx.wish_grade(0) == ws_ur and int(wsx.wish[0]) == 1 and int(wsx.wish_gauge[0]) == 50, "%d %d" % [ws_ex, wsx.wish_grade(0)])
+	wsx.max_g = 30001; wsx.best = 30000; wsx.wish[0] = 0   # Modified: C-545 — 월드 7 (전에는 월드 4): 하나만 쓸모 있음
 	wsx.wish_cycle(0)
 	_check("wish cycle skips covered grades", int(wsx.wish[0]) == 0 and not wsx.wish_covered(0), str(wsx.pool_top()))
 	# Removed: 직업 테스트 삭제 (직업 기능 제거)

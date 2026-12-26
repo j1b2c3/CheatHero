@@ -1323,7 +1323,7 @@ func summon(s: int, n: int) -> Dictionary:
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # Added: 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
 		var wk := wish_grade(s)
-		if got[wk] > 0:
+		if got.slice(wk).any(func(x): return x > 0):   # Modified: C-545 — 짧은 천장처럼 그 등급 이상이 나오면 / Removed: if got[wk] > 0:
 			wish_gauge[s] = 0
 		else:
 			wish_gauge[s] = int(wish_gauge[s]) + n
@@ -1388,7 +1388,9 @@ const WISH_N := 300
 
 
 func wish_grade(s: int) -> int:
-	return maxi(pool_top() - 1 - int(wish[s]), 0)   # Modified: 풀 최고-2 부터 (확정이 너무 세서 엔딩이 450일로 당겨짐)
+	# Modified: C-545 — UR·UR+·UR++ 가운데 고르던 것. 받는 것은 똑같은 UR 한 장인데 횟수만 4.4만·14.5만·48.4만이고 기본이 가장 손해였음 → 등급째로 고르고 그 등급에서 가장 빠른 확정
+	return int(Codex.rarities[maxi(Codex.rarity_of_grade(pool_top() - 1) - int(wish[s]), 0)]["min_grade"])
+	# Removed: return maxi(pool_top() - 1 - int(wish[s]), 0)   # Modified: 풀 최고-2 부터 (확정이 너무 세서 엔딩이 450일로 당겨짐)
 
 
 func wish_need(s: int) -> int:
