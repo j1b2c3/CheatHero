@@ -503,7 +503,7 @@ func cp() -> float:
 			m *= system_mult(s) * complete_mult(s)
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
-		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
+		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Codex.equip_mult(self) * Companions.cp_mult(self)   # Modified: C-457 / Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
 	return _cp
 
 
@@ -531,6 +531,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	# Removed: out.append(["편성·도감", Items.cp_mult(self)])   (옛 개별 아이템 편성 — 펫까지 도감으로 옮겨 늘 x1)
 	# Removed: out.append(["장비·유물 도감", Codex.cp_mult(self)])
 	out.append(["장비·스킬·펫·유물 도감", Codex.cp_mult(self)])   # Modified: 루프 11회차 — 도감 범위 이름 맞춤
+	out.append(["장비 장착", Codex.equip_mult(self)])   # Added: C-457
 	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
 	# Removed: out.append(["길드 버프", Guild.cp_mult(self)])   # Added   # P-25
 	return out

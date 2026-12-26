@@ -263,6 +263,34 @@ static func cp_mult(p) -> float:
 	return _mult(p, CP_EFFECTS)
 
 
+# Added: C-457 — 장비 장착 효과. "장착" 이라고 적혀 있을 뿐 아무 효과가 없던 것 → 칸마다 가장 좋은 장비 하나가 공격력을 더 올림 (방치형 공통: 보유 효과 + 장착 효과)
+const EQ_SHAPES := [["sword", "axe", "bow", "spear", "staff"], ["helmet"], ["armor"], ["gloves"], ["boots"], ["shield"]]
+const EQ_X := 5.0   # 등급 기본값의 몇 배인지 — SR +10%, SSR +20%, UR +40%, EX +80%
+
+
+static func equip_value(p, id: String, at_lv := -1) -> float:
+	return float(rarities[item(id)["rarity"]]["base"]) * EQ_X * (1.0 + LV_STEP * (lv(p, id) if at_lv < 0 else at_lv))
+
+
+static func worn(p, k: int) -> String:   # k번째 칸에서 장착 효과가 가장 큰 것 (자동 장착)
+	var best := ""
+	for it in list(0):
+		if EQ_SHAPES[k].has(it["shape"]) and copies(p, it["id"]) > 0 and (best == "" or [equip_value(p, it["id"]), it["rarity"]] > [equip_value(p, best), item(best)["rarity"]]):
+			best = it["id"]
+	return best
+
+
+static func equip_mult(p) -> float:
+	if p.batch_cheat or sim_off:
+		return 1.0
+	var m := 1.0
+	for k in range(EQ_SHAPES.size()):
+		var id := worn(p, k)
+		if id != "":
+			m += equip_value(p, id)
+	return m
+
+
 static func gold_mult(p) -> float:
 	return _mult(p, [3])
 

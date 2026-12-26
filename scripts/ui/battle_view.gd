@@ -912,7 +912,7 @@ func _process(dt: float) -> void:
 		var ck := PlayerGame.crit_hits(cst[2], randf())
 		# Removed: var crit := ck > 0
 		# Removed: var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) + 1.0)
-		var hit := NumFmt.short(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) * randf_range(0.9, 1.1) + 1.0)   # Modified: C-201 — 매번 똑같은 값만 뜨던 것 (보이는 숫자만)
+		var hit := NumFmt.korean(float(info.get("dmg_avg", 0.0)) * PlayerGame.crit_hit_mult(cst, ck) * randf_range(0.9, 1.1) + 1.0)   # Modified: C-201 — 매번 똑같은 값만 뜨던 것 (보이는 숫자만)   # Modified: C-457 — 전투력은 "435만", 피해는 "1.67m" 이던 것 → 같은 표기
 		# Removed: var ccol: Color = [Color(1, 1, 1), Color(1, 0.4, 0.2), Color(1, 0.35, 0.75), Color(1, 0.85, 0.25)][mini(ck, 3)]   # 흰색 → 주황 → 분홍 → 금색
 		var ccol: Color = [Color(1, 1, 1), Color(1, 0.86, 0.2), Color(1, 0.52, 0.1), Color(1, 0.24, 0.24), Color(1, 0.35, 0.95)][mini(ck, 4)]   # Modified: C-26 — 글자 없이 색과 크기로 구분: 흰색 → 노랑 → 주황 → 빨강 → 분홍(4중 이상)
 		if not info.get("dash", false):   # Added: 타격음 (질주 중엔 너무 잦아서 생략)
@@ -1411,7 +1411,7 @@ func _draw() -> void:
 			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # Added: C-139 — 동료가 맞힌 피해도 작은 숫자로
 				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
 				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22, true])   # Modified: C-201 — 동료 셋과 펫이 각자 다른 줄에 (서로 겹치던 것), 하늘색: 치명타 색과 안 헷갈리게
-				_add_dmg(NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)   # Modified: C-335
+				_add_dmg(NumFmt.korean(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)   # Modified: C-335   # Modified: C-457 — 전투력은 "435만", 피해는 "1.67m" 이던 것 → 같은 표기
 			_shot_ph[sh[2]] = ph
 			if ph < 0.8:
 				var q := ph / 0.8

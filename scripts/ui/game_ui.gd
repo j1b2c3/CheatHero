@@ -2716,9 +2716,9 @@ func _build_system_pages() -> void:
 			# Removed: eqr.add_theme_constant_override("separation", 4)
 			# Removed: v.add_child(eqr)
 			var eqr := Control.new()   # Modified: C-134 — 크게 볼 때는 가운데 용사, 양옆에 세 칸씩 (장르 공통 착용 화면)
-			eqr.custom_minimum_size.y = 140
-			eqr.set_meta("big", 446)
-			eqr.set_meta("small", 140)
+			eqr.custom_minimum_size.y = 156   # Modified: C-457 (140) — 장착 효과 줄이 잘리지 않게
+			eqr.set_meta("big", 486)   # Modified: C-457 (446)
+			eqr.set_meta("small", 156)
 			banner_pics.append(eqr)
 			eqr.clip_contents = true
 			eqr.draw.connect(func(): _doll_draw(eqr, eqr.size))
@@ -5314,11 +5314,8 @@ var codex_ui := {}   # 시스템 → {"head": Label, "own": CheckButton, "rows":
 func _eq_id(si: int, k: int) -> String:   # Added: C-60 — k번째 칸에 장착된 도감 아이템 (가진 것 중 등급·별이 가장 높은 것)
 	if si == 1:
 		return game.active_skill(k)
-	var eb := ""
-	for it in Codex.list(0):
-		if EQ_SLOTS[k][1].has(it["shape"]) and Codex.copies(game, it["id"]) > 0 and (eb == "" or [it["rarity"], Codex.lv(game, it["id"])] > [Codex.item(eb)["rarity"], Codex.lv(game, eb)]):
-			eb = it["id"]
-	return eb
+	# Removed: for it in Codex.list(0): 등급·별이 가장 높은 것 고르기 (codex.gd worn 으로 옮김)
+	return Codex.worn(game, k)   # Modified: C-457
 
 
 func _eq_ids(si: int) -> Array:   # Added: C-60 — 장착 중인 것 모두 (유물·펫은 칸이 없음)
@@ -5754,7 +5751,7 @@ func _codex_detail(id: String) -> void:
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
 	skl.add_theme_color_override("font_color", Color("8fd0ff"))
-	skl.visible = it["system"] == 1   # Modified: C-373 — 끼우지 않은 스킬은 공격 효과가 안 보이던 것
+	skl.visible = it["system"] <= 1   # Modified: C-457 — 장비는 장착 효과   # Modified: C-373 — 끼우지 않은 스킬은 공격 효과가 안 보이던 것
 	# Removed: skl.visible = ski >= 0
 	vb.add_child(skl)
 	vb.move_child(skl, 2)
@@ -5804,6 +5801,11 @@ func _codex_detail(id: String) -> void:
 		ls[2].text = "%s %s" % [Codex.EFFECT_NAMES[it["effect"]], Codex.eff_text(game, id)]   # Modified: C-455
 		if own:   # Added: C-49 — 다음 강화 효과
 			ls[2].text += "  ▶  %s" % Codex.eff_text(game, id, sl + 1)   # Modified: C-455
+		if it["system"] == 0:   # Added: C-457 — 보유 효과와 장착 효과를 나란히
+			ls[2].text = "보유 " + ls[2].text
+			skl.text = "장착 공격력 +%.1f%%" % (Codex.equip_value(game, id) * 100.0)
+			if own:
+				skl.text += "  ▶  +%.1f%%" % (Codex.equip_value(game, id, sl + 1) * 100.0)
 		if ski >= 0:   # Added: C-60
 			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), game.skill_wait(ski)]
 		elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
@@ -11829,8 +11831,8 @@ func _doll_place(box: Control) -> void:   # Added: C-134 — 착용 칸 자리: 
 	var w := 124.0 if big else (box.size.x - 4.0 * (n - 1)) / maxi(n, 1)
 	for k in range(n):
 		var b: Button = eq_slots[k]
-		b.size = Vector2(w, 138.0)
-		b.position = Vector2(12.0 if k < 3 else box.size.x - w - 12.0, 10.0 + (k % 3) * 144.0) if big else Vector2(k * (w + 4.0), 0.0)
+		b.size = Vector2(w, 154.0)   # Modified: C-457 (138)
+		b.position = Vector2(12.0 if k < 3 else box.size.x - w - 12.0, 10.0 + (k % 3) * 158.0) if big else Vector2(k * (w + 4.0), 0.0)
 	box.queue_redraw()
 
 
@@ -14290,7 +14292,8 @@ func _refresh() -> void:
 			# Removed: eq_slots[0].get_parent().queue_redraw()   # Added: C-134 — 날개·탈것을 사면 바로 보이게
 			for k in range(EQ_SLOTS.size()):
 				# Removed: _eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
-				_eq_tile(eq_slots[k], _eq_id(0, k), EQ_SLOTS[k][0])
+				var eqid := _eq_id(0, k)   # Modified: C-457 — 장착 효과를 칸에
+				_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
 				if _eq_id(0, k) == "":   # Added: C-101 — 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
 					_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
 		if sk_slots[i].is_visible_in_tree():

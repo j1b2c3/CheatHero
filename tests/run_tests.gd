@@ -650,6 +650,22 @@ func _test_player() -> void:
 		if ResourceLoader.exists(bp) and (load(bp) as AudioStream).get_length() > 30.0:
 			bgms[bp] = true
 	_check("bgm per world", bgms.size() == Formulas.WORLDS, str(bgms.keys()))
+	# Added: C-457 — 장비 장착 효과: 칸마다 하나만, 더 좋은 것이 들어오면 바뀌고 전투력이 그만큼 오름. 치트(시뮬레이션) 경로는 그대로
+	var eqg := PlayerGame.new(9)
+	eqg.batch_cheat = false
+	eqg.codex = {"e01": [1, 0, 0]}
+	eqg._cp = -1.0
+	var eq1 := Codex.equip_mult(eqg)
+	eqg.codex["e04"] = [1, 0, 0]   # 같은 무기 칸 N — 더해지지 않음
+	var eq2 := Codex.equip_mult(eqg)
+	eqg._cp = -1.0
+	var eq_cp := eqg.cp() / Codex.cp_mult(eqg)
+	eqg.codex["e51"] = [1, 0, 0]
+	eqg._cp = -1.0
+	var eq3 := Codex.equip_mult(eqg)
+	var eq_up := eqg.cp() / Codex.cp_mult(eqg) / eq_cp
+	eqg.batch_cheat = true
+	_check("gear equip effect", is_equal_approx(eq1, 1.025) and eq1 == eq2 and is_equal_approx(eq3, 1.8) and Codex.worn(eqg, 0) == "e51" and is_equal_approx(eq_up, eq3 / eq2) and Codex.equip_mult(eqg) == 1.0, "%s %s %s %s" % [eq1, eq2, eq3, eq_up])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
@@ -1188,7 +1204,7 @@ func _test_player() -> void:
 	cx_cp0 = cx.cp()
 	cx_n = Codex.upgrade_all(cx, 0)
 	_check("codex shards upgrade", cx_n == 5 and Codex.lv(cx, cxi) == 5 and Codex.shards(cx, cxi) == 0 and not Codex.can_up(cx, cxi) and Codex.value(cx, cxi) > cx_v0, "%d %d %d" % [cx_n, Codex.lv(cx, cxi), Codex.shards(cx, cxi)])
-	_check("codex cp effect", (cx.cp() > cx_cp0) == Codex.CP_EFFECTS.has(Codex.item(cxi)["effect"]), "%s %s" % [cx_cp0, cx.cp()])
+	_check("codex cp effect", (cx.cp() > cx_cp0) == (Codex.CP_EFFECTS.has(Codex.item(cxi)["effect"]) or (0 in range(6).map(func(k): return 0 if Codex.worn(cx, k) == cxi else 1))), "%s %s" % [cx_cp0, cx.cp()])
 	var cxl := PlayerGame.new()
 	cxl.from_dict(JSON.parse_string(JSON.stringify(cx.to_dict())))
 	_check("codex save", Codex.lv(cxl, cxi) == 5 and Codex.shards(cxl, cxi) == 0 and Codex.sync(cxl).is_empty(), "")
