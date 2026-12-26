@@ -764,6 +764,28 @@ func _test_player() -> void:
 	mdx_d["best"] = 7500
 	var mdx_o := PlayerGame.new(3)
 	mdx_o.from_dict(mdx_d)
+	var svx := PlayerGame.new(9)   # Added: C-581 — 저장했다 불러오면 전투 중 임시 값 말고는 모두 같아야 함 (새 항목을 SAVE_FIELDS 에 빠뜨리면 여기서 걸림)
+	svx.batch_cheat = false
+	svx.auto_cheat_days = false
+	svx.gems = 1e6
+	for svx_i in range(5):
+		svx.summon(svx_i, 200)
+	for svx_i in range(2400):
+		svx.step(0.25)
+	for svx_id in Packages.CATALOG:
+		Packages.purchase(svx, svx_id)
+	svx.grow_collections()
+	svx._day_pass(false)
+	var svx_l := PlayerGame.new(9)
+	svx_l.from_dict(JSON.parse_string(JSON.stringify(svx.to_dict())))
+	var svx_tmp := ["blocked", "farming", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "skill_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
+	var svx_bad := []
+	for svx_q in svx.get_property_list():
+		var svx_k: String = svx_q["name"]
+		if svx_q["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not svx_k.begins_with("_") and not svx_k in svx_tmp and not svx.get(svx_k) is Object:
+			if JSON.stringify(JSON.parse_string(JSON.stringify([svx.get(svx_k)]))) != JSON.stringify(JSON.parse_string(JSON.stringify([svx_l.get(svx_k)]))):
+				svx_bad.append(svx_k)
+	_check("save keeps everything", svx_bad.is_empty() and is_equal_approx(svx.cp(), svx_l.cp()) and svx.best > 100, "%s %d" % [svx_bad, svx.best])
 	var mdx_s := PlayerGame.new(3)   # Added: C-578 — 환생으로 건너뛴 구간도 셈
 	mdx_s.traits["start1"] = true
 	mdx_s.traits["start2"] = true

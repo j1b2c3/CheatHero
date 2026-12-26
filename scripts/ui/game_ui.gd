@@ -5551,7 +5551,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # Added: C-56 — 교체�
 		var old: String = pt[i]
 		var gain := Companions.swap_gain(game, i, id)
 		# Removed: var b := _btn(row, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], func():
-		var b := _btn(row, "%s  Lv%d\n%+.1f%%" % [_comp_short(old), Companions.lv(game, old), gain * 100.0], func():   # Modified: C-327 — 바꾸면 얼마나 달라지는지
+		var gtx := "%+.1f%%" % (gain * 100.0)
+		var b := _btn(row, "%s  Lv%d\n%s" % [_comp_short(old), Companions.lv(game, old), "변화 없음" if gtx in ["+0.0%", "-0.0%"] else gtx], func():   # Modified: C-581 — "-0.0%"   # Modified: C-327 — 바꾸면 얼마나 달라지는지
 			Companions.inherit(game, old, id)   # 키운 만큼 이어받음
 			var np := Companions.party(game)
 			np[i] = id
