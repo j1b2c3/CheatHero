@@ -2472,6 +2472,25 @@ func _test_player() -> void:
 	olk.opt_locks[0][0] = false
 	Options.reroll_many(olk, 0, 0, 100)
 	_check("opt batch single at top", olk_c - olk.runes == 10.0, str(olk_c - olk.runes))
+	var olp := PlayerGame.new(3)   # Added: C-563 — 등급업 천장: 아무리 운이 없어도 평균의 두 배 안에 오르고, 오르면 다시 0부터. 저장해도 남음
+	olp.enh[0][2] = 1
+	olp.runes = 1e9
+	var olp_ok := true
+	for olp_t in range(Options.RANK_UP.size()):
+		olp.opts[0][0] = [0, olp_t]
+		olp.opt_locks[0][0] = false
+		olp.opt_pity[0][0] = ceili(2.0 / Options.RANK_UP[olp_t]) - 1
+		olp_ok = olp_ok and Options.up_left(olp, 0, 0) == 1 and Options.reroll(olp, 0, 0) and int(olp.opts[0][0][1]) == olp_t + 1 and int(olp.opt_pity[0][0]) == 0
+	olp.opts[0][0] = [0, 6]
+	olp.opt_locks[0][0] = false
+	var olp_n := 0
+	while int(olp.opts[0][0][1]) == 6 and olp_n < 10001:
+		Options.reroll(olp, 0, 0)
+		olp_n += 1
+	olp.opt_pity[0][1] = 77
+	var olp2 := PlayerGame.new(3)
+	olp2.from_dict(JSON.parse_string(JSON.stringify(olp.to_dict())))
+	_check("opt rank-up pity", olp_ok and olp_n <= 10000 and int(olp2.opt_pity[0][1]) == 77, "%s %d" % [olp_ok, olp_n])
 	olk.runes = 55.0
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))

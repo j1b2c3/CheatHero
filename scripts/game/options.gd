@@ -52,12 +52,19 @@ static func reroll(p, s: int, i: int) -> bool:
 	p.runes -= reroll_cost(p, s)
 	var o: Array = p.opts[s][i]   # Modified: P-28 — 종류는 새로 뽑고 등급은 그대로거나 한 칸 오름
 	var was: int = int(o[1]) if o.size() == 2 else 0
-	var up: bool = o.size() == 2 and was < RANK_UP.size() and p._rng.randf() < RANK_UP[was]
+	# Removed: var up: bool = o.size() == 2 and was < RANK_UP.size() and p._rng.randf() < RANK_UP[was]
+	var up: bool = o.size() == 2 and was < RANK_UP.size() and (p._rng.randf() < RANK_UP[was] or up_left(p, s, i) <= 1)   # Modified: C-563
+	if o.size() == 2:
+		p.opt_pity[s][i] = 0 if up or was >= RANK_UP.size() else int(p.opt_pity[s][i]) + 1
 	p.opts[s][i] = [p._rng.randi() % 4, was + int(up)]
 	if up and was >= 2:   # Modified: C-486 (== 2) / Added: C-309 — 전설은 저절로 잠금 (연달아 누르다 날리던 것)
 		p.opt_locks[s][i] = true
 	p._cp = -1.0
 	return true
+
+
+static func up_left(p, s: int, i: int) -> int:   # Added: C-563 — 등급업 확정까지 남은 재설정 (평균의 두 배). 0.04% 칸에 한 달 내내 룬을 부어도 아무것도 안 바뀌던 것
+	return ceili(2.0 / RANK_UP[int(p.opts[s][i][1])]) - int(p.opt_pity[s][i])
 
 
 static func batch_n(p) -> int:   # Added: C-486 — "100회"로 돌릴 때의 횟수 (종류를 되돌릴 룬 10번치는 남김)

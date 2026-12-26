@@ -11761,6 +11761,8 @@ func _refresh_options() -> void:
 				ol.text = "초월 %d 개방" % Options.SLOT_NEED[i]
 			elif o.size() == 2:
 				ol.text = "%s +%s" % [Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % roundi(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]
+				if page_big and int(o[1]) < Options.RANK_UP.size():   # Added: C-563
+					ol.text += "\n확정까지 %s회" % NumFmt.korean(Options.up_left(gm, si, i))
 			else:
 				ol.text = "비어 있음"
 			var oic: TextureRect = opt_slots[si][i][4]   # Added: C-61
