@@ -13094,7 +13094,8 @@ func _build_settings() -> void:
 	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	# Removed: ab.text = "실제 결제 없음 — 상점 가격은 표시용이며 결제 금액은 항상 0원입니다.\n인터넷 연결 없음 — 모든 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"
 	# Removed: ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다.\n글꼴: Noto Sans KR (SIL Open Font License 1.1)\n엔진: Godot Engine (MIT License)"   # Modified: C-24 — 글 줄임
-	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다."   # Modified: C-410 — 글꼴·엔진 이름은 라이선스 창에 있음
+	# Removed: ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장됩니다."   # Modified: C-410 — 글꼴·엔진 이름은 라이선스 창에 있음
+	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장되니, 기기를 바꿀 때는 이전 코드로 옮겨 주세요."   # Modified: C-603
 	about.add_child(ab)
 	# Removed: var lic := Label.new()   # Added: R-5 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함 → 눌러서 펼치기
 	# Removed: lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -13111,6 +13112,36 @@ func _build_settings() -> void:
 	lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Modified: C-410 — 저장, 라이선스, 새 게임 한 줄
 	_flat(lb)
 	srow.move_child(ngb, -1)
+	var mrow := HBoxContainer.new()   # Added: C-603 — 기기 옮기기
+	mrow.add_theme_constant_override("separation", 8)
+	about.add_child(mrow)
+	_btn(mrow, "이전 코드 복사", func():
+		DisplayServer.clipboard_set(game.to_code())
+		battle_view.on_hidden_flash.call("이전 코드를 복사했습니다"))
+	_btn(mrow, "이전 코드 붙여넣기", func(): _move_in(DisplayServer.clipboard_get()))
+	for b: Button in mrow.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_flat(b)
+
+
+func _move_in(code: String) -> void:   # Added: C-603
+	var p := PlayerGame.from_code(code)
+	if p == null:
+		battle_view.on_hidden_flash.call("복사한 이전 코드가 없습니다")
+		return
+	var d := ConfirmationDialog.new()
+	d.title = "기록 옮기기"
+	d.set_meta("warn", true)
+	d.dialog_text = "%s   %d일차   %s\n\n지금 기록을 지우고 이 기록으로 바꿀까요?" % [p.nick, p.day, Formulas.label(p.best)]
+	d.ok_button_text = "바꾸기"
+	d.cancel_button_text = "취소"
+	d.confirmed.connect(func():
+		game = p
+		_save()
+		get_tree().reload_current_scene())
+	d.visibility_changed.connect(func(): if not d.visible: d.queue_free())
+	add_child(d)
+	d.popup_centered()
 
 
 func _license_popup() -> void:   # Added: C-217 — MIT·OFL 은 라이선스 전문을 함께 배포해야 함

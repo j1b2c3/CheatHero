@@ -2223,6 +2223,23 @@ func to_dict() -> Dictionary:
 	return d
 
 
+# Added: C-603 — 기기를 바꿀 때 쓰는 이전 코드 (서버가 없어 기기를 바꾸면 기록을 모두 잃던 것): 저장을 눌러 담은 글
+func to_code() -> String:
+	return "CH1." + Marshalls.raw_to_base64(JSON.stringify(to_dict()).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
+
+
+static func from_code(code: String) -> PlayerGame:   # 이전 코드가 아니거나 잘렸으면 null
+	var b := code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
+	if not b.begins_with("CH1.") or b.length() % 4 != 0 or RegEx.create_from_string("^CH1\\.[A-Za-z0-9+/]+=*$").search(b) == null:
+		return null
+	var js := JSON.new()
+	if js.parse(Marshalls.base64_to_raw(b.substr(4)).decompress_dynamic(8000000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) != OK or not js.data is Dictionary or not js.data.has("version"):
+		return null
+	var p := PlayerGame.new()
+	p.from_dict(js.data)
+	return p
+
+
 # 모르는 필드는 무시하고, 없는 필드는 기본값을 유지한다 (세이브 버전 대응)
 func from_dict(d: Dictionary) -> void:
 	for f in SAVE_FIELDS:
