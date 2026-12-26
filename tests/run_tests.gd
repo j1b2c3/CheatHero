@@ -799,6 +799,12 @@ func _test_player() -> void:
 				if not ResourceLoader.exists("res://assets/pixel/px_mon_%s_%d_big.png" % zn) and not ResourceLoader.exists("res://assets/art/px_mon_%s_%d_big.png" % zn):
 					zm_bad.append(zn)
 	_check("zone looks exist", zm_bad.is_empty() and BattleView.zone_part(Formulas.TOTAL) == 2 and BattleView.zone_mons(44000, 9) != BattleView.zone_mons(40001, 9), str(zm_bad))
+	var lvc := PlayerGame.new(3)   # Added: C-487 — 레벨 강화 상한은 마지막 승급까지 오름
+	lvc.max_g = Formulas.TOTAL
+	lvc.tier = 99
+	var lvc_a := Enhance.cap(lvc, 0)
+	lvc.tier = 100
+	_check("level cap grows to last tier", lvc_a == Enhance.LV_CAP_MAX - 1 and Enhance.cap(lvc, 0) == Enhance.LV_CAP_MAX, "%d %d" % [lvc_a, Enhance.cap(lvc, 0)])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
