@@ -2631,7 +2631,9 @@ var sys_stage: Array = []   # Added: C-121 — [배너 자리, 첫 상자] 종�
 func _refresh_stage() -> void:
 	for si in range(sys_stage.size()):
 		var box: HBoxContainer = sys_stage[si][0]
-		var on: bool = page_big and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)   # Modified: C-438
+		# Removed: var on: bool = page_big and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
+		var low: bool = not page_big   # Added: C-467 — 기본 크기에서도 강화·옵션 아래가 비고 무엇을 키우는지 그림이 없던 것 → 낮은 그림 줄
+		var on: bool = (page_big or not enh_spare[si].any(func(sb): return sb.visible)) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)   # Modified: C-438
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				# Removed: tb.custom_minimum_size.y = 116 if page_big else 84
@@ -2675,10 +2677,11 @@ func _refresh_stage() -> void:
 		if own.is_empty():
 			own = (Companions.all if is_c else Codex.list(si)).filter(func(x): return x["rarity"] == 2).slice(0, 5)
 		box.visible = not own.is_empty()
-		var sig := str(own.map(func(x): return x["id"]), game.pool_world())
+		var sig := str(own.map(func(x): return x["id"]), game.pool_world(), low)   # Modified: C-467
 		if own.is_empty() or box.get_meta("sig", "") == sig:
 			continue
 		box.set_meta("sig", sig)
+		box.set_meta("low", low)   # Added: C-467
 		for ch in box.get_children():
 			ch.queue_free()
 		_summon_banner(box, si, own)
@@ -6090,7 +6093,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	# Removed: pn.custom_minimum_size = Vector2(0, 208)
 	var bh := 412.0 if box.get_meta("top", 0) % 2 == 1 else 368.0   # Added: C-412 — 아래 빈자리만큼 크게
 	if not box.has_meta("top"):   # Added: C-419 — 강화·옵션 탭의 배너까지 커져 [합성]·[분해]가 잘리던 것
-		bh = 344.0
+		bh = 84.0 if box.get_meta("low", false) else 344.0   # Modified: C-467
+	var low: bool = bh < 200.0   # Added: C-467 — 낮은 그림 줄: 이름 없이 그림만
 	# Removed: pn.custom_minimum_size = Vector2(0, 344)
 	pn.custom_minimum_size = Vector2(0, bh)   # Modified: C-412   # Modified: C-119 — 208 → 372   # Modified: C-124 — 퀘스트 줄 자리만큼 344
 	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6135,6 +6139,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		# Removed: var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
 		var h: float = (318.0 if k == 0 else 270.0) if is_c else (190.0 if k == 0 else 145.0)   # Modified: C-119   # Modified: C-124 — 낮아진 배너에 맞춤
 		h *= bh / 344.0   # Added: C-412
+		if low:   # Added: C-467
+			h = 76.0 if k == 0 else 66.0
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
 		var glow := TextureRect.new()
 		var gg := Gradient.new()
@@ -6148,7 +6154,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tb := TextureButton.new()
-		tb.texture_normal = UiTheme.icon(Companions.illust(game, id) if is_c else Codex.icon(id), int(h))
+		tb.texture_normal = _comp_face(game, id) if is_c and low else UiTheme.icon(Companions.illust(game, id) if is_c else Codex.icon(id), int(h))   # Modified: C-467
 		tb.ignore_texture_size = true
 		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		tb.pressed.connect(func(): _comp_detail(id) if is_c else _codex_detail(id))
@@ -6164,6 +6170,9 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		# Removed: var bottom := 200.0 if is_c else 172.0
 		var bottom := (334.0 if k == 0 else 322.0) if is_c else (272.0 if k == 0 else 249.0)   # Modified: C-119   # Modified: C-124
 		# Removed: for q in [[glow, bottom - h * 0.5 - 80.0, bottom - h * 0.5 + 80.0, 16.0], [tb, bottom - h, bottom, 8.0], [nm, 180.0, 204.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+		if low:   # Added: C-467
+			bottom = 344.0 - (bh - h) / 2.0
+			nm.visible = false
 		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭] (Modified: C-119)
 			pn.add_child(q[0])
 			# Removed: q[0].anchor_left = at / 5.0
@@ -6179,6 +6188,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 			var over := maxf(0.0, h * tb.texture_normal.get_width() / tb.texture_normal.get_height() / 2.0 + 6.0 - 640.0 * 0.124)
 			tb.offset_left += over if at == 0 else -over
 			tb.offset_right += over if at == 0 else -over
+	if low:   # Added: C-467
+		shade.visible = false
 	if is_c:   # 전신 그림은 발치까지 어둡게 해야 이름이 읽힘
 		grad.offsets = PackedFloat32Array([0.62, 0.9])
 		pn.move_child(shade, -1)
@@ -6187,7 +6198,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	var rk := Label.new()
 	rk.text = Codex.rarities[picks[0]["rarity"]]["name"]
 	rk.position = Vector2(14, 4)
-	rk.add_theme_font_size_override("font_size", 30)
+	rk.add_theme_font_size_override("font_size", 20 if low else 30)   # Modified: C-467
 	rk.add_theme_color_override("font_color", Codex.rarities[picks[0]["rarity"]]["color"].lightened(0.35))
 	rk.add_theme_constant_override("outline_size", 10)
 	pn.add_child(rk)
