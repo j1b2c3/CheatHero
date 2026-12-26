@@ -2491,6 +2491,16 @@ func _test_player() -> void:
 	var olp2 := PlayerGame.new(3)
 	olp2.from_dict(JSON.parse_string(JSON.stringify(olp.to_dict())))
 	_check("opt rank-up pity", olp_ok and olp_n <= 10000 and int(olp2.opt_pity[0][1]) == 77, "%s %d" % [olp_ok, olp_n])
+	var oau := PlayerGame.new(4)   # Added: C-564 — 일괄 처리는 룬을 가장 낮은 등급 칸부터 씀
+	for oau_s in range(5):
+		oau.enh[oau_s][2] = 10
+		for oau_i in range(3):
+			oau.opts[oau_s][oau_i] = [0, 5 if oau_s + oau_i == 0 else 2]
+			oau.opt_locks[oau_s][oau_i] = true
+	oau.runes = 20000.0
+	Options.auto(oau)
+	var oau_t: Array = oau.opts.reduce(func(a, q): return a + q.map(func(o): return int(o[1])), [])
+	_check("opt auto lowest first", oau_t[0] == 5 and int(oau.opt_pity[0][0]) == 0 and oau_t.min() == 3 and oau.runes < 1100.0 and oau.opt_locks.all(func(q): return not q.has(false)), "%s %.0f" % [oau_t, oau.runes])
 	olk.runes = 55.0
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))

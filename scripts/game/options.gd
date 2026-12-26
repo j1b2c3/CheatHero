@@ -233,12 +233,23 @@ static func auto(p) -> void:
 					break
 				n += 1
 	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # 잠근 칸은 룬이 남는 만큼 연마   # P-28 — 연마 없앰 (재설정 한 번이 등급까지 올림)
-	for s in range(Formulas.SYSTEM_COUNT):   # Added: C-486 — 남는 룬으로 등급 올리기
-		for i in range(3):
-			if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < RANK_UP.size() and p.runes >= REROLL_RUNES * 110.0:
-				p.opt_locks[s][i] = false
-				reroll_many(p, s, i, 100)
-				p.opt_locks[s][i] = true
+	# Removed: for s in range(Formulas.SYSTEM_COUNT):   # Added: C-486 — 남는 룬으로 등급 올리기
+	# Removed: 	for i in range(3):
+	# Removed: 		if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < RANK_UP.size() and p.runes >= REROLL_RUNES * 110.0:
+	# Removed: 			p.opt_locks[s][i] = false
+	# Removed: 			reroll_many(p, s, i, 100)
+	# Removed: 			p.opt_locks[s][i] = true
+	while p.runes >= REROLL_RUNES * 110.0:   # Modified: C-564 — 앞 칸부터 쓰느라 2.5% 칸 열넷을 두고 0.04% 칸 하나에만 룬을 붓던 것 → 가장 낮은 등급부터
+		var low := [RANK_UP.size(), 0, 0]
+		for s in range(Formulas.SYSTEM_COUNT):
+			for i in range(3):
+				if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < low[0]:
+					low = [int(p.opts[s][i][1]), s, i]
+		if low[0] >= RANK_UP.size():
+			break
+		p.opt_locks[low[1]][low[2]] = false
+		reroll_many(p, low[1], low[2], 100)
+		p.opt_locks[low[1]][low[2]] = true
 		# for i in range(3):
 			# var m := 0
 			# while polish_can(p, s, i) and m < 200:
