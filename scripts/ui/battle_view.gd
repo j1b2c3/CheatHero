@@ -250,6 +250,8 @@ func _draw_ct(ground: float, k: float) -> void:
 	if not over or not _ct["win"]:   # Modified: C-110
 		var hit := _atk_t > 0.0
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 50.0 * k)
+		if int(_ct["bg"]) >= DARK_WD:   # Added: C-602 — 레이드 · 탑의 어두운 적도 배경에 묻히던 것
+			_glow(Vector2(bx + pow(1.0 - _bin, 2.0) * size.x * 0.5, ground - mh * 0.5), maxf(mw, mh) * 0.75, BACK_LIT)
 		# Removed: draw_texture_rect(mt, Rect2(bx - mw / 2.0 + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh), false, HIT_LIT if hit else Color.WHITE)   # Modified: C-113
 		_b_pic = mt   # Added: C-128 — 등장·쓰러짐은 보스와 같은 연출, 적도 앞으로 덤빔
 		_b_rect = Rect2(bx - mw / 2.0, ground - mh + 10.0, mw, mh)
