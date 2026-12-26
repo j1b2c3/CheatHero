@@ -15489,6 +15489,9 @@ func _refresh() -> void:
 	if gm.exp_news > 0.0 and not _modal_open():   # Modified: C-397 — 방치 보상 창 뒤에서 사라지지 않게 / Added: C-182 — 원정이 끝나도 아무 표시가 없던 것
 		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
 		gm.exp_news = 0.0
+	if gm.idle_news > 0.0 and not _modal_open():   # Added: C-624
+		battle_view.toast("방치 보상   다이아 +%s" % NumFmt.korean(gm.idle_news))
+		gm.idle_news = 0.0
 	if mr and not _mission_ready and _ready_done:
 		# Removed: battle_view.toast("미션 완료!  [미션]에서 보상을 받으세요")   # Modified: 버튼 이름 맞춤
 		battle_view.toast("미션 완료")   # Modified: C-53 — 글 줄임 (누르면 미션 화면)

@@ -14,6 +14,7 @@ func _initialize() -> void:
 		_test_player()
 		_test_sfx()   # Added: C-614
 		_test_old_inherit()   # Added: C-620
+		_test_online_idle()   # Added: C-624
 		_finish()
 		return
 	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
@@ -3144,6 +3145,24 @@ func _test_old_inherit() -> void:   # Added: C-620 — 강화 25만 단계인 �
 		Companions._s(oi, oi_id, Companions.SK, 257472 if oi_id == "c51" else 3)
 	Companions.inherit(oi, "c51", "c52")
 	_eq("옛 저장 계승", [Companions.up_lv(oi, "c51", "skill"), Companions.up_lv(oi, "c52", "skill"), is_finite(oi.mats[Companions.MAT["skill"]])], [3, 257472, true])
+
+
+func _test_online_idle() -> void:   # Added: C-624 — 켜 두나 끄나 다이아·재료·룬이 같아야 함
+	var on := PlayerGame.new()
+	var off := PlayerGame.new()
+	for tp in [on, off]:
+		tp.g = 2000
+		tp.best = 2000
+		tp.max_g = 2000
+		tp.gems = 0.0
+		tp.quest_idx = 0
+	for h in range(8):
+		on.on_sec = h * 3600.0 + 3599.9
+		on.step(0.25)
+	off.offline_reward(8 * 3600.0)
+	_eq("켜 둔 다이아", on.idle_news, off.offline_gems)
+	_eq("켜 둔 재료", [on.mats, on.frag, on.runes], [off.mats, off.frag, off.runes])
+	_eq("켜 둔 재료가 있음", on.mats[0] > 0.0, true)
 
 
 func _test_sfx() -> void:   # Added: C-614 — 드문 순간의 소리는 파일이 빠져도 알아채기 어려움
