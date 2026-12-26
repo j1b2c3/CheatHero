@@ -401,6 +401,19 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if h6 != _s.quest_btn or _s._hand_target() != null:
 		fails += 1
 		print("FAIL second lap hand ", h6, " ", _s._hand_target())
+	_s._close_page()
+	var hg0: float = _s.game.gems   # Added: C-606 — 막히지 않아도 100회 소환을 할 수 있으면 [소환], 못 하면 없음
+	_s.game.quest_idx = 13
+	_s.game.quest_got = 0
+	_s.game.gold = 0.0
+	_s.game.gems = 10000.0
+	_s._refresh()
+	var hg1: Button = _s._hand_target()
+	_s.game.gems = 9999.0
+	if hg1 != _s.menu_btns["소환"] or _s._hand_target() != null:
+		fails += 1
+		print("FAIL 다이아가 많을 때 손 ", hg1, " ", _s._hand_target())
+	_s.game.gems = hg0
 	_s.game.quest_idx = 14   # Added: C-406 — 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
 	_s._refresh()
 	var h7: Button = _s._hand_target()

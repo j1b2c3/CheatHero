@@ -8414,6 +8414,8 @@ func _hand_target() -> Button:
 		# Removed: return quest_btn if _at_wall() else null
 		if not _at_wall() and _gold_rich():   # Added: C-218 — 처치를 기다리는 3분 동안 골드 5만이 놀던 것
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
+		if not _at_wall() and game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS:   # Added: C-606 — 막히지 않으면 소환을 권하지 않아, 첫날 15분 동안 다이아 3만 개를 쥔 채 전투력이 그대로이던 것
+			return _wall_pull(menu_btns["소환"])
 		return _wall_pull(quest_btn) if _at_wall() else null   # Modified: C-218 — 소환 화면에 와 있어도 [이동]만 가리켜 다이아 3만 개를 쥔 채 제자리를 돌던 것
 	# Removed: if k == "grow" and Companions.discovered(game) == 0:
 	if k == "grow" and (Companions.discovered(game) == 0 or Tutorial.quest_page(game) == "소환"):   # Modified: C-407   # Added: C-165 — 동료를 뽑으러 온 소환 화면에서 [바로 가기]로 되돌려 보내던 것
@@ -8483,6 +8485,7 @@ func _hand_tick() -> void:
 		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것 / C-597 — 넓은 단추는 글자 오른쪽 안을 짚음: 손이 아래의 잠긴 [모험]을 가리키는 듯 보이던 것
 		# Removed: guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, global_position.x + size.x - 80.0)   # 화면 밖으로 잘리지 않게   # Modified: C-184
+		guide_hand.global_position.y = minf(guide_hand.global_position.y, global_position.y + size.y - 76.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Added: C-606 — 맨 아래 메뉴를 가리킬 때 화면 밖으로 잘리지 않게
 		var side: bool = b == quest_btn   # Added: C-376 — 퀘스트 [받기] 바로 아래의 [X]·[전투 보기]를 가리던 것 → 왼쪽에서 가리킴
 		guide_hand.pivot_offset = Vector2(32, 32) if side else Vector2.ZERO
 		guide_hand.rotation = 1.4 if side else -0.35
