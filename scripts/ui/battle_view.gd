@@ -1531,9 +1531,11 @@ func _draw() -> void:
 			var mg := ground   # Added: C-117 — 몬스터마다 다른 바닥 높이
 			if h >= 700.0:
 				# Removed: mx = w * [0.64, 0.8, 0.87][i]
-				mx = w * [0.64, 0.8, 0.87, 0.65, 0.885][i]   # Modified: C-139
+				# Removed: mx = w * [0.64, 0.8, 0.87, 0.65, 0.885][i]   # Modified: C-139
+				mx = w * [0.62, 0.79, 0.88, 0.7, 0.92][i]   # Modified: C-588
 				# Removed: mg += [12.0, -34.0, 40.0][i] * k
-				mg += [12.0, -34.0, 40.0, -76.0, -100.0][i] * k
+				# Removed: mg += [12.0, -34.0, 40.0, -76.0, -100.0][i] * k
+				mg += [14.0, -12.0, 48.0, -50.0, -46.0][i] * k   # Modified: C-588 — 뒷줄 둘이 바닥이 아니라 하늘에 서 있던 것
 			var mw := 4.0 * k * mt.get_width()
 			var mh := 4.0 * k * mt.get_height()
 			var j := absf(sin(_t * 4.0 + i * 1.7)) * 6.0   # Modified: C-462 — 아래에서 떠 있는 것만 씀
@@ -1542,6 +1544,7 @@ func _draw() -> void:
 			if i > 2:   # Added: C-139 — 뒷줄은 작게
 				mw *= 0.8
 				mh *= 0.8
+			mx = minf(mx, w - mw * 0.5 - 6.0)   # Added: C-588 — 폭이 넓은 몬스터가 오른쪽 끝에서 잘리던 것
 			var ms: Array = _mons[i]   # Added: C-126 — 오른쪽에서 걸어 들어오고, 쓰러지면 뒤로 튕기며 사라짐
 			var dq: float = 1.0 - ms[3] / DIE_T if ms[3] > 0.0 else 0.0
 			_mon_top[i] = Vector2(mx, mg - mh - 14.0 - fly)
