@@ -366,55 +366,6 @@ var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
 
 
-# Added: C-454 — 장착 유물: 용사 옆에 떠 있다가 발동하면 커지며 갈래마다 다른 연출
-const REL_T := 0.9
-var _rel_t := 0.0
-var _rel_k := 0
-
-
-func relic_fx(kind: int) -> void:
-	if kind == 3 and _rel_t > 0.0:   # 동료 스킬이 잇달아 나와도 한 번만
-		return
-	_rel_t = REL_T
-	_rel_k = kind
-	if kind == 0:
-		_shake_t = 0.2
-	elif kind == 2:
-		_rel_coins = true
-
-
-var _rel_coins := false
-
-
-func _draw_relic(at: Vector2, foe: Vector2, k: float) -> void:
-	var id: String = info.get("relic", "")
-	if id == "":
-		return
-	var key := "rel_" + id
-	if not _cache.has(key):
-		var ct := CanvasTexture.new()
-		ct.diffuse_texture = load(Codex.icon(id))
-		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_cache[key] = ct
-	at.y += sin(_t * 2.2) * 3.0 * k
-	if _rel_coins:   # 골드: 유물에서 금화가 쏟아짐
-		_rel_coins = false
-		for i in range(14):
-			_coins.append([at, Vector2(randf_range(-160, 160), randf_range(-300, -140)), 0.0])
-	var p := 1.0 - _rel_t / REL_T if _rel_t > 0.0 else 1.0
-	var big := sin(p * PI)
-	var pos := at
-	if p < 1.0 and _rel_k == 0:   # 강타: 적에게 날아가 부딪히고 돌아옴
-		pos = at.lerp(foe, ease(p / 0.35, 2.0) if p < 0.35 else 1.0 - ease((p - 0.35) / 0.65, 0.5))
-	_glow(pos, (20.0 + 34.0 * big) * k, Color(Codex.color(id), 0.5 + 0.4 * big))
-	match _rel_k:   # 끝났으면(p = 1) _fx 가 그리지 않음
-		0: _fx("burst_gold", (p - 0.33) / 0.67, foe)
-		1: _fx("dark_gold", p, pos)
-		_: _fx("spark_gold", p, pos)
-	var sz := Vector2.ONE * (32.0 if big > 0.4 else 16.0) * _dot
-	draw_texture_rect(_cache[key], Rect2(pos - sz / 2.0, sz), false)
-
-
 func comp_fx(role: String, face: Texture2D, skill: String, col := "fire") -> void:   # Modified: C-453 — col: 도트 이펙트 색
 	if _cfx.size() < 3:
 		_cfx.append([role, face, skill, 0.0, col])
@@ -844,7 +795,7 @@ func update_state(d: Dictionary) -> void:
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 		_world_n = int(d["world"])   # Added: C-359
 	if d.get("boss", false) and not info.get("boss", false):   # Added: 보스 등장 순간 경고 (질주 중엔 생략)
-		_boss_time = float(d.get("boss_lim", BOSS_TIME))   # Modified: C-454
+		_boss_time = BOSS_TIME
 		# Removed: _bin = 0.0   # Added: C-127
 		_bin = _bin if in_contest() else 0.0   # Modified: C-256 — 레이드·길드 보스와 싸우는 중 뒤 사냥이 보스에 닿으면 싸우던 적이 사라졌다 다시 나오던 것
 		if not d.get("dash", false):
@@ -931,7 +882,6 @@ func _process(dt: float) -> void:
 	if _banner_t <= 0.0:   # Modified: 새 월드 띠(NEW UPDATE)가 떠 있는 동안 보스 경고는 기다렸다가 띠가 끝난 뒤 나옴 (두 띠 겹침 방지)
 		_warn_t = maxf(_warn_t - dt, 0.0)
 	_slash_t = maxf(_slash_t - dt, 0.0)   # Added: C-123
-	_rel_t = maxf(_rel_t - dt, 0.0)   # Added: C-454
 	_atk_t = maxf(_atk_t - dt, 0.0)   # Added
 	if info.get("boss", false):
 		# Removed: _boss_time -= dt
@@ -941,7 +891,7 @@ func _process(dt: float) -> void:
 		# Removed: if _boss_time <= 0.0:
 		# Removed: 	_boss_time = BOSS_TIME
 		# Removed: 	if info.get("blocked", false):   # Added: 제한시간 안에 못 잡음 → 도전 실패 연출
-		_boss_time = float(info.get("boss_lim", BOSS_TIME)) - float(info.get("boss_t", 0.0))   # Modified: C-454 — 유물이 늘린 시간   # Modified: C-115 — 화면에서 흉내 내던 것 → 실제 남은 시간과 체력
+		_boss_time = BOSS_TIME - float(info.get("boss_t", 0.0))   # Modified: C-115 — 화면에서 흉내 내던 것 → 실제 남은 시간과 체력
 		var bhp := 1.0 - float(info.get("boss_dmg", 0.0))
 		_boss_hp = bhp if bhp > _boss_hp else move_toward(_boss_hp, bhp, dt * maxf(0.1, (_boss_hp - bhp) * 10.0))
 		if int(info.get("boss_fails", 0)) > _fails_seen:
@@ -1319,7 +1269,7 @@ func _draw() -> void:
 		draw_set_transform(shk)
 	# Added: 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
 	# Removed: var hp := 1.0 - (0.35 + 0.3 * absf(sin(_t * 1.3)) if blocked else 0.0)
-	var hp := 0.15 + 0.85 * _boss_time / float(info.get("boss_lim", BOSS_TIME)) if blocked and info.get("boss", false) else 1.0   # Modified: C-108 — 오르내리던 것 → 제한 시간에 맞춰 줄어듦
+	var hp := 0.15 + 0.85 * _boss_time / BOSS_TIME if blocked and info.get("boss", false) else 1.0   # Modified: C-108 — 오르내리던 것 → 제한 시간에 맞춰 줄어듦
 	if in_contest():   # Added: C-128 — 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
 	# Removed: var top_y := hr.position.y - (26.0 * k if cos_.get("costume", false) else 6.0 * k) - 12
@@ -1588,8 +1538,6 @@ func _draw() -> void:
 
 		# Removed: draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), "✔ " + str(_toasts[0][0]), HORIZONTAL_ALIGNMENT_CENTER, tw, 18, Color(1, 0.92, 0.5, slide))
 		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), ttx, HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
-	if lose <= 0.0:   # Added: C-454
-		_draw_relic(Vector2(hx + 50.0 * k, top_y - 8.0 * k), Vector2(w * 0.66, ground - 45.0 * k), k)
 	_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0 and lose <= 0.0:   # Added: 스킬 발동 연출   # Modified: C-128
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
@@ -1878,7 +1826,7 @@ func _draw() -> void:
 		# Removed: draw_rect(Rect2(hx0, 10, hw * clampf(float(_ct.get("hp", 1.0)) if ctm else _boss_hp, 0.0, 1.0), 9), Color(1, 1, 1, 0.22))
 		# Removed: draw_rect(Rect2(bx0, 36, bw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 4), UiTheme.GOLD)
 		# Removed: draw_rect(Rect2(hx0, 44, hw * (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), 6), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
-		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)   # Modified: C-454 / C-280
+		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / BOSS_TIME), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)   # Modified: C-280
 		# Removed: for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:   # Modified: C-140
 		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:   # Modified: C-140   # Modified: C-280 — 시간이 없는 장면은 이름을 가운데로
 			# Removed: draw_string_outline(font, Vector2(bx0 + 8, 30), bs[0], bs[1], bw - 16, 17, 5, Color(0.03, 0.03, 0.08))

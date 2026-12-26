@@ -5296,8 +5296,6 @@ func _eq_id(si: int, k: int) -> String:   # Added: C-60 — k번째 칸에 장�
 func _eq_ids(si: int) -> Array:   # Added: C-60 — 장착 중인 것 모두 (유물·펫은 칸이 없음)
 	if si == 3:   # Added: C-244 — 펫 목록에만 "장착" 딱지가 없던 것
 		return [Codex.pet(game)]
-	if si == 4:   # Added: C-454
-		return [Codex.relic(game)]
 	return range(EQ_SLOTS.size() if si == 0 else PlayerGame.SKILLS.size() if si == 1 else 0).map(func(k): return _eq_id(si, k))
 
 
@@ -5391,7 +5389,6 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 		# Removed: rp.set_meta("small", 0)
 		rp.set_meta("small", 150)   # Modified: C-167 — 유물만 기본 크기에서 장면 없이 목록부터 나오던 것
 		banner_pics.append(rp)
-		relic_pn = rp   # Added: C-454
 		rp.clip_contents = true
 		rp.draw.connect(func(): _relic_draw(rp, rp.size))
 		rp.visibility_changed.connect(rp.queue_redraw)
@@ -5499,11 +5496,6 @@ func _refresh_codex(si: int) -> void:
 		if pet_pn.get_meta("sig", "") != psig:
 			pet_pn.set_meta("sig", psig)
 			(pet_pn.get_meta("cv") as Control).queue_redraw()
-	if si == 4:   # Added: C-454
-		var rsig := "%s|%d" % [Codex.relic(game), Codex.discovered(game, 4)]
-		if relic_pn.get_meta("sig", "") != rsig:
-			relic_pn.set_meta("sig", rsig)
-			relic_pn.queue_redraw()
 	var found := Codex.discovered(game, si)
 	var sums := {}   # 효과별 합 배율
 	var ups := 0   # Added: 루프 54회차 — 지금 별 강화 가능한 종 수
@@ -5734,7 +5726,7 @@ func _codex_detail(id: String) -> void:
 	var skl := Label.new()
 	skl.add_theme_font_size_override("font_size", 20)
 	skl.add_theme_color_override("font_color", Color("8fd0ff"))
-	skl.visible = it["system"] in [1, 4]   # Modified: C-454 — 유물의 장착 효과 / C-373 — 끼우지 않은 스킬은 공격 효과가 안 보이던 것
+	skl.visible = it["system"] == 1   # Modified: C-373 — 끼우지 않은 스킬은 공격 효과가 안 보이던 것
 	# Removed: skl.visible = ski >= 0
 	vb.add_child(skl)
 	vb.move_child(skl, 2)
@@ -5764,11 +5756,11 @@ func _codex_detail(id: String) -> void:
 	# Removed: if it["system"] == 3 and Codex.copies(game, id) > 0 and Codex.pet(game) != id:   # Added: C-102 — 함께 다닐 펫 고르기
 	if ski >= 0:   # Added: C-242 — 칸마다 배율이 다른데 끼운 스킬의 칸을 바꿀 수 없던 것
 		dlg.add_button("칸 변경", false, "pet").set_meta("plain", true)
-	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0) or (it["system"] == 4 and Codex.relic(game) != id)):   # Modified: C-454 / C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
+	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):   # Modified: C-103 / C-102 — 함께 다닐 펫, 쓸 스킬 고르기
 		# Removed: dlg.add_button("장착", false, "pet")
 		var eqb := dlg.add_button("동행" if it["system"] == 3 else "장착", false, "pet")   # Modified: C-234   # Modified: C-377 — 펫은 동행
 		# Removed: if it["system"] == 1 and not game.skill_better(id):   # Added: C-234 — 지금보다 약한 스킬까지 금색으로 권하던 것
-		if it["system"] != 1 or not game.skill_better(id):   # Modified: C-244 — 펫은 모습만 바뀌므로 금색으로 권하지 않음 / C-234
+		if it["system"] == 3 or not game.skill_better(id):   # Modified: C-244 — 펫은 모습만 바뀌므로 금색으로 권하지 않음 / C-234
 			eqb.set_meta("plain", true)
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
@@ -5786,8 +5778,6 @@ func _codex_detail(id: String) -> void:
 			ls[2].text += "  ▶  +%.1f%%" % (Codex.value(game, id, sl + 1) * 100.0)
 		if ski >= 0:   # Added: C-60
 			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), int(PlayerGame.SKILLS[ski][3])]
-		elif it["system"] == 4:   # Added: C-454
-			skl.text = Codex.relic_text(game, id)
 		elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
 			skl.text = "공격 최대 x%.2f" % range(PlayerGame.SKILLS.size()).map(func(i): return game.skill_power(i, id)).max()
 		bar.visible = own
@@ -5813,8 +5803,7 @@ func _codex_detail(id: String) -> void:
 			_skill_equip(id)
 			return
 		if a == "pet":   # Added: C-102
-			# Removed: game.pet_pick = id
-			game.set("relic_pick" if it["system"] == 4 else "pet_pick", id)   # Modified: C-454
+			game.pet_pick = id
 			_sfx("click")
 			dlg.hide()
 			_refresh()
@@ -11861,8 +11850,6 @@ func _skill_place(box: Control) -> void:   # Added: C-135 — 장착 스킬 칸 
 	box.queue_redraw()
 
 
-var relic_pn: Control   # Added: C-454
-
 func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 	if sz.y < 100.0:
 		return
@@ -11872,8 +11859,6 @@ func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 	_stage_draw(ci, sz, sz.x / 2.0, 1.0 if low else 1.5)   # Modified: C-340 — 탈것 없앰 (탄 채로 움직이는 동작이 없음)
 	var own := Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) > 0)
 	own.sort_custom(func(a, b): return [a["rarity"], Codex.lv(game, a["id"])] > [b["rarity"], Codex.lv(game, b["id"])])
-	var worn := Codex.relic(game)   # Added: C-454 — 장착 유물이 맨 앞
-	own.sort_custom(func(a, b): return [a["id"] == worn, a["rarity"], Codex.lv(game, a["id"])] > [b["id"] == worn, b["rarity"], Codex.lv(game, b["id"])])
 	own += Codex.list(4).filter(func(x): return Codex.copies(game, x["id"]) == 0)   # Added: C-167 — 모자란 자리는 아직 없는 유물의 그림자
 	var kept: Array = []   # 그림이 그려질 때까지 붙잡아 둠
 	for i in range(mini(own.size(), 6)):
@@ -11890,11 +11875,6 @@ func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-135
 		kept.append(t)
 		# Removed: ci.draw_texture(t, at - t.get_size() / 2.0)
 		ci.draw_texture(t, at - t.get_size() / 2.0, Color.WHITE if has else Color(0.1, 0.12, 0.24, 0.85))   # Modified: C-167
-		if own[i]["id"] == worn:   # Added: C-454
-			ci.draw_arc(at, 46.0, 0.0, TAU, 40, UiTheme.GOLD, 3.0, true)
-	if worn != "":   # Added: C-454 — 지금 발동하는 효과
-		ci.draw_rect(Rect2(2, sz.y - 34.0, sz.x - 4.0, 32), Color(0.03, 0.03, 0.12, 0.72))
-		_mid_text(ci, sz.y - 11.0, sz.x, Codex.relic_text(game, worn), 20, UiTheme.GOLD)
 	ci.set_meta("kept", kept)
 
 
@@ -13441,9 +13421,6 @@ func _refresh() -> void:
 		# Removed: battle_view.skill_pop(cc)
 		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]), str(Companions.info(cc)["fx"]).get_slice(" ", 0))   # Modified: C-453 / C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트
 	gm.comp_casts.clear()
-	if gm.relic_cast >= 0:   # Added: C-454
-		battle_view.relic_fx(gm.relic_cast)
-		gm.relic_cast = -1
 	# Removed: for ts in [2, 3]:
 	# Removed: if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님
 	if true:   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님   # Modified: C-211
@@ -13475,7 +13452,7 @@ func _refresh() -> void:
 			if Items.count(gm, gs, int(gkv[0]), int(gkv[1])) > 0:
 				gear.append(Items.icon(gs, int(gkv[0]), int(gkv[1])))
 	# Modified: boss_mult 추가 (보스 피해 펫 표시)
-	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "relic": Codex.relic(gm), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
+	battle_view.update_state({"nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),   # Modified: 엔딩 뒤(g = TOTAL+1)도 마지막 월드로 그림 (월드 11 그림 없음)
 			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188

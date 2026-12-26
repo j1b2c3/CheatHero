@@ -434,8 +434,7 @@ def paint(c, col):
 
 def jobs():
     out = {("slash", "hero"), ("bigcut", "sun"), ("bolt", "ice"), ("whirl", "gold"), ("pierce", "time"), ("blast", "fire"), ("guard", "guard"), ("heal", "heal"), ("buff", "gold"),
-           ("star", "wind"), ("spark", "wind"),
-           ("burst", "gold"), ("dark", "gold"), ("spark", "gold")}   # 용사, 스킬 다섯 갈래, 역할 스킬, 펫, 유물(C-454)
+           ("star", "wind"), ("spark", "wind")}   # 용사, 스킬 다섯 갈래, 역할 스킬, 펫
     for r in csv.DictReader(open(os.path.join(ROOT, "data", "companions.csv"), encoding="utf-8-sig")):
         col, shot, hit = r["fx"].split()
         out |= {(shot, col), (hit, col)} | ({("bigcut", col)} if r["role"] == "딜러" else set())
