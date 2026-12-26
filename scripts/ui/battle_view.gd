@@ -1421,9 +1421,9 @@ func _draw() -> void:
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	if str(info.get("title", "")) != "":   # Added: C-533 — 칭호
 		var tf := get_theme_default_font()
-		var tw := tf.get_string_size(info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.03, 0.03, 0.08))
-		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, info["title_col"])
+		var tw := tf.get_string_size(info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0.03, 0.03, 0.08))
+		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), info["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, (info["title_col"] as Color).lightened(0.4))   # Modified: C-566 — 보라 하늘에 보라, 붉은 성에 붉은 글자라 묻히던 것 → 밝게, 18 → 20
 	# C-270: 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	# Removed: draw_string_outline(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.03, 0.03, 0.08))
 	# Removed: draw_string(get_theme_default_font(), Vector2(hx - 34 * k, top_y - 4), str(info.get("nick", "용사")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
