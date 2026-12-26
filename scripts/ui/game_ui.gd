@@ -15114,7 +15114,7 @@ func _refresh() -> void:
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			# Removed: battle_view.skill_fx(i, sn)
-			battle_view.skill_fx(PlayerGame.SKILL_SHAPES.find(Codex.item(sid)["shape"]) if sid != "" else i, gm.skill_name(i), Codex.icon(sid) if sid != "" else "")   # Modified: C-547 — 줄임말(sn)이라 30가지 스킬이 모두 "베기!" "낙뢰!" 들로만 뜨던 것 → 제 이름   # Modified: C-103
+			battle_view.skill_fx(PlayerGame.SKILL_SHAPES.find(Codex.item(sid)["shape"]) if sid != "" else i, gm.skill_name(i), Codex.icon(sid) if sid != "" else "", int(Codex.item(sid)["rarity"]) if sid != "" else 0)   # Modified: C-548 — 등급   # Modified: C-547 — 줄임말(sn)이라 30가지 스킬이 모두 "베기!" "낙뢰!" 들로만 뜨던 것 → 제 이름   # Modified: C-103
 			_sfx("summon")
 		_skill_on[i] = on
 		# Removed: skill_btns[i].text = sn + ("\n발동 %.0f초" % gm.skill_left[i] if gm.skill_left[i] > 0.0 else ("\n%.0f초" % ceilf(gm.skill_cd[i]) if gm.skill_cd[i] > 0.0 else "\n준비"))

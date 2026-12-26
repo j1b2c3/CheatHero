@@ -2545,6 +2545,12 @@ func _test_player() -> void:
 	var sly := PlayerGame.new(5)
 	sly.from_dict(JSON.parse_string(JSON.stringify(slx.to_dict())))
 	_check("summon level save roundtrip", sly.sumlv[0] == 1 and sly.sum_exp == slx.sum_exp, "")
+	var sfx_miss := []   # Added: C-548 — 스킬 이펙트가 등급마다 다 있는지
+	for sfx_p in BattleView.SKILL_PAL:
+		for sfx_k in ["bigcut", "bolt", "whirl", "pierce"]:
+			if not ResourceLoader.exists("res://assets/fx/%s_%s.png" % [sfx_k, sfx_p]):
+				sfx_miss.append("%s_%s" % [sfx_k, sfx_p])
+	_check("skill fx per rarity", sfx_miss.is_empty() and BattleView.SKILL_PAL.size() == Codex.rarities.size(), str(sfx_miss))
 	var wsx := PlayerGame.new(5)
 	wsx.gems = 1e9
 	var ws_k: int = wsx.wish_grade(0)

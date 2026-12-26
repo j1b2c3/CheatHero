@@ -435,6 +435,7 @@ def paint(c, col):
 def jobs():
     out = {("slash", "hero"), ("bigcut", "sun"), ("bolt", "ice"), ("whirl", "gold"), ("pierce", "time"), ("blast", "fire"), ("guard", "guard"), ("heal", "heal"), ("buff", "gold"),
            ("star", "wind"), ("spark", "wind")}   # 용사, 스킬 다섯 갈래, 역할 스킬, 펫
+    out |= {(k, c) for k in ("bigcut", "bolt", "whirl", "pierce") for c in ("moon", "water", "fire", "leaf", "ice", "time")}   # Added: C-548 — 용사 스킬은 등급마다 도감 그림과 같은 색
     for r in csv.DictReader(open(os.path.join(ROOT, "data", "companions.csv"), encoding="utf-8-sig")):
         col, shot, hit = r["fx"].split()
         out |= {(shot, col), (hit, col)} | ({("bigcut", col)} if r["role"] == "딜러" else set())
@@ -446,4 +447,13 @@ if __name__ == "__main__":
     js = jobs()
     for kind, col in js:
         Image.fromarray(np.hstack([paint(globals()[kind](f), col) for f in range(N)]), "RGBA").save(f"{OUT}/{kind}_{col}.png", optimize=True)
+    boom = np.array(Image.open(f"{OUT}/px_boom.png").convert("RGBA"))   # Added: C-548 — 폭발(pixelfx 시트)의 불색만 팔레트로 바꿈, 연기는 그대로
+    hi, lo = boom[..., :3].max(2).astype(int), boom[..., :3].min(2).astype(int)
+    for col in ("leaf", "ice"):
+        pal = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL[col].split()[::-1]] + [[255, 255, 255]])
+        im = boom.copy()
+        step = np.clip((boom[..., :3] @ [0.3, 0.6, 0.1]) / 52, 0, 4).astype(int)
+        hot = (hi - lo > 40) & (boom[..., 0] > boom[..., 2])
+        im[..., :3] = np.where(hot[..., None], pal[step], im[..., :3])
+        Image.fromarray(im, "RGBA").save(f"{OUT}/px_boom{col}.png", optimize=True)
     print("ok", len(js))

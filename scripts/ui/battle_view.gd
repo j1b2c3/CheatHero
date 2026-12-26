@@ -356,7 +356,14 @@ var _skill_ic := ""   # Added: C-103 — 이름 옆 그림
 
 
 # Removed: func skill_fx(i: int, nm: String) -> void:
-func skill_fx(i: int, nm: String, ic := "") -> void:   # Modified: C-103 — i = 갈래, ic = 스킬 그림
+# Added: C-548 — 용사 스킬 이펙트의 색: 등급 순서 (N R SR SSR UR EX), 도감 그림과 같은 색
+const SKILL_PAL := ["moon", "water", "fire", "leaf", "ice", "time"]
+const SKILL_PAL_COL := [Color("c0b8ff"), Color("5cc4f8"), Color("ff9a2a"), Color("9be84a"), Color("9be8ff"), Color("d080ff")]
+var _skill_r := 0
+
+
+func skill_fx(i: int, nm: String, ic := "", rar := 0) -> void:   # Modified: C-548 — rar = 등급   # Modified: C-103 — i = 갈래, ic = 스킬 그림
+	_skill_r = rar
 	_skill_ic = ic
 	_skill_t = 0.8
 	_skill_i = i
@@ -1671,7 +1678,11 @@ func _draw() -> void:
 		_draw_cfx(font, hx, ground, k)   # Added: C-34
 	if _skill_t > 0.0 and lose <= 0.0:   # Added: 스킬 발동 연출   # Modified: C-128
 		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
-		var scol: Color = SKILL_COLS[_skill_i % SKILL_COLS.size()]
+		# Removed: var scol: Color = SKILL_COLS[_skill_i % SKILL_COLS.size()]
+		var spal: String = SKILL_PAL[_skill_r]   # Modified: C-548 — 갈래마다 한 색(베기는 늘 주황)이던 것 → 등급 색
+		if _skill_i == 4 and not spal in ["leaf", "ice"]:   # 폭발은 도감 그림도 불색 (SSR · UR 만 풀빛 · 얼음빛)
+			spal = "fire"
+		var scol: Color = SKILL_PAL_COL[SKILL_PAL.find(spal)]
 		var prog := 1.0 - sa
 		# Removed: if _skill_i == 2:   # 결계: 용사 둘레로 퍼지는 고리
 			# Removed: var hc := Vector2(w * 0.27, size.y * 0.62)
@@ -1695,7 +1706,7 @@ func _draw() -> void:
 			# Removed: 	var ra := prog * 9.0 + rr * PI / 2.0
 			# Removed: 	draw_arc(hc, hr2, ra - 1.1, ra, 20, Color(scol, 0.8 * sa), 7.0 * k * sa, true)
 			# Removed: 	draw_arc(hc, hr2, ra - 0.5, ra, 12, Color(1, 1, 1, sa), 3.0 * k * sa, true)
-			_fx("whirl_gold", prog, hc)   # Modified: C-453
+			_fx("whirl_" + spal, prog, hc)   # Modified: C-453
 		elif _skill_i == 1:   # 낙뢰: 적 셋에게 떨어지는 번개
 			for li in range(3):
 				var lp0 := clampf(prog * 3.0 - li * 0.5, 0.0, 1.0)
@@ -1709,7 +1720,7 @@ func _draw() -> void:
 				# Removed: draw_polyline(bolt, Color(scol, 1.0 - lp0), 11.0 * k * (1.0 - lp0), true)
 				# Removed: draw_polyline(bolt, Color(1, 1, 1, 1.0 - lp0), 4.0 * k * (1.0 - lp0), true)
 				_glow(end, 60.0 * k, Color(scol, 0.5 * (1.0 - lp0)))
-				_fx("bolt_ice", lp0, end)   # Modified: C-453
+				_fx("bolt_" + spal, lp0, end)   # Modified: C-453
 		elif _skill_i == 3:   # Added: C-103 — 찌르기: 용사 앞에서 뻗는 창끝 셋
 			for li in range(3):
 				var lp1 := clampf(prog * 3.0 - li * 0.6, 0.0, 1.0)
@@ -1720,7 +1731,7 @@ func _draw() -> void:
 				# Removed: _glow(p1, 40.0 * k, Color(scol, 0.7 * (1.0 - lp1)))
 				# Removed: _blade(p0, p1, 16.0 * k * (1.0 - lp1), Color(scol, 0.9))
 				# Removed: _blade(p0, p1, 6.0 * k * (1.0 - lp1), Color.WHITE)
-				_fx("pierce_time", lp1, p0 + Vector2(85.0 * _dot, 0.0))   # Modified: C-453
+				_fx("pierce_" + spal, lp1, p0 + Vector2(85.0 * _dot, 0.0))   # Modified: C-453
 		elif _skill_i == 4:   # Added: C-103 — 폭발: 적 가운데서 터지는 불덩이와 고리
 			# Removed: var br := (30.0 + 110.0 * sqrt(prog)) * k
 			# Removed: _glow(stg, br * 1.3, Color(scol, 0.9 * sa))
@@ -1731,7 +1742,7 @@ func _draw() -> void:
 			# Removed: 	_blade(stg + dv * br * 0.5, stg + dv * br * (1.1 + 0.25 * (li % 2)), 8.0 * k * sa, Color(1.0, 0.8, 0.4, sa))
 			_glow(stg, 130.0 * k, Color(scol, 0.45 * sa))
 			# Removed: _fx("blast_fire", prog, stg)
-			_fx("px_boom", prog, Vector2(stg.x, ground + 6.0))   # Modified: C-453
+			_fx("px_boom" + ("" if spal == "fire" else spal), prog, Vector2(stg.x, ground + 6.0))   # Modified: C-453
 		else:   # 베기: 적을 크게 한 번
 			# Removed: var sd := Vector2.from_angle(-0.6) * 140.0 * k
 			# Removed: var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
@@ -1739,7 +1750,7 @@ func _draw() -> void:
 			# Removed: _blade(stg - sd, se, 20.0 * k * sa, Color(scol, 0.9))
 			# Removed: _blade(stg - sd, se, 8.0 * k * sa, Color.WHITE)
 			_glow(stg, 90.0 * k, Color(scol, 0.4 * sa))
-			_fx("bigcut_sun", prog, stg)   # Modified: C-453
+			_fx("bigcut_" + spal, prog, stg)   # Modified: C-453
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
 		if _banner_t > 0.0 or not _cfx.is_empty():   # Added: C-76 — 개방 띠·동료 스킬 띠와 같은 높이라 겹치던 것
 			sa = 0.0
