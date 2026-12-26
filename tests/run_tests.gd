@@ -2855,6 +2855,14 @@ func _test_player() -> void:
 	arbn.max_g = 5000
 	var arbn_m := arbn.marks_preview()
 	arbn._auto()
+	var apn := PlayerGame.new(3)   # Added: C-629 — 자동 승급도 알림
+	apn.traits = {"batch": true, "auto": true}
+	apn.batch_on = false
+	apn.best = CheatModel.ZONE * 2
+	apn.max_g = apn.best
+	apn.stones = 9999
+	apn._auto()
+	_check("auto promote news", apn.tier > 0 and apn.promo_news, "%d" % apn.tier)
 	_check("auto rebirth news", arbn_m > 0 and arbn.loops == 1 and arbn.marks == arbn_m and arbn.rebirth_news == arbn_m, "%d %d %d" % [arbn_m, arbn.loops, arbn.rebirth_news])
 	bon.tier = 3
 	var bon_n: int = bon.gold_box_gain().max()

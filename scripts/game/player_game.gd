@@ -95,6 +95,7 @@ var respec_free := false         # 새 월드 진입 시 무료 재배치
 # Removed: var path := ""                   # "idle" | "hand" | ""
 var batch_on := true   # Added: C-192 — 환생·새 월드에서 저절로 소환·강화 (다이아를 쓰므로 끌 수 있게)
 var rebirth_news := 0   # Added: C-359 — 저절로 환생해 얻은 증표 알림 (저장 안 함)
+var promo_news := false   # Added: C-629 — 저절로 승급했는지 (화면에 알리고 끔, 저장 안 함)
 var batch_news := 0   # Added: C-192 — 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
 var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
@@ -2135,6 +2136,7 @@ func _auto() -> void:
 			promote()
 			promoted = true
 		if promoted:
+			promo_news = true   # Added: C-629
 			upgrade_all()
 	# 환생: 기록을 넘긴 뒤 보스 앞에서 압도 비율이 기준 미만이면 (증표가 상한이면 쉼)
 	if is_boss() and can_prestige() and marks < Formulas.mark_cap(tier) and ratio() < auto_ratio:
