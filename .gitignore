@@ -4,3 +4,6 @@
 
 # Added: 출시 R-6 — 데이터 CSV 는 번역으로 변환하지 않고 원본 그대로 내보냄 (importer="keep"). 이 설정이 없으면 출시 빌드에 CSV 가 빠짐
 !data/*.csv.import
+
+# Added: C-510 — JPG 배경은 손실 압축으로 바꿔 넣음 (기본값인 무손실은 용량이 여섯 배). 설정이 이 파일에만 있음
+!assets/art/*.jpg.import

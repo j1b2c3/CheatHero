@@ -847,6 +847,8 @@ func _test_player() -> void:
 	gbp.dungeon_runs = 99
 	_check("badge promote", not gbp0 and gbp1 and not Badges.menus(gbp).has("성장"), "%s %s" % [gbp0, gbp1])
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
+	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
+	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
