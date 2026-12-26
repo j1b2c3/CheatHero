@@ -6143,7 +6143,8 @@ func _codex_detail(id: String) -> void:
 	nav.add_theme_constant_override("separation", 12)
 	vb.add_child(nav)
 	var own0 := Codex.copies(game, id) > 0
-	var sibs: Array = Codex.list(it["system"]).filter(func(q): return (Codex.copies(game, q["id"]) > 0) == own0).map(func(q): return q["id"])
+	# Removed: var sibs: Array = Codex.list(it["system"]).filter(func(q): return (Codex.copies(game, q["id"]) > 0) == own0).map(func(q): return q["id"])
+	var sibs: Array = codex_ui[it["system"]]["cells"].map(func(x): return x[1]).filter(func(q): return (Codex.copies(game, q) > 0) == own0)   # Modified: C-580 — 목록에 보이는 순서대로 (등급이 거꾸로라 ▶ 가 위 등급으로 튀던 것)
 	for d in [-1, 1]:
 		var nb := _btn(nav, "◀" if d < 0 else "▶", func():
 			dlg.hide()
