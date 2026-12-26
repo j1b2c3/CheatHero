@@ -672,6 +672,13 @@ func _test_player() -> void:
 		if not Packages.EXTRA.has(pid) and not Packages.SUB.has(pid) and not Packages.LUCKY.has(pid) and not pid.begins_with("diamond_") and not pid in ["daily", "weekly", "lim_empty", "daily_ticket", "weekly_ticket", "monthly_ticket", "summon_up", "season_summon", "speed2x", "ad_remove"]:
 			pkg_thin.append(pid)
 	_check("package contents fit name", pkg_thin.is_empty(), str(pkg_thin))
+	var stg := PlayerGame.new(1)   # Added: C-459 — 10·20·30강에서 보스 피해, 골드, 방치 시간 차례로, 40강에서 다시 보스 피해
+	var stv := []
+	var stg0 := stg.gold_mult()
+	for sn in [9, 10, 20, 30, 40]:
+		stg.repeat_count = sn
+		stv.append([0, 1, 2].map(func(k): return roundi(stg.step_bonus(k) * 100.0)))
+	_check("trait step bonus", stv == [[0, 0, 0], [10, 0, 0], [10, 20, 0], [10, 20, 10], [20, 20, 10]] and is_equal_approx(stg.gold_mult() / stg0, 1.2), str(stv))
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

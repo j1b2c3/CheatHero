@@ -84,6 +84,8 @@ const TRAIT_ORDER := ["batch", "start1", "auto", "start2"]   # Modified: C-211 �
 # C-211 — 길·시련 없앰
 # Removed: const TRIAL_GEMS := 1000.0   # Added: C-194
 # Removed: const REPEAT_MAX := 20   # P-8 — 한 달이면 다 배우고, 승급 상한에 걸리면 증표 +1%는 뜻이 없던 것
+const REPEAT_STEP := 10   # Added: C-459 — 특성 강화 10번마다 보스 피해, 골드, 방치 시간이 번갈아 한 단계
+const STEP_PCT := [0.10, 0.20, 0.10]   # Added: C-459 — 한 단계에 오르는 비율 (보스 피해, 골드 획득, 방치 시간)
 const REPEAT_MULT := 1.05   # Added: P-8 — 특성을 다 배운 뒤 1포인트마다 전투력 배수 (끝없음)
 var traits := {}                 # 구매한 노드 id → true
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
@@ -538,7 +540,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))   # Modified: C-443 — VIP / Modified: 동료 골드 패시브·스킬 / Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 + step_bonus(1)) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))   # Modified: C-443 — VIP / Modified: 동료 골드 패시브·스킬 / Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -584,7 +586,7 @@ func req() -> float:
 
 func ratio() -> float:
 	# Removed: return cp() * ad_buff() * event_cp_mult() * skill_mult() / req()   # Modified: 액티브 스킬 배율
-	return cp() * ad_buff() * event_cp_mult() * skill_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) if is_boss() else 1.0) / req()   # Modified: 동료 스킬(전투력·보스 피해)·보스 패시브 / Modified: 도감 보스 피해   # Modified: 보스 피해 펫
+	return cp() * ad_buff() * event_cp_mult() * skill_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) * (1.0 + step_bonus(0)) if is_boss() else 1.0) / req()   # Modified: 동료 스킬(전투력·보스 피해)·보스 패시브 / Modified: 도감 보스 피해   # Modified: 보스 피해 펫
 
 
 # Added: 시련 회차 (30 문서 5.7·8.3). 새 회차를 시작한 직후에만 고를 수 있고, 기록을 갱신하며 환생하면 첫 완료 보상(특성 포인트 1, 칭호)
@@ -1680,7 +1682,7 @@ func offline_reward(sec: float) -> float:
 		return 0.0
 	# Removed: var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0
 	var cap := OFFLINE_MAX_SEC + vip_sum("idle") * 3600.0 + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
-	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3)   # Modified: 동료 오프라인 패시브 / Modified: 도감 오프라인 시간
+	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3) * (1.0 + step_bonus(2))   # Modified: 동료 오프라인 패시브 / Modified: 도감 오프라인 시간
 	# Removed(위 줄로): cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
 	var used := minf(sec, cap)
 	var before := gold
@@ -1858,6 +1860,10 @@ func buy_trait(id: String) -> bool:
 	if id == "batch":
 		_batched_world = pool_world()   # 구매 순간에 한꺼번에 소환하지 않고 다음 회차·월드부터 적용
 	return true
+
+
+func step_bonus(k: int) -> float:   # Added: C-459 — 특성 강화 단계 보상 (k: 0 보스 피해, 1 골드, 2 방치 시간)
+	return STEP_PCT[k] * int((int(repeat_count) / REPEAT_STEP + 2 - k) / 3)
 
 
 func repeat_available() -> bool:

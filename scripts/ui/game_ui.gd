@@ -101,6 +101,7 @@ var growth_ban: Control   # Added: C-378 — 성장 패스 머리 배너
 # Removed: var trait_th: Label   # Added: C-58
 var trait_buttons: Dictionary = {}
 var btn_repeat: Button
+var step_cards: Array = []   # Added: C-459 — 특성 강화 단계 보상 [[칸, 지금 값, 다음 단계]]
 var repeat_bar: Array = []   # Added: C-215 — [막대, 글, 이름]
 var btn_respec: Button
 # Removed: var path_pick: OptionButton
@@ -8665,6 +8666,30 @@ func _build_traits() -> void:
 	# Removed: btn_respec = _btn(rrow, "특성 재배치", func(): game.respec(); _refresh())   # Modified: C-41
 	btn_respec = _btn(rrow, "특성 재배치", _respec_popup)   # Modified: C-194 — 한 번 누르면 확인 없이 다 사라지던 것
 	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sgr := GridContainer.new()   # Added: C-459 — 다 배운 뒤 단추 하나뿐이던 화면에 10강마다 받는 보상
+	sgr.columns = 3
+	sgr.add_theme_constant_override("h_separation", 8)
+	v.add_child(sgr)
+	step_cards = []
+	for st in [["보스 피해", "ct_raid"], ["골드 획득", "cur_gold"], ["방치 시간", "../art/chest"]]:
+		var scv := _card(sgr)
+		scv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sic := TextureRect.new()
+		sic.texture = UiTheme.icon("res://assets/icons/%s.png" % st[1], 64)
+		sic.custom_minimum_size = Vector2(56, 56)
+		sic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		scv.add_child(sic)
+		var sls: Array = [scv.get_parent()]
+		for sl in [[st[0], 18, UiTheme.TEXT], ["", 22, Color("7dff8a")], ["", 16, UiTheme.TEXT_DIM]]:
+			var slb := Label.new()
+			slb.text = sl[0]
+			slb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			slb.add_theme_font_size_override("font_size", sl[1])
+			slb.add_theme_color_override("font_color", sl[2])
+			scv.add_child(slb)
+			sls.append(slb)
+		step_cards.append(sls)
 # Removed: 	var row2 := HBoxContainer.new()
 # Removed: 	v.add_child(row2)
 # Removed: 	var l := Label.new()
@@ -14780,12 +14805,12 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	# Removed: trait_ban.visible = page_big or gm.traits.is_empty()   # Modified: C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	trait_ban.visible = page_big or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))   # Modified: C-275 — 다 배우면 반쪽 화면 아래가 비던 것 / C-220 — 첫 특성을 배우기 전에는 반쪽 화면에도
 	if not page_big:   # Added: C-319 — 다 배운 뒤 반쪽 화면 아래가 비던 것
-		trait_ban.custom_minimum_size.y = 320.0 if tall else 150.0
+		trait_ban.custom_minimum_size.y = 150.0   # Modified: C-459 — 320 (다 배웠을 때) → 단계 보상 자리
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
 	if page_big:   # Added: C-402 — 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
-		trait_ban.custom_minimum_size.y = 190.0 if trait_go.visible and gm.traits.has("auto") else 250.0
+		trait_ban.custom_minimum_size.y = 190.0 if tall or (trait_go.visible and gm.traits.has("auto")) else 250.0   # Modified: C-459
 	# Removed: trait_info.visible = not trait_ban.visible
 	trait_info.visible = not trait_ban.visible   # Modified: P-8   # Modified: C-215
 	# C-211 — 길·시련 없앰
@@ -14825,10 +14850,10 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 200.0 if tall else 290.0   # Modified: C-260 — 아래가 비던 것
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
 		# Removed: tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것
-		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") or (trait_go.visible and not gm.traits.is_empty()) else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것 / C-402 — [환생]이 나오면 맨 아래 줄이 잘리던 것
+		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 186.0 if tall else 254.0 if gm.traits.has("auto") or (trait_go.visible and not gm.traits.is_empty()) else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것 / C-402 — [환생]이 나오면 맨 아래 줄이 잘리던 것
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		# Removed: var tics := 104.0 if gm.traits.has(id) else 84.0
-		var tics := 140.0 if gm.traits.has(id) else 120.0   # Modified: C-342 — 세로 카드라 더 크게
+		var tics := 92.0 if tall else 140.0 if gm.traits.has(id) else 120.0   # Modified: C-459 — 단계 보상이 들어갈 자리 /  # Modified: C-342 — 세로 카드라 더 크게
 		(tcd.get_meta("row") as BoxContainer).vertical = page_big   # Added: C-342 — 넓은 칸 왼쪽에 작은 그림과 글만 몰려 있던 것
 		for tk in ["nm", "ds"]:
 			var tkl := tcd.get_meta(tk) as Label
@@ -14861,7 +14886,17 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	# Removed: btn_repeat.text = "증표 +1%% (1점)   현재 +%d%%" % gm.repeat_count   # Modified: C-24 — 글 줄임
 	# Removed: btn_repeat.text = "환생 증표 +1%%   %d / %d" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-71 — 어디까지 올릴 수 있는지
 	# Removed: btn_repeat.text = "환생 증표 +%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # Modified: C-194 — 지금 얼마인지
-	repeat_bar[0].value = 1.0   # Modified: P-8 — 끝이 없음   # Modified: C-215
+	# Removed: repeat_bar[0].value = 1.0
+	var stp := int(gm.repeat_count) / PlayerGame.REPEAT_STEP   # Added: C-459 — 막대는 다음 단계까지
+	repeat_bar[0].value = float(int(gm.repeat_count) % PlayerGame.REPEAT_STEP) / PlayerGame.REPEAT_STEP
+	repeat_bar[2].text = "강화 Lv %d" % gm.repeat_count
+	(step_cards[0][0].get_parent() as Control).visible = tall
+	for si in range(3):
+		var snx := (stp + 1 + posmod(si - stp, 3)) * PlayerGame.REPEAT_STEP
+		step_cards[si][2].text = "+%d%%" % roundi(gm.step_bonus(si) * 100.0)
+		step_cards[si][3].text = "Lv %d  +%d%%" % [snx, roundi(PlayerGame.STEP_PCT[si] * 100.0)]
+		step_cards[si][3].add_theme_color_override("font_color", UiTheme.GOLD if stp % 3 == si else UiTheme.TEXT_DIM)
+	# P-8 — 끝이 없음   # Modified: C-215
 	# Removed: repeat_bar[1].text = "+%d%% / %d%%" % [gm.repeat_count, PlayerGame.REPEAT_MAX]   # P-8 — 반복 특성은 끝없이
 	var rmx := pow(PlayerGame.REPEAT_MULT, gm.repeat_count)   # Added: P-8
 	repeat_bar[1].text = "x%.2f" % rmx if rmx < 100.0 else "x" + NumFmt.korean(rmx)
