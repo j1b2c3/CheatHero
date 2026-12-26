@@ -95,6 +95,12 @@ func _process(_dt: float) -> bool:
 		if shown != [false, true]:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
+	if _f == 4:   # Added: C-636 — 단추를 누른 뒤에는 2초 안에 저장
+		_s._autosave = 0.0
+		_s._refresh()
+		if _s._autosave < 58.0:
+			_bad += 1
+			print("FAIL 누른 뒤 저장 예약: ", _s._autosave)
 	if _f == 5:   # Added: C-609 — 방치 보상을 받은 뒤 출석과 패키지 창이 겹치지 않고 출석부터 하나씩
 		var ao: Array = [_s.game.loops, _s.game.attend_day, _s._offer_ms]
 		_s.game.loops = 1

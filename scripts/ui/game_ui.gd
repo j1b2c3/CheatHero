@@ -14478,6 +14478,8 @@ func _refresh_ach(gm: PlayerGame) -> void:   # Added: C-527 — _refresh 에서 
 func _refresh() -> void:
 	if not is_inside_tree():   # Added: C-579 — 연출이 뜬 채 게임을 끄면 닫히면서 다음 창을 열려다 오류가 나던 것
 		return
+	if not _ticking:   # Added: C-636 — 소환·구매 직후 게임이 강제로 꺼지면 최대 60초치가 사라지던 것 → 누른 뒤 2초 안에 저장
+		_autosave = maxf(_autosave, 58.0)
 	var gm := game
 	_bgm_world(Formulas.world_of(gm.g))   # Added: C-456
 	var dg_open := 0
