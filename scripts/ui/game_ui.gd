@@ -5321,7 +5321,7 @@ func _comp_detail(first: String) -> void:
 		l_p1.text = Companions.passive_text(game, id)
 		var op := Companions.second_open(game, id)
 		# Removed: l_p2.text = Companions.passive_text(game, id, true) if op else "★%d  %s" % [Companions.SECOND_STAR, Companions.PASSIVE_NAMES[c["passive2_type"]]]
-		l_p2.text = Companions.passive_text(game, id, true) if op else "%s  ★%d에 열림" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR]   # Modified: C-56
+		l_p2.text = Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR]   # Modified: C-56   # Modified: C-573 — "열림" → 다른 화면과 같은 "개방"
 		l_p2.add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
 		# Removed: l_sk.text = "%s\n%s\n쿨타임 %.0f초" % [c["skill"], Companions.skill_text(game, id), Companions.skill_cd(game, id)]
 		l_sn.text = c["skill"]   # Modified: C-36
@@ -12354,7 +12354,7 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 월�
 	kept.append(gem)
 	ci.set_meta("kept", kept)
 	var big := sz.y > 140.0   # 반쪽 화면에서는 글을 당겨 막대와 겹치지 않게
-	_pic_text(ci, Vector2(16, 34 if big else 26), "%d-1에서 열림" % w, 20 if big else 17, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 34 if big else 26), "%d-1 개방" % w, 20 if big else 17, UiTheme.TEXT)   # Modified: C-573 — "열림" → 다른 화면과 같은 "개방"
 	_pic_text(ci, Vector2(16, 76 if big else 58), WorldData.world_name(w), 32 if big else 25, UiTheme.GOLD)
 	if big:
 		var sum := 0.0

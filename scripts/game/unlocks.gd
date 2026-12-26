@@ -83,6 +83,10 @@ static func raid_lv(p) -> int:   # Added: C-74 — 지금 받을 단계. 스테�
 	return p.raid_peak[1]
 
 
+static func raid_runes(level: int) -> float:   # Added: C-573 — 단계와 상관없이 늘 1개라 후반에는 던전 하루치의 0.3% 뿐이던 것 → 다섯 단계마다 1개씩
+	return maxf(1.0, ceilf(level * 0.2))
+
+
 static func raid_cost(p) -> float:
 	if p.raid_runs < RAID_FREE:
 		return 0.0
@@ -110,7 +114,8 @@ static func run_raid(p) -> Dictionary:
 	Daily.add(p, "raid")
 	p.say("raid")
 	# Removed: p.raid_coins += Exchange.raid_coins(level, boss)   # P-27 — 코인 없앰
-	p.runes += 1.0   # Added: 룬
+	# Removed: p.runes += 1.0   # Added: 룬
+	p.runes += raid_runes(level)   # Modified: C-573
 	Options.add_mat(p, 0, level + 1)   # Added: 단조석 (장비 초월)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
@@ -224,7 +229,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # Modified: C-386 — n
 			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
 			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0   # Modified: C-231 — 새 단계 첫 돌파 다이아가 카드에 빠져 있던 것 (2250 → 실제 2450)
 			# Removed: return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS + fresh], [["mat_0"], (lv + 1) * mg], [["coin_raid"], Exchange.raid_coins(lv, boss)], [["rune"], 1.0]]
-			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], 1.0 * n]]   # Modified: C-386
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], raid_runes(lv) * n]]   # Modified: C-386
 		"tower":
 			# Removed: return [[["cur_gem"], 30.0], [["mat_1"], 1.5 * mg]]
 			var top := maxi(tower_reach(p), int(p.tower_floor) + 1)   # Modified: C-231 — 한 층 몫만 보이던 것 → 이번 도전에서 받을 만큼 (못 오르면 다음 한 층)

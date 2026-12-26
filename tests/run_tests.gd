@@ -613,6 +613,11 @@ func _test_player() -> void:
 	var ugems0 := up.gems
 	var rr := Unlocks.run_raid(up)
 	_check("raid run", not rr.is_empty() and rr["level"] >= 1 and up.gems > ugems0 and up.raid_best[0] == rr["level"], str(rr))
+	var rrn := up.runes   # Added: C-573 — 레이드 룬은 단계를 따라 늘고, 카드에 적힌 만큼 받음
+	var rrp: Array = Unlocks.rewards(up, "raid", 1).filter(func(x): return x[0] == ["rune"])
+	var rrl: int = Unlocks.run_raid(up)["level"]
+	_check("raid runes by level", up.runes - rrn == rrp[0][1] and rrp[0][1] == Unlocks.raid_runes(rrl) and Unlocks.raid_runes(50) == 10.0 and Unlocks.raid_runes(1) == 1.0, "%s %s" % [rrp, rrl])
+	up.raid_runs -= 1
 	var rk_best: int = up.raid_best[0]   # Added: C-74 — 기록 스테이지가 멀리 가도 깬 단계는 그대로
 	var rk_was: int = up.best
 	up.best = rk_was + 3000
