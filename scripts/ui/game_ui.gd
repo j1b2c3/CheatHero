@@ -342,6 +342,10 @@ func _ready() -> void:
 			_crisp(w), CONNECT_DEFERRED)
 	get_tree().quit_on_go_back = false   # Added: 출시 폴리싱 — 뒤로 가기는 _notification 에서 처리 (기본값은 곧바로 종료)
 	AudioServer.set_bus_mute(0, not OS.has_feature("template"))   # Modified: R-4 — 내보낸 빌드(출시)는 소리 켬, 소스에서 띄운 개발·점검 실행만 음소거 (음량 막대가 출시 빌드에서 작동하도록)
+	if AudioServer.get_bus_effect_count(0) == 0:   # Added: C-618 — 전투 전체 -24 → -20 LUFS (휴대용 기기 권장 -18±2). 겹친 소리가 깨지지 않게 리미터 안에서 키움
+		var lim := AudioEffectHardLimiter.new()
+		lim.pre_gain_db = 2.5
+		AudioServer.add_bus_effect(0, lim)
 	# AudioServer.set_bus_mute(0, true)   # Removed: R-4 — 아래 원래 줄 — 일단 모든 소리 음소거 (사용자 요청 2026-12-19 — 테스트로 켤 때마다 소리가 남). 다시 켜려면 이 줄을 주석 처리
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
@@ -2118,6 +2122,7 @@ func _sfx(nm: String, pitch := 1.0) -> void:   # Modified: C-451 — pitch: 소�
 
 
 # Added: 배경 음악 (tools/gen_sfx.py 의 bgm.wav, 16초 루프). 설정에서 끔
+const BGM_DB := -5.0   # Modified: C-618 (-10) — 음악이 효과음보다 작아 묻히던 것
 var bgm: AudioStreamPlayer
 
 
@@ -2153,7 +2158,7 @@ func _set_vol(k: String, v: float) -> void:
 	sfx_mute = float(vol["sfx"]) <= 0.0
 	if bgm != null:
 		bgm.stream_paused = float(vol["bgm"]) <= 0.0
-		bgm.volume_db = -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001))
+		bgm.volume_db = BGM_DB + linear_to_db(maxf(float(vol["bgm"]), 0.0001))
 	_cfg_save("sound", k, v)   # Modified: 다른 설정(전체 화면)을 지우지 않게 읽고 고쳐 저장
 	# var c := ConfigFile.new()   # Removed
 	# for kk in vol:
@@ -2190,7 +2195,7 @@ func _start_bgm() -> void:
 	add_child(bgm)
 	bgm.play()
 	bgm.stream_paused = float(vol["bgm"]) <= 0.0   # Added: 저장된 음량 0이면 꺼진 채 시작
-	create_tween().tween_property(bgm, "volume_db", -10.0 + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)   # Modified: 저장된 음량까지
+	create_tween().tween_property(bgm, "volume_db", BGM_DB + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)   # Modified: 저장된 음량까지
 
 
 # Added: C-456 — 월드마다 다른 배경 음악 (월드 1 은 bgm.wav, 나머지는 tools/gen_bgm.py). 환생 뒤 월드를 빠르게 지나갈 때 곡이 자꾸 바뀌지 않게 8초 머문 뒤에
@@ -2218,7 +2223,7 @@ func _bgm_world(w: int) -> void:
 		bgm.stream = load(bgm_path(w))
 		bgm.play()
 		bgm.stream_paused = float(vol["bgm"]) <= 0.0)
-	tw.tween_method(func(k: float): bgm.volume_db = -10.0 + linear_to_db(maxf(float(vol["bgm"]) * k, 0.0001)), 0.0, 1.0, 1.5)
+	tw.tween_method(func(k: float): bgm.volume_db = BGM_DB + linear_to_db(maxf(float(vol["bgm"]) * k, 0.0001)), 0.0, 1.0, 1.5)
 
 
 const BTN_MIN_H := 48.0   # Added: UI 평가 (tests/ui_audit.gd 기준)
