@@ -471,6 +471,22 @@ func _check_contest() -> void:
 	_s.game.gems = wk[0]
 	_s.game.sum_exp = wk[1]
 	_s.game.daily = wk[2]
+	var mf: Array = [_s.game.best, _s.game.mats[0]]   # Added: C-522 — [장비 강화] 추천이 강화 단추가 보이는 탭을 여는지
+	_s.game.best = maxi(_s.game.best, 3000)
+	_s.game.mats[0] = 1e30
+	_s._apply_tab_open(_s.game)
+	_s._grow_guide()
+	for gb in root.find_children("*", "Button", true, false):
+		if gb.text == "장비 강화" and gb.is_visible_in_tree():
+			gb.pressed.emit()
+			break
+	if not Enhance.mat_ready(_s.game, 0) or not _s.enh_all[0].is_visible_in_tree():
+		fails += 1
+		print("FAIL grow guide enhance tab ", Enhance.mat_ready(_s.game, 0))
+	_s._close_page()
+	_s.game.best = mf[0]
+	_s.game.mats[0] = mf[1]
+	_s._apply_tab_open(_s.game)
 	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-275 — 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
 		var tds: Label = (_s.trait_buttons[tid].get_meta("card") as Control).get_meta("ds")
 		var tdw: float = tds.get_theme_font("font").get_string_size(PlayerGame.TRAITS[tid]["desc"], HORIZONTAL_ALIGNMENT_LEFT, -1, tds.get_theme_font_size("font_size")).x

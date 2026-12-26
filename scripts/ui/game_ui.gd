@@ -1706,7 +1706,7 @@ func _grow_guide() -> void:
 		# Removed: [game.marks_preview() >= 3, "환생   증표 +%d" % game.marks_preview(), "환생"],   # Modified: C-21 — 소환할 다이아가 있으면 소환이 먼저, 누르면 환생 창   # Modified: C-24 — 글 줄임
 		[rrow[0] and rm < 1.15, rrow[1], rrow[2]],   # Modified: C-521 (2.0) / C-196 / C-21 — 조금 오를 때는 소환이 먼저
 		# Removed: [game.gold >= 1.0, "능력치 올리기 — 골드 %s로 공격력·체력 강화" % NumFmt.korean(game.gold), "성장"],
-		[game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-87 — 골드가 모자라도 ▲ 가 뜨던 것   # Modified: C-24 — 글 줄임
+		# Removed: [game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-87 — 골드가 모자라도 ▲ 가 뜨던 것   # Modified: C-24 — 글 줄임
 		# Removed: [false, "장비 강화·세트 맞추기", "장비"],   # 항상 가능한 것은 ★ 없이
 		# Removed: [false, "장비 강화", "장비"],   # 항상 가능한 것은 ★ 없이   # Modified: C-24 — 글 줄임
 		[mb.has("장비"), "장비 강화", "장비"],   # Modified: C-64 — 할 수 있으면 금색
@@ -1718,6 +1718,7 @@ func _grow_guide() -> void:
 		# Removed: [mb.has("특성"), "특성", "특성"],   # Added: C-196
 		# Removed: [false, "패키지로 한 번에 강해지기 (결제 0원)", "상점"],
 		# Removed: [false, "패키지", "상점"],   # Modified: C-24 — 글 줄임
+		[game.best_stat() >= 0, "능력치 강화", "성장"],   # Modified: C-522 — 후반에는 +0.1%인데 골드가 몇 초마다 차서 늘 +5%짜리 장비 강화보다 앞이던 것 → 재료 강화 뒤로
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # Added: C-165 — 공짜 골드
 		[true, "패키지", "상점"],   # Modified: C-165 — 늘 맨 끝
 	]
@@ -1762,7 +1763,10 @@ func _grow_guide() -> void:
 			elif page == "소환":   # Added: C-85 — 늘 동료 소환만 열려 나머지 네 종류가 놀던 것
 				_open_summon(_weak_system())
 			else:
-				_open_page(page))
+				_open_page(page)
+				var gsi := PlayerGame.SYSTEM_NAMES.find(page)   # Added: C-522 — 강화하러 왔는데 도감 탭이 열려 할 일이 안 보이던 것
+				if gsi >= 0:
+					(enh_titles[gsi] if Enhance.mat_ready(game, gsi) else enh_titles[gsi].get_parent().get_child(0)).pressed.emit())
 		# Removed: b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Removed: _tile(b, Vector2(154, 126), 60)   # Modified: C-84
 		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)   # Modified: C-165
