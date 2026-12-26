@@ -361,7 +361,7 @@ const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐
 
 
 # Added: C-34 — 동료 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
-const CFX_T := 1.1
+const CFX_T := 1.35   # Modified: C-461 — 1.1 (마지막 연출이 보일 만큼)
 var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
 
@@ -388,9 +388,11 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> 
 		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_cache[key] = ct
 	var t: Texture2D = _cache[key]
-	var f := Vector2(t.get_width() / 8.0, t.get_height())
+	var px := nm.begins_with("px_")   # Added: C-461 — pixelfx 시트 (tools/gen_pixelfx.py): 가로 20칸, 아래에서 12줄 위가 바닥
+	var fn := 20.0 if px else 8.0
+	var f := Vector2(t.get_width() / fn, t.get_height())
 	draw_set_transform(_shk + at, ang, flip)
-	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * 8.0) * f.x, 0), f))
+	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f))
 	draw_set_transform(_shk)
 
 
@@ -522,8 +524,10 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 		var tgt := Vector2(size.x * 0.66, ground - 45.0 * k)
 		match fx[0]:
 			"딜러":   # 적을 세 번 벰
-				for i in range(3):
-					var q := clampf(p * 3.2 - i * 0.55, 0.0, 1.0)
+				if ResourceLoader.exists("res://assets/fx/px_%s.png" % fx[4]):   # Added: C-461 — 마지막 한 방은 속성마다 다른 연출 (불 운석, 번개, 얼음 가시…)
+					_fx("px_" + str(fx[4]), (p - 0.25) / 0.75, Vector2(tgt.x + (45.0 * _dot if fx[4] == "ice" else 0.0), ground + 6.0))   # 얼음은 옆으로 넓어 아군 발밑을 덮지 않게 오른쪽으로
+				for i in range(2):   # Modified: C-461 — 3 → 2
+					var q := clampf(p * 3.6 - i * 0.55, 0.0, 1.0)
 					if q <= 0.0 or q >= 1.0:
 						continue
 					# Removed: var d := Vector2.from_angle([-0.7, 0.75, -0.1][i]) * 95.0 * k
@@ -1600,7 +1604,8 @@ func _draw() -> void:
 			# Removed: 	var dv := Vector2.from_angle(li * TAU / 12.0 + 0.3)
 			# Removed: 	_blade(stg + dv * br * 0.5, stg + dv * br * (1.1 + 0.25 * (li % 2)), 8.0 * k * sa, Color(1.0, 0.8, 0.4, sa))
 			_glow(stg, 130.0 * k, Color(scol, 0.45 * sa))
-			_fx("blast_fire", prog, stg)   # Modified: C-453
+			# Removed: _fx("blast_fire", prog, stg)
+			_fx("px_boom", prog, Vector2(stg.x, ground + 6.0))   # Modified: C-453
 		else:   # 베기: 적을 크게 한 번
 			# Removed: var sd := Vector2.from_angle(-0.6) * 140.0 * k
 			# Removed: var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
