@@ -3170,6 +3170,15 @@ func _test_online_idle() -> void:   # Added: C-624 — 켜 두나 끄나 다이�
 	oft.gems = 0.0
 	for k in range(48):
 		oft.offline_reward(600.0)
+	var bfg: Array = []   # Added: C-626 — 골드 2배를 켜고 비운 시간: 버프가 있던 만큼만 2배
+	for bf in [0.0, 3600.0, 7200.0]:
+		var bfp := PlayerGame.new()
+		bfp.g = 2000
+		bfp.best = 2000
+		bfp.max_g = 2000
+		bfp.ad_gold_left = bf
+		bfg.append(bfp.offline_reward(3600.0 if bf == 7200.0 else 4 * 3600.0))
+	_eq("버프 켜고 비움", [is_equal_approx(bfg[1] / bfg[0], 1.25), is_equal_approx(bfg[2] / bfg[0], 0.5)], [true, true])
 	_eq("자주 접속", [oft.gems, oft.mats, oft.frag, oft.runes], [off.gems, off.mats, off.frag, off.runes])
 
 

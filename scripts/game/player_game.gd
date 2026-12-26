@@ -1764,6 +1764,7 @@ func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만)
 
 
 func offline_reward(sec: float) -> float:
+	var buffed := ad_gold_left   # Added: C-626
 	ad_gold_left = maxf(0.0, ad_gold_left - maxf(sec, 0.0))   # Added: C-339 — 자리 비운 동안에도 흐름
 	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
 	Unlocks.exp_pass(self, maxf(sec, 0.0) / 60.0)   # Added: C-397 — 보내 놓고 게임을 끄면 다음 날에도 그대로 남아 있던 원정
@@ -1777,6 +1778,8 @@ func offline_reward(sec: float) -> float:
 	var before := gold
 	var hunts := _farm_gold(used)   # Modified: 사냥 횟수 받음
 	gold += (gold - before) * (Codex.eff(self, 19) - 1.0)   # Added: C-455
+	if ad_gold_left <= 0.0:   # Added: C-626 — 골드 2배를 켜고 끄면 시간만 흐르고 골드는 그대로이던 것 → 남아 있던 시간만큼은 2배 (아직 남았으면 위에서 이미 2배)
+		gold += (gold - before) * minf(buffed / used, 1.0)
 	var got := gold - before
 	offline_gold = got   # Added
 	idle_sec += used   # Added: C-625
