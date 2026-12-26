@@ -2096,6 +2096,8 @@ func _test_player() -> void:
 		atc.comp[x] = [40, 0, 8, 200, 30, 30, 0, 0, 2400, 2400, 12, 12]
 	atc.comp_party = ["c41", "c47", "c45"]
 	var atc1 := Companions.best_team(atc)
+	atc.comp_party = ["c46", "c41", "c47"]   # Added: C-568 — 전투력이 그대로거나 낮아져도 보스를 더 빨리 잡는 편성이 있으면 단추가 켜짐
+	_check("comp auto better same rule", atc1.has("c42") and Companions.auto_better(atc), str(atc1))
 	atc.comp["c53"] = [14, 0, 5, 0, 0, 0, 0, 0, 0, 0, 12, 12]
 	var atc2 := Companions.best_team(atc)
 	_check("comp auto combat first", atc1.has("c46") and atc1.has("c47") and not atc1.has("c45") and atc2.has("c53"), "%s %s" % [atc1, atc2])

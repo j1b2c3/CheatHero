@@ -534,11 +534,13 @@ static func auto_better(p) -> bool:   # Added: C-362 — [자동 편성]을 누�
 	var was := [p.comp, p.comp_party, p.mats, p.gold]
 	var n0 := party(p).size()
 	p._cp = -1.0
-	var cp0: float = p.cp()
+	# Removed: var cp0: float = p.cp()
+	var tv0 := team_value(p, party(p))   # Modified: C-568 — 전투력에는 보스 피해·스킬이 없어, 더 센 편성이 있는데도 "최적 편성"이라 하던 것 → 고를 때와 같은 점수로
 	p.comp = p.comp.duplicate(true)
 	p.mats = p.mats.duplicate()
 	auto_form(p)
-	var up: bool = p.cp() > cp0 * 1.01 or party(p).size() > n0   # 빈자리가 채워지면 늘 이득
+	# Removed: var up: bool = p.cp() > cp0 * 1.01 or party(p).size() > n0
+	var up: bool = team_value(p, party(p)) > tv0 * 1.01 or party(p).size() > n0   # 빈자리가 채워지면 늘 이득
 	p.comp = was[0]
 	p.comp_party = was[1]
 	p.mats = was[2]
