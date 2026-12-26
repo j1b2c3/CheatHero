@@ -60,6 +60,7 @@ func _process(_dt: float) -> bool:
 			for sub in _s.GROUPS.get(nm, []):
 				if not _pages.has(sub):
 					_pages.append(sub)
+		_check_badges()   # Added: C-561
 	if _wait > 0:
 		_wait -= 1
 		return false
@@ -128,6 +129,37 @@ func _check_page(nm: String) -> void:
 				fails += 1
 				print("WIDE [상점 %s] %d > %d" % [b.get_meta("k"), int(cw), int(sc.size.x - 8.0)])
 		_s._shop_go("추천")
+
+
+func _check_badges() -> void:   # Added: C-561 — 효율 딱지가 구성품 칸을 가리지 않는지 (배치가 잡혀야 해서 탭마다 몇 프레임 기다림)
+	_wait = 9999
+	_s._open_page("상점")
+	var big0: bool = _s.page_big
+	_s.page_big = true
+	_s._layout_page(true)
+	var seen := 0
+	for k in _s.SHOP_TABS:
+		_s._shop_go(k)
+		_s._refresh()
+		for i in range(3):
+			await process_frame
+		for id in _s.pkg_rows:
+			var box: Control = _s.pkg_rows[id][0]
+			var bdg = _s.pkg_rows[id][2].get_meta("badge") if _s.pkg_rows[id][2].has_meta("badge") else null
+			if bdg == null or not bdg.is_visible_in_tree() or not box.has_meta("pics") or box.get_meta("pics").get_child_count() == 0:
+				continue
+			seen += 1
+			var ov: float = box.get_meta("pics").get_child(-1).get_global_rect().end.x - bdg.get_global_rect().position.x
+			if ov > 0.0:
+				fails += 1
+				print("FAIL badge covers [%s] %s %d" % [k, id, int(ov)])
+	if seen < 20:
+		fails += 1
+		print("FAIL badge seen ", seen)
+	_s.page_big = big0
+	_s._layout_page(true)
+	_s._shop_go("추천")
+	_wait = 3
 
 
 # Added: 메뉴 칸 바깥 줄 — 보이든 숨겨졌든 최소 폭이 화면 폭을 넘으면 실패 (팝업 창 안은 제외)

@@ -8551,8 +8551,12 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 	var items := _pkg_items(id, big)   # Modified: C-157
 	for it in items:
 		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2))
-		pc.custom_minimum_size = Vector2(110 if big else 80 if items.size() < 3 else 70, 0)   # Modified: BM — 셋이면 효율 딱지에 안 가리게 / C-80
+		var psb := UiTheme.box(Color("171b30"), UiTheme.GOLD.darkened(0.35), 8, 2)
+		if items.size() > 2:   # Added: C-561 — 글자를 키운 뒤(C-552) 효율 딱지가 세 번째 구성품을 가리던 것
+			psb.content_margin_left = 4
+			psb.content_margin_right = 4
+		pc.add_theme_stylebox_override("panel", psb)
+		pc.custom_minimum_size = Vector2((110 if items.size() != 2 else 100) if big else 80 if items.size() < 3 else 62, 0)   # Modified: C-561 (110, 70)   # Modified: BM — 셋이면 효율 딱지에 안 가리게 / C-80
 		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		parent.add_child(pc)
 		var cv := VBoxContainer.new()
