@@ -29,7 +29,7 @@ var boss_btn: Button   # Added: G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # Added: G-3 — 자동 도전
 var _skill_on := {}
 var _last_ach_seen: Array = []   # Added: 알림 띠용 이전 상태
-var _mission_ready := false   # Added: 스킬 발동 상태 (연출 감지용)
+var _mission_ready := true   # Modified: C-623 (false) — 켤 때마다 접속 미션 때문에 "미션 완료" 부터 뜨던 것: 켠 순간의 상태는 빨간 점만   # Added: 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # Added: 안내·공지 글을 담는 시스템 메시지 상자
 var battle: Label
 var bar: ProgressBar
