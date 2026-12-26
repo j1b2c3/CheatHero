@@ -738,6 +738,21 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL buzz ", bz_on)
 	_s.view_opt["buzz"] = bz_was
+	var ow_id: String = _s._owner_id   # Added: C-621 — 게임을 둘 켰을 때: 나중 창이 주인
+	var ow: Array = [_s._taken("user://_owner_t")]
+	_s._own("user://_owner_t")
+	ow.append(_s._taken("user://_owner_t"))
+	var ow_first: String = _s._owner_id
+	OS.delay_usec(50)
+	_s._own("user://_owner_t")
+	ow.append(_s._taken("user://_owner_t"))
+	_s._owner_id = ow_first
+	ow.append(_s._taken("user://_owner_t"))
+	_s._owner_id = ow_id
+	DirAccess.remove_absolute("user://_owner_t")
+	if ow != [false, false, false, true]:
+		fails += 1
+		print("FAIL owner ", ow)
 	var bm_was: bool = _s.view_opt["bgmute"]   # Added: C-619 — 다른 창을 보는 동안만, 켜 둔 때만 음소거
 	var bm: Array = []
 	for bm_on in [true, false]:

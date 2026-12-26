@@ -303,6 +303,7 @@ func _ready() -> void:
 	# Removed: 	DisplayServer.window_set_size(Vector2i(wh * 9 / 16, wh))
 	# Removed: 	DisplayServer.window_set_position(ur.position + (ur.size - Vector2i(wh * 9 / 16, wh)) / 2)
 	if get_tree().get_script() == null and not Engine.is_embedded_in_editor():   # Modified: Engine.is_embedded_in_editor() 로 (점검 스크립트 실행엔 안 함)
+		_own()   # Added: C-621
 		var wr := window_rect(DisplayServer.screen_get_usable_rect())
 		DisplayServer.window_set_size(wr.size)
 		DisplayServer.window_set_position(wr.position)
@@ -13321,7 +13322,8 @@ func _process(delta: float) -> void:
 		quest_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE
 	if _autosave >= 60.0 and _ready_done:   # Modified: _ready 가 중간에 실패하면(불러오기 전) 빈 게임으로 세이브를 덮어쓰던 문제 방지
 		_autosave = 0.0
-		_save()   # Modified: _save 경유
+		if not _save() and get_tree().get_script() == null:   # Modified: C-621 — 저장에 실패해도 말이 없던 것
+			battle_view.on_hidden_flash.call("저장에 실패했습니다")
 	_tick += delta
 	if _tick > 0.1:
 		_tick = 0.0
@@ -13567,8 +13569,31 @@ func _open_page(nm: String) -> void:
 # Added: PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
 # Added: 실제 세이브 쓰기는 모두 여기로. 점검·캡처 스크립트(SceneTree 를 스크립트로 띄운 실행)에선 쓰지 않음
 # — 점검 중 실제 세이브를 덮어쓴 사고(2026-12-19 03:22) 재발 방지. 정식 실행은 SceneTree 에 스크립트가 없음
+const OWNER_PATH := "user://owner"   # Added: C-621 — 게임을 둘 켜면 먼저 켠 창이 1분마다 옛 기록으로 덮어 나중 창의 진행이 사라지던 것 → 나중에 켠 창만 저장하고 먼저 켠 창은 닫힘
+var _owner_id := ""
+
+
+func _own(path := OWNER_PATH) -> void:   # Added: C-621
+	_owner_id = "%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:   # 표식을 못 남기면 확인하지 않음
+		_owner_id = ""
+		return
+	f.store_string(_owner_id)
+
+
+func _taken(path := OWNER_PATH) -> bool:   # Added: C-621 — 다른 창이 나중에 켜졌는지
+	if _owner_id == "" or not FileAccess.file_exists(path):
+		return false
+	var now := FileAccess.get_file_as_string(path)
+	return now != "" and now != _owner_id
+
+
 func _save() -> bool:
 	if get_tree().get_script() != null:
+		return false
+	if _taken():   # Added: C-621
+		get_tree().quit()
 		return false
 	return game.save_to(SAVE_PATH)
 
@@ -13594,6 +13619,8 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_away = false   # Added: C-619
 		_mute()
+		if _taken():   # Added: C-621
+			get_tree().quit()
 		# Removed: Engine.max_fps = 0
 		_fps()   # Modified: C-153
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)   # Modified: C-526 — _go_back 으로
