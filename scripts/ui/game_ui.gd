@@ -13455,7 +13455,8 @@ func _refresh() -> void:
 		_pending_reveal = 0
 	if _due(0):   # Modified: C-426
 		_apply_tab_open(gm)
-	_refresh_stage()   # Added: C-121
+	if not _ticking or _tick_n % 2 == 1:   # Added: C-501 — 0.1초마다 몰리던 일을 두 번에 나눔
+		_refresh_stage()   # Added: C-121
 	if side_bg.visible:   # Added: C-424
 		side_bg.texture = UiTheme.backdrop(gm.pool_world())
 	var cpn := gm.cp()   # Added: 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
@@ -14625,7 +14626,7 @@ func _refresh() -> void:
 			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))   # Added: C-200
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
-		skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), gm.skill_wait(i)]   # Modified: C-24 — 글 줄임
+		if _due(1): skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), gm.skill_wait(i)]   # Modified: C-24 — 글 줄임
 		var on: bool = gm.skill_left[i] > 0.0   # Added: 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
 		if on and not _skill_on.get(i, false):
 			# Removed: battle_view.skill_fx(i, sn)
@@ -14667,7 +14668,7 @@ func _refresh() -> void:
 		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
 		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
 # Removed: cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
-		cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
+		if _due(1): cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
 	var qq := Tutorial.quest(gm)   # Added: 가이드 퀘스트 줄
 	# Removed: quest_label.text = "퀘스트 %d  ·  %s  (%s / %s)" % [gm.quest_idx + 1, qq[0], NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_label.text = "퀘스트 %d   %s" % [gm.quest_idx + 1, qq[0]]   # Modified: C-439 — 번호 / C-202
@@ -14811,7 +14812,7 @@ func _refresh() -> void:
 	grow_all_btn.disabled = sbest < 0   # Added: C-354 — 살 것이 없는데 눌리는 색이던 것
 	grow_all_btn.text = "일괄 강화" if sbest >= 0 else "승급 필요" if gm.stat_wait_tier(0) and gm.stat_wait_tier(1) else "골드 부족"   # Modified: C-481 / Added: C-376 — 왜 꺼졌는지 단추에 바로
 	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))   # Added: C-444
-	for i in range(4):
+	for i in range(4 if not _ticking or _tick_n % 2 == 0 and stat_rows[0].is_visible_in_tree() else 0):   # Modified: C-501 — 성장 화면이 보일 때만, 두 번에 한 번
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
 		# Removed: snx[i] += 1

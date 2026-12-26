@@ -131,6 +131,8 @@ static func icon(path: String, height := 0) -> Texture2D:
 		var h := height if height > 0 else roundi((load(path) as Texture2D).get_height() * (1.4 if ResourceLoader.exists(art) else 1.0))   # Modified: 새 그림은 1.4배 (도트보다 여백이 많고 가늘어 작아 보임)
 		if h != t.get_height():
 			var img := t.get_image()
+			if img.get_height() > h * 2:   # Added: C-501 — 작은 아이콘도 크기마다 원본을 통째로 복사해 메모리를 쓰던 것 → 보일 크기의 두 배까지만 (큰 화면에서도 선명)
+				img.resize(maxi(1, roundi(h * 2.0 * img.get_width() / img.get_height())), h * 2, Image.INTERPOLATE_LANCZOS)
 			img.generate_mipmaps()
 			var it := ImageTexture.create_from_image(img)
 			it.set_size_override(Vector2i(roundi(float(h) * img.get_width() / img.get_height()), h))
