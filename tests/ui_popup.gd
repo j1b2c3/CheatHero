@@ -43,7 +43,7 @@ func _build() -> void:
 	g.offline_msg = "2시간 방치"
 	_s.game.comp["c46"] = [1]   # Added: C-327 — 교체 창은 가진 동료로만 열림
 	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["동료 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
-		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
+		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],   # Modified: C-512 — 잠든 8시간의 방치 보상 (출석 창이 이어 뜨지 않게 미뤄 둠)
 		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
 		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()], ["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],

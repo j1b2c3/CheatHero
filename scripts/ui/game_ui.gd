@@ -12638,7 +12638,47 @@ func _roll_tick(delta: float) -> void:
 		l.text = NumFmt.korean(floorf(r[0]))
 
 
+# Added: C-512 — 켜 둔 채 컴퓨터·휴대폰이 잠들면 깨어난 뒤 17분어치만 진행되고 나머지는 사라지던 것 (접속 선물은 거꾸로 잠든 시간까지 셈)
+# → 껐다 켠 것과 같게: 지난 날 정산, 방치 보상 창, 출석
+var _seen_unix := 0.0
+var _woke_wait := false   # 같은 보상 창이 두 번 뜨지 않게
+
+
+func _woke(now: float) -> bool:
+	var away := now - _seen_unix if _seen_unix > 0.0 else 0.0
+	_seen_unix = now
+	if away < PlayerGame.OFFLINE_MIN_SEC or not _ready_done:
+		return false
+	var was := _purse()
+	var today := PlayerGame.local_day(now)
+	if _utc_day >= 0 and today > _utc_day:
+		game.real_days_passed(today - _utc_day)
+	_utc_day = maxi(_utc_day, today)
+	game.offline_reward(away)
+	if _sleeping():
+		sleep_layer.visible = false
+		_fps()
+	_woke_popup(_swept(was))
+	return true
+
+
+func _woke_popup(swept: Array) -> void:
+	if _woke_wait:
+		return
+	_woke_wait = true
+	while _modal_open() or battle_view.in_contest():   # 떠 있던 창을 닫은 뒤에
+		await get_tree().create_timer(0.3).timeout
+	_woke_wait = false
+	if game.offline_gold <= 0.0:   # 떠 있던 창이 앞선 방치 보상이라 [2배]로 함께 받음
+		return
+	var od := _offline_popup(swept)
+	if Daily.attend_ready(game) and not _attend_wait:
+		od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)
+
+
 func _process(delta: float) -> void:
+	if _woke(Time.get_unix_time_from_system()):   # Added: C-512
+		return
 	_roll_tick(delta)   # Added: C-464
 	# Removed: dim.visible = _modal_open()   # Added: C-15
 	dim.visible = _modal_open(false)   # Modified: C-96 — 동료 등장 장면 위까지 어두운 막이 덮이던 것   # Added: C-15
