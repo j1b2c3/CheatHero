@@ -11431,7 +11431,7 @@ func _refresh_options() -> void:
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	# Removed: const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d")]
-	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d"), GRADE_COLORS[5], GRADE_COLORS[6], GRADE_COLORS[8]]   # Modified: C-486
+	const TIER_COL := [Color("c8cede"), Color("6fb4ff"), Color("c58bff"), Color("ffc83d"), GRADE_COLORS[5], GRADE_COLORS[6], Color("ff9a3c"), Color("6fffd0")]   # Modified: C-515 (EX) / C-486
 	for si in range(Formulas.SYSTEM_COUNT):   # Modified: C-28
 		_hl(opt_many_btns[si], opt_many)   # Added: C-486
 		opt_many_btns[si].visible = gm.runes >= 200.0 or opt_many
@@ -11511,7 +11511,7 @@ func _refresh_options() -> void:
 				rb.set_meta("ic", rb.icon)
 			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
 			if gm.opt_locks[si][i]:
-				rb.text = "잠김"
+				rb.text = "잠김" + rup
 			elif open and o.size() < 2:   # Added: C-392 — 빈 칸을 처음 채우는 단추도 "재설정"이던 것
 				rb.text = rb.text.replace("재설정", "부여")
 			_hl(rb, open and o.size() < 2 and not rb.disabled)   # Added: C-392
