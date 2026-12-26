@@ -4536,7 +4536,12 @@ func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕
 	for st in ["normal", "hover", "pressed"]:
 		# Removed: var bg := col.darkened(0.68) if own else Color("38416a")
 		var bg := _deep(col) if own else Color("38416a")   # Modified: C-221
-		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, col if own else Color("39406080"), 10, 2)
+		# Removed: var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, col if own else Color("39406080"), 10, 2)
+		var edge := col if own else Color("39406080")
+		if not own and Codex.rarities.any(func(q): return Color(q["color"]) == col):   # Added: C-593 — 못 얻은 칸이 배경에 묻혀 안 보이던 것 → 어두운 등급 색 바탕과 테두리 (빈 자리 칸은 그대로)
+			bg = _deep(col, 0.76)
+			edge = col.darkened(0.2)
+		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, edge, 10, 2)   # Modified: C-593
 		sb.content_margin_left = 4
 		sb.content_margin_right = 4
 		sb.content_margin_top = 8
@@ -5082,8 +5087,10 @@ func _refresh_bonds() -> void:
 			_tile_look(b, Companions.color(f[1]), own)
 			_tile_state(b, "", false, -1.0)
 			_stars(b, Companions.star(game, f[1]) if own else 0, Rect2(0, 76, 92, 24))
-			b.add_theme_color_override("icon_normal_color", Color.WHITE if own else Color(0.5, 0.5, 0.6))
-			b.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.65)
+			# Removed: b.add_theme_color_override("icon_normal_color", Color.WHITE if own else Color(0.5, 0.5, 0.6))
+			# Removed: b.modulate = Color.WHITE if own else Color(0.6, 0.6, 0.65)
+			b.add_theme_color_override("icon_normal_color", Color.WHITE if own else Color(0.68, 0.68, 0.78))   # Modified: C-593
+			b.modulate = Color.WHITE if own else Color(0.7, 0.7, 0.76)   # Modified: C-593
 	order.sort()
 	for k in range(order.size()):
 		if order[k][3].get_index() != k + 1:
@@ -5244,8 +5251,10 @@ func _refresh_comp() -> void:
 			_stars(b, 0, Rect2(0, 79, 120, 24))   # Modified: C-294 — 별을 칸 가운데로
 			_tile_state(b, "", false, -1.0)
 			b.remove_theme_color_override("font_color")
-			b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))
-			b.modulate = Color(0.6, 0.6, 0.65)
+			# Removed: b.add_theme_color_override("icon_normal_color", Color(0.5, 0.5, 0.6))
+			# Removed: b.modulate = Color(0.6, 0.6, 0.65)
+			b.add_theme_color_override("icon_normal_color", Color(0.68, 0.68, 0.78))   # Modified: C-593
+			b.modulate = Color(0.7, 0.7, 0.76)   # Modified: C-593
 
 
 func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
@@ -5925,7 +5934,8 @@ func _refresh_codex(si: int) -> void:
 			b.remove_theme_color_override("font_color")
 			# Removed: b.add_theme_color_override("icon_normal_color", Color(0, 0, 0, 0.85))   # 실루엣
 			b.add_theme_color_override("icon_normal_color", Color(0.9, 0.9, 1.0))   # Modified: C-69
-			b.modulate = Color(0.6, 0.6, 0.65)
+			# Removed: b.modulate = Color(0.6, 0.6, 0.65)
+			b.modulate = Color(0.68, 0.68, 0.74)   # Modified: C-593
 
 
 func _top_win() -> Node:   # Added: C-49 — 지금 맨 위에 열린 창 (없으면 이 화면). 창 위에 창을 열 때 부모로 씀
