@@ -2700,7 +2700,7 @@ func _refresh_stage() -> void:
 		if own.is_empty():
 			own = (Companions.all if is_c else Codex.list(si)).filter(func(x): return x["rarity"] == 2).slice(0, 5)
 		box.visible = not own.is_empty()
-		var sig := str(own.map(func(x): return x["id"]), game.pool_world(), low)   # Modified: C-467
+		var sig := str(own.map(func(x): return x["id"]), game.pool_world(), low, int(_spare_h()))   # Modified: C-467
 		if own.is_empty() or box.get_meta("sig", "") == sig:
 			continue
 		box.set_meta("sig", sig)
@@ -6123,7 +6123,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	# Removed: pn.custom_minimum_size = Vector2(0, 208)
 	var bh := 396.0 if box.get_meta("top", 0) % 2 == 1 else 352.0   # Modified: C-482 (412, 368) — 1~15픽셀 넘쳐 늘 스크롤 막대가 나오던 것   # Added: C-412 — 아래 빈자리만큼 크게
 	if not box.has_meta("top"):   # Added: C-419 — 강화·옵션 탭의 배너까지 커져 [합성]·[분해]가 잘리던 것
-		bh = 84.0 if box.get_meta("low", false) else 344.0   # Modified: C-467
+		bh = 84.0 if box.get_meta("low", false) else 344.0 + _spare_h() * 0.7   # Modified: C-499 — 긴 휴대폰에서 강화·옵션 탭 아래가 비던 것   # Modified: C-467
 	else:
 		bh += _spare_h() * 0.8   # Added: C-498 — 긴 휴대폰에서 아래 1/4 이 비던 것
 	var low: bool = bh < 200.0   # Added: C-467 — 낮은 그림 줄: 이름 없이 그림만
@@ -14170,6 +14170,12 @@ func _refresh() -> void:
 	wopen_label.set_meta("big", 170)   # Modified: C-490 — 빈 아래쪽을 메우려고 536 까지 키우던 것 → 아래에 시즌 교환소가 생김
 	# Removed: wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 536) if wopen_box.visible else 536)   # Modified: C-483 (540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
+	if page_big:   # Added: C-499 — 월드 이벤트가 없을 때 긴 휴대폰 아래가 비던 것
+		var eh := 0.0 if wopen_box.visible else _spare_h()
+		sx_pic.custom_minimum_size.y = 150.0 + eh * 0.5
+		for eb in [roulette_btn, dice_btn, bingo_btn]:
+			eb.set_meta("big", 190.0 + eh * 0.25)
+			eb.custom_minimum_size.y = eb.get_meta("big")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
 	for i in range(WorldOpen.MISSIONS.size() if not _ticking or wopen_box.is_visible_in_tree() else 0):   # Modified: C-480
@@ -15090,7 +15096,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))   # Added: C-162
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # Added: C-239 — 성장 화면의 [환생]과 같은 기준 (첫날부터 금색이던 것)
 	if page_big:   # Added: C-402 — 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
-		trait_ban.custom_minimum_size.y = 190.0 if tall or (trait_go.visible and gm.traits.has("auto")) else 250.0   # Modified: C-459
+		trait_ban.custom_minimum_size.y = (190.0 if tall or (trait_go.visible and gm.traits.has("auto")) else 250.0) + _spare_h() * 0.4   # Modified: C-499   # Modified: C-459
 	# Removed: trait_info.visible = not trait_ban.visible
 	trait_info.visible = not trait_ban.visible   # Modified: P-8   # Modified: C-215
 	# C-211 — 길·시련 없앰
@@ -15131,6 +15137,8 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 		# Removed: tcd.custom_minimum_size.y = 104.0 if not page_big else 230.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-297 — 제목 두 줄이 빠진 자리, 자동 환생만 배웠을 때 설정이 화면 밖으로 밀리던 것
 		# Removed: tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 254.0 if tall or gm.traits.has("auto") else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것
 		tcd.custom_minimum_size.y = (104.0 if trait_ban.visible or tall or gm.traits.has("auto") else 140.0) if not page_big else 186.0 if tall else 254.0 if gm.traits.has("auto") or (trait_go.visible and not gm.traits.is_empty()) else 290.0   # Modified: C-319 — 자동 환생이 한 줄로 줄어든 자리 / C-297   # Modified: C-376 — 몇 개만 배운 반쪽 화면 아래가 비던 것 / C-402 — [환생]이 나오면 맨 아래 줄이 잘리던 것
+		if page_big:   # Added: C-499 — 긴 휴대폰에서 아래가 비던 것
+			tcd.custom_minimum_size.y += _spare_h() * 0.25
 		# Removed: (tcd.get_meta("ic") as Control).custom_minimum_size = Vector2(104, 104) if page_big else Vector2(64, 64)
 		# Removed: var tics := 104.0 if gm.traits.has(id) else 84.0
 		var tics := 92.0 if tall else 140.0 if gm.traits.has(id) else 120.0   # Modified: C-459 — 단계 보상이 들어갈 자리 /  # Modified: C-342 — 세로 카드라 더 크게
