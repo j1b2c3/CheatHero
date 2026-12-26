@@ -723,6 +723,19 @@ func _check_contest() -> void:
 		_s._touch_ms = Time.get_ticks_msec() - 301000
 		_s._sleep_tick()
 		asl.append(_s._sleeping())
+	var enw_e: Array = _s.game.enh[0].duplicate()   # Added: C-605 — "승급 필요" 칸: 한 번 누르면 성장, 누르고 있던 중이면 그대로
+	_s.game.enh[0][0] = Enhance.cap(_s.game, 0)
+	_s._open_page("장비")
+	_s._enh_t = Time.get_ticks_msec()
+	_s._enhance_buy(0, 0)
+	var enw_a: String = _s.page_title.text
+	_s._enh_t = -1000
+	_s._enhance_buy(0, 0)
+	if enw_a != "장비" or _s.page_title.text != "성장":
+		fails += 1
+		print("FAIL 승급 필요 칸 ", enw_a, " → ", _s.page_title.text)
+	_s.game.enh[0] = enw_e
+	_s._close_page()
 	var sld: Array = []   # Added: C-596 — 닿기만 해서는 안 풀리고, 밀어야 풀림
 	for sld_x in [0.0, 40.0, 200.0]:
 		var sld_b := InputEventMouseButton.new()

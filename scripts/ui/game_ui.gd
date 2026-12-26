@@ -11557,7 +11557,16 @@ func _page_note(txt: String) -> void:   # Added: C-544 — 메뉴 제목 옆 알
 
 
 # Added: 강화 한 단계마다 확실한 체감 — 전투 화면 번쩍임 + 전투력 변화 표시
+var _enh_t := 0   # Added: C-605
+
+
 func _enhance_buy(si: int, t: int) -> void:
+	var held := Time.get_ticks_msec() - _enh_t < 500   # Added: C-605 — "승급 필요" 칸을 누르면 승급이 있는 화면으로. 누르고 있다가 상한에 닿은 것이면 그대로
+	_enh_t = Time.get_ticks_msec()
+	if Enhance.wait_tier(game, si, t):
+		if not held:
+			_open_page("성장")
+		return
 	var before := game.cp()
 	if Enhance.buy(game, si, t):
 		var after := game.cp()
@@ -12252,12 +12261,15 @@ func _refresh_enhance() -> void:
 				var can := Enhance.can_buy(gm, si, t)
 				# Removed: b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
 				var more := ""   # Added: C-472 — 상한이 더 열리는데도 "최대"로 끝난 것처럼 보이던 것
-				if done and t == 0 and Enhance.cap(gm, 0) < Enhance.LV_CAP_MAX:
+				# Removed: if done and t == 0 and Enhance.cap(gm, 0) < Enhance.LV_CAP_MAX:
+				var wtier: bool = Enhance.wait_tier(gm, si, t)   # Added: C-605
+				if wtier:
 					more = "승급 필요"
 				elif done and t > 0 and Enhance.cap_stage(gm) > 0:
 					more = Formulas.label(Enhance.cap_stage(gm)) + " 돌파"
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(ceilf(Enhance.cost(gm, si, t)))]   # Modified: C-544 — 재료가 "36.5" 처럼 소수로 보이던 것
-				b.disabled = not can
+				# Removed: b.disabled = not can
+				b.disabled = not can and not wtier   # Modified: C-605
 				_maxed(b, done and more == "")   # Modified: C-472 / C-252
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))

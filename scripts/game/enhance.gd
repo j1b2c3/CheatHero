@@ -47,6 +47,10 @@ static func cap_stage(p) -> int:   # Added: C-472 — 각성·초월 상한이 �
 	return g if g <= Formulas.TOTAL else 0
 
 
+static func wait_tier(p, s: int, t: int) -> bool:   # Added: C-605 — 승급해야 더 오름
+	return t == 0 and lvl(p, s, 0) >= cap(p, 0) and cap(p, 0) < LV_CAP_MAX
+
+
 static func lvl(p, s: int, t: int) -> int:
 	return int(p.enh[s][t]) if p.enh[s].size() > t else 0   # Modified: 옛 저장(3트랙) 대응
 
