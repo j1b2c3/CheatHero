@@ -10245,6 +10245,14 @@ var quest_at := -1   # Added: C-124 — 전투 화면 쪽 퀘스트 줄의 원�
 var banner_pics: Array = []   # Added: C-122 — [크게] 로 볼 때 그림 카드를 키워 빈 아래쪽을 채움
 
 
+func _late_bg(r: TextureRect, world: int) -> void:   # Added: C-523 — 켜자마자 월드 배경 열 장(38MB)을 다 읽던 것 → 그 화면을 처음 볼 때
+	var f := func():
+		if r.texture == null and r.is_visible_in_tree():
+			r.texture = UiTheme.backdrop(world)
+	r.ready.connect(f)
+	r.visibility_changed.connect(f)
+
+
 func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary:   # {root, title, sub, chips, body, cnt, side}
 	var pc := PanelContainer.new()
 	var sb := UiTheme.box(UiTheme.PANEL, Color(0, 0, 0, 0), 12)
@@ -10253,7 +10261,8 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW   # 배경 그림도 둥근 모서리로
 	parent.add_child(pc)
 	var im := TextureRect.new()
-	im.texture = UiTheme.backdrop(bg)
+	# Removed: im.texture = UiTheme.backdrop(bg)
+	_late_bg(im, bg)   # Modified: C-523
 	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pc.add_child(im)
@@ -11904,7 +11913,8 @@ func _build_codex() -> void:
 		wsr.add_child(wp)
 		var wsk := TextureRect.new()
 		# Removed: wsk.texture = load("res://assets/pixel/sky_%d.png" % w) / wsk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		wsk.texture = UiTheme.backdrop(w)   # Modified: 그래픽 개편 — 매끈한 그림
+		# Removed: wsk.texture = UiTheme.backdrop(w)   # Modified: 그래픽 개편 — 매끈한 그림
+		_late_bg(wsk, w)   # Modified: C-523
 		wsk.texture_filter = UiTheme.FILTER   # Modified: 그래픽 개편
 		wsk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		# Removed: wsk.stretch_mode = TextureRect.STRETCH_SCALE

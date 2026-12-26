@@ -44,6 +44,10 @@ func _process(_dt: float) -> bool:
 	if _f < 30:
 		return false
 	if _pages.is_empty():
+		var bgs := range(1, 11).filter(func(w): return ResourceLoader.has_cached("res://assets/art/bg_%d.jpg" % w))   # Added: C-523 — 켤 때 읽는 월드 배경은 지금 월드와 그 언저리만
+		if bgs.size() > 2:
+			fails += 1
+			print("FAIL backdrops loaded at start ", bgs)
 		_check_contest()   # Added: C-118
 		_check_quest()   # Added: C-124
 		_check_lock()   # Added: C-161
