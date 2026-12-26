@@ -1000,6 +1000,7 @@ func _sleep_on() -> void:
 		sleep_layer.visibility_changed.connect(func():   # Added: C-324 — 검은 화면 뒤에서 전투를 계속 그려 오히려 더 돌던 것 → 가려진 화면은 쉬고 초당 10프레임
 			(battle_view.get_parent() as Control).visible = not _sleeping()
 			side_bg.self_modulate = Color.BLACK if _sleeping() else Color.WHITE   # Added: C-424 — 양옆도 끔
+			_sleep_got()   # Added: C-630
 			_fps())
 		add_child(sleep_layer)
 	# Removed: _sleep_start = [Time.get_ticks_msec() / 1000.0, game.gold, game.best]
@@ -1035,12 +1036,30 @@ func _sleep_text() -> void:
 	# Removed: Formulas.label(game.g), NumFmt.korean(maxf(0.0, game.gold - float(_sleep_start[1]))), int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
 	var s0: int = _sleep_start[2]   # Modified: C-64
 	sleep_label.text = "%s\n%d:%02d:%02d" % [Formulas.label(game.g) if game.g <= s0 else "%s ▶ %s" % [Formulas.label(s0), Formulas.label(game.g)], int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
+	_chips(sleep_gain, _slept().slice(0, 5), 34)
+
+
+func _slept() -> Array:   # Modified: C-630 — _sleep_text 에서 떼어 냄
 	var now := _purse()
 	var got: Array = []
 	for i in range(now.size()):
 		if now[i][0][0] != "stat_0" and now[i][1] - _sleep_start[1][i][1] >= 1.0:
 			got.append([now[i][0], now[i][1] - _sleep_start[1][i][1]])
-	_chips(sleep_gain, got.slice(0, 5), 34)
+	return got
+
+
+const SLEEP_SHOW := 600.0   # 이만큼(초) 넘게 절전했으면 풀 때 보상 창
+
+
+func _sleep_got() -> void:   # Added: C-630 — 밤새 켜 둔 뒤 절전을 풀면 얻은 것(자정 소탕 포함)이 말없이 사라지던 것 → 보상 창 (장르 공통)
+	if _sleeping() or not _sleep_start[1] is Array:
+		return
+	if Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW:
+		var got := _slept()
+		game.idle_news = 0.0   # 이 창에 들어 있음
+		if not got.is_empty():
+			_gain_popup("절전 보상", got)
+	_sleep_start = [0.0, 0.0, 0]
 
 
 func _left_text(fmt: String, left: int) -> String:   # Added: C-293 — 하루 횟수를 다 쓰면 언제 다시 되는지
@@ -13283,6 +13302,7 @@ func _woke(now: float) -> bool:
 	_utc_day = maxi(_utc_day, today)
 	game.offline_reward(away)
 	if _sleeping():
+		_sleep_start = [0.0, 0.0, 0]   # Added: C-630 — 아래 방치 보상 창이 대신함
 		sleep_layer.visible = false
 		_fps()
 	_woke_popup(_swept(was))

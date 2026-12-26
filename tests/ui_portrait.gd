@@ -802,6 +802,21 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
+	var slg: Array = []   # Added: C-630 — 10분 넘게 절전했다 풀면 얻은 것을 보상 창으로, 짧으면 없음
+	for slm in [60.0, 3600.0]:
+		_s._sleep_on()
+		_s._sleep_start[0] -= slm
+		_s.game.gems += 1234.0
+		_s._go_back()
+		var slw: Array = _s.get_children().filter(func(x): return x is Window and x.visible)
+		slg.append(slw.size())
+		for x in slw:
+			x.hide()
+			x.queue_free()
+	_s.game.gems -= 2468.0
+	if slg != [0, 1]:
+		fails += 1
+		print("FAIL 절전 보상 창: ", slg)
 	var asl_w := ConfirmationDialog.new()
 	_s.add_child(asl_w)
 	asl_w.show()
