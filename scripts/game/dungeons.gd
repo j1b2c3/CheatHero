@@ -17,7 +17,8 @@ static func max_level(p) -> int:
 
 
 static func daily(p) -> int:   # Added: C-431 — 프리미엄 월정액은 던전마다 하루 1회 더
-	return DAILY + int(Packages.subbed(p, "monthly_premium"))
+	# Removed: return DAILY + int(Packages.subbed(p, "monthly_premium"))
+	return DAILY + int(Packages.subbed(p, "monthly_premium")) + int(p.vip_sum("dungeon"))   # Modified: C-443
 
 
 static func left(p, i: int) -> int:

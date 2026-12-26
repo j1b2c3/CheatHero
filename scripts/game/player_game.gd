@@ -215,7 +215,11 @@ var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없
 const DEMON_WON := 99000.0
 # Removed: const VIP_TITLES := {1: "칭호 · 오프라인 +1시간", 5: "소탕 연출 생략", 10: "프로필 테두리 · 오프라인 +6시간", 15: "전설의 후원자"}
 # Removed: const VIP_PERKS := {1: "오프라인\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "오프라인\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-189 — 실제로 되는 혜택만
-const VIP_PERKS := {1: "방치\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "방치\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-309 — 방치 보상 창과 같은 말로
+# Removed: const VIP_PERKS := {1: "방치\n+1시간", 5: "무료 빠른\n사냥 +1", 10: "방치\n+5시간", 15: "무료 빠른\n사냥 +1"}   # Modified: C-309 — 방치 보상 창과 같은 말로
+# Modified: C-443 — 15단계 중 11단계가 다이아뿐이던 것 → 단계마다 혜택 하나. [종류, 양], 화면 글과 실제 효과가 모두 이 표에서 나옴
+const VIP_PERKS := {1: ["idle", 1], 2: ["gold", 0.2], 3: ["summon", 0.01], 4: ["gold", 0.2], 5: ["hunt", 1], 6: ["summon", 0.01], 7: ["dungeon", 1], 8: ["gold", 0.3],
+	9: ["summon", 0.01], 10: ["idle", 5], 11: ["gold", 0.3], 12: ["summon", 0.02], 13: ["dungeon", 1], 14: ["gold", 0.5], 15: ["hunt", 1]}
+const VIP_TEXT := {"idle": "방치\n+%d시간", "gold": "골드\n+%d%%", "summon": "추가 소환\n+%d%%", "hunt": "무료 빠른\n사냥 +%d", "dungeon": "던전마다\n+%d회"}
 var vip_gift := 0   # Added: C-189 — 선물을 받은 단계
 
 
@@ -237,6 +241,19 @@ func vip_level() -> int:
 	while lv < 15 and spent_total >= vip_threshold(lv + 1):
 		lv += 1
 	return lv
+
+
+func vip_sum(kind: String) -> float:   # Added: C-443 — 지금 단계까지 쌓인 그 종류의 혜택
+	var out := 0.0
+	for n in range(1, vip_level() + 1):
+		if VIP_PERKS[n][0] == kind:
+			out += VIP_PERKS[n][1]
+	return out
+
+
+static func vip_text(n: int) -> String:   # Added: C-443
+	var k: Array = VIP_PERKS[n]
+	return VIP_TEXT[k[0]] % roundi(k[1] * (100.0 if k[1] < 1 else 1.0))
 
 
 func vip_claim() -> float:   # Added: C-189 — 안 받은 단계의 선물(단계 × 다이아 100)을 모두 받음
@@ -520,7 +537,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 
 
 func gold_mult() -> float:   # Added: 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2)   # Modified: 동료 골드 패시브·스킬 / Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))   # Modified: C-443 — VIP / Modified: 동료 골드 패시브·스킬 / Modified: 도감 골드 획득 / Modified: 편성 골드 획득 반영 / Removed: 직업 삭제 (Jobs.gold_mult)   # Modified: 옵션 골드 획득 반영
 
 
 func ad_buff() -> float:
@@ -1216,7 +1233,8 @@ func summon(s: int, n: int) -> Dictionary:
 	sum_exp[s] = float(sum_exp[s]) + n   # Added: C-400 — 소환할수록 소환 레벨이 오름 (조각으로 올라 100번 뽑아도 0 / 150 이던 것)
 	Daily.add(self, "pulls", n)   # Added: 일일 미션 집계
 	var got := PullSampler.sample_pulls(_rng, n, pool_world())
-	if not batch_cheat and int(sumlv[s]) > 0:   # Added: 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
+	# Removed: if not batch_cheat and int(sumlv[s]) > 0:
+	if not batch_cheat and sumlv_bonus(s) > 0.0:   # Modified: C-443 — VIP 추가 소환은 소환 레벨 0에서도   # Added: 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
 		# Removed: var extra := int(n * 0.015 * int(sumlv[s]) + _rng.randf())
 		var extra := int(n * sumlv_bonus(s) + _rng.randf())   # Modified: C-254
 		if extra > 0:
@@ -1273,7 +1291,8 @@ func sumlv_cap() -> int:
 
 
 func sumlv_bonus(s: int) -> float:   # Added: C-254 — 추가 소환 비율 (화면에도 같은 값)
-	return 0.015 * int(sumlv[s])
+	# Removed: return 0.015 * int(sumlv[s])
+	return 0.015 * int(sumlv[s]) + vip_sum("summon")   # Modified: C-443
 
 
 func sumlv_cost(s: int) -> float:
@@ -1642,7 +1661,8 @@ func offline_reward(sec: float) -> float:
 	Unlocks.exp_pass(self, maxf(sec, 0.0) / 60.0)   # Added: C-397 — 보내 놓고 게임을 끄면 다음 날에도 그대로 남아 있던 원정
 	if sec < OFFLINE_MIN_SEC:   # Modified: P-24 — 엔딩 뒤에도 스테이지가 이어짐
 		return 0.0
-	var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
+	# Removed: var cap := OFFLINE_MAX_SEC + (3600.0 if vip_level() >= 1 else 0.0) + (5.0 * 3600.0 if vip_level() >= 10 else 0.0) + Options.offline_hours(self) * 3600.0
+	var cap := OFFLINE_MAX_SEC + vip_sum("idle") * 3600.0 + Options.offline_hours(self) * 3600.0   # Modified: 옵션 오프라인 시간
 	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3)   # Modified: 동료 오프라인 패시브 / Modified: 도감 오프라인 시간
 	# Removed(위 줄로): cap *= Items.offline_mult(self)   # Added: 유물 모래시계 편성 시 한도 증가
 	var used := minf(sec, cap)

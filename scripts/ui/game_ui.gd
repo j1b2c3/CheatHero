@@ -6954,6 +6954,18 @@ func _grow_cost_text(gm, i: int) -> String:
 var grow_cards: Array = []   # Added: C-147
 
 
+func _charge(b: Button, frac: float) -> void:   # Added: C-444 — 골드가 모자란 단추 아래에 모이는 막대 (다 꺼진 화면이 멈춘 듯 보이던 것)
+	if not b.has_meta("chg"):
+		b.draw.connect(func():
+			var w: float = (b.size.x - 20.0) * float(b.get_meta("chg"))
+			if b.disabled and w >= 1.0:
+				b.draw_rect(Rect2(10, b.size.y - 9, w, 4), UiTheme.GOLD))
+	elif absf(float(b.get_meta("chg")) - frac) < 0.002:
+		return
+	b.set_meta("chg", frac)
+	b.queue_redraw()
+
+
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
@@ -8115,7 +8127,7 @@ func _vip_popup() -> void:   # Added: C-189 — VIP 단계마다 선물과 혜�
 		var tv := VBoxContainer.new()
 		# Removed: tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		pc.add_child(tv)   # Modified: C-289 — 혜택이 적힌 칸만 이름이 위로 올라가 줄이 안 맞던 것 → 위에서부터
-		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else str(100 * n), 18, Color.WHITE], [str(PlayerGame.VIP_PERKS.get(n, "")), 15, Color("7dff8a")]]:
+		for q in [["VIP %d" % n, 19, UiTheme.GOLD], ["받음" if got else str(100 * n), 18, Color.WHITE], [PlayerGame.vip_text(n), 15, Color("7dff8a")]]:
 			if q[0] == "":
 				continue
 			var l := Label.new()
@@ -14305,7 +14317,8 @@ func _refresh() -> void:
 		summon_bars[s][1].text = "최대" if smx else "%s / %s" % [NumFmt.korean(float(gm.sum_exp[s])), NumFmt.korean(ceilf(gm.sumlv_cost(s)))]
 		summon_bars[s][2].text = "소환 Lv %d" % gm.sumlv[s]
 		sumlv_ex[s].text = "추가 +%.1f%%" % (gm.sumlv_bonus(s) * 100.0)   # Added: C-254
-		sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
+		# Removed: sumlv_ex[s].visible = int(gm.sumlv[s]) > 0
+		sumlv_ex[s].visible = gm.sumlv_bonus(s) > 0.0   # Modified: C-443
 		summon_bars[s][0].get_meta("next").visible = not smx   # Added: P-15
 		# Removed: sumlv_btns[s].disabled = smx or float(gm.frag[s]) < gm.sumlv_cost(s)
 		sumlv_btns[s].disabled = not gm.sumlv_ready(s)   # Modified: C-400
@@ -14339,6 +14352,7 @@ func _refresh() -> void:
 	# Removed: sbest = si
 	grow_all_btn.disabled = sbest < 0   # Added: C-354 — 살 것이 없는데 눌리는 색이던 것
 	grow_all_btn.text = "골드 부족" if sbest < 0 else "일괄 강화"   # Added: C-376 — 왜 꺼졌는지 단추에 바로
+	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))   # Added: C-444
 	for i in range(4):
 		# Removed: stat_rows[i].text = "%s  Lv %d / %d   다음 %s 골드" % [...]
 		var snx: Array = gm.stats.duplicate()   # Added: 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
@@ -14374,6 +14388,7 @@ func _refresh() -> void:
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
+		_charge(stat_btns[i], 0.0 if smax else clampf(gm.gold / gm.stat_cost(i), 0.0, 1.0))   # Added: C-444
 	# Removed: growth_info.text = "승급 %d단   증표 %d / %d   던전 %d/%d회 사용   입장권 %d/2" % [gm.tier, gm.marks, Formulas.mark_cap(gm.tier), gm.dungeon_runs, 1 + gm.ticket_runs, gm.ticket_runs]
 	# Removed: growth_info.visible = gm.tier > 0 or gm.stones > 0 or gm.blocked or gm.best >= 1000   # Added: C-30 — 처음부터 보이던 승급 던전·유료 입장권은 벽을 만난 뒤에
 	# Removed: growth_info.visible = gm.can_promote() or gm.tier > 0 or gm.stones > 0 or _at_wall() or gm.best >= 1000   # Modified: C-84 — 막힌 동안 승급 카드가 나왔다 사라졌다 하던 것   # Modified: C-87 — 승급할 수 있으면 늘 보임

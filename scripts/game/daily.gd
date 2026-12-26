@@ -387,7 +387,8 @@ const QH_MAX := 7
 
 
 static func qh_free(p) -> int:   # Added: C-189 — VIP 5·15 에서 한 번씩 더
-	return QH_FREE + int(p.vip_level() >= 5) + int(p.vip_level() >= 15)
+	# Removed: return QH_FREE + int(p.vip_level() >= 5) + int(p.vip_level() >= 15)
+	return QH_FREE + int(p.vip_sum("hunt"))   # Modified: C-443
 
 
 static func qh_used(p) -> int:

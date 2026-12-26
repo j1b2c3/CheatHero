@@ -443,7 +443,8 @@ func _test_player() -> void:
 	var sum := 0
 	for v in r["got"]:
 		sum += v
-	_check("summon count exact", sum == 12345 and absf(q.gems - (PlayerGame.START_GEMS + 3.5e7 - 1234500.0)) < 1.0, "%d" % sum)
+	# Removed: _check("summon count exact", sum == 12345 and ...)
+	_check("summon count exact", sum - 12345 in [617, 618] and q.vip_level() == 15 and absf(q.gems - (PlayerGame.START_GEMS + 3.5e7 - 1234500.0)) < 1.0, "%d" % sum)   # Modified: C-443 — 3,300만 원 결제로 VIP 15 → 추가 소환 5%
 	# 3) 골드 상자와 상한
 	var c0 := q.cp()
 	_check("gold box", q.buy_gold_box() and q.stats == [100, 100, 300, 150] and q.cp() > c0 * 3.0 and not q.buy_gold_box(), str(q.stats))
@@ -817,6 +818,12 @@ func _test_player() -> void:
 	_check("vip 15 and achievement", vp.vip_level() == 15 and Achievements.list(vp).filter(func(a): return a[0] == "vip15")[0][2], "")
 	var vpg := vp.gems   # Added: C-189 — 단계 선물은 한 번만, 무료 빠른 사냥은 5·15단계에서 늘어남
 	_check("vip gift once", vp.vip_claim() == 12000.0 and vp.vip_claim() == 0.0 and vp.gems == vpg + 12000.0 and vp.to_dict()["vip_gift"] == 15, "")
+	var vk := PlayerGame.new(96)   # Added: C-443 — 단계마다 혜택이 있고, 적힌 만큼 실제로 늘어남
+	var vk0 := [vk.gold_mult(), vk.sumlv_bonus(0), Dungeons.daily(vk)]
+	vk.spent_total = 1e10
+	var vk1 := [vk.gold_mult() / vk0[0], vk.sumlv_bonus(0) - vk0[1], Dungeons.daily(vk) - vk0[2], vk.vip_sum("idle")]
+	_check("vip perk every level", range(1, 16).all(func(n): return PlayerGame.vip_text(n) != "") and PlayerGame.vip_text(2) == "골드\n+20%" and PlayerGame.vip_text(1) == "방치\n+1시간", PlayerGame.vip_text(2))
+	_check("vip perks apply", absf(vk1[0] - 2.5) < 1e-9 and absf(vk1[1] - 0.05) < 1e-9 and vk1[2] == 2 and vk1[3] == 6.0, str(vk1))
 	_check("vip quick hunt", Daily.qh_free(vp) == 4 and Daily.qh_free(PlayerGame.new(1)) == 2, "")
 	vp.cheat_charge(1e6)
 	_check("demon shop needs world 10", not vp.buy_demon(), "")
