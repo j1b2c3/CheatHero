@@ -448,7 +448,7 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> 
 	var fn := 20.0 if px else 8.0
 	var f := Vector2(t.get_width() / fn, t.get_height())
 	draw_set_transform(_shk + at, ang, flip)
-	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f))
+	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f), Color(1, 1, 1, minf((1.0 - p) * 5.0, 1.0) if px else 1.0))   # Modified: C-585 — 잘라 낸 끝이 뚝 끊기지 않게
 	draw_set_transform(_shk)
 
 

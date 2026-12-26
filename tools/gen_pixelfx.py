@@ -12,9 +12,10 @@ N, FOOT = 20, 12
 RED = ["#1a0408", "#4a0a14", "#8f1420", "#d92b30", "#ff7a5c", "#ffe0c8"]
 # 이름: [pixelfx 이름, 색(없으면 원래 색), 첫 장면, 끝 장면] (30fps 장면 번호. 준비와 연기만 남는 뒤쪽은 자름)
 FX = {
-    "fire": ["fire/meteor", None, 4, 66], "ice": ["ice/ice-spikes", None, 2, 67], "bolt": ["lightning/lightning-strike", None, 14, 50],
-    "shadow": ["shadow/dark-explosion", None, 2, 78], "moon": ["arcane/magic-circle-cast", None, 34, 95], "sun": ["fire/flame-pillar", None, 7, 80],
-    "blood": ["shadow/shadow-tendrils", RED, 1, 86], "poison": ["nature/acid-splash", None, 0, 60], "steel": ["impacts/ground-slam", None, 0, 40],
+    # Modified: C-585 — 끝 장면을 연기만 남기 전으로 (fire 66, shadow 78, steel 40 이었음)
+    "fire": ["fire/meteor", None, 4, 44], "ice": ["ice/ice-spikes", None, 2, 67], "bolt": ["lightning/lightning-strike", None, 14, 50],
+    "shadow": ["shadow/dark-explosion", None, 2, 60], "moon": ["arcane/magic-circle-cast", None, 34, 95], "sun": ["fire/flame-pillar", None, 7, 80],
+    "blood": ["shadow/shadow-tendrils", RED, 1, 86], "poison": ["nature/acid-splash", None, 0, 60], "steel": ["impacts/ground-slam", None, 0, 14],
     # Removed: "boom": ["explosions/small-explosion", None, 0, 46],
     "boom": ["explosions/small-explosion", None, 0, 27],   # Modified: C-584 — 불꽃만 (연기는 no_smoke 로 걷음)
 }
@@ -24,6 +25,13 @@ def no_smoke(im):   # Added: C-584 — 반투명하거나 색이 죽은 연기 �
     a = np.asarray(im).copy()
     c = a[..., :3].astype(int)
     a[(a[..., 3] < 250) | ((c.max(-1) - c.min(-1) < 70) & (c.max(-1) < 200))] = 0
+    return Image.fromarray(a)
+
+
+def no_halo(im):   # Added: C-585 — 더하기 합성용 어두운 번짐이 검은 얼룩(네모로 잘림)으로 보이던 것: 어두울수록 더 투명하게
+    a = np.asarray(im).copy()
+    al = a[..., 3].astype(float)
+    a[..., 3] = np.where(al < 250, al * (a[..., :3].max(-1) / 255.0) ** 2, al).astype(np.uint8)
     return Image.fromarray(a)
 
 
@@ -44,8 +52,8 @@ def main(src, only=None):
         ims = [sheet.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])) for r in (f["frame"] for f in fr)]
         b = min(b, len(ims) - 1)
         ims = [ims[round(a + (b - a) * k / (N - 1))] for k in range(N)]
-        if name == "boom":
-            ims = [no_smoke(im) for im in ims]
+        # Removed: if name == "boom":
+        ims = [no_smoke(im) if name in ("boom", "fire", "sun") else im if name == "shadow" else no_halo(im) for im in ims]   # Modified: C-585 — 어둠은 보랏빛 구름이 몸통이라 그대로
         px, py = meta["meta"]["pixelfx"]["pivot"].values() if isinstance(meta["meta"]["pixelfx"]["pivot"], dict) else meta["meta"]["pixelfx"]["pivot"]
         boxes = [im.point(lambda v: 255 if v > 24 else 0).getchannel("A").getbbox() for im in ims]
         boxes = [q for q in boxes if q]
