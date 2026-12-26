@@ -580,6 +580,12 @@ func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   #
 # Removed: 		_poly(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))   # Modified: C-270
 
 
+func _foot_fx(i: int, foot: Vector2) -> void:   # Added: C-587 — 치유·지원: 같은 그림 넷이 한 줄로 파티를 덮던 것 → 서 있는 사람 발밑에서 차례로, 몸 뒤에
+	for fx: Array in _cfx:
+		if fx[0] in ["힐러", "지원"]:
+			_fx("heal_heal" if fx[0] == "힐러" else "buff_gold", (fx[3] / CFX_T - i * 0.12) / 0.64, foot)
+
+
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
@@ -631,8 +637,9 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				# Removed: 		for pt in [Vector2(-w, -z), Vector2(w, -z), Vector2(w, -w)]:
 				# Removed: 			cr.append(c + pt.rotated(qk * PI / 2.0))
 				# Removed: 	_poly(cr, pc)
-				for i in range(4):   # Modified: C-453
-					_fx("heal_heal", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
+				# Removed: for i in range(4):   # Modified: C-453
+				# Removed: 	_fx("heal_heal", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
+				pass   # Modified: C-587 — _foot_fx 가 사람마다 몸 뒤에 그림
 			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표
 				# Removed: var gc := Vector2(hx - 60.0 * k, ground)
 				# Removed: draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
@@ -644,8 +651,9 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				# Removed: 	var c := Vector2(hx + (15.0 - 30.0 * i) * k, ground - (10.0 + 95.0 * q) * k)
 				# Removed: 	draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
 	# Removed: if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
-				for i in range(4):   # Modified: C-453
-					_fx("buff_gold", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
+				# Removed: for i in range(4):   # Modified: C-453
+				# Removed: 	_fx("buff_gold", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
+				pass   # Modified: C-587 — _foot_fx 가 사람마다 몸 뒤에 그림
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:   # Modified: C-198 — 큰 띠가 떠 있으면 초상화 띠는 생략
 		return
 	var ct: Array = _cfx[-1]
@@ -1313,6 +1321,8 @@ func _draw() -> void:
 			# Modified: C-586 — 등 뒤의 큰 빛이 셋 겹치면 얼룩 같던 것 → 발밑 빛과 위로 피어오르는 도트 알갱이
 			_aura(Vector2(tx, ty + 6), tsz * tt.get_height() * 0.95, tm[4], 9, k)
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
+		if not tm[2]:   # Added: C-587
+			_foot_fx(1 + slot, Vector2(tx, ty + 8))
 		# Removed: draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		var ap := fmod(_t * 0.7 + ti * 0.37, 1.0)   # Added: C-127 — 탄을 던지는 순간 몸을 젖혔다 앞으로 내지름 (탄과 같은 박자)
 		var lean := 0.0
@@ -1389,6 +1399,7 @@ func _draw() -> void:
 	# Removed: var mh := 5.0 * k * mt.get_height()
 	# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 70 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)
 	# Removed: draw_texture_rect(mt, Rect2(Vector2(hx - 34 * k, ground - mh + 12 + bob * 0.5), Vector2(5.0 * k * mt.get_width(), mh)), false)   # Modified: 그래픽 개편 — 늑대 등(그림 왼쪽 1/3)이 용사 발밑에 오게
+	_foot_fx(0, Vector2(hx, ground + 8.0))   # Added: C-587
 	# Added: 장비 오라 — 장비 최고 등급 색으로 용사 뒤가 빛남 (희귀 이상), 전설 이상은 빛 알갱이가 피어오름
 	if allies.size() > 2 and int(allies[2][0]) >= 2:
 		var gk := int(allies[2][0])
