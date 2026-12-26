@@ -1052,6 +1052,15 @@ func _test_player() -> void:
 	gr86.gold = Companions.lv_cost(gr86, Companions.party(gr86)[0]) * 3.0
 	while Companions.grow_all(gr86) > 0:
 		pass
+	var glv := PlayerGame.new(9)   # Added: C-565 — 일괄 강화는 편성한 동료 레벨을 고르게 올림
+	glv.batch_cheat = false
+	glv.comp_party = Companions.all.slice(0, 3).map(func(c): return c["id"])
+	for glv_id in glv.comp_party:
+		glv.comp[glv_id] = [1, 0, 0, 0, 0, 0, 0, 0]
+	glv.gold = 1e9
+	Companions.grow_all(glv, 0.05)
+	var glv_l: Array = glv.comp_party.map(func(id): return Companions.lv(glv, id))
+	_check("companion grow evenly", glv_l.min() > 0 and glv_l.max() - glv_l.min() <= 1 and glv.gold >= 0.95e9 - 1.0, "%s %.0f" % [glv_l, glv.gold])
 	_check("companion grow by hand", Companions.grow_all(gr86, 0.5) > 0, str(gr86.gold))
 	for mk in Companions.MAT.values():   # Added: C-327 — [모두 강화]를 누르면 버튼과 빨간 점이 함께 꺼짐
 		gr86.mats[mk] = 1000.0

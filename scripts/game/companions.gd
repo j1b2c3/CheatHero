@@ -282,10 +282,17 @@ static func grow_all(p, part := 0.05) -> int:   # Modified: C-86 — 직접 누�
 			n += 1
 	var pt := party(p)
 	var budget: float = p.gold * part   # Modified: C-86
-	for id in pt:
-		while lv_cost(p, id) <= budget and lv_up(p, id):
-			budget -= lv_cost(p, id) / 1.07
-			n += 1
+	# Removed: for id in pt:
+	# Removed: 	while lv_cost(p, id) <= budget and lv_up(p, id):
+	# Removed: 		budget -= lv_cost(p, id) / 1.07
+	# Removed: 		n += 1
+	while not pt.is_empty():   # Modified: C-565 — 앞 칸 동료가 골드를 다 써 레벨이 236·212·187 로 벌어지던 것 → 싼 동료부터
+		var lid: String = pt.reduce(func(a, b): return b if lv_cost(p, b) < lv_cost(p, a) else a)
+		var lc := lv_cost(p, lid)
+		if lc > budget or not lv_up(p, lid):
+			break
+		budget -= lc
+		n += 1
 	for key in _IDX:
 		# Removed: var keep: float = float(p.mats[MAT[key]]) * 0.5
 		# Removed: while true:
