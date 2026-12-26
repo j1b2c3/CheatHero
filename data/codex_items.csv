@@ -9,7 +9,7 @@ e11,0,R,강철 장검,0,sword
 e12,0,R,철 방패,1,shield
 e13,0,R,기사 투구,1,helmet
 e14,0,R,사냥꾼의 활,2,bow
-e15,0,R,쇠사슬 갑옷,1,armor
+e15,0,R,강철 갑옷,1,armor
 e16,0,R,여행자 장화,3,boots
 e21,0,SR,은빛 창,0,spear
 e22,0,SR,문장 방패,1,shield
@@ -35,8 +35,8 @@ e55,0,EX,불사조의 장갑,4,gloves
 e56,0,EX,유성의 장화,3,boots
 e57,0,EX,여신의 방패,1,shield
 r01,4,N,구리 반지,23,ring
-r02,4,N,조약돌 부적,13,amulet
-r03,4,N,낡은 나침반,16,compass
+r02,4,N,별 부적,13,amulet
+r03,4,N,낡은 회중시계,16,compass
 r04,4,N,작은 모래시계,19,hourglass
 r05,4,N,깃털 장식,22,feather
 r06,4,N,유리 구슬,29,orb
@@ -59,7 +59,7 @@ r34,4,SSR,불사조 깃털,11,feather
 r35,4,SSR,용의 눈,2,orb
 r41,4,UR,시간의 모래시계,8,hourglass
 r42,4,UR,별의 왕관,24,crown
-r43,4,UR,금고 열쇠 동전,14,coin
+r43,4,UR,금고 열쇠,14,coin
 r44,4,UR,심연의 구슬,12,orb
 r45,4,UR,고대 마도서,7,book
 r51,4,EX,창세의 보석,0,gem
