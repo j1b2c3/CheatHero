@@ -616,7 +616,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				# Removed: 			cr.append(c + pt.rotated(qk * PI / 2.0))
 				# Removed: 	_poly(cr, pc)
 				for i in range(4):   # Modified: C-453
-					_fx("heal_heal", p, Vector2(hx - i * 45.0 * k, ground + 8.0))
+					_fx("heal_heal", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
 			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표
 				# Removed: var gc := Vector2(hx - 60.0 * k, ground)
 				# Removed: draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
@@ -629,7 +629,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				# Removed: 	draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
 	# Removed: if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
 				for i in range(4):   # Modified: C-453
-					_fx("buff_gold", p, Vector2(hx - i * 45.0 * k, ground + 8.0))
+					_fx("buff_gold", p, Vector2(hx - i * (38.0 if size.y >= 700.0 else 45.0) * k, ground + 8.0))   # Modified: C-511 — 크게 볼 때는 동료가 선 자리만큼만
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:   # Modified: C-198 — 큰 띠가 떠 있으면 초상화 띠는 생략
 		return
 	var ct: Array = _cfx[-1]
@@ -1101,6 +1101,34 @@ func _draw_goblin(w: float, ground: float, k: float) -> void:   # Added: C-188 �
 	draw_texture_rect(t, Rect2(_gob_r.position, Vector2(gw * face, gh)), false, HIT_LIT if _gob_hit > 0.0 else Color(1.25, 1.1, 0.6))
 
 
+func _draw_floats(font: Font, w: float, dmg: bool) -> void:   # Added: C-511 — _draw 에 있던 것을 옮김. dmg: 피해 숫자만 / 나머지 글만
+	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
+	for f in _floats:
+		if (f.size() > 5) != dmg:
+			continue
+		if (ct_over or not opt["dmg"]) and f.size() > 5:   # Modified: C-153   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
+			continue
+		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
+		# Removed: if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
+		if (_toast_on() or in_contest() or maxf(maxf(_warn_t, _fail_t), maxf(_banner_t, _win_t)) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-313 — 개방 띠·승리 글과도 겹치지 않게 / C-34: 동료 스킬 띠 / C-22: 보스 경고 띠
+			continue
+		var p: Vector2 = f[2]
+		var c: Color = f[3]
+		# Removed: c.a = clampf(f[1] * 2.0, 0.0, 1.0)
+		c.a = clampf(f[1] * (5.0 if f.size() > 5 else 2.0), 0.0, 1.0)   # Modified: C-201 — 피해 숫자는 뜨자마자 흐려져 거의 늘 반투명이던 것 → 끝 0.2초만
+		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
+		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
+		var ffs: int = f[4]
+		if f.size() > 5:   # Added: C-54 — 피해 숫자: 가운데 맞춤, 처음에 톡 커졌다 줄어듦
+			var fage: float = DMG_T - f[1]
+			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
+			var fw := font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
+			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
+		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (7 if f.size() > 5 else 5) if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		# Removed: draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
+		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
+
+
 func _draw() -> void:
 	# Modified: 도형 그리기를 픽셀 아트 스프라이트(assets/pixel, tools/gen_pixel_art.py 로 생성)로 교체. 옛 도형 코드는 git 기록에 있음 (삭제됨)
 	var shk := Vector2.ZERO   # Added: C-127 — 중간에 그림을 기울인 뒤 흔들림으로 되돌리려고 보관
@@ -1250,7 +1278,8 @@ func _draw() -> void:
 		var tt: Texture2D = _cache[tm[0]]
 		# Removed: var tsz := 1.9 * k
 		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # Modified: 동료 도트는 배율을 따로 (일러스트 기반 25x38)
-		var tx: float = hx + tpos[slot][0] * k + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0
+		# Removed: var tx: float = hx + tpos[slot][0] * k + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0
+		var tx: float = maxf(hx + tpos[slot][0] * k, tsz * tt.get_width() / 2.0 + 4.0) + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0   # Modified: C-511 — 폭이 넓은 동료가 화면 왼쪽으로 잘리던 것
 		var ty: float = ground + tpos[slot][1] * k - (absf(sin(_t * 12.0 + ti * 2.0)) * 4.0 if dash else 0.0)   # Modified: C-462
 		var tcol: Color = tm[1]
 		# Removed: draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
@@ -1569,29 +1598,7 @@ func _draw() -> void:
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):   # Added: C-123   # Modified: C-128 — 끝난 뒤에도 휘두르던 것
 		# Removed: _draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
 		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot, 4.0 * k), 0.0, Vector2(1, -1) if _slash_up else Vector2.ONE)   # Modified: C-453
-	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
-	for f in _floats:
-		if (ct_over or not opt["dmg"]) and f.size() > 5:   # Modified: C-153   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
-			continue
-		# Removed: if maxf(_warn_t, _fail_t) > 0.0 and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Added: C-22 — 다음 보스 경고 띠와 글자가 겹치던 것
-		# Removed: if (_toast_on() or in_contest() or maxf(_warn_t, _fail_t) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-34 — 동료 스킬 띠와도 겹치지 않게 (C-22: 보스 경고 띠)
-		if (_toast_on() or in_contest() or maxf(maxf(_warn_t, _fail_t), maxf(_banner_t, _win_t)) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):   # Modified: C-313 — 개방 띠·승리 글과도 겹치지 않게 / C-34: 동료 스킬 띠 / C-22: 보스 경고 띠
-			continue
-		var p: Vector2 = f[2]
-		var c: Color = f[3]
-		# Removed: c.a = clampf(f[1] * 2.0, 0.0, 1.0)
-		c.a = clampf(f[1] * (5.0 if f.size() > 5 else 2.0), 0.0, 1.0)   # Modified: C-201 — 피해 숫자는 뜨자마자 흐려져 거의 늘 반투명이던 것 → 끝 0.2초만
-		# Removed: var fp := Vector2(p.x, p.y - (1.2 - f[1]) * 34.0)
-		var fp := Vector2(minf(p.x, w - 84.0 - font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4]).x), p.y - (1.2 - f[1]) * 34.0)   # Modified: 큰 치명타 숫자가 오른쪽 버튼 줄·화면 밖으로 잘리던 것
-		var ffs: int = f[4]
-		if f.size() > 5:   # Added: C-54 — 피해 숫자: 가운데 맞춤, 처음에 톡 커졌다 줄어듦
-			var fage: float = DMG_T - f[1]
-			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
-			var fw := font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
-			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
-		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (7 if f.size() > 5 else 5) if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # Added: 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
-		# Removed: draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, f[4], c)
-		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)   # Modified: C-54
+	_draw_floats(font, w, false)   # Modified: C-511 — 피해 숫자는 스킬 효과에 가려져 아래에서 따로 그림
 	# Removed: if tap_hint and not info.get("ended", false):
 	# Removed: if tap_hint and not blocked and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-6 — 스킬 이름·띠·[보스 도전] 줄과 겹치면 숨김
 	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):   # Modified: C-30 — 다른 큰 글자가 있으면 쉼   # Modified: C-83 — 15초 뒤에는 접음 (계속 떠서 피해 숫자를 가리던 것, 다음에 켜면 다시 보임)
@@ -1754,6 +1761,7 @@ func _draw() -> void:
 		# Removed: draw_string(font, Vector2(0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, w, 44, Color(scol.lightened(0.3), sa))
 		draw_string(font, Vector2(hx - 200.0, sy), _skill_name + "!", HORIZONTAL_ALIGNMENT_CENTER, 400.0, sfs, Color(scol.lightened(0.5), sa))
 		draw_set_transform(Vector2.ZERO)   # Added: C-6
+	_draw_floats(font, w, true)   # Added: C-511
 	if _fail_t > 0.0:   # Added: 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		# Removed: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 * fa2))
