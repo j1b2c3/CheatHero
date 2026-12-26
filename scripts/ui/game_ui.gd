@@ -8466,7 +8466,8 @@ func _hand_tick() -> void:
 	guide_hand.visible = not (sleep_layer != null and sleep_layer.visible) and b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))   # Modified: C-291 — 절전 화면 위에 손이 떠 있던 것
 	if guide_hand.visible:
 		# Removed: guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.62) + Vector2(0, 7.0 + 7.0 * sin(Time.get_ticks_msec() * 0.007))
-		guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.86) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것
+		# Removed: guide_hand.global_position = b.global_position + b.size * Vector2(0.62, 0.86) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것
+		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # Modified: C-184 — 단추 글자를 가리던 것 / C-597 — 넓은 단추는 글자 오른쪽 안을 짚음: 손이 아래의 잠긴 [모험]을 가리키는 듯 보이던 것
 		# Removed: guide_hand.global_position.x = minf(guide_hand.global_position.x, size.x - 104.0)   # 화면 밖으로 잘리지 않게
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, global_position.x + size.x - 80.0)   # 화면 밖으로 잘리지 않게   # Modified: C-184
 		var side: bool = b == quest_btn   # Added: C-376 — 퀘스트 [받기] 바로 아래의 [X]·[전투 보기]를 가리던 것 → 왼쪽에서 가리킴
