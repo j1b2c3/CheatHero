@@ -185,6 +185,15 @@ static func all(p, s: int) -> int:
 	return n
 
 
+static func mats_all(p) -> int:   # Added: C-450 — 모은 재료로 다섯 종류를 모두 강화 (골드는 쓰지 않음)
+	var n := 0
+	for s in range(Formulas.SYSTEM_COUNT):
+		for t in range(1, TRACKS.size()):
+			while buy(p, s, t):
+				n += 1
+	return n
+
+
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
 	# Removed: return range(4).any(func(t): return can_buy(p, s, t))
 	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))   # Modified: C-407 — all 과 같은 기준 (금색 [모두 강화]를 눌러도 아무 일이 없던 것)

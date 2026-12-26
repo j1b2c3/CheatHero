@@ -231,6 +231,13 @@ func _test_player() -> void:
 	qnb.daily["upg"] = 10
 	var qu1 := Tutorial.claim_quest(qnb)
 	_check("quest counts today", not qu0 and qu1 and Tutorial.quest_def(qnb)[0] == "pulls" and Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
+	var mat_g := PlayerGame.new(3)   # Added: C-450 — 재료로 강화: 살 수 있는 것이 남지 않고 골드는 그대로
+	mat_g.gold = 1e9
+	for mat_s in range(Formulas.SYSTEM_COUNT):
+		mat_g.frag[mat_s] = 1000.0
+		mat_g.mats[mat_s] = 300.0
+	var mat_n := Enhance.mats_all(mat_g)
+	_check("enhance with materials only", mat_n > 0 and mat_g.gold == 1e9 and range(Formulas.SYSTEM_COUNT).all(func(q): return not Enhance.can_buy(mat_g, q, 1) and not Enhance.can_buy(mat_g, q, 2) and Enhance.lvl(mat_g, q, 0) == 0), str(mat_n))
 	qnb.quest_idx = 8   # Added: C-445 — 처치 퀘스트 중에 미리 한 강화도 다음 "강화 1회"로 셈
 	Tutorial.count(qnb, "grow")
 	qnb.quest_idx = 9

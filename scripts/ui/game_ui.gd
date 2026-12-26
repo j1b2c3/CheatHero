@@ -6523,9 +6523,7 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # Added: C-449 �
 	b.custom_minimum_size = Vector2(220, 56)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 23)
-	b.pressed.connect(func():
-		game._cp = -1.0
-		var was := game.cp()
+	_cp_btn(b, func():   # Modified: C-450 — 오른 전투력을 적는 부분은 _cp_btn 으로
 		for s in sys:
 			if s != Companions.SYS:
 				Codex.upgrade_all(game, s)
@@ -6533,14 +6531,21 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # Added: C-449 �
 			for c in Companions.all:
 				while Companions.star_up(game, c["id"]):
 					pass
+		for c in cells:
+			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text))
+
+
+func _cp_btn(b: Button, go: Callable) -> void:   # Added: C-450 — 누르면 go 를 하고 단추 자리에 오른 전투력
+	b.pressed.connect(func():
+		game._cp = -1.0
+		var was := game.cp()
+		go.call()
 		game._cp = -1.0
 		_sfx("enhance")
 		b.disabled = true
 		var pct := (game.cp() / was - 1.0) * 100.0
 		b.text = "전투력 +%.1f%%" % pct if pct >= 0.05 else "강화 완료"
 		b.add_theme_color_override("font_disabled_color", Color("7dff9a"))
-		for c in cells:
-			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text)
 		_refresh())
 
 
@@ -10278,8 +10283,19 @@ func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified
 	v.add_child(hint)
 	for n in area.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mb: Button = null   # Added: C-450 — 받은 재료로 바로 강화 (화면 다섯 곳을 돌며 누르던 것)
+	if items.any(func(q): return str(q[0][0]).begins_with("mat_") or str(q[0][0]).begins_with("sys_")) and range(Formulas.SYSTEM_COUNT).any(func(s): return Enhance.mat_ready(game, s)):
+		mb = _btn(v, "재료로 강화", func(): pass)
+		v.move_child(mb, hint.get_index())
+		mb.custom_minimum_size = Vector2(270, 64)
+		mb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mb.add_theme_font_size_override("font_size", 23)
+		_hl(mb, true)
+		_cp_btn(mb, func(): Enhance.mats_all(game); _hl(mb, false))
 	var born := Time.get_ticks_msec()
 	dlg.window_input.connect(func(ev):
+		if mb != null and not mb.disabled and ev is InputEventMouse and mb.get_global_rect().has_point(ev.position):   # Added: C-450
+			return
 		if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - born > 250:   # 연타로 보기도 전에 닫히지 않게
 			dlg.queue_free())
 	_top_win().add_child(dlg)
