@@ -7161,15 +7161,76 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 	dlg.popup(Rect2i(Vector2i(global_position), dlg.min_size))   # Modified: C-138
 
 
-func _odds_popup() -> void:   # Added: C-52
-	var rr := Info.rarity_rates(game.pool_world())
-	var rows: Array = []
-	for ri in range(rr.size() - 1, -1, -1):
-		if rr[ri] > 0.0:
-			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
-			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 2 if rr[ri] >= 0.01 else 4) + "%", Codex.rarities[ri]["color"]])   # Modified: C-229 — "91.0002%"
-			rows.append([null, Codex.rarities[ri]["name"], Info.rate_txt(rr[ri]), Codex.rarities[ri]["color"]])   # Modified: C-505
-	_rows_popup("소환 확률", rows)
+func _odds_popup(world := 0) -> void:   # Modified: C-524 — 글 세 줄뿐이던 것 → 등급마다 나오는 것들의 그림, ◀ ▶ 로 월드별 확률   # Added: C-52
+	var at := [world if world > 0 else game.pool_world()]
+	var dlg := AcceptDialog.new()
+	dlg.title = "%s 소환 확률" % PlayerGame.SYSTEM_NAMES[ad_system]
+	dlg.ok_button_text = "닫기"
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 600
+	v.add_theme_constant_override("separation", 6)
+	dlg.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var rows: Array = []   # 등급마다 [줄, 확률 글]
+	var wl := Label.new()
+	var ar: Array = []
+	var show := func():
+		var rr := Info.rarity_rates(at[0])
+		wl.text = "월드 %d" % at[0]
+		wl.add_theme_color_override("font_color", UiTheme.GOLD if at[0] == game.pool_world() else Color.WHITE)
+		for q in rows:
+			var on: bool = rr[q[2]] > 0.0
+			q[0].modulate = Color.WHITE if on else Color(0.5, 0.5, 0.58)
+			q[1].text = Info.rate_txt(rr[q[2]]) if on else "월드 %d 개방" % q[3]
+		ar[0].disabled = at[0] <= 1
+		ar[1].disabled = at[0] >= Formulas.WORLDS
+	ar.append(_btn(head, "◀", func(): at[0] -= 1; show.call()))
+	wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wl.add_theme_font_size_override("font_size", 24)
+	head.add_child(wl)
+	ar.append(_btn(head, "▶", func(): at[0] += 1; show.call()))
+	for b in ar:
+		b.custom_minimum_size = Vector2(72, 48)
+	var comp := ad_system == Companions.SYS
+	Companions._ensure()
+	var pool: Array = Companions.all if comp else Codex.list(ad_system)
+	for ri in range(Codex.rarities.size() - 1, -1, -1):
+		var from := range(1, Formulas.WORLDS + 1).filter(func(w): return Info.rarity_rates(w)[ri] > 0.0)
+		if from.is_empty():
+			continue
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		_card(v).add_child(hb)
+		var gl := Label.new()
+		gl.text = Codex.rarities[ri]["name"]
+		gl.custom_minimum_size.x = 56
+		gl.add_theme_font_size_override("font_size", 22)
+		gl.add_theme_color_override("font_color", Codex.rarities[ri]["color"])
+		hb.add_child(gl)
+		for it in pool.filter(func(x): return int(x["rarity"]) == ri):
+			_pic(hb, _comp_face(game, it["id"]) if comp else UiTheme.icon(Codex.icon(it["id"]), 44), 44)
+		var rl := Label.new()
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hb.add_child(rl)
+		rows.append([hb, rl, ri, from[0]])
+	show.call()
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
+# Removed: func _odds_popup() -> void:   # Added: C-52
+# Removed: 	var rr := Info.rarity_rates(game.pool_world())
+# Removed: 	var rows: Array = []
+# Removed: 	for ri in range(rr.size() - 1, -1, -1):
+# Removed: 		if rr[ri] > 0.0:
+# Removed: 			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 4) + "%", Codex.rarities[ri]["color"]])
+# Removed: 			# Removed: rows.append([null, Codex.rarities[ri]["name"], String.num(rr[ri] * 100.0, 2 if rr[ri] >= 0.01 else 4) + "%", Codex.rarities[ri]["color"]])   # Modified: C-229 — "91.0002%"
+# Removed: 			rows.append([null, Codex.rarities[ri]["name"], Info.rate_txt(rr[ri]), Codex.rarities[ri]["color"]])   # Modified: C-505
+# Removed: 	_rows_popup("소환 확률", rows)
 
 
 func _rows_popup(title: String, rows: Array) -> void:   # Added: C-52 — 줄마다 [그림, 왼쪽 글, 오른쪽 글, 색]
