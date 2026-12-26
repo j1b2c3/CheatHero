@@ -13346,6 +13346,7 @@ func _refresh() -> void:
 			# Removed: "buff": "각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else "",   # Added: C-188 — 줄이 새로 생겨 화면이 밀리던 것 → 전투 화면 왼쪽 위
 			"buff": "",   # Modified: C-203 — 진행 막대와 겹치던 글 → 오른쪽 열의 칩 (_ev_chips)
 			"goblin": gm.event.get("id", "") == "goblin",   # Added: C-188
+			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),   # Added: C-446
 			# C-211 — 길·시련 없앰
 			# Removed: "trial": PlayerGame.TRIALS[gm.trial]["name"] if gm.trial != "" else "",   # Added: C-186
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # Added: 마왕성까지의 전체 진행도, 보스 이름(경고·게이지) / Modified: stage·world_name·boss_name 은 엔딩 뒤 "11-1"·"보스" 대신 "10-5000"·마왕

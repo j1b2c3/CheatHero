@@ -63,6 +63,19 @@ func _process(_dt: float) -> bool:
 			if absf(_s.size.x - 720.0) > 1.0 or absf(_s.position.x - (vw - 720.0) / 2.0) > 1.0 or _s.side_bg.visible != (z.x > z.y):
 				_bad += 1
 				print("FAIL 넓은 창 %s: 폭 %s 자리 %s 화면 %s" % [z, _s.size.x, _s.position.x, vw])
+	if _f == 5:   # Added: C-446 — 월드 소개는 처음 간 월드에서만 (환생 뒤 다시 지날 때는 안 뜸)
+		var bv = BattleView.new()
+		var shown := []
+		for top in [2, 1]:
+			bv._last_g = 5000
+			bv.info = {"world": 1, "top_world": top}
+			bv._world_t = 0.0
+			bv.update_state({"g": 5001, "world": 2, "top_world": 2})
+			shown.append(bv._world_t > 0.0)
+		bv.free()
+		if shown != [false, true]:
+			_bad += 1
+			print("FAIL 월드 소개: ", shown)
 	if _f == 6:
 		_build()
 	if _f < 10:

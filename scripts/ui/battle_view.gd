@@ -758,7 +758,8 @@ func update_state(d: Dictionary) -> void:
 # Removed: 			_poofs.append([Vector2(size.x * 0.7, _ground() - 90.0), 0.0])   # Modified: C-54
 # Removed: 		for k in range(10):   # Added: 처치 파편(픽셀 네모)
 # Removed: 			_sparks.append([Vector2(size.x * 0.7, size.y * 0.55), Vector2(randf_range(-120, 120), randf_range(-200, -40)), 0.7])
-	if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
+	# Removed: if _last_g >= 0 and int(d.get("world", 0)) > int(info.get("world", 0)) and info.has("world"):
+	if _last_g >= 0 and info.has("world") and int(d.get("world", 0)) > maxi(int(info["world"]), int(info.get("top_world", 0))):   # Modified: C-446 — 환생할 때마다 이미 깬 월드의 소개가 다시 화면을 덮던 것 → 처음 간 월드만   # Added: 새 월드 진입 → 암전 + 월드 이름 카드
 		_world_t = 2.2
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 		_world_n = int(d["world"])   # Added: C-359
