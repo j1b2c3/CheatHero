@@ -1229,6 +1229,18 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 	nums.sort_custom(func(x, y): return hash([wk, x]) < hash([wk, y]))
 	# Removed: nums.sort_custom(func(x, y): return hash([game.day / 7, x]) < hash([game.day / 7, y]))
 	var cells: Array = []
+	var stars := Companions.all.filter(func(x): return int(x["rarity"]) >= 3)   # Added: C-470 — 숫자 단추만 깔려 있던 판 뒤에 이번 주 동료 그림. 연 칸만큼 드러남
+	var who: Dictionary = stars[wk % stars.size()]
+	grid.clip_contents = true
+	grid.draw.connect(func():   # 칸보다 먼저 그려져 뒤에 깔림
+		var bd := UiTheme.backdrop(wk % 10 + 1)
+		var bs := bd.get_size() * maxf(grid.size.x / bd.get_width(), grid.size.y / bd.get_height())
+		grid.draw_texture_rect(bd, Rect2((grid.size - bs) / 2.0, bs), false, Color(0.8, 0.8, 0.9))
+		var ih := grid.size.y * 1.45
+		var it := UiTheme.icon(Companions.illust(game, who["id"]), int(ih))
+		grid.set_meta("kept", it)
+		var iw := ih * it.get_width() / it.get_height()
+		grid.draw_texture_rect(it, Rect2((grid.size.x - iw) / 2.0, 10.0, iw, ih), false))
 	var over := Control.new()   # 완성한 줄 위에 긋는 선
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1237,8 +1249,10 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 			var a: Vector2 = cells[l[0]].position + cells[l[0]].size / 2.0
 			var b: Vector2 = cells[l[4]].position + cells[l[4]].size / 2.0
 			var ext := (b - a).normalized() * 30.0
-			over.draw_line(a - ext, b + ext, Color("7a3a00"), 15.0, true)
-			over.draw_line(a - ext, b + ext, Color("ffe27a"), 9.0, true)
+			over.draw_line(a - ext, b + ext, Color("7a3a00", 0.7), 8.0, true)   # Modified: C-470 — 15 → 8, 뒤의 그림이 보이게
+			over.draw_line(a - ext, b + ext, Color("ffe27a", 0.9), 4.0, true)   # Modified: C-470 — 9 → 4
+		for i in Daily.bingo_cells(game):   # Added: C-470 — 연 칸의 얇은 금색 테두리
+			over.draw_rect(Rect2(cells[i].position, cells[i].size), Color(UiTheme.GOLD, 0.55), false, 2.0)
 		var hv := Daily.bingo_cells(game)   # Added: C-361 — 누르면 줄이 완성되는 칸: 숫자 색만으로는 안 보여 금색 테두리
 		if Daily.bingo_left(game) > 0:
 			for i in range(25):
@@ -1252,9 +1266,11 @@ func _bingo() -> void:   # Added: C-92 — 주간 빙고 판: 상자를 누르�
 		cnt.text = "%d / 5줄" % mini(n, 5)
 		box.texture = UiTheme.icon("res://assets/art/%s.png" % ("chest_open" if n >= 5 else "chest"), 64)
 		for i in range(25):
-			_hl(cells[i], have.has(i))
+			# Removed: _hl(cells[i], have.has(i))
+			cells[i].self_modulate.a = 0.0 if have.has(i) else 1.0   # Modified: C-470 — 연 칸은 비워 뒤의 그림을 보임
 			# Removed: cells[i].icon = UiTheme.icon("res://assets/art/check_on.png" if have.has(i) else "res://assets/icons/tab_이벤트.png", 56)
-			cells[i].icon = UiTheme.icon("res://assets/art/check_on.png", 56) if have.has(i) else null   # Modified: C-257 — 열어도 나오는 것이 없는 선물 상자 → 번호 칸
+			# Removed: cells[i].icon = UiTheme.icon("res://assets/art/check_on.png", 56) if have.has(i) else null   # C-470
+			# Modified: C-257 — 열어도 나오는 것이 없는 선물 상자 → 번호 칸
 			cells[i].text = "" if have.has(i) else str(nums.find(i) + 1)
 			cells[i].add_theme_font_size_override("font_size", 28)
 			var near: bool = not have.has(i) and Daily.bingo_lines(have + [i]) > n   # 누르면 줄이 완성되는 칸
