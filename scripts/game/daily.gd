@@ -129,11 +129,27 @@ const RACE_KILLS := [1000, 3000, 6000, 10000, 15000, 22000, 30000]
 const RACE_GEMS := [150.0, 200.0, 250.0, 300.0, 350.0, 350.0, 400.0]   # Modified: C-211 — 마지막 칸이 앞 칸보다 적던 것 (합계 2000 은 그대로)
 
 
+# Added: C-530 — 주간 소환 레이스 (장르 공통). 칸 번호는 처치 칸 뒤에 이어짐
+const RACE_PULLS := [100, 300, 1000, 3000, 10000, 30000, 60000]
+const RACE_PULL_GEMS := [300.0, 500.0, 1500.0, 3000.0, 1e4, 2e4, 3e4]
+
+
+static func race_row(i: int) -> Array:   # Added: C-530 — [집계 이름, 필요한 수, 다이아]
+	var k := i - RACE_KILLS.size()
+	return ["kill", RACE_KILLS[i], RACE_GEMS[i]] if k < 0 else ["pulls", RACE_PULLS[k], RACE_PULL_GEMS[k]]
+
+
+static func race_can(p, i: int) -> bool:   # Added: C-530
+	return not p.race_claimed.has(i) and wcount(p, race_row(i)[0]) >= race_row(i)[1]
+
+
 static func claim_race(p, i: int) -> bool:
-	if i < 0 or i >= RACE_KILLS.size() or p.race_claimed.has(i) or wcount(p, "kill") < RACE_KILLS[i]:
+	# Removed: if i < 0 or i >= RACE_KILLS.size() or p.race_claimed.has(i) or wcount(p, "kill") < RACE_KILLS[i]:
+	if not race_can(p, i):   # Modified: C-530 — 소환 칸도
 		return false
 	p.race_claimed.append(i)
-	p.gems += RACE_GEMS[i]
+	# Removed: p.gems += RACE_GEMS[i]
+	p.gems += race_row(i)[2]
 	return true
 
 

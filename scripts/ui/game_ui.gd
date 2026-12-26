@@ -153,6 +153,7 @@ var weekly_label: Label
 var wchest_buttons: Array = []
 var race_label: Label            # Added: 주간 처치 레이스
 var race_buttons: Array = []
+var srace_label: Label   # Added: C-530 — 주간 소환 레이스 (단추는 race_buttons 뒤에 이어짐)
 var sx_pic: Control              # Added: C-490 — 시즌 교환소 배너와 상품 칸 {id: [칸, 그림들, 남은 수, 버튼]}
 var sx_cells := {}
 var roulette_btn: Button         # Added: 주간 행운 룰렛
@@ -10152,6 +10153,12 @@ func _build_daily() -> void:
 	rcard.add_child(rrow)
 	for i in range(Daily.RACE_KILLS.size()):
 		race_buttons.append(_btn(rrow, "", func(): _claim("처치 레이스", func(): Daily.claim_race(game, i))))
+	srace_label = Label.new()   # Added: C-530
+	rcard.add_child(srace_label)
+	var srow := HBoxContainer.new()
+	rcard.add_child(srow)
+	for i in range(Daily.RACE_PULLS.size()):
+		race_buttons.append(_btn(srow, "", func(): _claim("소환 레이스", func(): Daily.claim_race(game, Daily.RACE_KILLS.size() + i))))
 	_season_shop(v)   # Added: C-490
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # Added: 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
 		# Removed: cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -14582,9 +14589,12 @@ func _refresh() -> void:
 	if sx_pic.is_visible_in_tree() or not _ticking:   # Added: C-490
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))   # Modified: C-222
-	for i in range(Daily.RACE_KILLS.size()):
+	srace_label.text = "소환 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "pulls"))   # Added: C-530
+	for i in range(race_buttons.size()):   # Modified: C-530
 		# Removed: race_buttons[i].text = "%d (다이아 %d)%s" % [Daily.RACE_KILLS[i], Daily.RACE_GEMS[i], " ✔" if gm.race_claimed.has(i) else ""]
-		_reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]) + "킬", gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
+		# Removed: _reward_state(race_buttons[i], Daily.RACE_GEMS[i], NumFmt.korean(Daily.RACE_KILLS[i]) + "킬", gm.race_claimed.has(i), not gm.race_claimed.has(i) and Daily.wcount(gm, "kill") >= Daily.RACE_KILLS[i], float(Daily.wcount(gm, "kill")) / Daily.RACE_KILLS[i])   # Modified: C-29
+		var rr := Daily.race_row(i)   # Modified: C-530 — 처치 칸과 소환 칸을 같이
+		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.wcount(gm, rr[0])) / rr[1])
 		# Removed: race_buttons[i].disabled = gm.race_claimed.has(i) or Daily.wcount(gm, "kill") < Daily.RACE_KILLS[i]
 		pass
 	for i in range(Daily.CHEST_POINTS.size()):

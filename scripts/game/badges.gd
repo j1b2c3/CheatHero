@@ -116,8 +116,9 @@ static func mission_tabs(p) -> Dictionary:   # Added: C-57 — 받을 것이 있
 	for i in range(Daily.WCHEST_POINTS.size()):
 		d = d or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
 	var e := false
-	for i in range(Daily.RACE_KILLS.size()):
-		e = e or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+	for i in range(Daily.RACE_KILLS.size() + Daily.RACE_PULLS.size()):   # Modified: C-530 — 소환 레이스도
+		# Removed: e = e or (not p.race_claimed.has(i) and Daily.wcount(p, "kill") >= Daily.RACE_KILLS[i])
+		e = e or Daily.race_can(p, i)
 	for i in range(WorldOpen.MISSIONS.size()):   # C-42 — 월드 미션
 		e = e or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
 	var out := {}
@@ -169,7 +170,7 @@ static func claim_all(p) -> int:
 	for i in range(Daily.WCHEST_POINTS.size()):
 		if Daily.claim_wchest(p, i):
 			n += 1
-	for i in range(Daily.RACE_KILLS.size()):
+	for i in range(Daily.RACE_KILLS.size() + Daily.RACE_PULLS.size()):   # Modified: C-530
 		if Daily.claim_race(p, i):
 			n += 1
 	for lv in range(1, Passes.rows("시즌").size() + 1):

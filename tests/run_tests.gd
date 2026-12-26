@@ -922,6 +922,13 @@ func _test_player() -> void:
 	pmo_r += [Packages.pay_claim(pmo2), Packages.pay_hero != "" and Companions.owned(pmo2, Packages.pay_hero)]
 	Packages.pay_hero = ""
 	_check("monthly pay rewards", pmo_r == [false, true, 2, 1e4, 1, 0, 0, 3.5e4, 2e4, 0.0, false, 7, true], str(pmo_r))
+	var srp := PlayerGame.new(15)   # Added: C-530 — 주간 소환 레이스: 찬 칸만 한 번, 저장 뒤에도 다시 안 받음
+	Daily.add(srp, "pulls", 320)
+	var srp_g: float = srp.gems
+	var srp_r := [Badges.mission_tabs(srp).has("이벤트"), Daily.claim_race(srp, 7), Daily.claim_race(srp, 8), Daily.claim_race(srp, 9), srp.gems - srp_g]
+	srp.from_dict(JSON.parse_string(JSON.stringify(srp.to_dict())))
+	srp_r += [Daily.claim_race(srp, 7), Badges.mission_tabs(srp).has("이벤트")]
+	_check("summon race", srp_r == [true, true, true, false, 800.0, false, false], str(srp_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
