@@ -1905,7 +1905,10 @@ func _attend_popup() -> void:
 			aic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			aic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			aic.custom_minimum_size = Vector2(56, 44)
-			l.text = "SSR"
+			# Removed: l.text = "SSR"
+			l.text = dl.text   # Modified: C-576 — 등급은 딱지로, 날짜는 딱지에 가리지 않게 아래로
+			dl.text = " "
+			_rar_mark(pc, int(Companions.info(Daily.ATTEND_HERO)["rarity"]))
 		av.add_child(aic)
 		av.add_child(l)
 		pc.modulate.a = 0.55 if i < today else 1.0
@@ -3376,6 +3379,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				gb.add_child(glow)
 				gb.z_index = 1
 			_tile_look(gb, Codex.rarities[rar.call(id)]["color"], true)
+			_rar_mark(gb, rar.call(id))   # Added: C-576
 			# Removed: _tile_state(gb, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)   # Modified: C-138
 			# Removed: seen[id] = true
@@ -3401,6 +3405,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			b.icon = UiTheme.icon(Companions.gear_icon(ge[0], ge[1]), 60)
 			_tile(b, Vector2(104, 132), 60)
 			_tile_look(b, Companions.color(ge[0]), true)
+			_rar_mark(b, int(Companions.info(ge[0])["rarity"]))   # Added: C-576
 			b.add_theme_color_override("icon_normal_color", Color.WHITE)
 			_tile_state(b, "전용" + (" x%s" % _cnt(ge[2]) if ge[2] > 1 else ""), false, -1.0)
 	var fresh: Array = r.get("new_items", [])
@@ -4515,6 +4520,63 @@ func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕
 		sb.content_margin_top = 8
 		sb.content_margin_bottom = 16 if b.has_node("bar") else 6
 		b.add_theme_stylebox_override(st, sb)
+
+
+func _rar_mark(host: Control, r: int) -> void:   # Added: C-576 — 등급 색 바탕과 굵은 테두리, 등급 딱지 (사용자 요청: 뽑거나 받는 동료·장비·유물). r < 0 이면 뗌
+	if host.get_meta("rar", -1) == r:
+		return
+	host.set_meta("rar", r)
+	var chip := host.get_node_or_null("rarc") as Label
+	var edge := host.get_node_or_null("rarf") as Panel
+	if r < 0:
+		chip.visible = false
+		edge.visible = false
+		return
+	var col: Color = Codex.rarities[r]["color"]
+	if host is PanelContainer:
+		var pb := UiTheme.box(_deep(col, 0.55), col, 10, 4)
+		pb.set_content_margin_all(9)
+		host.add_theme_stylebox_override("panel", pb)
+	elif host.get_theme_stylebox("normal") is StyleBoxFlat:
+		for st in ["normal", "hover", "pressed"]:
+			var sb: StyleBoxFlat = host.get_theme_stylebox(st)
+			sb.bg_color = _deep(col, 0.55).lightened(0.1 if st == "hover" else 0.0)
+			sb.set_border_width_all(4)
+	else:   # 그림 틀을 쓰는 보상 칸은 상태마다 바탕이 바뀌므로 테두리만 덧씌움
+		if edge == null:
+			edge = Panel.new()
+			edge.name = "rarf"
+			edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			host.add_child(edge)
+			edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+		edge.visible = true
+		edge.add_theme_stylebox_override("panel", UiTheme.box(Color(col, 0.18), col, 10, 4))
+	if chip == null:
+		chip = Label.new()
+		chip.name = "rarc"
+		chip.add_theme_font_size_override("font_size", 16)
+		chip.add_theme_color_override("font_color", Color(0.06, 0.05, 0.1))
+		chip.add_theme_constant_override("outline_size", 0)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		host.add_child(chip)
+		if host is Container:
+			chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		else:
+			chip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			chip.offset_left = -4.0
+			chip.offset_right = -4.0
+			chip.offset_top = 4.0
+			if host.has_node("up"):   # ▲ 는 딱지 아래로
+				(host.get_node("up") as Label).offset_top = 30.0
+	var cs := UiTheme.box(col, Color(0, 0, 0, 0), 5, 0)
+	cs.set_content_margin_all(1)
+	cs.content_margin_left = 6
+	cs.content_margin_right = 6
+	chip.add_theme_stylebox_override("normal", cs)
+	chip.text = Codex.rarities[r]["name"]
+	chip.visible = true
 
 
 func _n_tag(n: float, fresh: bool) -> String:   # Added: C-229 — 소환 결과 딱지: 한 장이면 "x1" 은 뺌
@@ -6625,7 +6687,7 @@ func _build_summon() -> void:
 				if int(game.sumlv[s]) > lv0 and int(game.sumlv[s]) % Items.TICKET_EVERY == 0 and not Items.SYS.has(s):   # Modified: C-130 — 글 → 보상 창
 					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["cur_gem"], Items.sumlv_gems(int(game.sumlv[s]))]])
 				if game.item_tickets.size() > n0:
-					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["sys_%d" % s], "선택권" if game.item_tickets[-1][2] else "랜덤권"]])
+					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["sys_%d" % s], "선택권" if game.item_tickets[-1][2] else "랜덤권", Codex.rarity_of_grade(int(game.item_tickets[-1][1]))]])   # Modified: C-576
 				_refresh()) if k == 0 else (func(): game.wish_cycle(s); _refresh()))
 			b.custom_minimum_size = Vector2(120, 48)
 			(sumlv_btns if k == 0 else wish_btns).append(b)
@@ -7234,6 +7296,7 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60 if one == null else 96)
 			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)   # Modified: C-138 — 화면 폭에 맞춤
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
+			_rar_mark(b, rar.call(id))   # Added: C-576
 			# Removed: _tile_state(b, ("NEW x%s" if r.get("new_items", []).has(id) else "x%s") % _cnt(gain[id]), false, -1.0)
 			# Removed: _tile_state(b, _n_tag(float(gain[id]), r.get("new_items", []).has(id)), false, -1.0)   # Modified: C-229
 			_got_state(b, is_c, id, _n_tag(float(gain[id]), r.get("new_items", []).has(id)))   # Modified: C-448
@@ -7280,7 +7343,14 @@ func _pull_log_popup() -> void:   # Added: C-532 — 최근 소환에서 얻은 
 			var c := VBoxContainer.new()
 			c.add_theme_constant_override("separation", 0)
 			c.custom_minimum_size.x = 72
-			hb.add_child(c)
+			# Removed: hb.add_child(c)
+			var rbx := PanelContainer.new()   # Modified: C-576 — 등급 상자
+			var rcl: Color = Codex.rarities[int(it[1])]["color"]
+			var rst := UiTheme.box(_deep(rcl, 0.55), rcl, 8, 3)
+			rst.set_content_margin_all(5)
+			rbx.add_theme_stylebox_override("panel", rst)
+			hb.add_child(rbx)
+			rbx.add_child(c)
 			_pic(c, _comp_face(game, it[0]) if comp else UiTheme.icon(Codex.icon(it[0]), 44), 44).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			var gl := Label.new()
 			gl.text = Codex.rarities[int(it[1])]["name"] + (" x%s" % _cnt(it[2]) if int(it[2]) > 1 else "")
@@ -8175,6 +8245,9 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 		var tex := UiTheme.icon(_art_path(items[i][0]), 112)
 		kept.append(tex)
 		var x := sz.x / 2.0 + (i - (items.size() - 1) / 2.0) * step
+		if items[i].size() > 2:   # Added: C-576 — 등급 상자
+			var rc: Color = Codex.rarities[items[i][2]]["color"]
+			ci.draw_style_box(UiTheme.box(_deep(rc, 0.55), rc, 10, 4), Rect2(x - 62.0, 12, 124, 124))
 		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
 		var w := get_theme_default_font().get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_pic_text(ci, Vector2(x - w / 2.0, 152), items[i][1], 22, Color.WHITE)
@@ -8505,15 +8578,15 @@ func _pkg_extra(id: String) -> Array:   # Added: BM — 확정 카드, 강화 �
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	var out := []
 	if ex.has("pick"):
-		out.append(["sys_%d" % Packages.pick_sys(game, id), "확정 %d" % int(ex["pick"][1])])
+		out.append(["sys_%d" % Packages.pick_sys(game, id), "확정 %d" % int(ex["pick"][1]), Codex.rarity_of_grade(maxi(game.pool_top() - 1, 0))])   # Modified: C-576 — 주는 등급 (packages.gd 와 같은 식)
 	for e in ex.get("enh", []):
 		out.append(["sys_%d" % e[0] if e[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[e[1]], e[2]]])
 	if ex.has("costume"):   # Added: C-489
 		var cid := _cos_id()
 		if cid != "":
-			out.append(["res://assets/art/face_comp_%s_cos.png" % cid, "코스튬"])
+			out.append(["res://assets/art/face_comp_%s_cos.png" % cid, "코스튬", int(Companions.info(cid)["rarity"])])   # Modified: C-576
 	if ex.has("hero"):
-		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"])])
+		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"]), int(Companions.info(Packages.hero_of(game, id))["rarity"])])   # Modified: C-576
 	return out
 
 
@@ -8540,7 +8613,7 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 		# Removed: items.append(["sys_%d" % int(ex["pick"][0]), "확정 %d" % int(ex["pick"][1])])
 	items += _pkg_extra(id)   # Modified: BM
 	if id.begins_with("comp_new_") and not ex.has("hero"):   # Added: BM — 마지막 단계에 나오는 동료를 미리 보여 줌
-		items.append([Companions.face(game, Packages.featured(game)), "5단계"])
+		items.append([Companions.face(game, Packages.featured(game)), "5단계", int(Companions.info(Packages.featured(game))["rarity"])])   # Modified: C-576
 	return items
 
 
@@ -8572,6 +8645,11 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # Modified: C
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
 		pc.add_child(cv)
+		if it.size() > 2:   # Added: C-576
+			_rar_mark(pc, it[2])
+			(pc.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(5)
+			if str(it[0]).begins_with("sys_"):   # 확정권은 월드가 열리면 등급이 오름
+				pc.add_to_group("pkg_pick")
 		var ic := TextureRect.new()
 		ic.texture = UiTheme.icon(_art_path(it[0]), 66 if big else 50)   # Modified: C-131 — 36 / C-80
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -8801,7 +8879,8 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 	# Removed: if ex.has("pick"):
 		# Removed: items.append([["sys_%d" % int(ex["pick"][0])], "확정 %d" % int(ex["pick"][1])])
 	for e in _pkg_extra(id):   # Modified: BM
-		items.append([[e[0]], e[1]])
+		# Removed: items.append([[e[0]], e[1]])
+		items.append([[e[0]]] + e.slice(1))   # Modified: C-576 — 등급까지
 	if id in PlayerGame.ONE_TIME:
 		# Removed: items.append([[PKG_ART[id]], "영구"])
 		items.append([["perk", id], "영구"])   # Modified: C-178 — 작은 아이콘 → 입은 모습
@@ -10430,7 +10509,7 @@ func _sx_buy(id: String) -> void:   # Added: C-490
 		return
 	var cid := Packages.costume_of(game)
 	if Passes.shop_buy(game, id):
-		_gain_popup("%s  %s" % [_comp_short(cid), Companions.info(cid)["costume"]], [[["res://assets/art/face_comp_%s_cos.png" % cid], "코스튬"]])
+		_gain_popup("%s  %s" % [_comp_short(cid), Companions.info(cid)["costume"]], [[["res://assets/art/face_comp_%s_cos.png" % cid], "코스튬", int(Companions.info(cid)["rarity"])]])   # Modified: C-576
 		_refresh()
 
 
@@ -10781,10 +10860,10 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		var phid: String = Packages.pay_hero
 		Packages.pay_hero = ""
 		await _comp_cut(phid)
-		got.append([[Companions.face(game, phid)], Companions.info(phid)["name"]])
+		got.append([[Companions.face(game, phid)], Companions.info(phid)["name"], int(Companions.info(phid)["rarity"])])   # Modified: C-576
 	if att0 < 7 and game.attend_count >= 7:   # Added: C-430 — 첫 7일 출석의 SSR 동료 (출석 창·칸·모두 받기 어디서 받든)
 		await _comp_cut(Daily.ATTEND_HERO)
-		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"]])
+		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"], int(Companions.info(Daily.ATTEND_HERO)["rarity"])])   # Modified: C-576
 	for i in range(a.size()):
 		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
 		if d > 0.001:
@@ -10831,6 +10910,8 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 	for it in items:
 		var cv := _card(g)
 		cv.custom_minimum_size = Vector2(h * 2, 0)
+		if it.size() > 2:   # Added: C-576 — [그림, 양, 등급]
+			_rar_mark(cv.get_parent(), it[2])
 		if it[0][0] == "perk":   # Added: C-178 — 영구 상품
 			var pk := Control.new()
 			pk.custom_minimum_size = Vector2(220, 190)
@@ -10963,7 +11044,8 @@ func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified
 	var cards: Array = v.get_child(1).get_children()
 	for cd in cards:
 		cd.modulate.a = 0.0
-		cd.add_theme_stylebox_override("panel", UiTheme.box(Color("2c3c80"), Color("d9b45a"), 12, 2))   # Added: C-150
+		if not cd.has_meta("rar"):   # Added: C-576 — 등급 상자는 그대로
+			cd.add_theme_stylebox_override("panel", UiTheme.box(Color("2c3c80"), Color("d9b45a"), 12, 2))   # Added: C-150
 	await get_tree().process_frame   # 칸 자리가 잡힌 뒤 (상자가 배율을 되돌림)
 	if not is_instance_valid(dlg):
 		return
@@ -14646,7 +14728,8 @@ func _refresh() -> void:
 		# Removed: attend_tiles[-1].icon = _comp_face(gm, Daily.ATTEND_HERO)
 		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)   # Modified: C-492 — 이 칸만 높아져 나머지 칸의 수량이 날짜를 덮던 것
 		attend_tiles[-1].set_meta("amt", -1.0)
-		(attend_tiles[-1].get_node("amt") as Label).text = "SSR"
+		(attend_tiles[-1].get_node("amt") as Label).text = ""   # Modified: C-576 — "SSR" 은 등급 딱지로
+	_rar_mark(attend_tiles[-1], int(Companions.info(Daily.ATTEND_HERO)["rarity"]) if hero7 else -1)   # Added: C-576
 	var any_r: bool = _badge.has("미션")   # Modified: C-426 — 위에서 이미 계산함
 	# Removed: var any_r := Badges.mission(gm)
 	claim_all_btn.disabled = not any_r
@@ -15518,9 +15601,12 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
 	_dot_on(pkg_head_btn, vg)
 	_hl(pkg_head_btn, vg)   # Modified: C-204 — 어느 메뉴에서나 금색이라 눌러야 할 단추와 헷갈리던 것
-	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", []), _cos_id()])   # Added: BM — 월드가 열려 신규 동료가 바뀌면 그림도
+	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", []), _cos_id(), gm.pool_top()])   # Modified: C-576 — 확정권 등급 / Added: BM — 월드가 열려 신규 동료가 바뀌면 그림도
 	if feat != _feat:
 		_feat = feat
+		for pk in get_tree().get_nodes_in_group("pkg_pick"):   # Added: C-576
+			_rar_mark(pk, Codex.rarity_of_grade(maxi(gm.pool_top() - 1, 0)))
+			(pk.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(5)
 		for id in pkg_rows:
 			if id.begins_with("comp_new_") or id in ["comp_star", "lim_hero", "lim_gear", "cos_week"]:
 				var fp: Control = pkg_rows[id][0].get_meta("pics")
@@ -15665,6 +15751,7 @@ func _refresh_pay(gm: PlayerGame) -> void:   # Added: C-529
 			if hid != "" and pay_btns[i].get_meta("hero", "") != hid:   # 월드가 열려 신규 동료가 바뀌면 얼굴도
 				pay_btns[i].set_meta("hero", hid)
 				pay_btns[i].icon = UiTheme.icon(Companions.face(gm, hid), 50)
+				_rar_mark(pay_btns[i], int(Companions.info(hid)["rarity"]))   # Added: C-576
 
 
 func _refresh_shop_side(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop 의 나머지
