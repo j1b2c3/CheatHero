@@ -452,6 +452,27 @@ func _ready() -> void:
 	page_toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # Added: C-246 — 긴 알림이 화면 전체를 옆으로 밀어내던 것 → 남는 자리만 쓰고 넘치면 줄임
 	page_toast.clip_text = true
 	page_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var ptm := StyleBoxEmpty.new()   # Added: C-544 — 알림이 제목의 일부로 읽히던 것("모험 용사 Lv.30 …") → 전투 화면 알림과 같은 둥근 테두리
+	ptm.content_margin_left = 22
+	ptm.content_margin_right = 14
+	page_toast.add_theme_stylebox_override("normal", ptm)
+	page_toast.custom_minimum_size.y = 36   # 글칸 밖은 잘리므로 테두리 높이만큼
+	page_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var ptb := Panel.new()
+	var pts := StyleBoxFlat.new()
+	pts.bg_color = Color(0.1, 0.12, 0.25)
+	pts.border_color = Color(1.0, 0.8, 0.3)
+	pts.set_border_width_all(2)
+	pts.set_corner_radius_all(18)
+	ptb.add_theme_stylebox_override("panel", pts)
+	ptb.show_behind_parent = true
+	ptb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_toast.add_child(ptb)
+	page_toast.draw.connect(func():
+		ptb.visible = page_toast.text != ""
+		var ptw := page_toast.get_theme_font("font").get_string_size(page_toast.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		ptb.position = Vector2(8, page_toast.size.y / 2.0 - 18.0)
+		ptb.size = Vector2(minf(ptw + 28.0, page_toast.size.x - 8.0), 36))
 	# Removed: var hsp := Control.new()   # Added: 닫기 버튼을 오른쪽 끝으로
 	# Removed: hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Removed: head.add_child(hsp)
@@ -2237,10 +2258,8 @@ func _build_battle(root: Node) -> void:
 	battle_view.on_hidden_flash = func(txt: String):   # Added: C-78
 		if txt.begins_with("LEVEL UP"):
 			return
-		page_toast.text = "  " + txt
-		get_tree().create_timer(2.0).timeout.connect(func():
-			if page_toast.text == "  " + txt:
-				page_toast.text = "")
+		# Removed: page_toast.text = "  " + txt
+		_page_note(txt)   # Modified: C-544
 	battle_view.on_fail = func():   # Added: C-85 — 초반에 다이아를 쥔 채 막히면 보스마다 한 번 강해지는 방법을 띄움
 		if battle_view._fail_new:   # Added: C-451 — 막힌 보스에 거듭 도전할 때마다 울리지 않게 보스마다 한 번
 			_battle_sfx("fail")
@@ -11278,13 +11297,20 @@ func _refresh_training() -> void:
 		tr_rows[i][2].disabled = not Training.can_buy(gm, i)
 
 
+func _page_note(txt: String) -> void:   # Added: C-544 — 메뉴 제목 옆 알림, 2초 뒤 지움
+	page_toast.text = txt
+	get_tree().create_timer(2.0).timeout.connect(func():
+		if page_toast.text == txt:
+			page_toast.text = "")
+
+
 # Added: 강화 한 단계마다 확실한 체감 — 전투 화면 번쩍임 + 전투력 변화 표시
 func _enhance_buy(si: int, t: int) -> void:
 	var before := game.cp()
 	if Enhance.buy(game, si, t):
 		var after := game.cp()
 		_sfx("enhance")   # Added
-		page_toast.text = "%s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0]   # Added: 페이지가 열려 있을 때의 알림
+		_page_note("%s +%.2f%%" % [Enhance.TRACKS[t], (after / before - 1.0) * 100.0])   # Added: 페이지가 열려 있을 때의 알림   # Modified: C-544 — 메뉴를 닫을 때까지 남아 있던 것
 		_boost(enh_btns[si][t], "+1")   # Added: C-147 — 아래 긴 글 대신
 		# Removed: battle_view.flash("강화 성공!  %s %s → %s  (+%.2f%%)" % [Enhance.TRACKS[t], NumFmt.korean(before), NumFmt.korean(after), (after / before - 1.0) * 100.0])
 
@@ -11973,7 +11999,7 @@ func _refresh_enhance() -> void:
 					more = "승급 필요"
 				elif done and t > 0 and Enhance.cap_stage(gm) > 0:
 					more = Formulas.label(Enhance.cap_stage(gm)) + " 돌파"
-				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(Enhance.cost(gm, si, t))]
+				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(ceilf(Enhance.cost(gm, si, t)))]   # Modified: C-544 — 재료가 "36.5" 처럼 소수로 보이던 것
 				b.disabled = not can
 				_maxed(b, done and more == "")   # Modified: C-472 / C-252
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)   # Added: C-61
