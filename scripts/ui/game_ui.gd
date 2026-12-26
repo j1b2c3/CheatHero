@@ -4329,6 +4329,9 @@ var summon_cut := true
 # 	await c.tree_exited
 
 
+const CIRCLE := [preload("res://assets/ui/circle_out.png"), preload("res://assets/ui/circle_in.png")]   # Added: C-582 — tools/gen_circle.py
+
+
 func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: BM — 등급이 한 단계씩 올라가는 연출. 셋에 하나는 파란빛에서 곧바로 터짐 (누르면 건너뜀)
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -4360,28 +4363,35 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: B
 		if top <= 1:
 			q = Color("6fb4ff").lerp(col.lightened(0.25), smoothstep(0.35, 0.6, t))
 		var r := 190.0 * smoothstep(0.0, 0.25, s) * (1.0 + 0.09 * maxi(at - 1, 0) + 0.18 * hit)
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.85 * minf(s * 9.0, 1.0)))
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.94 * minf(s * 9.0, 1.0)))   # Modified: C-582 (0.85) — 뒤의 메뉴가 비치던 것
 		if at >= 3:
 			UiTheme.rays(c, m, 620.0, Color(q, 0.35 + 0.4 * hit), s * 2.0)
 		for k in range(10):   # 번지는 빛
 			c.draw_circle(m, r * (1.5 - k * 0.13), Color(q, 0.05))
-		for w in [[1.0, 6.0], [0.86, 2.0], [0.5, 3.0]]:
-			c.draw_arc(m, r * w[0], 0.0, TAU, 72, q, w[1], true)
-		for g in range(2):   # 엇갈려 도는 세모 둘
-			var tri := PackedVector2Array()
-			for k in range(4):
-				tri.append(m + Vector2.from_angle(s * (3.5 + at) + g * PI + k * TAU / 3.0) * r * 0.86)
-			c.draw_polyline(tri, q, 3.0, true)
+		# Removed: for w in [[1.0, 6.0], [0.86, 2.0], [0.5, 3.0]]:
+		# Removed: 	c.draw_arc(m, r * w[0], 0.0, TAU, 72, q, w[1], true)
+		# Removed: for g in range(2):   # 엇갈려 도는 세모 둘
+		# Removed: 	var tri := PackedVector2Array()
+		# Removed: 	for k in range(4):
+		# Removed: 		tri.append(m + Vector2.from_angle(s * (3.5 + at) + g * PI + k * TAU / 3.0) * r * 0.86)
+		# Removed: 	c.draw_polyline(tri, q, 3.0, true)
+		for g in range(2):   # Modified: C-582 — 가는 선 도형 → 룬 마법진 그림 두 겹이 엇갈려 돎 (등급이 오를수록 빨리, 커짐)
+			var cr := r * 1.25 / 0.86
+			c.draw_set_transform(m, (s * (0.8 + 0.5 * at)) * (-1.0 if g == 0 else 1.6))
+			c.draw_texture_rect(CIRCLE[g], Rect2(-cr, -cr, cr * 2.0, cr * 2.0), false, q.lightened(0.5 * hit))
+		c.draw_set_transform(Vector2.ZERO)
 		for k in range(24):   # 가운데로 모이는 빛알
 			var far := fposmod(k * 0.37 - s * 2.3, 1.0)
 			c.draw_circle(m + Vector2.from_angle(k * 2.4 + s) * (r * 0.3 + 330.0 * far), 2.0 + 4.0 * (1.0 - far), Color(q.lightened(0.5), 1.0 - far))
-		c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(s * 31.0)), Color(q.lightened(0.7), 0.9))
+		# Removed: c.draw_circle(m, r * 0.22 * (1.0 + 0.25 * sin(s * 31.0)), Color(q.lightened(0.7), 0.9))
+		for k in range(12):   # Modified: C-582 — 납작한 흰 원 → 번지는 빛덩이
+			c.draw_circle(m, r * 0.5 * (1.0 + 0.12 * sin(s * 31.0)) * (1.0 - k / 13.0), Color(q.lightened(0.06 * k), 0.04 + 0.016 * k))
 		if hit > 0.0:   # 승급할 때 퍼지는 고리
-			c.draw_arc(m, r + 420.0 * (1.0 - hit), 0.0, TAU, 72, Color(q.lightened(0.4), hit), 10.0, true)
+			c.draw_arc(m, r * 1.25 + 420.0 * (1.0 - hit), 0.0, TAU, 72, Color(q.lightened(0.4), hit), 10.0, true)
 		if named and at >= 2:
 			var nm := str(Codex.rarities[at]["name"])
 			var fs := int(76 + 26 * hit)
-			_pic_text(c, m + Vector2(-get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, 330.0), nm, fs, q.lightened(0.3))
+			_pic_text(c, m + Vector2(-get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, r * 1.25 + 105.0), nm, fs, q.lightened(0.3))   # Modified: C-582 — 마법진 아래로
 		var bang := smoothstep(total - 0.2, total, s)
 		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
 	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
