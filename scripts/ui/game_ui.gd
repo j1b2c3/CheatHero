@@ -5152,7 +5152,10 @@ func _comp_detail(first: String) -> void:
 		l_sn.text = c["skill"]   # Modified: C-36
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		# Removed: l_sk.text = "%s\n쿨타임 %.0f초" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]
-		l_sk.text = "%s\n%.0f초마다" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]   # Modified: C-181 — 힐러는 "쿨타임"이 두 줄에 다른 뜻으로 나오던 것
+		# Removed: l_sk.text = "%s\n%.0f초마다" % [Companions.skill_text(game, id), Companions.skill_cd(game, id)]   # Modified: C-181 — 힐러는 "쿨타임"이 두 줄에 다른 뜻으로 나오던 것
+		var scd := Companions.skill_cd(game, id)   # Modified: C-493 — "16초" 와 "16초마다" 가 따로 적혀 뜻이 안 읽히던 것
+		var sdu := Companions.skill_dur(id)
+		l_sk.text = "%s\n%s" % [Companions.skill_text(game, id, false), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
 		if not own:
 			return
 		for g in GROW:
@@ -7356,7 +7359,8 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-143
 	var lv := game.vip_level()
 	var r := Rect2(sz.x * 0.42, sz.y - 98.0, sz.x * 0.55, 84)
 	ci.draw_style_box(UiTheme.box(Color(0.07, 0.07, 0.18, 0.85), UiTheme.GOLD, 12, 2), r)
-	_pic_text(ci, r.position + Vector2(16, 36), "VIP %d" % lv, 28, UiTheme.GOLD)
+	# Removed: _pic_text(ci, r.position + Vector2(16, 36), "VIP %d" % lv, 28, UiTheme.GOLD)
+	_pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv if lv < 15 else "VIP 15  MAX", 28 if lv < 15 else 34, UiTheme.GOLD)   # Modified: C-493 — 최고 단계면 칸 아래 절반이 비던 것
 	if lv < 15:
 		var a := PlayerGame.vip_threshold(lv) if lv > 0 else 0.0
 		var b := PlayerGame.vip_threshold(lv + 1)
@@ -12906,12 +12910,14 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 	vb.add_child(top)
 	var cols: Array = []
 	for ci in range(3):
-		var col: Control = VBoxContainer.new() if ci != 1 else _hero_pic(Vector2(280, 270), 1.68)
+		var col: Control = VBoxContainer.new() if ci != 1 else _hero_pic(Vector2(330, 320), 2.8)   # Modified: C-493 (280x270, 1.68)
 		top.add_child(col)
 		cols.append(col)
-	for sl in [[0, 0], [0, 4], [2, 1], [2, 3]]:
-		var id := _best_item(sl[1])
-		_char_slot(dlg, cols[sl[0]], sl[1], UiTheme.icon(Codex.icon(id), 76) if id != "" else null, str(Codex.item(id)["name"]) if id != "" else "", Codex.color(id) if id != "" else Color.WHITE)
+	# Removed: for sl in [[0, 0], [0, 4], [2, 1], [2, 3]]:
+	# Removed: var id := _best_item(sl[1])
+	# Removed: _char_slot(dlg, cols[sl[0]], sl[1], UiTheme.icon(Codex.icon(id), 76) if id != "" else null, str(Codex.item(id)["name"]) if id != "" else "", Codex.color(id) if id != "" else Color.WHITE)
+	for ek in range(6):   # Modified: C-493 — 여섯 칸 가운데 하나만 보이던 것 → 용사 양옆에 장비 세 칸씩 (장비 화면과 같은 차례)
+		_char_slot(dlg, cols[0 if ek < 3 else 2], 0, Codex.worn(game, ek), ek)
 	var cpl := Label.new()
 	cpl.text = "전투력 %s" % NumFmt.cp(game.cp() * game.ad_buff())   # Modified: C-64 — 위쪽 전투력과 다른 값이던 것   # Modified: C-113 — NumFmt.cp
 	cpl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -12940,12 +12946,16 @@ func _show_cp_detail() -> void:   # Added: 항목별 배율 (모두 곱하면 �
 		srw.add_child(stt)
 	var prow := HBoxContainer.new()
 	prow.alignment = BoxContainer.ALIGNMENT_CENTER
-	prow.add_theme_constant_override("separation", 10)
+	prow.add_theme_constant_override("separation", 6)   # Modified: C-493 (10)
 	vb.add_child(prow)
+	for ski in range(3):   # Added: C-493 — 스킬도 셋 가운데 하나만 보이던 것
+		_char_slot(dlg, prow, 1, game.active_skill(ski), ski)
 	var pty := Companions.party(game)
 	for pi in range(3):
 		var pid: String = pty[pi] if pi < pty.size() else ""
-		_char_slot(dlg, prow, Companions.SYS, _comp_face(game, pid) if pid != "" else null, str(Companions.info(pid)["name"]) if pid != "" else "", Companions.color(pid) if pid != "" else Color.WHITE)
+		# Removed: _char_slot(dlg, prow, Companions.SYS, _comp_face(game, pid) if pid != "" else null, str(Companions.info(pid)["name"]) if pid != "" else "", Companions.color(pid) if pid != "" else Color.WHITE)
+		_char_slot(dlg, prow, Companions.SYS, pid)   # Modified: C-493
+	_char_slot(dlg, prow, 3, _best_item(3))   # Modified: C-493 — 위쪽 칸에서 옮김 (유물은 장착하는 것이 아니라 뺌)
 	# Removed: var vb := VBoxContainer.new()   # Added: 장착 슬롯 5칸 — 시스템별 최고 등급을 등급 색 카드로 (상용 캐릭터 창)
 	# Removed: dlg.add_child(vb)
 	# Removed: var ill := TextureRect.new()   # Added: 용사 일러스트 (assets/hero/hero_illust.png — 진짜 그림으로 교체 가능)
@@ -13137,14 +13147,38 @@ func _best_item(sys: int) -> String:   # Added: C-77 — 그 종류에서 쓰고
 	return best
 
 
-func _char_slot(dlg: Window, parent: Node, sys: int, ic: Texture2D, nm: String, col: Color) -> void:   # Added: C-77 — 캐릭터 정보의 장착 칸, 누르면 그 화면으로
+# Removed: func _char_slot(dlg: Window, parent: Node, sys: int, ic: Texture2D, nm: String, col: Color) -> void:   # Added: C-77 — 캐릭터 정보의 장착 칸, 누르면 그 화면으로
+# Removed: 	var sb := Button.new()
+# Removed: 	_tile(sb, Vector2(132, 130), 76)
+# Removed: 	sb.text = nm if nm != "" else "비어 있음"
+# Removed: 	sb.icon = ic if ic != null else UiTheme.icon("res://assets/icons/sys_%d.png" % sys, 60)
+# Removed: 	_tile_look(sb, col, ic != null)
+# Removed: 	_tile_state(sb, PlayerGame.SYSTEM_NAMES[sys], false, -1.0)
+# Removed: 	sb.modulate = Color.WHITE if ic != null else Color(0.6, 0.6, 0.7)
+# Removed: 	sb.pressed.connect(func():
+# Removed: 		dlg.hide()
+# Removed: 		dlg.queue_free()
+# Removed: 		_open_page(PlayerGame.SYSTEM_NAMES[sys]))
+# Removed: 	parent.add_child(sb)
+func _char_slot(dlg: Window, parent: Node, sys: int, id: String, k := 0) -> void:   # Modified: C-493 — 이름 대신 그림과 별, k 는 칸 번호 / Added: C-77 — 캐릭터 정보의 장착 칸, 누르면 그 화면으로
 	var sb := Button.new()
-	_tile(sb, Vector2(132, 130), 76)
-	sb.text = nm if nm != "" else "비어 있음"
-	sb.icon = ic if ic != null else UiTheme.icon("res://assets/icons/sys_%d.png" % sys, 60)
-	_tile_look(sb, col, ic != null)
-	_tile_state(sb, PlayerGame.SYSTEM_NAMES[sys], false, -1.0)
-	sb.modulate = Color.WHITE if ic != null else Color(0.6, 0.6, 0.7)
+	var comp := sys == Companions.SYS
+	var sz := Vector2(116, 104) if sys == 0 else Vector2(78, 88)
+	_tile(sb, sz, int(sz.y) - 28)
+	if id != "":
+		sb.icon = _comp_face(game, id) if comp else UiTheme.icon(Codex.icon(id), int(sz.y) - 28)
+	_tile_look(sb, (Companions.color(id) if comp else Codex.color(id)) if id != "" else Color.WHITE, id != "")
+	_tile_state(sb, "", false, -1.0)
+	_stars(sb, 0 if id == "" else Companions.star(game, id) if comp else Codex.lv(game, id), Rect2(0, sz.y - 27.0, sz.x, 22))
+	if sys != 0:
+		(sb.get_node("stars") as Label).add_theme_font_size_override("font_size", 13)   # 별 다섯 개가 칸 밖으로 나가지 않게
+	if id == "":   # 빈 칸: 장비는 부위 그림자, 스킬은 기본 스킬, 나머지는 메뉴 그림
+		if sys == 0:
+			_ghost(sb, Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
+		elif sys == 1:
+			_base_skill_tile(sb, k)
+		else:
+			_ghost(sb, "res://assets/icons/sys_%d.png" % sys, 48)
 	sb.pressed.connect(func():
 		dlg.hide()
 		dlg.queue_free()
