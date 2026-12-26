@@ -2142,7 +2142,8 @@ func _skill_slot(b: Button) -> void:   # Added: C-43 — 네모 스킬 칸 (장�
 	b.clip_contents = true
 	var sh := ColorRect.new()
 	sh.name = "cd"
-	sh.color = Color(0.02, 0.03, 0.08, 0.55)
+	# Removed: sh.color = Color(0.02, 0.03, 0.08, 0.55)
+	sh.color = Color(0.02, 0.03, 0.08, 0.34)   # Modified: C-517 — 푸른 스킬이 파란 칸에 묻혀 무엇인지 안 보이던 것
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(sh)
@@ -2463,6 +2464,8 @@ func _build_battle(root: Node) -> void:
 			_refresh())
 		# Removed: sb.custom_minimum_size = Vector2(96, 56)
 		_skill_slot(sb)   # Modified: C-43 — 이름·초 글 칸 → 네모 그림 + 쿨타임 가림막
+		for ick in HUG:   # Added: C-517 — 가는 스킬 그림이 작은 칸에서 칙칙하던 것
+			sb.add_theme_color_override(ick, Color(1.45, 1.45, 1.45))
 		sb.add_theme_font_size_override("font_size", 15)   # Added: "회오리"가 잘리지 않게
 		sb.clip_text = true   # Added: 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
 		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -14748,7 +14751,7 @@ func _refresh() -> void:
 			if sid != "":   # Modified: C-426 — 0.1초마다 색을 다시 넣어 단추를 새로 그리던 것
 				skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
 			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
-			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 50) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)   # Modified: C-43
+			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 56) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)   # Modified: C-43
 			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))   # Added: C-200
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		# Removed: skill_btns[i].tooltip_text = "%s — %d초간 전투력 x%.2f (쿨타임 %d초) · 단축키 %d\n스킬 도감에서 더 좋은 %s 스킬을 얻거나 강화하면 위력이 오릅니다" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), int(PlayerGame.SKILLS[i][3]), i + 1, ["베기", "낙뢰", "회오리"][i]]
