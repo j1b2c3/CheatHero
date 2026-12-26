@@ -62,7 +62,7 @@ var products := {}           # id → {name, price, diamonds}
 const TRAITS := {
 	# Removed: "batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·골드 강화를 자동으로"},   # Modified: 치트 문구 삭제
 	# Removed: "batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 후 소환·강화 자동"},   # Modified: C-47
-	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "소환·강화 자동"},   # Modified: C-275 — 한 단어만 다음 줄로 넘어가던 것
+	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 때 강화"},   # Modified: C-518 — 환생·새 월드에서만 도는데 늘 도는 것처럼 적혀 있던 것 / C-275 — 한 단어만 다음 줄로 넘어가던 것
 	# Removed: "start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "이전 최고 기록의 25% 지점에서 시작"},
 	# Removed: "start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "기록의 25%에서 시작"},   # Modified: C-47 — 글 줄임
 	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "기록 25%부터"},   # Modified: C-275 — 한 단어만 다음 줄로 넘어가던 것

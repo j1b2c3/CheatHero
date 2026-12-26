@@ -7373,6 +7373,7 @@ func _build_growth() -> void:
 	# Removed: tapgold_btn.custom_minimum_size = Vector2(200, 56)
 	# Removed: tapgold_btn.custom_minimum_size = Vector2(200, 50)   # Modified: C-55
 	var uat := CheckButton.new()
+	stat_auto_chk = uat   # Added: C-518
 	uat.text = "자동 강화"
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:   # Added: C-39
 		uat.add_theme_stylebox_override(st, UiTheme.tex("tab_off"))
@@ -8068,6 +8069,8 @@ func _gold_rich() -> bool:   # Added: C-218 — 능력치를 여덟 번쯤 올�
 func _wall_pull(go: Button) -> Button:   # Added: C-218 — 막혔을 때 소환 화면이면 지금 살 수 있는 가장 큰 소환, 아니면 go
 	if grow_dg_btn.is_visible_in_tree() and (game.can_promote() or (game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE)):   # Added: C-406 — [강해지기]가 권한 승급 던전에 와도 손이 다시 [강해지기]를 가리켜 맴돌던 것
 		return grow_dg_btn
+	if dg_all.is_visible_in_tree() and not dg_all.disabled:   # Added: C-518 — [강해지기]가 던전으로 보내 놓고 손은 다시 [강해지기]를 가리켜 맴돌던 것
+		return dg_all
 	for sys in range(ad_free_buttons.size()):   # Added: C-219 — 다이아를 모두 한 종류에 쓰던 것 → 무료부터, 그다음은 가장 적게 뽑은 종류의 탭
 		if ad_free_buttons[sys].is_visible_in_tree() and game.gems >= 1000.0:
 			if Ads.free_pull_ready(game, sys):
@@ -8804,6 +8807,8 @@ func _build_traits() -> void:
 		# Removed: var b := _btn(row, "", func(): game.buy_trait(id); _refresh())
 		var b := _btn(row, "", func():   # Modified: C-260 — 배워도 소리도 반응도 없던 것
 			if game.buy_trait(id):
+				if id == "batch":   # Added: C-518 — 첫 환생 뒤 특성을 배우고도 골드 6억이 놀던 것
+					game.stat_auto = true
 				_sfx("enhance")
 				_boost(tcv.get_parent(), "")
 			_refresh())
@@ -8994,7 +8999,7 @@ func _build_traits() -> void:
 	var brow: HBoxContainer = hrow.call()
 	# Removed: chk_batch = _switch(v, "환생·새 월드에서 자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Added: C-192
 	# Removed: chk_batch = _switch(brow, "환생·새 월드에서 자동으로", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-193
-	chk_batch = _switch(brow, "자동 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-297 — 제목과 줄이 같은 말을 두 번 하던 것
+	chk_batch = _switch(brow, "환생 때 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)   # Modified: C-518 / C-297 — 제목과 줄이 같은 말을 두 번 하던 것
 	chk_batch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn(brow, "지금 하기", _batch_now).custom_minimum_size = Vector2(170, 50)
 	# Removed: trait_rows["batch"].append(chk_batch)
@@ -11107,6 +11112,7 @@ var dg_cards: Array = []
 
 
 var dg_all: Button   # Added: C-27
+var stat_auto_chk: CheckButton   # Added: C-518 — 성장 화면의 [자동 강화]
 var dg_keys: Array = []   # Added: G-12 — 던전 열쇠 n/3
 # Removed: C-27
 # func _build_dungeons() -> void:
@@ -15360,6 +15366,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
 		ratio_btns[rb].disabled = not gm.auto_on   # Added: C-319 — 꺼져 있으면 흐리게
 	chk_batch.set_pressed_no_signal(gm.batch_on)   # Added: C-192
+	stat_auto_chk.set_pressed_no_signal(gm.stat_auto)   # Added: C-518
 	chk_auto.set_pressed_no_signal(gm.auto_on)   # 불러온 값이 화면에 안 맞던 것
 	# Removed: path_pick.select(["", "idle", "hand"].find(gm.path))
 	pass
