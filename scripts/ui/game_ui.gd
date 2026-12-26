@@ -6094,10 +6094,14 @@ func _bar(parent: Node) -> Array:   # Added: C-40 — 가운데 글이 있는 �
 	return [bar, l]
 
 
+func _spare_h() -> float:   # Added: C-498 — 720x1280 보다 긴 휴대폰(20:9 는 320)에서 남는 높이. 그림을 이만큼 키움
+	return clampf(size.y - 1280.0, 0.0, 400.0)
+
+
 func _refresh_summon_faces(s: int) -> void:   # Modified: C-40 — 동료만 → 다섯 종류 모두, 지금 뽑을 수 있는 높은 등급부터 5개
 	var top := Codex.rarity_of_grade(game.pool_top())
 	var box: HBoxContainer = summon_faces[s]
-	var key := top * 2 + int(game.wish_covered(s) and not game.first_ten(s))   # Added: C-412 — 확정 줄이 없으면 배너가 더 큼
+	var key := int(_spare_h()) * 100 + top * 2 + int(game.wish_covered(s) and not game.first_ten(s))   # Modified: C-498 — 화면 높이가 바뀌면 다시   # Added: C-412 — 확정 줄이 없으면 배너가 더 큼
 	# Removed: if box.get_meta("top", -1) == top:
 	if box.get_meta("top", -1) == key:   # Modified: C-412
 		return
@@ -6120,6 +6124,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	var bh := 396.0 if box.get_meta("top", 0) % 2 == 1 else 352.0   # Modified: C-482 (412, 368) — 1~15픽셀 넘쳐 늘 스크롤 막대가 나오던 것   # Added: C-412 — 아래 빈자리만큼 크게
 	if not box.has_meta("top"):   # Added: C-419 — 강화·옵션 탭의 배너까지 커져 [합성]·[분해]가 잘리던 것
 		bh = 84.0 if box.get_meta("low", false) else 344.0   # Modified: C-467
+	else:
+		bh += _spare_h() * 0.8   # Added: C-498 — 긴 휴대폰에서 아래 1/4 이 비던 것
 	var low: bool = bh < 200.0   # Added: C-467 — 낮은 그림 줄: 이름 없이 그림만
 	# Removed: pn.custom_minimum_size = Vector2(0, 344)
 	pn.custom_minimum_size = Vector2(0, bh)   # Modified: C-412   # Modified: C-119 — 208 → 372   # Modified: C-124 — 퀘스트 줄 자리만큼 344
@@ -6164,7 +6170,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 		var at: int = [2, 1, 3, 0, 4][k]
 		# Removed: var h: float = (196.0 if k == 0 else 168.0) if is_c else (124.0 if k == 0 else 100.0)
 		var h: float = (318.0 if k == 0 else 270.0) if is_c else (190.0 if k == 0 else 145.0)   # Modified: C-119   # Modified: C-124 — 낮아진 배너에 맞춤
-		h *= bh / 344.0   # Added: C-412
+		h *= minf(bh / 344.0, 1.4)   # Modified: C-498 — 더 커지면 옆 동료를 가림   # Added: C-412
 		if low:   # Added: C-467
 			h = 76.0 if k == 0 else 66.0
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
@@ -10754,9 +10760,11 @@ func _refresh_contents() -> void:   # Added: C-27
 	ct["raid"]["pic"].set_meta("boss", boss)   # Modified: C-142
 	var rpc: Control = ct["raid"]["pic"]   # Added: C-164 — 레이드만 열린 동안은 그림을 크게 (아래가 비던 것)
 	# Removed: rpc.set_meta("big", 126 if ct["tower"]["open"] or ct["exp"]["open"] else 420)
-	rpc.set_meta("big", 400 if ct["exp"]["open"] else 600)   # Modified: P-26 — 채굴장 자리까지   # Modified: C-265 — 다 열려도 아래가 조금 비던 것
+	rpc.set_meta("big", (400 if ct["exp"]["open"] else 600) + _spare_h() * 0.9)   # Modified: C-498   # Modified: P-26 — 채굴장 자리까지   # Modified: C-265 — 다 열려도 아래가 조금 비던 것
 	var tpc: Control = ct["tower"]["pic"]
-	tpc.set_meta("big", 400)   # Modified: P-26
+	tpc.set_meta("big", 400 + _spare_h() * 0.9)   # Modified: C-498   # Modified: P-26
+	for dp in [rpc, tpc]:   # Added: C-498 — 반쪽 화면도 긴 휴대폰이면 그림을 키움
+		dp.set_meta("small", 80 + _spare_h() * 0.45)
 	tpc.custom_minimum_size.y = tpc.get_meta("big" if page_big else "small")
 	rpc.custom_minimum_size.y = rpc.get_meta("big" if page_big else "small")
 	ct["raid"]["pic"].queue_redraw()
@@ -11158,7 +11166,7 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 	# Removed: dg_all.disabled = not any
 	var shown: int = dg_ui.filter(func(q): return q["root"].visible).size()   # Added: C-224 — 던전이 다섯보다 적으면 크게 볼 때 아래가 비던 것 → 카드와 그림을 키움
 	for b in dg_ui:
-		b["pic"].set_meta("big", 138 if shown >= 5 else 184)   # Modified: C-483 (186)
+		b["pic"].set_meta("big", (138 if shown >= 5 else 184) + _spare_h() * 0.9 / maxf(shown, 4.0))   # Modified: C-498   # Modified: C-483 (186)
 		b["pic"].custom_minimum_size = Vector2(100 if shown >= 5 or not page_big else 150, b["pic"].get_meta("big") if page_big else 92)
 	dg_all.visible = any   # Modified: C-206 — 하루 종일 눌리지 않던 단추
 	_hl(dg_all, any)
