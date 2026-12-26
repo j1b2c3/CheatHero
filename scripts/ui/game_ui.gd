@@ -9421,9 +9421,10 @@ var lg_ui := {}
 # ── 업적 탭 ──
 const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tier": "icons/cur_stone", "prestige": "icons/tab_특성", "pull": "icons/tab_소환", "normal": "art/face_hero", "ending": "art/boss_10",
 	# Removed: "fast": "art/boss_10"
-	"fast": "codex/r24", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일"}   # Added: C-48
+	"fast": "codex/r24", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일",   # Added: C-48
+	"hero": "icons/tab_성장", "comp": "icons/sys_2", "dun": "icons/dg_2", "quest": "icons/tab_리포트"}   # Added: C-506
 
-const ACH_GO := {"stage": "성장", "world": "성장", "tier": "성장", "prestige": "성장", "pull": "소환", "raid": "도전", "tower": "도전", "vip15": "상점", "attend": "일일"}   # Added: C-238 — 누르면 그 업적을 하러 가는 화면
+const ACH_GO := {"stage": "성장", "world": "성장", "tier": "성장", "prestige": "성장", "pull": "소환", "raid": "도전", "tower": "도전", "vip15": "상점", "attend": "일일", "comp": "소환", "dun": "던전"}   # Modified: C-506 / Added: C-238 — 누르면 그 업적을 하러 가는 화면
 
 
 func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # Added: C-223 — 둥근 메달 (같은 종류를 깬 만큼 동·은·금)

@@ -2512,6 +2512,11 @@ func _test_player() -> void:
 	fst.tower_floor = 1229
 	fst.attend_count = 720
 	fst.ev_done = 300
+	fst.hero_exp = 1.02e7   # Added: C-506
+	fst.dg_stat = 4200
+	fst.quest_idx = 1600
+	for fc in Companions.all:
+		fst.comp[fc["id"]] = [1, 0, 0]
 	var fst_bad := Achievements.list(fst).filter(func(a): return not a[0] in ["vip15", "normal_hero"] and (not a[2] or Achievements.ratio(fst, a[0]) < 1.0)).map(func(a): return a[0])
 	var fst_new := PlayerGame.new(3)
 	_check("achievements reachable", fst_bad.is_empty() and Achievements.list(fst_new).all(func(a): return Achievements.ratio(fst_new, a[0]) >= 0.0 and Achievements.progress(fst_new, a[0]) != ""), str(fst_bad))

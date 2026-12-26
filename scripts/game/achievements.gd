@@ -17,7 +17,27 @@ const GEMS := {"stage_1": 200.0, "stage_2": 500.0, "stage_3": 2000.0, "stage_4":
 	"ending": 10000.0}
 
 
+# Added: C-506 — 600일차에 남은 업적이 네 칸뿐이던 것 → 흔한 네 갈래를 더함. 갈래 → [이름, 단계마다 [목표, 다이아]]
+const MORE := {
+	"hero": ["용사 Lv.%d", [[30, 100.0], [100, 200.0], [300, 300.0], [500, 500.0], [700, 1000.0], [850, 2000.0], [1000, 3000.0]]],
+	"comp": ["동료 %d명", [[10, 100.0], [15, 100.0], [20, 200.0], [25, 300.0], [30, 500.0], [35, 1000.0], [40, 2000.0]]],
+	"dun": ["스탯 던전 %d회", [[10, 100.0], [50, 100.0], [150, 200.0], [500, 300.0], [1000, 500.0], [2000, 1000.0], [3000, 2000.0], [4000, 3000.0]]],
+	"quest": ["퀘스트 %d개", [[10, 100.0], [50, 100.0], [100, 200.0], [300, 300.0], [600, 500.0], [1000, 1000.0], [1500, 2000.0]]],
+}
+
+
+static func more_now(p, fam: String) -> int:   # Added: C-506
+	match fam:
+		"hero": return p.hero_level()[0]
+		"comp": return Companions.discovered(p)
+		"dun": return int(p.dg_stat)
+	return int(p.quest_idx)
+
+
 static func reward(id: String) -> float:
+	var fam := id.get_slice("_", 0)   # Added: C-506
+	if MORE.has(fam):
+		return MORE[fam][1].filter(func(q): return str(q[0]) == id.get_slice("_", 1))[0][1]
 	return GEMS.get(id, REWARD)
 
 
@@ -63,6 +83,10 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
 	for n in [7, 30, 100, 365, 700]:   # Modified: C-484 — 7일에서 끝나던 것
 		L.append(["attend_%d" % n, "출석 %d일" % n, p.attend_count >= n])
+	for fam in MORE:   # Added: C-506
+		var now := more_now(p, fam)
+		for q in MORE[fam][1]:
+			L.append(["%s_%d" % [fam, q[0]], MORE[fam][0] % q[0], now >= q[0]])
 	return L
 
 
@@ -99,6 +123,8 @@ static func check(p) -> Array:
 
 # Added: 루프 40회차 — 숫자로 잴 수 있는 업적의 지금 진행 (장르 업적 목록은 진행도를 함께 보여 줌). 없으면 ""
 static func progress(p, id: String) -> String:
+	if MORE.has(id.get_slice("_", 0)):   # Added: C-506
+		return "지금 %d" % more_now(p, id.get_slice("_", 0))
 	if id.begins_with("stage_") or id.begins_with("world_"):
 		return "지금 " + Formulas.label(maxi(p.best, 1))
 	if id.begins_with("tier_"):
@@ -130,6 +156,8 @@ static func progress(p, id: String) -> String:
 # Added: C-29 — 업적 진행 막대 (0~1, 잴 수 없으면 -1)
 static func ratio(p, id: String) -> float:
 	var n := float(id.get_slice("_", 1))
+	if MORE.has(id.get_slice("_", 0)):   # Added: C-506
+		return minf(more_now(p, id.get_slice("_", 0)) / n, 1.0)
 	match id.get_slice("_", 0):
 		"stage": return minf(p.best / [1000.0, 5000.0, 10000.0, 25000.0, 50000.0][int(n)], 1.0)
 		"world": return minf(p.max_g / ((n - 1.0) * Formulas.STAGES + 1.0), 1.0)
