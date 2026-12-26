@@ -13416,10 +13416,10 @@ func _refresh() -> void:
 			for cid in line_up:
 				if want.has(Companions.role_name(cid)):
 					# Removed: team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 1.55, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])
-					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null])   # Modified: C-340 — 어른 비율 그림에 맞춰 크게
+					team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])   # Modified: C-453 — 공격 이펙트 / C-340 — 어른 비율 그림에 맞춰 크게
 	for cc in gm.comp_casts:   # Added: 동료 스킬 발동 알림
 		# Removed: battle_view.skill_pop(cc)
-		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]))   # Modified: C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트
+		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]), str(Companions.info(cc)["fx"]).get_slice(" ", 0))   # Modified: C-453 / C-34 — 작은 글자 → 초상화 띠 + 역할별 이펙트
 	gm.comp_casts.clear()
 	# Removed: for ts in [2, 3]:
 	# Removed: if gm.trial != "solo":   # Added: 펫 — 도감에서 가장 좋은 펫(등급 → 강화)이 용사를 따라다님

@@ -1,41 +1,41 @@
-id,rarity,name,class,skill,skill_type,passive_type,weapon,acc,costume,hair,armor,weapon_shape,head,skin,role,passive2_type
-c01,N,견습 검사 토비,전사,힘껏 베기,0,0,연습용 목검,낡은 손목띠,동네 축제 옷,8a5a30,8a8f9a,sword,none,ffdcc0,딜러,2
-c02,N,마을 궁수 리나,궁수,연속 사격,0,1,사냥꾼 단궁,깃털 귀걸이,들꽃 원피스,d0a040,5a8a4a,bow,ribbon,ffe0c8,지원,4
-c03,N,수습 사제 미오,성직자,작은 축복,0,6,나무 지팡이,기도 묵주,흰 수녀복,f0e0b0,e8e8f0,staff,hood,ffe6d0,힐러,3
-c04,N,떠돌이 도적 잭,도적,급소 찌르기,1,2,녹슨 단검,구리 반지,검은 망토,303038,4a4050,dagger,hood,e8c0a0,딜러,1
-c05,N,방패꾼 곰베,기사,방패 막기,1,5,나무 방패창,곰 발톱 끈,곰 인형옷,604020,7a6040,lance,none,e8c0a0,탱커,3
-c11,R,방패병 브론,기사,철벽 돌진,1,5,강철 기사창,방패 문장,은빛 예복,a06030,8090b0,lance,helmet,f0c8a8,탱커,2
-c12,R,불꽃 마법사 엘라,마법사,파이어볼,0,0,루비 지팡이,불꽃 브로치,여름 축제 유카타,e04030,a03040,staff,hat,ffe0d0,딜러,4
-c13,R,숲의 사냥꾼 카이,궁수,독화살,1,2,참나무 장궁,늑대 이빨 목걸이,설원 사냥복,406030,6a5030,bow,hood,e0b890,딜러,0
-c14,R,대장장이 도라,전사,망치 강타,0,1,대장간 망치,가죽 앞치마 장식,연회 드레스,c07040,9a6a40,hammer,ribbon,f0c8a0,지원,0
-c15,R,약초꾼 하나,성직자,약초 찜질,0,6,약초 지팡이,말린 꽃 팔찌,꽃무늬 앞치마,60a050,90b060,staff,hood,ffe6d0,힐러,1
-c16,R,격투가 무쇠,전사,강철 자세,0,5,강철 건틀릿,검은 띠,호랑이 도복,202020,b05030,hammer,none,e0b088,탱커,0
-c17,R,음유시인 루트,궁수,흥겨운 노래,2,1,떡갈나무 류트,은 피리 목걸이,왕궁 연주복,c08040,407090,staff,hat,ffe0c8,지원,4
-c21,SR,은빛 기사 레온,기사,성검 일섬,0,5,은빛 장검,기사단 훈장,흑기사 갑주,d8d8e0,c0c8e0,sword,circlet,ffdcc0,탱커,0
-c22,SR,바람술사 시엘,마법사,회오리,2,1,바람의 지팡이,초록 깃털 핀,바닷가 휴가복,60c0a0,40a080,staff,circlet,ffe8d8,지원,4
-c23,SR,그림자 닌자 하루,도적,그림자 분신,1,2,쌍둥이 단도,은방울,축제 가면 차림,202030,303048,dagger,none,f0d0b0,딜러,0
-c24,SR,치유사 루미,성직자,치유의 빛,0,6,성수 지팡이,천사 날개 귀걸이,간호사 제복,f8d0e0,f0f0ff,staff,ribbon,ffe8e0,힐러,3
-c25,SR,광전사 가르,전사,분노 폭발,0,0,양손 도끼망치,해골 팔찌,해적 선장 옷,902020,7a3020,hammer,none,d8a080,딜러,2
-c26,SR,철벽 수녀 이레네,기사,철벽 기도,1,5,십자 대방패,은 십자가,순백 예복,302028,e0e0e8,lance,hood,ffe8d8,탱커,2
-c27,SR,물의 무녀 나기,성직자,맑은 물결,0,6,물결 부채,조개 방울,여름 무녀복,4080c0,f0f8ff,staff,ribbon,ffece0,힐러,4
-c28,SR,연금술사 피핀,마법사,황금 시약,2,1,유리 플라스크,황동 고글,실험실 가운,e09040,806040,staff,none,ffe0c8,지원,3
-c31,SSR,화염 검성 카렌,전사,화염 난무,0,0,홍련검,불사조 깃 장식,설날 한복,ff5030,c02830,sword,ribbon,ffe0d0,딜러,2
-c32,SSR,대마법사 오르펜,마법사,메테오,1,2,별의 지팡이,현자의 안경,학원 교복,8060c0,5040a0,staff,hat,f0d0b8,딜러,0
-c33,SSR,성기사 세라,기사,심판의 창,1,5,성창 루미너스,성녀의 로사리오,웨딩 드레스,f8e080,f0f0f8,lance,circlet,ffe8d8,탱커,2
-c34,SSR,별빛 궁수 아린,궁수,유성우,0,0,별빛 장궁,달 모양 귀걸이,아이돌 무대 의상,a0c0ff,5070c0,bow,ribbon,ffe8e0,딜러,4
-c35,SSR,황금 상인 피코,도적,황금 비,2,1,황금 단검,금화 목걸이,카지노 딜러복,f0c040,c09030,dagger,hat,f0d0b0,지원,0
-c36,SSR,달의 사제 유엘,성직자,달빛 치유,0,6,초승달 지팡이,월장석 귀걸이,달밤 연회복,d0d0f0,303868,staff,circlet,f8e8f0,힐러,0
-c37,SSR,빙벽의 기사 볼프,기사,빙벽 전개,1,5,빙벽 대방패,늑대 견장,설원 순찰복,a0b8d0,506890,lance,helmet,e8d0c0,탱커,6
-c38,SSR,악사 멜로디아,궁수,승전의 노래,0,1,황금 하프,음표 머리핀,오케스트라 정장,f0a0b0,f8f0d8,bow,ribbon,ffe8e0,지원,4
-c41,UR,뇌신 라이카,전사,천둥 일격,0,0,뇌신의 대검,번개 귀걸이,근미래 전투복,f0f060,4050a0,sword,circlet,ffe0c8,딜러,2
-c42,UR,얼음 여왕 니벨,마법사,절대 영도,1,2,빙결 왕홀,얼음꽃 왕관,겨울 무도회 드레스,c0f0ff,80c0e0,staff,circlet,fff0f0,딜러,0
-c43,UR,용기사 드라크,기사,용의 숨결,1,5,용아창,용비늘 견장,칠흑 용갑,402020,802020,lance,helmet,e8c0a0,탱커,2
-c44,UR,대사제 에스텔,성직자,여신의 가호,0,6,여신의 홀,빛의 베일,천사 의상,fff0c0,fff8e0,staff,hood,ffece0,힐러,3
-c45,UR,요정 여왕 티타,마법사,요정의 가루,0,1,꽃봉오리 홀,나비 날개 핀,봄꽃 드레스,a0f0b0,d0f0c0,staff,circlet,fff0e8,지원,4
-c46,UR,거신 수호자 아틀라,기사,대지의 벽,1,5,거신의 방패,대지의 인장,황금 석갑,806040,a08050,lance,helmet,d8a880,탱커,0
-c47,UR,세계수 무녀 이그드,성직자,세계수의 숨결,0,6,세계수 가지,새싹 왕관,겨울눈 예복,50a070,f0f0d8,staff,circlet,ffe8d8,힐러,5
-c51,EX,시간의 마녀 크로노,마법사,시간 정지,0,1,시계탑 지팡이,모래시계 펜던트,고딕 드레스,b080ff,301840,staff,hat,fff0f0,지원,4
-c52,EX,태양왕 솔,기사,태양 강림,1,0,태양 성검,태양 왕관,해변 왕족 의상,ffd040,f0b020,sword,circlet,ffd8b0,딜러,2
-c53,EX,운명의 도박사 루크,도적,잭팟,1,2,카드 단검,행운의 주사위,턱시도,e0e0e0,202028,dagger,hat,f0d8c0,딜러,1
-c54,EX,천공의 방패 아이기스,기사,절대 방벽,1,5,천공의 방패,천공의 문장,순백 의장복,f0f0ff,80a0e0,lance,helmet,ffe8d8,탱커,2
-c55,EX,생명의 여신 엘리아,성직자,생명의 찬가,0,6,생명의 홀,영원의 꽃,여명의 드레스,ffd0a0,fff8f0,staff,circlet,fff0e8,힐러,0
+id,rarity,name,class,skill,skill_type,passive_type,weapon,acc,costume,hair,armor,weapon_shape,head,skin,role,passive2_type,fx
+c01,N,견습 검사 토비,전사,힘껏 베기,0,0,연습용 목검,낡은 손목띠,동네 축제 옷,8a5a30,8a8f9a,sword,none,ffdcc0,딜러,2,steel wave cut
+c02,N,마을 궁수 리나,궁수,연속 사격,0,1,사냥꾼 단궁,깃털 귀걸이,들꽃 원피스,d0a040,5a8a4a,bow,ribbon,ffe0c8,지원,4,leaf arrow burst
+c03,N,수습 사제 미오,성직자,작은 축복,0,6,나무 지팡이,기도 묵주,흰 수녀복,f0e0b0,e8e8f0,staff,hood,ffe6d0,힐러,3,holy star spark
+c04,N,떠돌이 도적 잭,도적,급소 찌르기,1,2,녹슨 단검,구리 반지,검은 망토,303038,4a4050,dagger,hood,e8c0a0,딜러,1,blood shuri cut
+c05,N,방패꾼 곰베,기사,방패 막기,1,5,나무 방패창,곰 발톱 끈,곰 인형옷,604020,7a6040,lance,none,e8c0a0,탱커,3,earth spear rock
+c11,R,방패병 브론,기사,철벽 돌진,1,5,강철 기사창,방패 문장,은빛 예복,a06030,8090b0,lance,helmet,f0c8a8,탱커,2,steel spear burst
+c12,R,불꽃 마법사 엘라,마법사,파이어볼,0,0,루비 지팡이,불꽃 브로치,여름 축제 유카타,e04030,a03040,staff,hat,ffe0d0,딜러,4,fire orb flame
+c13,R,숲의 사냥꾼 카이,궁수,독화살,1,2,참나무 장궁,늑대 이빨 목걸이,설원 사냥복,406030,6a5030,bow,hood,e0b890,딜러,0,poison arrow burst
+c14,R,대장장이 도라,전사,망치 강타,0,1,대장간 망치,가죽 앞치마 장식,연회 드레스,c07040,9a6a40,hammer,ribbon,f0c8a0,지원,0,sun wave rock
+c15,R,약초꾼 하나,성직자,약초 찜질,0,6,약초 지팡이,말린 꽃 팔찌,꽃무늬 앞치마,60a050,90b060,staff,hood,ffe6d0,힐러,1,leaf orb leaf
+c16,R,격투가 무쇠,전사,강철 자세,0,5,강철 건틀릿,검은 띠,호랑이 도복,202020,b05030,hammer,none,e0b088,탱커,0,blood wave rock
+c17,R,음유시인 루트,궁수,흥겨운 노래,2,1,떡갈나무 류트,은 피리 목걸이,왕궁 연주복,c08040,407090,staff,hat,ffe0c8,지원,4,rose note spark
+c21,SR,은빛 기사 레온,기사,성검 일섬,0,5,은빛 장검,기사단 훈장,흑기사 갑주,d8d8e0,c0c8e0,sword,circlet,ffdcc0,탱커,0,moon wave cut
+c22,SR,바람술사 시엘,마법사,회오리,2,1,바람의 지팡이,초록 깃털 핀,바닷가 휴가복,60c0a0,40a080,staff,circlet,ffe8d8,지원,4,wind orb leaf
+c23,SR,그림자 닌자 하루,도적,그림자 분신,1,2,쌍둥이 단도,은방울,축제 가면 차림,202030,303048,dagger,none,f0d0b0,딜러,0,shadow shuri cut
+c24,SR,치유사 루미,성직자,치유의 빛,0,6,성수 지팡이,천사 날개 귀걸이,간호사 제복,f8d0e0,f0f0ff,staff,ribbon,ffe8e0,힐러,3,holy star pillar
+c25,SR,광전사 가르,전사,분노 폭발,0,0,양손 도끼망치,해골 팔찌,해적 선장 옷,902020,7a3020,hammer,none,d8a080,딜러,2,blood wave cut
+c26,SR,철벽 수녀 이레네,기사,철벽 기도,1,5,십자 대방패,은 십자가,순백 예복,302028,e0e0e8,lance,hood,ffe8d8,탱커,2,holy spear pillar
+c27,SR,물의 무녀 나기,성직자,맑은 물결,0,6,물결 부채,조개 방울,여름 무녀복,4080c0,f0f8ff,staff,ribbon,ffece0,힐러,4,water orb splash
+c28,SR,연금술사 피핀,마법사,황금 시약,2,1,유리 플라스크,황동 고글,실험실 가운,e09040,806040,staff,none,ffe0c8,지원,3,gold orb spark
+c31,SSR,화염 검성 카렌,전사,화염 난무,0,0,홍련검,불사조 깃 장식,설날 한복,ff5030,c02830,sword,ribbon,ffe0d0,딜러,2,fire wave flame
+c32,SSR,대마법사 오르펜,마법사,메테오,1,2,별의 지팡이,현자의 안경,학원 교복,8060c0,5040a0,staff,hat,f0d0b8,딜러,0,sun orb flame
+c33,SSR,성기사 세라,기사,심판의 창,1,5,성창 루미너스,성녀의 로사리오,웨딩 드레스,f8e080,f0f0f8,lance,circlet,ffe8d8,탱커,2,gold spear pillar
+c34,SSR,별빛 궁수 아린,궁수,유성우,0,0,별빛 장궁,달 모양 귀걸이,아이돌 무대 의상,a0c0ff,5070c0,bow,ribbon,ffe8e0,딜러,4,moon arrow spark
+c35,SSR,황금 상인 피코,도적,황금 비,2,1,황금 단검,금화 목걸이,카지노 딜러복,f0c040,c09030,dagger,hat,f0d0b0,지원,0,gold coin spark
+c36,SSR,달의 사제 유엘,성직자,달빛 치유,0,6,초승달 지팡이,월장석 귀걸이,달밤 연회복,d0d0f0,303868,staff,circlet,f8e8f0,힐러,0,moon star pillar
+c37,SSR,빙벽의 기사 볼프,기사,빙벽 전개,1,5,빙벽 대방패,늑대 견장,설원 순찰복,a0b8d0,506890,lance,helmet,e8d0c0,탱커,6,ice spear ice
+c38,SSR,악사 멜로디아,궁수,승전의 노래,0,1,황금 하프,음표 머리핀,오케스트라 정장,f0a0b0,f8f0d8,bow,ribbon,ffe8e0,지원,4,wind note spark
+c41,UR,뇌신 라이카,전사,천둥 일격,0,0,뇌신의 대검,번개 귀걸이,근미래 전투복,f0f060,4050a0,sword,circlet,ffe0c8,딜러,2,bolt wave bolt
+c42,UR,얼음 여왕 니벨,마법사,절대 영도,1,2,빙결 왕홀,얼음꽃 왕관,겨울 무도회 드레스,c0f0ff,80c0e0,staff,circlet,fff0f0,딜러,0,ice orb ice
+c43,UR,용기사 드라크,기사,용의 숨결,1,5,용아창,용비늘 견장,칠흑 용갑,402020,802020,lance,helmet,e8c0a0,탱커,2,blood spear flame
+c44,UR,대사제 에스텔,성직자,여신의 가호,0,6,여신의 홀,빛의 베일,천사 의상,fff0c0,fff8e0,staff,hood,ffece0,힐러,3,gold star pillar
+c45,UR,요정 여왕 티타,마법사,요정의 가루,0,1,꽃봉오리 홀,나비 날개 핀,봄꽃 드레스,a0f0b0,d0f0c0,staff,circlet,fff0e8,지원,4,rose star spark
+c46,UR,거신 수호자 아틀라,기사,대지의 벽,1,5,거신의 방패,대지의 인장,황금 석갑,806040,a08050,lance,helmet,d8a880,탱커,0,earth wave rock
+c47,UR,세계수 무녀 이그드,성직자,세계수의 숨결,0,6,세계수 가지,새싹 왕관,겨울눈 예복,50a070,f0f0d8,staff,circlet,ffe8d8,힐러,5,leaf star leaf
+c51,EX,시간의 마녀 크로노,마법사,시간 정지,0,1,시계탑 지팡이,모래시계 펜던트,고딕 드레스,b080ff,301840,staff,hat,fff0f0,지원,4,time orb dark
+c52,EX,태양왕 솔,기사,태양 강림,1,0,태양 성검,태양 왕관,해변 왕족 의상,ffd040,f0b020,sword,circlet,ffd8b0,딜러,2,sun wave flame
+c53,EX,운명의 도박사 루크,도적,잭팟,1,2,카드 단검,행운의 주사위,턱시도,e0e0e0,202028,dagger,hat,f0d8c0,딜러,1,blood card spark
+c54,EX,천공의 방패 아이기스,기사,절대 방벽,1,5,천공의 방패,천공의 문장,순백 의장복,f0f0ff,80a0e0,lance,helmet,ffe8d8,탱커,2,water spear burst
+c55,EX,생명의 여신 엘리아,성직자,생명의 찬가,0,6,생명의 홀,영원의 꽃,여명의 드레스,ffd0a0,fff8f0,staff,circlet,fff0e8,힐러,0,leaf star pillar

@@ -1615,6 +1615,12 @@ func _test_player() -> void:
 	cm_old.mats[1] = 1000.0
 	_check("comp old save", Companions.gear_tier(cm_old, "c31", 0) == 2 and Companions.up(cm_old, "c31", "skill") and Companions.up_lv(cm_old, "c31", "skill") == 1 and Companions.weapon(cm_old, "c31") == 12, "")
 	var cm_roles := {}   # 모든 등급에 탱커·딜러·힐러·지원이 있음
+	var fx_no := []   # Added: C-453 — 동료마다 날아가는 도트와 맞는 도트가 있어야 함 (없으면 python tools/gen_fx.py)
+	for fxc in Companions.all:
+		var fxn: PackedStringArray = str(fxc["fx"]).split(" ")
+		if fxn.size() != 3 or not ["%s_%s" % [fxn[1], fxn[0]], "%s_%s" % [fxn[2], fxn[0]]].all(func(f): return ResourceLoader.exists("res://assets/fx/%s.png" % f)):
+			fx_no.append(fxc["id"])
+	_check("comp attack fx", Companions.all.size() == 40 and fx_no.is_empty(), str(fx_no))
 	for x in Companions.all:
 		cm_roles["%d%s" % [x["rarity"], x["role"]]] = true
 	_check("comp roles per grade", cm_roles.size() == 6 * 4, str(cm_roles.size()))

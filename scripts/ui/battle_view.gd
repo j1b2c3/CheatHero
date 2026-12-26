@@ -366,12 +366,34 @@ var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
 
 
-func comp_fx(role: String, face: Texture2D, skill: String) -> void:
+func comp_fx(role: String, face: Texture2D, skill: String, col := "fire") -> void:   # Modified: C-453 — col: 도트 이펙트 색
 	if _cfx.size() < 3:
-		_cfx.append([role, face, skill, 0.0])
+		_cfx.append([role, face, skill, 0.0, col])
 
 
 # Removed: func _glow(c: Vector2, r: float, col: Color) -> void:
+# Added: C-453 — 도트 이펙트 (tools/gen_fx.py, 가로 8칸). p = 0~1 진행, 받침이 있는 모양은 at 이 바닥
+const FX_BASE := {"bolt": 170.0, "pillar": 76.0, "heal": 91.0, "buff": 90.0, "guard": 74.0}
+var _dot := 2.0   # 도트 한 칸 크기 (화면 픽셀에 맞춘 값)
+var _shk := Vector2.ZERO   # 지금 화면 흔들림
+
+
+func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> void:
+	if p < 0.0 or p >= 1.0:
+		return
+	var key := "fx_" + nm
+	if not _cache.has(key):
+		var ct := CanvasTexture.new()   # 확대해도 도트가 뭉개지지 않게
+		ct.diffuse_texture = load("res://assets/fx/%s.png" % nm)
+		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_cache[key] = ct
+	var t: Texture2D = _cache[key]
+	var f := Vector2(t.get_width() / 8.0, t.get_height())
+	draw_set_transform(_shk + at, ang, flip)
+	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * 8.0) * f.x, 0), f))
+	draw_set_transform(_shk)
+
+
 func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C-107 — sq: 세로로 눌러 바닥 그림자·발밑 빛으로
 	if _soft == null:
 		_soft = GradientTexture2D.new()
@@ -385,20 +407,22 @@ func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C
 	draw_texture_rect(_soft, Rect2(c - Vector2(r, r * sq), Vector2(r, r * sq) * 2.0), false, col)   # Modified: C-107
 
 
-func _poly(pts: PackedVector2Array, col: Color) -> void:   # Added: C-270 — 가장자리가 도트처럼 각지지 않는 도형
-	draw_colored_polygon(pts, col)
-	pts.append(pts[0])
-	draw_polyline(pts, col, 1.5, true)
+# Modified: C-453 — 도트 이펙트(_fx)로 바뀌어 안 씀
+# Removed: func _poly(pts: PackedVector2Array, col: Color) -> void:   # Added: C-270 — 가장자리가 도트처럼 각지지 않는 도형
+# Removed: 	draw_colored_polygon(pts, col)
+# Removed: 	pts.append(pts[0])
+# Removed: 	draw_polyline(pts, col, 1.5, true)
 
 
-func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
-	if wid < 1.0 or a.distance_to(b) < 4.0:   # Modified: C-270 — 0.3, 1.0 (다 그은 칼자국이 점선으로 끊겨 보이던 것)   # Added: C-58 — 넓이가 없으면 그리지 않음 (triangulation failed 오류)
-		return
-	# Removed: var n := (b - a).orthogonal().normalized() * wid
-	var n := (b - a).orthogonal().normalized() * minf(wid, a.distance_to(b) * 0.2)   # Modified: C-270 — 막 긋기 시작한 칼자국이 마름모로 보이던 것
-	var m := a.lerp(b, 0.6)
-	# Removed: draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
-	_poly(PackedVector2Array([a, m + n, b, m - n]), col)   # Modified: C-270
+# Modified: C-453 — 도트 이펙트(_fx)로 바뀌어 안 씀
+# Removed: func _blade(a: Vector2, b: Vector2, wid: float, col: Color) -> void:   # 가운데가 굵고 끝이 뾰족한 칼자국
+# Removed: 	if wid < 1.0 or a.distance_to(b) < 4.0:   # Modified: C-270 — 0.3, 1.0 (다 그은 칼자국이 점선으로 끊겨 보이던 것)   # Added: C-58 — 넓이가 없으면 그리지 않음 (triangulation failed 오류)
+# Removed: 		return
+# Removed: 	# Removed: var n := (b - a).orthogonal().normalized() * wid
+# Removed: 	var n := (b - a).orthogonal().normalized() * minf(wid, a.distance_to(b) * 0.2)   # Modified: C-270 — 막 긋기 시작한 칼자국이 마름모로 보이던 것
+# Removed: 	var m := a.lerp(b, 0.6)
+# Removed: 	# Removed: draw_colored_polygon(PackedVector2Array([a, m + n, b, m - n]), col)
+# Removed: 	_poly(PackedVector2Array([a, m + n, b, m - n]), col)   # Modified: C-270
 
 
 func _sx0() -> float:   # Added: C-76 — 가운데 띠의 왼쪽 끝 (세로 화면은 왼쪽 아이콘 줄 오른쪽)
@@ -470,22 +494,23 @@ func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   #
 
 
 # Added: C-123 — 용사 앞을 가르는 초승달. 앞쪽 끝이 먼저 지나가고 꼬리가 따라 사라짐
-func _draw_slash(c: Vector2, r: float) -> void:
-	var p := 1.0 - _slash_t / SLASH_T
-	var a0 := lerpf(-1.5, 0.9, maxf(0.0, p * 1.5 - 0.5))
-	var a1 := lerpf(-1.5, 1.3, minf(1.0, p * 2.2))
-	if a1 - a0 < 0.1:
-		return
-	for lay in [[1.0, 0.46, Color(0.55, 0.85, 1.0, 0.5)], [0.97, 0.26, Color(1, 1, 1, 0.95)]]:
-		var pts := PackedVector2Array()
-		for side in [0, 1]:
-			for j in range(13):
-				var q := j / 12.0 if side == 0 else 1.0 - j / 12.0
-				var a := lerpf(a0, a1, q) * (-1.0 if _slash_up else 1.0)
-				var rr: float = r * lay[0] * (1.0 if side == 0 else 1.0 - lay[1] * sin(q * PI * 0.94 + 0.09))
-				pts.append(c + Vector2(cos(a), sin(a)) * rr)
-		# Removed: draw_colored_polygon(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))
-		_poly(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))   # Modified: C-270
+# Modified: C-453 — 도트 이펙트(_fx)로 바뀌어 안 씀
+# Removed: func _draw_slash(c: Vector2, r: float) -> void:
+# Removed: 	var p := 1.0 - _slash_t / SLASH_T
+# Removed: 	var a0 := lerpf(-1.5, 0.9, maxf(0.0, p * 1.5 - 0.5))
+# Removed: 	var a1 := lerpf(-1.5, 1.3, minf(1.0, p * 2.2))
+# Removed: 	if a1 - a0 < 0.1:
+# Removed: 		return
+# Removed: 	for lay in [[1.0, 0.46, Color(0.55, 0.85, 1.0, 0.5)], [0.97, 0.26, Color(1, 1, 1, 0.95)]]:
+# Removed: 		var pts := PackedVector2Array()
+# Removed: 		for side in [0, 1]:
+# Removed: 			for j in range(13):
+# Removed: 				var q := j / 12.0 if side == 0 else 1.0 - j / 12.0
+# Removed: 				var a := lerpf(a0, a1, q) * (-1.0 if _slash_up else 1.0)
+# Removed: 				var rr: float = r * lay[0] * (1.0 if side == 0 else 1.0 - lay[1] * sin(q * PI * 0.94 + 0.09))
+# Removed: 				pts.append(c + Vector2(cos(a), sin(a)) * rr)
+# Removed: 		# Removed: draw_colored_polygon(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))
+# Removed: 		_poly(pts, Color(lay[2], lay[2].a * (1.0 - p * p)))   # Modified: C-270
 
 
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
@@ -501,51 +526,57 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 					var q := clampf(p * 3.2 - i * 0.55, 0.0, 1.0)
 					if q <= 0.0 or q >= 1.0:
 						continue
-					var d := Vector2.from_angle([-0.7, 0.75, -0.1][i]) * 95.0 * k
-					var a0 := tgt - d
-					var a1 := a0.lerp(tgt + d, minf(1.0, q * 2.5))
-					_glow(tgt, 70.0 * k, Color(col, 0.5 * (1.0 - q)))
-					_blade(a0, a1, 11.0 * k * (1.0 - q), Color(col, 0.9))
-					_blade(a0, a1, 5.0 * k * (1.0 - q), Color.WHITE)
+					# Removed: var d := Vector2.from_angle([-0.7, 0.75, -0.1][i]) * 95.0 * k
+					# Removed: var a0 := tgt - d
+					# Removed: var a1 := a0.lerp(tgt + d, minf(1.0, q * 2.5))
+					# Removed: _glow(tgt, 70.0 * k, Color(col, 0.5 * (1.0 - q)))
+					# Removed: _blade(a0, a1, 11.0 * k * (1.0 - q), Color(col, 0.9))
+					# Removed: _blade(a0, a1, 5.0 * k * (1.0 - q), Color.WHITE)
+					_fx("bigcut_" + str(fx[4]), q, tgt, [0.0, 0.0, 0.55][i], [Vector2.ONE, Vector2(-1, 1), Vector2.ONE][i])   # Modified: C-453 — 동료마다 자기 색
 			"탱커":   # 일행 앞에 방패막
 				var sc := Vector2(hx - 40.0 * k, ground - 30.0 * k)
-				var r := (70.0 + 30.0 * minf(1.0, p * 5.0)) * k
-				var pts := PackedVector2Array([sc])
-				for i in range(25):
-					pts.append(sc + Vector2.from_angle(lerpf(-1.5, 0.45, i / 24.0)) * r)
-				draw_colored_polygon(pts, Color(col, 0.16 * a))
-				for i in range(3):
-					draw_arc(sc, r - i * 7.0 * k, -1.5, 0.45, 32, Color(col.lightened(0.25 * i), (0.9 - 0.3 * i) * a), 5.0 - i, true)
-				var sh := sc + Vector2.from_angle(lerpf(-1.4, 0.4, fmod(p * 2.0, 1.0))) * r
-				_glow(sh, 20.0 * k, Color(1, 1, 1, a))
+				# Removed: var r := (70.0 + 30.0 * minf(1.0, p * 5.0)) * k
+				# Removed: var pts := PackedVector2Array([sc])
+				# Removed: for i in range(25):
+				# Removed: 	pts.append(sc + Vector2.from_angle(lerpf(-1.5, 0.45, i / 24.0)) * r)
+				# Removed: draw_colored_polygon(pts, Color(col, 0.16 * a))
+				# Removed: for i in range(3):
+				# Removed: 	draw_arc(sc, r - i * 7.0 * k, -1.5, 0.45, 32, Color(col.lightened(0.25 * i), (0.9 - 0.3 * i) * a), 5.0 - i, true)
+				# Removed: var sh := sc + Vector2.from_angle(lerpf(-1.4, 0.4, fmod(p * 2.0, 1.0))) * r
+				# Removed: _glow(sh, 20.0 * k, Color(1, 1, 1, a))
+				_fx("guard_guard", p, sc + Vector2(44.0 * _dot, 0.0))   # Modified: C-453
 			"힐러":   # 일행 위로 초록 빛과 십자
-				for i in range(4):
-					_glow(Vector2(hx - i * 45.0 * k, ground - 25.0 * k), 42.0 * k, Color(col, 0.35 * a))
-				for i in range(9):
-					var q := fmod(p * 1.4 + i * 0.21, 1.0)
-					var c := Vector2(hx + (20.0 - 21.0 * i) * k, ground - (5.0 + 100.0 * q) * k)
-					var z := (5.0 + float(i % 3) * 2.0) * k
-					var pc := Color(col.lightened(0.35), a * sin(q * PI))
+				# Removed: for i in range(4):
+				# Removed: 	_glow(Vector2(hx - i * 45.0 * k, ground - 25.0 * k), 42.0 * k, Color(col, 0.35 * a))
+				# Removed: for i in range(9):
+				# Removed: 	var q := fmod(p * 1.4 + i * 0.21, 1.0)
+				# Removed: 	var c := Vector2(hx + (20.0 - 21.0 * i) * k, ground - (5.0 + 100.0 * q) * k)
+				# Removed: 	var z := (5.0 + float(i % 3) * 2.0) * k
+				# Removed: 	var pc := Color(col.lightened(0.35), a * sin(q * PI))
 					# Removed: draw_rect(Rect2(c - Vector2(z, z / 3.0), Vector2(z * 2.0, z / 1.5)), pc)
 					# Removed: draw_rect(Rect2(c - Vector2(z / 3.0, z), Vector2(z / 1.5, z * 2.0)), pc)
-					var w := z / 2.8   # Modified: C-270 — 네모 두 개를 겹친 십자 → 테두리가 매끈한 십자
-					_glow(c, z * 2.2, Color(col, pc.a * 0.6))
-					var cr := PackedVector2Array()
-					for qk in range(4):
-						for pt in [Vector2(-w, -z), Vector2(w, -z), Vector2(w, -w)]:
-							cr.append(c + pt.rotated(qk * PI / 2.0))
-					_poly(cr, pc)
+				# Removed: 	var w := z / 2.8   # Modified: C-270 — 네모 두 개를 겹친 십자 → 테두리가 매끈한 십자
+				# Removed: 	_glow(c, z * 2.2, Color(col, pc.a * 0.6))
+				# Removed: 	var cr := PackedVector2Array()
+				# Removed: 	for qk in range(4):
+				# Removed: 		for pt in [Vector2(-w, -z), Vector2(w, -z), Vector2(w, -w)]:
+				# Removed: 			cr.append(c + pt.rotated(qk * PI / 2.0))
+				# Removed: 	_poly(cr, pc)
+				for i in range(4):   # Modified: C-453
+					_fx("heal_heal", p, Vector2(hx - i * 45.0 * k, ground + 8.0))
 			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표
-				var gc := Vector2(hx - 60.0 * k, ground)
-				draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
-				for i in range(2):
-					draw_arc(Vector2.ZERO, (50.0 + 70.0 * p + 18.0 * i) * k, 0.0, TAU, 48, Color(col, a * (0.9 - 0.4 * i)), 7.0, true)
-				draw_set_transform(Vector2.ZERO)
-				for i in range(6):
-					var q := fmod(p * 1.3 + i * 0.29, 1.0)
-					var c := Vector2(hx + (15.0 - 30.0 * i) * k, ground - (10.0 + 95.0 * q) * k)
-					draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
+				# Removed: var gc := Vector2(hx - 60.0 * k, ground)
+				# Removed: draw_set_transform(gc, 0.0, Vector2(1.0, 0.28))
+				# Removed: for i in range(2):
+				# Removed: 	draw_arc(Vector2.ZERO, (50.0 + 70.0 * p + 18.0 * i) * k, 0.0, TAU, 48, Color(col, a * (0.9 - 0.4 * i)), 7.0, true)
+				# Removed: draw_set_transform(Vector2.ZERO)
+				# Removed: for i in range(6):
+				# Removed: 	var q := fmod(p * 1.3 + i * 0.29, 1.0)
+				# Removed: 	var c := Vector2(hx + (15.0 - 30.0 * i) * k, ground - (10.0 + 95.0 * q) * k)
+				# Removed: 	draw_polyline(PackedVector2Array([c + Vector2(-9, 8) * k, c, c + Vector2(9, 8) * k]), Color(col.lightened(0.3), a * sin(q * PI)), 4.0 * k, true)
 	# Removed: if _cfx.is_empty() or _toast_on() or maxf(_banner_t, maxf(_warn_t, _fail_t)) > 0.0:   # 큰 띠가 떠 있으면 초상화 띠는 생략
+				for i in range(4):   # Modified: C-453
+					_fx("buff_gold", p, Vector2(hx - i * 45.0 * k, ground + 8.0))
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:   # Modified: C-198 — 큰 띠가 떠 있으면 초상화 띠는 생략
 		return
 	var ct: Array = _cfx[-1]
@@ -988,6 +1019,7 @@ func _draw() -> void:
 		# Removed: draw_set_transform(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25))
 		shk = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (_shake_t / 0.25)
 		draw_set_transform(shk)
+	_shk = shk   # Added: C-453
 	var w := size.x
 	var h := size.y
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])   # Modified: C-35
@@ -1000,6 +1032,8 @@ func _draw() -> void:
 		# Removed: k = clampf(minf(k, w / 600.0), 1.0, 1.9)
 		# Removed: k = clampf(minf(k, w / (600.0 if h < 700.0 else 480.0)), 1.0, 1.9)   # Modified: C-43 — 크게 볼 때 캐릭터도 크게
 		k = clampf(w / 356.0, 1.0, 1.95) if h >= 700.0 else clampf(minf(k, w / 600.0), 1.0, 1.9)   # Modified: C-117 — 크게 볼 때 하늘만 넓고 캐릭터가 작던 것 → 1.35배
+	var pxs := maxf(get_screen_transform().get_scale().x, 0.01)   # Added: C-453 — 도트 한 칸이 화면 픽셀에 딱 맞게
+	_dot = maxf(1.0, roundf(1.5 * k * pxs)) / pxs
 	# Removed: draw_texture_rect(_tex("sky_%d" % wd), Rect2(0, 0, w, ground), false)
 	# Added: 그래픽 개편 — 월드 배경 그림 한 장을 좌우로 뒤집어 이어 붙이며 흘림 (옛 하늘·산·땅·소품 도트 층 대신)
 	var bgt := UiTheme.backdrop(wd)
@@ -1139,7 +1173,8 @@ func _draw() -> void:
 		draw_texture_rect(tt, Rect2(-tsz * tt.get_width() / 2.0, -tsz * tt.get_height(), tsz * tt.get_width(), tsz * tt.get_height()), false, Color.WHITE.lerp(Color(1.3, 1.3, 1.25), maxf(lean, 0.0)))
 		draw_set_transform(shk)
 		if true:   # Modified: 펫도 공격 (이전: 동료만)
-			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
+			# Removed: shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti])
+			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti, tm[5] if tm.size() > 5 else "wind star spark"])   # Modified: C-453
 	# Removed: for ai in range(mini(2, allies.size())):   # Modified: 앞 2개만 동료·펫 (3번째는 장비)
 	for ai in range(0):   # Modified: C-82 — 편성이 없을 때(홀로 시련) 옛 픽셀 동료·고양이가 나오던 것
 		var al: Array = allies[ai]
@@ -1371,7 +1406,8 @@ func _draw() -> void:
 			tgt = _mon_mid[_aim]
 		for sh in shots:
 			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
-			var sc: Color = sh[1]
+			# Removed: var sc: Color = sh[1]
+			var sfx_n: PackedStringArray = sh[3].split(" ")   # Added: C-453 — [색, 날아가는 모양, 맞는 모양]
 			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # Added: C-139 — 동료가 맞힌 피해도 작은 숫자로
 				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2(randf_range(-46, 46), randf_range(-10, 24)) * k * 0.6, Color("9fdcff"), 20, true])   # 하늘색: 치명타 색(노랑~분홍)과 안 헷갈리게
 				# Removed: _floats.append([NumFmt.short(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0), DMG_T, tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22, true])   # Modified: C-201 — 동료 셋과 펫이 각자 다른 줄에 (서로 겹치던 것), 하늘색: 치명타 색과 안 헷갈리게
@@ -1381,21 +1417,28 @@ func _draw() -> void:
 				var q := ph / 0.8
 				var sp0: Vector2 = sh[0]
 				# Removed: var pos := sp0.lerp(tgt, q) + Vector2(0, -sin(q * PI) * 60.0 * k)
-				var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * 60.0 * k)   # Modified: C-107 — 분홍 공 → 꼬리 달린 빛
-				var pos: Vector2 = arc.call(q)
-				_blade(arc.call(maxf(0.0, q - 0.14)), pos, 3.5 * k, Color(sc.lightened(0.3), 0.7))
+				# Removed: var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * 60.0 * k)   # Modified: C-107 — 분홍 공 → 꼬리 달린 빛
+				# Removed: var pos: Vector2 = arc.call(q)
+				# Removed: _blade(arc.call(maxf(0.0, q - 0.14)), pos, 3.5 * k, Color(sc.lightened(0.3), 0.7))
 				# Removed: draw_circle(pos, 13.0 * k, Color(sc, 0.35))
-				_glow(pos, 13.0 * k, Color(sc, 0.9))   # Modified: C-107
+				# Removed: _glow(pos, 13.0 * k, Color(sc, 0.9))   # Modified: C-107
 				# Removed: draw_circle(pos, 7.0 * k, sc.lightened(0.6))
-				_glow(pos, 6.0 * k, Color.WHITE)   # Modified: C-107
+				# Removed: _glow(pos, 6.0 * k, Color.WHITE)   # Modified: C-107
+				var sway := 24.0 if ["wave", "arrow", "spear"].has(sfx_n[1]) else 60.0   # Modified: C-453 — 꼬리 달린 빛 → 동료마다 다른 도트 (tools/gen_fx.py)
+				var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * sway * k)
+				var pos: Vector2 = arc.call(q)
+				_fx("%s_%s" % [sfx_n[1], sfx_n[0]], fmod(_t * 1.6, 1.0), pos, (arc.call(q + 0.02) - pos).angle() if sway < 60.0 else 0.0)
 			else:
-				var b := (ph - 0.8) / 0.2
+				# Removed: var b := (ph - 0.8) / 0.2
 				# Removed: draw_circle(tgt, (8.0 + 22.0 * b) * k, Color(sc.lightened(0.3), 0.6 * (1.0 - b)))
 				# Removed: _glow(tgt, (14.0 + 26.0 * b) * k, Color(sc.lightened(0.4), 1.0 - b))   # Modified: C-107
-				_glow(tgt, (8.0 + 16.0 * b) * k, Color(sc.lightened(0.2), 0.8 * (1.0 - b)))   # Modified: C-109 — 적을 가리던 크기를 줄임
+				# Removed: _glow(tgt, (8.0 + 16.0 * b) * k, Color(sc.lightened(0.2), 0.8 * (1.0 - b)))   # Modified: C-109 — 적을 가리던 크기를 줄임
+				var on_ground: bool = ["bolt", "pillar"].has(sfx_n[2])   # Modified: C-453
+				_fx("%s_%s" % [sfx_n[2], sfx_n[0]], (ph - 0.8) / 0.2, tgt + Vector2(0, 26.0 * k if on_ground else 0.0))
 	for sp in _sparks:
 		# Removed: draw_rect(Rect2(sp[0], Vector2(8, 8)), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
-		draw_circle(sp[0], 4.0, Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)), true, -1.0, true)   # Modified: 네모 도트 → 둥근 불티
+		# Removed: draw_circle(sp[0], 4.0, Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)), true, -1.0, true)   # Modified: 네모 도트 → 둥근 불티
+		draw_rect(Rect2(sp[0] - Vector2(_dot, _dot), Vector2(_dot, _dot) * 2.0), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))   # Modified: C-453 — 도트 이펙트에 맞춤
 	var font := get_theme_default_font()   # Modified: 시스템 기본 글꼴 → 테마 글꼴(Galmuri)
 	# Removed: if blocked:
 	if blocked and _fail_t <= 0.0 and _warn_t <= 0.0:   # Modified: 비판 평가 C-6 — 실패·경고 띠와 같은 높이라 글자가 겹쳐 뭉개지던 것
@@ -1408,7 +1451,8 @@ func _draw() -> void:
 			draw_string(font, Vector2(0, ground - 150), "반복 사냥 중", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))   # Modified: 장르 표기 '반복 사냥'   # Modified: C-24 — 글 줄임
 	_draw_goblin(w, ground, k)   # Added: C-188
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):   # Added: C-123   # Modified: C-128 — 끝난 뒤에도 휘두르던 것
-		_draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
+		# Removed: _draw_slash(hr.get_center() + Vector2(26.0 * k, 4.0 * k), 62.0 * k)
+		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot, 4.0 * k), 0.0, Vector2(1, -1) if _slash_up else Vector2.ONE)   # Modified: C-453
 	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END   # Added: C-79
 	for f in _floats:
 		if (ct_over or not opt["dmg"]) and f.size() > 5:   # Modified: C-153   # Added: C-79 — 레이드·탑 결과 글 위에 피해 숫자가 겹치던 것
@@ -1515,48 +1559,56 @@ func _draw() -> void:
 		var stg := Vector2(w * 0.66, ground - 45.0 * k)
 		if _skill_i == 2:   # 회전: 용사 둘레를 도는 칼날 넷
 			var hc := Vector2(hx, ground - 45.0 * k)
-			var hr2 := (55.0 + 45.0 * prog) * k
-			_glow(hc, hr2 * 1.5, Color(scol, 0.45 * sa))
-			for rr in range(4):
-				var ra := prog * 9.0 + rr * PI / 2.0
-				draw_arc(hc, hr2, ra - 1.1, ra, 20, Color(scol, 0.8 * sa), 7.0 * k * sa, true)
-				draw_arc(hc, hr2, ra - 0.5, ra, 12, Color(1, 1, 1, sa), 3.0 * k * sa, true)
+			# Removed: var hr2 := (55.0 + 45.0 * prog) * k
+			# Removed: _glow(hc, hr2 * 1.5, Color(scol, 0.45 * sa))
+			# Removed: for rr in range(4):
+			# Removed: 	var ra := prog * 9.0 + rr * PI / 2.0
+			# Removed: 	draw_arc(hc, hr2, ra - 1.1, ra, 20, Color(scol, 0.8 * sa), 7.0 * k * sa, true)
+			# Removed: 	draw_arc(hc, hr2, ra - 0.5, ra, 12, Color(1, 1, 1, sa), 3.0 * k * sa, true)
+			_fx("whirl_gold", prog, hc)   # Modified: C-453
 		elif _skill_i == 1:   # 낙뢰: 적 셋에게 떨어지는 번개
 			for li in range(3):
 				var lp0 := clampf(prog * 3.0 - li * 0.5, 0.0, 1.0)
 				if lp0 <= 0.0 or lp0 >= 1.0:
 					continue
 				var end := Vector2(stg.x + (li - 1) * 60.0 * k, ground)
-				var bolt := PackedVector2Array()
-				for zi in range(9):
-					bolt.append(Vector2(end.x + (sin(zi * 2.6 + li * 7.0 + floorf(_t * 20.0)) * 16.0 * k if zi < 8 else 0.0), end.y * zi / 8.0))
-				_glow(end, 60.0 * k, Color(scol, 0.8 * (1.0 - lp0)))
-				draw_polyline(bolt, Color(scol, 1.0 - lp0), 11.0 * k * (1.0 - lp0), true)
-				draw_polyline(bolt, Color(1, 1, 1, 1.0 - lp0), 4.0 * k * (1.0 - lp0), true)
+				# Removed: var bolt := PackedVector2Array()
+				# Removed: for zi in range(9):
+				# Removed: 	bolt.append(Vector2(end.x + (sin(zi * 2.6 + li * 7.0 + floorf(_t * 20.0)) * 16.0 * k if zi < 8 else 0.0), end.y * zi / 8.0))
+				# Removed: _glow(end, 60.0 * k, Color(scol, 0.8 * (1.0 - lp0)))
+				# Removed: draw_polyline(bolt, Color(scol, 1.0 - lp0), 11.0 * k * (1.0 - lp0), true)
+				# Removed: draw_polyline(bolt, Color(1, 1, 1, 1.0 - lp0), 4.0 * k * (1.0 - lp0), true)
+				_glow(end, 60.0 * k, Color(scol, 0.5 * (1.0 - lp0)))
+				_fx("bolt_ice", lp0, end)   # Modified: C-453
 		elif _skill_i == 3:   # Added: C-103 — 찌르기: 용사 앞에서 뻗는 창끝 셋
 			for li in range(3):
 				var lp1 := clampf(prog * 3.0 - li * 0.6, 0.0, 1.0)
 				if lp1 <= 0.0 or lp1 >= 1.0:
 					continue
 				var p0 := Vector2(hx + 30.0 * k, ground - (50.0 + (li - 1) * 26.0) * k)
-				var p1 := p0 + Vector2((w * 0.9 - p0.x) * minf(1.0, lp1 * 2.5), 0.0)
-				_glow(p1, 40.0 * k, Color(scol, 0.7 * (1.0 - lp1)))
-				_blade(p0, p1, 16.0 * k * (1.0 - lp1), Color(scol, 0.9))
-				_blade(p0, p1, 6.0 * k * (1.0 - lp1), Color.WHITE)
+				# Removed: var p1 := p0 + Vector2((w * 0.9 - p0.x) * minf(1.0, lp1 * 2.5), 0.0)
+				# Removed: _glow(p1, 40.0 * k, Color(scol, 0.7 * (1.0 - lp1)))
+				# Removed: _blade(p0, p1, 16.0 * k * (1.0 - lp1), Color(scol, 0.9))
+				# Removed: _blade(p0, p1, 6.0 * k * (1.0 - lp1), Color.WHITE)
+				_fx("pierce_time", lp1, p0 + Vector2(85.0 * _dot, 0.0))   # Modified: C-453
 		elif _skill_i == 4:   # Added: C-103 — 폭발: 적 가운데서 터지는 불덩이와 고리
-			var br := (30.0 + 110.0 * sqrt(prog)) * k
-			_glow(stg, br * 1.3, Color(scol, 0.9 * sa))
-			draw_circle(stg, br * 0.55 * sa, Color(1.0, 0.9, 0.6, sa))
-			draw_arc(stg, br, 0.0, TAU, 48, Color(scol.lightened(0.3), sa), 9.0 * k * sa, true)
-			for li in range(12):
-				var dv := Vector2.from_angle(li * TAU / 12.0 + 0.3)
-				_blade(stg + dv * br * 0.5, stg + dv * br * (1.1 + 0.25 * (li % 2)), 8.0 * k * sa, Color(1.0, 0.8, 0.4, sa))
+			# Removed: var br := (30.0 + 110.0 * sqrt(prog)) * k
+			# Removed: _glow(stg, br * 1.3, Color(scol, 0.9 * sa))
+			# Removed: draw_circle(stg, br * 0.55 * sa, Color(1.0, 0.9, 0.6, sa))
+			# Removed: draw_arc(stg, br, 0.0, TAU, 48, Color(scol.lightened(0.3), sa), 9.0 * k * sa, true)
+			# Removed: for li in range(12):
+			# Removed: 	var dv := Vector2.from_angle(li * TAU / 12.0 + 0.3)
+			# Removed: 	_blade(stg + dv * br * 0.5, stg + dv * br * (1.1 + 0.25 * (li % 2)), 8.0 * k * sa, Color(1.0, 0.8, 0.4, sa))
+			_glow(stg, 130.0 * k, Color(scol, 0.45 * sa))
+			_fx("blast_fire", prog, stg)   # Modified: C-453
 		else:   # 베기: 적을 크게 한 번
-			var sd := Vector2.from_angle(-0.6) * 140.0 * k
-			var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
-			_glow(stg, 90.0 * k, Color(scol, 0.5 * sa))
-			_blade(stg - sd, se, 20.0 * k * sa, Color(scol, 0.9))
-			_blade(stg - sd, se, 8.0 * k * sa, Color.WHITE)
+			# Removed: var sd := Vector2.from_angle(-0.6) * 140.0 * k
+			# Removed: var se := (stg - sd).lerp(stg + sd, minf(1.0, prog * 4.0))
+			# Removed: _glow(stg, 90.0 * k, Color(scol, 0.5 * sa))
+			# Removed: _blade(stg - sd, se, 20.0 * k * sa, Color(scol, 0.9))
+			# Removed: _blade(stg - sd, se, 8.0 * k * sa, Color.WHITE)
+			_glow(stg, 90.0 * k, Color(scol, 0.4 * sa))
+			_fx("bigcut_sun", prog, stg)   # Modified: C-453
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
 		if _banner_t > 0.0 or not _cfx.is_empty():   # Added: C-76 — 개방 띠·동료 스킬 띠와 같은 높이라 겹치던 것
 			sa = 0.0
