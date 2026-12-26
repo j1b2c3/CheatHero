@@ -2834,7 +2834,10 @@ func _refresh_stage() -> void:
 				# Removed: tb.custom_minimum_size.y = (144 if si == 3 else 160) if page_big else 84   # Modified: C-227 — 아래가 비던 것
 				# Removed: tb.custom_minimum_size.y = [182, 206, 182, 144, 182][si] if page_big else 84   # Modified: C-261 / C-227 — 아래가 비던 것
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0   # Added: C-343 — [합성] [분해] 줄이 나오면 화면 밖으로 잘리던 것 (펫은 진화 단추가 늘 있어 이미 뺐음)
-				tb.custom_minimum_size.y = [206, 230, 206, 206, 206][si] - sprow if page_big else 84   # Modified: P-27   # Modified: C-343 / C-261
+				# Removed: tb.custom_minimum_size.y = [206, 230, 206, 206, 206][si] - sprow if page_big else 84   # Modified: P-27   # Modified: C-343 / C-261
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 84   # Modified: C-594 — 펼치면 휑한 네모 넷 → 한 줄에 하나씩 셋, 아래에 [모두 강화] (전체 높이는 그대로)
+				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2   # Added: C-594
+				enh_all[si].custom_minimum_size.y = 72 if page_big else 0   # Added: C-594
 				enh_all[si].add_theme_font_size_override("font_size", 24 if page_big else 17)   # Added: C-419
 				if tb.get_meta("wide", false) != page_big:   # Added: C-287 — 칸만 커지고 그림과 글은 작은 화면 크기 그대로이던 것
 					tb.set_meta("wide", page_big)
