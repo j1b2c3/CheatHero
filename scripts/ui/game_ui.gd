@@ -6378,6 +6378,7 @@ func _build_summon() -> void:
 					nx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					nr.add_child(nx)
 				parts[0].set_meta("next", nr)
+				parts[1].offset_right = -96   # Added: C-466 — 숫자가 길어지면 다음 보상 글과 겹치던 것
 			if false:   # Modified: C-400 — 소환 레벨은 조각이 아니라 소환 횟수로 오름 / C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
 				var fp := _pic(parts[0], UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28), 28)
 				fp.position = Vector2(8, 1)
