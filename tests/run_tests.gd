@@ -779,9 +779,20 @@ func _test_player() -> void:
 	var svx_l := PlayerGame.new(9)
 	svx_l.from_dict(JSON.parse_string(JSON.stringify(svx.to_dict())))
 	var cod := svx.to_code()   # Added: C-603 — 이전 코드 왕복, 잘리거나 엉뚱한 글은 거절
-	var cod_p := PlayerGame.from_code(" %s\n" % cod)
-	var cod_bad: Array = ["", "안녕", "CH1.", "CH1.abcd", cod.left(cod.length() / 8 * 4), cod.substr(4)].filter(func(q): return PlayerGame.from_code(q) != null)
-	_check("move code round trip", cod_p != null and is_equal_approx(cod_p.cp(), svx.cp()) and cod_p.day == svx.day and cod_bad.is_empty(), "%d자 %s" % [cod.length(), cod_bad])
+	var cod_d := PlayerGame.from_code(" %s\n" % cod)   # Modified: C-604 — 하루 전에 복사한 코드는 하루가 지나고 방치 보상을 받음
+	var cod_p := PlayerGame.new(9)
+	cod_p.from_dict(cod_d)
+	var cod_o := PlayerGame.new(9)
+	cod_o.batch_cheat = false
+	var cod_x := PlayerGame.from_code(cod_o.to_code())
+	cod_x["saved_unix"] = float(cod_x["saved_unix"]) - 86400.0
+	cod_x["seen_day"] = int(cod_x["seen_day"]) - 1
+	cod_o.save_to("user://cod.json", cod_x)
+	cod_o.load_from("user://cod.json")
+	DirAccess.remove_absolute("user://cod.json")
+	_check("move code settles time away", cod_o.day == 2 and cod_o.offline_gold > 0.0, "%d일 %s" % [cod_o.day, cod_o.offline_gold])
+	var cod_bad: Array = ["", "안녕", "CH1.", "CH1.abcd", cod.left(cod.length() / 8 * 4), cod.substr(4)].filter(func(q): return not PlayerGame.from_code(q).is_empty())
+	_check("move code round trip", is_equal_approx(cod_p.cp(), svx.cp()) and cod_p.day == svx.day and cod_bad.is_empty(), "%d자 %s" % [cod.length(), cod_bad])
 	var svx_tmp := ["blocked", "farming", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "skill_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
 	var svx_bad := []
 	for svx_q in svx.get_property_list():

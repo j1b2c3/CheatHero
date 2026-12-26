@@ -2228,16 +2228,18 @@ func to_code() -> String:
 	return "CH1." + Marshalls.raw_to_base64(JSON.stringify(to_dict()).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
 
 
-static func from_code(code: String) -> PlayerGame:   # 이전 코드가 아니거나 잘렸으면 null
+# Removed: static func from_code(code: String) -> PlayerGame:   # 이전 코드가 아니거나 잘렸으면 null
+static func from_code(code: String) -> Dictionary:   # 이전 코드가 아니거나 잘렸으면 빈 것   # Modified: C-604 — 저장한 시각까지 그대로 돌려줌 (코드를 복사한 뒤의 방치 보상 · 하루 초기화가 사라지던 것)
 	var b := code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
 	if not b.begins_with("CH1.") or b.length() % 4 != 0 or RegEx.create_from_string("^CH1\\.[A-Za-z0-9+/]+=*$").search(b) == null:
-		return null
+		return {}
 	var js := JSON.new()
 	if js.parse(Marshalls.base64_to_raw(b.substr(4)).decompress_dynamic(8000000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) != OK or not js.data is Dictionary or not js.data.has("version"):
-		return null
-	var p := PlayerGame.new()
-	p.from_dict(js.data)
-	return p
+		return {}
+	# Removed: var p := PlayerGame.new()
+	# Removed: p.from_dict(js.data)
+	# Removed: return p
+	return js.data
 
 
 # 모르는 필드는 무시하고, 없는 필드는 기본값을 유지한다 (세이브 버전 대응)
@@ -2302,13 +2304,14 @@ func from_dict(d: Dictionary) -> void:
 
 
 # 임시 파일에 다 쓴 뒤 교체하고, 직전 저장은 .bak 으로 보관 (19 문서 2장)
-func save_to(path_str: String) -> bool:
+# Removed: func save_to(path_str: String) -> bool:
+func save_to(path_str: String, data := {}) -> bool:   # Modified: C-604 — data: 옮겨 온 기록을 그대로 씀
 	var tmp := path_str + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
 	# Removed: f.store_string(JSON.stringify(to_dict()))
-	if not f.store_string(JSON.stringify(to_dict())):   # Modified: C-469 — 디스크가 가득 차 다 못 썼으면 멀쩡한 저장을 바꾸지 않음
+	if not f.store_string(JSON.stringify(to_dict() if data.is_empty() else data)):   # Modified: C-469 — 디스크가 가득 차 다 못 썼으면 멀쩡한 저장을 바꾸지 않음
 		return false
 	f.close()
 	if FileAccess.file_exists(path_str):

@@ -13125,10 +13125,14 @@ func _build_settings() -> void:
 
 
 func _move_in(code: String) -> void:   # Added: C-603
-	var p := PlayerGame.from_code(code)
-	if p == null:
+	# Removed: var p := PlayerGame.from_code(code)
+	# Removed: if p == null:
+	var data := PlayerGame.from_code(code)   # Modified: C-604
+	if data.is_empty():
 		battle_view.on_hidden_flash.call("복사한 이전 코드가 없습니다")
 		return
+	var p := PlayerGame.new()
+	p.from_dict(data)
 	var d := ConfirmationDialog.new()
 	d.title = "기록 옮기기"
 	d.set_meta("warn", true)
@@ -13136,9 +13140,14 @@ func _move_in(code: String) -> void:   # Added: C-603
 	d.ok_button_text = "바꾸기"
 	d.cancel_button_text = "취소"
 	d.confirmed.connect(func():
-		game = p
-		_save()
-		get_tree().reload_current_scene())
+		# Removed: game = p
+		# Removed: _save()
+		# Removed: get_tree().reload_current_scene())
+		if game.save_to(SAVE_PATH, data):   # Modified: C-604 — 다시 열 때 평소처럼 지난 시간을 정산
+			_ready_done = false   # 다시 열기 전에 옛 기록이 덮지 않게
+			get_tree().reload_current_scene()
+		else:
+			battle_view.on_hidden_flash.call("저장에 실패했습니다"))
 	d.visibility_changed.connect(func(): if not d.visible: d.queue_free())
 	add_child(d)
 	d.popup_centered()
