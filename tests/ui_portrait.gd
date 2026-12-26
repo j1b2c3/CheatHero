@@ -639,6 +639,34 @@ func _check_contest() -> void:
 	_s._close_page()
 	_s.game = adg
 	_s._refresh()
+	var asl_was: bool = _s.view_opt["sleep"]   # Added: C-549 — 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있으면 미루고, 5분이 지나면 켜짐
+	var asl: Array = []
+	var asl_end = _s.ending_layer   # 앞 시험이 띄운 엔딩 화면 (엔딩 중에는 절전하지 않음)
+	_s.ending_layer = null
+	for asl_c in _s.get_children():   # 앞 시험이 남긴 창
+		if asl_c is Window:
+			asl_c.hide()
+	for asl_on in [false, true]:
+		_s.view_opt["sleep"] = asl_on
+		_s._touch_ms = Time.get_ticks_msec() - 301000
+		_s._sleep_tick()
+		asl.append(_s._sleeping())
+	_s.sleep_layer.visible = false
+	var asl_w := ConfirmationDialog.new()
+	_s.add_child(asl_w)
+	asl_w.show()
+	_s._touch_ms = Time.get_ticks_msec() - 301000
+	_s._sleep_tick()
+	asl.append(_s._sleeping())
+	asl_w.hide()
+	asl_w.queue_free()
+	_s._sleep_tick()
+	asl.append(_s._sleeping())
+	_s.view_opt["sleep"] = asl_was
+	_s.ending_layer = asl_end
+	if asl != [false, true, false, false]:
+		fails += 1
+		print("FAIL 자동 절전 ", asl)
 	var bvd = _s.battle_view   # Added: C-335 — 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
 	bvd._floats.clear()
 	var drs: Array = []

@@ -338,7 +338,7 @@ var _gob_r := Rect2()   # Added: C-188 — 고블린을 그린 자리 (없으면
 var _gob_hit := 0.0   # Added: C-188 — 맞고 번쩍이는 남은 시간
 var sfx := func(_n: String): pass   # Added: 효과음 재생 (game_ui 가 연결)
 var _poofs: Array = []   # Added: 처치 연기 [위치, 지난 시간]
-var opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
+var opt := {"dmg": true, "shake": true, "fx": true, "fps30": false}   # Added: C-153 — 설정 화면의 화면 항목 (game_ui 와 같은 사전)
 var _shake_t := 0.0   # Added: 화면 흔들림 남은 시간
 var _win_t := 0.0   # Added: C-198 — 보스 승리 띠 남은 시간
 var _win_txt := ""
@@ -435,7 +435,7 @@ var _shk := Vector2.ZERO   # 지금 화면 흔들림
 
 
 func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> void:
-	if p < 0.0 or p >= 1.0:
+	if p < 0.0 or p >= 1.0 or not opt["fx"]:   # Modified: C-549 — 설정에서 이펙트 끄기
 		return
 	var key := "fx_" + nm
 	if not _cache.has(key):

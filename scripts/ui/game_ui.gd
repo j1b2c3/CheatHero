@@ -438,13 +438,15 @@ func _ready() -> void:
 	page_area.add_child(head)
 	# _btn(head, "◀ 뒤로", func(): _close_page())   # Removed: 아래 패널 방식이라 오른쪽 닫기 버튼으로
 	page_icon = TextureRect.new()   # Added: 전체 화면 메뉴 제목 옆에 그 메뉴 아이콘
-	page_icon.custom_minimum_size = Vector2(32, 32)
+	page_icon.custom_minimum_size = Vector2(46, 46)   # Modified: C-549 — 그림 크기가 화면마다 달라(46 · 54) 메뉴를 옮길 때 아래 내용이 6px 들썩이던 것 (32)
+	page_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	page_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(page_icon)
 	page_title = Label.new()
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
 	head.add_child(page_title)
+	get_window().window_input.connect(func(_ev): _touch_ms = Time.get_ticks_msec())   # Added: C-549 — 자동 절전
 	page_toast = Label.new()   # 강화 성공 같은 알림 (전투 화면이 가려져 있을 때)
 	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
 	page_toast.add_theme_font_size_override("font_size", 18)
@@ -976,6 +978,17 @@ func _sleep_on() -> void:
 	sleep_layer.visible = true
 	move_child(sleep_layer, -1)
 	_sleep_text()
+
+
+const AUTO_SLEEP := 300.0   # Added: C-549 — 이만큼(초) 아무것도 누르지 않으면 절전
+var _touch_ms := 0
+
+
+func _sleep_tick() -> void:   # 창이 떠 있는 동안은 창을 볼 수 있게 두고, 닫은 뒤부터 다시 셈
+	if _sleeping() or ending_layer != null or _modal_open():
+		_touch_ms = Time.get_ticks_msec()
+	elif view_opt["sleep"] and Time.get_ticks_msec() - _touch_ms >= AUTO_SLEEP * 1000.0:
+		_sleep_on()
 
 
 func _sleeping() -> bool:   # Added: C-324
@@ -2074,7 +2087,7 @@ func _load_vol() -> void:
 	_fps()
 
 
-var view_opt := {"dmg": true, "shake": true, "fps30": false}   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
+var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep": OS.has_feature("mobile")}   # Modified: C-549 — 이펙트 끄기, 자동 절전 (휴대폰만 처음부터 켜짐)   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
 
 
 func _fps() -> void:
@@ -12666,7 +12679,7 @@ func _build_settings() -> void:
 	sgr.add_theme_constant_override("h_separation", 8)
 	sgr.add_theme_constant_override("v_separation", 8)
 	scr.add_child(sgr)
-	for vo in [["dmg", "피해 숫자"], ["shake", "화면 흔들림"], ["fps30", "30프레임"]]:
+	for vo in [["dmg", "피해 숫자"], ["shake", "화면 흔들림"], ["fx", "이펙트"], ["fps30", "30프레임"], ["sleep", "자동 절전"]]:   # Modified: C-549
 		_switch(sgr, vo[1], view_opt[vo[0]], func(on: bool):
 			view_opt[vo[0]] = on
 			_cfg_save("view", vo[0], on)
@@ -12937,6 +12950,7 @@ func _process(delta: float) -> void:
 		n += 1
 	_autosave += delta
 	_hand_tick()   # Added: C-151
+	_sleep_tick()   # Added: C-549
 	if _ready_done:   # Added: 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
 		_first_prestige_tick(delta)   # Added: C-21
@@ -15067,11 +15081,11 @@ func _refresh() -> void:
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # Added: 스킬 버튼 쿨다운 표시
 	for i in range(skill_btns.size()):
 		# Removed: var sn: String = PlayerGame.SKILLS[i][0]
-		var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름
-		if gm.active_skill(i) != "":   # Added: 루프 4회차 — 버튼엔 짧게 "SSR 베기" (긴 이름은 잘려 구분이 안 됨), 전체 이름은 툴팁
+		# Removed: var sn: String = gm.skill_name(i)   # Modified: 도감 스킬 이름   # C-547 — 쓰는 곳이 없어짐
+		# Removed: if gm.active_skill(i) != "":   # Added: 루프 4회차 — 버튼엔 짧게 "SSR 베기" (긴 이름은 잘려 구분이 안 됨), 전체 이름은 툴팁
 			# sn = "%s %s" % [Codex.rarity_name(gm.active_skill(i)), ["베기", "낙뢰", "회오리"][i]]   # Removed: 버튼 폭에 "SR"만 남고 잘림
 			# Removed: sn = ["베기", "낙뢰", "회전"][i]   # Modified: 이름만(두 글자, "회오리"는 잘림), 등급은 글자색으로
-			sn = ["베기", "낙뢰", "회전", "찌르기", "폭발"][PlayerGame.SKILL_SHAPES.find(Codex.item(gm.active_skill(i))["shape"])]   # Modified: C-103
+			# Removed: sn = ["베기", "낙뢰", "회전", "찌르기", "폭발"][PlayerGame.SKILL_SHAPES.find(Codex.item(gm.active_skill(i))["shape"])]   # Modified: C-103
 			# Removed: skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))   # C-426 — 아래로 (바뀔 때만)
 		var sid := gm.active_skill(i)   # Added: 도감 스킬 아이콘·설명
 		# Removed: if i == 0 and not eq_slots.is_empty() and eq_slots[0][1].is_visible_in_tree():   # Added: G-14 — 장비 착용 칸 (보일 때만)
