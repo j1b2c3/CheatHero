@@ -77,9 +77,15 @@ static func zone_part(g: int) -> int:   # Added: C-485 — 월드 안의 세 구
 	return mini(maxi(g - 1, 0) % Formulas.STAGES / 1500, 2)
 
 
+# Added: C-503 — 5~8월드에도 한두 달씩 머물게 되어, 뒤 구간마다 어울리는 몬스터가 하나씩 섞임 {월드: [둘째 구간, 셋째 구간]}
+const ZONE_GUEST := {5: [["seal", 4], ["penguin", 4]], 6: [["scarab", 3], ["snake", 3]], 7: [["bat", 6], ["bee", 1]], 8: [["maneater", 2], ["goblin", 1]]}
+
+
 static func zone_mons(g: int, wd: int) -> Array:   # Added: C-485 — [[종류, 그림 월드] × 3]. 오래 머무는 9 · 10월드는 뒤 구간에서 한 마리가 앞 월드 몬스터로 바뀜
 	var out: Array = world_mons(wd).map(func(m): return [m, wd])
 	var part := zone_part(g)
+	if ZONE_GUEST.has(wd) and part > 0:   # Added: C-503
+		out[part - 1] = ZONE_GUEST[wd][part - 1]
 	if wd >= 9 and part > 0:
 		out[part - 1] = [world_mons(wd - 1)[part - 1], wd - 1]
 	return out
