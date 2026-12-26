@@ -4548,9 +4548,10 @@ func _rar_mark(host: Control, r: int) -> void:   # Added: C-576 — 등급 색 �
 			edge.name = "rarf"
 			edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			host.add_child(edge)
-			edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			# Removed: edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # Modified: C-579 — 테두리가 칸만큼 안 펴지고 조각으로 남던 것
 		edge.visible = true
-		edge.add_theme_stylebox_override("panel", UiTheme.box(Color(col, 0.18), col, 10, 4))
+		edge.add_theme_stylebox_override("panel", UiTheme.box(Color(col, 0.0), col, 10, 4))   # Modified: C-579 — 안쪽 색이 그림까지 물들이던 것
 	if chip == null:
 		chip = Label.new()
 		chip.name = "rarc"
@@ -4568,6 +4569,10 @@ func _rar_mark(host: Control, r: int) -> void:   # Added: C-576 — 등급 색 �
 			chip.offset_left = -4.0
 			chip.offset_right = -4.0
 			chip.offset_top = 4.0
+			if edge != null:   # Added: C-579 — 작은 보상 칸은 딱지가 얼굴을 가려 왼쪽 위 모서리로
+				chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+				chip.grow_horizontal = Control.GROW_DIRECTION_END
+				chip.position = Vector2(-3, -5)
 			if host.has_node("up"):   # ▲ 는 딱지 아래로
 				(host.get_node("up") as Label).offset_top = 30.0
 	var cs := UiTheme.box(col, Color(0, 0, 0, 0), 5, 0)
@@ -10939,6 +10944,8 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 
 
 func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
+	if not is_inside_tree():   # Added: C-579 — 연출이 뜬 채 게임을 끄면 닫히면서 다음 창을 열려다 오류가 나던 것
+		return
 	_sfx("reward" if win else "fail")   # Added: C-451
 	var vlv := game.vip_level()   # Added: C-190 — 결제로 VIP 단계가 오르면 같은 띠에
 	if _vip_seen >= 0 and vlv > _vip_seen:
@@ -14186,6 +14193,8 @@ func _refresh_ach(gm: PlayerGame) -> void:   # Added: C-527 — _refresh 에서 
 
 
 func _refresh() -> void:
+	if not is_inside_tree():   # Added: C-579 — 연출이 뜬 채 게임을 끄면 닫히면서 다음 창을 열려다 오류가 나던 것
+		return
 	var gm := game
 	_bgm_world(Formulas.world_of(gm.g))   # Added: C-456
 	var dg_open := 0
