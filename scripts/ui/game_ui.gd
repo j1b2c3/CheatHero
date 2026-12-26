@@ -1884,7 +1884,7 @@ func _battle_sfx(nm: String) -> void:   # Added: 전투 효과음 — 절전 중
 		_sfx(nm)
 
 
-func _sfx(nm: String) -> void:
+func _sfx(nm: String, pitch := 1.0) -> void:   # Modified: C-451 — pitch: 소환 등급이 오를수록 높은 음
 	if sfx_mute:
 		return
 	if not _sfx_players.has(nm):
@@ -1893,6 +1893,7 @@ func _sfx(nm: String) -> void:
 		add_child(p)
 		_sfx_players[nm] = p
 	_sfx_players[nm].volume_db = linear_to_db(maxf(float(vol["sfx"]), 0.0001))   # Added: 효과음 음량
+	_sfx_players[nm].pitch_scale = pitch   # Added: C-451
 	_sfx_players[nm].play()
 
 
@@ -2074,6 +2075,8 @@ func _build_battle(root: Node) -> void:
 			if page_toast.text == "  " + txt:
 				page_toast.text = "")
 	battle_view.on_fail = func():   # Added: C-85 — 초반에 다이아를 쥔 채 막히면 보스마다 한 번 강해지는 방법을 띄움
+		if battle_view._fail_new:   # Added: C-451 — 막힌 보스에 거듭 도전할 때마다 울리지 않게 보스마다 한 번
+			_battle_sfx("fail")
 		var gk := "guide%d" % game.g
 		if game.best < 1000 and game.gems >= 1000.0 and not _offered.has(gk) and not _modal_open() and (not page_area.visible or page_title.text == HOME_PAGE):   # Modified: C-124 — 소환하는 중에 끼어들던 것
 			_offered[gk] = true
@@ -4113,7 +4116,8 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: B
 		if at != int(c.get_meta("at")):   # 승급
 			c.set_meta("at", at)
 			c.set_meta("hit", s)
-			_sfx("enhance")
+			# Removed: _sfx("enhance")
+			_sfx("tier", pow(2.0, [0, 0, 0, 4, 7, 12][clampi(at, 0, 5)] / 12.0))   # Modified: C-451 — 오를수록 높은 음
 		var hit := clampf(1.0 - (s - float(c.get_meta("hit", -9.0))) / 0.25, 0.0, 1.0)
 		var t := s / total
 		var m := c.size * Vector2(0.5, 0.44) + Vector2(sin(s * 90.0), cos(s * 77.0)) * 9.0 * hit
@@ -4199,7 +4203,8 @@ func _comp_cut(id: String) -> void:
 	tk.tween_callback(c.queue_redraw).set_delay(0.016)
 	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > 250: c.queue_free())
 	c.create_tween().tween_callback(c.queue_free).set_delay(2.5)
-	_sfx("enhance")
+	# Removed: _sfx("enhance")
+	_sfx("rare" if int(Companions.info(id)["rarity"]) >= 3 else "tier")   # Modified: C-451
 	await c.tree_exited
 
 
@@ -4222,7 +4227,8 @@ func _reveal(cards: Array) -> void:   # Added: C-36 — 낮은 등급부터 한 
 					var t2 := b.create_tween().set_parallel()
 					t2.tween_property(b, "modulate", Color.WHITE, 0.4)
 					t2.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-					_sfx("enhance"))
+					# Removed: _sfx("enhance"))
+					_sfx("rare" if cards[i][1] >= 3 else "tier"))   # Modified: C-451
 		else:
 			tw.tween_callback(func(): if is_instance_valid(b): b.create_tween().tween_property(b, "modulate:a", 1.0, 0.12))
 			tw.tween_interval(0.05)
@@ -10201,6 +10207,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # Modified: C-129 
 
 
 func _gain_popup(title: String, items: Array, win := true) -> void:   # Modified: C-129 — 작은 상자와 [확인] → 화면을 가로지르는 띠, 하나씩 튀어나오는 보상, 아무 데나 누르면 닫힘
+	_sfx("reward" if win else "fail")   # Added: C-451
 	var vlv := game.vip_level()   # Added: C-190 — 결제로 VIP 단계가 오르면 같은 띠에
 	if _vip_seen >= 0 and vlv > _vip_seen:
 		items = items + [[["tab_업적"], "VIP %d" % vlv]]

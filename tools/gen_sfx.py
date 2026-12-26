@@ -8,6 +8,7 @@ def tone(freqs, dur, vol=0.4, decay=6.0, wave_kind="sq"):
         t = np.arange(seg) / R
         w = np.sign(np.sin(2 * np.pi * f * t)) if wave_kind == "sq" else np.sin(2 * np.pi * f * t)
         out[i * seg:(i + 1) * seg] = w * np.exp(-decay * t)
+    n = int(R * 0.008); out[-n:] *= np.linspace(1, 0, n)   # Added: C-451 — 끝이 툭 끊기던 것
     return out * vol
 def save(name, x):
     os.makedirs("assets/sfx", exist_ok=True)
@@ -16,31 +17,59 @@ def save(name, x):
         f.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
 save("click", tone([880], 0.05, 0.25, 40))
 save("summon", tone([523, 659, 784], 0.3, 0.3, 8, "sin"))
-save("enhance", tone([523, 659, 784, 1047], 0.45, 0.3, 5))
+# Removed: save("enhance", tone([523, 659, 784, 1047], 0.45, 0.3, 5))
+def bell(notes, dur, vol=0.2, decay=5.0):   # Added: C-451 — 부드러운 종소리. notes = [(시작 초, 주파수, 세기)]
+    out = np.zeros(int(R * dur))
+    for at, f, k in notes:
+        i = int(R * at); t = np.arange(len(out) - i) / R
+        w = np.sin(2*np.pi*f*t) + 0.25*np.sin(2*np.pi*2*f*t)*np.exp(-4*t) + 0.08*np.sin(2*np.pi*3.01*f*t)*np.exp(-9*t)
+        out[i:] += w * k * np.exp(-decay * t) * np.minimum(1.0, t / 0.006)
+    n = int(R * 0.03); out[-n:] *= np.linspace(1, 0, n)   # 끝이 툭 끊기지 않게
+    return out * vol
+save("enhance", bell([(0, 523, 1), (0.06, 659, 1), (0.12, 1047, 1)], 0.45, 0.2, 9))   # Modified: C-451 — 가장 자주 나는 소리가 가장 크고 날카롭던 것 (사각파)
+save("tier", bell([(0, 659, 1), (0, 988, 0.5)], 0.5, 0.22, 8))   # Added: C-451 — 소환 등급이 오를 때 (오를수록 높게 재생)
+save("rare", bell([(0, 523, .8), (.09, 659, .8), (.18, 784, .8), (.27, 1047, 1), (.27, 659, .7), (.27, 784, .7), (.55, 1319, .5), (.68, 1568, .4)], 1.6, 0.2, 2.6))   # Added: C-451 — SSR 이상 등장
+save("reward", bell([(0, 784, 1), (.08, 988, .9), (.16, 1175, .9), (.16, 784, .5)], 0.7, 0.18, 7))   # Added: C-451 — 보상 창
+save("fail", bell([(0, 294, 1), (.18, 233, 1), (.18, 175, .7)], 0.8, 0.24, 5))   # Added: C-451 — 보스를 못 잡았을 때
 save("world", tone([392, 523, 659, 784, 1047], 0.9, 0.3, 3, "sin"))
 
 # Added: 배경 음악 — 칩튠 루프 (C-Am-F-G, 4마디 x2, 120BPM). 사각파 멜로디 + 삼각파 베이스 + 짧은 노이즈 박자
-def bgm():
+# Modified: C-451 — 16초 하나만 반복되던 것 → 네 부분 64초. 앞 16초는 그대로
+AM, F, C, G, DM, EM = 57, 53, 60, 55, 50, 52
+PARTS = [
+    None,   # 원래 곡
+    ([AM, F, C, G, AM, F, DM, EM], [[69,0,72,0,76,0,72,0],[69,0,72,0,77,0,76,72],[67,0,72,0,76,0,79,0],[74,0,71,0,67,0,71,0],
+        [69,0,72,0,76,0,81,0],[77,0,76,0,72,0,69,0],[74,0,77,0,76,0,74,0],[71,0,68,0,71,0,76,0]], 0.9),   # 단조, 음이 드문드문
+    ([F, G, EM, AM, F, G, C, C], [[72,0,0,69,72,0,74,0],[74,0,0,71,74,0,76,0],[76,0,0,71,67,0,71,0],[72,0,0,69,64,0,69,0],
+        [72,0,0,69,72,0,77,0],[79,0,0,77,74,0,71,0],[72,0,0,76,79,0,76,0],[72,0,0,0,67,0,0,0]], 0.75),   # 잔잔한 부분
+    ([C, AM, F, G, C, EM, F, G], [[84,79,76,79,84,79,76,72],[81,76,72,76,81,76,72,69],[77,72,69,72,77,76,74,72],[74,79,83,79,74,71,74,79],
+        [84,83,84,79,76,79,72,76],[83,79,76,71,76,79,83,79],[81,77,72,77,81,84,81,77],[79,74,71,74,79,77,76,74]], 0.8),   # 밝은 마무리
+]
+def bgm(part=0):
     beat = 0.5; n8 = beat / 2
     hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)
     chords = [60, 57, 53, 55]   # C Am F G 근음
     mel = [[72,76,79,76,74,76,72,67],[69,72,76,72,71,72,69,64],[65,69,72,69,67,69,72,74],[67,71,74,71,72,74,76,79],
            [72,79,76,72,74,76,79,84],[69,76,72,69,71,72,76,72],[65,72,69,65,67,69,72,77],[74,71,67,71,74,77,76,74]]
+    k = 1.0
+    if part:
+        chords, mel, k = PARTS[part]
     out = []
     rng = np.random.default_rng(1)
     for bar in range(8):
-        root = chords[bar % 4]
+        root = chords[bar % len(chords)]
         for i in range(8):
             t = np.arange(int(R * n8)) / R
             env = np.exp(-4 * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 음 앞뒤 10ms 페이드 (딸깍·삑 소리 제거)
             ph = 2*np.pi*hz(mel[bar][i])*t
-            lead = (np.sin(ph) + 0.3*np.sin(3*ph)) * 0.07 * env   # Modified: 날카로운 사각파 → 부드러운 음색, 음량 낮춤
+            lead = (np.sin(ph) + 0.3*np.sin(3*ph)) * 0.07 * k * (mel[bar][i] > 0) * env   # Modified: 날카로운 사각파 → 부드러운 음색, 음량 낮춤
             bf = hz(root - 12 + (7 if i % 4 == 2 else 0))
             bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.16 * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 페이드
             hat = rng.uniform(-1, 1, len(t)) * np.exp(-60 * t) * (0.06 if i % 2 else 0.03)
             out.append(lead + bass + hat)
     return np.concatenate(out)
-save("bgm", bgm())
+# Removed: save("bgm", bgm())
+save("bgm", np.concatenate([bgm(i) for i in range(4)]))
 
 # Added: 타격음(낮고 짧은 '툭') · 보스 처치음(낮은 '쿵' + 짧은 상승음). 삑 소리가 나지 않게 고음·사각파는 쓰지 않음
 def hit():
