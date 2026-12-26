@@ -63,6 +63,17 @@ func _process(_dt: float) -> bool:
 			if absf(_s.size.x - 720.0) > 1.0 or absf(_s.position.x - (vw - 720.0) / 2.0) > 1.0 or _s.side_bg.visible != (z.x > z.y):
 				_bad += 1
 				print("FAIL 넓은 창 %s: 폭 %s 자리 %s 화면 %s" % [z, _s.size.x, _s.position.x, vw])
+	if _f == 4:   # Added: C-562 — 미리 읽기를 끝까지 돌리면 월드 배경 열 장과 동료 얼굴이 모두 준비됨
+		for wi in range(3000):
+			_s._warm()
+			if _s._warm_n > Formulas.WORLDS + 1 + Companions.all.size():
+				break
+			if _s._warm_n <= Formulas.WORLDS:
+				OS.delay_msec(1)
+		var lack: Array = Companions.all.filter(func(c): return Companions.face(_s.game, c["id"]).begins_with("res://assets/art/") and not UiTheme._icons.has("%s@150" % Companions.face(_s.game, c["id"])))
+		if _s._warm_keep.size() != Formulas.WORLDS or _s._warm_keep.has(null) or not lack.is_empty():
+			_bad += 1
+			print("FAIL 미리 읽기: 배경 %d 얼굴 빠짐 %d" % [_s._warm_keep.size(), lack.size()])
 	if _f == 5:   # Added: C-446 — 월드 소개는 처음 간 월드에서만 (환생 뒤 다시 지날 때는 안 뜸)
 		var bv = BattleView.new()
 		var shown := []

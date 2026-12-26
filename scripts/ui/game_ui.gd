@@ -10468,6 +10468,24 @@ var quest_at := -1   # Added: C-124 — 전투 화면 쪽 퀘스트 줄의 원�
 var banner_pics: Array = []   # Added: C-122 — [크게] 로 볼 때 그림 카드를 키워 빈 아래쪽을 채움
 
 
+var _warm_n := -30   # Added: C-562 — 켜고 3초 뒤부터
+var _warm_keep: Array = []
+
+
+func _warm() -> void:   # Added: C-562 — 던전(81ms)·동료(85ms) 창을 처음 열 때 멈칫하던 것 → 전투를 보는 동안 0.1초에 하나씩: 월드 배경은 뒤에서 읽고, 동료 얼굴은 미리 줄여 둠
+	if _warm_n > 0 and _warm_n <= Formulas.WORLDS and ResourceLoader.load_threaded_get_status("res://assets/art/bg_%d.jpg" % _warm_n) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return   # 느린 휴대폰: 다 읽을 때까지 기다리지 않고 다음 차례에
+	_warm_n += 1
+	if _warm_n <= 0 or _warm_n > Formulas.WORLDS + 1 + Companions.all.size():
+		return
+	if _warm_n > 1 and _warm_n <= Formulas.WORLDS + 1:   # 앞에서 부탁한 배경을 받아 둠 (아무도 안 쥐면 다시 버려짐)
+		_warm_keep.append(ResourceLoader.load_threaded_get("res://assets/art/bg_%d.jpg" % (_warm_n - 1)))
+	if _warm_n <= Formulas.WORLDS:
+		ResourceLoader.load_threaded_request("res://assets/art/bg_%d.jpg" % _warm_n)
+	elif _warm_n > Formulas.WORLDS + 1:
+		_comp_face(game, Companions.all[_warm_n - Formulas.WORLDS - 2]["id"])
+
+
 func _late_bg(r: TextureRect, world: int) -> void:   # Added: C-523 — 켜자마자 월드 배경 열 장(38MB)을 다 읽던 것 → 그 화면을 처음 볼 때
 	var f := func():
 		if r.texture == null and r.is_visible_in_tree():
@@ -13015,6 +13033,7 @@ func _process(delta: float) -> void:
 			_tick_n += 1
 			_refresh()
 			_ticking = false
+			_warm()   # Added: C-562
 
 
 # Added: 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
