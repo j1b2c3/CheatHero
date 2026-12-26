@@ -1782,6 +1782,16 @@ func double_offline() -> float:
 	return add
 
 
+var _seen_at := 0.0   # Added: C-600 — 보상을 이미 셈한 시각과 날 (시계를 앞으로 돌렸다 되돌리면 지금보다 뒤)
+var _seen_day := 0
+
+
+# Added: C-600 — 시계를 앞뒤로 돌릴 때마다 하루치 보상을 다시 받던 것. ponytail: 시계를 잘못 맞췄던 사람이 오래 막히지 않게 방치는 하루, 날짜는 60일까지만 기억 — 더 멀리 돌리면 여전히 샘 (서버가 있어야 막힘)
+func seen(now: float) -> void:
+	_seen_at = clampf(_seen_at, now, now + 86400.0)
+	_seen_day = clampi(_seen_day, local_day(now), local_day(now) + 60)
+
+
 static func local_day(unix: float, tz := int(Time.get_time_zone_from_system()["bias"])) -> int:   # Added: C-469 — 하루가 세계 표준시로 바뀌어 한국에서는 아침 9시에 초기화되던 것 → 기기 시간 자정. tz = 분
 	return floori((unix + tz * 60.0) / 86400.0)
 
@@ -2205,7 +2215,9 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 
 func to_dict() -> Dictionary:
 	# Removed: var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system()}
-	var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system(), "ticket_ask": true}   # Modified: C-408
+	# Removed: var d := {"version": SAVE_VERSION, "saved_unix": Time.get_unix_time_from_system(), "ticket_ask": true}   # Modified: C-408
+	seen(Time.get_unix_time_from_system())
+	var d := {"version": SAVE_VERSION, "saved_unix": _seen_at, "seen_day": _seen_day, "ticket_ask": true}   # Modified: C-600 / C-408
 	for f in SAVE_FIELDS:
 		d[f] = get(f)
 	return d
@@ -2304,7 +2316,14 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # Modified: C-
 				loaded.call()
 			if parsed.has("saved_unix"):   # 저장 뒤 지난 실제 날짜만큼 하루가 지난다
 				# Removed: real_days_passed(int(Time.get_unix_time_from_system() / 86400.0) - int(float(parsed["saved_unix"]) / 86400.0))
-				real_days_passed(local_day(Time.get_unix_time_from_system()) - local_day(float(parsed["saved_unix"])))   # Modified: C-469
-				offline_reward(Time.get_unix_time_from_system() - float(parsed["saved_unix"]))   # Added: 오프라인 보상이 정의만 되고 호출되지 않던 버그 수정
+				# Removed: real_days_passed(local_day(Time.get_unix_time_from_system()) - local_day(float(parsed["saved_unix"])))   # Modified: C-469
+				# Removed: offline_reward(Time.get_unix_time_from_system() - float(parsed["saved_unix"]))   # Added: 오프라인 보상이 정의만 되고 호출되지 않던 버그 수정
+				var now := Time.get_unix_time_from_system()   # Modified: C-600
+				_seen_at = float(parsed["saved_unix"])
+				_seen_day = int(parsed.get("seen_day", local_day(_seen_at)))
+				var away := now - _seen_at
+				real_days_passed(local_day(now) - _seen_day)
+				offline_reward(away)
+				seen(now)
 			return true
 	return false

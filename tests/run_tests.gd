@@ -785,6 +785,24 @@ func _test_player() -> void:
 		if svx_q["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not svx_k.begins_with("_") and not svx_k in svx_tmp and not svx.get(svx_k) is Object:
 			if JSON.stringify(JSON.parse_string(JSON.stringify([svx.get(svx_k)]))) != JSON.stringify(JSON.parse_string(JSON.stringify([svx_l.get(svx_k)]))):
 				svx_bad.append(svx_k)
+	var clk_now := Time.get_unix_time_from_system()   # Added: C-600 — 시계를 앞으로 돌려 받고 되돌린 뒤 다시 돌려도 한 번만
+	var clk_got := []
+	for clk_c in [[-86400.0, -1], [86400.0, 1], [-86400.0 * 400.0, -400]]:   # [저장 시각, 저장한 날] 지금과의 차이
+		var clk_p := PlayerGame.new(9)
+		clk_p.batch_cheat = false
+		var clk_d: Dictionary = clk_p.to_dict()
+		clk_d["saved_unix"] = clk_now + clk_c[0]
+		clk_d["seen_day"] = PlayerGame.local_day(clk_now) + int(clk_c[1])
+		var clk_f := FileAccess.open("user://clk.json", FileAccess.WRITE)
+		clk_f.store_string(JSON.stringify(clk_d))
+		clk_f.close()
+		clk_p.load_from("user://clk.json")
+		var clk_s: Dictionary = clk_p.to_dict()
+		clk_got.append([clk_p.day - 1, clk_p.offline_gold > 0.0, int(clk_s["seen_day"]) - PlayerGame.local_day(clk_now), roundi((float(clk_s["saved_unix"]) - clk_now) / 86400.0)])
+	DirAccess.remove_absolute("user://clk.json")
+	_check("clock turned back gives nothing twice", clk_got == [[1, true, 0, 0], [0, false, 1, 1], [60, true, 0, 0]], str(clk_got))
+	svx.limits["lim_return"] = [int(clk_now) + 9000000, "", 1]
+	_check("limited offer never lasts longer than it opens for", Packages.secs(svx, "lim_return") == Packages.LIMITED["lim_return"] * 3600, str(Packages.secs(svx, "lim_return")))
 	_check("save keeps everything", svx_bad.is_empty() and is_equal_approx(svx.cp(), svx_l.cp()) and svx.best > 100, "%s %d" % [svx_bad, svx.best])
 	var mdx_s := PlayerGame.new(3)   # Added: C-578 — 환생으로 건너뛴 구간도 셈
 	mdx_s.traits["start1"] = true
@@ -1248,6 +1266,7 @@ func _test_player() -> void:
 	var rtext := FileAccess.get_file_as_string(rsv)
 	var rj = JSON.parse_string(rtext)
 	rj["saved_unix"] = Time.get_unix_time_from_system() - 5.0 * 86400.0
+	rj.erase("seen_day")   # Modified: C-600
 	var wf := FileAccess.open(rsv, FileAccess.WRITE)
 	wf.store_string(JSON.stringify(rj))
 	wf.close()

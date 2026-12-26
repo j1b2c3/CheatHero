@@ -272,7 +272,8 @@ static func trigger(p, id: String, arg := "") -> void:   # Added: BM — 조건�
 
 
 static func secs(p, id: String) -> int:   # Added: BM — 닫힐 때까지 남은 초
-	return maxi(int(p.limits[id][0]) - now(), 0) if p.limits.has(id) else 0
+	# Removed: return maxi(int(p.limits[id][0]) - now(), 0) if p.limits.has(id) else 0
+	return clampi(int(p.limits[id][0]) - now(), 0, int(LIMITED.get(id, 24)) * 3600) if p.limits.has(id) else 0   # Modified: C-600 — 시계가 미래일 때 열린 상품은 시계를 되돌리면 며칠씩 남던 것
 
 
 static func lim_open(p) -> Array:   # Added: BM — 지금 살 수 있는 한정 패키지, 먼저 닫히는 것부터

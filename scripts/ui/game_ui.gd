@@ -13170,7 +13170,9 @@ var _woke_wait := false   # 같은 보상 창이 두 번 뜨지 않게
 
 func _woke(now: float) -> bool:
 	var away := now - _seen_unix if _seen_unix > 0.0 else 0.0
-	_seen_unix = now
+	# Removed: _seen_unix = now
+	_seen_unix = clampf(maxf(_seen_unix, game._seen_at), now, now + 86400.0)   # Modified: C-600
+	game._seen_at = _seen_unix
 	if away < PlayerGame.OFFLINE_MIN_SEC or not _ready_done:
 		return false
 	var was := _purse()
@@ -13231,7 +13233,8 @@ func _process(delta: float) -> void:
 		_tick = 0.0
 		var utc_day := PlayerGame.local_day(Time.get_unix_time_from_system())   # Modified: C-469 — 기기 시간 자정 / Added: 켜 둔 채 날이 바뀌면 일일 초기화 (이전엔 다음 실행 때만)
 		if _utc_day < 0:
-			_utc_day = utc_day
+			# Removed: _utc_day = utc_day
+			_utc_day = maxi(utc_day, game._seen_day)   # Modified: C-600
 		elif utc_day > _utc_day and _ready_done:
 			# Removed: game.real_days_passed(utc_day - _utc_day)
 			if _modal_open() or battle_view.in_contest() or (sleep_layer != null and sleep_layer.visible):
