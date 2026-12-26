@@ -123,6 +123,20 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 				x.queue_free()
+		var ibx: Array = _s.game.inbox   # Added: C-628 — 쉬고 온 사람: 출석 다음, 패키지보다 먼저 복귀 선물 우편을 한 번
+		_s.game.inbox = [["복귀 선물", "", 3000.0, 0.0]]
+		_s._ready_done = true
+		_s._modal_ms = -999999
+		_s._check_offers(_s.game)
+		var bw: Array = _s.get_children().filter(func(x): return x is Window and x.visible).map(func(x): return x.title)
+		_s._ready_done = false
+		if bw != ["우편"] or not _s._back_shown:
+			_bad += 1
+			print("FAIL 복귀 우편: ", bw)
+		for x in _s.get_children():
+			if x is Window:
+				x.hide()
+		_s.game.inbox = ibx
 		_s.game.loops = ao[0]
 		_s.game.attend_day = ao[1]
 		_s._offer_ms = ao[2]

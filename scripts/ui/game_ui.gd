@@ -8221,6 +8221,7 @@ func _modal_open(cuts := true) -> bool:   # Modified: C-96 — cuts: 등장 장�
 	return false
 
 
+var _back_shown := false   # Added: C-628 — 복귀 선물이 든 우편을 띄웠는지
 var _attend_wait := true   # Modified: C-622 (false) — 저장이 없는 첫 실행에는 켜 주는 곳이 없어 첫날 출석 창이 안 뜨던 것   # Added: C-151
 var _modal_ms := -999999   # Added: C-609 — 창이 떠 있던 마지막 때
 
@@ -8244,6 +8245,10 @@ func _check_offers(gm) -> void:
 		if Daily.attend_ready(gm):
 			_attend_popup()
 			return
+	if not _back_shown and gm.inbox.any(func(m): return m[0] == "복귀 선물"):   # Added: C-628 — 쉬고 온 사람에게 유료 복귀 패키지만 창으로 띄우고 무료 복귀 선물은 우편의 점뿐이던 것 → 우편을 먼저 한 번
+		_back_shown = true
+		_mail_popup()
+		return
 	# Removed: if gm.quest_idx < 5 and gm.loops == 0:   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:   # Modified: C-164 — 퀘스트가 빨라져도 패키지 창은 1-100 뒤에   # Added: C-151 — 게임을 익히기도 전(53초)에 패키지 창이 뜨던 것
 		return
