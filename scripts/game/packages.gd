@@ -120,6 +120,7 @@ const CATALOG := {
 	"comp_new_5": ["동료", 1, "world"],
 	"comp_star": ["동료", 10, "world"],
 	"comp_call": ["동료", 1, "week"],
+	"cos_week": ["동료", 1, "week"],   # Added: C-489 — 코스튬 40종이 있는데 상점 어디에도 없던 것
 	"aw_equip": ["각성", 1, "week"],
 	"aw_skill": ["각성", 1, "week"],
 	"aw_comp": ["각성", 1, "week"],
@@ -176,7 +177,7 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [1, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
 		"world_aw": {"enh": [[-1, 1, 3]]}, "world_tr": {"enh": [[-1, 2, 3]]},
 		"comp_new_1": {"enh": [[2, 1, 1]]}, "comp_new_2": {"enh": [[2, 2, 1]]}, "comp_new_3": {"enh": [[2, 2, 2]]}, "comp_new_4": {"enh": [[2, 2, 3]]}, "comp_new_5": {"hero": 1},
-		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2]},
+		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2]}, "cos_week": {"costume": 1},
 		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_skill": {"enh": [[1, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
 		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_skill": {"enh": [[1, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
 		# Removed: "br_raid": {"enh": [[0, 3, 2]]}, "br_exp": {"enh": [[2, 3, 2]]},   # P-27 — 돌파 없앰 (초월과 같은 전투력을 올리고 재화만 다름)
@@ -339,6 +340,8 @@ static func shown(p, id: String) -> bool:
 		# Removed: return p.blocked or p.farming   # Modified: C-22 — 스킬이 켜질 때마다 상점에서 사라지던 것 → 보스를 넘을 때까지
 		# Removed: "pkg_tier":
 		# Removed: return p.tier >= 1
+	if id == "cos_week" and left(p, id) > 0 and costume_of(p) == "":   # Added: C-489 — 모두 가졌으면 숨김
+		return false
 	if LIMITED.has(id):   # Modified: BM — 열려 있는 동안만
 		return secs(p, id) > 0
 	if prev(id) != "" and left(p, prev(id)) > 0:   # Added: BM — 단계 상품은 지금 살 단계 하나만 보임
@@ -399,6 +402,23 @@ static func contents(p, id: String) -> String:
 	return " + ".join(parts)
 
 
+static var last_cos := ""   # 방금 산 코스튬의 동료 (구매 완료 창)
+
+
+static func costume_of(p) -> String:   # Added: C-489 — 코스튬 패키지에 나올 동료: 코스튬이 없는 가진 동료 가운데 편성 중인 쪽, 높은 등급부터
+	Companions._ensure()
+	var pt: Array = Companions.party(p)
+	var best := ""
+	var top := -1
+	for c in Companions.all:
+		if Companions.owned(p, c["id"]) and not Companions.has_costume(p, c["id"]):
+			var v: int = int(c["rarity"]) + (10 if pt.has(c["id"]) else 0)
+			if v > top:
+				top = v
+				best = c["id"]
+	return best
+
+
 static func featured(p) -> String:   # Added: BM — 이번 월드의 신규 동료: 지금 뽑을 수 있는 가장 높은 등급에서 월드마다 다른 한 명
 	Companions._ensure()
 	var r := Codex.rarity_of_grade(p.pool_top())
@@ -450,6 +470,9 @@ static func purchase(p, id: String) -> float:
 		for e in ex.get("enh", []):   # Added: BM — 강화 재료
 			for s in (range(Formulas.SYSTEM_COUNT) if e[0] < 0 else [e[0]]):
 				Enhance.give(p, s, e[1], Enhance.next_cost(p, s, e[1], e[2]))
+		if ex.has("costume"):   # Added: C-489
+			last_cos = costume_of(p)
+			Companions.wear_new(p, last_cos)
 		if ex.has("hero"):   # Added: BM
 			Companions.grant(p, hero_of(p, id), int(ex["hero"]))
 		if ex.has("pick"):   # Added: 종류 선택권 (풀 최고 등급 바로 아래)

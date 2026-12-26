@@ -6398,7 +6398,9 @@ func _build_summon() -> void:
 				nr.grow_vertical = Control.GROW_DIRECTION_BOTH
 				nr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				nr.add_theme_constant_override("separation", 2)
-				parts[0].add_child(nr)
+				# Removed: parts[0].add_child(nr)
+				hb.add_child(nr)   # Modified: C-489 — 막대가 많이 차면 글이 금색 위에 겹치던 것 → 막대와 단추 사이
+				nr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				for q in range(3):   # Lv 5, 다이아, 500
 					var nx: Control = TextureRect.new() if q == 1 else Label.new()
 					if q == 1:
@@ -6410,7 +6412,7 @@ func _build_summon() -> void:
 					nx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					nr.add_child(nx)
 				parts[0].set_meta("next", nr)
-				parts[1].offset_right = -96   # Added: C-466 — 숫자가 길어지면 다음 보상 글과 겹치던 것
+				# Removed: parts[1].offset_right = -96   # Added: C-466 — 숫자가 길어지면 다음 보상 글과 겹치던 것
 			if false:   # Modified: C-400 — 소환 레벨은 조각이 아니라 소환 횟수로 오름 / C-374 — [강화] 탭의 각성과 같은 조각을 쓰는데 그냥 진행도처럼 보이던 것
 				var fp := _pic(parts[0], UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28), 28)
 				fp.position = Vector2(8, 1)
@@ -7517,7 +7519,12 @@ func _build_shop() -> void:
 				g2.add_theme_constant_override("v_separation", 6)
 				v.add_child(g2)
 			for id in Packages.ids(cat):
-				pkg_rows[id] = _pkg_tile(g2, id, Packages.EXTRA.get(id, {}).size() < 2 and not Packages.SUB.has(id), func(): _buy_package(id))   # Modified: C-436 — 구성품이 셋인 월정액은 작은 칸으로
+				var gp: Control = g2
+				if id == "cos_week":   # Added: C-489 — 입은 모습이 보이게 늘 맨 위 넓은 칸
+					gp = VBoxContainer.new()
+					g2.get_parent().add_child(gp)
+					g2.get_parent().move_child(gp, g2.get_index())
+				pkg_rows[id] = _pkg_tile(gp, id, Packages.EXTRA.get(id, {}).size() < 2 and not Packages.SUB.has(id), func(): _buy_package(id))   # Modified: C-436 — 구성품이 셋인 월정액은 작은 칸으로
 				pkg_cat[id] = cat
 			var svb := _card(g2)   # Added: C-226 — 상품이 홀수면 빈칸에 다음 입고
 			svb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -8066,6 +8073,9 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 		pics.set_meta("big", 250)
 		banner_pics.append(pics)
 	else:
+		if id == "cos_week":   # Added: C-489 — 입은 모습을 크게
+			pics.custom_minimum_size.y = 150
+			pics.alignment = BoxContainer.ALIGNMENT_BEGIN
 		_pkg_slots(pics, id, big)
 	box.draw.connect(func():
 		if not pics.visible:   # Added: C-183 — 다 산 칸은 그림을 접음
@@ -8078,6 +8088,12 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 		var ww := minf(ts.x, ts.y * r.size.x / r.size.y)   # Modified: C-176 — 높은 칸에서 배경 밖까지 잘라 줄무늬가 생기던 것
 		var hh := ww * r.size.y / r.size.x
 		box.draw_texture_rect_region(bg, r, Rect2((ts.x - ww) / 2.0, minf(ts.y * 0.45, ts.y - hh), ww, hh), Color(0.7, 0.65, 0.85))
+		if id == "cos_week" and _cos_id() != "":   # Added: C-489
+			var ct: Texture2D = load("res://assets/art/comp_%s_cos.png" % _cos_id())
+			box.set_meta("cos", ct)
+			var cs := ct.get_size()
+			var cw := r.size.y * 1.25
+			box.draw_texture_rect_region(ct, Rect2(r.end.x - cw - 90.0, r.position.y, cw, r.size.y), Rect2(0, 0, cs.x, cs.x * r.size.y / cw))
 		if id in PlayerGame.ONE_TIME:   # Added: C-176
 			# Removed: _perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95))
 			_perk_draw(box, id, Vector2(box.size.x / 2.0, pics.position.y + pics.size.y + 2.0), 0.95 * minf(pics.size.y / 150.0, 1.5)))   # Modified: C-278
@@ -8135,7 +8151,13 @@ static func _art_path(n: String) -> String:   # Added: BM — 아이콘 이름�
 func _pkg_name(id: String) -> String:   # Added: BM — 시즌 상품은 지금 시즌 이름으로
 	if id == "lim_hero":
 		return "%s %s 기념" % [_comp_short(Packages.hero_of(game, id)), "별 상승" if Companions.star(game, Packages.hero_of(game, id)) > 0 else "영입"]   # Modified: C-488
+	if id == "cos_week" and _cos_id() != "":   # Added: C-489
+		return "%s  %s" % [_comp_short(_cos_id()), Companions.info(_cos_id())["costume"]]
 	return str(game.products[id]["name"]).replace("시즌", Passes.theme(Passes.season_of(game)))
+
+
+func _cos_id() -> String:   # Added: C-489 — 코스튬 패키지의 동료 (이번 주에 샀으면 산 것)
+	return Packages.last_cos if Packages.last_cos != "" and Packages.left(game, "cos_week") <= 0 else Packages.costume_of(game)
 
 
 func _pkg_extra(id: String) -> Array:   # Added: BM — 확정 카드, 강화 재료, 신규 동료 [[그림, 글]]
@@ -8145,6 +8167,10 @@ func _pkg_extra(id: String) -> Array:   # Added: BM — 확정 카드, 강화 �
 		out.append(["sys_%d" % Packages.pick_sys(game, id), "확정 %d" % int(ex["pick"][1])])
 	for e in ex.get("enh", []):
 		out.append(["sys_%d" % e[0] if e[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[e[1]], e[2]]])
+	if ex.has("costume"):   # Added: C-489
+		var cid := _cos_id()
+		if cid != "":
+			out.append(["res://assets/art/face_comp_%s_cos.png" % cid, "코스튬"])
 	if ex.has("hero"):
 		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"])])
 	return out
@@ -14744,11 +14770,11 @@ func _refresh_shop(gm: PlayerGame) -> void:   # Added: C-426 — _refresh 의 �
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
 	_dot_on(pkg_head_btn, vg)
 	_hl(pkg_head_btn, vg)   # Modified: C-204 — 어느 메뉴에서나 금색이라 눌러야 할 단추와 헷갈리던 것
-	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", [])])   # Added: BM — 월드가 열려 신규 동료가 바뀌면 그림도
+	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", []), _cos_id()])   # Added: BM — 월드가 열려 신규 동료가 바뀌면 그림도
 	if feat != _feat:
 		_feat = feat
 		for id in pkg_rows:
-			if id.begins_with("comp_new_") or id in ["comp_star", "lim_hero", "lim_gear"]:
+			if id.begins_with("comp_new_") or id in ["comp_star", "lim_hero", "lim_gear", "cos_week"]:
 				var fp: Control = pkg_rows[id][0].get_meta("pics")
 				for ch in fp.get_children():
 					fp.remove_child(ch)
@@ -14770,7 +14796,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and pkg_cat[id] in SHOP_TABS[shop_tab]   # Modified: C-156
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
-		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] == "월드" else _pkg_text(id)   # Modified: C-483 — 셋째 상품의 단추가 잘리던 것 → 이름과 한도를 한 줄로 / C-22 — 구성은 그림 칸이 보여 줌
+		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] == "월드" or id == "cos_week" else _pkg_text(id)   # Modified: C-483 — 셋째 상품의 단추가 잘리던 것 → 이름과 한도를 한 줄로 / C-22 — 구성은 그림 칸이 보여 줌
 		if pkg_cat[id] == "다이아":   # Added: C-80
 			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
@@ -14809,14 +14835,15 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		var pstep := func(id: String) -> bool: return Packages.next(id) != "" or Packages.prev(id) != ""   # Added: BM — 단계 상품을 맨 앞에
 		var pks: Array = Packages.ids(cat).filter(pstep) + Packages.ids(cat).filter(func(id): return not pstep.call(id))
 		# Removed: if not pks.is_empty():
+		pks = pks.filter(func(id): return id != "cos_week")   # Added: C-489 — 격자 밖 맨 위 칸이라 순서를 안 옮김
 		if not pks.is_empty() and cat != "다이아":   # Modified: C-156 — 다이아는 늘 양 순서
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
 	for cat in pkg_soon:   # Added: C-205
 		var ids := Packages.ids(cat).filter(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))
-		var open_ids := ids.filter(func(id): return Packages.can_buy(gm, id))
+		var open_ids := ids.filter(func(id): return Packages.can_buy(gm, id) and id != "cos_week")   # Modified: C-489 — 격자에 놓인 것만 셈
 		var when := {}
 		for id in ids:
-			if not id in open_ids:
+			if not id in open_ids and id != "cos_week":   # Modified: C-489
 				when[Packages.again(gm, id)] = int(when.get(Packages.again(gm, id), 0)) + 1
 		# Removed: pkg_soon[cat].text = "다음 입고   " + " · ".join(when.keys().map(func(k): return "%s %d개" % [k, when[k]]))
 		var wk := when.keys()   # Modified: C-259 — 날짜마다 몇 개인지까지 적던 것 → 가장 빠른 때 하나

@@ -295,9 +295,13 @@ static func buy_costume(p, id: String) -> bool:
 	if not owned(p, id) or has_costume(p, id) or p.gems < costume_cost(id):
 		return false
 	p.gems -= costume_cost(id)
+	wear_new(p, id)   # Modified: C-489 — 코스튬 패키지와 함께 씀
+	return true
+
+
+static func wear_new(p, id: String) -> void:   # Added: C-489
 	_s(p, id, COS, 1)
 	_s(p, id, WEAR, 1)
-	return true
 
 
 static func toggle_wear(p, id: String) -> void:

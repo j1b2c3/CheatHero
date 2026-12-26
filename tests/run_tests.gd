@@ -369,7 +369,7 @@ func _test_player() -> void:
 		var enh := [0, 0, 0]   # Added: BM — 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
 		for e in pex.get("enh", []):
 			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
-		return enh + [float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
+		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
 	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id))   # Modified: BM — 한정은 여는 조건이 서로 다름
 	for pa in pids:
 		for pb in pids:
@@ -816,6 +816,12 @@ func _test_player() -> void:
 	var lwi: String = Codex.items.filter(func(c): return c["rarity"] == 5)[0]["id"]
 	lwp.codex[lwi] = [99, 0, 0]
 	_check("star up opens limited", Companions.star_up(lwp, lwc) and Codex.upgrade(lwp, lwi) and Packages.secs(lwp, "lim_hero") > 0 and Packages.secs(lwp, "lim_gear") > 0, str(lwp.limits))
+	var cwp := PlayerGame.new(3)   # Added: C-489 — 코스튬 패키지: 가진 동료 것만, 사면 입고, 다 가졌으면 안 나옴
+	var cw0 := Packages.can_buy(cwp, "cos_week")
+	Companions.grant(cwp, "c33", 1)
+	var cw1 := Packages.costume_of(cwp)
+	var cw2 := Packages.purchase(cwp, "cos_week")
+	_check("costume package", not cw0 and cw1 == "c33" and cw2 > 0.0 and Companions.wearing(cwp, "c33") and not Packages.can_buy(cwp, "cos_week") and Packages.costume_of(cwp) == "", "%s %s %s" % [cw0, cw1, cw2])
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000
