@@ -7524,6 +7524,12 @@ func _odds_popup(world := 0) -> void:   # Modified: C-524 — 글 세 줄뿐이�
 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(rl)
 		rows.append([hb, rl, ri, from[0]])
+	var fl := Label.new()   # Added: C-632 — 어디에도 없던 확률: 같은 등급끼리, 동료를 뽑을 때 함께 나오는 전용 장비
+	fl.text = "같은 등급은 같은 확률"
+	if comp:
+		fl.text += "\n전용 장비   " + "   ".join(range(Companions.GEAR_RATE.size()).filter(func(r): return Companions.GEAR_RATE[r] > 0.0).map(func(r): return "%s %d%%" % [Codex.rarities[r]["name"], roundi(Companions.GEAR_RATE[r] * 100.0)]))
+	fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(fl)
 	show.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -8737,7 +8743,7 @@ func _pkg_items(id: String, big := false) -> Array:   # Added: C-157 — _pkg_sl
 		items.append([PKG_ART[id], "영구"])
 	elif dia > 0.0:
 		# Removed: items.append([_gem_art(dia) if big else "cur_gem", ("~%s" % NumFmt.korean(dia * 3.0)) if id == "lucky_box" else NumFmt.korean(dia)])
-		items.append([_gem_art(dia), ("~%s" % NumFmt.korean(dia * Packages.LUCKY[id][1])) if Packages.LUCKY.has(id) else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
+		items.append([_gem_art(dia), ("%s~%s" % [NumFmt.korean(dia * Packages.LUCKY[id][2]), NumFmt.korean(dia * Packages.LUCKY[id][1])]) if Packages.LUCKY.has(id) else NumFmt.korean(dia)])   # Modified: C-357 — 패키지 창에서만 1만도 한 개짜리 그림이던 것
 	if Packages.SUB.has(id):   # Added: P-4
 		items.append(["cur_gem", "매일 %s" % NumFmt.korean(Packages.SUB[id])])
 		items.append(Packages.SUB_PERK[id])   # Added: C-431
@@ -8816,7 +8822,10 @@ func _pkg_note(id: String) -> String:   # Added: C-59 — 그림 칸으로 못 �
 	# Removed: if id == "lucky_box":   # Modified: C-157
 		# Removed: return "10% 확률로 3배"
 	if Packages.LUCKY.has(id):   # Modified: BM
-		return "%d%% 확률로 %d배" % [roundi(Packages.LUCKY[id][0] * 100.0), int(Packages.LUCKY[id][1])]
+		# Removed: return "%d%% 확률로 %d배" % [roundi(Packages.LUCKY[id][0] * 100.0), int(Packages.LUCKY[id][1])]
+		var lk: Array = Packages.LUCKY[id]   # Modified: C-632 — 무엇의 몇 배인지, 나머지는 얼마인지 없던 것 → 다이아 양과 확률
+		var lb: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+		return "%s  %d%%    %s~%s  %d%%" % [NumFmt.korean(lb * lk[1]), roundi(lk[0] * 100.0), NumFmt.korean(lb * lk[2]), NumFmt.korean(lb * lk[3]), roundi((1.0 - lk[0]) * 100.0)]
 	if id == "comp_star" or id == "comp_new_5":   # Added: BM — 누구인지
 		return Companions.info(Packages.featured(game))["name"]
 	if id == "pkg_newbie":   # Added: C-387 — 7일 뒤 사라지는데 남은 날이 없던 것
