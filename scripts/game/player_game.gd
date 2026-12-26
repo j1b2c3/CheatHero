@@ -143,6 +143,7 @@ var growth_bought := {}
 # Removed: var wopen_day := 0
 var wopen_world := 1   # Modified: C-535 — 새 게임의 첫 7일도 월드 미션 (예전 저장은 0 이라 그대로)
 var wopen_day := 1
+var wopen_season := 0   # Added: C-536 — 시즌 이벤트면 시즌 번호 (1부터), 월드 이벤트면 0
 var wopen_claimed: Array = []
 var wprog := {}
 var offline_msg := ""            # Added: 자리 비운 동안 요약 (저장 안 함)
@@ -2172,7 +2173,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		# Removed: "traits", "repeat_count", "trait_points_earned", "respec_free", "path", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",   # Modified: C-211
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		# Removed: "trial", "trials_done", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장
 		# Removed: "trial", "trials_done", "trial_next", "paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186
 		"pity", "limits",   # Added: BM
@@ -2231,7 +2232,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "quest_idx", "quest_got", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "job", "dg_stat", "pet_evo", "wopen_world", "wopen_day", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "quest_idx", "quest_got", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "job", "dg_stat", "pet_evo", "wopen_world", "wopen_day", "wopen_season", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
 				set(f, int(v))
 			_:
 				set(f, v)

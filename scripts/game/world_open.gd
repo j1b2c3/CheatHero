@@ -26,8 +26,34 @@ const FIRST := [
 	["소환 800회", ["pulls"], 800], ["던전 소탕 45회", ["dungeon"], 45], ["승급 5회", ["promo"], 5]]
 
 
+# Added: C-536 — 시즌마다 첫 7일에 열리는 이벤트. 보상은 위와 같고, 늦은 월드에서는 승급이 거의 없어 빠른 사냥으로
+const SEASON := [
+	["스테이지 3000회 돌파", ["kill"], 3000], ["레이드·탑·원정 20회", ["raid", "tower", "exp"], 20], ["보스 100마리 처치", ["boss"], 100],
+	["소환 800회", ["pulls"], 800], ["던전 소탕 80회", ["dungeon"], 80], ["빠른 사냥 10회", ["qh"], 10]]
+
+
+static func goals(p) -> Array:   # Added: C-536 — 목표가 따로 있는 이벤트 (없으면 월드 오픈)
+	return SEASON if p.wopen_season > 0 else FIRST if p.wopen_world == 1 else []
+
+
+static func key(p, i: int) -> String:   # Added: C-536 — 줄의 그림과 [이동]이 쓰는 집계 이름
+	var g := goals(p)
+	return g[i][1][0] if i < g.size() else ["kill", "raid", "boss", "pulls", "dungeon", "promo", ""][i]
+
+
 static func title(p, i: int) -> String:   # Added: C-535
-	return FIRST[i][0] if p.wopen_world == 1 and i < FIRST.size() else MISSIONS[i][0]
+	# Removed: return FIRST[i][0] if p.wopen_world == 1 and i < FIRST.size() else MISSIONS[i][0]
+	var g := goals(p)   # Modified: C-536
+	return g[i][0] if i < g.size() else MISSIONS[i][0] if g.is_empty() else "미션 모두 완료"
+
+
+static func start_season(p) -> void:   # Added: C-536 — 새 시즌. 월드 이벤트가 열려 있으면 그것을 그대로 둠
+	if active(p):
+		return
+	p.wopen_season = p.season_idx + 1
+	p.wopen_day = p.day
+	p.wopen_claimed = []
+	p.wprog = {}
 
 
 static func start(p, world: int) -> void:
@@ -38,6 +64,7 @@ static func start(p, world: int) -> void:
 			for i in range(MISSIONS.size()):
 				claim(p, i))
 	p.wopen_world = world
+	p.wopen_season = 0   # Added: C-536
 	p.wopen_day = p.day
 	p.wopen_claimed = []
 	p.wprog = {}
@@ -68,9 +95,11 @@ static func _n(p, key: String) -> int:
 static func prog(p, i: int) -> Array:   # Added: C-42 — [지금, 목표] (화면 막대와 완료 판정이 같은 수를 쓰게)
 	var c := 0
 	var m := 1
-	if p.wopen_world == 1 and i < FIRST.size():   # Added: C-535
-		m = FIRST[i][2]
-		return [mini(FIRST[i][1].reduce(func(a, k): return a + _n(p, k), 0), m), m]
+	# Removed: if p.wopen_world == 1 and i < FIRST.size():   # Added: C-535
+	var g := goals(p)   # Modified: C-536 — 시즌 이벤트도
+	if i >= 0 and i < g.size():
+		m = g[i][2]
+		return [mini(g[i][1].reduce(func(a, k): return a + _n(p, k), 0), m), m]
 	match i:
 		0: c = _n(p, "kill"); m = 50
 		1: c = _n(p, "raid") + _n(p, "tower") + _n(p, "exp")

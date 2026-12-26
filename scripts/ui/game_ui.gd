@@ -10192,9 +10192,11 @@ func _build_daily() -> void:
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
 		# Removed: var wgo: String = ["", "raid", "", "pulls", "dungeon", "promo", ""][i]
-		var wgo: String = ["kill", "raid", "boss", "pulls", "dungeon", "promo", ""][i]   # Modified: C-344 / C-222 — 일일 미션처럼 할 곳으로
+		# Removed: var wgo: String = ["kill", "raid", "boss", "pulls", "dungeon", "promo", ""][i]
+		var wgo := WorldOpen.key(game, i)   # Modified: C-536 (누를 때 다시 물음)
+		# Modified: C-344 / C-222 — 일일 미션처럼 할 곳으로
 		# Removed: var wg := _btn(wr, "이동", func(): _open_page(MISSION_GO[wgo]))
-		var wg := _btn(wr, "이동", func(): _go_page(MISSION_GO[wgo]))   # Modified: C-230
+		var wg := _btn(wr, "이동", func(): _go_page(MISSION_GO[WorldOpen.key(game, i)]))   # Modified: C-230
 		wg.custom_minimum_size = Vector2(72, 48)
 		wg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		wg.modulate.a = 1.0 if wgo != "" else 0.0   # 갈 곳이 없어도 자리는 남겨 줄을 맞춤
@@ -12301,7 +12303,22 @@ func _growth_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-158 — 성
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # Added: C-277 — 다른 배너와 같은 금색 테두리
 
 
+func _sevent_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-536 — 시즌 이벤트 띠: 시즌 배경 앞의 용사
+	var bg: Texture2D = load("res://assets/art/season_%d.jpg" % (game.season_idx % Passes.THEMES.size()))
+	ci.set_meta("bg", bg)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
+	battle_view.draw_hero(ci, Vector2(sz.x - 120.0, sz.y - 14.0), minf(0.95, sz.y / 180.0), game.owned)
+	_left_shade(ci, sz)
+	_pic_text(ci, Vector2(16, 36), "시즌 이벤트  ·  %d일 남음" % maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0), 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 78), Passes.theme(game.season_idx), 32, UiTheme.GOLD)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
 func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # Added: C-105 — 월드 오픈 이벤트 띠: 배경 앞 몬스터와 보스, 이름, 남은 날
+	if game.wopen_season > 0:   # Added: C-536
+		_sevent_draw(ci, sz)
+		return
 	var w := clampi(game.wopen_world, 1, Formulas.WORLDS)
 	var bg := UiTheme.backdrop(w)
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
@@ -14629,6 +14646,8 @@ func _refresh() -> void:
 		wopen_buttons[i].get_parent().get_parent().get_parent().visible = not got   # Added: C-299 — 일일 미션처럼 받은 줄은 숨김 (끝난 줄 때문에 스크롤이 길던 것)
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
 		(wopen_bars[i][0].get_parent().get_child(0) as Label).text = WorldOpen.title(gm, i)   # Added: C-535 — 첫 월드는 목표가 다름
+		if i == 5:   # Added: C-536 — 시즌 이벤트는 승급 대신 빠른 사냥
+			(wopen_buttons[i].get_parent().get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON[WorldOpen.key(gm, i)], 44)
 		wopen_bars[i][1].text = "%d / %d" % wp
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else ("칭호" if i == 6 else NumFmt.korean(WorldOpen.MISSIONS[i][1])))
 		# Removed: wopen_buttons[i].text = "✔" if got else ("등급 선택권" if i == 0 else NumFmt.korean(WorldOpen.MISSIONS[i][1]))   # Modified: C-187

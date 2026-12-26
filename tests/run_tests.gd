@@ -989,6 +989,21 @@ func _test_player() -> void:
 	nwo.from_dict(nwo_o)
 	nwo_r.append(WorldOpen.active(nwo))
 	_check("first week missions", nwo_r == [true, false, false, true, 1, 3, false], str(nwo_r))
+	var sev := PlayerGame.new(20)   # Added: C-536 — 새 시즌에 7일 이벤트: 월드 이벤트 중이면 건너뜀, 새 월드에 들어가면 월드 이벤트로 바뀜
+	sev.day = Passes.SEASON_DAYS + 1
+	Passes.new_season_check(sev, false)
+	var sev_r := [sev.wopen_season, WorldOpen.active(sev), WorldOpen.prog(sev, 5)]
+	Daily.add(sev, "qh", 10)
+	sev_r.append(WorldOpen.claim(sev, 5))
+	sev.from_dict(JSON.parse_string(JSON.stringify(sev.to_dict())))
+	sev_r += [WorldOpen.key(sev, 5), WorldOpen.claim(sev, 5)]
+	WorldOpen.start(sev, 2)
+	sev_r += [sev.wopen_season, WorldOpen.key(sev, 5)]
+	sev.day = Passes.SEASON_DAYS * 2 + 1
+	sev.wopen_day = sev.day - 3
+	Passes.new_season_check(sev, false)
+	sev_r.append(sev.wopen_season)
+	_check("season event", str(sev_r) == str([2, true, [0, 10], true, "qh", false, 0, "promo", 0]), str(sev_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))

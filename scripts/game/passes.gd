@@ -163,6 +163,8 @@ static func new_season_check(p, auto: bool) -> void:
 		p.season_buys = {}   # Added: C-490
 		p.season_claimed = {}
 		p.season_owned = 0
+		if not p.batch_cheat:   # Added: C-536
+			WorldOpen.start_season(p)
 
 
 # Added: C-209 — 90칸이 모두 같은 다이아이던 시즌 패스 → 칸마다 다이아·골드·재료·등급 선택권 [그림 이름, 양]
