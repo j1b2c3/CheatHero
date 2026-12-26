@@ -8221,7 +8221,7 @@ func _modal_open(cuts := true) -> bool:   # Modified: C-96 — cuts: 등장 장�
 	return false
 
 
-var _attend_wait := false   # Added: C-151
+var _attend_wait := true   # Modified: C-622 (false) — 저장이 없는 첫 실행에는 켜 주는 곳이 없어 첫날 출석 창이 안 뜨던 것   # Added: C-151
 var _modal_ms := -999999   # Added: C-609 — 창이 떠 있던 마지막 때
 
 
@@ -13116,7 +13116,10 @@ func _build_settings() -> void:
 		nd.cancel_button_text = "취소"
 		nd.confirmed.connect(func():
 			game = PlayerGame.new()
-			_save()
+			if _save():   # Modified: C-622 — 보여 준 패키지·NEW·출석 차례·강화 배수가 지난 게임 것으로 남던 것 → 처음 켠 것처럼 다시 엶
+				_ready_done = false
+				get_tree().reload_current_scene()
+				return
 			_close_page()
 			_refresh())
 		nd.visibility_changed.connect(func(): if not nd.visible: nd.queue_free())
