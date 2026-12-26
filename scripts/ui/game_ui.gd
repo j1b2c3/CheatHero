@@ -9789,6 +9789,14 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0 or pl.text != ""   # Modified: C-380 — 남은 시간만 있는 업적   # Modified: C-223 — 빈 막대 자리가 가운데에 뚫려 있던 것
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
+	if Achievements.TITLES.has(a[0]):   # Added: C-534 — 이 업적이 주는 칭호
+		var tt: Array = Achievements.TITLES[a[0]]
+		var tl := Label.new()
+		tl.text = tt[0]
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.add_theme_font_size_override("font_size", 16)
+		tl.add_theme_color_override("font_color", Codex.rarities[tt[2]]["color"])
+		v.add_child(tl)
 	gc.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END   # Added: C-290 — 보상은 늘 칸 맨 아래
 	v.add_child(gc)
 	# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 26)
@@ -9813,6 +9821,10 @@ func _build_ach() -> void:
 	var ahr := HBoxContainer.new()   # Modified: C-132 — 글 한 줄 → 트로피와 전체 진행 막대
 	ahr.add_theme_constant_override("separation", 14)
 	_card(av).add_child(ahr)
+	var tbn := _btn(ahr, "칭호", func(): _title_popup())   # Added: C-534
+	tbn.custom_minimum_size = Vector2(96, 48)
+	tbn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ahr.move_child.call_deferred(tbn, -1)
 	var atr := TextureRect.new()
 	atr.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 72)
 	atr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -14955,7 +14967,9 @@ func _refresh() -> void:
 		for an in gm.last_ach:
 			# Removed: battle_view.toast("업적 달성!  %s  (다이아 +%d)" % [an, Achievements.REWARD])
 			# Removed: battle_view.toast("%s   다이아 +%d" % [an, Achievements.REWARD])   # Modified: C-24 — 글 줄임
-			battle_view.toast("%s   다이아 +%d" % [an, Achievements.reward(Achievements.list(gm).filter(func(q): return q[1] == an)[0][0])])   # Modified: C-24 — 글 줄임 / C-211
+			# Removed: battle_view.toast("%s   다이아 +%d" % [an, Achievements.reward(Achievements.list(gm).filter(func(q): return q[1] == an)[0][0])])   # Modified: C-24 — 글 줄임 / C-211
+			var aid: String = Achievements.list(gm).filter(func(q): return q[1] == an)[0][0]   # Modified: C-534 — 칭호를 얻으면 칭호도
+			battle_view.toast("%s   다이아 +%d%s" % [an, Achievements.reward(aid), "   칭호 " + Achievements.TITLES[aid][0] if Achievements.TITLES.has(aid) else ""])
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = _badge.has("미션")   # Modified: C-426 — 같은 계산을 두 번 하던 것
