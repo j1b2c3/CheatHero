@@ -14830,6 +14830,8 @@ func _refresh() -> void:
 		if i == 2 and gm.stats[2] > 0:   # Added: C-23 — 지금 확률과 다중 치명
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "   %s\n" % PlayerGame.crit_text(gm.stats[2]))   # Modified: C-114 — 증가율 뒤에 붙어 뜻이 안 보이던 것 → 이름 줄로
 		# Removed: if i == sbest:   # Added: 추천 줄은 금색 + ★
+		elif i == 3 and gm.stats[3] > 0:   # Added: C-507 — 치명 확률만 지금 값이 보이던 것
+			stat_rows[i].text = stat_rows[i].text.replace("\n", "   +%s%%\n" % NumFmt.korean(float(gm.stats[3])))
 			# stat_rows[i].text = "★ " + stat_rows[i].text + "  추천"   # Removed
 			# Removed: stat_rows[i].text = "★ " + stat_rows[i].text.replace("\n", "  추천\n")   # Modified: 추천 표시는 첫 줄(이름·레벨) 끝에
 			# Removed: stat_rows[i].text = stat_rows[i].text.replace("\n", "  추천\n")   # Modified: C-55 — 별 뺌

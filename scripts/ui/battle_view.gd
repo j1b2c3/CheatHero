@@ -1037,12 +1037,15 @@ func _tex(name: String) -> Texture2D:   # Added: 픽셀 아트 PNG 캐시 로드
 	return _cache[name]
 
 
-func _px(name: String, lh := 0) -> Texture2D:   # Added: C-340 — 전투용 도트 (tools/illust_to_pixel.py battle). 여섯 배로 키워 두어 어떤 배율에서도 도트가 고름. lh: 논리 높이 (0 이면 일러스트와 같게)
+const DOT_UP := 4   # Added: C-507 — 도트를 키워 두는 배수. 여섯 배는 전투 그림만 81MB, 네 배면 36MB 이고 가로 1080 화면에서도 같게 보임
+
+
+func _px(name: String, lh := 0) -> Texture2D:   # Added: C-340 — 전투용 도트 (tools/illust_to_pixel.py battle). DOT_UP 배로 키워 두어 어떤 배율에서도 도트가 고름. lh: 논리 높이 (0 이면 일러스트와 같게)
 	var img: Image = (load("res://assets/pixel/px_%s.png" % name) as Texture2D).get_image()
 	if lh == 0:
 		lh = roundi((load("res://assets/art/%s.png" % name.trim_suffix("_big")) as Texture2D).get_height() / 10.0)
 	var sz := img.get_size()
-	img.resize(sz.x * 6, sz.y * 6, Image.INTERPOLATE_NEAREST)
+	img.resize(sz.x * DOT_UP, sz.y * DOT_UP, Image.INTERPOLATE_NEAREST)
 	img.generate_mipmaps()
 	var t := ImageTexture.create_from_image(img)
 	var s := float(lh) / (sz.y - 2)   # 도트 테두리 두 줄은 크기에서 뺌
@@ -1065,14 +1068,14 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 			var all: Image = (load(path) as Texture2D).get_image()
 			var fw := all.get_width() / 6
 			var img := all.get_region(Rect2i(i * fw, 0, fw, all.get_height()))
-			img.resize(fw * 6, all.get_height() * 6, Image.INTERPOLATE_NEAREST)
+			img.resize(fw * DOT_UP, all.get_height() * DOT_UP, Image.INTERPOLATE_NEAREST)
 			img.generate_mipmaps()
 			_cache[key] = ImageTexture.create_from_image(img)
 			_idle_n += 1
 	var t: Texture2D = _cache[key]
 	if t == null:
 		return false
-	var a := Vector2(t.get_size()) / 6.0   # 여백까지 도트 수
+	var a := Vector2(t.get_size()) / DOT_UP   # 여백까지 도트 수
 	var u := Vector2(absf(r.size.x) / (a.x - 12.0), r.size.y / (a.y - 8.0))
 	draw_texture_rect(t, Rect2(r.position - Vector2(6.0, 8.0) * u, a * u * Vector2(signf(r.size.x), 1.0)), false, col)
 	return true
