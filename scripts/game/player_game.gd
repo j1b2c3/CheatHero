@@ -378,6 +378,7 @@ var _batched_world := 0
 var _carry := 0.0
 var _farm := 0.0
 var _cp := -1.0
+var _codex_m := {}   # Added: C-527 — 도감 배율 {효과: 값} (_cp 를 다시 셀 때 비움)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -495,6 +496,7 @@ static func gold_part(lv: Array) -> float:
 
 func cp() -> float:
 	if _cp < 0.0:
+		_codex_m.clear()   # Added: C-527
 		if not batch_cheat:   # Added: 소환으로 늘어난 장비·유물 장수를 도감 아이템으로 (치트 경로는 난수 순서 유지)
 			Codex.sync(self)
 			Companions.sync(self)   # Added: 동료

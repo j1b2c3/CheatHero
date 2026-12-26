@@ -252,12 +252,17 @@ static var sim_off := false   # Added: 밸런스 원인 분리 실험용 (tests/
 static func _mult(p, effs: Array) -> float:
 	if p.batch_cheat or sim_off:   # Modified: 실험 스위치   # 치트(봇) 경로는 꺼 둠 — 시뮬레이션 대조 기준선 유지 (items.gd codex_mult 와 같게)
 		return 1.0
+	var keep: bool = p._cp >= 0.0 and effs.size() == 1   # Added: C-527 — 골드·보스 배율을 초마다 수십 번 도감 전체를 훑어 세던 것 → 도감이 바뀌면 전투력도 다시 세므로(_cp = -1) 그때만
+	if keep and p._codex_m.has(effs[0]):
+		return p._codex_m[effs[0]]
 	var m := 1.0
 	for id in p.codex:
 		var it := item(id)
 		if not it.is_empty() and copies(p, id) > 0 and effs.has(it["effect"]):
 			# Removed: m *= 1.0 + value(p, id)
 			m += value(p, id)   # Modified: 곱 → 합 (64종이 서로 곱해져 강화 전에도 x4.5 — 무과금 엔딩 속도 보정 2026-12-20)
+	if keep:   # Added: C-527
+		p._codex_m[effs[0]] = m
 	return m
 
 

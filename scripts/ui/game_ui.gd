@@ -2184,13 +2184,18 @@ func _skill_slot_col(b: Button, col: Color) -> void:   # Added: C-200 — 등급
 		b.add_theme_stylebox_override(st, sb)
 
 
+func _tint(c: Control, nm: String, col: Color) -> void:   # Added: C-527 — 같은 색을 0.1초마다 다시 넣으면 엔진이 글자를 매번 새로 계산함 → 바뀔 때만
+	if not c.has_theme_color_override(nm) or c.get_theme_color(nm) != col:
+		c.add_theme_color_override(nm, col)
+
+
 func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void:   # left: 효과가 남은 초
 	var sh: ColorRect = b.get_node("cd")
 	sh.visible = cd > 0.0 and left <= 0.0
 	sh.anchor_top = 1.0 - clampf(cd / maxf(cd_max, 0.1), 0.0, 1.0)
 	var l: Label = b.get_node("sec")
 	l.text = "%.0f" % ceilf(left if left > 0.0 else cd) if left > 0.0 or cd > 0.0 else ""
-	l.add_theme_color_override("font_color", Color("7dff9a") if left > 0.0 else Color.WHITE)
+	_tint(l, "font_color", Color("7dff9a") if left > 0.0 else Color.WHITE)   # Modified: C-527
 	b.disabled = cd > 0.0
 	(b.get_node("on") as Panel).visible = left > 0.0   # Added: C-200
 
@@ -9350,7 +9355,7 @@ func _refresh_pass(kind: String) -> void:   # Added: C-29
 		var st: Array = ui["keys"].map(func(k): return Passes.cell(gm, kind, i + 1, k))
 		# Removed: r[0].visible = i >= top - 3 or st.has(1)   # 다 받은 옛 단계는 접음
 		r[0].visible = st.has(1) or (i >= top - 3 and st.any(func(q): return q != 2))   # Modified: C-62 — 다 받은 단계는 모두 접음
-		r[1].add_theme_color_override("font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)
+		_tint(r[1], "font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)   # Modified: C-527
 		for k in range(st.size()):
 			var cb: Button = r[2][k]
 			# Removed: cb.text = "✔" if st[k] == 2 else cb.get_meta("amt")
@@ -13677,6 +13682,107 @@ func _due(k: int) -> bool:   # Added: C-426 — 무거운 묶음은 자동 갱�
 	return not _ticking or _tick_n % 5 == k
 
 
+func _refresh_ach(gm: PlayerGame) -> void:   # Added: C-527 — _refresh 에서 떼어 냄
+	var al: Array = []
+	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
+	var apr_seen := {}   # Added: 루프 40회차
+	for a in Achievements.list(gm):
+		# Removed: al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
+		if gm.ach_done.has(a[0]):
+			al_done.append("✔ %s" % a[1])   # Modified
+		else:
+			# Removed: al.append("· %s" % a[1])
+			var apr := Achievements.progress(gm, a[0])   # Modified: 루프 40회차 — 미달성 업적에 지금 진행 표시
+			var afam: String = str(a[0]).split("_")[0]   # 같은 종류(stage·world·tier…)는 첫 미달성 줄에만
+			# Removed: if apr != "" and apr_seen.has(afam): apr = ""
+			if apr_seen.has(afam):   # Modified: 루프 66회차 — 같은 종류의 뒷단계는 줄로 쓰지 않고 개수만 (장르 공통 연속 업적)
+				apr_seen[afam][1] += 1
+				continue
+			apr_seen[afam] = [al.size(), 0]
+			# Removed: al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
+			al.append("· %s%s" % [a[1], "   %s" % apr if apr != "" else ""])   # Modified: C-24 — 글 줄임
+	for af in apr_seen:   # Added: 루프 66회차
+		if apr_seen[af][1] > 0:
+			# Removed: al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
+			pass   # Modified: C-24 — 글 줄임
+	var ach_total := Achievements.list(gm).size()   # Added: 루프 66회차 — 줄 수가 아니라 전체 업적 수
+	al.append_array(al_done)
+	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
+	# Removed: ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
+	# Removed: ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
+	ach_label.text = "달성 %d / %d" % [Achievements.got(gm), ach_total]   # Modified: C-258
+	ach_bar.max_value = ach_total   # Added: C-132
+	# Removed: ach_bar.value = gm.ach_done.size()
+	ach_bar.value = Achievements.got(gm)   # Modified: C-258
+	_ach_got_fill(gm)   # Added: C-223
+	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
+		ach_sig = "\n".join(al)
+		for ch in ach_box.get_children():
+			ch.queue_free()
+		var ach_rows: Array = Achievements.list(gm)   # Added: C-62 — 종류마다 다음 단계만 골라, 거의 다 된 것부터
+		var ach_seen := {}
+		ach_rows = ach_rows.filter(func(q):
+			var qf: String = str(q[0]).split("_")[0]
+			if gm.ach_done.has(q[0]) or ach_seen.has(qf):
+				return false
+			ach_seen[qf] = true
+			return true)
+		var ach_rt := {}
+		for q in ach_rows:
+			ach_rt[q[0]] = Achievements.ratio(gm, q[0])
+		ach_rows.sort_custom(func(x, y): return ach_rt[x[0]] > ach_rt[y[0]])
+		for a in ach_rows:   # Modified: C-62 / C-29 — 글 줄 → 이름·진행 막대·보상 그림 (끝난 것은 접고 머리글 개수로)
+			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
+				continue
+			apr_seen.erase(str(a[0]).split("_")[0])
+			_ach_tile(gm, a)   # Modified: C-144 — 얇은 줄 → 메달 카드
+			# Removed: var h := HBoxContainer.new()
+			# Removed: h.add_theme_constant_override("separation", 12)
+			# Removed: _card(ach_box).add_child(h)
+			# Removed: var ai := TextureRect.new()
+			# Removed: # Removed: ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
+			# Removed: ai.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(str(a[0]).split("_")[0], "icons/tab_업적"), 44)   # Modified: C-48 — 모두 같은 트로피 → 종류별 그림
+			# Removed: ai.custom_minimum_size.x = 52
+			# Removed: ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			# Removed: h.add_child(ai)
+			# Removed: var mid := VBoxContainer.new()
+			# Removed: mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			# Removed: mid.alignment = BoxContainer.ALIGNMENT_CENTER
+			# Removed: h.add_child(mid)
+			# Removed: var top := HBoxContainer.new()
+			# Removed: mid.add_child(top)
+			# Removed: var nl := Label.new()
+			# Removed: nl.text = a[1]
+			# Removed: nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			# Removed: top.add_child(nl)
+			# Removed: var pl := Label.new()
+			# Removed: pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
+			# Removed: pl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+			# Removed: top.add_child(pl)
+			# Removed: var rt := Achievements.ratio(gm, a[0])
+			# Removed: if rt >= 0.0:
+			# Removed: var pb := ProgressBar.new()
+			# Removed: pb.show_percentage = false
+			# Removed: pb.max_value = 1.0
+			# Removed: pb.step = 0.001
+			# Removed: pb.value = rt
+			# Removed: pb.custom_minimum_size.y = 10
+			# Removed: mid.add_child(pb)
+			# Removed: var gc := HBoxContainer.new()
+			# Removed: gc.custom_minimum_size.x = 76
+			# Removed: h.add_child(gc)
+			# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 30)
+		# Removed: for ln in al:
+		# Removed: var cl := Label.new()
+		# Removed: cl.text = str(ln).substr(2)
+		# Removed: cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Removed: var done := str(ln).begins_with("✔")
+		# Removed: cl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if done else Color(1, 0.86, 0.4))
+		# Removed: if done:
+		# Removed: cl.text = "✔ " + cl.text
+		# Removed: _card(ach_box).add_child(cl)
+
+
 func _refresh() -> void:
 	var gm := game
 	_bgm_world(Formulas.world_of(gm.g))   # Added: C-456
@@ -13821,8 +13927,8 @@ func _refresh() -> void:
 	ticker_label.text = ""   # Modified: C-24 — 글 줄임
 	ticker_label.visible = ticker_label.text != "" and not page_area.visible   # Added: 비어 있으면 줄 숨김 (세로 공간 절약)   # Modified: 아래 패널이 열려 있으면 숨김
 	line_label.visible = line_label.text != "" and not page_area.visible
-	ticker_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	line_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_tint(ticker_label, "font_color", UiTheme.TEXT_DIM)   # Modified: C-527
+	_tint(line_label, "font_color", UiTheme.TEXT_DIM)   # Modified: C-527
 	if _cur() == info_box.get_parent():   # Added: 정보 탭은 보고 있을 때만 갱신   # Modified: G-19 — 글은 카드 상자 안
 		var itx := Info.text(gm)
 		if itx != info_label.text:   # Added: G-19 — 글이 바뀔 때만 카드 다시
@@ -13835,7 +13941,7 @@ func _refresh() -> void:
 				var ic := _card(info_box)
 				var it := Label.new()
 				it.text = ln[0].trim_prefix("■").strip_edges()
-				it.add_theme_color_override("font_color", UiTheme.GOLD)
+				_tint(it, "font_color", UiTheme.GOLD)   # Modified: C-527
 				it.add_theme_font_size_override("font_size", 18)
 				ic.add_child(it)
 				# Removed: if ln.size() > 1:
@@ -14080,8 +14186,9 @@ func _refresh() -> void:
 	# Removed: if pass_head.is_visible_in_tree():   # Modified: C-62 — 영웅 줄은 받은 뒤 숨으므로 머리글로 판단
 	# Removed: if pass_bar.is_visible_in_tree():   # Modified: C-111
 	if pass_ui["시즌"]["tab"].is_visible_in_tree():   # Modified: C-210 — 막대가 시즌 칸 안에 있어 성장 패스를 보는 동안 표가 멈춰 있던 것
-		_refresh_pass("시즌")
-		_refresh_pass("성장")
+		for pk in ["시즌", "성장"]:   # Modified: C-527 — 두 패스의 칸 120개를 0.1초마다 다 고치던 것 → 0.5초마다, 번갈아
+			if _due(2 if pk == "시즌" else 3):
+				_refresh_pass(pk)
 		if growth_ban.get_meta("tier", -1) != gm.tier:   # Added: C-378 — 패스를 연 채 자동 승급하면 표만 바뀌고 배너의 단수는 그대로이던 것
 			growth_ban.set_meta("tier", gm.tier)
 			growth_ban.queue_redraw()
@@ -14203,104 +14310,8 @@ func _refresh() -> void:
 # # Removed: 						cl.add_theme_color_override("font_color", [Color("ffd75e"), Color("d8e0ea"), Color("e0a070")][lbr[0] - 1])
 # # Removed: 					row.add_child(cl)
 				# _rank_row(league_box, str(lbr[0]), League.BOARD_NAMES.find(str(lbr[1]).rstrip("0123456789")), str(lbr[1]), "", NumFmt.cp(lbr[2]), lbr[3])   # Modified: C-47   # Modified: C-113 — NumFmt.cp
-	var al: Array = []
-	var al_done: Array = []   # Added: 달성한 업적은 아래로 (남은 업적이 먼저 보이게)
-	var apr_seen := {}   # Added: 루프 40회차
-	for a in Achievements.list(gm):
-		# Removed: al.append("%s %s" % ["✔" if gm.ach_done.has(a[0]) else "·", a[1]])
-		if gm.ach_done.has(a[0]):
-			al_done.append("✔ %s" % a[1])   # Modified
-		else:
-			# Removed: al.append("· %s" % a[1])
-			var apr := Achievements.progress(gm, a[0])   # Modified: 루프 40회차 — 미달성 업적에 지금 진행 표시
-			var afam: String = str(a[0]).split("_")[0]   # 같은 종류(stage·world·tier…)는 첫 미달성 줄에만
-			# Removed: if apr != "" and apr_seen.has(afam): apr = ""
-			if apr_seen.has(afam):   # Modified: 루프 66회차 — 같은 종류의 뒷단계는 줄로 쓰지 않고 개수만 (장르 공통 연속 업적)
-				apr_seen[afam][1] += 1
-				continue
-			apr_seen[afam] = [al.size(), 0]
-			# Removed: al.append("· %s%s" % [a[1], "  (%s)" % apr if apr != "" else ""])
-			al.append("· %s%s" % [a[1], "   %s" % apr if apr != "" else ""])   # Modified: C-24 — 글 줄임
-	for af in apr_seen:   # Added: 루프 66회차
-		if apr_seen[af][1] > 0:
-			# Removed: al[apr_seen[af][0]] += "  · 뒤로 %d단계" % apr_seen[af][1]
-			pass   # Modified: C-24 — 글 줄임
-	var ach_total := Achievements.list(gm).size()   # Added: 루프 66회차 — 줄 수가 아니라 전체 업적 수
-	al.append_array(al_done)
-	# ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s\n%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else "", "\n".join(al)]   # Modified: 루프 66회차 — 분모를 전체 업적 수로   # Removed: UI-6 — 356자 글 덩어리
-	# Removed: ach_label.text = "달성 %d / %d (업적마다 칭호 + 다이아 100)%s" % [gm.ach_done.size(), ach_total, ("   방금 달성: " + ", ".join(gm.last_ach)) if gm.last_ach.size() > 0 else ""]   # Modified: UI-6 — 머리글만, 목록은 카드
-	# Removed: ach_label.text = "달성 %d / %d" % [gm.ach_done.size(), ach_total]   # Modified: UI-6 — 머리글만, 목록은 카드   # Modified: C-24 — 글 줄임
-	ach_label.text = "달성 %d / %d" % [Achievements.got(gm), ach_total]   # Modified: C-258
-	ach_bar.max_value = ach_total   # Added: C-132
-	# Removed: ach_bar.value = gm.ach_done.size()
-	ach_bar.value = Achievements.got(gm)   # Modified: C-258
-	_ach_got_fill(gm)   # Added: C-223
-	if "\n".join(al) != ach_sig:   # Added: UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
-		ach_sig = "\n".join(al)
-		for ch in ach_box.get_children():
-			ch.queue_free()
-		var ach_rows: Array = Achievements.list(gm)   # Added: C-62 — 종류마다 다음 단계만 골라, 거의 다 된 것부터
-		var ach_seen := {}
-		ach_rows = ach_rows.filter(func(q):
-			var qf: String = str(q[0]).split("_")[0]
-			if gm.ach_done.has(q[0]) or ach_seen.has(qf):
-				return false
-			ach_seen[qf] = true
-			return true)
-		var ach_rt := {}
-		for q in ach_rows:
-			ach_rt[q[0]] = Achievements.ratio(gm, q[0])
-		ach_rows.sort_custom(func(x, y): return ach_rt[x[0]] > ach_rt[y[0]])
-		for a in ach_rows:   # Modified: C-62 / C-29 — 글 줄 → 이름·진행 막대·보상 그림 (끝난 것은 접고 머리글 개수로)
-			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
-				continue
-			apr_seen.erase(str(a[0]).split("_")[0])
-			_ach_tile(gm, a)   # Modified: C-144 — 얇은 줄 → 메달 카드
-			# Removed: var h := HBoxContainer.new()
-			# Removed: h.add_theme_constant_override("separation", 12)
-			# Removed: _card(ach_box).add_child(h)
-			# Removed: var ai := TextureRect.new()
-			# Removed: # Removed: ai.texture = UiTheme.icon("res://assets/icons/tab_업적.png", 44)
-			# Removed: ai.texture = UiTheme.icon("res://assets/%s.png" % ACH_ICON.get(str(a[0]).split("_")[0], "icons/tab_업적"), 44)   # Modified: C-48 — 모두 같은 트로피 → 종류별 그림
-			# Removed: ai.custom_minimum_size.x = 52
-			# Removed: ai.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			# Removed: h.add_child(ai)
-			# Removed: var mid := VBoxContainer.new()
-			# Removed: mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			# Removed: mid.alignment = BoxContainer.ALIGNMENT_CENTER
-			# Removed: h.add_child(mid)
-			# Removed: var top := HBoxContainer.new()
-			# Removed: mid.add_child(top)
-			# Removed: var nl := Label.new()
-			# Removed: nl.text = a[1]
-			# Removed: nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			# Removed: top.add_child(nl)
-			# Removed: var pl := Label.new()
-			# Removed: pl.text = Achievements.progress(gm, a[0]).trim_prefix("지금 ")
-			# Removed: pl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-			# Removed: top.add_child(pl)
-			# Removed: var rt := Achievements.ratio(gm, a[0])
-			# Removed: if rt >= 0.0:
-			# Removed: var pb := ProgressBar.new()
-			# Removed: pb.show_percentage = false
-			# Removed: pb.max_value = 1.0
-			# Removed: pb.step = 0.001
-			# Removed: pb.value = rt
-			# Removed: pb.custom_minimum_size.y = 10
-			# Removed: mid.add_child(pb)
-			# Removed: var gc := HBoxContainer.new()
-			# Removed: gc.custom_minimum_size.x = 76
-			# Removed: h.add_child(gc)
-			# Removed: _chips(gc, [[["cur_gem"], Achievements.REWARD]], 30)
-		# Removed: for ln in al:
-		# Removed: var cl := Label.new()
-		# Removed: cl.text = str(ln).substr(2)
-		# Removed: cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# Removed: var done := str(ln).begins_with("✔")
-		# Removed: cl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if done else Color(1, 0.86, 0.4))
-		# Removed: if done:
-		# Removed: cl.text = "✔ " + cl.text
-		# Removed: _card(ach_box).add_child(cl)
+	if not _ticking or ach_box.is_visible_in_tree():   # Modified: C-527 — 안 보일 때도 0.1초마다 업적 76개를 다섯 번 세던 것
+		_refresh_ach(gm)
 	var ar := Daily.attend_reward(gm)
 	# btn_wheel.text = "🎡 행운 룰렛 돌리기 (오늘 무료 1회)" if Daily.wheel_ready(gm) else "🎡 행운 룰렛: 내일 다시"   # Removed: F51 걷어 냄
 	# btn_wheel.disabled = not Daily.wheel_ready(gm)   # Removed
@@ -14649,7 +14660,7 @@ func _refresh() -> void:
 			pl.text = gm.event_prompt()
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Added: C-30 — 길어도 화면 폭 안
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pl.add_theme_color_override("font_color", UiTheme.GOLD)
+			_tint(pl, "font_color", UiTheme.GOLD)   # Modified: C-527
 			# Removed: event_box.add_child(pl)
 			var evc := VBoxContainer.new()   # Modified: C-202 — 퀘스트 줄처럼 글 아래에 남은 시간 막대
 			evc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -14745,7 +14756,7 @@ func _refresh() -> void:
 					var tl := Label.new()
 					tl.text = t[1 + q]
 					tl.add_theme_font_size_override("font_size", 14 if q == 0 else 18)
-					tl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if q == 0 else UiTheme.TEXT)
+					_tint(tl, "font_color", UiTheme.TEXT_DIM if q == 0 else UiTheme.TEXT)   # Modified: C-527
 					tv.add_child(tl)
 	if gm.ended and not gm.cutscene_seen:   # Modified: P-24
 		# Removed: hint.text = "마왕 처치! [기록] 메뉴의 리포트에서 원정 기록을 확인하세요."   # Modified: 리포트 연결
@@ -14869,7 +14880,7 @@ func _refresh() -> void:
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			if sid != "":   # Modified: C-426 — 0.1초마다 색을 다시 넣어 단추를 새로 그리던 것
-				skill_btns[i].add_theme_color_override("font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
+				_tint(skill_btns[i], "font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))   # Modified: C-527
 			# Removed: skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 32) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 32)   # Modified: 그래픽 개편
 			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 56) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)   # Modified: C-43
 			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))   # Added: C-200
@@ -14911,10 +14922,10 @@ func _refresh() -> void:
 		# Removed: cb.text = "발동\n%.0f초" % cleft if cleft > 0.0 else ("%.0f초" % ceilf(ccd) if ccd > 0.0 else "준비")
 		# Removed: cb.text = "%.0f초" % (cleft if cleft > 0.0 else ceilf(ccd)) if cleft > 0.0 or ccd > 0.0 else ""   # 준비되면 밝은 버튼 자체가 표시 ("준비" 는 칸에서 잘림)
 		_skill_slot_set(cb, cleft, ccd, Companions.skill_cd(gm, cid))   # Modified: C-43
-		cb.add_theme_color_override("font_disabled_color", Color("7dff9a") if cleft > 0.0 else Color("8f98c0"))   # Modified: C-34
+		_tint(cb, "font_disabled_color", Color("7dff9a") if cleft > 0.0 else Color("8f98c0"))   # Modified: C-34   # C-527
 		# Removed: cb.disabled = ccd > 0.0
 		pass
-		cb.add_theme_color_override("font_color", Companions.color(cid).lightened(0.3))
+		_tint(cb, "font_color", Companions.color(cid).lightened(0.3))   # Modified: C-527
 		# Removed: cb.tooltip_text = "%s · %s — %d초간 %s +%.0f%% (쿨타임 %d초)\nAUTO 를 끄면 직접 눌러 씁니다" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]
 # Removed: cb.tooltip_text = "%s · %s   %d초간 %s +%.0f%% (쿨타임 %d초)" % [cinf["name"], cinf["skill"], int(Companions.SKILL_DUR), Companions.SKILL_NAMES[int(cinf["skill_type"])], Companions.skill_value(gm, cid) * 100.0, int(Companions.skill_cd(cid))]   # Modified: C-24 — 글 줄임
 		if _due(1): cb.tooltip_text = Companions.describe(gm, cid)   # Modified: C-25
@@ -14937,7 +14948,7 @@ func _refresh() -> void:
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
 	_mid_icon(quest_btn)   # Added: C-370
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # Added: C-124 — 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
-	quest_label.add_theme_color_override("font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified
+	_tint(quest_label, "font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)   # Modified   # C-527
 	var tut := Tutorial.next_step(gm)   # Added: 튜토리얼 안내 한 줄
 	if tut != "":
 		hint.text += ("\n" if hint.text != "" else "") + tut   # Modified: G-2 — 빈 첫 줄 없이
@@ -15014,7 +15025,7 @@ func _refresh() -> void:
 				summon_bars[s][4].text = "SR 1명 확정"
 				summon_bars[s][5].text = "첫 10회"
 		summon_rows[s].text = txt
-		summon_rows[s].add_theme_color_override("font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added
+		_tint(summon_rows[s], "font_color", UiTheme.GOLD if txt.contains("NEW [") else UiTheme.TEXT)   # Added   # C-527
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(gm.sumlv_cost(s))]   # Added: 소환 레벨 표시
 		# Removed: sumlv_btns[s].text = "소환 Lv %d/%d (조각 %s/%s)" % [gm.sumlv[s], gm.sumlv_cap(), NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: 루프 61회차 — 보유/필요
 # Removed: 		sumlv_btns[s].text = "소환 Lv %d    %s / %s" % [gm.sumlv[s], NumFmt.korean(float(gm.frag[s])), NumFmt.korean(gm.sumlv_cost(s))]   # Modified: C-30

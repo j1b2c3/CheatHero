@@ -856,6 +856,26 @@ func _test_player() -> void:
 			ww_bad += 1
 		ww_last = ww.req()
 	_check("world wall rises", ww_bad == 0 and PlayerGame.WORLD_X.size() == 11 and PlayerGame.WORLD_X[0] == 0.0, "%d" % ww_bad)
+	var cmx := PlayerGame.new(11)   # Added: C-527 — 기억해 둔 도감 배율이 뽑기·별 강화 뒤에도 새로 센 값과 같은지
+	cmx.best = 6000
+	cmx.max_g = 6000
+	cmx.gems = 1e9
+	var cmx_bad := 0
+	for cmx_i in range(12):
+		cmx.summon(cmx_i % 5, 100)
+		cmx.cp()
+		for cmx_id in cmx.codex.keys():
+			Codex.upgrade(cmx, cmx_id)
+			var cmx_v := [Codex.boss_mult(cmx), Codex.gold_mult(cmx)]
+			cmx.cp()
+			for cmx_k in range(2):   # 기억하기 전 · 기억한 뒤 두 번
+				cmx_v = [Codex.boss_mult(cmx), Codex.gold_mult(cmx)]
+			var cmx_c: float = cmx._cp
+			cmx._cp = -1.0
+			if cmx_v != [Codex.boss_mult(cmx), Codex.gold_mult(cmx)]:
+				cmx_bad += 1
+			cmx._cp = cmx_c
+	_check("codex mult memo", cmx_bad == 0 and Codex.boss_mult(cmx) > 1.0 and Codex.gold_mult(cmx) > 1.0, "%d" % cmx_bad)
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))   # Added: C-505
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # Added: C-510 — 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))

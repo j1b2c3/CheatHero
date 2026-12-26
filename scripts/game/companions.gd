@@ -714,9 +714,15 @@ static func _drop_gear(p, id: String, copies_: int) -> void:   # Added: C-25 —
 
 
 # ── 그림 ──
+static var _art_ok := {}   # Added: C-527
+
+
 static func _art(p, id: String, pre: String) -> String:   # Added: 그래픽 개편 — 새 그림 경로 (없으면 "")
 	var a := "res://assets/art/%scomp_%s%s.png" % [pre, id, "_cos" if wearing(p, id) else ""]
-	return a if ResourceLoader.exists(a) else ""
+	# Removed: return a if ResourceLoader.exists(a) else ""
+	if not _art_ok.has(a):   # Modified: C-527 — 부를 때마다 디스크에 물어 0.1ms, 동료 목록이면 4ms 를 쓰던 것
+		_art_ok[a] = a if ResourceLoader.exists(a) else ""
+	return _art_ok[a]
 
 
 static func face(p, id: String) -> String:   # Added: 초상화
