@@ -12889,12 +12889,16 @@ func save_card() -> void:
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
-	var path := ProjectSettings.globalize_path("user://report_card.png")
-	var ok := img != null and img.save_png(path) == OK
+	# Removed: var path := ProjectSettings.globalize_path("user://report_card.png")
+	# Removed: var ok := img != null and img.save_png(path) == OK
+	var fn := "돈무한용사_%d일차.png" % game.day   # Modified: C-607 — 게임 안쪽 폴더라 휴대폰에서 찾을 수 없던 것 → 사진 폴더, 못 쓰면 예전 자리
+	var in_pic := img != null and img.save_png(OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join(fn)) == OK
+	var ok := in_pic or (img != null and img.save_png("user://" + fn) == OK)
 	vp.queue_free()
-	DisplayServer.clipboard_set(path)
+	# Removed: DisplayServer.clipboard_set(path)
 	# Removed: card_msg.text = "저장했습니다: %s" % path if ok else "저장에 실패했습니다."
-	battle_view.on_hidden_flash.call("저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다")   # Modified: C-369
+	# Removed: battle_view.on_hidden_flash.call("저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다")   # Modified: C-369
+	battle_view.on_hidden_flash.call("사진 폴더에 저장했습니다" if in_pic else "저장했습니다" if ok else "저장에 실패했습니다")   # Modified: C-607
 	# Removed: card_msg.text = "저장했습니다 (경로 복사됨)" if ok else "저장에 실패했습니다."   # Modified: C-104 — 긴 경로가 화면 밖으로 나가던 것
 
 
@@ -12932,6 +12936,13 @@ func _build_settings() -> void:
 	rnb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	rnb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rnb.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var rpb := _btn(v.get_child(0), "리포트", func(): _open_page("리포트"))   # Added: C-607 — 플레이 시간 · 소환 수 · 공유 그림이 있는 기록 화면이 엔딩 뒤에만 열리던 것
+	rpb.custom_minimum_size.x = rnb.get_combined_minimum_size().x
+	rpb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	rpb.offset_top -= 56.0
+	rpb.offset_bottom -= 56.0
+	rpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	rpb.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	# Removed: var snd := _card(v)   # Added: C-41 — 순서 없이 섞여 있던 항목을 소리 / 게임 / 저장 세 칸으로
 	# Removed: var opt := _card(v)
 	# Removed: var sav := _card(v)
