@@ -155,27 +155,48 @@ def note(f):
     return c
 
 
-def coin(f):
-    c = C(28, 28, f)
-    w = max(abs(np.cos(f * np.pi / 8)), 0.18)
-    d = np.hypot((c.x - 14) / w, c.y - 14)
-    c.a = np.where(d < 11.5, np.where(d > 8.8, 0.42, 0.62), 0)
-    c.a[(d < 11.5) & (c.x < 14 - 5 * w) & (c.y < 14)] = 0.9
-    c.a[(d < 4.4)] = 0.42
-    if f % 4 == 1:
-        c.star(20, 8, 6, 1.2)
+def coin(f):   # Modified: C-637 — 꼬리 없이 동그라미 하나이던 것 → 도는 금화 셋과 빛줄기
+    c = C(56, 32, f)
+    c.seg(4, 18, 34, 17, 0.2, 5.0, 0.36)
+    for cx, cy, r, d in ((12, 21, 5.5, 5), (24, 11, 7.5, 3), (41, 16, 11.5, 0)):
+        w = max(abs(np.cos((f + d) * np.pi / 8)), 0.2)
+        e = np.hypot((c.x - cx) / w, c.y - cy) / r
+        c.a = np.where(e < 1, np.where(e > 0.76, 0.42, np.where((c.x < cx - 0.35 * r * w) & (c.y < cy), 0.95, np.where(e < 0.36, 0.44, 0.6))), c.a)
+    c.star(47, 9, (7, 9, 7, 4)[f % 4], 1.3)
     return c
 
 
-def card(f):
-    c = C(30, 34, f)
-    w = max(abs(np.cos(f * np.pi / 8)), 0.14)
-    ax, ay = abs(c.x - 15) / w, abs(c.y - 17)
-    c.a = np.where((ax < 10) & (ay < 13), np.where((ax > 8.2) | (ay > 11.4), 0.42, 0.98), 0)
-    c.a[(ax / 5.5 + ay / 7.5) < 1] = 0.45
-    if f % 4 == 2:
-        c.star(24, 6, 6, 1.2)
+def card(f):   # Modified: C-637 — 세워 둔 흰 네모가 동료 몸을 가리던 것 → 돌며 날아가는 카드 셋과 붉은 꼬리
+    c = C(60, 36, f)
+    c.seg(3, 18, 40, 18, 0.3, 5.0, 0.55); c.seg(8, 10, 36, 14, 0.2, 1.3, 0.7); c.seg(6, 27, 36, 22, 0.2, 1.3, 0.7)
+    for cx, cy, z, d in ((14, 23, 0.55, 5), (27, 12, 0.75, 2), (43, 18, 1.0, 0)):
+        an = (f + d) * np.pi / 8
+        u = abs((c.x - cx) * np.cos(an) + (c.y - cy) * np.sin(an)) / z
+        v = abs((c.y - cy) * np.cos(an) - (c.x - cx) * np.sin(an)) / z
+        c.a = np.where((u < 7.5) & (v < 10.5), np.where((u > 6) | (v > 9), 0.42, np.where(u / 3.6 + v / 5.4 < 1, 0.5, 1.0)), c.a)
+    c.star(52, 9, (6, 9, 6, 3)[f % 4], 1.3)
     return c
+
+
+# Removed: def coin(f):
+# Removed:     c = C(28, 28, f)
+# Removed:     w = max(abs(np.cos(f * np.pi / 8)), 0.18)
+# Removed:     d = np.hypot((c.x - 14) / w, c.y - 14)
+# Removed:     c.a = np.where(d < 11.5, np.where(d > 8.8, 0.42, 0.62), 0)
+# Removed:     c.a[(d < 11.5) & (c.x < 14 - 5 * w) & (c.y < 14)] = 0.9
+# Removed:     c.a[(d < 4.4)] = 0.42
+# Removed:     if f % 4 == 1:
+# Removed:         c.star(20, 8, 6, 1.2)
+# Removed:     return c
+# Removed: def card(f):
+# Removed:     c = C(30, 34, f)
+# Removed:     w = max(abs(np.cos(f * np.pi / 8)), 0.14)
+# Removed:     ax, ay = abs(c.x - 15) / w, abs(c.y - 17)
+# Removed:     c.a = np.where((ax < 10) & (ay < 13), np.where((ax > 8.2) | (ay > 11.4), 0.42, 0.98), 0)
+# Removed:     c.a[(ax / 5.5 + ay / 7.5) < 1] = 0.45
+# Removed:     if f % 4 == 2:
+# Removed:         c.star(24, 6, 6, 1.2)
+# Removed:     return c
 
 
 # ── 맞는 순간 (8칸 한 번) ──
