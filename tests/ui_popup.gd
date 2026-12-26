@@ -87,6 +87,29 @@ func _process(_dt: float) -> bool:
 		if shown != [false, true]:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
+	if _f == 5:   # Added: C-609 — 방치 보상을 받은 뒤 출석과 패키지 창이 겹치지 않고 출석부터 하나씩
+		var ao: Array = [_s.game.loops, _s.game.attend_day, _s._offer_ms]
+		_s.game.loops = 1
+		_s.game.attend_day = 0
+		_s._offer_ms = -999999
+		_s._modal_ms = -999999
+		_s._attend_wait = true
+		_s._ready_done = true
+		var aw: Array = []
+		for k in range(2):
+			_s._check_offers(_s.game)
+			aw.append(_s.get_children().filter(func(x): return x is Window and x.visible).map(func(x): return x.title.left(5)))
+		_s._ready_done = false
+		if aw != [["출석 보상"], ["출석 보상"]] or _s._attend_wait:
+			_bad += 1
+			print("FAIL 접속 창 차례: ", aw)
+		for x in _s.get_children():
+			if x is Window:
+				x.hide()
+				x.queue_free()
+		_s.game.loops = ao[0]
+		_s.game.attend_day = ao[1]
+		_s._offer_ms = ao[2]
 	if _f == 6:   # Added: C-448 — 소환 결과 칸의 막대: 겹친 카드마다 하나씩 차고, 다 찬 칸부터 ▲
 		_s.summon_cut = true   # Added: C-452 — 새로 얻은 유물: SSR 은 등장 장면, N 은 없음
 		for q in [["r34", 1], ["r01", 0]]:

@@ -541,10 +541,12 @@ func _ready() -> void:
 			grow_mult_btns[-1].pressed.emit()
 		if game.offline_msg != "":   # Added: 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
 			# Removed: var od := _offline_popup()   # Modified: 함수로 분리 (캡처 점검용)
-			var od := _offline_popup(_swept(was))   # Modified: C-408 — 날이 바뀌며 소탕한 보상도
+			# Removed: var od := _offline_popup(_swept(was))
+			_offline_popup(_swept(was))   # Modified: C-609   # Modified: C-408 — 날이 바뀌며 소탕한 보상도
 			if Daily.attend_ready(game):   # Added: 접속 보상 창을 닫으면 출석판이 이어서 뜸
 				# Removed: od.visibility_changed.connect(func(): if not od.visible: _attend_popup(), CONNECT_ONE_SHOT)
-				od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)   # Modified: 닫히는 중인 창이 아직 독점 창이라 한 프레임 뒤에 띄움
+				_attend_wait = true   # Modified: C-609 — 닫히는 순간 패키지 창과 출석 창이 겹쳐 열리던 것 → _check_offers 가 출석, 패키지 차례로 하나씩
+				# Removed: od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)   # Modified: 닫히는 중인 창이 아직 독점 창이라 한 프레임 뒤에 띄움
 		elif Daily.attend_ready(game):
 			# Removed: _attend_popup()   # Added: 하루 첫 접속 출석판
 			if game.quest_idx > 1 or game.loops > 0:
@@ -8206,6 +8208,7 @@ func _modal_open(cuts := true) -> bool:   # Modified: C-96 — cuts: 등장 장�
 
 
 var _attend_wait := false   # Added: C-151
+var _modal_ms := -999999   # Added: C-609 — 창이 떠 있던 마지막 때
 
 
 func _check_offers(gm) -> void:
@@ -8213,10 +8216,14 @@ func _check_offers(gm) -> void:
 		return
 	# Removed: for w in get_children(): if w is Window and w.visible: return
 	if _modal_open():   # Modified: 다른 창이 열려 있으면 다음에 (독점 창 중복 오류·창 뒤에 숨는 것 방지)
+		_modal_ms = Time.get_ticks_msec()
+		return
+	if Time.get_ticks_msec() - _modal_ms < 300:   # Added: C-609 — 닫힌 창에 이어 뜨는 보상 창 뒤에 깔리지 않게
 		return
 	if page_area.visible and page_title.text != HOME_PAGE:   # Added: C-152 — 소환·장비 화면을 보는 중에 출석·패키지 창이 덮던 것
 		return
-	if _attend_wait and gm.quest_idx > 1:   # Added: C-151 — 첫 소환까지 마친 뒤
+	# Removed: if _attend_wait and gm.quest_idx > 1:
+	if _attend_wait and (gm.quest_idx > 1 or gm.loops > 0):   # Modified: C-609 (_ready 와 같은 조건)   # Added: C-151 — 첫 소환까지 마친 뒤
 		_attend_wait = false
 		if Daily.attend_ready(gm):
 			_attend_popup()
@@ -13263,9 +13270,11 @@ func _woke_popup(swept: Array) -> void:
 	_woke_wait = false
 	if game.offline_gold <= 0.0:   # 떠 있던 창이 앞선 방치 보상이라 [2배]로 함께 받음
 		return
-	var od := _offline_popup(swept)
-	if Daily.attend_ready(game) and not _attend_wait:
-		od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)
+	# Removed: var od := _offline_popup(swept)
+	# Removed: if Daily.attend_ready(game) and not _attend_wait:
+	# Removed: 	od.visibility_changed.connect(func(): if not od.visible: _attend_popup.call_deferred(), CONNECT_ONE_SHOT)
+	_offline_popup(swept)
+	_attend_wait = _attend_wait or Daily.attend_ready(game)   # Modified: C-609 — 위와 같은 이유
 
 
 func _process(delta: float) -> void:

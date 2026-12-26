@@ -42,6 +42,8 @@ func _process(_dt: float) -> bool:
 				print("WIDE [팝업] %d > %d  %s" % [w.size.x, root.content_scale_size.x, w.title])
 			w.hide()
 	if _f < 30:
+		_s._attend_wait = false   # Added: C-609 — 저절로 뜨는 출석 · 패키지 창이 검사 도중에 끼어들지 않게 (차례는 ui_popup 이 봄)
+		_s._offer_ms = 1 << 40
 		return false
 	if _pages.is_empty():
 		var bgs := range(1, 11).filter(func(w): return ResourceLoader.has_cached("res://assets/art/bg_%d.jpg" % w))   # Added: C-523 — 켤 때 읽는 월드 배경은 지금 월드와 그 언저리만
