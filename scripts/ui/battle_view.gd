@@ -452,6 +452,15 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> 
 	draw_set_transform(_shk)
 
 
+func _aura(foot: Vector2, h: float, col: Color, n: int, k: float) -> void:   # Added: C-586 — 발밑 빛과 위로 피어오르는 도트 알갱이 n개 (용사 장비 등급, 동료 스킬)
+	_glow(foot, (40.0 + 3.0 * sin(_t * 6.0)) * k, Color(col.lightened(0.2), 1.0), 0.35)
+	for gi in range(n):
+		var gq := fmod(_t * 0.9 + gi * 0.37, 1.0)
+		var gs := _dot * (3.0 if gi % 3 == 0 else 2.0) * (1.0 - gq * 0.5)
+		var gp := (foot + Vector2((float((gi * 5) % 9) - 4.0) * 7.5 * k, -gq * h)).snapped(Vector2(_dot, _dot))
+		draw_rect(Rect2(gp, Vector2(gs, gs * 2.0)), Color(col.lightened(0.45), 1.0 - gq))
+
+
 func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # Modified: C-107 — sq: 세로로 눌러 바닥 그림자·발밑 빛으로
 	if _soft == null:
 		_soft = GradientTexture2D.new()
@@ -1296,11 +1305,13 @@ func _draw() -> void:
 		# Removed: draw_circle(Vector2(tx, ty + 6), 14.0 * k, Color(tcol, 0.25 + 0.15 * absf(sin(_t * 3.0))))
 		_glow(Vector2(tx, ty + 8), 24.0 * k, Color(tcol, 0.7 + 0.2 * absf(sin(_t * 3.0))), 0.35)   # Modified: C-107 — 발밑에 삐져나온 단색 동그라미 → 바닥 빛
 		if tm.size() > 4 and tm[4] != null:   # Added: C-25 — 스킬 쓰는 동안 역할 색으로 빛남
-			var gc := Vector2(tx, ty - tsz * tt.get_height() * 0.45)
-			for gi in range(4):
-				# Removed: draw_circle(gc, (34.0 - gi * 7.0 + 3.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.13))
-				if gi == 0:   # Modified: C-107 — 겹친 동그라미 → 번지는 빛 하나
-					_glow(gc, (50.0 + 4.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.55))
+			# Removed: var gc := Vector2(tx, ty - tsz * tt.get_height() * 0.45)
+			# Removed: for gi in range(4):
+			# Removed: 	# Removed: draw_circle(gc, (34.0 - gi * 7.0 + 3.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.13))
+			# Removed: 	if gi == 0:   # Modified: C-107 — 겹친 동그라미 → 번지는 빛 하나
+			# Removed: 		_glow(gc, (50.0 + 4.0 * sin(_t * 6.0)) * k, Color(tm[4], 0.55))
+			# Modified: C-586 — 등 뒤의 큰 빛이 셋 겹치면 얼룩 같던 것 → 발밑 빛과 위로 피어오르는 도트 알갱이
+			_aura(Vector2(tx, ty + 6), tsz * tt.get_height() * 0.95, tm[4], 9, k)
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		# Removed: draw_texture_rect(tt, Rect2(tx - tsz * tt.get_width() / 2.0, ty - tsz * tt.get_height() + 10, tsz * tt.get_width(), tsz * tt.get_height()), false)
 		var ap := fmod(_t * 0.7 + ti * 0.37, 1.0)   # Added: C-127 — 탄을 던지는 순간 몸을 젖혔다 앞으로 내지름 (탄과 같은 박자)
@@ -1382,17 +1393,18 @@ func _draw() -> void:
 	if allies.size() > 2 and int(allies[2][0]) >= 2:
 		var gk := int(allies[2][0])
 		var gc: Color = allies[2][1]
-		var ctr := hr.get_center()
-		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
-		for ring in range(3):
-			# Removed: draw_circle(ctr, (34.0 + ring * 12.0 + pulse * 6.0) * k, Color(gc, 0.16 - ring * 0.04))
-			if ring == 0:   # Modified: C-107
-				_glow(ctr, (72.0 + pulse * 8.0) * k, Color(gc, 0.5))
-		if gk >= 4:
-			for sp in range(6):
-				var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
-				# Removed: draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
-				_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
+		# Removed: var ctr := hr.get_center()
+		# Removed: var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+		# Removed: for ring in range(3):
+		# Removed: 	# Removed: draw_circle(ctr, (34.0 + ring * 12.0 + pulse * 6.0) * k, Color(gc, 0.16 - ring * 0.04))
+		# Removed: 	if ring == 0:   # Modified: C-107
+		# Removed: 		_glow(ctr, (72.0 + pulse * 8.0) * k, Color(gc, 0.5))
+		# Removed: if gk >= 4:
+		# Removed: 	for sp in range(6):
+		# Removed: 		var ph := fmod(_t * 0.8 + sp / 6.0, 1.0)
+		# Removed: 		# Removed: draw_rect(Rect2(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), Vector2(4, 4) * k), Color(gc.lightened(0.4), 1.0 - ph))
+		# Removed: 		_glow(ctr + Vector2(cos(sp * 2.1) * 40.0 * k, 50.0 * k - ph * 120.0 * k), 5.0 * k, Color(gc.lightened(0.6), 1.0 - ph))   # Modified: C-107 — 네모 → 빛 알갱이
+		_aura(Vector2(hr.get_center().x, hr.end.y - 4.0 * k), hr.size.y * 1.05, gc, [0, 0, 0, 6, 10, 14][gk], k)   # Modified: C-586 — 등 뒤에 번지던 얼룩 → 발밑 빛, SSR 부터 도트 알갱이
 	# Removed: draw_texture_rect(ht, hr, false)   # Modified: 배율 k 적용, 탈것이면 올라탐
 	# Removed: _hero_draw(self, hpic, hr, cos_, k * 1.19, sin(_t * 9.0) * 0.08)   # Modified: C-340
 	if hpic != "hero" or not _idle("hero", hr, _t * 0.6):   # Added: C-462

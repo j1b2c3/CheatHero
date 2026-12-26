@@ -14534,6 +14534,8 @@ func _refresh() -> void:
 			if gm.holdings[si][kk] > 0:
 				bk = kk
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
+	var worn_i := Codex.list(0).rfind_custom(func(it): return Codex.copies(gm, it["id"]) > 0)   # Added: C-586 — 용사 빛은 옛 12단계 색(분홍) 대신 가진 장비의 가장 높은 등급 색
+	allies[2] = [int(Codex.list(0)[worn_i]["rarity"]), Codex.color(Codex.list(0)[worn_i]["id"]), ""] if worn_i >= 0 else [-1, Color.WHITE, ""]
 	var team := []   # Added: 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
 	# Removed: if gm.trial != "solo":   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움
 	if true:   # Added: 편성한 동료 — 일러스트 기반 도트로 함께 싸움   # Modified: C-211
