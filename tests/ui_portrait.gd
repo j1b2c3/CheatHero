@@ -460,6 +460,17 @@ func _check_contest() -> void:
 	_s.game.best = tb_best
 	_s.game.max_g = tb_max
 	_s._apply_tab_open(_s.game)
+	var wk: Array = [_s.game.gems, _s.game.sum_exp.duplicate(), _s.game.daily.duplicate()]   # Added: C-519 — 다이아가 없으면 레벨 업할 수 있는 소환 탭을 엶
+	_s.game.gems = 0.0
+	for k in range(Formulas.SYSTEM_COUNT):
+		_s.game.daily["free1_%d" % k] = 1
+		_s.game.sum_exp[k] = 1e9 if k == 3 else 0.0
+	if not _s.game.sumlv_ready(3) or _s._weak_system() != 3:
+		fails += 1
+		print("FAIL weak system without gems ", _s._weak_system())
+	_s.game.gems = wk[0]
+	_s.game.sum_exp = wk[1]
+	_s.game.daily = wk[2]
 	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-275 — 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
 		var tds: Label = (_s.trait_buttons[tid].get_meta("card") as Control).get_meta("ds")
 		var tdw: float = tds.get_theme_font("font").get_string_size(PlayerGame.TRAITS[tid]["desc"], HORIZONTAL_ALIGNMENT_LEFT, -1, tds.get_theme_font_size("font_size")).x

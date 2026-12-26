@@ -1669,6 +1669,10 @@ func _weak_system() -> int:   # Added: C-85 — 공짜 소환이 남은 종류, 
 	for s in o:
 		if Ads.free_pull_ready(game, s):
 			return s
+	if game.gems < 1000.0:   # Added: C-519 — 다이아가 없을 때 남은 할 일은 다른 탭의 소환 레벨 업인데 동료 탭을 열던 것
+		for s in o:
+			if game.sumlv_ready(s):
+				return s
 	var sum := func(s): return game.holdings[s].reduce(func(a, b): return a + b, 0.0)
 	o.sort_custom(func(a, b): return sum.call(a) < sum.call(b))
 	return o[0]
@@ -8071,6 +8075,9 @@ func _wall_pull(go: Button) -> Button:   # Added: C-218 — 막혔을 때 소환
 		return grow_dg_btn
 	if dg_all.is_visible_in_tree() and not dg_all.disabled:   # Added: C-518 — [강해지기]가 던전으로 보내 놓고 손은 다시 [강해지기]를 가리켜 맴돌던 것
 		return dg_all
+	for lb in sumlv_btns:   # Added: C-519 — 소환 확률이 오르는 레벨 업부터
+		if lb.is_visible_in_tree() and not lb.disabled:
+			return lb
 	for sys in range(ad_free_buttons.size()):   # Added: C-219 — 다이아를 모두 한 종류에 쓰던 것 → 무료부터, 그다음은 가장 적게 뽑은 종류의 탭
 		if ad_free_buttons[sys].is_visible_in_tree() and game.gems >= 1000.0:
 			if Ads.free_pull_ready(game, sys):
