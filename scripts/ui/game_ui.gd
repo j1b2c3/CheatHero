@@ -3037,6 +3037,7 @@ var item_ui := {}
 var _seen_items := {}   # Added: 시스템별 이미 본 아이템 (새 발견 알림용)
 var codex_btn: Button   # Added: 도감 달성 보상 버튼
 var codex_tiles := {}   # Added: C-81 — 시스템 → 도감 요약 칸
+var mon_label: Label   # Added: C-575 — 몬스터 도감 합계
 var item_codex_label: Label   # Added: 도감 탭 아이템 도감 요약
 
 
@@ -6867,13 +6868,14 @@ func _world_view(world: int) -> void:   # Added: C-334 — 도감에서 누른 �
 	# Removed: var pics: Array = BattleView.world_mons(world).map(func(m): return [UiTheme.sprite("mon_%s_%d" % [m, world]), BattleView.MON_NAMES.get(m, m)])
 	var pics: Array = BattleView.world_mons(world).map(func(m): return [UiTheme.sprite("mon_%s_%d" % [m, world]), BattleView.mon_name(m, world)])   # Modified: C-394
 	var boss := [UiTheme.sprite("boss_%d" % world), WorldData.boss_name(world * Formulas.STAGES)]
-	_pop_scene(vb, Vector2(620, 520), func(ci: Control, sz: Vector2):
+	# Removed: _pop_scene(vb, Vector2(620, 520), func(ci: Control, sz: Vector2):
+	_pop_scene(vb, Vector2(620, 600), func(ci: Control, sz: Vector2):   # Modified: C-575 — 이름 아래 레벨과 처치 수
 		var t := Time.get_ticks_msec() / 1000.0
 		var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 		ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false)
-		_world_mon(ci, boss, Vector2(sz.x * 0.5, 296), Vector2(330, 260), t, 26, UiTheme.GOLD)
+		_world_mon(ci, boss, Vector2(sz.x * 0.5, 280), Vector2(330, 260), t, 26, UiTheme.GOLD, world * 4 - 1)
 		for i in range(3):
-			_world_mon(ci, pics[i], Vector2(sz.x * (0.18 + 0.32 * i), 470), Vector2(150, 120), t + i + 1.0, 20, Color.WHITE)
+			_world_mon(ci, pics[i], Vector2(sz.x * (0.18 + 0.32 * i), 514), Vector2(150, 120), t + i + 1.0, 20, Color.WHITE, world * 4 - 4 + i)
 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0))
 	add_child(dlg)
 	dlg.popup_centered()
@@ -6882,13 +6884,21 @@ func _world_view(world: int) -> void:   # Added: C-334 — 도감에서 누른 �
 			dlg.queue_free())
 
 
-func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float, fs: int, col: Color) -> void:   # Added: C-334 — 발밑에 이름
+func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float, fs: int, col: Color, mi: int) -> void:   # Added: C-334 — 발밑에 이름   # Modified: C-575 — mi 도감 번호
 	var tx: Texture2D = m[0]
 	var d := tx.get_size() * minf(box.x / tx.get_width(), box.y / tx.get_height())
 	d.y *= 1.0 + 0.02 * sin(t * 2.4)
 	ci.draw_texture_rect(tx, Rect2(foot - Vector2(d.x / 2.0, d.y), Vector2(-d.x, d.y)), false)
 	var w := get_theme_default_font().get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_pic_text(ci, foot + Vector2(-w / 2.0, fs + 6.0), m[1], fs, col)
+	var ml := Codex.mon_lv(game, mi)   # Added: C-575
+	var mn := Codex.mon_need(mi, ml)
+	var mt := "Lv %d   %s" % [ml, "최대" if mn == 0 else "%d / %d" % [game.mon_kills[mi], mn]]
+	var bar := Rect2(foot + Vector2(-84, fs + 14.0), Vector2(168, 26))
+	ci.draw_rect(bar, Color(0.05, 0.06, 0.14, 0.9))
+	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * (1.0 if mn == 0 else clampf(float(game.mon_kills[mi]) / mn, 0.0, 1.0)), bar.size.y)), Color("c98a1e"))
+	ci.draw_rect(bar, UiTheme.GOLD, false, 1.0)
+	_pic_text(ci, bar.position + Vector2((bar.size.x - get_theme_default_font().get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, 19), mt, 17, Color.WHITE)
 
 
 func _world_reveal(world: int) -> AcceptDialog:
@@ -12163,6 +12173,10 @@ func _build_codex() -> void:
 	# var wsr := HBoxContainer.new()   # Removed
 	# Removed: var wsr := HFlowContainer.new()   # Modified: HBox → HFlow (세로 화면 720 — 넘치면 다음 줄로) /   # Added: 월드 지도 그림 줄 — 월드 10곳 하늘+보스 칸 (잠김은 어둡게, 지금 월드는 금 테두리)
 	var wsr := GridContainer.new()   # Modified: C-41 — 작은 칸 10개 → 두 칸씩 큰 그림 카드 (아래가 비어 있던 것)
+	mon_label = Label.new()   # Added: C-575
+	mon_label.add_theme_font_size_override("font_size", 20)
+	mon_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	cvb.add_child(mon_label)
 	wsr.columns = 2
 	wsr.add_theme_constant_override("h_separation", 4)   # Modified: HFlow 는 h_separation·v_separation
 	wsr.add_theme_constant_override("v_separation", 4)
@@ -14333,6 +14347,7 @@ func _refresh() -> void:
 		item_codex_label.text = "도감 점수  %d / %d" % [cgp, Items.codex_goal(cgi)]   # Modified: C-410 — 막대는 종류 수, 보상은 점수라 서로 어긋나던 것 (종류 수는 아래 칸에 있음)
 		# Removed: (item_codex_label.get_parent() as ProgressBar).value = float(tot) / (Codex.items.size() + Companions.all.size())   # Added: C-312
 		(item_codex_label.get_parent() as ProgressBar).value = float(cgp) / Items.codex_goal(cgi)   # Modified: C-410
+		mon_label.text = "몬스터 도감   전투력 +%.1f%%" % ((Codex.mon_mult(gm) - 1.0) * 100.0)   # Added: C-575
 		for cs in codex_tiles:   # Added: C-81
 			var cf: int = Companions.discovered(gm) if cs == Companions.SYS else Codex.discovered(gm, cs)
 			var ca: int = Companions.all.size() if cs == Companions.SYS else Codex.list(cs).size()

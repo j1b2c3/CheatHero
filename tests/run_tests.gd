@@ -751,6 +751,20 @@ func _test_player() -> void:
 			cap_p.max_g = s472
 			cap_ok = cap_ok and Enhance.cap(cap_p, 1) > c472
 	_check("enhance cap opens at the shown stage", cap_ok, "")
+	var mdx := PlayerGame.new(3)   # Added: C-575 — 몬스터 도감: 처치 수 → 레벨 → 전투력, 저장 왕복, 옛 저장은 지나온 만큼
+	mdx.batch_cheat = false
+	var mdx_c := mdx.cp()
+	for mdx_i in range(10):
+		Codex.mon_kill(mdx, 1)
+	Codex.mon_kill(mdx, 5050)
+	var mdx_d: Dictionary = JSON.parse_string(JSON.stringify(mdx.to_dict()))
+	var mdx_b := PlayerGame.new(3)
+	mdx_b.from_dict(mdx_d)
+	mdx_d.erase("mon_kills")
+	mdx_d["best"] = 7500
+	var mdx_o := PlayerGame.new(3)
+	mdx_o.from_dict(mdx_d)
+	_check("monster codex", Codex.mon_lv(mdx, 1) == 1 and Codex.mon_lv(mdx, 7) == 1 and is_equal_approx(mdx.cp() / mdx_c, 1.01) and mdx_b.mon_kills == mdx.mon_kills and mdx_o.mon_kills.slice(0, 9) == [1666, 1666, 1666, 100, 833, 833, 833, 50, 0], "%s %s" % [mdx.cp() / mdx_c, mdx_o.mon_kills])
 	var smt := PlayerGame.new(3)   # Added: C-574 — 재료 교환: 상한에 닿은 종류의 남는 재료만, 다음 세 단계 몫은 남김
 	smt.mats = [1e9, 5.0, 7.0, 1e9, 0.0]
 	var smt_0 := Enhance.swap(smt)   # 아직 상한이 아니면 교환 없음

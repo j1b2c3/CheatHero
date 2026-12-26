@@ -266,6 +266,37 @@ static func _mult(p, effs: Array) -> float:
 	return m
 
 
+# Added: C-575 — 몬스터 도감: 월드마다 일반 몬스터 셋과 보스, 잡은 수로 레벨이 오르고 레벨마다 전투력 (방치형 공통: 처치 수 → 단계 → 능력치)
+const MON_STEPS := [10, 50, 150, 300, 600, 1000, 1500, 2500, 4000, 6000]
+const MON_BOSS := 20.0   # 보스는 50스테이지에 한 번이라 필요한 수를 이만큼 나눔
+const MON_CP := 0.005
+
+
+static func mon_need(i: int, at_lv: int) -> int:   # i = (월드 - 1) * 4 + 몬스터 (3 = 보스)
+	return ceili(MON_STEPS[at_lv] / (MON_BOSS if i % 4 == 3 else 1.0)) if at_lv < MON_STEPS.size() else 0
+
+
+static func mon_lv(p, i: int) -> int:
+	var l := 0
+	while l < MON_STEPS.size() and int(p.mon_kills[i]) >= mon_need(i, l):
+		l += 1
+	return l
+
+
+static func mon_kill(p, g: int, n := 1) -> void:
+	var i := (mini(Formulas.world_of(g), Formulas.TOTAL / Formulas.STAGES) - 1) * 4 + (3 if g % 50 == 0 else g % 3)
+	var was := mon_lv(p, i)
+	p.mon_kills[i] = int(p.mon_kills[i]) + n
+	if mon_lv(p, i) != was:
+		p._cp = -1.0
+
+
+static func mon_mult(p) -> float:
+	if p.batch_cheat or sim_off:
+		return 1.0
+	return 1.0 + MON_CP * range(p.mon_kills.size()).reduce(func(a, i): return a + mon_lv(p, i), 0)
+
+
 static func cp_mult(p) -> float:
 	return _mult(p, CP_EFFECTS)
 

@@ -198,6 +198,7 @@ var bonds := {}   # Added: C-438 — 켠 인연 {이름: 단계}
 var comp_cd := {}     # Added: 동료 스킬 남은 쿨타임 (저장 안 함)
 var comp_buffs: Array = []   # Added: 켜진 동료 스킬 버프 (저장 안 함)
 var comp_casts: Array = []   # Added: 화면 알림용 발동 기록 (UI 가 비움, 저장 안 함)
+var mon_kills: Array = range(Formulas.TOTAL / Formulas.STAGES * 4).map(func(_i): return 0)   # Added: C-575 — 몬스터 도감 처치 수 (codex.gd)
 var codex_conv: Array = []   # Added: 도감으로 바꾼 holdings 장수 [시스템][등급]
 var formation := {}   # Added: 편성 ("시스템" → ["등급_종류", ...])
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # Added: 시스템별 옵션 3칸 [종류, 등급]
@@ -518,6 +519,7 @@ func cp() -> float:
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part([0, 0, 0, 0] if trial == "bare" else stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영
 		# Removed: _cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * cosmetic_mult() * pow(Formulas.MARK_MULT, marks) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Companions.cp_mult(self) * Guild.cp_mult(self)   # Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211
 		m *= Achievements.title_mult(self)   # Added: C-533
+		m *= Codex.mon_mult(self)   # Added: C-575
 		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Codex.equip_mult(self) * Companions.cp_mult(self)   # Modified: C-457 / Modified: 길드 버프 / Modified: 동료 패시브·도감 / Modified: 장비·유물 도감 효과 / Modified: 개별 아이템 편성·도감 반영 / 맨몸 시련 반영, 이벤트 영웅(수확형) 반영, 시스템 강화(enhance.gd) 반영   # Modified: C-211 / C-346 — 왕관·날개 없앰   # Modified: P-25 — 길드 없앰
 	return _cp
 
@@ -547,6 +549,7 @@ func cp_breakdown() -> Array:   # [[이름, 값]]
 	# Removed: out.append(["장비·유물 도감", Codex.cp_mult(self)])
 	out.append(["장비·스킬·펫·유물 도감", Codex.cp_mult(self)])   # Modified: 루프 11회차 — 도감 범위 이름 맞춤
 	out.append(["장비 장착", Codex.equip_mult(self)])   # Added: C-457
+	out.append(["몬스터 도감", Codex.mon_mult(self)])   # Added: C-575
 	out.append(["동료 패시브·도감", Companions.cp_mult(self)])   # Added
 	out.append(["칭호", Achievements.title_mult(self)])   # Added: C-533
 	# Removed: out.append(["길드 버프", Guild.cp_mult(self)])   # Added   # P-25
@@ -1189,6 +1192,7 @@ func _clear() -> void:
 	# Removed: if trial != "" and g >= trial_goal():   # Added: C-186
 	# Removed: 	_finish_trial()
 	Daily.add(self, "kill")   # Added: 주간 처치 레이스 집계
+	Codex.mon_kill(self, g)   # Added: C-575
 	# Removed: hero_exp += 1.0 + Formulas.world_of(g)
 	hero_exp += (1.0 + Formulas.world_of(mini(g, Formulas.TOTAL))) * Codex.eff(self, 16)   # Added: 경험치 (높은 월드일수록 많이) / Modified: 엔딩 뒤 월드 11 몫이 붙던 것 — 마지막 월드에 고정
 	if is_boss() and g > best and WorldData.zone_info(g).has("line"):   # Added: 구역·월드 보스 첫 처치 대사 (03 문서 6장)
@@ -1261,6 +1265,7 @@ func _farm_gold(dt: float) -> int:   # Modified: 사냥 횟수를 돌려줌 (접
 		_farm -= n * per
 		# gold += n * Formulas.boss_hp(prev) / 1000.0 * gold_mult()   # Removed: Training.income 으로 교체
 		gold += n * Training.income(prev) * gold_mult()
+		Codex.mon_kill(self, prev, n)   # Added: C-575
 		Tutorial.count(self, "kill", n)   # Added: C-20 — 보스에 막혀 반복 사냥 중에도 처치 퀘스트는 진행
 	return n   # Added
 
@@ -2194,7 +2199,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"bonds",   # Added: C-438
 		"paid_total", "pkg_buys",   # Modified: 패키지 구매 기록 저장 / C-186   # Modified: C-211
 		"ad_gold_left", "ad_atk_left",   # Added: C-339 — 광고 효과가 게임을 끄면 사라지던 것
-		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs"]   # Modified: 우편함·길드
+		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs", "mon_kills"]   # Modified: 우편함·길드
 
 
 func to_dict() -> Dictionary:
@@ -2216,6 +2221,9 @@ func from_dict(d: Dictionary) -> void:
 				for s in range(mini(v.size(), holdings.size())):
 					for k in range(mini(v[s].size(), holdings[s].size())):
 						holdings[s][k] = int(v[s][k])
+			"mon_kills":   # Added: C-575
+				for i in range(mini(v.size(), mon_kills.size())):
+					mon_kills[i] = int(v[i])
 			"codex_conv":   # Added: 장비·유물 도감 변환 기록 (int 로)
 				for s in range(mini(v.size(), codex_conv.size())):
 					for k in range(mini(v[s].size(), codex_conv[s].size())):
@@ -2245,6 +2253,9 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
+	if not d.has("mon_kills"):   # Added: C-575 — 옛 저장: 지나온 스테이지만큼은 잡은 것으로
+		for i in range(mon_kills.size()):
+			mon_kills[i] = clampi(best - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (50 if i % 4 == 3 else 3)
 	if not d.has("ticket_ask"):   # Added: C-408 — 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔
 		auto_tickets = false
 	if not d.has("sum_exp") and d.has("frag"):   # Added: C-400 — 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌
