@@ -348,6 +348,9 @@ func _ready() -> void:
 	add_child(root)
 	safe_root = root   # Added: C-500
 	resized.connect(_safe_fit)
+	resized.connect(func():   # Added: C-598
+		if battle_view != null:
+			battle_view.custom_minimum_size.y = battle_h(size.y))
 	_safe_fit()
 	theme = UiTheme.make()   # Added: 전체 테마 (남색 + 금색)
 	get_window().size_changed.connect(_wide_fit)   # Added: C-424
@@ -13571,6 +13574,10 @@ func _close_page() -> void:
 
 # Added: 아래 패널이 열리면 전투 화면은 고정 높이로 줄이고 안내 글은 숨김, 닫히면 전투 화면이 남는 공간을 차지
 const BATTLE_H_PAGE := 230.0
+static func battle_h(h: float) -> float:   # Added: C-598 — 긴 휴대폰에서 메뉴만 길어져 줄이 휑하던 것 → 남는 높이를 전투와 나눔 (600 부터는 '전투 보기' 배치라 그 아래까지)
+	return clampf(BATTLE_H_PORTRAIT + (h - 1280.0) * 0.3, BATTLE_H_PORTRAIT, 598.0)
+
+
 const BATTLE_H_PORTRAIT := 470.0   # Added: 세로 화면(720x1280) 전투 화면 높이 — 화면의 약 37%
 
 
@@ -13958,7 +13965,8 @@ func _layout_page(open: bool) -> void:
 	# for c in side_extra: c.visible = not open
 	# Modified: 세로 화면 장르 표준 — 전투 화면은 열림·닫힘과 상관없이 같은 높이(BATTLE_H_PORTRAIT), 그 아래를 메뉴 패널(열림) 또는 퀘스트·소식(닫힘)이 채움
 	main_area.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
-	battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
+	# Removed: battle_view.custom_minimum_size.y = BATTLE_H_PORTRAIT
+	battle_view.custom_minimum_size.y = battle_h(size.y)   # Modified: C-598
 	# Removed: var big := open and page_big and page_title.text != HOME_PAGE   # Added: C-78
 	var full: bool = page_title.text == "소환"   # Added: C-119 — 소환은 언제나 화면 가득
 	var big := open and (page_big or full) and page_title.text != HOME_PAGE

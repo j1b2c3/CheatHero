@@ -138,6 +138,10 @@ func _check_badges() -> void:   # Added: C-561 — 효율 딱지가 구성품 �
 	_s.page_big = true
 	_s._layout_page(true)
 	var seen := 0
+	var bhs: Array = [1000.0, 1280.0, 1480.0, 1600.0, 1700.0].map(func(bh): return snappedf(_s.battle_h(bh), 1.0))   # Added: C-598
+	if bhs != [470.0, 470.0, 530.0, 566.0, 596.0]:
+		fails += 1
+		print("FAIL 전투 높이 ", bhs)
 	for k in _s.SHOP_TABS:
 		_s._shop_go(k)
 		_s._refresh()
