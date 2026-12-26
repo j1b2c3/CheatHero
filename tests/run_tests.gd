@@ -751,6 +751,14 @@ func _test_player() -> void:
 			cap_p.max_g = s472
 			cap_ok = cap_ok and Enhance.cap(cap_p, 1) > c472
 	_check("enhance cap opens at the shown stage", cap_ok, "")
+	var smt := PlayerGame.new(3)   # Added: C-574 — 재료 교환: 상한에 닿은 종류의 남는 재료만, 다음 세 단계 몫은 남김
+	smt.mats = [1e9, 5.0, 7.0, 1e9, 0.0]
+	var smt_0 := Enhance.swap(smt)   # 아직 상한이 아니면 교환 없음
+	for smt_s in range(5):
+		smt.enh[smt_s] = [0, 0, Enhance.cap(smt, 2)]
+	var smt_k := Enhance.next_cost(smt, 0, 2, 3)
+	var smt_g := Enhance.swap(smt)
+	_check("material swap", smt_0 == 0.0 and smt_g == floorf((2e9 - 2.0 * smt_k) / 40.0) and smt.mats == [smt_k, 5.0 + smt_g, 7.0 + smt_g, smt_k, 0.0] and Enhance.swap(smt) == 0.0, "%s %s" % [smt_g, smt.mats])
 	var swp := PlayerGame.new(1)   # Added: C-473 — 남는 승급석만 다이아로: 100단까지 드는 몫은 그대로
 	swp.tier = 97
 	swp.stones = 980 + 990 + 1000 + 7

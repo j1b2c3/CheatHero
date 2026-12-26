@@ -220,6 +220,32 @@ static func mats_all(p) -> int:   # Added: C-450 — 모은 재료로 다섯 종
 	return n
 
 
+const SWAP_RATE := 20.0   # Added: C-574
+
+
+# Added: C-574 — 재료 교환: 초월이 상한에 닿은 장비·펫·유물의 재료(단조석·펫 먹이·보석)에서 다음 세 단계 몫을 뺀 나머지.
+#   패키지를 사면 30일차부터 늘 상한이라 셋은 수십억 개씩 쌓이고, 동료·스킬이 쓰는 비전서·영혼석만 모자라던 것
+static func surplus(p, s: int) -> float:
+	if not s in [0, 3, 4] or lvl(p, s, 2) < cap(p, 2):
+		return 0.0
+	return maxf(float(p.mats[s]) - next_cost(p, s, 2, 3), 0.0)
+
+
+static func swap_gain(p) -> float:   # 교환하면 비전서와 영혼석을 각각 이만큼 받음
+	return floorf(range(Formulas.SYSTEM_COUNT).reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE / 2.0)
+
+
+static func swap(p) -> float:
+	var got := swap_gain(p)
+	if got < 1.0:
+		return 0.0
+	for s in range(Formulas.SYSTEM_COUNT):
+		p.mats[s] = float(p.mats[s]) - surplus(p, s)
+	for s in [1, 2]:
+		p.mats[s] = float(p.mats[s]) + got
+	return got
+
+
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
 	# Removed: return range(4).any(func(t): return can_buy(p, s, t))
 	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))   # Modified: C-407 — all 과 같은 기준 (금색 [모두 강화]를 눌러도 아무 일이 없던 것)
