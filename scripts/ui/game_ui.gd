@@ -2055,6 +2055,13 @@ func _battle_sfx(nm: String) -> void:   # Added: 전투 효과음 — 절전 중
 		_sfx(nm)
 
 
+func _buzz(ms: int) -> int:   # Added: C-553 — 휴대폰 진동. 드물고 큰 순간에만 (SSR 이상 등장, 새 월드). 울린 길이를 돌려줌
+	if not view_opt["buzz"] or ms <= 0:
+		return 0
+	Input.vibrate_handheld(ms)   # PC 에서는 아무 일도 없음. Android 로 내보낼 때 VIBRATE 권한이 필요
+	return ms
+
+
 func _sfx(nm: String, pitch := 1.0) -> void:   # Modified: C-451 — pitch: 소환 등급이 오를수록 높은 음
 	if sfx_mute:
 		return
@@ -2091,7 +2098,7 @@ func _load_vol() -> void:
 	_fps()
 
 
-var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep": OS.has_feature("mobile")}   # Modified: C-549 — 이펙트 끄기, 자동 절전 (휴대폰만 처음부터 켜짐)   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
+var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep": OS.has_feature("mobile"), "buzz": OS.has_feature("mobile")}   # Modified: C-553 — 진동   # Modified: C-549 — 이펙트 끄기, 자동 절전 (휴대폰만 처음부터 켜짐)   # Added: C-153 — 피해 숫자·화면 흔들림·30프레임
 
 
 func _fps() -> void:
@@ -4339,6 +4346,7 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: B
 			c.set_meta("hit", s)
 			# Removed: _sfx("enhance")
 			_sfx("tier", pow(2.0, [0, 0, 0, 4, 7, 12][clampi(at, 0, 5)] / 12.0))   # Modified: C-451 — 오를수록 높은 음
+			_buzz([0, 0, 0, 40, 80, 140][clampi(at, 0, 5)])   # Added: C-553 — SSR · UR · EX 로 오를수록 길게
 		var hit := clampf(1.0 - (s - float(c.get_meta("hit", -9.0))) / 0.25, 0.0, 1.0)
 		var t := s / total
 		var m := c.size * Vector2(0.5, 0.44) + Vector2(sin(s * 90.0), cos(s * 77.0)) * 9.0 * hit
@@ -9757,6 +9765,8 @@ func _ach_got_fill(gm: PlayerGame) -> void:   # Added: C-223 — 달성하면 �
 		_ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 72)   # Modified: C-301 — 줄이 줄어든 만큼 크게
 		var l := Label.new()
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
+		if l.text.length() > 9:   # Added: C-553 — "누적 소환 300만 / 회" 처럼 끝 글자만 다음 줄로 떨어지던 것 → 마지막 낱말에서 줄 바꿈
+			l.text = l.text.left(l.text.rfind(" ")) + "\n" + l.text.substr(l.text.rfind(" ") + 1)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_font_size_override("font_size", 16)   # Modified: C-552 (14)
@@ -12683,12 +12693,15 @@ func _build_settings() -> void:
 	sgr.add_theme_constant_override("h_separation", 8)
 	sgr.add_theme_constant_override("v_separation", 8)
 	scr.add_child(sgr)
-	for vo in [["dmg", "피해 숫자"], ["shake", "화면 흔들림"], ["fx", "이펙트"], ["fps30", "30프레임"], ["sleep", "자동 절전"]]:   # Modified: C-549
+	for vo in [["dmg", "피해 숫자"], ["shake", "화면 흔들림"], ["fx", "이펙트"], ["fps30", "30프레임"], ["sleep", "자동 절전"], ["buzz", "진동"]]:   # Modified: C-553 / C-549
+		if vo[0] == "buzz" and not OS.has_feature("mobile"):
+			continue
 		_switch(sgr, vo[1], view_opt[vo[0]], func(on: bool):
 			view_opt[vo[0]] = on
 			_cfg_save("view", vo[0], on)
 			_fps())
 	full_cb = _switch(sgr, "전체 화면", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, _set_full)
+	full_cb.visible = not OS.has_feature("mobile")   # Added: C-553 — 휴대폰은 늘 전체 화면이라 그 자리에 진동
 	# Removed: var s1 := _switch(opt, "승급 입장권 자동 구매", game.auto_tickets, func(on: bool): game.auto_tickets = on)   # P-28 — 입장권 자동 구매는 없앰, 이벤트 시간은 모두 2배로
 	# var s2 := _switch(opt, "돌발 이벤트 시간 2배", game.event_time_mult > 1.0, func(on: bool): game.event_time_mult = 2.0 if on else 1.0)
 	# v.visibility_changed.connect(func():   # 이 화면은 불러오기 전에 만들어져서 저장된 값이 안 보이던 것
@@ -14030,6 +14043,7 @@ func _refresh() -> void:
 	elif gm.pool_world() > _seen_world:   # Added: 월드 개방 → 신규 소환 등급 알림
 		_seen_world = gm.pool_world()
 		_sfx("world")   # Added
+		_buzz(120)   # Added: C-553
 		# Removed: battle_view.banner("월드 %d 개방!  소환 최고 [%s] 등급 · 소환 레벨 상한 %d" % [_seen_world, _gname(gm.pool_top()), gm.sumlv_cap()])   # Modified: 루프 18회차 — N~EX 이름
 		# Removed: battle_view.banner("월드 %d 개방!  [%s] 등급 등장" % [_seen_world, _gname(gm.pool_top())])   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임
 		pass   # Modified: 루프 18회차 — N~EX 이름   # Modified: C-24 — 글 줄임   # Modified: C-24 — 글 줄임
