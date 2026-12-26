@@ -5873,12 +5873,12 @@ func _skill_equip(id: String) -> void:   # Added: C-103 — 고른 스킬을 끼
 		var gain := game.skill_put_gain(k, id)   # Modified: C-404 — "30초 x4.60 ▶ x5.20 / 20초 x2.26 ▶ x2.08" 은 읽기 어렵고 약해지는 줄도 초록이던 것 → 끼운 결과 하나로
 		var gtx := "%+.1f%%" % (gain * 100.0)
 		var same := gtx in ["+0.0%", "-0.0%"]
-		_eq_tile(b, game.active_skill(k), "%s\n%d초마다" % ["변화 없음" if same else "공격 " + gtx, game.skill_wait(k)])
+		_eq_tile(b, game.active_skill(k), "%s\n%d초마다 %d초" % ["변화 없음" if same else "공격 " + gtx, game.skill_wait(k), roundi(game.skill_dur(k))])   # Modified: C-555 — 칸마다 이어지는 시간이 다름
 		if game.active_skill(k) == "":
 			_base_skill_tile(b, k)   # Modified: C-234
 		b.add_theme_color_override("font_color", Color.WHITE if same else Color("8dff9a") if gain > 0.0 else Color("ff9a8a"))
 		if game.active_skill(k) == id:   # Added: C-242 — 지금 있는 칸
-			b.text = "장착 중\n%d초마다" % game.skill_wait(k)
+			b.text = "장착 중\n%d초마다 %d초" % [game.skill_wait(k), roundi(game.skill_dur(k))]   # Modified: C-555
 			b.disabled = true
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -6009,10 +6009,16 @@ func _codex_detail(id: String) -> void:
 			skl.text = "장착 공격력 +%.1f%%" % (Codex.equip_value(game, id) * 100.0)
 			if own:
 				skl.text += "  ▶  +%.1f%%" % (Codex.equip_value(game, id, sl + 1) * 100.0)
-		if ski >= 0:   # Added: C-60
-			skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), game.skill_wait(ski)]
-		elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
-			skl.text = "공격 최대 x%.2f" % range(PlayerGame.SKILLS.size()).map(func(i): return game.skill_power(i, id)).max()
+		# Removed: if ski >= 0:   # Added: C-60
+		# Removed: skl.text = "공격 x%.2f  ·  %d초마다" % [game.skill_power(ski, id), game.skill_wait(ski)]
+		# Removed: elif it["system"] == 1:   # Added: C-373 — 가장 센 칸에 끼웠을 때
+		# Removed: skl.text = "공격 최대 x%.2f" % range(PlayerGame.SKILLS.size()).map(func(i): return game.skill_power(i, id)).max()
+		if it["system"] == 1:   # Modified: C-555 — 안 끼운 스킬은 대기 시간이, 모든 스킬은 이어지는 시간이 빠져 있던 것 → 동료 창처럼. 안 끼웠으면 배율이 가장 큰 칸 기준
+			var sbi := ski
+			for k in (range(PlayerGame.SKILLS.size()) if ski < 0 else []):
+				if sbi < 0 or game.skill_power(k, id) > game.skill_power(sbi, id):
+					sbi = k
+			skl.text = "공격 %sx%.2f\n%d초마다 %d초 동안" % ["최대 " if ski < 0 else "", game.skill_power(sbi, id), game.skill_wait(sbi), roundi(game.skill_dur(sbi))]
 		bar.visible = own
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
