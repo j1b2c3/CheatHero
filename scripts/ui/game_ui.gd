@@ -5011,8 +5011,13 @@ func _refresh_comp() -> void:
 	# Removed: comp_ui["up"].modulate = Color(1.0, 0.85, 0.3) if Badges.comp_up(game) else Color.WHITE
 	# Removed: _hl(comp_ui["up"], Badges.comp_up(game))
 	var asig := hash([game.comp, Companions.party(game), game.holdings[Companions.SYS]])   # Added: C-362 — 이미 가장 좋은 편성인데도 [자동 편성]이 켜져 눌러도 그대로이던 것
-	if comp_ui.get("asig", 0) != asig:   # 조합 220가지를 비교하므로 동료가 바뀔 때만
+	# Removed: if comp_ui.get("asig", 0) != asig:   # 조합 220가지를 비교하므로 동료가 바뀔 때만
+	if comp_ui.get("seen", 0) != asig:   # Added: C-556 — 꾹 눌러 강화할 때마다 조합을 모두 비교해(27ms) 버벅이던 것 → 편성이 그대로면 0.3초 동안 안 바뀐 뒤에 한 번만
+		comp_ui["seen"] = asig
+		comp_ui["seen_ms"] = Time.get_ticks_msec()
+	if comp_ui.get("asig", 0) != asig and (comp_ui.get("bpt", null) != pt or Time.get_ticks_msec() - int(comp_ui["seen_ms"]) >= 300):   # Modified: C-556
 		comp_ui["asig"] = asig
+		comp_ui["bpt"] = pt.duplicate()
 		comp_ui["better"] = Companions.auto_better(game)
 	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "최적 편성"
 	comp_ui["auto"].disabled = not comp_ui["better"]

@@ -653,6 +653,20 @@ func _check_contest() -> void:
 	_s._close_page()
 	_s.game = adg
 	_s._refresh()
+	var cbt: Dictionary = _s.game.comp   # Added: C-556 — 편성 비교: 강화하는 동안에는 미루고, 0.3초 가만히 있으면 새로 계산
+	_s.game.comp = {"c01": [1], "c05": [1]}
+	_s._refresh_comp()
+	var cb_a: int = _s.comp_ui["asig"]
+	_s.game.comp = {"c01": [3], "c05": [1]}
+	_s._refresh_comp()
+	var cb_b: int = _s.comp_ui["asig"]
+	OS.delay_msec(320)
+	_s._refresh_comp()
+	if cb_a != cb_b or _s.comp_ui["asig"] == cb_b:
+		fails += 1
+		print("FAIL comp better delay ", [cb_a, cb_b, _s.comp_ui["asig"]])
+	_s.game.comp = cbt
+	_s._refresh_comp()
 	var bz_was: bool = _s.view_opt["buzz"]   # Added: C-553 — 진동: 끄면 안 울림
 	_s.view_opt["buzz"] = true
 	var bz_on: int = _s._buzz(40)
