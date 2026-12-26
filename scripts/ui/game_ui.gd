@@ -9425,7 +9425,9 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 			# Removed: al.offset_right = -9.0 if nd[0] == "amt" else 0.0
 			# Removed: al.offset_bottom = -4.0 if nd[0] == "amt" else 0.0
 			_cell_labels(cb)   # Modified: C-212 — 다른 보상 칸도 같이 쓰게
-			cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 60)
+			# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 60)
+			cb.set_meta("n", float(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
+			cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 60)   # Modified: C-554 — 무료 100 과 슈퍼 3200 이 같은 그림이던 것
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Removed: cb.custom_minimum_size.y = 56
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
@@ -9437,7 +9439,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # Added
 				# Removed: if cb == cells[0]:   # Modified: C-132 — 양이 그대로인 칸까지 큰 그림이던 것
 				if cb != cells[0]:   # Modified: C-209
 					# Removed: cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 46)
-					cb.icon = UiTheme.icon("res://assets/icons/%s.png" % cb.get_meta("ic"), 76)   # Modified: C-211
+					cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 76)   # Modified: C-554 / C-211
 				else:   # C-132 — 양이 그대로인 칸까지 큰 그림이던 것
 					# Removed: cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 46)
 					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 76)   # Modified: C-211
@@ -9946,7 +9948,7 @@ func _it_icon(it: Array, px: int) -> Texture2D:   # Added: C-463 — [그림, �
 
 
 func _rw_icon(n: float, px: int) -> Texture2D:   # Added: C-112 — 보상 다이아가 많을수록 큰 더미 그림
-	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3"), px)
+	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3" if n < 10000.0 else "gem_pack_4" if n < 100000.0 else "gem_pack_5"), px)   # Modified: C-554 — 2000 과 30만이 같은 그림이던 것
 
 
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0, pic := "cur_gem") -> void:   # Modified: C-463 — pic: 다이아가 아닌 보상 그림 / Added: C-29

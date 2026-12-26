@@ -132,6 +132,10 @@ func _process(_dt: float) -> bool:
 		for w: Window in root.find_children("*", "Window", true, false):
 			if w.visible:
 				shown += 1
+				var ttw: float = w.get_theme_font("title_font").get_string_size(w.title, HORIZONTAL_ALIGNMENT_LEFT, -1, w.get_theme_font_size("title_font_size")).x   # Added: C-554 — 제목이 크게 나오고 닫기 X 와 겹치지 않는지
+				if w is AcceptDialog and not w.borderless and (w.get_theme_font_size("title_font_size") < 22 or ttw > w.size.x - 100.0):
+					_bad += 1
+					print("FAIL %s: 제목 '%s' 크기 %d 폭 %d / 창 %d" % [_q[_i][0], w.title, w.get_theme_font_size("title_font_size"), ttw, w.size.x])
 				if w is AcceptDialog and not (w.ok_button_text in ["닫기", "나중에"]) and not w.find_children("*", "Button", true, false).any(func(b): return b.get_meta("hl", false)) and not w.get_ok_button().get_meta("hl", false) and not w.get_ok_button().get_parent().get_children().any(func(b): return b.get_meta("hl", false)):   # Added: C-32 — 눌러야 할 버튼이 금색인지
 					_bad += 1
 					print("FAIL %s: 강조 버튼 없음" % _q[_i][0])

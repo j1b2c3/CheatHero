@@ -234,7 +234,8 @@ static func make() -> Theme:
 	t.set_color("title_color", "Window", GOLD)
 	t.set_constant("title_outline_size", "Window", 4)
 	t.set_constant("title_height", "Window", 48)   # Added: C-212 — 창 닫기 X 가 손가락으로 누르기에 너무 작던 것
-	t.set_font_size("title_font_size", "Window", 22)
+	for wt in ["Window", "AcceptDialog", "ConfirmationDialog"]:   # Modified: C-554 — "Window" 에만 넣어 실제 창은 기본값 16 으로 나오던 것 (엔진은 창 종류 이름에 값이 없으면 기본 크기를 씀)
+		t.set_font_size("title_font_size", wt, 24)   # Modified: C-554 (22)
 	var xi := Image.new()
 	xi.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M11 11L29 29M29 11L11 29" stroke="#080a18" stroke-width="9" stroke-linecap="round"/><path d="M11 11L29 29M29 11L11 29" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/></svg>', 2.0)
 	xi.generate_mipmaps()
