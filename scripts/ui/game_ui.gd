@@ -6112,7 +6112,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # Added: C-95 �
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
 	# Removed: pn.custom_minimum_size = Vector2(0, 208)
-	var bh := 412.0 if box.get_meta("top", 0) % 2 == 1 else 368.0   # Added: C-412 — 아래 빈자리만큼 크게
+	var bh := 396.0 if box.get_meta("top", 0) % 2 == 1 else 352.0   # Modified: C-482 (412, 368) — 1~15픽셀 넘쳐 늘 스크롤 막대가 나오던 것   # Added: C-412 — 아래 빈자리만큼 크게
 	if not box.has_meta("top"):   # Added: C-419 — 강화·옵션 탭의 배너까지 커져 [합성]·[분해]가 잘리던 것
 		bh = 84.0 if box.get_meta("low", false) else 344.0   # Modified: C-467
 	var low: bool = bh < 200.0   # Added: C-467 — 낮은 그림 줄: 이름 없이 그림만
@@ -7920,6 +7920,9 @@ func _hand_target() -> Button:
 	if quest_btn.visible and not (k == "upg" and page_area.visible):
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
+		for sys in range(ad_free_buttons.size()):   # Added: C-482 — 무료가 금색인데 손은 다이아 [10회]를 가리키던 것
+			if ad_free_buttons[sys].is_visible_in_tree() and Ads.free_pull_ready(game, sys):
+				return ad_free_buttons[sys]
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
@@ -14074,7 +14077,7 @@ func _refresh() -> void:
 		buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk) else 1.0   # Modified: C-364
 		# Removed: buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0
 		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk)   # Modified: C-364
-	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS else 10   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
+	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS and (gm.quest_idx > 1 or gm.loops > 0) else 10   # Modified: C-482 — 첫 소환 퀘스트에서는 손이 가리키는 10회   # Added: C-30 — 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
 		if pb[0].has_meta("all"):   # Added: C-264
