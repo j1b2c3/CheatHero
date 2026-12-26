@@ -10,7 +10,27 @@ def tone(freqs, dur, vol=0.4, decay=6.0, wave_kind="sq"):
         out[i * seg:(i + 1) * seg] = w * np.exp(-decay * t)
     n = int(R * 0.008); out[-n:] *= np.linspace(1, 0, n)   # Added: C-451 — 끝이 툭 끊기던 것
     return out * vol
+# Added: C-551 — 휴대폰 스피커는 350Hz 아래를 거의 못 냄. 낮은 소리에 배음(350~1600Hz)을 얹어 그 위에서 들리는 크기(dB)를 맞춤
+PHONE = {"boss_kill": -20, "hit": -27, "fail": -21, "s_shadow": -25, "s_bolt": -25, "s_blood": -25, "s_fire": -24, "s_sk_bolt": -24, "s_sk_blast": -23}
+def band(x, lo, hi):   # 경계가 부드러운 거르개
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / R) + 1e-3
+    return np.fft.irfft(X / (1 + (lo / f) ** 4) / (1 + (f / hi) ** 6), len(x))
+def loud(x):   # 0.05초 토막 가운데 큰 쪽의 크기
+    k = int(R * 0.05); return 20 * np.log10(np.percentile([np.sqrt((x[i:i + k] ** 2).mean()) for i in range(0, max(len(x) - k, 1), k)], 95) + 1e-9)
+def phone(x, want):
+    lo = band(x, 1, 350); h = band(np.tanh(5 * lo / np.abs(lo).max() + 0.8), 350, 1600) * np.minimum(1, np.arange(len(x)) / (R * 0.004)) * np.minimum(1, (len(x) - np.arange(len(x))) / (R * 0.01))
+    k = 1.0
+    for _ in range(8):   # 저음은 그만큼 줄여 이어폰·PC 에서의 크기는 그대로
+        a, b = 0.0, 2.0
+        for _ in range(16):
+            g = (a + b) / 2
+            a, b = (g, b) if loud(band(k * x + g * h, 350, 1e5)) < want else (a, g)
+        y = k * x + a * h
+        k *= 10 ** ((loud(x) - loud(y)) / 20)
+    return y
 def save(name, x):
+    if name in PHONE:   # Added: C-551
+        x = phone(x, PHONE[name])
     os.makedirs("assets/sfx", exist_ok=True)
     with wave.open(f"assets/sfx/{name}.wav", "wb") as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(R)
@@ -62,9 +82,9 @@ def bgm(part=0):
             t = np.arange(int(R * n8)) / R
             env = np.exp(-4 * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 음 앞뒤 10ms 페이드 (딸깍·삑 소리 제거)
             ph = 2*np.pi*hz(mel[bar][i])*t
-            lead = (np.sin(ph) + 0.3*np.sin(3*ph)) * 0.07 * k * (mel[bar][i] > 0) * env   # Modified: 날카로운 사각파 → 부드러운 음색, 음량 낮춤
+            lead = (np.sin(ph) + 0.35*np.sin(2*ph) + 0.12*np.sin(3*ph)) * 0.13 * k * (mel[bar][i] > 0) * env   # Modified: C-551 — 휴대폰에서 베이스만 남아 거의 안 들리던 것 → 멜로디를 키우고 셋째 배음은 줄임 (0.07) / 날카로운 사각파 → 부드러운 음색, 음량 낮춤
             bf = hz(root - 12 + (7 if i % 4 == 2 else 0))
-            bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.16 * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: 페이드
+            bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.13 * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)   # Modified: C-551 (0.16) / 페이드
             hat = rng.uniform(-1, 1, len(t)) * np.exp(-60 * t) * (0.06 if i % 2 else 0.03)
             out.append(lead + bass + hat)
     return np.concatenate(out)
