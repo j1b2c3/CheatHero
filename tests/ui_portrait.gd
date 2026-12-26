@@ -491,6 +491,25 @@ func _check_contest() -> void:
 	_s.game.best = mf[0]
 	_s.game.mats[0] = mf[1]
 	_s._apply_tab_open(_s.game)
+	_s._open_page("장비")   # Added: C-526 — 뒤로 가기는 창 → 화면 → 종료 물음 차례 (창을 두고 게임이 꺼지던 것)
+	_s._respec_popup()
+	var back0: Node = _s._top_win()
+	var backc: Array = []
+	if back0 != _s:
+		back0.canceled.connect(func(): backc.append(1))
+	_s.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	var back1: bool = not backc.is_empty() and _s.page_area.visible
+	back0.hide()   # 실제로는 다음 프레임에 닫힘
+	for k in range(3):
+		if _s.page_area.visible:
+			_s.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	_s.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	var back2: Node = _s._top_win()
+	if not back1 or _s.page_area.visible or back2 == _s or back2.title != "게임 종료":
+		fails += 1
+		print("FAIL go back ", back1, " ", _s.page_area.visible, " ", back2)
+	if back2 != _s:
+		back2.hide()
 	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-275 — 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
 		var tds: Label = (_s.trait_buttons[tid].get_meta("card") as Control).get_meta("ds")
 		var tdw: float = tds.get_theme_font("font").get_string_size(PlayerGame.TRAITS[tid]["desc"], HORIZONTAL_ALIGNMENT_LEFT, -1, tds.get_theme_font_size("font_size")).x

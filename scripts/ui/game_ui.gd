@@ -13057,15 +13057,44 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		# Removed: Engine.max_fps = 0
 		_fps()   # Modified: C-153
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)
-		if _sleeping():   # Added: C-324 — 절전 중 뒤로 가기는 해제만
-			sleep_layer.visible = false
-		elif page_area.visible:
-			_close_page()
-		else:
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Added: 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)   # Modified: C-526 — _go_back 으로
+		_go_back()
+		# Removed: if _sleeping():   # Added: C-324 — 절전 중 뒤로 가기는 해제만
+		# Removed: sleep_layer.visible = false
+		# Removed: elif page_area.visible:
+		# Removed: _close_page()
+		# Removed: else:
+		# Removed: if _ready_done:
+		# Removed: _save()
+		# Removed: get_tree().quit()
+
+
+func _go_back() -> void:   # Added: C-526 — 창이 열린 채 뒤로 가기를 누르면 창은 두고 게임이 꺼지던 것 → 맨 위 것부터 하나씩, 끝에는 묻고 종료
+	if _sleeping():
+		sleep_layer.visible = false
+		return
+	var w := _top_win()
+	if w != self:
+		w.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)   # 창의 X 를 누른 것과 같음
+	elif _modal_open():   # 소환 연출 중
+		return
+	elif more_grid != null and more_grid.visible:
+		_more_show(false)
+	elif page_area.visible:
+		_close_page()
+	else:
+		var dlg := ConfirmationDialog.new()
+		dlg.title = "게임 종료"
+		dlg.dialog_text = "게임을 종료할까요?"
+		dlg.ok_button_text = "종료"
+		dlg.cancel_button_text = "취소"
+		dlg.confirmed.connect(func():
 			if _ready_done:
 				_save()
-			get_tree().quit()
+			get_tree().quit())
+		dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+		add_child(dlg)
+		dlg.popup_centered()
 
 
 func _more_show(on: bool) -> void:   # Added: C-180 — 더보기 격자를 하단 탭 바로 위에 띄움
@@ -13102,8 +13131,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_set_full(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
 	elif _sleeping():   # Added: C-324 — 절전 중 아무 키나 누르면 해제 (뒤에 가려진 메뉴가 닫히던 것)
 		sleep_layer.visible = false
-	elif kc == KEY_ESCAPE and page_area.visible:
-		_close_page()
+	# Removed: elif kc == KEY_ESCAPE and page_area.visible:
+		# Removed: _close_page()
+	elif kc == KEY_ESCAPE:   # Modified: C-526 — 휴대폰 뒤로 가기와 같게
+		_go_back()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
 	elif kc >= KEY_4 and kc < KEY_4 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_4].is_visible_in_tree() and not comp_sk_btns[kc - KEY_4].disabled:   # Added: C-441 — 동료 스킬
