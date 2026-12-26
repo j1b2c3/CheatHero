@@ -8105,10 +8105,10 @@ func _gem_card(parent: Node, id: String) -> void:   # Added: C-80 — 그림, �
 	var n: float = game.products[id]["diamonds"] * Packages.GEM_MULT
 	var ic := TextureRect.new()
 	ic.texture = UiTheme.icon("res://assets/icons/%s.png" % _gem_art(n), 124)   # Modified: C-143 — 크게 볼 때 그림도 크게
-	ic.custom_minimum_size.y = 90
+	ic.custom_minimum_size.y = 78   # Modified: C-483 (90) — 영구 상품을 다 사면 아랫줄 단추가 잘리던 것
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.set_meta("small", 90)
+	ic.set_meta("small", 78)   # Modified: C-483 (90)
 	ic.set_meta("big", 124)
 	banner_pics.append(ic)
 	cv.add_child(ic)
@@ -9443,7 +9443,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # Added: C-144 — 업적 �
 	# Removed: md.add_child(ic)
 	# Removed: _ach_medal(v, fam, n, 78)   # Modified: C-223
 	# Removed: _ach_medal(v, "ending" if a[0] == "stage_4" else fam, n, 78)   # Modified: C-258 / C-223
-	_ach_medal(v, "ending" if a[0] == "stage_4" else str(a[0]) if fam == "world" else fam, n, 78)   # Modified: C-267 / C-258 / C-223
+	_ach_medal(v, "ending" if a[0] == "stage_4" else str(a[0]) if fam == "world" else fam, n, 68)   # Modified: C-483 (78) — 아래 달성 줄이 조금 잘리던 것 / C-267 / C-258 / C-223
 	if ACH_GO.has(fam):   # Added: C-238 — 눌러도 아무 일이 없던 칸
 		var gb := Button.new()
 		for st in ["normal", "hover", "focus"]:
@@ -11037,7 +11037,7 @@ func _refresh_dungeons() -> void:   # Modified: C-27
 	# Removed: dg_all.disabled = not any
 	var shown: int = dg_ui.filter(func(q): return q["root"].visible).size()   # Added: C-224 — 던전이 다섯보다 적으면 크게 볼 때 아래가 비던 것 → 카드와 그림을 키움
 	for b in dg_ui:
-		b["pic"].set_meta("big", 138 if shown >= 5 else 186)
+		b["pic"].set_meta("big", 138 if shown >= 5 else 184)   # Modified: C-483 (186)
 		b["pic"].custom_minimum_size = Vector2(100 if shown >= 5 or not page_big else 150, b["pic"].get_meta("big") if page_big else 92)
 	dg_all.visible = any   # Modified: C-206 — 하루 종일 눌리지 않던 단추
 	_hl(dg_all, any)
@@ -13995,7 +13995,7 @@ func _refresh() -> void:
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
 	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 330)
 	# Removed: wopen_label.set_meta("big", 170 if wopen_box.visible else 470)   # Modified: C-162 — 330
-	wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 540) if wopen_box.visible else 540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
+	wopen_label.set_meta("big", clampi(88 * gm.wopen_claimed.size() - (114 if claim_ev_btn.visible else 62), 170, 536) if wopen_box.visible else 536)   # Modified: C-483 (540)   # Modified: C-299 — 받은 줄이 빠진 만큼 그림을 키움
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
@@ -14758,7 +14758,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # Added: C-447 — _refresh_shop �
 		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and pkg_cat[id] in SHOP_TABS[shop_tab]   # Modified: C-156
 		# Removed: 한 줄 표시 (세로 화면에서 "선택권 1 / 장" 처럼 아무 데서나 끊김)
 		# Removed: row[1].text = "%s   ·   %s 한도 %d/%d\n%s" % [gm.products[id]["name"], Packages.PERIOD_NAME[cat[2]], Packages.left(gm, id), cat[1], Packages.contents(gm, id)]   # Modified: 1줄 이름·한도, 2줄 구성
-		row[1].text = _pkg_text(id)   # Modified: C-22 — 구성은 그림 칸이 보여 줌
+		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] == "월드" else _pkg_text(id)   # Modified: C-483 — 셋째 상품의 단추가 잘리던 것 → 이름과 한도를 한 줄로 / C-22 — 구성은 그림 칸이 보여 줌
 		if pkg_cat[id] == "다이아":   # Added: C-80
 			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
