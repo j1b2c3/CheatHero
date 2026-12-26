@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var part := OS.get_cmdline_user_args()
 	if "rules" in part:
 		_test_player()
+		_test_sfx()   # Added: C-614
 		_finish()
 		return
 	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
@@ -3133,6 +3134,18 @@ func _test_sampler() -> void:
 	if absf(need[trials / 2] - 0.99) > 0.1:
 		fails += 1
 		print("FAIL sampler median need %s" % need[trials / 2])
+
+
+func _test_sfx() -> void:   # Added: C-614 — 드문 순간의 소리는 파일이 빠져도 알아채기 어려움
+	var sx := RegEx.create_from_string("_sfx\\(\"([a-z_]+)\"")
+	var sx_n := 0
+	for sx_l in FileAccess.get_file_as_string("res://scripts/ui/game_ui.gd").split("\n"):
+		if not sx_l.strip_edges().begins_with("#"):
+			for sx_m in sx.search_all(sx_l):
+				sx_n += 1
+				if not ResourceLoader.exists("res://assets/sfx/%s.wav" % sx_m.get_string(1)):
+					_eq("sfx 파일 " + sx_m.get_string(1), false, true)
+	_eq("sfx 이름을 찾음", sx_n > 20, true)
 
 
 func _near(name: String, got: float, want: float) -> void:

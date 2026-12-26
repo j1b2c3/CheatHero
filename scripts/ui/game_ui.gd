@@ -659,13 +659,13 @@ func _offline_popup(swept := []) -> ConfirmationDialog:   # Modified: C-408
 			# Removed: var add := game.double_offline()
 			# Removed: battle_view.flash("골드 +%s%s (2배!)" % [NumFmt.korean(add), " · 다이아 +%s" % NumFmt.korean(ogems) if ogems > 0.0 else ""])
 			if own:   # Added: C-390 — 이미 2배로 들어옴
-				_sfx("enhance")
+				_sfx("reward")   # Modified: C-614 ("enhance")
 				return
 			var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)   # Modified: C-130 — 글 → 보상 창
 			o2.append_array(game.idle_cards(game.offline_items, 2.0))   # Added: C-428
 			game.double_offline()
 			_gain_popup.call_deferred("2배 보상", o2)
-			_sfx("enhance")
+			# Removed: _sfx("enhance")   # C-614 — 보상 창 소리와 겹치던 것
 			_refresh())
 		add_child(dlg)
 		dlg.popup_centered()
@@ -1184,7 +1184,7 @@ func _wheel() -> void:   # Added: 행운 룰렛 — 보상은 먼저 지급, 칸
 			wh.queue_redraw(), rot[0], rot[0] + TAU * 5.0 + fposmod(to - rot[0], TAU), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_callback(func():
 			_gem_hold = false   # Added: C-304
-			_sfx("enhance")
+			# Removed: _sfx("enhance")   # C-614 — 보상 창 소리와 겹치던 것
 			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)   # C-460 — 안 보이는 글
 			paint.call()
 			_refresh()
@@ -1316,7 +1316,7 @@ func _dice() -> void:   # Added: C-91 — 주간 주사위 말판: 21칸(출발 
 			at[0] = x
 			bd.queue_redraw(), at[0], to, 0.01 + 0.16 * (to - at[0]))
 		tw.tween_callback(func():
-			_sfx("enhance")
+			# Removed: _sfx("enhance")   # C-614 — 보상 창 소리와 겹치던 것
 			# Removed: res.text = "다이아 +%s" % NumFmt.korean(got)
 			# Removed: _boost(die, "+%s" % NumFmt.korean(got))   # Modified: C-257 — 굴리기 전에 빈 줄이 남던 것 → 주사위 위로 떠오름
 			_gem_hold = false   # Added: C-304
@@ -1708,7 +1708,7 @@ func _prestige_popup() -> void:
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
 	dlg.confirmed.connect(func():
 		if game.prestige():
-			_sfx("enhance")
+			_sfx("rebirth")   # Modified: C-614 — 강화와 같은 소리였던 것
 			# Removed: battle_view.flash("환생 %d회!  증표 +%d · 특성 포인트 +1" % [game.loops, gain])
 			# Removed: battle_view.flash("환생!  증표 +%d" % gain)   # Modified: C-24 — 글 줄임
 			# Removed: battle_view.rebirth(gain)   # Modified: C-115
@@ -1951,7 +1951,7 @@ func _attend_popup() -> void:
 			# Removed: battle_view.flash("출석 %d일째!  %s +%d" % [game.attend_count, r2[0], int(r2[1])])
 			# Removed: _sfx("enhance")
 		# Removed: _refresh())
-		_sfx("enhance")
+		# Removed: _sfx("enhance")   # C-614 — 보상 창 소리와 겹치던 것
 		# Removed: _claim("출석 %d일째" % (game.attend_count + 1), func(): Daily.claim_attend(game)))   # Modified: C-130 — 글 → 보상 창
 		_claim("출석 보상", func(): Daily.claim_attend(game)))   # Modified: C-310 — 창에는 "5일째"인데 받으면 "33일째"라던 것
 	# Removed: if Ads.left(game, "attend") > 0:
@@ -1966,7 +1966,7 @@ func _attend_popup() -> void:
 			# Removed: _refresh())
 			dlg.hide()   # Modified: C-130 — 글 → 보상 창
 			dlg.queue_free()
-			_sfx("enhance")
+			# Removed: _sfx("enhance")   # C-614 — 보상 창 소리와 겹치던 것
 			# Removed: _claim("출석 %d일째" % (game.attend_count + 1), func(): Ads.watch(game, "attend")))
 			_claim("출석 보상", func(): Ads.watch(game, "attend")))   # Modified: C-310 — 창에는 "5일째"인데 받으면 "33일째"라던 것
 	dlg.confirmed.connect(dlg.queue_free)
@@ -2768,7 +2768,7 @@ func _build_battle(root: Node) -> void:
 		if pn > 0:
 			# Removed: battle_view.flash("승급 %d단계 → %d단" % [pn, game.tier])
 			battle_view.flash("승급 %d단" % game.tier)   # Modified: C-330 — "1단계 → 1단" 은 무슨 뜻인지 모름
-			_sfx("enhance")   # Added: C-330 — 강화와 같은 소리와 빛 (승급만 조용하던 것)
+			_sfx("promote")   # Modified: C-614 ("enhance")   # Added: C-330 — 강화와 같은 소리와 빛 (승급만 조용하던 것)
 			if grow_dg_btn.is_visible_in_tree():
 				_boost(grow_dg_btn.get_parent(), "+%d" % pn)
 		_refresh())
@@ -10932,7 +10932,7 @@ func _event_press(i: int) -> void:   # Added: C-188 — 돌발 이벤트: 고블
 		"goblin":
 			if game.event_act(i) and game.event.is_empty():
 				battle_view.toast("보물 고블린   다이아 +100")
-				_sfx("enhance")
+				_sfx("reward")   # Modified: C-614 ("enhance")
 		"intruder":
 			var wd := Formulas.world_of(game.g)
 			_claim("보스 난입", func(): game.event_act(i), func(): battle_view.contest(wd, ["boss_%d" % wd], "보스 난입", 0, 1, "", "승리!"))
