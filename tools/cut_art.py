@@ -219,10 +219,15 @@ def one(job):
             im = im.rotate(-42, Image.BICUBIC, expand=True)
             im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
         # Removed: k = 124 / max(im.size)
-        k = 118 / max(im.size)   # Modified: C-211 — 외곽선 자리
-        im = outline(shrink(im, max(1, round(im.height * k))), 3)   # Modified: C-211
-        sq = Image.new("RGBA", (128, 128))
-        sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
+        z = 2 if re.match(r"[er][345]\d$", name) else 1   # Added: C-452 — SSR 이상 장비·유물은 256px (등장 장면·상세 창에서 크게 보임)
+        # Removed: k = 118 / max(im.size)
+        k = 118 * z / max(im.size)   # Modified: C-452 / C-211 — 외곽선 자리
+        # Removed: im = outline(shrink(im, max(1, round(im.height * k))), 3)   # Modified: C-211
+        im = outline(shrink(im, max(1, round(im.height * k))), 3 * z)   # Modified: C-452
+        # Removed: sq = Image.new("RGBA", (128, 128))
+        # Removed: sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
+        sq = Image.new("RGBA", (128 * z, 128 * z))   # Modified: C-452
+        sq.paste(im, ((128 * z - im.width) // 2, 126 - im.height if name[0] == "p" else (128 * z - im.height) // 2))
         sq.save(f"{OUT}/{name}.png", optimize=True)
         return name
     if name == "hero":

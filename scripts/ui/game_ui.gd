@@ -3020,11 +3020,12 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	if summon_cut and not r.has("ticket") and _top_win() == self:   # Added: C-96
 		# Removed: await _summon_burst(Codex.rarities[top]["color"])
 		await _summon_burst(Codex.rarities[top]["color"], top)   # Modified: BM
-	if si == Companions.SYS and summon_cut and not r.has("ticket"):   # Added: C-36 — 새 SR 이상 동료 등장 장면 (높은 등급 셋까지)
-		var news: Array = r.get("new_items", []).filter(func(id): return int(Companions.info(id).get("rarity", 0)) >= 2)
-		news.sort_custom(func(a, b): return Companions.info(a)["rarity"] > Companions.info(b)["rarity"])
-		for id in news.slice(0, 3):
-			await _comp_cut(id)
+	# Removed: if si == Companions.SYS and summon_cut and not r.has("ticket"):   # Added: C-36 — 새 SR 이상 동료 등장 장면 (높은 등급 셋까지)
+	# Removed: 	var news: Array = r.get("new_items", []).filter(func(id): return int(Companions.info(id).get("rarity", 0)) >= 2)
+	# Removed: 	news.sort_custom(func(a, b): return Companions.info(a)["rarity"] > Companions.info(b)["rarity"])
+	# Removed: 	for id in news.slice(0, 3):
+	# Removed: 		await _comp_cut(id)
+	await _new_cuts([r])   # Modified: C-452 — 동료만 나오던 것 → 장비·스킬·펫·유물도
 	var dlg := AcceptDialog.new()
 	# Removed: dlg.title = "소환 결과 — %s %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]
 	dlg.title = "%s 소환 %s회" % [PlayerGame.SYSTEM_NAMES[si], _cnt(r["n"])]   # Modified: C-24 — 글 줄임
@@ -4154,8 +4155,27 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # Modified: B
 	c.create_tween().tween_callback(c.queue_free).set_delay(total)
 	await c.tree_exited
 
-func _comp_cut(id: String) -> void:
-	var col := Companions.color(id)
+func _new_cuts(rs: Array) -> void:   # Added: C-452 — 새로 얻은 SR 이상 동료와 SSR 이상 장비·스킬·펫·유물의 등장 장면 (높은 등급 셋까지, 같은 등급이면 동료 먼저)
+	if not summon_cut:
+		return
+	var news: Array = []   # [등급, 동료인지, id]
+	for r in rs:
+		if r.has("ticket"):
+			continue
+		var cs: bool = int(r["system"]) == Companions.SYS
+		for id in r.get("new_items", []):
+			var rar := int((Companions.info(id) if cs else Codex.item(id)).get("rarity", 0))
+			if rar >= (2 if cs else 3):
+				news.append([rar, cs, id])
+	news.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[1] and not b[1])
+	for n in news.slice(0, 3):
+		await _comp_cut(n[2])
+
+
+func _comp_cut(id: String) -> void:   # Modified: C-452 — 동료 말고 도감 아이템도
+	var it := Codex.item(id)
+	# Removed: var col := Companions.color(id)
+	var col := Companions.color(id) if it.is_empty() else Codex.color(id)
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -4174,17 +4194,21 @@ func _comp_cut(id: String) -> void:
 			c.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(an) * far, m + Vector2.from_angle(an + 0.24) * far]), PackedColorArray([Color(col.lightened(0.4), 0.75 * a), Color(col, 0.0), Color(col, 0.0)]))
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(1, 1, 1, clampf(1.0 - t / 0.45, 0.0, 1.0) * 0.9)))
 	var pic := TextureRect.new()
-	pic.texture = load(Companions.illust(game, id))
+	# Removed: pic.texture = load(Companions.illust(game, id))
+	pic.texture = load(Companions.illust(game, id)) if it.is_empty() else UiTheme.icon(Codex.icon(id), 320)   # Modified: C-452
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = UiTheme.FILTER
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.position = Vector2(size.x * 0.5 - 270.0, size.y * 0.44 - 330.0)
-	pic.size = Vector2(540, 660)
+	# Removed: pic.position = Vector2(size.x * 0.5 - 270.0, size.y * 0.44 - 330.0)
+	# Removed: pic.size = Vector2(540, 660)
+	pic.size = Vector2(540, 660) if it.is_empty() else Vector2(320, 320)   # Modified: C-452
+	pic.position = size * Vector2(0.5, 0.44) - pic.size / 2.0
 	pic.pivot_offset = pic.size / 2.0
 	c.add_child(pic)
-	var inf := Companions.info(id)
-	for t in [["NEW", 0.08, 40, UiTheme.GOLD], [Companions.rarity_name(id), 0.72, 64, col.lightened(0.2)], [inf["name"], 0.79, 40, Color.WHITE], [inf["role"], 0.84, 24, col.lightened(0.45)]]:
+	# Removed: var inf := Companions.info(id)
+	var inf := Companions.info(id) if it.is_empty() else {"rarity": it["rarity"], "name": it["name"], "role": "%s +%.1f%%" % [Codex.EFFECT_NAMES[it["effect"]], Codex.value(game, id) * 100.0]}   # Modified: C-452
+	for t in [["NEW", 0.08, 40, UiTheme.GOLD], [Codex.rarities[inf["rarity"]]["name"], 0.72, 64, col.lightened(0.2)], [inf["name"], 0.79, 40, Color.WHITE], [inf["role"], 0.84, 24, col.lightened(0.45)]]:   # Modified: C-452
 		var l := Label.new()
 		l.text = t[0]
 		l.position = Vector2(0, size.y * t[1])
@@ -4204,7 +4228,7 @@ func _comp_cut(id: String) -> void:
 	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > 250: c.queue_free())
 	c.create_tween().tween_callback(c.queue_free).set_delay(2.5)
 	# Removed: _sfx("enhance")
-	_sfx("rare" if int(Companions.info(id)["rarity"]) >= 3 else "tier")   # Modified: C-451
+	_sfx("rare" if int(inf["rarity"]) >= 3 else "tier")   # Modified: C-452 / C-451
 	await c.tree_exited
 
 
@@ -6903,6 +6927,7 @@ func _all_popup(rs: Array) -> void:   # Added: C-75 — 5종 소환 결과: 종�
 				if r["got"][k] > 0:
 					best = maxi(best, Codex.rarity_of_grade(k))
 		await _summon_burst(Codex.rarities[best]["color"], best)
+		await _new_cuts(rs)   # Added: C-452 — 다섯 종류를 한 번에 뽑으면 동료도 등장 장면이 없던 것
 	var dlg := AcceptDialog.new()
 	dlg.title = "소환 %s회" % _cnt(rs.reduce(func(a, r): return a + float(r["n"]), 0.0))
 	dlg.ok_button_text = "확인"

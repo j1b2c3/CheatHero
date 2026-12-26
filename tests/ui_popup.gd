@@ -77,6 +77,15 @@ func _process(_dt: float) -> bool:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
 	if _f == 6:   # Added: C-448 — 소환 결과 칸의 막대: 겹친 카드마다 하나씩 차고, 다 찬 칸부터 ▲
+		_s.summon_cut = true   # Added: C-452 — 새로 얻은 유물: SSR 은 등장 장면, N 은 없음
+		for q in [["r34", 1], ["r01", 0]]:
+			_s._new_cuts([{"system": 4, "new_items": [q[0]]}])
+			var cuts := _s.get_children().filter(func(x): return x.has_meta("cut"))
+			if cuts.size() != q[1]:
+				_bad += 1
+				print("FAIL 등장 장면 %s: %d" % [q[0], cuts.size()])
+			for x in cuts:
+				x.free()
 		var cid: String = Codex.list(0)[0]["id"]
 		var old: Dictionary = _s.game.codex.duplicate(true)
 		_s.game.codex[cid] = [4, 2, 0]   # 4장(조각 3), 2단계 → 다음 강화에 2조각
