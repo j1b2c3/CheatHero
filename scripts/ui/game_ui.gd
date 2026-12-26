@@ -15767,7 +15767,9 @@ func _refresh() -> void:
 	grow_dg_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if spare > 0 and not gm.can_promote() else null   # Added: C-473
 	_hl(grow_dg_btn, (gdg and gm.stones < gm.stone_need()) or gm.can_promote() or spare > 0)   # Modified: C-440 — 승급석이 남아도 금색이던 것 / C-87
 	btn_promote.visible = btn_promote.visible and not growth_info.visible   # Added: C-87 — 카드에 있으면 머리의 버튼은 뺌
-	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
+	# Removed: _check_offers(gm)   # Added: 조건부 한정 패키지 팝업
+	if _ticking:   # Modified: C-611 — 보상을 받는 순간의 갱신이 보상 창보다 먼저 패키지 창을 열던 것 → 저절로 도는 갱신에서만
+		_check_offers(gm)
 	if _due(2):   # Added: C-426 — 상점은 따로 떼어 번갈아
 		_refresh_shop(gm)
 	_refresh_rest(gm)

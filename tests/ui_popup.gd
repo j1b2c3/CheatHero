@@ -102,6 +102,10 @@ func _process(_dt: float) -> bool:
 			_bad += 1
 			print("FAIL 연출 중 자동 창")
 		_s.battle_view._world_t = 0.0
+		_s._refresh()   # Added: C-611 — 단추를 누른 뒤의 갱신에서는 저절로 뜨는 창을 열지 않음
+		if _s._modal_open():
+			_bad += 1
+			print("FAIL 누른 뒤 갱신에서 자동 창")
 		for k in range(2):
 			_s._check_offers(_s.game)
 			aw.append(_s.get_children().filter(func(x): return x is Window and x.visible).map(func(x): return x.title.left(5)))
