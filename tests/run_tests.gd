@@ -1931,6 +1931,11 @@ func _test_player() -> void:
 	ql.quest_got = 1000
 	var ql0 := ql.gems
 	_check("quest tenth gems", Tutorial.claim_quest(ql) and ql.gems == ql0 + 1000.0 and Tutorial.quest_gems(ql) == 100.0, "%s" % (ql.gems - ql0))
+	_check("shop mats at start", Daily.shop_item(ql, 1)[0] == "단조석 20" and Daily.shop_item(ql, 3)[3] == 15.0, str(Daily.shop_item(ql, 1)))   # Added: C-440
+	ql.best = 40000
+	ql.max_g = 40000
+	var qr := floorf(Dungeons.mat_run(ql))
+	_check("shop mats grow", qr > 60.0 and Daily.shop_item(ql, 1)[3] == qr and Daily.shop_item(ql, 1)[0] == "단조석 %s" % NumFmt.korean(qr) and Daily.shop_item(ql, 1)[1] == 150.0, str(Daily.shop_item(ql, 1)))
 	# Added: 시스템 강화 (enhance.gd)
 	var enx := PlayerGame.new(5)
 	enx.holdings[2][3] = 20

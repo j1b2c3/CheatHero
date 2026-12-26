@@ -269,8 +269,9 @@ static func claim_chest(p, i: int) -> bool:
 		return false
 	p.daily_chests.append(i)
 	p.gems += CHEST_GEMS[i]
-	Options.add_mat(p, 3, 5.0)   # Added: 펫 먹이 (펫 초월)
-	Options.add_mat(p, i, 5.0)   # Added: P-25 — 길드 상점의 재료를 옮김 (상자마다 한 종류)
+	var mn := maxf(5.0, floorf(Dungeons.mat_run(p) / 4.0))   # Added: C-440
+	Options.add_mat(p, 3, mn)   # Modified: C-440 (5) / Added: 펫 먹이 (펫 초월)
+	Options.add_mat(p, i, mn)   # Modified: C-440 (5)   # Added: P-25 — 길드 상점의 재료를 옮김 (상자마다 한 종류)
 	p.runes += 3.0   # Added: 룬
 	if i == CHEST_POINTS.size() - 1:
 		p.weekly["boxdays"] = int(p.weekly.get("boxdays", 0)) + 1   # 100점 상자를 연 날
@@ -331,7 +332,7 @@ static func claim_gift(p) -> float:
 		return 0.0
 	var n := int(p.daily.get("gift", 0))
 	p.gems += GIFT_GEMS[n]
-	Options.add_mat(p, 4, 10.0)   # Added: P-26 — 채굴장의 보석
+	Options.add_mat(p, 4, maxf(10.0, floorf(Dungeons.mat_run(p) / 2.0)))   # Modified: C-440 (10) / Added: P-26 — 채굴장의 보석
 	p.daily["gift"] = n + 1
 	return GIFT_GEMS[n]
 
@@ -428,6 +429,9 @@ static func shop_item(p, i: int) -> Array:
 	# Removed: if typeof(it[2]) == TYPE_INT and int(it[2]) in [0, 1, 4] and Options.excl_lv(p, int(it[2])) >= 1:
 	# Removed: 	return ["골드 주머니 1시간", it[1], "gold", 1.0]
 	# Modified: C-33 — 재료는 이제 동료 강화에 계속 쓰임 (같은 골드 주머니가 세 칸 나오던 것)
+	if it[2] is int:   # Added: C-440 — 재료 칸은 강화 던전 한 번 몫까지 늘어남 (값은 그대로)
+		var n := maxf(it[3], floorf(Dungeons.mat_run(p) * it[3] / 20.0))
+		return ["%s %s" % [str(it[0]).get_slice(" 20", 0).get_slice(" 15", 0), NumFmt.korean(n)], it[1], it[2], n]
 	return it
 
 

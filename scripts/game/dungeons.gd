@@ -103,6 +103,10 @@ static func reward_text(p, i: int) -> String:   # Added: 카드에 보여 줄 1�
 	return ""
 
 
+static func mat_run(p) -> float:   # Added: C-440 — 강화 던전 한 번에 나오는 재료 한 종류의 양 (상점·미션·선물의 재료가 첫날 양 그대로라 뒤로 갈수록 쓸모없던 것의 기준)
+	return _up(max_level(p) * 0.2) * Options.mat_gain(p)
+
+
 static func rewards(p, i: int) -> Array:   # Added: C-27 — 카드에 그림으로 보여 줄 1회 보상 [[그림들], 양 또는 글]
 	var lv := float(max_level(p))
 	var mg := Options.mat_gain(p)

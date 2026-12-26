@@ -37,6 +37,7 @@ var hint: Label
 var quest_label: Label   # Added: 가이드 퀘스트 줄
 var quest_btn: Button
 var quest_pips: Control   # Added: C-439
+var dshop_names: Array = []   # Added: C-440
 var stat_brks: Array = []   # Added: C-439 — 공격력·체력 줄의 돌파 막대 [상자, 막대, 글]
 var quest_num: Label   # Added: C-202
 var quest_gem: HBoxContainer
@@ -3273,6 +3274,8 @@ func _refresh_extras(gm) -> void:
 		var it: Array = Daily.shop_item(gm, di)   # Modified: 루프 25회차 — 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
 		var bought := Daily.shop_bought(gm, di)
+		if it[2] is int:   # Added: C-440 — 늘어난 양
+			dshop_names[di].text = it[0]
 		# Removed: b.text = "%s\n%s" % [it[0], "구매 완료" if bought else ("무료" if float(it[1]) == 0.0 else "다이아 %d" % int(it[1]))]
 		# Removed: b.text = "구매 완료" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-97
 		b.text = "내일 다시" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))   # Modified: C-303 / C-97
@@ -7278,6 +7281,7 @@ func _build_shop() -> void:
 		cv.add_child(ic)
 		var nl := Label.new()
 		nl.text = "다이아 %d" % int(it[3]) if free else str(it[0])
+		dshop_names.append(nl)   # Added: C-440
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.add_theme_font_size_override("font_size", 18)
 		cv.add_child(nl)
@@ -12263,6 +12267,8 @@ func _build_menu() -> void:
 		if in_more:
 			b.custom_minimum_size = Vector2(0, 52)
 		menu_btns[nm] = b
+		if not in_more:   # Added: C-441
+			b.tooltip_text = OS.get_keycode_string(MENU_KEYS[MENU_ORDER.find(nm)])
 		var dot := Panel.new()   # Added: 빨간 점 (오른쪽 위)
 		var sb := UiTheme.dot_box()   # Modified: C-427
 		# Removed: sb.bg_color = Color(0.95, 0.2, 0.2); sb.set_corner_radius_all(7)
@@ -12435,10 +12441,19 @@ func _more_show(on: bool) -> void:   # Added: C-180 — 더보기 격자를 하�
 
 
 func _input(ev: InputEvent) -> void:   # Added: C-180 — 바깥을 누르면 더보기를 접음 (누른 것은 그대로 전달)
+	# Added: C-441 — Space 는 퀘스트 [받기]·[이동]. 단추보다 먼저 받아야 방금 누른 [소환] 같은 단추가 다시 눌리지 않음
+	if ev is InputEventKey and ev.keycode == KEY_SPACE and not _modal_open() and not _sleeping() and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if ev.pressed and not ev.echo and quest_btn.is_visible_in_tree():
+			quest_btn.pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
 	if more_grid != null and more_grid.visible and ev is InputEventMouseButton and ev.pressed:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
 		if not more_grid.get_global_rect().grow(8).has_point(at) and not more_btn.get_global_rect().has_point(at):
 			_more_show(false)
+
+
+const MENU_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U, KEY_I]   # Added: C-441 — PC 단축키: 왼쪽부터 차례로
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -12453,6 +12468,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_close_page()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
+	elif kc >= KEY_4 and kc < KEY_4 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_4].is_visible_in_tree() and not comp_sk_btns[kc - KEY_4].disabled:   # Added: C-441 — 동료 스킬
+		comp_sk_btns[kc - KEY_4].pressed.emit()
+	elif MENU_KEYS.has(kc) and not _modal_open():   # Added: C-441 — 아래 메뉴 여덟 칸
+		var mk: int = MENU_KEYS.find(kc)
+		(more_btn if mk == MENU_KEYS.size() - 1 else menu_btns[MENU_ORDER[mk]]).pressed.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -14383,7 +14403,7 @@ func _refresh() -> void:
 	if gm.can_promote():   # Added: C-87
 		grow_dg_btn.text = "승급 %d단" % gm.promote_target()
 		grow_dg_btn.disabled = false
-	_hl(grow_dg_btn, gdg or gm.can_promote())   # Modified: C-87
+	_hl(grow_dg_btn, (gdg and gm.stones < gm.stone_need()) or gm.can_promote())   # Modified: C-440 — 승급석이 남아도 금색이던 것 / C-87
 	btn_promote.visible = btn_promote.visible and not growth_info.visible   # Added: C-87 — 카드에 있으면 머리의 버튼은 뺌
 	_check_offers(gm)   # Added: 조건부 한정 패키지 팝업
 	if _due(2):   # Added: C-426 — 상점은 따로 떼어 번갈아
