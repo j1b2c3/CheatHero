@@ -767,6 +767,22 @@ func _test_player() -> void:
 	_check("daily backup", dl.load_from(dsv) and dl.nick == "백업" and FileAccess.get_file_as_string(dsv).begins_with("{"), dl.nick)
 	for e479 in ["", ".bak", ".day"]:
 		DirAccess.remove_absolute(dsv + e479)
+	var pr := PlayerGame.new(1)   # Added: C-480 — 패스의 받을 것 판정이 칸을 하나씩 보는 것과 같음
+	var pr_ok := true
+	for k480 in range(80):
+		pr.season_banked = k480 * 100
+		pr.season_owned = k480 % 3
+		pr.tier = k480 % 30
+		pr.season_claimed = {}
+		for c480 in range(1, k480 % 25 + 1):
+			pr.season_claimed["f%d" % c480] = true
+		pr.growth_claimed = {}
+		for c480 in range(1, k480 % 22 + 1):
+			pr.growth_claimed["f%d" % c480] = true
+		for kd in ["시즌", "성장"]:
+			var slow := range(1, Passes.rows(kd).size() + 1).any(func(lv): return ["f", "n", "s"].slice(0, 3 if kd == "시즌" else 2).any(func(k): return Passes.cell(pr, kd, lv, k) == 1))
+			pr_ok = pr_ok and Passes.ready(pr, kd) == slow
+	_check("pass ready", pr_ok, "")
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

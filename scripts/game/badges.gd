@@ -5,9 +5,10 @@ extends RefCounted
 
 static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	var out := {}
-	if mission(p):   # Modified: C-29 — [모두 받기] 버튼과 같은 판정을 씀
+	var mt := mission_tabs(p)   # Added: C-480 — 같은 판정을 두 번 하던 것
+	if not mt.is_empty():   # Modified: C-480 (mission(p)) / C-29 — [모두 받기] 버튼과 같은 판정을 씀
 		out["미션"] = true
-		out.merge(mission_tabs(p))   # Added: C-57
+		out.merge(mt)   # Added: C-57
 	if Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0:   # Added: C-321 — 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
 		out["이벤트"] = true
 	for i in range(Dungeons.OPEN.size()):
@@ -64,11 +65,11 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			if Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"]):
 				out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 				break
-	for s in Codex.SYS:   # Added: 장비·유물 도감 — 조각이 모여 강화할 수 있는 아이템이 있으면 점
-		for it in Codex.list(s):
-			if Codex.can_up(p, it["id"]):
-				out[PlayerGame.SYSTEM_NAMES[s]] = true
-				break
+	# Removed: for s in Codex.SYS:   # Added: 장비·유물 도감 — 조각이 모여 강화할 수 있는 아이템이 있으면 점   # C-480 — 위(루프 56회차)와 같은 판정이라 뺌
+	# Removed: 	for it in Codex.list(s):
+	# Removed: 		if Codex.can_up(p, it["id"]):
+	# Removed: 			out[PlayerGame.SYSTEM_NAMES[s]] = true
+	# Removed: 			break
 	if p.vip_level() > p.vip_gift:   # Added: C-189 — 안 받은 VIP 선물
 		out["상점"] = true
 	if shop_ready(p):   # Modified: C-322 — 추천 탭의 점과 같은 판정을 씀

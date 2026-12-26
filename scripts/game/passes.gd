@@ -213,4 +213,6 @@ static func reached(p, kind: String, level: int) -> bool:
 
 
 static func ready(p, kind: String) -> bool:
-	return range(1, rows(kind).size() + 1).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))
+	# Removed: return range(1, rows(kind).size() + 1).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))
+	var pts: int = season_points(p) if kind == "시즌" else p.tier   # Modified: C-480 — 칸마다 점수를 다시 셈하던 것 → 한 번만 셈하고, 닿지 못한 단계에서 멈춤
+	return range(1, rows(kind).size() + 1).filter(func(lv): return pts >= rows(kind)[lv - 1]["req"]).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))

@@ -13871,7 +13871,7 @@ func _refresh() -> void:
 	if day_pic.get_meta("sig", "") != dsig:   # 바뀔 때만 다시 그림
 		day_pic.set_meta("sig", dsig)
 		day_pic.queue_redraw()
-	for i in range(attend_tiles.size()):
+	for i in range(attend_tiles.size() if not _ticking or attend_tiles[0].is_visible_in_tree() else 0):   # Modified: C-480 — 출석판을 보고 있지 않을 때도 다시 쓰던 것
 		# Removed: var ac: Array = Daily.ATTEND_CYCLE[i]
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
 		# Removed: _reward_state(attend_tiles[i], ac[1] * (100.0 if ac[0] == "소환권" else 1.0) * (2.0 if i == a_in and Ads.skip(gm) and Ads.left(gm, "attend") > 0 else 1.0), "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm))
@@ -13896,7 +13896,7 @@ func _refresh() -> void:
 		_hl(chore_btn, sub)
 	(chore_btn.get_parent() as Control).visible = any_r or chore_btn.visible
 	day_pic.custom_minimum_size.y = 114 if any_r or chore_btn.visible else 170   # Added: C-266 — [모두 받기]가 있을 때 맨 아래 주간 보상이 잘리던 것
-	if _due(1):   # Modified: C-426
+	if _due(4):   # Modified: C-480 (1 — 빨간 점과 같은 차례에 몰리던 것) / C-426
 		claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")   # Added: C-62
 	_hl(claim_ev_btn, claim_ev_btn.visible)
 	# Removed: btn_attend.disabled = not Daily.attend_ready(gm)
@@ -13996,7 +13996,7 @@ func _refresh() -> void:
 	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
 	wopen_label.queue_redraw()
 	# Removed: wopen_label.text = "월드 %d 오픈   %d일 남음" % [gm.wopen_world, maxi(WorldOpen.DAYS - (gm.day - gm.wopen_day), 0)]
-	for i in range(WorldOpen.MISSIONS.size()):
+	for i in range(WorldOpen.MISSIONS.size() if not _ticking or wopen_box.is_visible_in_tree() else 0):   # Modified: C-480
 # Removed: 		wopen_buttons[i].visible = WorldOpen.active(gm)
 # Removed: 		wopen_buttons[i].text = "%s%s (다이아 %d)" % ["✔ " if gm.wopen_claimed.has(i) else "", WorldOpen.MISSIONS[i][0], WorldOpen.MISSIONS[i][1]]
 # Removed: 		wopen_buttons[i].disabled = gm.wopen_claimed.has(i) or not WorldOpen.done(gm, i)
@@ -14310,9 +14310,9 @@ func _refresh() -> void:
 		var todo: Array = []
 		if gm.gold >= gm.stat_cost(0):
 			todo.append("[성장] 능력치 강화")
-		for cs in Codex.SYS:
-			if Codex.list(cs).any(func(it): return Codex.can_up(gm, it["id"])):
-				todo.append("[%s] 일괄 강화" % PlayerGame.SYSTEM_NAMES[cs])
+		# Removed: for cs in Codex.SYS:   # C-480 — 보여 주지 않는 글(C-24)을 만들려고 0.1초마다 도감을 다 훑던 것
+		# Removed: 	if Codex.list(cs).any(func(it): return Codex.can_up(gm, it["id"])):
+		# Removed: 		todo.append("[%s] 일괄 강화" % PlayerGame.SYSTEM_NAMES[cs])
 		if gm.gems >= PlayerGame.PULL_GEMS * 10:
 			todo.append("[소환] 10회")
 		if Daily.qh_cost(gm) == 0.0:

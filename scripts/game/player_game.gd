@@ -732,7 +732,10 @@ func skill_put_gain(k: int, id: String) -> float:   # Added: C-404 — k 칸에 
 func skill_best() -> Array:   # Added: C-373 — [자동 장착]: 가진 스킬 중 센 셋을 효과가 큰 칸부터. 지금이 가장 좋으면 []
 	var w := range(SKILLS.size()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
 	var own: Array = Codex.list(1).map(func(it): return it["id"]).filter(func(id): return Codex.copies(self, id) > 0)
-	own.sort_custom(func(x, y): return skill_power(0, x) > skill_power(0, y))
+	var pw := {}   # Added: C-480 — 견줄 때마다 세기를 다시 셈하던 것
+	for id in own:
+		pw[id] = skill_power(0, id)
+	own.sort_custom(func(x, y): return pw[x] > pw[y])   # Modified: C-480
 	var ord := range(SKILLS.size())
 	ord.sort_custom(func(x, y): return w[x] > w[y])
 	var out: Array = ["", "", ""]
