@@ -173,7 +173,12 @@ static func up_lv(p, id: String, key: String) -> int:
 
 
 static func up_cost(p, id: String, key: String) -> float:
-	return 5.0 * (info(id)["rarity"] + 1) * (up_lv(p, id, key) + 1)
+	# Removed: return 5.0 * (info(id)["rarity"] + 1) * (up_lv(p, id, key) + 1)
+	return cost_at(id, up_lv(p, id, key))
+
+
+static func cost_at(id: String, n: int) -> float:   # Added: C-476 — 재료는 초월 단계마다 1.35배로 느는데 비용은 레벨에 비례해, 200일차에 스킬·패시브가 25만 레벨이던 것. 1800 위로는 50레벨마다 1.35배
+	return 5.0 * (info(id)["rarity"] + 1) * (n + 1) * pow(1.35, maxi(n - 1800, 0) / 50.0)
 
 
 static func up_cap(p, id: String, key: String) -> int:   # 전용 장비는 등급만큼, 나머지는 무제한
@@ -201,7 +206,8 @@ static func up(p, id: String, key: String) -> bool:
 static func inherit(p, from: String, to: String) -> void:
 	for key in _IDX:
 		var n := up_lv(p, from, key)
-		var budget: float = 5.0 * (info(from)["rarity"] + 1) * n * (n + 1) / 2.0
+		# Removed: var budget: float = 5.0 * (info(from)["rarity"] + 1) * n * (n + 1) / 2.0
+		var budget: float = range(n).reduce(func(a, i): return a + cost_at(from, i), 0.0)   # Modified: C-476
 		_s(p, from, _IDX[key], 0)
 		while up_lv(p, to, key) < up_cap(p, to, key) and budget >= up_cost(p, to, key):
 			budget -= up_cost(p, to, key)

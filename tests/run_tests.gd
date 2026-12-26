@@ -742,6 +742,7 @@ func _test_player() -> void:
 		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
 	_check("late wall matches late caps", Enhance.late_x(35000) == 1.0 and lxr > 0.95 and lxr < 1.1, str(lxr))
+	_check("comp upgrade cost", Companions.cost_at("c54", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", 2800) > Companions.cost_at("c54", 1800) * 400.0, str(Companions.cost_at("c54", 2800)))   # Added: C-476
 	_check("raid peak keeps", Unlocks.raid_unlocked(up)[-1] == 0 and Unlocks.raid_lv(up) == pk93 and up.raid_best[0] == 0, str([pk93, Unlocks.raid_lv(up)]))
 	up.raid_best = [rk_best, 0, 0]
 	up.best = rk_was + 3000

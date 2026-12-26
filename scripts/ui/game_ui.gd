@@ -14473,6 +14473,8 @@ func _refresh() -> void:
 		quest_pips.set_meta("i", gm.quest_idx)
 		quest_pips.queue_redraw()
 	(quest_gem.get_meta("n") as Label).text = str(int(Tutorial.quest_gems(gm)))   # Added: C-439
+	if Tutorial.quest_def(gm)[0] == "stage" and qq[1] >= qq[2] - 50:   # Added: C-476 — "4.39만 / 4.39만"으로 늘 꽉 차 보이던 것 → 이번 50스테이지에서 얼마나 왔는지
+		qq = [qq[0], qq[1] - qq[2] + 50, 50]
 	quest_num.text = "%s / %s" % [NumFmt.korean(qq[1]), NumFmt.korean(qq[2])]
 	quest_gem.visible = not Tutorial.quest_ready(gm)
 	quest_prog.value = clampf(float(qq[1]) / maxf(float(qq[2]), 1.0), 0.0, 1.0) * 100.0   # Added
