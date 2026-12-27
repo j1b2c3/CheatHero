@@ -209,10 +209,42 @@ var chip_won: Label
 
 
 # 세로 화면 창 — 모니터 사용 영역 높이의 90%, 9:16, 가운데 (tests/ui_portrait.gd 가 계산을 확인)
-static func window_rect(ur: Rect2i) -> Rect2i:
-	var wh := int(ur.size.y * 0.9)
+static func window_rect(ur: Rect2i, k := 0.9) -> Rect2i:
+	var wh := int(ur.size.y * k)
 	var sz := Vector2i(wh * 9 / 16, wh)
 	return Rect2i(ur.position + (ur.size - sz) / 2, sz)
+
+
+static func rect_ok(r: Rect2i, screens: Array) -> bool:   # 기억한 창이 지금 모니터에서 잡아 옮길 수 있는 자리인지 (모니터를 뺐을 때)
+	return r.size.x >= 200 and screens.any(func(s: Rect2i): return s.has_point(r.position + Vector2i(r.size.x / 2, 8)) and r.size.y <= s.size.y)
+
+
+var _win_was := Rect2i()   # 마지막으로 저장한 창 자리
+
+
+func _win_open() -> void:   # 지난번에 둔 자리와 크기로
+	var c := ConfigFile.new()
+	c.load(SETTINGS_PATH)
+	_win_was = c.get_value("video", "rect", Rect2i())
+	var ok := rect_ok(_win_was, range(DisplayServer.get_screen_count()).map(func(i): return DisplayServer.screen_get_usable_rect(i)))
+	var wr := _win_was if ok else window_rect(DisplayServer.screen_get_usable_rect())
+	DisplayServer.window_set_size(wr.size)
+	DisplayServer.window_set_position(wr.position)
+
+
+func _win_save() -> void:
+	var r := Rect2i(DisplayServer.window_get_position(), DisplayServer.window_get_size())
+	if r != _win_was and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED and not OS.has_feature("mobile"):
+		_win_was = r
+		_cfg_save("video", "rect", r)
+
+
+func _win_size(k: float) -> void:   # 지금 있는 모니터 높이의 k 만큼. 창은 화면 안에
+	_set_full(false)
+	var ur := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	var sz := window_rect(ur, k).size
+	DisplayServer.window_set_size(sz)
+	DisplayServer.window_set_position(DisplayServer.window_get_position().clamp(ur.position + Vector2i(0, 32), ur.end - sz))
 
 
 var side_bg: TextureRect   # 가로로 넓은 창·전체 화면의 양옆
@@ -258,9 +290,7 @@ func _wide_fit() -> void:
 func _ready() -> void:
 	if get_tree().get_script() == null and not Engine.is_embedded_in_editor():
 		_own()
-		var wr := window_rect(DisplayServer.screen_get_usable_rect())
-		DisplayServer.window_set_size(wr.size)
-		DisplayServer.window_set_position(wr.position)
+		_win_open()
 	get_tree().node_added.connect(func(n: Node):
 		if n.has_meta("hooked"):
 			return
@@ -1740,6 +1770,7 @@ func _load_vol() -> void:
 		time_scale = clampf(float(c.get_value("game", "time_scale", 1.0)), 1.0, 100.0)   # 고른 시간 배율 유지
 		if bool(c.get_value("video", "fullscreen", false)) and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:   # 저장된 전체 화면 적용
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, bool(c.get_value("video", "top", false)))
 		for k in view_opt:
 			view_opt[k] = bool(c.get_value("view", k, view_opt[k]))
 	sfx_mute = float(vol["sfx"]) <= 0.0
@@ -1750,7 +1781,7 @@ var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep"
 
 
 func _fps() -> void:
-	Engine.max_fps = 10 if _sleeping() else 30 if view_opt["fps30"] else 60 if OS.has_feature("mobile") else 0
+	Engine.max_fps = 10 if _sleeping() or _away and OS.has_feature("mobile") else 30 if view_opt["fps30"] or _away else 60 if OS.has_feature("mobile") else 0
 
 
 func _set_vol(k: String, v: float) -> void:
@@ -9434,6 +9465,18 @@ func _build_settings() -> void:
 			_fps())
 	full_cb = _switch(sgr, "전체 화면", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, _set_full)
 	full_cb.visible = not OS.has_feature("mobile")   # 휴대폰은 늘 전체 화면이라 그 자리에 진동
+	if not OS.has_feature("mobile"):
+		_switch(sgr, "항상 위", DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP), func(on: bool):
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, on)
+			_cfg_save("video", "top", on))
+		var wrow := HBoxContainer.new()
+		scr.add_child(wrow)
+		var wl := Label.new()
+		wl.text = "창 크기"
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrow.add_child(wl)
+		for ws in [["작게", 0.6], ["보통", 0.75], ["크게", 0.9]]:
+			_btn(wrow, ws[0], func(): _win_size(ws[1])).custom_minimum_size.x = 80
 	var row := HBoxContainer.new()
 	opt.add_child(row)
 	var l := Label.new()
@@ -9922,6 +9965,7 @@ func _save() -> bool:
 	if _taken():
 		get_tree().quit()
 		return false
+	_win_save()
 	return game.save_to(SAVE_PATH)
 
 
@@ -9939,9 +9983,9 @@ func _notification(what: int) -> void:
 	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and _ready_done and game != null:
 		_autosave = 0.0
 		_save()
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # 출시 폴리싱 — 창이 뒤로 가면 초당 10프레임만
-		Engine.max_fps = 10
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # 다른 일을 하는 동안: PC 는 옆에 띄워 두고 보므로 30프레임, 휴대폰은 10프레임
 		_away = true
+		_fps()
 		_mute()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_away = false

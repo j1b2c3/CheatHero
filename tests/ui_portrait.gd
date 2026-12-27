@@ -200,6 +200,12 @@ func _check_window() -> void:
 	if got != Rect2i(926, 70, 708, 1260):
 		fails += 1
 		print("FAIL window_rect %s" % got)
+	var two := [Rect2i(0, 0, 1920, 1040), Rect2i(-1920, 0, 1920, 1040)]   # 기억한 창 자리: 왼쪽 모니터에 둔 창은 그 모니터가 있을 때만
+	var on_left := Rect2i(-900, 60, 351, 624)
+	var oks := [_s.rect_ok(on_left, two), _s.rect_ok(on_left, two.slice(0, 1)), _s.rect_ok(Rect2i(100, 60, 351, 1200), two), _s.rect_ok(Rect2i(), two)]
+	if oks != [true, false, false, false] or _s.window_rect(two[0], 0.6).size != Vector2i(351, 624):
+		fails += 1
+		print("FAIL rect_ok %s" % [oks])
 
 
 # 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
