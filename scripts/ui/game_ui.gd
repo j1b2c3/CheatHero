@@ -7282,8 +7282,7 @@ func _refresh_pass(kind: String) -> void:
 			if not bs.is_empty():   # 골드·재료 양은 지금 진행에 맞춤
 				cb.set_meta("amt", _amt(Passes.item(gm, i + 1, ui["keys"][k], bs)[1]))
 			(cb.get_node("amt") as Label).text = cb.get_meta("amt")
-			(cb.get_node("ok") as Label).text = "✔"
-			(cb.get_node("ok") as Label).visible = st[k] == 2
+			(cb.get_node("ok") as TextureRect).visible = st[k] == 2
 			cb.disabled = st[k] != 1
 			_hl(cb, st[k] == 1)
 			var lk: bool = k > 0 and (k > gm.season_owned if kind == "시즌" else not gm.growth_bought.has("%d" % (i + 1)))
@@ -7549,21 +7548,29 @@ func _build_ach() -> void:
 
 
 # ── 일일 탭 (출석부·미션, 13 문서) ──
-func _cell_labels(b: Button, low := 4.0) -> void:   # 보상 칸 공통: 오른쪽 아래 작은 수량(amt), 가운데 ✔(ok)
-	for nd in [["amt", 17, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE], ["ok", 40, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color("6fe06f")]]:
-		var al := Label.new()
-		al.name = nd[0]
-		al.add_theme_font_size_override("font_size", nd[1])
-		al.add_theme_color_override("font_color", nd[4])
-		al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
-		al.add_theme_constant_override("outline_size", 6)
-		al.horizontal_alignment = nd[2]
-		al.vertical_alignment = nd[3]
-		al.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(al)
-		al.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		al.offset_right = -9.0 if nd[0] == "amt" else 0.0
-		al.offset_bottom = -low if nd[0] == "amt" else 4.0 - low
+func _cell_labels(b: Button, low := 4.0) -> void:   # 보상 칸 공통: 오른쪽 아래 작은 수량(amt), 가운데 받음 표시(ok)
+	var al := Label.new()
+	al.name = "amt"
+	al.add_theme_font_size_override("font_size", 17)
+	al.add_theme_color_override("font_color", Color.WHITE)
+	al.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
+	al.add_theme_constant_override("outline_size", 6)
+	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	al.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(al)
+	al.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	al.offset_right = -9.0
+	al.offset_bottom = -low
+	var ok := TextureRect.new()
+	ok.name = "ok"
+	ok.visible = false
+	ok.texture = UiTheme.icon("res://assets/art/ui_ok.png", 44)
+	ok.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ok.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ok)
+	ok.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ok.offset_bottom = 4.0 - low
 
 
 func _reward_tile(b: Button, h: int) -> void:   # 다이아 그림 + 양 + 조건 칸
@@ -7601,8 +7608,7 @@ func _rw_icon(n: float, px: int) -> Texture2D:   # 보상 다이아가 많을수
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0, pic := "cur_gem") -> void:   # pic: 다이아가 아닌 보상 그림
 	b.text = cond
 	(b.get_node("amt") as Label).text = _amt(amount)
-	(b.get_node("ok") as Label).text = "✔"
-	(b.get_node("ok") as Label).visible = got
+	(b.get_node("ok") as TextureRect).visible = got
 	if b.get_meta("amt", -1.0) != amount:
 		b.set_meta("amt", amount)
 		b.icon = _it_icon([pic, amount], 46)
@@ -10504,12 +10510,9 @@ func _apply_tab_open(gm) -> void:
 		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
 
-func _draw_lock(ci: CanvasItem, m: Vector2, z: float, shut: bool) -> void:   # 자물쇠 (z: 크기, shut: 잠김)
-	var hinge := m + (Vector2(0, -5) if shut else Vector2(8, -7)) * z
-	for o: Array in [[Color(0.05, 0.05, 0.14), 3.0], [UiTheme.GOLD if shut else Color("9aa3c0"), 0.0]]:   # 테두리 먼저
-		ci.draw_arc(hinge, 6.0 * z, PI, TAU, 12, o[0], 3.5 * z + o[1] * 2.0, true)
-		ci.draw_rect(Rect2(m - Vector2(9, 5) * z, Vector2(18, 14) * z).grow(o[1]), o[0])
-	ci.draw_circle(m + Vector2(0, 2) * z, 2.5 * z, Color(0.05, 0.05, 0.14))
+func _draw_lock(ci: CanvasItem, m: Vector2, z: float, shut: bool) -> void:   # 자물쇠 (z: 크기, shut: 잠김. 풀려 있으면 흐리게)
+	var sz := Vector2.ONE * 32.0 * z
+	ci.draw_texture_rect(UiTheme.icon("res://assets/art/ui_lock.png", roundi(sz.y)), Rect2(m - Vector2(0, 2) * z - sz / 2.0, sz), false, Color.WHITE if shut else Color(0.6, 0.65, 0.85, 0.4))
 
 
 func _menu_lock(nm: String, stage: int) -> void:   # 아직 안 열린 메뉴: 어둡게 + 자물쇠 (stage 0 이면 열림)
@@ -11008,8 +11011,7 @@ func _refresh() -> void:
 			(wopen_buttons[i].get_parent().get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON[WorldOpen.key(gm, i)], 44)
 		wopen_bars[i][1].text = "%d / %d" % wp
 		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.MISSIONS[i][1]) if i > 0 else "1"
-		(wopen_buttons[i].get_node("ok") as Label).text = "✔"
-		(wopen_buttons[i].get_node("ok") as Label).visible = got
+		(wopen_buttons[i].get_node("ok") as TextureRect).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
 		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not WorldOpen.done(gm, i)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)

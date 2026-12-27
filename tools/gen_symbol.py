@@ -584,11 +584,56 @@ def chest_open(a):
     chest_body(a, 272)
 
 
+LUX = np.array((-0.52, -0.62, 0.59))   # 빛은 왼쪽 위에서 (x, y, 보는 쪽)
+AURUM = ((96, 48, 12), (180, 108, 22), (238, 180, 44), (255, 222, 98), (255, 252, 214))   # 어두움 → 밝음
+SILVER = ((52, 58, 88), (112, 124, 160), (176, 190, 218), (226, 234, 250), (255, 255, 255))
+EMERALD = ((2, 92, 62), (8, 152, 84), (36, 212, 112), (124, 250, 164), (232, 255, 236))
+
+
+def relief(img, m, ramp, w, ink=0, cut=False):   # 모양 m 을 가장자리 폭 w 만큼 솟은 금속(cut: 깎은 보석)으로 칠함
+    if ink:
+        img[nd.binary_dilation(m, iterations=ink)] = (*INK, 255)
+    t = np.clip(nd.distance_transform_edt(m) / w, 0, 1)
+    h = w * 0.75 * t if cut else w * np.sqrt(1 - (1 - t) ** 2)
+    gy, gx = np.gradient(nd.gaussian_filter(h, 2 if cut else 4))
+    lit = (LUX[2] - gx * LUX[0] - gy * LUX[1]) / np.sqrt(1 + gx * gx + gy * gy)
+    ys = np.where(m.any(axis=1))[0]
+    lit = lit + 0.12 - 0.24 * np.clip((np.arange(N) - ys[0]) / (ys[-1] - ys[0]), 0, 1)[:, None]   # 위가 밝고 아래가 어두움
+    fill = np.dstack([np.interp(lit, (-0.1, 0.25, 0.55, 0.8, 1.0), [c[i] for c in ramp]) for i in range(3)])
+    img[m] = np.dstack([fill, np.full((N, N), 255)])[m]
+
+
+def got(a):   # 받음 — 금테 두른 에메랄드 체크
+    line = [(100, 262), (208, 374), (412, 134)]
+
+    def stroke(w):
+        return mask(lambda d: (d.line(line, fill=255, width=w, joint="curve"), [d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255) for x, y in (line[0], line[2])]))
+    relief(a, stroke(154), AURUM, 24, 14)
+    relief(a, stroke(102), EMERALD, 51, 5, True)
+    for x, y, r in ((386, 142, 30), (108, 250, 20)):   # 반짝임
+        paint(a, star(x, y, r, 4, 0.3), (255, 255, 255), (255, 255, 255), 0, False)
+
+
+def lock(a):   # 잠김 — 은 고리가 달린 금 자물쇠
+    relief(a, (disc(256, 176, 128) | rrect(128, 176, 384, 300, 0)) & ~(disc(256, 176, 70) | rrect(186, 176, 326, 300, 0)), SILVER, 29, 14)
+    body = soft(rrect(74, 214, 438, 440, 40) | poly([(74, 390), (438, 390), (420, 462), (256, 498), (92, 462)]), 10)
+    relief(a, body, AURUM, 30, 14)
+    face = nd.binary_erosion(body, iterations=40)
+    relief(a, face, AURUM, 16, 5)
+    x, y = np.meshgrid(np.arange(N), np.arange(N))
+    for lo, hi, k in ((318, 372, 0.34), (388, 404, 0.26)):   # 비스듬히 지나가는 윤기
+        g = nd.binary_erosion(face, iterations=14) & (x + y * 0.6 > lo) & (x + y * 0.6 < hi)
+        a[g, :3] = a[g, :3] * (1 - k) + 255 * k
+    for x0 in (100, 412):   # 모서리 못
+        relief(a, disc(x0, 240, 11), SILVER, 11, 4)
+    paint(a, disc(256, 326, 40) | poly([(238, 330), (274, 330), (292, 416), (220, 416)]), INK, INK, 0, False)
+
+
 NEW = {"chest": chest, "chest_open": chest_open, "tab_소환": summon, "tab_던전": gate, "sys_0": gear_set, "sys_1": flame, "sys_2": helm, "sys_3": paw, "sys_4": crown, "tab_도감": tome, "tab_강화": anvil, "tab_콘텐츠": chart, "tab_업적": trophy, "tab_이벤트": gift, "tab_사냥": hourglass, "tab_정보": lens,
     "stat_0": attack, "stat_2": target, "skill_0": smash, "skill_1": slash, "skill_2": ward, "ct_raid": duel, "ct_tower": tower, "ct_expe": compass, "cur_gem": gem, "cur_stone": stone}
 
 
-SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on, **NEW}
+SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "ui_ok": got, "ui_lock": lock, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on, **NEW}
 
 
 if __name__ == "__main__":
