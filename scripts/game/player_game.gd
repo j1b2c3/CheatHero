@@ -725,7 +725,7 @@ func block_mail() -> bool:
 
 func cutscene_lines() -> Array:
 	var L: Array = ["루멘 대륙이 복구됩니다. 마왕성에 햇빛이 듭니다.",
-		"용사 %s의 이름이 대륙 곳곳에 새겨집니다." % nick,
+		"용사 %s의 이름이 대륙 곳곳에 새겨집니다." % Lang.own(nick),
 		# "용사의 이름이 대륙 곳곳에 새겨집니다.",
 		"그리고 모험은 계속됩니다. 수고하셨습니다."]
 	if mail_blocked:

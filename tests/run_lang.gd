@@ -9,6 +9,10 @@ func _initialize() -> void:
 		if tr(c[0]) != c[1]:
 			bad += 1
 			print("FAIL %s → %s (바라던 것 %s)" % [c[0], tr(c[0]), c[1]])
+	for c in [["%s Lv.7   VIP 3" % Lang.own("흑기사 3세"), "흑기사 3세 Lv.7   VIP 3"], [Lang.own("상점"), "상점"], ["%s Lv.7" % Lang.own("용사"), "Hero Lv.7"], ["%s   3일차   월드 2" % Lang.own("기사"), "기사   Day 3   World 2"]]:   # 직접 지은 이름은 그대로
+		if tr(c[0]) != c[1]:
+			bad += 1
+			print("FAIL 이름 %s (바라던 것 %s)" % [tr(c[0]), c[1]])
 	if NumFmt.korean(1234567.0) != "1.23m":
 		bad += 1
 		print("FAIL 숫자 ", NumFmt.korean(1234567.0))

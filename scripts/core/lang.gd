@@ -18,6 +18,7 @@ static var _ko := RegEx.create_from_string("[가-힣]")
 static var _num := RegEx.create_from_string("\\d[\\d,]*(?:\\.\\d+)?(?:[kmbt](?![a-zA-Z])|[a-z]{2}(?![a-zA-Z]))?")
 static var _gaps := ["\\n", " {2,}", " · ", ": "].map(func(p): return RegEx.create_from_string(p))   # 큰 것부터 나눔
 const N0 := 0xE000   # 숫자 자리
+const OWN := 0xF0000   # 플레이어가 지은 이름의 글자를 옮겨 두는 자리
 
 
 static func use(code: String) -> void:
@@ -45,7 +46,25 @@ static func s(x: String) -> String:   # 직접 그리는 글
 	return t(x) if now == "en" else x
 
 
+static func own(nm: String) -> String:   # 플레이어가 지은 이름은 번역하지 않음 (기본 이름 "용사" 는 번역)
+	if now != "en" or nm == "용사":
+		return nm
+	var out := ""
+	for ch in nm:
+		out += char(OWN + ch.unicode_at(0)) if ch.unicode_at(0) < 0xFFFE else ch
+	return out
+
+
 static func t(s: String) -> String:
+	var out := _tr(s)
+	for i in range(out.length()):
+		var u := out.unicode_at(i)
+		if u >= OWN and u < OWN + 0xFFFE:
+			out[i] = char(u - OWN)
+	return out
+
+
+static func _tr(s: String) -> String:
 	if _ko.search(s) == null:
 		return s
 	if _raw.has(s):

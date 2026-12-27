@@ -9564,7 +9564,7 @@ func _switch(parent: Node, txt: String, on: bool, f: Callable) -> CheckButton:
 
 func _profile_draw(ci: CanvasItem, sz: Vector2) -> void:   # 설정 맨 위: 월드 배경, 용사, 이름·VIP
 	_stage_draw(ci, sz, 118.0, 1.35)
-	_pic_text(ci, Vector2(232, 76), game.nick, 34, Color.WHITE)
+	_pic_text(ci, Vector2(232, 76), Lang.own(game.nick), 34, Color.WHITE)
 	_pic_text(ci, Vector2(232, 116), "Lv.%d%s" % [game.hero_level()[0], "   VIP %d" % game.vip_level() if game.vip_level() > 0 else ""], 24, UiTheme.GOLD)
 	_pic_text(ci, Vector2(232, 148), "%d일차" % game.day, 20, Color(0.85, 0.9, 1.0))
 
@@ -9764,7 +9764,7 @@ func _move_in(code: String) -> void:
 	var d := ConfirmationDialog.new()
 	d.title = "기록 옮기기"
 	d.set_meta("warn", true)
-	d.dialog_text = "%s   %d일차   %s\n\n지금 기록을 지우고 이 기록으로 바꿀까요?" % [p.nick, p.day, Formulas.label(p.best)]
+	d.dialog_text = "%s   %d일차   %s\n\n지금 기록을 지우고 이 기록으로 바꿀까요?" % [Lang.own(p.nick), p.day, Formulas.label(p.best)]
 	d.ok_button_text = "바꾸기"
 	d.cancel_button_text = "취소"
 	d.confirmed.connect(func():
@@ -10751,7 +10751,7 @@ func _refresh() -> void:
 		_apply_tab_icons()
 	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == "추천"
 	var hl: Array = gm.hero_level()   # 용사 레벨·경험치
-	profile_name.text = "%s Lv.%d%s" % [gm.nick, hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]
+	profile_name.text = "%s Lv.%d%s" % [Lang.own(gm.nick), hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]
 	profile_name.add_theme_font_size_override("font_size", 15 if gm.nick.length() > 5 else 18)   # 여덟 글자 이름에 VIP 까지 붙으면 윗줄이 넘침
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level:
