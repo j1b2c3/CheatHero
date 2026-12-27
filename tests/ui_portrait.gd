@@ -819,6 +819,19 @@ func _check_contest() -> void:
 	if mbk != [[false, "장비", true], [false, _s.HOME_PAGE, true], [false, _s.HOME_PAGE, true]]:
 		fails += 1
 		print("FAIL 마우스 뒤로 가기 ", mbk)
+	_s._open_page("설정")   # 퀘스트 줄은 어디를 눌러도 [이동]과 같음
+	var qcp := [0]
+	var qcf := func(): qcp[0] += 1
+	_s.quest_btn.visible = true
+	_s.quest_btn.pressed.connect(qcf)
+	var qce := InputEventMouseButton.new()
+	qce.button_index = MOUSE_BUTTON_LEFT
+	qce.pressed = true
+	_s.quest_card.gui_input.emit(qce)
+	_s.quest_btn.pressed.disconnect(qcf)
+	if qcp[0] != 1:
+		fails += 1
+		print("FAIL 퀘스트 줄 누름 ", qcp)
 	var slg: Array = []   # 10분 넘게 절전했다 풀면 얻은 것을 보상 창으로, 짧으면 없음
 	for slm in [60.0, 3600.0]:
 		_s._sleep_on()

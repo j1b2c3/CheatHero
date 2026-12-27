@@ -318,7 +318,10 @@ func _ready() -> void:
 			var bar := n.get_parent() as HBoxContainer   # 창 아래 단추 글자
 			if bar != null and bar.get_parent() is AcceptDialog and bar == (bar.get_parent() as AcceptDialog).get_ok_button().get_parent() and not n.has_theme_font_size_override("font_size"):
 				n.add_theme_font_size_override("font_size", 20)
-			n.draw.connect(_hug.bind(n)))
+			n.draw.connect(_hug.bind(n))
+			n.button_down.connect(_ease_in.bind(n, Vector2(0.92, 0.92), Vector2.ZERO, 0.18))   # 눌리는 느낌
+		elif n is BaseButton:
+			n.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
 	get_window().size_changed.connect(func():
 		for w in get_window().find_children("*", "Window", true, false):
 			_crisp(w), CONNECT_DEFERRED)
@@ -639,7 +642,21 @@ func _crisp(w) -> void:   # 창이 이미 닫혀 없어졌을 수 있어 형을 
 const HUG := ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color", "icon_disabled_color"]
 
 
+func _ease_in(c: Control, from_scale: Vector2, from_at: Vector2, sec: float) -> void:   # 자리는 그대로 두고 모양만 움직여 제자리로
+	c.offset_transform_enabled = true
+	c.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_BACK if from_at == Vector2.ZERO else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "offset_transform_scale", Vector2.ONE, sec).from(from_scale)
+	tw.tween_property(c, "offset_transform_position", Vector2.ZERO, sec).from(from_at)
+
+
+func _slide_in(c: Control) -> void:   # 새로 연 화면은 살짝 아래에서 떠오름
+	_ease_in(c, Vector2.ONE, Vector2(0, 18), 0.16)
+	c.create_tween().tween_property(c, "modulate:a", 1.0, 0.16).from(0.0)
+
+
 func _hug(b: Button) -> void:
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW if b.disabled else Control.CURSOR_POINTING_HAND
 	var on := b.icon != null and b.text != "" and b.alignment == HORIZONTAL_ALIGNMENT_CENTER and b.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT and not b.expand_icon and b.autowrap_mode == TextServer.AUTOWRAP_OFF
 	if on != b.has_meta("hug"):   # 엔진이 그리는 그림은 투명하게 (자리는 그대로 차지)
 		if on:
@@ -2188,6 +2205,9 @@ func _build_battle(root: Node) -> void:
 	var qrow := HBoxContainer.new()
 	qbox.add_child(qrow)
 	quest_card = qbox.get_parent()
+	quest_card.gui_input.connect(func(ev: InputEvent):   # 작은 [이동]·[받기]만이 아니라 줄 전체가 눌림
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and quest_btn.visible:
+			quest_btn.pressed.emit())
 	event_box = HBoxContainer.new()   # 돌발 이벤트는 퀘스트 줄 자리에
 	event_card = _card(root).get_parent()
 	event_card.get_child(0).add_child(event_box)
@@ -2223,6 +2243,7 @@ func _build_battle(root: Node) -> void:
 	qtop.add_child(quest_pips)
 	quest_prog = ProgressBar.new()
 	quest_prog.show_percentage = false
+	quest_prog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quest_prog.custom_minimum_size.y = 20
 	qcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	var qfill := StyleBoxFlat.new()
@@ -2389,6 +2410,8 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나
 		bx.visible = i == 0
 		vs.append(bx)
 		var b := _btn(row, names[i], func():
+			if not vs[i].visible:
+				_slide_in(vs[i])
 			for k in range(vs.size()):
 				vs[k].visible = k == i
 				bs[k].set_meta("on_seg", k == i)
@@ -9974,6 +9997,8 @@ func _open_page(nm: String) -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	else:
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
+	if _ready_done and (page_title.text != nm or not page_area.visible):
+		_slide_in(tabs)
 	page_title.text = nm
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
@@ -11260,6 +11285,7 @@ func _refresh() -> void:
 	quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24) if Tutorial.quest_ready(gm) else null
 	_mid_icon(quest_btn)
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
+	quest_card.mouse_default_cursor_shape = CURSOR_POINTING_HAND if quest_btn.visible else CURSOR_ARROW
 	_tint(quest_label, "font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)
 	var tut := Tutorial.next_step(gm)   # 튜토리얼 안내 한 줄
 	if tut != "":
