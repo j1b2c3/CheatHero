@@ -833,6 +833,10 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
+	_s._fps()
+	if Engine.max_fps <= 0 or Engine.max_fps > 60:   # 0 이면 수직 동기화를 무시하는 PC 에서 초당 천 번씩 그림
+		fails += 1
+		print("FAIL 프레임 제한 ", Engine.max_fps)
 	var fcb: Array = _s.find_children("*", "BaseButton", true, false).filter(func(q): return q.get_window() == root and q.focus_mode != Control.FOCUS_NONE)
 	if not fcb.is_empty():   # 누른 단추가 골라진 채 남으면 Enter 에 소환이 다시 됨
 		fails += 1

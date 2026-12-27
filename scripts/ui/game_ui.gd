@@ -1845,7 +1845,7 @@ var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep"
 
 
 func _fps() -> void:
-	Engine.max_fps = 10 if _sleeping() or _away and OS.has_feature("mobile") else 30 if view_opt["fps30"] or _away else 60 if OS.has_feature("mobile") else 0
+	Engine.max_fps = 10 if _sleeping() or _away and OS.has_feature("mobile") else 30 if view_opt["fps30"] or _away else 60   # 수직 동기화를 무시하는 PC 가 있어 늘 묶어 둠
 
 
 func _set_vol(k: String, v: float) -> void:
