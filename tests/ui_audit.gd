@@ -88,7 +88,7 @@ func _audit(nm: String) -> void:
 		var ctl := c as Control
 		if not ctl.is_visible_in_tree() or (nm == "전투 화면" and _s.page_area.is_ancestor_of(ctl)):
 			continue
-		var key := str(ctl.get_path())
+		var key := str(ctl.get_path()) + ("" if "text" in ctl and str(ctl.text).strip_edges() != "" else "빈 칸")   # 글이 나중에 채워지면 다시 봄
 		if _seen.has(key):
 			continue
 		if not (ctl is Button or ctl is Label):
@@ -108,7 +108,7 @@ func _audit(nm: String) -> void:
 				var iw: float = float((ctl as Button).icon.get_width()) + 4.0 if (ctl as Button).icon != null else 0.0
 				if (ctl as Button).vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:   # 그림이 글 위에 있는 카드는 옆으로 자리를 나누지 않음
 					iw = 0.0
-				var pad := 16.0
+				var pad := ctl.get_theme_stylebox("normal").get_minimum_size().x
 				if tw + iw + pad > ctl.size.x + 0.5:
 					clipped.append("[%s] 글 %d + 아이콘 %d > 버튼 %d  %s" % [nm, int(tw), int(iw), int(ctl.size.x), _txt(ctl)])
 		else:

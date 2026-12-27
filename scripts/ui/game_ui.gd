@@ -4364,6 +4364,8 @@ func _refresh_codex(si: int) -> void:
 			continue
 		b.set_meta("sig", sig)
 		_tile_look(b, Codex.color(id), own)
+		if si == 4:   # 아랫줄에 효과가 있어 긴 이름을 두 줄로 못 나눔
+			b.add_theme_font_size_override("font_size", 16 if str(Codex.item(id)["name"]).length() >= 7 else 18)
 		if own:
 			b.text = _two_line(Codex.item(id)["name"]) if si != 4 else "%s\n%s" % [Codex.item(id)["name"], Codex.EFFECT_NAMES[Codex.item(id)["effect"]]]
 			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
