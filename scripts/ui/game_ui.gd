@@ -237,6 +237,16 @@ func _win_save() -> void:
 	if r != _win_was and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED and not OS.has_feature("mobile"):
 		_win_was = r
 		_cfg_save("video", "rect", r)
+		_win_boot(r).save("user://window.cfg")
+
+
+static func _win_boot(r: Rect2i) -> ConfigFile:   # 엔진이 창을 만들기 전에 읽는 값 (project.godot 의 project_settings_override). 없으면 메인 모니터에 떴다가 옮겨 감
+	var c := ConfigFile.new()
+	c.set_value("display", "window/size/initial_position_type", 0)
+	c.set_value("display", "window/size/initial_position", r.position)
+	c.set_value("display", "window/size/window_width_override", r.size.x)
+	c.set_value("display", "window/size/window_height_override", r.size.y)
+	return c
 
 
 func _win_size(k: float) -> void:   # 지금 있는 모니터 높이의 k 만큼. 창은 화면 안에
