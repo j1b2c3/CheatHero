@@ -33,7 +33,6 @@ const WEAPON_STEP := 0.03   # 전용 무기 1단계당 패시브 +3%
 const ACC_STEP := 0.03   # 전용 장신구 1단계당 스킬 +3%
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
-const SKILL_DUR := 8.0
 const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
 const SYNERGY_PCT := 0.1
 # 상태 p.comp[id] = [얻은 장수, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]

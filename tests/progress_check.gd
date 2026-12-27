@@ -3,8 +3,8 @@
 extends SceneTree
 
 const CHECKS := [   # [이름, 조건 Callable 대신 id]
-	["승급 1단", "tier1"], ["승급 3단", "tier3"], ["승급 5단", "tier5"], ["리그 입장(1-300)", "league"], ["레이드 1", "raid0"], ["원정대 1팀(1-2000)", "t1"],
-	["무한의 탑 1(1-3000)", "tw0"], ["채굴(2-1)", "mine"], ["레이드 2(5-1)", "raid1"], ["첫 환생", "loop1"], ["탑 2구간(2-2500)", "tw1"], ["원정대 2팀(3-1)", "t2"], ["펫 둥지 던전(3-2001)", "pdg"], ["유물 지하묘지 던전(4-1001)", "rdg"], ["펫 팀(6-1)", "pet"], ["탑 3구간(7-1)", "tw2"], ["원정대 3팀(8-1)", "t3"], ["레이드 3(8-2501)", "raid2"], ["월드 5 도달", "w5"], ["월드 7 도달", "w7"],
+	["승급 1단", "tier1"], ["승급 3단", "tier3"], ["승급 5단", "tier5"], ["레이드 1", "raid0"], ["원정대 1팀(1-2000)", "t1"],
+	["무한의 탑 1(1-3000)", "tw0"], ["레이드 2(5-1)", "raid1"], ["첫 환생", "loop1"], ["탑 2구간(2-2500)", "tw1"], ["원정대 2팀(3-1)", "t2"], ["펫 둥지 던전(3-2001)", "pdg"], ["유물 지하묘지 던전(4-1001)", "rdg"], ["펫 팀(6-1)", "pet"], ["탑 3구간(7-1)", "tw2"], ["원정대 3팀(8-1)", "t3"], ["레이드 3(8-2501)", "raid2"], ["월드 5 도달", "w5"], ["월드 7 도달", "w7"],
 	["월드 10 도달", "w10"], ["엔딩", "end"],
 ]
 
@@ -24,7 +24,6 @@ func _hit(p, id: String) -> bool:
 		"tier1": return p.tier >= 1
 		"tier3": return p.tier >= 3
 		"tier5": return p.tier >= 5
-		"league": return p.league_tier >= 0
 		"raid0": return Unlocks.raid_unlocked(p).has(0)
 		"t1": return p.max_g >= 2000
 		"tw0": return p.max_g >= 3000
@@ -36,7 +35,6 @@ func _hit(p, id: String) -> bool:
 		"tw2": return p.max_g >= 30001
 		"t3": return p.max_g >= 35001
 		"raid2": return Unlocks.raid_unlocked(p).has(2)
-		"mine": return p.max_g >= Unlocks.MINE_UNLOCK
 		"raid1": return Unlocks.raid_unlocked(p).has(1)
 		"loop1": return p.loops >= 1
 		"w5": return Formulas.world_of(p.max_g) >= 5
@@ -91,7 +89,7 @@ func _run(seed_v: int) -> void:
 				snap[p.day] = Formulas.label(p.max_g)
 	print("== seed %d: 끝 %s, 일차 %d, 막힘 비율 %.0f%%" % [seed_v, Formulas.label(p.g), p.day, 100.0 * blocked_steps / maxf(steps, 1)])
 	print("  강화 배수 x%s, 단계 %s, 재화 %s" % [NumFmt.korean(Enhance.total_mult(p)), p.enh, p.mats])
-	print("  전용 %s, 옵션 전투력 +%d%% 골드 +%d%% 룬 %d" % [p.excl, int(Options._sum(p, 0) * 100.0), int(Options._sum(p, 1) * 100.0), int(p.runes)])
+	print("  옵션 전투력 +%d%% 골드 +%d%% 룬 %d" % [int(Options._sum(p, 0) * 100.0), int(Options._sum(p, 1) * 100.0), int(p.runes)])
 	print("  능력치 %s, 치명 확률 %s" % [p.stats, PlayerGame.crit_text(p.stats[2])])
 	for c in CHECKS:
 		print("  %-20s %s" % [c[0], ("%d일차" % got[c[1]]) if got.has(c[1]) else "못 감"])

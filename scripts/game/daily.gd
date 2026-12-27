@@ -166,7 +166,6 @@ static func spin_roulette(p) -> int:
 # 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 50, 한 바퀴(20칸) 넘으면 완주 상자(다이아 1,000 대체) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
 const DICE_DAILY := 3
 const DICE_TILES := 20
-const DICE_STEP_GEMS := 50.0
 const DICE_BOX := 1000.0
 const DICE_GEMS := [40.0, 40.0, 100.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 120.0]   # 0 인 칸은 DICE_GIFT, 평균 50 은 그대로
 const DICE_GIFT := {5: ["cur_gold", 2.0], 10: ["cur_stone", 0.5], 15: ["mat_2", 1.0]}
@@ -247,7 +246,7 @@ static func week_of(p, d: int) -> int:
 	return (d - 1) / 7
 
 
-# 이번 주(리그 정산·주간 초기화)가 끝나기까지 남은 게임 날짜 (오늘 포함)
+# 이번 주(주간 초기화)가 끝나기까지 남은 게임 날짜 (오늘 포함)
 static func week_days_left(p) -> int:
 	return 7 - (p.day - 1) % 7
 

@@ -27,24 +27,3 @@ static func names(s: int, k: int) -> Array:
 	_ensure()
 	return _names.get("%d_%d" % [s, k], [])
 
-
-# 보유 탭 글: 시스템별로 가진 등급(높은 순)과 장수·별
-static func owned_text(p) -> String:
-	var out: Array = []
-	for s in range(PlayerGame.SYSTEM_NAMES.size()):
-		out.append("■ %s (전체 x%s)" % [PlayerGame.SYSTEM_NAMES[s], NumFmt.korean(p.system_mult(s) * p.complete_mult(s))])
-		var any := false
-		for k in range(Formulas.GRADE_COUNT - 1, -1, -1):
-			var n: int = p.holdings[s][k]
-			if n > 0:
-				any = true
-				out.append("  %s %s ★%d (%s장): %s" % [PlayerGame.GRADE_NAMES[k], PlayerGame.SYSTEM_NAMES[s], 1 + mini(4, int(floor(log(float(n)) / log(2.0) + 1e-12))), NumFmt.korean(float(n)), ", ".join(names(s, k))])
-		if not any:
-			out.append("  (없음)")
-		var lk: int = p.pool_top() + 1   # 도감 — 아직 안 열린 다음 등급은 ??? 칸 (월드 개방 시 공개)
-		if lk < Formulas.GRADE_COUNT:
-			var lw: int = p.pool_world() + 1
-			while Formulas.max_grade(lw) < lk:
-				lw += 1
-			out.append("  %s %s: ???  (월드 %d)" % [PlayerGame.GRADE_NAMES[lk], PlayerGame.SYSTEM_NAMES[s], lw])
-	return "\n".join(out)

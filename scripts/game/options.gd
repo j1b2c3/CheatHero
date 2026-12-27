@@ -102,7 +102,7 @@ static func add_mat(p, s: int, n: float) -> void:
 
 
 static func cp_mult(p) -> float:
-	var m := atk_mult(p)   # 세트 뺌 / 수집 세트 효과(sets.gd) 포함
+	var m := atk_mult(p)
 	return m
 
 

@@ -79,10 +79,6 @@ static func shop_ready(p) -> bool:   # 추천 탭에 안 받은 무료 상자나
 	return not Daily.shop_bought(p, 0) or Packages.is_new(p, "추천") or Packages.is_new(p, "한정")
 
 
-static func mission(p) -> bool:   # claim_all 로 받을 것이 있는지
-	return not mission_tabs(p).is_empty()
-
-
 static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화면 이름 → true (안쪽 탭·왼쪽 아이콘 점)
 	var d: bool = Daily.attend_ready(p)
 	for i in range(Daily.CHEST_POINTS.size()):

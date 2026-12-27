@@ -274,11 +274,6 @@ func _test_player() -> void:
 	p.batch_cheat = true
 	var want := Formulas.cp([ptm, ptm, ptm, ptm, ptm], 1, 0, 100, 0, false)
 	_check("player cp vs sim", absf(p.cp() / want - 1.0) < 1e-3, "%s vs %s" % [p.cp(), want])
-	# 전투력 상세 — 항목 배율의 곱 = 전투력
-	var cbp := 1.0
-	for it in p.cp_breakdown():
-		cbp *= it[1]
-	_check("cp breakdown product", absf(cbp / p.cp() - 1.0) < 1e-9, "%s vs %s" % [cbp, p.cp()])
 	# 재설계 패키지 — 0원 결제, 기간 한도, 다음 날 초기화, 치트 기록 안 남김
 	var pk := PlayerGame.new(3)
 	var pg0: float = pk.gems
@@ -1265,7 +1260,6 @@ func _test_player() -> void:
 	_check("offline msg hunts", rl.offline_msg.contains("사냥") and rl.offline_msg.contains("회)"), rl.offline_msg)   # 사냥 횟수 표시 / 불러올 때 오프라인 보상이 실제로 지급되는지
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rsv + ".bak"))
-	# 리그: 입장 조건, 봇 99명, 순위, 보상 배율, 정산(승급·강등)
 	# VIP·마왕의 상점
 	var vp := PlayerGame.new(95)
 	_check("vip thresholds", vp.vip_level() == 0 and PlayerGame.vip_threshold(5) == 2e5 and PlayerGame.vip_threshold(10) == 3e6 and PlayerGame.vip_threshold(15) == 3e7, "")
@@ -1707,7 +1701,7 @@ func _test_player() -> void:
 	idg.double_offline()
 	idg.double_offline()
 	_check("idle items", idf1 == 10.0 and idg.frag[2] - idf == 20.0 and idg.runes == 2.0, "%s %s %s" % [idf1, idg.frag[2] - idf, idg.runes])
-	# 인게임 문구에 '치트' 금지 (길드 이름·환영 우편)
+	# 인게임 문구에 '치트' 금지 (환영 우편)
 	var nct := PlayerGame.new()
 	Mailbox.on_world(nct, 1)
 	_check("no cheat text in game", nct.inbox.all(func(m): return not str(m).contains("치트")), "")
@@ -1721,11 +1715,10 @@ func _test_player() -> void:
 	gtk.bonus_tickets = 1
 	var gtk0 := Codex.discovered(gtk, 0)
 	_check("grade ticket syncs codex", gtk.use_grade_ticket(0) and Codex.discovered(gtk, 0) + int(gtk.codex.size() > 0) > gtk0 and gtk.last_ticket["gain"].size() == 1, str(gtk.last_ticket))
-	# 전용 장비를 만든 시스템의 재료 칸은 골드 주머니
+	# 일일 상점의 재료 칸은 늘 재료
 	var dsg := PlayerGame.new()
 	dsg.gems = 1000.0
 	var dsg_m: float = float(dsg.mats[0])
-	dsg.excl[0] = 1
 	var dsg_g: float = dsg.gold
 	_check("daily shop keeps materials", Daily.shop_item(dsg, 1)[2] == 0 and Daily.shop_buy(dsg, 1) and dsg.gold == dsg_g and float(dsg.mats[0]) > dsg_m, str(Daily.shop_item(dsg, 1)))
 	var at389 := PlayerGame.new()   # 출석 칸에 적은 양 = 받은 양 (광고 제거 전·후)
@@ -1765,7 +1758,6 @@ func _test_player() -> void:
 	var qhb_b := [qhb.farm_preview(1e9), Daily.gold_hours(qhb, 100.0)]
 	qhb._farm_gold(1e9)
 	_check("farm gold after boss", qhb_b[0] >= qhb_a[0] and qhb_b[1] >= qhb_a[1] and qhb.gold - qhb_g == qhb_b[0], "%s %s" % [qhb_a, qhb_b])
-	# 리그 순위표: 내 줄은 League.rank 와 같은 순위
 	# 일괄 승급 목표
 	var ptp := PlayerGame.new()
 	ptp.best = 3 * CheatModel.ZONE
@@ -1806,7 +1798,6 @@ func _test_player() -> void:
 	var wdl7 := Daily.week_days_left(wdl)
 	wdl.day = 8
 	_check("week days left", wdl1 == 7 and wdl7 == 1 and Daily.week_days_left(wdl) == 7, "%d %d %d" % [wdl1, wdl7, Daily.week_days_left(wdl)])
-	# 채굴은 해금 뒤부터 쌓임
 	# 골드 던전 = 최소 지금 사냥 30분치
 	var gdp := PlayerGame.new(800)
 	gdp.best = 200
@@ -1820,7 +1811,7 @@ func _test_player() -> void:
 	var acp := PlayerGame.new()
 	acp.tier = 3
 	_check("achievement progress", Achievements.progress(acp, "tier_10") == "지금 3단" and Achievements.progress(acp, "ending") == "", Achievements.progress(acp, "tier_10"))
-	# 장르 보완 — 빠른 사냥·일일 상점·우편함·길드
+	# 장르 보완 — 빠른 사냥·일일 상점·우편함
 	var qh := PlayerGame.new(5)
 	qh.best = 500
 	qh.g = 2   # 지금 깨는 스테이지 (전투력에 맞게)
@@ -1913,9 +1904,9 @@ func _test_player() -> void:
 	msp.season_owned = 1
 	var arb: Array = Achievements.list(msp).filter(func(a): return Achievements.ratio(msp, a[0]) >= 0.0 and (Achievements.ratio(msp, a[0]) >= 1.0) != a[2])
 	_check("achievement ratio", arb.is_empty(), str(arb))
-	var mrb := [Badges.mission(msp), Passes.cell(msp, "시즌", 6, "n"), Passes.cell(msp, "시즌", 6, "s"), Passes.cell(msp, "시즌", 7, "f")]
+	var mrb := [not Badges.mission_tabs(msp).is_empty(), Passes.cell(msp, "시즌", 6, "n"), Passes.cell(msp, "시즌", 6, "s"), Passes.cell(msp, "시즌", 7, "f")]
 	Badges.claim_all(msp)
-	_check("claim all clears badge", mrb == [true, 1, 0, 0] and not Badges.mission(msp) and Passes.cell(msp, "시즌", 6, "n") == 2, str(mrb))
+	_check("claim all clears badge", mrb == [true, 1, 0, 0] and Badges.mission_tabs(msp).is_empty() and Passes.cell(msp, "시즌", 6, "n") == 2, str(mrb))
 	var rwp := PlayerGame.new()   # 카드에 적힌 보상 = 실제로 받는 것
 	rwp.best = 6000; rwp.stats = [20000, 20000, 3000, 1000]; rwp.tier = 60
 	rwp.max_g = 20000
@@ -2106,14 +2097,12 @@ func _test_player() -> void:
 	Badges.claim_all(wca)
 	WorldOpen.start(wca, 2)
 	wca.wprog = {"kill": 50, "raid": 1, "boss": 10, "pulls": 100, "dungeon": 3, "tower": 5}
-	_check("wopen badge and claim all", Badges.mission(wca) and Badges.claim_all(wca) == 7 and not Badges.mission(wca), str(wca.wopen_claimed))
+	_check("wopen badge and claim all", not Badges.mission_tabs(wca).is_empty() and Badges.claim_all(wca) == 7 and Badges.mission_tabs(wca).is_empty(), str(wca.wopen_claimed))
 	om.day += 7
 	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
 	# 장비·유물 이름 목록
 	var rom := PlayerGame.new()
 	_check("roster names", Roster.names(0, 0).size() == 5 and Roster.names(4, 14).size() == 5 and Roster.names(0, 0)[0] == "견습 대검", str(Roster.names(0, 0)))
-	rom.holdings[4][3] = 2
-	_check("roster owned text", Roster.owned_text(rom).contains("영웅 유물 ★2"), Roster.owned_text(rom))
 	# 오프라인 보상 — 1분 미만 없음, 12시간 상한
 	var olm := PlayerGame.new()
 	olm.gems = 1e7
@@ -2482,20 +2471,6 @@ func _test_player() -> void:
 	wm.cheat_end_day(1)
 	_check("weekly resets on new week", wm.weekly.is_empty() or Daily.wcount(wm, "pulls") == 0, str(wm.weekly))
 	_check("race resets on new week", wm.race_claimed.size() == 0 and Daily.wcount(wm, "kill") == 0, str(wm.race_claimed))
-	# 교환 상점: 코인 표, 주 한도, 주 초기화
-	var xs := PlayerGame.new(70)
-	xs.raid_coins = 1e5
-	xs.exp_coins = 100.0
-	xs.exp_coins = 1e5
-	xs.exp_coins = 100.0
-	xs.day = 8
-	xs.raid_coins = 0.0
-	xs.best = 2000
-	xs.cheat_charge(1e9)
-	xs.batch_cheat = true
-	xs.run_batch()
-	Unlocks.dispatch(xs, "t1", 8)
-	Unlocks.advance(xs, 8.1)
 	# 업적·마일스톤
 	var ac := PlayerGame.new(60)
 	ac.best = 1000
@@ -2624,13 +2599,6 @@ func _test_player() -> void:
 	var igem := em.gems   # 누르면 바로 승부
 	em.event_act(0)
 	_check("intruder beaten", em.event.is_empty() and em.ev_done == 5 and em.gems == igem + 200.0, "")
-	# 가상 결제액: 고정 상품만으로 시작, 소환이 늘면 단조 증가
-	var vs := PlayerGame.new(14)
-	var v0 := vs.virtual_spend()
-	vs.total_pulls = 1e9
-	vs.day = 120
-	_check("virtual spend monotonic", v0 > 1.5e6 and vs.virtual_spend() > v0 and vs.virtual_spend() > 9e11 and vs.card_lines().size() > 5, "%s %s" % [v0, vs.virtual_spend()])
-	# 시련: 제약 효과, 시작 조건, 첫 완료 보상(1회), 포기
 	var nb := PlayerGame.new(5)   # 새 용사는 소환 없이도 3분 안에 첫 보스(1-50)까지 가고, 거기서 막혀야 함
 	for _i in range(3600):
 		nb.step(0.05)

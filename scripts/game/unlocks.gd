@@ -1,4 +1,4 @@
-# 해금 콘텐츠 (26 문서): 레이드 3단계, 무한의 탑 3구간, 원정대 팀/채굴. 상태는 PlayerGame 변수, 규칙은 여기.
+# 해금 콘텐츠 (26 문서): 레이드 3단계, 무한의 탑 3구간, 원정대 팀. 상태는 PlayerGame 변수, 규칙은 여기.
 # 한계(차기): 콘텐츠 코인·전용 상점, 광고 추가 입장, 입장권·즉시 완료권 상품, 월드 오픈 이벤트, 순위표는 없음.
 class_name Unlocks
 extends RefCounted
@@ -19,7 +19,6 @@ const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 �
 	"pet": ["원정대 펫 팀", 25001, 2, 3],
 	"t3": ["원정대 3팀", 35001, 3, 2],
 }
-const MINE_UNLOCK := 5001                            # 2-1 채굴 지역
 const HOUR_OPTIONS := [4, 8, 12]
 const HOUR_MULT := {4: 0.55, 8: 1.0, 12: 1.4}
 
@@ -267,7 +266,7 @@ static func _collect(p, id: String) -> float:
 	return tk
 
 
-# 게임 시계를 hours 만큼 진행: 끝난 파견은 보상을 받고, 채굴은 8시간마다 보석 100 (= 다이아 100)
+# 게임 시계를 hours 만큼 진행: 끝난 파견은 보상을 받음
 static func advance(p, hours: float) -> void:
 	p.exp_clock += hours
 	exp_pass(p, hours)

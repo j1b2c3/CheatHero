@@ -4,7 +4,6 @@ extends RefCounted
 
 const BG := Color("14172a")
 const PANEL := Color("1e2340")
-const PANEL_LIGHT := Color("2a3160")
 const BORDER := Color("4a548f")
 const BAR := Color("dd9420")   # 흰 글자가 얹히는 막대의 금색
 const GOLD := Color("ffc83d")

@@ -1,5 +1,5 @@
 # 업적과 반복 마일스톤 (13 문서 5장, data/achievements.csv · achievement_milestones.csv 중 지금 구현된 기능으로 판정 가능한 것만).
-# 업적은 칭호 + 다이아 100, 전투력 효과 없음. 리그·VIP·이벤트 영웅·시즌 같은 미구현 기능의 업적은 해당 기능과 함께 추가.
+# 업적마다 다이아, 일부는 칭호(전투력 +0.5~3%).
 class_name Achievements
 extends RefCounted
 
@@ -35,7 +35,6 @@ static func reward(id: String) -> float:
 	if MORE.has(fam):
 		return MORE[fam][1].filter(func(q): return str(q[0]) == id.get_slice("_", 1))[0][1]
 	return GEMS.get(id, REWARD)
-
 
 
 const EVENT_N := 300.0

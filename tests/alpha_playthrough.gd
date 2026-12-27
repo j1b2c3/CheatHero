@@ -64,7 +64,7 @@ func _run(seed_v: int) -> int:
 			for sy in range(5):
 				Ads.free_pull(p, sy)
 			p.grow_collections()   # 하루 한 번 도감·동료 일괄 강화 (성실한 플레이어)
-			# 장르 보완 콘텐츠 — 무료 빠른 사냥·일일 상점 무료 상자·우편 모두 받기·길드 출석/기부/보스, 코인은 다이아로
+			# 장르 보완 콘텐츠 — 무료 빠른 사냥·일일 상점 무료 상자·우편 모두 받기
 			while not nonew and Daily.qh_cost(p) == 0.0:
 				Daily.quick_hunt(p)
 			if not nonew:

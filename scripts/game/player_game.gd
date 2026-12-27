@@ -9,7 +9,6 @@ const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "SSR", "
 const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
 const BASE_CP := 6.9
 const PULL_GEMS := 100
-const GEMS_PER_WON := 0.1            # V₩1,000 = 다이아 100 = 소환 1회
 const GOLD_COST_BASE := 100.0
 const GOLD_COST_R := 1.02
 const CRIT_CAP := 300
@@ -84,8 +83,6 @@ const EVENTS := {
 	"fairy": {"name": "상점 요정의 부탁", "gems": 100.0, "box": 0, "buff": "cp"},
 }
 const WALL_EVENTS := 3   # 막혀 있을 때 하루에 나오는 수 (일일 2회, 주간 20회를 채울 만큼)
-const EVENT_LIFE := 30.0          # 카드가 떠 있는 시간 (설정으로 2배 가능)
-var event_time_mult := 1.0
 var event := {}                   # 지금 떠 있는 이벤트 {id, left}
 var buff_cp_left := 0.0
 var ad_gold_left := 0.0   # 광고 골드 버프 남은 시간 (초) / 저장함
@@ -98,7 +95,6 @@ var ev_shown_by_type := {}
 # 엔딩 리포트용 집계 (16 문서 3장)
 var play_sec := 0.0
 var nick := "용사"   # 닉네임 (프로필·전투 이름표, 최대 8자)
-var coupons := []   # 사용한 쿠폰 코드 (daily.gd COUPONS)
 var hero_exp := 0.0   # 용사 경험치 (스테이지 처치마다 쌓임, 표시용 — 전투력엔 영향 없음)
 var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
@@ -151,13 +147,11 @@ func tap() -> bool:
 	return true
 var dg_runs: Array = [0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]   # 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
-var wish_gauge: Array = [0, 0, 0, 0, 0]   # 소원 게이지 (소환 횟수, WISH_N 에서 확정 1장)
+var wish_gauge: Array = [0, 0, 0, 0, 0]   # 소원 게이지 (소환 횟수)
 var wish_day: Array = [-1, -1, -1, -1, -1]   # 소원 확정을 마지막으로 받은 일차
 var sumlv: Array = [0, 0, 0, 0, 0]   # 소환 레벨
 var sum_exp: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # 지금 소환 레벨에서 한 소환 횟수 (시스템별)
 var dg_stat := 0   # 스탯 던전 누적 (영구 전투력)
-var job := -1   # 직업 (jobs.gd, -1 = 미선택)
-var pet_evo := 0   # 펫 진화 단계 (enhance.gd)
 var runes := 0.0   # 룬 (옵션 재설정·전용 장비 재료, options.gd)
 var item_lv := {}
 var item_extra := {}   # 선택권·랜덤권으로 받은 종류별 추가 보유 "s_k_v" → 장수
@@ -176,21 +170,10 @@ var formation := {}
 var opts: Array = [[[], [], []], [[], [], []], [[], [], []], [[], [], []], [[], [], []]]   # 시스템별 옵션 3칸 [종류, 등급]
 var opt_locks: Array = [[false, false, false], [false, false, false], [false, false, false], [false, false, false], [false, false, false]]
 var opt_pity: Array = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]   # 칸마다 등급업에 실패한 횟수
-var excl: Array = [0, 0, 0, 0, 0]   # 전용 장비 단계 (0 = 미제작)
 var shop_seen: Dictionary = {}   # 상점 탭 → 본 상품 (빨간 점은 새 상품에만)
 var race_claimed: Array = []   # 이번 주 받은 처치 레이스 구간
 
-# 리그 상태 (league.gd)
-var league_tier := -1
-var league_bots: Array = []
-var league_cp0 := 0.0   # 이번 주 상대를 정할 때의 내 전투력
-var league_best_tier := 0
-var league_up := 0
-var league_firsts := 0
-var league_settles := 0
 var cp_best := 0.0           # 역대 최고 전투력 (치트 리그 봇 기준)
-var last_settle := ""        # 최근 정산 결과 글 (저장 안 함)
-var league_result: Array = []   # 아직 안 본 정산 [지난 리그, 순위, 새 리그, 받은 다이아]
 
 # VIP 등급 (11 문서 2.6) — 누적 결제(쓴 V₩) 기준. 문서는 VIP 1(1만)·5(100만)·10(1억)·15(100억)만 정의, 사이 등급은 로그 보간 (근사)
 var demon_bought := false   # 마왕의 상점 패키지 (V₩99,000, 효과 없음, 10월드 한정 1회)
@@ -266,11 +249,8 @@ func say(cond: String, once := false) -> void:
 		ticker_log.pop_front()
 
 
-# 콘텐츠 코인·교환 상점 상태 (exchange.gd)
-var raid_coins := 0.0
-var exp_coins := 0.0
+# 상점 상태
 var shop_bought := {}
-var shop_week := 0
 
 # 업적 상태 (achievements.gd)
 var title := ""   # 고른 칭호 (업적 이름, "" 는 가장 높은 것, "-" 는 숨김)
@@ -336,7 +316,6 @@ var mails_seen := 0               # 도착한 운영팀 메일 수
 var inbox: Array = []   # 우편함 (mailbox.gd) [[제목, 내용, 다이아, 골드]]
 var subs := {}   # 월정액 남은 날 {상품 id: 일}
 var inbox_world := 0   # 우편함 월드 도달 축하를 보낸 월드
-var guild := {}
 var mail_choices: Array = []      # 고른 해명 (메일 순서대로)
 var mail_blocked := false         # 3차 메일의 [차단] 시도 (효과 없음)
 var cutscene_seen := false
@@ -462,28 +441,6 @@ func cp() -> float:
 		m *= Codex.mon_mult(self)
 		_cp = m * pow(Formulas.TIER_MULT, tier) * gold_part(stats) * pow(Formulas.MARK_MULT, marks) * pow(REPEAT_MULT, repeat_count) * Passes.hero_mult(self) * Enhance.total_mult(self) * Options.cp_mult(self) * Dungeons.cp_mult(self) * Items.cp_mult(self) * Codex.cp_mult(self) * Codex.equip_mult(self) * Companions.cp_mult(self)
 	return _cp
-
-
-# 전투력 상세 — 항목별 배율. 모두 곱하면 cp() 와 같다 (캐릭터 정보 창용)
-func cp_breakdown() -> Array:   # [[이름, 값]]
-	var out: Array = [["기본", BASE_CP]]
-	for s in range(Formulas.SYSTEM_COUNT):
-		var m := system_mult(s) * complete_mult(s)
-		out.append(["%s 소환 누적" % SYSTEM_NAMES[s], m])
-	out.append(["승급 %d단" % tier, pow(Formulas.TIER_MULT, tier)])
-	out.append(["골드 능력치", gold_part(stats)])
-	out.append(["증표 %d" % marks, pow(Formulas.MARK_MULT, marks)])
-	out.append(["특성", pow(REPEAT_MULT, repeat_count)])
-	out.append(["시즌 보너스", Passes.hero_mult(self)])
-	out.append(["강화", Enhance.total_mult(self)])
-	out.append(["옵션", Options.cp_mult(self)])
-	out.append(["스탯 던전", Dungeons.cp_mult(self)])
-	out.append(["장비·스킬·펫·유물 도감", Codex.cp_mult(self)])
-	out.append(["장비 장착", Codex.equip_mult(self)])
-	out.append(["몬스터 도감", Codex.mon_mult(self)])
-	out.append(["동료 패시브·도감", Companions.cp_mult(self)])
-	out.append(["칭호", Achievements.title_mult(self)])
-	return out
 
 
 func gold_mult() -> float:   # 광고 골드 x2 (30분)
@@ -779,7 +736,6 @@ func cutscene_lines() -> Array:
 const EVENT_TIME := {"goblin": 40.0, "intruder": 60.0, "rift": 10.0, "merchant": 60.0, "fairy": 60.0}   # 설정의 "시간 2배"를 모두에게
 const EVENT_SPAWN := ["goblin", "intruder", "merchant"]   # 글이 시키는 단추를 누르는 균열·요정은 나오지 않음
 const GOBLIN_HITS := 3
-const MERCHANT_OPTIONS := ["다이아 100", "골드 상자 1개", "스킨 염색"]
 const FAIRY_PRICES := ["₩1,100", "₩3,300", "₩5,500"]
 
 
@@ -1167,7 +1123,6 @@ func sumlv_up(s: int) -> bool:
 
 
 # 소원 목록 — 풀 최고 등급 바로 아래(0)부터 2칸 더 아래까지 고름
-const WISH_N := 300
 
 
 func wish_grade(s: int) -> int:
@@ -1831,29 +1786,6 @@ func _auto() -> void:
 
 
 # ── 엔딩 리포트 "원정 기록" (16 문서 3장). 가상 결제액 최소 환산식(3.2)은 차기, 지금은 실제 충전·사용액만 ──
-# 가상 결제액 최소 환산 (16 문서 3.2의 구조, 근사): 월정액·패스·패키지 같은 고정 상품 + 그 상품 다이아로 못 채운 소환분을 상점 결제로 환산.
-# 근사인 이유: 추가 상품(11 문서 2.7~2.8)·리그 패키지·골드 상자 구매 수 집계가 아직 없음 → 실제 최소값보다 작게 나옴
-func virtual_spend() -> float:
-	var months := ceili(day / 30.0)
-	var seasons := ceili(day / 28.0)
-	var weeks := ceili(day / 7.0)
-	var used := total_pulls * PULL_GEMS
-	var fixed := 9900.0 * months + 99000.0 * seasons + 1500000.0 + 3300.0 * day + 16500.0 * weeks + 165000.0 + 44000.0   # 주간 다이아 패키지 정가
-	if days_skipped > 0:
-		fixed += STONE_TICKET_WON * TICKETS_PER_DAY * days_skipped
-	var fixed_dia := 7000.0 * months + 30000.0 * seasons + 600000.0 + 600.0 * day + 5000.0 * weeks
-	var shop := maxf(0.0, used - fixed_dia - 0.005 * fixed) / (GEMS_PER_WON + 0.005)
-	return fixed + shop
-
-
-# 공유 카드 한 장: 가상 결제액, 게임 날짜, 실제 시간, 회차, 고른 해명, 체급 비교 한 줄
-func card_lines() -> Array:
-	return ["원정 기록", "",
-		"패키지 정가 ₩%s어치를 %s에 경험했습니다 (실제 결제 0원)" % [NumFmt.korean(spent_total), fmt_time(play_sec)],
-		"", "게임 날짜 %d일 · 환생 %d회 · 승급 %d단 · VIP %d" % [day, loops, tier, vip_level()],
-		"총 소환 %s회 · 최고 기록 %s" % [NumFmt.korean(total_pulls), Formulas.label(best)]]
-
-
 static func fmt_time(sec: float) -> String:
 	var m := int(sec / 60.0)
 	if m < 60:   # "0시간 45분" → "45분"
@@ -1862,7 +1794,6 @@ static func fmt_time(sec: float) -> String:
 
 
 func report_lines() -> Array:
-	var cheated := first_cheat_sec >= 0.0
 	var L: Array = []
 	L.append("=== 원정 기록 ===")
 	L.append("결과: %s" % ("마왕 처치 (10-5000)" if ended else "진행 중 (%s)" % Formulas.label(g)))
@@ -1887,11 +1818,11 @@ func report_lines() -> Array:
 # ── 저장 / 불러오기 ─────────────────────────────────────────────
 const SAVE_VERSION := 1
 const PULL_LOG := 30
-const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
+const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
-		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "event_time_mult", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "league_tier", "league_bots", "league_cp0", "league_best_tier", "league_up", "league_firsts", "league_settles", "league_result", "cp_best", "demon_bought", "raid_coins", "exp_coins", "shop_bought", "shop_week", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "job", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "pet_evo", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "excl", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
@@ -1901,7 +1832,7 @@ const SAVE_FIELDS := ["won", "nick", "coupons", "gems", "gold", "stones", "holdi
 		"bonds",
 		"paid_total", "pkg_buys",
 		"ad_gold_left", "ad_atk_left",
-		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "guild", "subs", "mon_kills"]
+		"finale_phase", "finale_left", "demon_paid", "finale_cheated", "mails_seen", "mail_choices", "mail_blocked", "cutscene_seen", "inbox", "inbox_world", "subs", "mon_kills"]
 
 
 func to_dict() -> Dictionary:
@@ -1966,7 +1897,7 @@ func from_dict(d: Dictionary) -> void:
 				for k in v:
 					if TRAITS.has(k):
 						traits[k] = true
-			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "quest_idx", "quest_got", "shop_week", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "job", "dg_stat", "pet_evo", "wopen_world", "wopen_day", "wopen_season", "league_tier", "league_best_tier", "league_up", "league_firsts", "league_settles":
+			"stones", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops", "dungeon_runs", "ticket_runs", "gold_box_stock", "days_skipped", "repeat_count", "trait_points_earned", "ev_shown", "ev_done", "finale_phase", "demon_paid", "mails_seen", "raid_runs", "raid_total", "tower_runs", "tower_floor", "tower_total", "mine_cycles", "exp_total", "attend_count", "attend_day", "quest_idx", "quest_got", "season_idx", "season_banked", "season_owned", "hero_count", "hero_season", "ads_watched", "mileage", "tickets_used", "bonus_tickets", "dg_stat", "wopen_world", "wopen_day", "wopen_season":
 				set(f, int(v))
 			_:
 				set(f, v)

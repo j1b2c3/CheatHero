@@ -241,7 +241,7 @@ static func discovered(p, s: int) -> int:
 
 
 static func codex_mult(p) -> float:
-	if p.batch_cheat:   # 치트(봇) 경로는 꺼 둠 — 수집 세트(sets.gd)와 같게, 시뮬레이션 기준선 유지
+	if p.batch_cheat:   # 치트(봇) 경로는 꺼 둠 — 시뮬레이션 기준선 유지
 		return 1.0
 	var n := 0
 	for s in SYS:

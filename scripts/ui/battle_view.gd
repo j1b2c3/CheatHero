@@ -3,13 +3,6 @@
 class_name BattleView
 extends Control
 
-const SKY := [   # 월드 1~10: [위, 아래]
-	[Color(0.35, 0.65, 0.95), Color(0.75, 0.9, 1.0)], [Color(0.15, 0.1, 0.35), Color(0.5, 0.35, 0.7)],
-	[Color(0.2, 0.7, 0.85), Color(0.95, 0.9, 0.7)], [Color(0.3, 0.4, 0.45), Color(0.6, 0.7, 0.7)],
-	[Color(0.95, 0.5, 0.3), Color(1.0, 0.85, 0.5)], [Color(0.9, 0.6, 0.2), Color(0.95, 0.85, 0.6)],
-	[Color(0.12, 0.08, 0.2), Color(0.4, 0.2, 0.4)], [Color(0.85, 0.4, 0.15), Color(0.95, 0.75, 0.35)],
-	[Color(0.5, 0.7, 0.9), Color(0.95, 0.97, 1.0)], [Color(0.2, 0.05, 0.1), Color(0.55, 0.1, 0.15)],
-]
 var info := {}            # update_state 로 받은 값
 var _t := 0.0
 var _banner_t := 0.0   # 신규 등급 개방 배너 남은 시간
@@ -154,7 +147,7 @@ func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도
 	return 166.0 if info.get("wall", false) else 92.0
 
 
-# 레이드·탑·승급 던전·길드 보스 전투 장면. 누르면 건너뜀
+# 레이드·탑·승급 던전 전투 장면. 누르면 건너뜀
 signal contest_done
 signal contest_start
 const CT_T := 2.8        # 전체 시간, 마지막 CT_END 초는 결과 글
@@ -238,12 +231,7 @@ func _draw_ct(ground: float, k: float) -> void:
 	if over:
 		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
 		var es := int(lerpf(64.0, 44.0, a))
-		var da := 1.0 - clampf((float(_ct["t"]) - CT_T + CT_END) / 0.45, 0.0, 1.0)
-		if false:
-			var dh := mh * (1.0 + 0.15 * (1.0 - da))
-			draw_texture_rect(mt, Rect2(bx - dh * mw / mh / 2.0, ground - dh + 10.0, -dh * mw / mh, dh), false, Color(2.5, 2.5, 2.5, da))
 		var ry := size.y * 0.27
-		var ecol := Color(1, 0.8, 0.3) if _ct["win"] else Color(0.55, 0.62, 0.8)
 		var rc := Vector2(_sx0() + _sw() / 2.0, ry)
 		if _ct["win"]:
 			UiTheme.rays(self, rc, 330.0 * a, Color(1.0, 0.85, 0.4, 0.6 * a), _t)
@@ -303,7 +291,6 @@ var _chest: Array = []   # 보스 보물상자 [위치, y속도, 나이] — 떨
 var _cp_shown := -1.0   # 화면에 보이는 전투력 (목표값까지 굴러감)
 var _skill_i := 0
 var _skill_name := ""
-const SKILL_COLS := [Color(1.0, 0.55, 0.2), Color(0.4, 0.9, 1.0), Color(1.0, 0.9, 0.4), Color(0.75, 0.6, 1.0), Color(1.0, 0.4, 0.3)]   # 찌르기, 폭발
 var _skill_ic := ""   # 이름 옆 그림
 
 
@@ -466,8 +453,6 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
 		var p: float = clampf(fx[3] / CFX_T, 0.0, 1.0)
-		var a := clampf((1.0 - p) * 2.5, 0.0, 1.0)
-		var col: Color = ROLE_COLORS[fx[0]]
 		var tgt := Vector2(size.x * 0.66, ground - 45.0 * k)
 		match fx[0]:
 			"딜러":   # 적을 세 번 벰
@@ -996,7 +981,6 @@ func _draw() -> void:
 		gx += 64.0
 	# 배경 소품 층 (나무·바위·덤불, 월드별 색) — 산과 땅 사이 속도로 흘러감
 	var period := 560.0 * k
-	var poff := fmod(_t * (150.0 if dash else 50.0), period)
 	var px0 := w   # 나무·바위도 배경 그림에 포함
 	while px0 < w:
 		for pr in [["tree", 0.0], ["bush", 150.0], ["rock", 280.0], ["tree", 380.0], ["bush", 470.0]]:
@@ -1136,7 +1120,6 @@ func _draw() -> void:
 		var bkind: String = str(info.get("boss_kind", ""))   # 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0
 		if bkind == "":   # 일반 보스(50마다)는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만
-			var nbs := ["goblin", "mush", "slime", "skull"]   # 보스 이름 순서(world_data: (g/50)%4 → 전사·주술사·거수·기사)에 맞춤
 			var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[(int(info.get("g", 0)) / 50) % 3]   # 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
 			b_nm = "mon_%s_%d_big" % wbm
 			bt = _tex(b_nm)
@@ -1232,26 +1215,26 @@ func _draw() -> void:
 		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
-	if true:   # 편성 동료가 적에게 탄을 쏨
-		var tgt := Vector2(w * 0.64, ground - 36.0 * k)
-		if not boss and not in_contest() and _mon_mid[_aim] != Vector2.ZERO:   # 동료도 용사가 노리는 몬스터를 침
-			tgt = _mon_mid[_aim]
-		for sh in shots:
-			var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
-			var sfx_n: PackedStringArray = sh[3].split(" ")   # [색, 날아가는 모양, 맞는 모양]
-			if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 동료가 맞힌 피해도 작은 숫자로
-				_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)
-			_shot_ph[sh[2]] = ph
-			if ph < 0.8:
-				var q := ph / 0.8
-				var sp0: Vector2 = sh[0]
-				var sway := 24.0 if ["wave", "arrow", "spear"].has(sfx_n[1]) else 60.0
-				var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * sway * k)
-				var pos: Vector2 = arc.call(q)
-				_fx("%s_%s" % [sfx_n[1], sfx_n[0]], fmod(_t * 1.6, 1.0), pos, (arc.call(q + 0.02) - pos).angle() if sway < 60.0 else 0.0)
-			else:
-				var on_ground: bool = ["bolt", "pillar"].has(sfx_n[2])
-				_fx("%s_%s" % [sfx_n[2], sfx_n[0]], (ph - 0.8) / 0.2, tgt + Vector2(0, 26.0 * k if on_ground else 0.0))
+	# 편성 동료가 적에게 탄을 쏨
+	var tgt := Vector2(w * 0.64, ground - 36.0 * k)
+	if not boss and not in_contest() and _mon_mid[_aim] != Vector2.ZERO:   # 동료도 용사가 노리는 몬스터를 침
+		tgt = _mon_mid[_aim]
+	for sh in shots:
+		var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
+		var sfx_n: PackedStringArray = sh[3].split(" ")   # [색, 날아가는 모양, 맞는 모양]
+		if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 동료가 맞힌 피해도 작은 숫자로
+			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)
+		_shot_ph[sh[2]] = ph
+		if ph < 0.8:
+			var q := ph / 0.8
+			var sp0: Vector2 = sh[0]
+			var sway := 24.0 if ["wave", "arrow", "spear"].has(sfx_n[1]) else 60.0
+			var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * sway * k)
+			var pos: Vector2 = arc.call(q)
+			_fx("%s_%s" % [sfx_n[1], sfx_n[0]], fmod(_t * 1.6, 1.0), pos, (arc.call(q + 0.02) - pos).angle() if sway < 60.0 else 0.0)
+		else:
+			var on_ground: bool = ["bolt", "pillar"].has(sfx_n[2])
+			_fx("%s_%s" % [sfx_n[2], sfx_n[0]], (ph - 0.8) / 0.2, tgt + Vector2(0, 26.0 * k if on_ground else 0.0))
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0] - Vector2(_dot, _dot), Vector2(_dot, _dot) * 2.0), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := get_theme_default_font()
@@ -1395,7 +1378,6 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([Vector2(qx + 10, hy), Vector2(qx + 26, hy), Vector2(qx + 16, hy + 10), Vector2(qx, hy + 10)]), Color(0.95, 0.25, 0.2, 0.9 * wa))
 		if wbig:
 			draw_string(font, Vector2(wlx, wy + 40), str(info.get("boss_kind", "")), HORIZONTAL_ALIGNMENT_CENTER, _sw(), 20, Color(1, 0.85, 0.3, wa))
-		var wkind: String = str(info.get("boss_kind", ""))   # 구역/월드 보스면 종류를 붙임 (색도 금/빨강)
 		var wtxt := _boss_label(info)   # 이름만 크게
 		var wfs := _fit_fs(font, wtxt, 36 if wbig else 26, _sw() - 40)
 		draw_string_outline(font, Vector2(wlx, wy + (77 if wbig else 33)), wtxt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), wfs, 8, Color(0.03, 0.0, 0.02, wa))
@@ -1431,12 +1413,6 @@ func _draw() -> void:
 		draw_string(font, Vector2(tsx, 58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
 	if not in_contest():   # 레이드·탑에서 사냥터 이름은 숨김
 		draw_string(font, Vector2(14, 58), str(info.get("world_name", "")) + " ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
-	var zrem := ceili(int(info.get("g", 0)) / 500.0) * 500 - int(info.get("g", 0))   # 다음 구역 보스(전역 500마다, zone_bosses.csv)까지 남은 스테이지
-	if false:
-		var ztxt := "%s 보스까지 %d" % ["월드" if (int(info.get("g", 0)) + zrem) % Formulas.STAGES == 0 else "구역", zrem]
-		var zx := 14.0 + font.get_string_size(str(info.get("world_name", "")) + "  ▸ 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0   # 월드 이름 줄 오른쪽 (아래는 왼쪽 메뉴 버튼에 가림)
-		draw_string_outline(font, Vector2(zx, 57), ztxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.03, 0.03, 0.08))
-		draw_string(font, Vector2(zx, 57), ztxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.GOLD)
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
 	var nar := _narrow()   # 세로 화면(폭 720) — 게이지를 스테이지 글 오른쪽~전투력 왼쪽 사이로, 전투력·마왕성 %는 오른쪽 끝 정렬
@@ -1455,12 +1431,6 @@ func _draw() -> void:
 		_hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))
 	for wi in range(1, 1 if foe else 10):
 		draw_rect(Rect2(bx0 + bw * wi / 10.0, 36, 1, 7), Color(1, 1, 1, 0.45))
-	if true:
-		pass
-	elif nar:
-		draw_string(get_theme_default_font(), Vector2(bx0, 55), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, bw, 13, Color(0.95, 0.7, 1.0))
-	else:
-		draw_string(get_theme_default_font(), Vector2(bx0 + bw + 6, 40), "마왕성 %.1f%%" % (cf * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.7, 1.0))
 	if foe:
 		var ctm := in_contest()
 		var bk: String = str(info.get("boss_kind", ""))
@@ -1483,9 +1453,6 @@ func _draw() -> void:
 		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % CheatModel.BOSS_EVERY, CheatModel.BOSS_EVERY]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
 		draw_string_outline(font, Vector2(bx0, 26), ptx, HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(bx0, 26), ptx, HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
-	if false:
-		draw_string_outline(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, 4, Color(0.15, 0.0, 0.0))
-		draw_string(font, Vector2(bx0 + 4, 26), "보스 피해 x%.2f" % float(info["boss_mult"]), HORIZONTAL_ALIGNMENT_RIGHT, bw - 8, 13, Color(1.0, 0.45, 0.4))
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # 굴러가는 중엔 초록·조금 크게
 	if nar:   # 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
 		draw_string(font, Vector2(0, 34), "전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", ""))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
