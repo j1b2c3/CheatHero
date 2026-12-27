@@ -198,6 +198,28 @@ func _process(_dt: float) -> bool:
 			print("FAIL 패키지 창 하루 한 번 ", seen_of)
 		_s.game.daily = dly
 		_s.game.max_g = omg
+		var ad_own: bool = _s.game.owned["ad_remove"]   # 가짜 광고: 다 본 뒤 X 를 눌러야 보상, 사면 보던 것도 끝나고 다시 안 나옴
+		var ad_n := [0]
+		var ad_of := func(): return _s.get_children().filter(func(q): return q.has_meta("t0") and q.has_meta("cut") and not q.is_queued_for_deletion())
+		_s.game.owned["ad_remove"] = false
+		_s._ad(func(): ad_n[0] += 1)
+		var adc: Control = ad_of.call()[0]
+		var ad_got := [ad_n[0], adc.get_node("x").disabled]
+		adc.set_meta("t0", Time.get_ticks_msec() - 6000)
+		process_frame.emit()
+		ad_got.append(adc.get_node("x").disabled)
+		adc.get_node("x").pressed.emit()
+		ad_got.append_array([ad_n[0], ad_of.call().size()])
+		_s._ad(func(): ad_n[0] += 1)
+		_s.game.owned["ad_remove"] = true
+		process_frame.emit()
+		ad_got.append_array([ad_n[0], ad_of.call().size()])
+		_s._ad(func(): ad_n[0] += 1)
+		ad_got.append_array([ad_n[0], ad_of.call().size()])
+		_s.game.owned["ad_remove"] = ad_own
+		if ad_got != [0, true, false, 1, 0, 2, 0, 3, 0]:
+			_bad += 1
+			print("FAIL 가짜 광고 ", ad_got)
 		_s.game.loops = ao[0]
 		_s.game.attend_day = ao[1]
 		_s._offer_ms = ao[2]

@@ -185,6 +185,7 @@ var page_big := false
 const HOME_PAGE := "성장"   # 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
 var page_area: VBoxContainer   # 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
+var shop_free: Label
 var head_tabs: HBoxContainer
 var page_toast: Label
 var dim: ColorRect   # 창 뒤 어두운 막
@@ -431,6 +432,9 @@ func _ready() -> void:
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
 	head.add_child(page_title)
+	shop_free = Label.new()   # ₩ 값이 붙어 있어도 실제 돈이 들지 않음
+	shop_free.text = "모든 상품 0원"
+	head.add_child(shop_free)
 	head_tabs = HBoxContainer.new()
 	head.add_child(head_tabs)
 	get_window().window_input.connect(func(_ev): _touch_ms = Time.get_ticks_msec())   # 자동 절전
@@ -587,11 +591,12 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 			if own:   # 이미 2배로 들어옴
 				_sfx("reward")
 				return
-			var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)
-			o2.append_array(game.idle_cards(game.offline_items, 2.0))
-			game.double_offline()
-			_gain_popup.call_deferred("2배 보상", o2)
-			_refresh())
+			_ad.call_deferred(func():
+				var o2: Array = [[["cur_gold"], game.offline_gold * 2.0], [["cur_gem"], game.offline_gems * 2.0]].filter(func(x): return x[1] > 0.0)
+				o2.append_array(game.idle_cards(game.offline_items, 2.0))
+				game.double_offline()
+				_gain_popup.call_deferred("2배 보상", o2)
+				_refresh()))
 		add_child(dlg)
 		dlg.popup_centered()
 		return dlg
@@ -1633,7 +1638,7 @@ func _attend_popup() -> void:
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			dlg.queue_free()
-			_claim("출석 보상", func(): Ads.watch(game, "attend")))
+			_ad.call_deferred(func(): _claim("출석 보상", func(): Ads.watch(game, "attend"))))
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)
@@ -2083,8 +2088,7 @@ func _build_battle(root: Node) -> void:
 			if Ads.full(game, key):
 				battle_view.flash("적용 중" if key == "atk" and Ads.skip(game) else "최대 2시간")
 			else:
-				Ads.watch(game, key)
-			_refresh())
+				_ad(func(): Ads.watch(game, key); _refresh()))
 		bb.custom_minimum_size = Vector2(74, 48)
 		bb.add_theme_font_size_override("font_size", 18)
 		buff_btns[key] = bb
@@ -5041,11 +5045,12 @@ func _build_summon() -> void:
 	v.add_child(adrow2)
 	for k in ["gold", "atk", "gem", "summon"]:
 		ad_buttons[k] = _btn(adrow2, "", func():
-			if k == "summon":
-				if Ads.watch(game, k, ad_system):
-					_show_summon(Ads.last_pull)
-			else:
-				_claim("무료 보상" if Ads.skip(game) else "광고 보상", func(): Ads.watch(game, Ads.gem_key(game) if k == "gem" else k, ad_system)))
+			_ad(func():
+				if k == "summon":
+					if Ads.watch(game, k, ad_system):
+						_show_summon(Ads.last_pull)
+				else:
+					_claim("무료 보상" if Ads.skip(game) else "광고 보상", func(): Ads.watch(game, Ads.gem_key(game) if k == "gem" else k, ad_system))))
 		var ab: Button = ad_buttons[k]
 		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK["gem_box" if k == "gem" else k][1], 36)
 		ab.custom_minimum_size.y = 60
@@ -6062,10 +6067,6 @@ func _build_shop() -> void:
 	# 그림은 카드 왼쪽에)
 	shop_info = Label.new()
 	v.add_child(shop_info)
-	var note := Label.new()
-	note.text = "모든 상품은 0원에 결제됩니다."
-	v.add_child(note)
-	note.visible = false
 	shop_info.visible = false
 
 
@@ -6260,9 +6261,61 @@ static func _hms(n: int) -> String:
 	return "%d:%02d:%02d" % [n / 3600, n / 60 % 60, n % 60]
 
 
-func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String, id := "") -> void:   # 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
+const AD_SEC := 5.0
+
+
+func _ad(then: Callable) -> void:   # 게임 속 가짜 광고: 끝나고 X 를 누르면 보상. 광고 제거를 사면 나오지 않고, 보던 것도 바로 끝남
+	if Ads.skip(game):
+		then.call()
+		return
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.z_index = 100
+	c.set_meta("cut", true)
+	c.set_meta("t0", Time.get_ticks_msec())
+	var who: Dictionary = Companions.all.pick_random()
+	var pic: Texture2D = load(Companions.illust(game, who["id"]))
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("0b0d1c"))
+		_offer_draw(c, c.size - Vector2(0, 130), who["name"], "", pic)
+		c.draw_style_box(UiTheme.box(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8), Rect2(16, 16, 148, 40))
+		_pic_text(c, Vector2(30, 43), "게임 속 광고", 20, Color.WHITE))
+	var x := _btn(c, "", func(): pass)
+	x.name = "x"
+	x.custom_minimum_size = Vector2(64, 64)
+	x.add_theme_font_size_override("font_size", 26)
+	x.add_theme_color_override("font_disabled_color", Color.WHITE)
+	x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	x.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var buy := _btn(c, "광고 제거   ₩" + _won(Packages.price(game, "ad_remove")), func(): _buy_package("ad_remove"))
+	buy.custom_minimum_size = Vector2(360, 72)
+	buy.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 28)
+	buy.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hl(buy, true)
+	add_child(c)
+	var done := func():
+		if c.is_queued_for_deletion():
+			return
+		c.remove_meta("cut")
+		c.queue_free()
+		then.call()
+	x.pressed.connect(done)
+	var tick := func():
+		var s := ceili(AD_SEC - (Time.get_ticks_msec() - int(c.get_meta("t0"))) / 1000.0)
+		x.text = str(s) if s > 0 else "X"
+		x.disabled = s > 0
+		c.queue_redraw()
+		if Ads.skip(game) and not _modal_open(false):   # 광고를 보다가 광고 제거를 삼. 구매 완료 창을 닫은 뒤에
+			done.call()
+	tick.call()
+	get_tree().process_frame.connect(tick)
+	c.tree_exiting.connect(func(): get_tree().process_frame.disconnect(tick))
+
+
+func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String, id := "", pic: Texture2D = null) -> void:   # 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
 	var bg := UiTheme.backdrop(game.pool_world())
-	var tex: Texture2D = load(Companions.illust(game, Packages.hero_of(game, id))) if id.begins_with("comp_new") or id == "lim_hero" else UiTheme.sprite("npc_shop")   # 동료 패키지는 그 동료 그림
+	var tex: Texture2D = pic if pic != null else load(Companions.illust(game, Packages.hero_of(game, id))) if id.begins_with("comp_new") or id == "lim_hero" else UiTheme.sprite("npc_shop")   # 동료 패키지는 그 동료 그림
 	ci.set_meta("kept", [bg, tex])
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
@@ -6637,7 +6690,7 @@ func _pkg_note(id: String) -> String:   # 그림 칸으로 못 보여 주는 것
 	if id == "pkg_newbie":
 		return "%d일 남음" % (8 - game.day)
 	if id in PlayerGame.ONE_TIME:
-		return {"speed2x": "전투 속도 2배", "ad_remove": "방치·출석 보상 2배\n공격 x1.5 상시"}[id]
+		return {"speed2x": "전투 속도 2배", "ad_remove": "광고 없음, 공격 x1.5\n방치·출석 보상 2배"}[id]
 	return "첫 구매 2배" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
 
 
@@ -8325,20 +8378,25 @@ func _build_contents() -> void:
 			r["title"] = "레이드 %d단계" % r.get("level", 0), func():
 			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)
-	btn_tower = _btn(ct["tower"]["side"], "", func():
-		if game.tower_runs >= Unlocks.TOWER_RUNS and not Ads.watch(game, "tower"):
-			return
+	var climb := func():
 		var f0 := game.tower_floor
 		var tr := {}
 		_claim("무한의 탑", func(): Unlocks.run_tower(game); tr["title"] = "무한의 탑 %d층" % game.tower_floor, func():
 			var tw := (f0 / 10) % 10 + 1
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
-			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr))
+			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr)
+	btn_tower = _btn(ct["tower"]["side"], "", func():
+		if game.tower_runs < Unlocks.TOWER_RUNS:
+			climb.call()
+		elif Ads.left(game, "tower") > 0:
+			_ad(func():
+				if Ads.watch(game, "tower"):
+					climb.call()))
 	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 128), "원정대")   # 곡괭이는 채굴장으로
 	ct["exp"] = e
-	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _claim("원정 완료", func():
+	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _ad(func(): _claim("원정 완료", func():
 		Ads.watch(game, "exp", -1)
-		game.exp_news = 0.0))
+		game.exp_news = 0.0)))
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	e["body"].add_child(slots)
@@ -8579,12 +8637,13 @@ func _build_dungeons() -> void:   # 배경 그림 배너 카드
 	for i in range(Dungeons.NAMES.size()):
 		var b := _banner(dg_box, DG_BG[i], UiTheme.icon("res://assets/icons/dg_%d.png" % i, 128), Dungeons.NAMES[i])
 		dg_ui.append(b)
-		dg_btns.append(_btn(b["side"], "", func(): _claim(Dungeons.NAMES[i], func():
+		dg_btns.append(_btn(b["side"], "", func():
 			if Dungeons.left(game, i) > 0:
-				while Dungeons.run(game, i):
-					pass
+				_claim(Dungeons.NAMES[i], func():
+					while Dungeons.run(game, i):
+						pass)
 			else:
-				Ads.watch(game, "dungeon", i))))
+				_ad(func(): _claim(Dungeons.NAMES[i], func(): Ads.watch(game, "dungeon", i)))))
 	_refresh_dungeons()
 
 
@@ -9930,6 +9989,7 @@ func _open_page(nm: String) -> void:
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]
+	shop_free.visible = nm == "상점"
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
