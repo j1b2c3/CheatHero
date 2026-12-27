@@ -6309,9 +6309,9 @@ func _wall_pull(go: Button) -> Button:   # 막혔을 때 소환 화면이면 지
 				return ad_free_buttons[sys]
 			if _weak_system() != sys:
 				return summon_tabs[SUMMON_ORDER.find(_weak_system())]
-	for n in [100, 10]:
+	for n in [100, 1, 10]:   # 100회가 안 되면 [최대](1). 막힐 때마다 10회씩 되풀이하지 않게
 		for pb in pull_btns:
-			if pb[1] == n and pb[0].is_visible_in_tree() and game.gems >= n * PlayerGame.PULL_GEMS:
+			if pb[1] == n and pb[0].is_visible_in_tree() and game.gems >= (20 if n == 1 else n) * PlayerGame.PULL_GEMS and (n > 1 or pb[0].has_meta("all")):
 				return pb[0]
 	if game.gems < 1000.0 and grow_all_btn.is_visible_in_tree() and _gold_rich():   # 다이아를 다 썼으면 모인 골드
 		return grow_all_btn

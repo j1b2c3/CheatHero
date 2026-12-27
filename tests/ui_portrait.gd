@@ -393,6 +393,17 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	if h2 != _s.quest_btn or h3 != _s.ad_free_buttons[0]:
 		fails += 1
 		print("FAIL guide hand ", h2, " ", h3)
+	for fk in range(5):   # 무료를 다 받은 뒤 100회가 안 되면 [최대], 20회도 안 되면 [10회]
+		_s.game.daily["free1_%d" % fk] = 1
+	_s._open_summon(_s._weak_system())
+	var hm1: Button = _s._hand_target()
+	_s.game.gems = 1500.0
+	var hm2: Button = _s._hand_target()
+	if hm1 == null or not hm1.has_meta("all") or hm2 == null or _s.pull_btns.filter(func(q): return q[0] == hm2)[0][1] != 10:
+		fails += 1
+		print("FAIL 최대 소환 손 ", hm1, " ", hm2)
+	for fk in range(5):
+		_s.game.daily.erase("free1_%d" % fk)
 	_s._close_page()
 	_s.game.best = 1600   # 1-1000 뒤에도 첫 환생까지 안내, 환생 뒤에는 첫 특성
 	_s.game.g = 1600
