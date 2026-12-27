@@ -4743,7 +4743,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 	var is_c := s == Companions.SYS
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
-	var bh: float = box.get_meta("bh", 84.0 if box.get_meta("low", false) else 344.0 + _spare_h() * 0.7)
+	var bh: float = box.get_meta("bh", (84.0 if box.get_meta("low", false) else 344.0) + _spare_h() * 0.7)
 	var low: bool = bh < 200.0   # 낮은 그림 줄: 이름 없이 그림만
 	pn.custom_minimum_size = Vector2(0, bh)
 	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4788,7 +4788,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		var h: float = (318.0 if k == 0 else 270.0) if is_c else (190.0 if k == 0 else 145.0)   # 낮아진 배너에 맞춤
 		h *= minf(bh / 344.0, 1.5 if is_c else 1.4)
 		if low:
-			h = 76.0 if k == 0 else 66.0
+			h = minf(bh - 8.0, 130.0) * (1.0 if k == 0 else 0.87)
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
 		var glow := TextureRect.new()
 		var gg := Gradient.new()
@@ -8653,7 +8653,7 @@ func _refresh_options() -> void:
 	var TIER_COL := Options.TIER_RARITY.map(func(r): return Codex.rarities[r]["color"])   # 도감과 같은 색
 	for si in range(Formulas.SYSTEM_COUNT):
 		_hl(opt_many_btns[si], opt_many)
-		opt_many_btns[si].visible = gm.runes >= 200.0 or opt_many
+		opt_many_btns[si].visible = (gm.runes >= 200.0 or opt_many) and range(3).any(func(i): return Options.slot_open(gm, si, i) and not gm.opt_locks[si][i] and (gm.opts[si][i].size() < 2 or int(gm.opts[si][i][1]) < Options.RANK_UP.size()))   # 등급을 올릴 칸이 있을 때만
 		if not opt_xlbl[si].is_visible_in_tree() and opt_xlbl[si].text != "":
 			continue
 		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
@@ -11417,9 +11417,9 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	var tgr: GridContainer = trait_buttons[PlayerGame.TRAIT_ORDER[0]].get_meta("grid")
 	var fold := tall and not page_big   # 다 배웠고 반쪽 화면이면 나무를 접음
 	tgr.visible = not fold
-	trait_ban.visible = page_big or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))
+	trait_ban.visible = page_big or _spare_h() > 160.0 or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))
 	if not page_big:
-		trait_ban.custom_minimum_size.y = 150.0
+		trait_ban.custom_minimum_size.y = 150.0 + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
 	trait_ban.queue_redraw()
 	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # 성장 화면의 [환생]과 같은 기준
