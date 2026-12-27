@@ -500,6 +500,8 @@ func _ready() -> void:
 		_cfg_save("view", "page_big", page_big)   # 다음에 켤 때도 고른 크기로
 		_layout_page(true))
 	page_close_btn = _btn(head, "", func(): _close_page())
+	for hb2 in [pkg_head_btn, page_big_btn, page_close_btn]:
+		hb2.theme_type_variation = "SubButton"
 	for hb2 in [page_big_btn, page_close_btn]:
 		hb2.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hb2.custom_minimum_size.x = 52
@@ -715,8 +717,12 @@ func _hl(b: Button, on: bool) -> void:
 	b.set_meta("hl", on)
 	if on:   # 금색 위의 금색 글자는 안 읽힘
 		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_outline_color", Color("6b3208"))
+		b.add_theme_constant_override("outline_size", 5)
 	else:
 		b.remove_theme_color_override("font_color")
+		b.remove_theme_color_override("font_outline_color")
+		b.remove_theme_constant_override("outline_size")
 	for st in ["normal", "hover"]:
 		if on:
 			b.add_theme_stylebox_override(st, UiTheme.tex("btn_gold"))
@@ -1941,7 +1947,7 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 
 func _skill_slot_col(b: Button, col: Color) -> void:   # 등급 색 바탕
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := _grade_box(col.lightened(0.15) if st == "hover" else col)
+		var sb := _grade_box(col, 5, 0.15 if st == "hover" else 0.0)
 		b.add_theme_stylebox_override(st, sb)
 
 
@@ -2267,15 +2273,8 @@ func _build_battle(root: Node) -> void:
 	quest_prog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quest_prog.custom_minimum_size.y = 20
 	qcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	var qfill := StyleBoxFlat.new()
-	qfill.bg_color = UiTheme.BAR
 	quest_prog.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR, 4))
-	var qbg := StyleBoxFlat.new()
-	qbg.bg_color = Color(0.05, 0.05, 0.12)
-	quest_prog.add_theme_stylebox_override("background", qbg)
 	qcol.add_child(quest_prog)
-	for qsb in [qfill, qbg]:
-		qsb.set_corner_radius_all(6)
 	quest_num = _bar_text(quest_prog)
 	quest_gem = HBoxContainer.new()   # 끝내기 전에도 보상이 보이게
 	quest_gem.add_theme_constant_override("separation", 3)
@@ -3449,8 +3448,10 @@ func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 �
 	return nm.substr(0, cut) + "\n" + nm.substr(cut + 1)
 
 
-static func _grade_box(col: Color, margin := 5) -> StyleBoxTexture:   # 등급 칸 공통: 어두운 바탕 가운데만 등급 색으로 빛남. 금색(SSR)은 어두워지면 올리브색이라 주황 쪽으로
-	var sb := UiTheme.tex("tile", margin, margin)
+static func _grade_box(col: Color, margin := 5, lift := 0.0) -> StyleBoxTexture:   # 등급 칸 공통: 어두운 바탕 가운데만 등급 색으로 빛남. SSR부터는 장식 틀. 금색(SSR)은 어두워지면 올리브색이라 주황 쪽으로
+	var hi := Codex.rarities.slice(3).any(func(q): return Color(q["color"]) == col)
+	var sb := UiTheme.tex("tile_hi" if hi else "tile", margin, margin)
+	col = col.lightened(lift)
 	sb.modulate_color = Color.from_hsv(0.085, col.s, col.v) if col.s > 0.5 and col.h > 0.09 and col.h < 0.17 else col
 	return sb
 
@@ -3460,7 +3461,7 @@ func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕
 	b.remove_theme_color_override("icon_pressed_color")
 	var rar: bool = own or Codex.rarities.any(func(q): return Color(q["color"]) == col)
 	for st in ["normal", "hover", "pressed"]:
-		var sb := _grade_box((col if own else (col.darkened(0.5) if rar else Color("4a5488"))).lightened(0.15 if st == "hover" else 0.0))
+		var sb := _grade_box(col if own else (col.darkened(0.5) if rar else Color("4a5488")), 5, 0.15 if st == "hover" else 0.0)
 		sb.set_meta("tile", true)
 		sb.content_margin_left = 4
 		sb.content_margin_right = 4
@@ -5123,8 +5124,9 @@ func _build_summon() -> void:
 	rates.name = "rates"
 	v.add_child(rates)
 	rates.visible = false   # 화면 맨 아래 글 → [확률] 창
-	_btn(allrow, "확률", _odds_popup).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn(allrow, "기록", _pull_log_popup).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for ab in [_btn(allrow, "확률", _odds_popup), _btn(allrow, "기록", _pull_log_popup)]:
+		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ab.theme_type_variation = "SubButton"
 	summon_result.visible = false   # 맨 아래에 찍혀 안 보이던 결과 글 → 알림·창
 	v.move_child(tkrow, cards.get_index() + 1)
 	v.move_child(allrow, cards.get_index() + 2)
@@ -11130,7 +11132,6 @@ func _refresh() -> void:
 			evp.show_percentage = false
 			evp.custom_minimum_size.y = 20
 			evp.add_theme_stylebox_override("fill", UiTheme.bar_fill(Color("d2662e"), 6))
-			evp.add_theme_stylebox_override("background", UiTheme.box(Color(0.05, 0.05, 0.12), Color(0, 0, 0, 0), 6))
 			evc.add_child(evp)
 			event_box.set_meta("bar", evp)
 			event_box.set_meta("sec", _bar_text(evp))

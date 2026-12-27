@@ -25,16 +25,20 @@ static func rays(ci: CanvasItem, at: Vector2, r: float, col: Color, t: float) ->
 
 static func ribbon(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color, a := 1.0) -> void:   # 승리·보상·실패 제목 뒤의 리본
 	var dk := Color(col.darkened(0.45), a)
+	var line := Color(0.03, 0.03, 0.08, 0.9 * a)
 	for sd: float in [-1.0, 1.0]:   # 접힌 꼬리
 		var x := at.x + sd * w / 2.0
 		var y := at.y + h * 0.22
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - sd * 26, y - h / 2.0), Vector2(x + sd * 44, y - h / 2.0), Vector2(x + sd * 26, y), Vector2(x + sd * 44, y + h / 2.0), Vector2(x - sd * 26, y + h / 2.0)]), dk)
+		ci.draw_polyline(PackedVector2Array([Vector2(x, y - h / 2.0), Vector2(x + sd * 44, y - h / 2.0), Vector2(x + sd * 26, y), Vector2(x + sd * 44, y + h / 2.0), Vector2(x - sd * 26, y + h / 2.0)]), line, 1.0, true)
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(x, at.y + h / 2.0), Vector2(x - sd * 26, at.y + h / 2.0), Vector2(x - sd * 26, y + h / 2.0)]), Color(col.darkened(0.7), a))
 	var l := at.x - w / 2.0
 	var tp := at.y - h / 2.0
 	var up := Color(col.lightened(0.16), a)
 	var lo := Color(col.darkened(0.18), a)
 	ci.draw_polygon(PackedVector2Array([Vector2(l, tp), Vector2(l + w, tp), Vector2(l + w, tp + h), Vector2(l, tp + h)]), PackedColorArray([up, up, lo, lo]))
+	ci.draw_rect(Rect2(l, tp, w, h * 0.5), Color(1, 1, 1, 0.07 * a))
+	ci.draw_rect(Rect2(l, tp, w, h), line, false, 1.0)
 	for y: float in [tp + 4.0, tp + h - 6.0]:
 		ci.draw_rect(Rect2(l, y, w, 2), Color(1.0, 0.88, 0.5, 0.85 * a))
 
@@ -59,16 +63,18 @@ static func dot_box() -> StyleBoxFlat:   # 알림 점 하나로 (흰 테두리 +
 	return s
 
 
-static func bar_fill(bg: Color, _radius: int) -> StyleBox:
-	var b := StyleBoxTexture.new()
-	b.texture = load("res://assets/ui/bar_fill.png")
-	b.modulate_color = bg.lightened(0.1)
+static func bar_tex(name: String, pad_x: int, pad_y: int) -> StyleBoxTexture:   # 6px 짜리 얇은 막대까지 쓰도록 위아래 여백 3
+	var b := tex(name, pad_x, pad_y)
 	b.texture_margin_left = 5
 	b.texture_margin_right = 5
 	b.texture_margin_top = 3
 	b.texture_margin_bottom = 3
-	b.content_margin_left = 0
-	b.content_margin_right = 0
+	return b
+
+
+static func bar_fill(bg: Color, _radius: int) -> StyleBox:
+	var b := bar_tex("bar_fill", 0, 3)
+	b.modulate_color = bg.lightened(0.1) * 1.12   # 채움 그림의 몸통이 흰색보다 어두워 그만큼 밝힘. 윗선만 더 밝게 남음
 	return b
 
 
@@ -170,6 +176,10 @@ static func make() -> Theme:
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color("8f98c0"))
+	t.set_type_variation("SubButton", "Button")   # 보조 단추 (패키지, 이동, 확률, 기록처럼 주 행동이 아닌 것)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		t.set_stylebox(st, "SubButton", tex({"pressed": "btn_pressed", "disabled": "btn_disabled"}.get(st, "btn_sub")))
+	(t.get_stylebox("hover", "SubButton") as StyleBoxTexture).modulate_color = Color(1.2, 1.2, 1.2)
 	# 탭 (아래쪽 메뉴)
 	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on", 22, 10))
 	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off", 22, 10))
@@ -181,7 +191,7 @@ static func make() -> Theme:
 	t.set_color("font_hovered_color", "TabContainer", Color.WHITE)
 	# 글자·막대·체크박스
 	t.set_color("font_color", "Label", TEXT)
-	t.set_stylebox("background", "ProgressBar", box(Color("0e1122"), BORDER, 4, 1))
+	t.set_stylebox("background", "ProgressBar", bar_tex("bar_bg", 10, 5))
 	t.set_stylebox("fill", "ProgressBar", bar_fill(BAR, 4))
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_icon("unchecked", "CheckBox", icon("res://assets/art/check_off.png", 28))
@@ -229,15 +239,17 @@ static func make() -> Theme:
 	t.set_constant("close_h_offset", "Window", 46)
 	t.set_constant("close_v_offset", "Window", 44)
 	t.set_color("title_outline_modulate", "Window", Color(0.03, 0.03, 0.08))
-	t.set_stylebox("panel", "AcceptDialog", tex("panel", 12, 10))
+	var ab := box(Color("12152e"), Color(0, 0, 0, 0), 0)   # 바깥 틀은 embedded_border 하나만. 비치거나 둥글면 창의 회색 바탕이 보임
+	ab.set_content_margin_all(12)
+	ab.content_margin_top = 10
+	ab.content_margin_bottom = 10
+	t.set_stylebox("panel", "AcceptDialog", ab)
 	t.set_constant("buttons_min_height", "AcceptDialog", 60)   # 출시 폴리싱 — 팝업 창 버튼(접속 보상 [받기] 등) 34 → 48px, 모든 창 한곳에서
 	t.set_constant("buttons_min_width", "AcceptDialog", 190)
-	# 세로 스크롤 막대와 내용 사이를 띄움. 투명한 왼쪽 테두리로 막대를 좁혀 그림
-	for st in [["scroll", Color(0, 0, 0, 0.3)], ["grabber", Color("8f97b3")], ["grabber_highlight", Color("b4bbd2")], ["grabber_pressed", Color("d5daea")]]:
-		var bx := StyleBoxFlat.new()
-		bx.bg_color = st[1]
-		bx.border_color = Color(st[1], 0.0)
-		bx.border_width_left = 6
+	# 세로 스크롤 막대와 내용 사이를 띄움. 왼쪽을 6px 줄여 그림
+	for st in [["scroll", Color(0, 0, 0, 0.3)], ["grabber", BORDER], ["grabber_highlight", BORDER.lightened(0.2)], ["grabber_pressed", BORDER.lightened(0.4)]]:
+		var bx := box(st[1], Color(0, 0, 0, 0), 4)
+		bx.expand_margin_left = -6
 		bx.content_margin_left = 7
 		bx.content_margin_right = 7
 		t.set_stylebox(st[0], "VScrollBar", bx)

@@ -62,7 +62,7 @@ def smooth(name, top, bottom, rim, outline=(10, 12, 30), lip=0, gloss=0.0, r=11,
     im.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
 
 
-def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0, corner=None, r=11, size=48, rim_w=2.0):
+def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0, corner=None, r=11, size=48, rim_w=2.0, shine=0.55):
     n = size * SS
 
     def mask(inset, b=0.0):
@@ -90,14 +90,7 @@ def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0,
     im.paste(flat(outline), (0, 0), mask(0))
     if lip:
         im.paste(flat(mix(bottom, black, 0.5)), (0, 0), mask(1.5))
-    im.paste(grad([mix(rim, white, 0.55), rim, mix(rim, black, 0.45), mix(rim, black, 0.2)]), (0, 0), mask(1.5, lip))
-    if corner:   # 네 모서리만 금색 (9-슬라이스 여백 16px 안이라 늘어나지 않음)
-        z = Image.new("L", (n, n), 0)
-        d = ImageDraw.Draw(z)
-        for x in (0, n):
-            for y in (0, n):
-                d.regular_polygon((x, y, 14 * SS), 4, rotation=45, fill=255)
-        im.paste(grad([mix(corner, white, 0.5), corner, mix(corner, black, 0.35), corner]), (0, 0), ImageChops.multiply(z, mask(1.5, lip)))
+    im.paste(grad([mix(rim, white, shine), rim, mix(rim, black, 0.45), mix(rim, black, 0.2)]), (0, 0), mask(1.5, lip))
     im.paste(flat(mix(bottom, black, 0.6)), (0, 0), mask(1.5 + rim_w, lip))   # 음각 선
     inner = mask(2.5 + rim_w, lip)
     im.paste(grad([top, bottom]), (0, 0), inner)
@@ -107,17 +100,30 @@ def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0,
         im.paste(flat(white), (0, 0), edge.point(lambda v: round(v * min(1, gloss * 2))))
     if glow:   # 아래쪽 반사광
         im.paste(flat(mix(top, white, 0.35)), (0, 0), ImageChops.multiply(inner, ramp(lambda y: glow * (y - 0.6) / 0.4 if y > 0.6 else 0)))
+    if corner:   # 네 모서리 덧쇠와 못 (9-슬라이스 여백 16px 안이라 늘어나지 않음)
+        def brace(g):   # g = 어두운 외곽선만큼 부풀림
+            z = Image.new("L", (n, n), 0)
+            d = ImageDraw.Draw(z)
+            pt = lambda *q: [(x * SS, y * SS) for x, y in q]
+            d.polygon(pt((0, 0), (15 + g, 0), (13 + g, 5 + g), (9.5 + g, 5 + g), (9.5 + g, 9.5 + g), (5 + g, 9.5 + g), (5 + g, 13 + g), (0, 15 + g)), fill=255)
+            if not g:   # 못 자리
+                d.ellipse([4.6 * SS, 4.6 * SS, 7.6 * SS, 7.6 * SS], fill=70)
+            z = ImageChops.lighter(z, z.transpose(Image.FLIP_LEFT_RIGHT))
+            return ImageChops.multiply(ImageChops.lighter(z, z.transpose(Image.FLIP_TOP_BOTTOM)), mask(1.5, lip))
+        im.paste(flat(mix(bottom, black, 0.6)), (0, 0), brace(1))
+        im.paste(grad([mix(corner, white, 0.6), corner, mix(corner, black, 0.2), mix(corner, black, 0.4), corner]), (0, 0), brace(0))
     im.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
 
 
 METAL = (226, 178, 92)
-rich("panel", (40, 46, 92), (22, 26, 58), (98, 112, 172), corner=METAL)
-rich("panel_light", (60, 70, 134), (36, 42, 90), (128, 144, 210), corner=METAL, gloss=0.08)
+rich("panel", (23, 27, 56), (16, 19, 42), METAL, corner=METAL, rim_w=2.4, shine=0.25)
+rich("panel_light", (46, 54, 104), (35, 42, 84), (74, 84, 136), rim_w=1.4)
 rich("btn", (74, 124, 236), (30, 56, 156), (156, 190, 250), lip=3, gloss=0.3, glow=0.35)
 rich("btn_hover", (98, 146, 250), (44, 74, 180), (255, 220, 120), lip=3, gloss=0.32, glow=0.35)
 rich("btn_pressed", (240, 164, 40), (214, 124, 20), (255, 232, 150), outline=(60, 30, 6), lip=1, gloss=0.12)
-rich("btn_gold", (255, 196, 66), (206, 108, 14), (255, 238, 176), outline=(60, 30, 6), lip=3, gloss=0.4, glow=0.4)
-rich("btn_disabled", (60, 66, 98), (44, 49, 78), (92, 100, 138), lip=3)
+rich("btn_gold", (255, 196, 66), (196, 92, 8), (255, 238, 176), outline=(60, 30, 6), lip=3, gloss=0.4, glow=0.15)
+rich("btn_sub", (66, 76, 128), (42, 49, 92), (140, 152, 204), lip=3, gloss=0.12)
+smooth("btn_disabled", (34, 38, 62), (28, 31, 52), (70, 76, 108), rim_w=1.4)   # 두께도 광택도 없이 꺼진 모양
 rich("chip", (12, 14, 34), (28, 33, 68), (150, 132, 96), r=14, rim_w=1.2)
 rich("tab_on", (94, 108, 224), (42, 48, 136), METAL, gloss=0.25, glow=0.35)
 rich("tab_off", (44, 51, 100), (28, 33, 70), (82, 94, 150))
@@ -125,33 +131,46 @@ rich("slot", (18, 20, 46), (44, 50, 98), (150, 132, 96), r=10, rim_w=1.4)   # �
 rich("card_white", (226, 226, 234), (128, 128, 142), (255, 255, 255), outline=(36, 36, 46), gloss=0.2)
 
 
-def tile():   # 등급 칸 (흰색 → 화면에서 등급 색을 곱함): 어두운 바탕, 그림 뒤만 밝은 둥근 빛, 굵은 테두리
-    rich("tile", (58, 58, 64), (34, 34, 40), (255, 255, 255), outline=(14, 14, 20), r=10, size=128, rim_w=3.0)
-    p = os.path.join(OUT, "tile.png")
+def tile(name, **kw):   # 등급 칸 (흰색 → 화면에서 등급 색을 곱함): 어두운 바탕, 그림 뒤만 밝은 둥근 빛, 굵은 테두리
+    rich(name, (58, 58, 64), (34, 34, 40), (255, 255, 255), outline=(14, 14, 20), r=10, size=128, rim_w=3.0, **kw)
+    p = os.path.join(OUT, name + ".png")
     im = Image.open(p)
     glow = Image.radial_gradient("L").resize((150, 140)).point(lambda v: round(max(0, 1 - v / 150) ** 1.4 * 150))
     m = Image.new("L", im.size, 0)
     m.paste(glow, (-11, -20))
     inner = Image.new("L", im.size, 0)
     ImageDraw.Draw(inner).rounded_rectangle([6, 6, 121, 121], 6, fill=255)
+    if kw:   # 높은 등급: 안쪽에 가는 테를 하나 더. 모서리 장식은 빛으로 덮지 않음
+        ImageDraw.Draw(im).rounded_rectangle([7, 7, 120, 120], 5, outline=(190, 190, 200, 255))
+        d = ImageDraw.Draw(inner)
+        for x in (0, 113):
+            for y in (0, 113):
+                d.rectangle([x, y, x + 14, y + 14], fill=0)
     im.paste(Image.new("RGB", im.size, (235, 235, 240)), (0, 0), ImageChops.multiply(m, inner))
     im.save(p)
 
 
-tile()
+tile("tile")
+tile("tile_hi", corner=(255, 255, 255))
 
 
-def bar():   # 진행 막대 채움 (흰색 → 화면에서 색을 곱함): 위 하이라이트, 가운데 아래로 어두워짐
+def pill(name, stops, inset=0):   # 16x16 막대 조각. stops = 16줄의 색
     n = 16 * SS
     m = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, n - 1, n - 1], 5 * SS, fill=255)
-    im = Image.new("RGBA", (n, n), (255, 255, 255, 0))
-    g = Image.new("RGB", (1, n))
-    for y in range(n):
-        u = y / (n - 1)
-        g.putpixel((0, y), (round(255 - 105 * max(0, (u - 0.38) / 0.62)),) * 3)
-    im.paste(g.resize((n, n)), (0, 0), m)
-    im.resize((16, 16), Image.LANCZOS).save(os.path.join(OUT, "bar_fill.png"))
+    ImageDraw.Draw(m).rounded_rectangle([inset * SS, inset * SS, n - 1 - inset * SS, n - 1 - inset * SS], (3 - inset) * SS, fill=255)
+    im = Image.new("RGBA", (n, n), stops[8] + (0,))
+    g = Image.new("RGB", (1, 16))
+    for y in range(16):
+        g.putpixel((0, y), stops[y])
+    im.paste(g.resize((n, n), Image.NEAREST), (0, 0), m)
+    im.resize((16, 16), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
+
+
+def bar():   # 진행 막대. 채움은 흰색이라 화면에서 색을 곱하고, 둘레 1px 을 비워 홈 안에 들어감
+    v = [round(228 - 55 * max(0, (y / 15 - 0.38) / 0.62)) for y in range(16)]
+    v[1] = v[2] = 255
+    pill("bar_fill", [(q, q, q) for q in v], 1)
+    pill("bar_bg", [(3, 4, 10), (4, 5, 13), (6, 8, 18)] + [(10, 12, 26)] * 12 + [(52, 60, 104)])   # 위는 그림자, 아래 끝은 빛 받는 턱
 
 
 bar()
