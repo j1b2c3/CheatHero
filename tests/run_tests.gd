@@ -2188,6 +2188,13 @@ func _test_player() -> void:
 	_check("ad summon free", Ads.watch(adm, "summon", 0) and adm.gems == 100.0 and adm.total_pulls >= 10.0, str([adm.gems, adm.total_pulls]))
 	for _i in range(20):
 		Ads.watch(adm, "gem_box")
+	var adr := PlayerGame.new(5)   # 광고 제거: 남은 횟수를 한 번에
+	adr.owned["ad_remove"] = true
+	adr.gems = 0.0
+	Ads.watch(adr, "gem_box")
+	var adr_g: float = adr.gems
+	Ads.watch(adr, "summon", 0)
+	_check("ad remove batch", adr_g == 500.0 and adr.gems == 500.0 and adr.total_pulls == 30 and Ads.left(adr, "gem_box") == 0 and Ads.left(adr, "summon") == 0, str([adr_g, adr.gems, adr.total_pulls]))
 	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))

@@ -64,15 +64,16 @@ static func gem_left(p) -> int:
 static func watch(p, key: String, s: int = 0) -> bool:
 	if not SURFACES.has(key) or left(p, key) <= 0:
 		return false
-	p.daily["ad_" + key] = used(p, key) + 1
-	p.ads_watched += 1
+	var n := left(p, key) if skip(p) and key in ["gem_box", "summon"] else 1   # 광고 제거를 샀으면 남은 횟수를 한 번에
+	p.daily["ad_" + key] = used(p, key) + n
+	p.ads_watched += n
 	match key:
 		"gold":
 			p.ad_gold_left = minf(p.ad_gold_left + BUFF_SEC, 7200.0)
 		"atk":
 			p.ad_atk_left = minf(p.ad_atk_left + BUFF_SEC, 7200.0)
 		"gem_box":
-			p.gems += 100.0
+			p.gems += 100.0 * n
 		"dungeon":   # 횟수 1회 돌려준 뒤 바로 소탕
 			var t := Dungeons.ad_target(p, s)
 			p.dg_runs[t] = int(p.dg_runs[t]) - 1
@@ -86,8 +87,8 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			Daily.claim_attend(p)
 			Passes._give(p, r)
 		"summon":
-			p.gems += 10.0 * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
-			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10)
+			p.gems += 10.0 * n * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
+			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10 * n)
 	return true
 
 

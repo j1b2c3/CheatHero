@@ -5012,7 +5012,7 @@ func _build_summon() -> void:
 				if Ads.watch(game, k, ad_system):
 					_show_summon(Ads.last_pull)
 			else:
-				_claim("광고 보상", func(): Ads.watch(game, Ads.gem_key(game) if k == "gem" else k, ad_system)))
+				_claim("무료 보상" if Ads.skip(game) else "광고 보상", func(): Ads.watch(game, Ads.gem_key(game) if k == "gem" else k, ad_system)))
 		var ab: Button = ad_buttons[k]
 		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK["gem_box" if k == "gem" else k][1], 36)
 		ab.custom_minimum_size.y = 60
@@ -10866,6 +10866,8 @@ func _refresh() -> void:
 		var an := Ads.gem_left(gm) if k == "gem" else Ads.left(gm, k)
 		var am: int = Ads.SURFACES["gem_box" if k == "gem" else k][1]
 		ad_buttons[k].text = "%s\n%s" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], "적용 중" if Ads.full(gm, k) else "%d/%d" % [maxi(an, 0), am]]
+		if Ads.skip(gm) and k in ["gem", "summon"]:   # 남은 횟수를 한 번에 받음
+			ad_buttons[k].text = "다이아 %d" % (100 * an) if k == "gem" else "%d회 소환" % (10 * an)
 		ad_buttons[k].disabled = Ads.full(gm, k)
 		ad_buttons[k].visible = an > 0
 	var dry: bool = gm.gems < PlayerGame.PULL_GEMS and not range(5).any(func(s): return Ads.free_pull_ready(gm, s))
