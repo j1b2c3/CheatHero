@@ -1389,6 +1389,7 @@ func _rename() -> void:
 	dlg.ok_button_text = "변경"
 	dlg.cancel_button_text = "취소"
 	var le := LineEdit.new()
+	le.context_menu_enabled = false   # 오른쪽 단추에 엔진의 영어 메뉴가 뜸
 	le.max_length = 8
 	le.text = game.nick
 	le.placeholder_text = "최대 8자"

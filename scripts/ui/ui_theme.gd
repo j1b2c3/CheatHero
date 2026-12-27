@@ -219,6 +219,10 @@ static func make() -> Theme:
 		t.set_stylebox(le, "LineEdit", lb)
 	t.set_font_size("font_size", "LineEdit", 22)
 	t.set_stylebox("panel", "PanelContainer", tex("panel", 12, 10))
+	var tb := box(Color("0e1122"), BORDER, 8, 2)   # 말풍선
+	tb.set_content_margin_all(10)
+	t.set_stylebox("panel", "TooltipPanel", tb)
+	t.set_font_size("font_size", "TooltipLabel", 19)
 	var wb := tex("panel", 14, 10)   # 팝업 창(오프라인 보상·소환 결과·전투력 상세) 픽셀 틀 — 제목 줄까지 감싸도록 위로 확장
 	wb.expand_margin_top = 48
 	wb.expand_margin_left = 6
