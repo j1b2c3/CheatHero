@@ -1698,6 +1698,11 @@ func _test_player() -> void:
 	var left7 := Badges.chores_left(ch7)
 	Badges.chores(ch7)
 	_check("chores all done", left7 and not Badges.chores_left(ch7) and ch7.exp_teams.size() == 1 and ch7.inbox.is_empty(), "%s" % left7)
+	ch7.marks = 1500   # 탑을 오를 만큼
+	ch7._cp = -1.0
+	Badges.chores(ch7)
+	ch7.tower_floor = 0   # 하루 한 번 오른 뒤 더 오를 수 있게 되어도 할 일로 다시 세지 않음 (점은 켜짐)
+	_check("tower chore once a day", ch7.tower_runs == 1 and Unlocks.tower_can(ch7) and Badges.menus(ch7).has("도전") and not Badges.chores_left(ch7), str(ch7.tower_runs))
 	Packages.purchase(ch7, "monthly_premium")
 	_check("premium dungeon", Packages.subbed(ch7, "monthly_premium") and Dungeons.left(ch7, 0) == 1 and not Packages.subbed(ch7, "monthly"), "")
 	# 방치 재료: 6시간 = 강화 던전 1회, 2배 받기는 한 번만
