@@ -1917,7 +1917,7 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 	b.clip_contents = true
 	var sh := ColorRect.new()
 	sh.name = "cd"
-	sh.color = Color(0.02, 0.03, 0.08, 0.34)
+	sh.color = Color(0.02, 0.03, 0.08, 0.55)
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(sh)
@@ -1932,8 +1932,8 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 	l.name = "sec"
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	l.add_theme_font_size_override("font_size", 20)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 26)
 	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))
 	b.add_child(l)
@@ -1955,8 +1955,7 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 	sh.visible = cd > 0.0 and left <= 0.0
 	sh.anchor_top = 1.0 - clampf(cd / maxf(cd_max, 0.1), 0.0, 1.0)
 	var l: Label = b.get_node("sec")
-	l.text = "%.0f" % ceilf(left if left > 0.0 else cd) if left > 0.0 or cd > 0.0 else ""
-	_tint(l, "font_color", Color("7dff9a") if left > 0.0 else Color.WHITE)
+	l.text = "%.0f" % ceilf(cd) if cd > 0.0 and left <= 0.0 else ""   # 효과가 도는 동안은 초록 테두리만
 	b.disabled = cd > 0.0
 	(b.get_node("on") as Panel).visible = left > 0.0
 
@@ -2025,12 +2024,11 @@ func _build_battle(root: Node) -> void:
 	battle_view.add_child(side)
 	for it in [["일일", "미션"], ["이벤트", "이벤트"], ["패스", "패스"]]:
 		var qb := _btn(side, it[1], func(): _close_page() if page_area.visible and page_title.text == it[0] else _open_page(it[0]))
-		qb.custom_minimum_size = Vector2(64, 50)
 		qb.add_theme_font_size_override("font_size", 18)
 		qb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		qb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		qb.expand_icon = true
-		qb.custom_minimum_size = Vector2(64, 60)
+		qb.custom_minimum_size = Vector2(64, 66)
 		qb.add_theme_constant_override("icon_max_width", 40)
 		UiTheme.overlay(qb, true)
 		var ip := "res://assets/icons/tab_%s.png" % it[0]
@@ -2040,7 +2038,7 @@ func _build_battle(root: Node) -> void:
 		var dsb := UiTheme.dot_box()
 		dt.add_theme_stylebox_override("panel", dsb)
 		dt.size = Vector2(14, 14)
-		dt.position = Vector2(56, -2)
+		dt.position = Vector2(46, 0)
 		dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qb.add_child(dt)
 		side_dots[it[0]] = dt
@@ -2074,7 +2072,7 @@ func _build_battle(root: Node) -> void:
 		if ResourceLoader.exists("res://assets/art/%s.png" % rart):
 			rb.icon = UiTheme.icon("res://assets/art/%s.png" % rart)
 			rb.expand_icon = true
-			rb.custom_minimum_size = Vector2(66, 60)
+			rb.custom_minimum_size = Vector2(66, 66)
 			rb.add_theme_constant_override("icon_max_width", 40)
 			rb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			rb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2083,7 +2081,7 @@ func _build_battle(root: Node) -> void:
 	var mdsb := UiTheme.dot_box()
 	mail_dot.add_theme_stylebox_override("panel", mdsb)
 	mail_dot.size = Vector2(14, 14)
-	mail_dot.position = Vector2(58, -2)
+	mail_dot.position = Vector2(48, 0)
 	mail_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mail_btn.add_child(mail_dot)
 	qh_dot = mail_dot.duplicate()   # 무료가 남으면 글 대신 빨간 점
@@ -3224,7 +3222,7 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 func _toggle_chip(b: Button) -> void:   # 전투 화면 위의 켜고 끄는 단추 (AUTO, 자동 도전)
 	UiTheme.overlay(b, false)
 	for st in ["pressed", "hover_pressed"]:
-		var sb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+		var sb := UiTheme.box(Color(0.07, 0.09, 0.2, 0.85), UiTheme.GOLD, 12, 2)
 		sb.set_content_margin_all(6)
 		b.add_theme_stylebox_override(st, sb)
 	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -9422,7 +9420,7 @@ func _chip_lit(b: Button, on: bool) -> void:   # 전투 화면 칩: 켜져 있�
 	UiTheme.overlay(b, false)
 	if on:
 		for st in ["normal", "hover", "pressed"]:
-			var sb := UiTheme.box(Color(0.32, 0.2, 0.03, 0.85), UiTheme.GOLD, 12, 2)
+			var sb := UiTheme.box(Color(0.07, 0.09, 0.2, 0.85), UiTheme.GOLD, 12, 2)
 			sb.set_content_margin_all(6)
 			b.add_theme_stylebox_override(st, sb)
 	for cn in ["font_color", "font_hover_color", "font_pressed_color"]:
