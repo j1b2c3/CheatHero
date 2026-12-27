@@ -81,7 +81,7 @@ var pkg_cat: Dictionary = {}   # G-18 — 패키지 id → 분류
 var chk_batch: CheckButton
 var _vip_seen := -1   # 마지막으로 알린 VIP 단계
 var pkg_head_btn: Button   # 페이지 머리 [패키지] 버튼
-var _offered := {}   # 이미 띄운 한정 제안 (id + 기간 키) — 같은 제안을 두 번 띄우지 않음
+var _offered := {}   # 이미 띄운 안내
 var cheat_info: Label
 var custom_won: LineEdit
 var custom_days: LineEdit
@@ -6134,13 +6134,13 @@ func _check_offers(gm) -> void:
 		return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
-	if Time.get_ticks_msec() - _offer_ms < 45000:
+	if Time.get_ticks_msec() - _offer_ms < 45000 or gm.daily.has("offer_off"):
 		return
 	for id: String in Packages.LIMITED.keys() + OFFERS:
-		var key: String = id + Packages.key_of(gm, id)
-		if _offered.has(key) or not Packages.can_buy(gm, id):
+		var key: String = "offer_" + id + Packages.key_of(gm, id)
+		if gm.daily.has(key) or not Packages.can_buy(gm, id):   # 껐다 켜도 같은 날에는 한 번만
 			continue
-		_offered[key] = true
+		gm.daily[key] = 1
 		if (id == "comp_new_1" and gm.max_g <= Formulas.STAGES) or (id == "season_step_1" and gm.day <= Passes.SEASON_DAYS):
 			continue
 		var dlg := ConfirmationDialog.new()
@@ -6159,6 +6159,16 @@ func _check_offers(gm) -> void:
 		ol.free()
 		_pop_scene(ov, Vector2(540, 250), func(ci, sz): _offer_draw(ci, sz, _pkg_name(id), id))
 		_pkg_pics(ov, id)
+		var off := CheckBox.new()
+		off.text = "오늘 그만 보기"
+		off.custom_minimum_size.y = BTN_MIN_H
+		off.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		off.toggled.connect(func(on: bool):
+			if on:
+				gm.daily["offer_off"] = 1
+			else:
+				gm.daily.erase("offer_off"))
+		ov.add_child(off)
 		dlg.ok_button_text = "₩" + _won(Packages.price(gm, id))
 		dlg.cancel_button_text = "다음에"
 		add_child(dlg)

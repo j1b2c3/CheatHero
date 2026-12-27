@@ -171,6 +171,33 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 		_s.game.inbox = ibx
+		var dly: Dictionary = _s.game.daily.duplicate()   # 패키지 창: 상품마다 하루 한 번, [오늘 그만 보기] 뒤에는 없음
+		var seen_of: Array = []
+		var omg: int = _s.game.max_g
+		_s.game.max_g = Formulas.STAGES + 1   # 신규 동료 패키지가 뜨는 때
+		for k in range(12):
+			if k == 11:   # 다시 다 뜰 수 있게 하고 그만 보기만 켬
+				_s.game.daily = dly.duplicate()
+				_s.game.daily["offer_off"] = 1
+			_s._ready_done = true
+			_s._modal_ms = -999999
+			_s._offer_ms = -999999
+			var kn: Array = _s.game.daily.keys()
+			_s._check_offers(_s.game)
+			_s._ready_done = false
+			var ows: Array = _s.get_children().filter(func(x): return x is Window and x.visible)
+			var nk: Array = _s.game.daily.keys().filter(func(q): return not kn.has(q))
+			if k == 11 and not ows.is_empty() or not ows.is_empty() and nk.is_empty():
+				_bad += 1
+				print("FAIL 패키지 창 되풀이 ", k)
+			seen_of.append(ows.size())
+			for x in ows:
+				x.hide()
+		if seen_of[0] != 1 or seen_of[10] != 0:
+			_bad += 1
+			print("FAIL 패키지 창 하루 한 번 ", seen_of)
+		_s.game.daily = dly
+		_s.game.max_g = omg
 		_s.game.loops = ao[0]
 		_s.game.attend_day = ao[1]
 		_s._offer_ms = ao[2]
