@@ -7,7 +7,7 @@ extends RefCounted
 
 const CHECKOUT_MULT := 0.0   # 1.0 으로 바꾸면 정가 결제
 const GEM_MULT := 1.0   # 밸런스 손잡이 — 패키지 다이아 구성 배율 (2단계 측정으로 정함)
-const CATS := ["추천", "한정", "일간", "주간", "월간", "시즌", "월드", "동료", "각성", "다이아", "영구"]   # 파는 주기와 쓰임으로 나눔
+const CATS := ["추천", "한정", "일간", "주간", "월간", "시즌", "월드", "동료", "각성", "영구", "다이아"]   # 파는 주기와 쓰임으로 나눔
 # id → [분류, 한도, 기간]   기간: day·week·month(30일)·once·tier(승급 단마다)·world(월드마다)
 const CATALOG := {
 	"pkg_newbie": ["추천", 1, "once"],

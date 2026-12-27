@@ -5924,7 +5924,7 @@ func _build_shop() -> void:
 					_gem_card(gh, gid)
 			continue
 		if cat != "추천":   # 똑같은 줄 → 그림이 큰 두 칸 카드
-			var g2: Container = _grid3(v) if cat != "영구" else HFlowContainer.new()   # 영구 상품은 마지막 줄도 폭을 꽉 채우게
+			var g2: Container = _grid3(v)
 			if g2 is GridContainer:
 				g2.columns = 2
 				g2.sort_children.connect(func():   # 홀수로 끝나면 마지막 카드를 넓게
@@ -6411,9 +6411,6 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	box.set_meta("pics", pics)
 	if id in PlayerGame.ONE_TIME:
 		pics.custom_minimum_size.y = 150
-		pics.set_meta("small", 150)
-		pics.set_meta("big", 250)
-		banner_pics.append(pics)
 	else:
 		if id == "cos_week":   # 입은 모습을 크게
 			pics.custom_minimum_size.y = 150
@@ -6597,8 +6594,7 @@ func _pkg_note(id: String) -> String:   # 그림 칸으로 못 보여 주는 것
 	if id == "pkg_newbie":
 		return "%d일 남음" % (8 - game.day)
 	if id in PlayerGame.ONE_TIME:
-		var note := Packages.contents(game, id).trim_prefix(str(game.products[id]["name"])).strip_edges().trim_prefix("(").trim_suffix(")")
-		return "" if note == "영구" else note
+		return {"speed2x": "전투 속도 2배", "ad_remove": "방치·출석 보상 2배\n공격 x1.5 상시"}[id]
 	return "첫 구매 2배" if game.is_diamond_product(id) and not game.pkg_buys.has(id) else ""
 
 
@@ -11443,9 +11439,6 @@ func _refresh_shop_side(gm: PlayerGame) -> void:   # _refresh_shop 의 나머지
 		gl.text = NumFmt.korean(floorf(gm.pig))
 	for sl in get_tree().get_nodes_in_group("pkg_stone"):
 		sl.text = str(CheatModel.stone_per_day(gm.tier) * int(Packages.EXTRA[sl.get_meta("pkg")]["stone_days"]))
-	var perm := PlayerGame.ONE_TIME.filter(func(q): return pkg_rows.has(q) and not _pkg_owned(gm, q))   # 영구 상품이 홀수면 세 칸씩
-	for q in perm:
-		pkg_rows[q][0].custom_minimum_size.x = 600.0 if page_big else 300.0
 
 
 func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
