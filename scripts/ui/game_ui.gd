@@ -55,7 +55,7 @@ var summon_rows: Array = []
 var ad_free_buttons: Array = []   # 무료 1연·광고 버튼
 var ad_buttons := {}
 var gift_btn: Button   # 접속 선물 칩
-var side_extra: Array = []   # 메뉴 화면이 열려 전투 화면이 낮아지면 숨기는 왼쪽 칩 (절전·버프; 선물은 갱신에서 따로)
+var side_extra: Array = []   # 전투 화면 칩 [절전, 골드 버프, 공격 버프]
 var _ev_chips: Array[Button] = []   # [각성, 질풍]
 var buff_btns := {}   # 전투 화면 버프 칩 (골드·공격, 남은 시간 / 꺼지면 광고로 켜기)
 var mile_bar: Array = []   # 등급 선택권 마일리지 막대
@@ -10249,6 +10249,7 @@ func _layout_page(open: bool) -> void:
 	page_close_btn.icon = null if page_title.text == HOME_PAGE else UiTheme.icon("res://assets/art/ui_close.png", 24)
 	page_close_btn.tooltip_text = "" if page_title.text == HOME_PAGE else "닫기"
 	if gift_btn != null:
+		side_extra[0].visible = not open   # 절전은 전투를 크게 볼 때만
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	if more_grid != null:   # 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
 		more_grid.visible = false

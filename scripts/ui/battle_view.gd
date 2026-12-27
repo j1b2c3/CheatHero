@@ -860,7 +860,7 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 
 
 func _ground() -> float:   # 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
-	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.4)
+	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.52)
 
 
 func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블린이 앞쪽을 뛰어다님 (누르면 on_goblin)
