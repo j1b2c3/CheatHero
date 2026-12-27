@@ -81,6 +81,7 @@ var pkg_cat: Dictionary = {}   # G-18 — 패키지 id → 분류
 var chk_batch: CheckButton
 var _vip_seen := -1   # 마지막으로 알린 VIP 단계
 var pkg_head_btn: Button   # 페이지 머리 [패키지] 버튼
+var set_btn: Button
 var _offered := {}   # 이미 띄운 안내
 var cheat_info: Label
 var custom_won: LineEdit
@@ -307,6 +308,9 @@ func _wide_fit() -> void:
 
 
 func _ready() -> void:
+	var lcfg := ConfigFile.new()
+	lcfg.load(SETTINGS_PATH)
+	Lang.use(str(lcfg.get_value("game", "lang", Lang.first())))
 	if get_tree().get_script() == null and not Engine.is_embedded_in_editor():
 		_own()
 		_win_open()
@@ -501,7 +505,7 @@ func _ready() -> void:
 	page_toast.add_child(ptb)
 	page_toast.draw.connect(func():
 		ptb.visible = page_toast.text != ""
-		var ptw := page_toast.get_theme_font("font").get_string_size(page_toast.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var ptw := page_toast.get_theme_font("font").get_string_size(Lang.s(page_toast.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		ptb.position = Vector2(8, page_toast.size.y / 2.0 - 18.0)
 		ptb.size = Vector2(minf(ptw + 28.0, page_toast.size.x - 8.0), 36))
 	pkg_head_btn = _btn(head, "패키지", func(): _vip_popup() if page_title.text == "상점" else _menu_packages())
@@ -509,14 +513,16 @@ func _ready() -> void:
 	for hb in [btn_promote, btn_prestige]:
 		hb.reparent(head)
 		head.move_child(hb, pkg_head_btn.get_index())
+	set_btn = _btn(head, "", func(): _open_page("설정"))   # 첫 화면에서 바로 여는 설정
+	set_btn.icon = UiTheme.icon("res://assets/icons/tab_설정.png", 30)
 	page_big_btn = _btn(head, "크게", func():
 		page_big = not page_big
 		_cfg_save("view", "page_big", page_big)   # 다음에 켤 때도 고른 크기로
 		_layout_page(true))
 	page_close_btn = _btn(head, "", func(): _close_page())
-	for hb2 in [pkg_head_btn, page_big_btn, page_close_btn]:
+	for hb2 in [pkg_head_btn, set_btn, page_big_btn, page_close_btn]:
 		hb2.theme_type_variation = "SubButton"
-	for hb2 in [page_big_btn, page_close_btn]:
+	for hb2 in [set_btn, page_big_btn, page_close_btn]:
 		hb2.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hb2.custom_minimum_size.x = 52
 	tabs = TabContainer.new()
@@ -546,7 +552,8 @@ func _ready() -> void:
 	page_area.add_child(tabs)
 	_fit_portrait(tabs)   # 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # 메인 화면 메뉴 버튼 격자
-	_open_page.call_deferred(HOME_PAGE)   # 시작하면 아래 패널에 기본 탭(성장)
+	_open_page.call_deferred(_reopen if _reopen != "" else HOME_PAGE)   # 시작하면 아래 패널에 기본 탭(성장)
+	_reopen = ""
 	var was := []
 	if game.load_from(SAVE_PATH, func(): was.append_array(_purse())):   # 시작할 때 이어하기
 		if game.loops > 0:   # 환생한 뒤엔 1레벨이 +0.01% 라 하나씩 누를 일이 없음 → [최대]로 시작
@@ -719,7 +726,7 @@ func _hug(b: Button) -> void:
 	var mx := b.get_theme_constant("icon_max_width")
 	if mx > 0 and isz.x > mx:
 		isz *= mx / isz.x
-	var tw := b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_CENTER, -1, b.get_theme_font_size("font_size")).x
+	var tw := b.get_theme_font("font").get_multiline_string_size(Lang.s(b.text), HORIZONTAL_ALIGNMENT_CENTER, -1, b.get_theme_font_size("font_size")).x
 	var x := sb.get_margin(SIDE_LEFT) + maxf(0.0, (b.size.x - sb.get_minimum_size().x - isz.x - b.get_theme_constant("h_separation") - tw) / 2.0)
 	var y := sb.get_margin(SIDE_TOP) + (b.size.y - sb.get_minimum_size().y - isz.y) / 2.0
 	b.draw_texture_rect(b.icon, Rect2(Vector2(x, y), isz), false, Color(1, 1, 1, 0.45) if b.disabled else Color.WHITE)
@@ -1070,8 +1077,8 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			wh.draw_set_transform(m + Vector2.from_angle(a0 + arc / 2.0) * 124.0)
 			wh.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % gifts[k][0], 52) if gifts[k][0] != "cur_gem" else _rw_icon(v, 52), Rect2(-29, -40, 58, 58), false)
 			var fnt := wh.get_theme_default_font()
-			wh.draw_string_outline(fnt, Vector2(-50, 32), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
-			wh.draw_string(fnt, Vector2(-50, 32), _amt(v), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)
+			wh.draw_string_outline(fnt, Vector2(-50, 32), Lang.s(_amt(v)), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, 8, Color(0.05, 0.05, 0.15))
+			wh.draw_string(fnt, Vector2(-50, 32), Lang.s(_amt(v)), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)
 			wh.draw_set_transform(Vector2.ZERO)
 		for k in range(n * 3):   # 테두리 전구
 			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
@@ -1170,7 +1177,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			if i == now and fmod(at[0], 1.0) == 0.0:
 				continue
 			if i == 0:
-				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), "출발", HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
+				bd.draw_string(bd.get_theme_default_font(), r.position + Vector2(0, 45), Lang.s("출발"), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(1, 1, 1, 0.85))
 			else:
 				var last: bool = i == Daily.DICE_TILES and not boxed
 				bd.draw_texture_rect(chest if last else gem if gifts[i][0] == "cur_gem" else UiTheme.icon("res://assets/icons/%s.png" % gifts[i][0], 44), Rect2(r.position + (Vector2(5, 3) if last else Vector2(12, 5)), Vector2(60, 60) if last else Vector2(46, 46)), false)
@@ -1246,8 +1253,8 @@ func _box_popup(title: String, got: float, box: float, icon := "cur_gem") -> voi
 func _corner_text(ci: CanvasItem, r: Rect2, t: String) -> void:   # 칸 오른쪽 아래 작은 수량 (_draw 에서)
 	var f := (ci as Control).get_theme_default_font()
 	var at := Vector2(r.position.x, r.end.y - 6.0)
-	ci.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, 6, Color(0.08, 0.06, 0.14))
-	ci.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, Color.WHITE)
+	ci.draw_string_outline(f, at, Lang.s(t), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, 6, Color(0.08, 0.06, 0.14))
+	ci.draw_string(f, at, Lang.s(t), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 5.0, 17, Color.WHITE)
 
 
 func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄이 완성되면 선을 그음
@@ -1425,7 +1432,7 @@ func _pop_scene(parent: Node, sz: Vector2, draw: Callable) -> void:   # 확인 �
 
 
 func _mid_text(ci: CanvasItem, y: float, w: float, t: String, fs: int, col: Color) -> void:
-	_pic_text(ci, Vector2((w - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0, y), t, fs, col)
+	_pic_text(ci, Vector2((w - get_theme_default_font().get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0, y), t, fs, col)
 
 
 func _rebirth_got() -> String:   # 얻는 증표가 없으면 "증표 +0" 대신
@@ -1468,7 +1475,7 @@ func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float, n := 1) -> void:   # n: 
 		ci.draw_texture(sm, Vector2(x - 12.0 + sin(i * 2.4) * 118.0, q * (sz.y + 24.0) - 24.0), Color(1, 1, 1, 0.75))
 	ci.draw_texture(ic, Vector2(x, sz.y * 0.36) - ic.get_size() / 2.0)
 	var tx := "+" + NumFmt.korean(gold)   # 골드는 다른 화면처럼 "4.04만" (k 는 대미지에만)
-	_pic_text(ci, Vector2(x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x / 2.0, sz.y * 0.76), tx, 34, UiTheme.GOLD)
+	_pic_text(ci, Vector2(x - get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x / 2.0, sz.y * 0.76), tx, 34, UiTheme.GOLD)
 	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "%d시간" % (2 * n), 20, Color.WHITE)
 
 
@@ -1717,7 +1724,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 	ci.draw_texture_rect(box, Rect2(c - Vector2(bw / 2.0, 20.0), Vector2(bw, bw * box.get_height() / box.get_width())), false)
 	ci.draw_texture(gem, c - gem.get_size() / 2.0 - Vector2(0, 40.0 + 5.0 * sin(t * 2.4)))
 	var tx := "+" + _amt(it[1])
-	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
+	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
 
@@ -2738,7 +2745,7 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 		for k in range(8):
 			rays.draw_circle(m, 380.0 - k * 44.0, Color(col, 0.025))
 		var gt := NumFmt.korean(floorf(game.gems))
-		var gx := rays.size.x - 18.0 - get_theme_default_font().get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var gx := rays.size.x - 18.0 - get_theme_default_font().get_string_size(Lang.s(gt), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		rays.draw_texture_rect(gem_ic, Rect2(gx - 46.0, -30, 38, 38), false)
 		_pic_text(rays, Vector2(gx, -1), gt, 26, Color.WHITE))
 	rays.ready.connect(func(): rays.create_tween().set_loops().tween_callback(rays.queue_redraw).set_delay(0.03))
@@ -3275,7 +3282,7 @@ func _boost(c: Control, txt: String) -> void:   # 강화한 칸: 금빛이 훑�
 				o.draw_circle(Vector2(sz.x * fposmod(k * 0.381 + 0.1, 1.0), sz.y * (0.9 - 1.1 * q)), 4.0 * (1.0 - q), Color(1.0, 0.9, 0.5, 1.0 - q))
 			var fs := 26
 			var tx: String = o.get_meta("txt")
-			var w := get_theme_default_font().get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var w := get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * (0.5 if sz.y < 120.0 else 0.26) + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
 		o.create_tween().set_loops().tween_callback(func():
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
@@ -3354,7 +3361,7 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # 등급이 �
 		if named and at >= 2:
 			var nm := str(Codex.rarities[at]["name"])
 			var fs := int(76 + 26 * hit)
-			_pic_text(c, m + Vector2(-get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, r * 1.25 + 105.0), nm, fs, q.lightened(0.3))
+			_pic_text(c, m + Vector2(-get_theme_default_font().get_string_size(Lang.s(nm), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, r * 1.25 + 105.0), nm, fs, q.lightened(0.3))
 		var bang := smoothstep(total - 0.2, total, s)
 		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
 	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
@@ -4301,8 +4308,8 @@ func _pet_banner(v: VBoxContainer) -> void:   # 용사와 함께 다니는 펫 (
 		var x := cv.size.x * 0.61
 		var lines := [["+", 40, UiTheme.TEXT, 104.0]] if id == "" else [[Codex.rarity_name(id), 26, Codex.color(id).lightened(0.3), 58.0], [str(Codex.item(id)["name"]), 24, UiTheme.TEXT, 92.0], [_star_str(Codex.lv(game, id)), 24, Codex.STAR_COLS[Codex.star_parts(Codex.lv(game, id))[0]], 126.0]]
 		for l in lines:
-			cv.draw_string_outline(ft, Vector2(x, l[3] * u), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], 8, Color(0.03, 0.03, 0.1))
-			cv.draw_string(ft, Vector2(x, l[3] * u), l[0], HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], l[2]))
+			cv.draw_string_outline(ft, Vector2(x, l[3] * u), Lang.s(l[0]), HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], 8, Color(0.03, 0.03, 0.1))
+			cv.draw_string(ft, Vector2(x, l[3] * u), Lang.s(l[0]), HORIZONTAL_ALIGNMENT_LEFT, cv.size.x - x - 8.0, l[1], l[2]))
 	pet_pn.set_meta("cv", cv)
 
 
@@ -4703,7 +4710,7 @@ func _mid_icon(b: Button) -> void:   # "[그림] 동작  값" → "동작 [그�
 	var fnt := b.get_theme_font("font")
 	var fs := b.get_theme_font_size("font_size")
 	var gap := "   "
-	while fnt.get_string_size(gap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < ic.get_width() + 10.0:
+	while fnt.get_string_size(Lang.s(gap), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < ic.get_width() + 10.0:
 		gap += " "
 	b.icon = null
 	b.text = head + gap + b.text.substr(cut).strip_edges()
@@ -4714,7 +4721,7 @@ func _mid_icon(b: Button) -> void:   # "[그림] 동작  값" → "동작 [그�
 				return
 			var bf := b.get_theme_font("font")
 			var bs := b.get_theme_font_size("font_size")
-			var x := (b.size.x - bf.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x) / 2.0 + bf.get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
+			var x := (b.size.x - bf.get_string_size(Lang.s(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x) / 2.0 + bf.get_string_size(Lang.s(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
 			b.draw_texture(m[0], Vector2(x - m[0].get_width() - 3.0, (b.size.y - m[0].get_height()) / 2.0), Color(1, 1, 1, 0.45 if b.disabled else 1.0)))
 	b.set_meta("mid", [ic, head + gap])
 
@@ -5279,7 +5286,7 @@ func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float,
 	var d := tx.get_size() * minf(box.x / tx.get_width(), box.y / tx.get_height())
 	d.y *= 1.0 + 0.02 * sin(t * 2.4)
 	ci.draw_texture_rect(tx, Rect2(foot - Vector2(d.x / 2.0, d.y), Vector2(-d.x, d.y)), false)
-	var w := get_theme_default_font().get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := get_theme_default_font().get_string_size(Lang.s(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_pic_text(ci, foot + Vector2(-w / 2.0, fs + 6.0), m[1], fs, col)
 	var ml := Codex.mon_lv(game, mi)
 	var mn := Codex.mon_need(mi, ml)
@@ -5288,7 +5295,7 @@ func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float,
 	ci.draw_rect(bar, Color(0.05, 0.06, 0.14, 0.9))
 	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * (1.0 if mn == 0 else clampf(float(game.mon_kills[mi]) / mn, 0.0, 1.0)), bar.size.y)), Color("c98a1e"))
 	ci.draw_rect(bar, UiTheme.GOLD, false, 1.0)
-	_pic_text(ci, bar.position + Vector2((bar.size.x - get_theme_default_font().get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, 19), mt, 17, Color.WHITE)
+	_pic_text(ci, bar.position + Vector2((bar.size.x - get_theme_default_font().get_string_size(Lang.s(mt), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, 19), mt, 17, Color.WHITE)
 
 
 func _world_reveal(world: int) -> AcceptDialog:
@@ -5910,13 +5917,13 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:
 		var bar := Rect2(r.position + Vector2(16, 50), Vector2(r.size.x - 32, 18))
 		_draw_bar_box(ci, bar, (game.spent_total - a) / (b - a))
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
-		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
+		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
 	else:
 		var vx := r.position.x + 142.0
 		var vw := (r.end.x - vx - 8.0) / 3.0
 		for q in [["cur_gold", "+%d%%" % roundi(game.vip_sum("gold") * 100.0)], ["tab_소환", "+%d%%" % roundi(game.vip_sum("summon") * 100.0)], ["../art/chest", "+%d시간" % int(game.vip_sum("idle"))]]:
 			ci.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % q[0]), Rect2(vx + vw / 2.0 - 20.0, r.position.y + 9.0, 40, 40), false)
-			_pic_text(ci, Vector2(vx + (vw - get_theme_default_font().get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, r.position.y + 70.0), q[1], 17, Color.WHITE)
+			_pic_text(ci, Vector2(vx + (vw - get_theme_default_font().get_string_size(Lang.s(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, r.position.y + 70.0), q[1], 17, Color.WHITE)
 			vx += vw
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
@@ -5947,7 +5954,7 @@ func _build_shop() -> void:
 		tbn.button_pressed = tn == shop_tab
 		tbn.set_meta("k", tn)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbn.add_theme_font_size_override("font_size", 18)
+		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 15)   # 아홉 칸이 한 줄에
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "일일 상점"
@@ -6308,15 +6315,15 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 		var rc: Color = Codex.rarities[items[i][2]]["color"] if graded else UiTheme.GOLD.darkened(0.35)
 		ci.draw_style_box(_grade_box(rc) if graded else UiTheme.box(Color("171b30"), rc, 10, 2), Rect2(x - bw / 2.0, 14, bw, 148))
 		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
-		var w := get_theme_default_font().get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var w := get_theme_default_font().get_string_size(Lang.s(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_pic_text(ci, Vector2(x - w / 2.0, 152), items[i][1], 22, Color.WHITE)
 		if graded:
 			var rn: String = Codex.rarities[items[i][2]]["name"]
-			var rnw := get_theme_default_font().get_string_size(rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+			var rnw := get_theme_default_font().get_string_size(Lang.s(rn), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 			ci.draw_style_box(UiTheme.box(rc, rc, 7, 0), Rect2(x - bw / 2.0 - 4.0, 6, rnw + 14.0, 26))
-			ci.draw_string(get_theme_default_font(), Vector2(x - bw / 2.0 + 3.0, 26), rn, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("14162a"))
+			ci.draw_string(get_theme_default_font(), Vector2(x - bw / 2.0 + 3.0, 26), Lang.s(rn), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("14162a"))
 	ci.set_meta("kept", kept)
-	var rw := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var rw := get_theme_default_font().get_string_size(Lang.s(nm), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 34.0), minf(maxf(240.0, rw + 60.0), sz.x - 50.0), 44.0, Color("b8322c"))
 	_mid_text(ci, sz.y - 26.0, sz.x, nm, 24, Color(1.0, 0.92, 0.6))
 
@@ -6387,12 +6394,12 @@ func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String, id := "", pic: Texture
 	UiTheme.rays(ci, Vector2(sz.x / 2.0, sz.y * 0.42), sz.x * 0.62, Color(1.0, 0.85, 0.4, 0.7), t)
 	var ts := tex.get_size() * minf(sz.x * 0.8 / tex.get_width(), (sz.y - 24.0) / tex.get_height()) * Vector2(1.0, 1.0 + 0.008 * sin(t * 2.2))
 	ci.draw_texture_rect(tex, Rect2(sz.x / 2.0 - ts.x / 2.0, sz.y - 16.0 - ts.y, ts.x, ts.y), false)
-	var w := get_theme_default_font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var w := get_theme_default_font().get_string_size(Lang.s(nm), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	UiTheme.ribbon(ci, Vector2(sz.x / 2.0, sz.y - 40.0), maxf(260.0, w + 70.0), 48.0, Color("b8322c"))
 	_mid_text(ci, sz.y - 31.0, sz.x, nm, 26, Color(1.0, 0.92, 0.6))
 	if Packages.LIMITED.has(id):   # 남은 시간
 		var lt := _hms(Packages.secs(game, id))
-		var lw := get_theme_default_font().get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var lw := get_theme_default_font().get_string_size(Lang.s(lt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		ci.draw_style_box(UiTheme.box(Color("b8322c"), Color("ffe08a"), 10, 2), Rect2(sz.x - lw - 34.0, 10, lw + 24.0, 38))
 		_pic_text(ci, Vector2(sz.x - lw - 22.0, 37), lt, 24, Color.WHITE)
 
@@ -6730,7 +6737,7 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # big: 추천
 		if id == "pig":   # 소환할 때마다 늘어나므로 다시 적음
 			l.add_to_group("pkg_pig")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 18 if items.size() < 3 else 16)   # 셋이면 효율 딱지에 닿지 않게
+		l.add_theme_font_size_override("font_size", 18 if items.size() < 3 else 16 if Lang.now == "ko" else 13)   # 셋이면 효율 딱지에 닿지 않게
 		cv.add_child(l)
 
 
@@ -7921,7 +7928,7 @@ func _sx_draw(ci: Control, sz: Vector2) -> void:   # 시즌 배경, 코스튬을
 	_pic_text(ci, Vector2(14, 36), Passes.theme(game.season_idx) + " 교환소", 26, UiTheme.GOLD)
 	_pic_text(ci, Vector2(14, 66), "%d일 남음  ·  미션 점수로 획득" % (Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS), 17, UiTheme.TEXT)
 	var n := NumFmt.korean(Passes.coins(game))
-	var w := get_theme_default_font().get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 46.0
+	var w := get_theme_default_font().get_string_size(Lang.s(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 46.0
 	ci.draw_style_box(UiTheme.box(Color(0.05, 0.06, 0.14, 0.85), UiTheme.GOLD, 10, 2), Rect2(sz.x - w - 10.0, 10, w, 34))
 	ci.draw_texture_rect(UiTheme.icon("res://assets/art/coin_raid.png", 26), Rect2(sz.x - w - 4.0, 14, 26, 26), false)
 	_pic_text(ci, Vector2(sz.x - w + 26.0, 34), n, 20, UiTheme.TEXT)
@@ -8363,7 +8370,7 @@ func _gain_popup(title: String, items: Array, win := true) -> void:
 	hd.add_theme_color_override("font_color", UiTheme.GOLD if win else Color.WHITE)
 	hd.add_theme_constant_override("outline_size", 10)
 	v.add_child(hd)
-	var tw0 := maxf(300.0, get_theme_default_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 90.0)
+	var tw0 := maxf(300.0, get_theme_default_font().get_string_size(Lang.s(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 90.0)
 	crest.draw.connect(func():
 		var q := minf((Time.get_ticks_msec() - int(crest.get_meta("t0"))) / 180.0, 1.0)
 		var at := v.position + hd.position + hd.size / 2.0
@@ -9247,8 +9254,8 @@ func _left_shade(ci: CanvasItem, sz: Vector2, w := 340.0) -> void:   # 배너 �
 
 func _pic_text(ci: CanvasItem, at: Vector2, t: String, fs: int, col: Color) -> void:   # 테두리 있는 글
 	var ft := get_theme_default_font()
-	ci.draw_string_outline(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1, col.a))
-	ci.draw_string(ft, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	ci.draw_string_outline(ft, at, Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, fs / 4), Color(0.03, 0.03, 0.1, col.a))
+	ci.draw_string(ft, at, Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # 룰렛은 돌고, 주사위는 튀고, 빙고는 흔들림
@@ -9314,7 +9321,7 @@ func _draw_bar_box(ci: CanvasItem, r: Rect2, frac: float) -> void:   # 직접 �
 func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float, txt := "") -> void:   # txt: 막대 글을 바꿀 때 / 배너 위 진행 막대
 	_draw_bar_box(ci, r, a / b)
 	var t := txt if txt != "" else "%d / %d" % [int(a), int(b)]
-	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
+	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
 
 
 func _growth_draw(ci: CanvasItem, sz: Vector2) -> void:   # 성장 패스 배너: 승급 단, 용사, 다음 보상까지
@@ -9581,6 +9588,17 @@ func _build_settings() -> void:
 	rpb.offset_bottom -= 56.0
 	rpb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rpb.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var lrow := HBoxContainer.new()
+	_card(v).add_child(lrow)
+	var ll := Label.new()
+	ll.text = "언어"
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lrow.add_child(ll)
+	for lg in Lang.LANGS:
+		var lgb := _btn(lrow, lg[1], func(): _set_lang(lg[0]))
+		lgb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # 어느 언어에서나 제 이름으로
+		lgb.custom_minimum_size.x = 130
+		_set_tab_on(lgb, Lang.now == lg[0])
 	var snd := _card(v)
 	var scr := _card(v)
 	var opt := _card(v)
@@ -9721,6 +9739,19 @@ func _build_settings() -> void:
 	for b: Button in mrow.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_flat(b)
+
+
+static var _reopen := ""   # 화면을 새로 만든 뒤 다시 열 메뉴
+
+
+func _set_lang(code: String) -> void:   # 이미 만든 글까지 바뀌게 화면을 새로 만듦
+	if code == Lang.now:
+		return
+	_cfg_save("game", "lang", code)
+	_save()
+	_ready_done = false
+	_reopen = "설정"
+	get_tree().reload_current_scene.call_deferred()
 
 
 func _move_in(code: String) -> void:
@@ -10070,6 +10101,7 @@ func _open_page(nm: String) -> void:
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]
+	set_btn.visible = nm == HOME_PAGE
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()

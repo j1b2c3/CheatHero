@@ -26,7 +26,7 @@ static func korean(v: float) -> String:
 		return "-" + korean(-v)
 	if v < 10000.0:
 		return _sig3(v)
-	if v >= 1e16:   # "정·간·재" 는 크기를 짐작할 수 없고 대미지 표기와도 달랐음 → 조 다음은 대미지와 같은 aa, ab …
+	if Lang.now == "en" or v >= 1e16:   # 영어는 만·억 대신 k, m, b / "정·간·재" 는 크기를 짐작할 수 없고 대미지 표기와도 달랐음 → 조 다음은 대미지와 같은 aa, ab …
 		return short(v)
 	var u := int(floor(log(v) / log(10.0) / 4.0))
 	if v >= pow(10.0, 4 * (u + 1)):   # log 오차 보정 (1조가 "10000억"으로 나오던 문제)
