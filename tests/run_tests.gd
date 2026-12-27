@@ -2528,6 +2528,22 @@ func _test_player() -> void:
 	arbn.max_g = 5000
 	var arbn_m := arbn.marks_preview()
 	arbn._auto()
+	var arg := PlayerGame.new(3)   # 방치 골드를 받은 뒤 첫 자동 환생은 골드부터 씀
+	arg.batch_cheat = false
+	arg.traits = {"batch": true, "auto": true}
+	arg.batch_on = false
+	arg.g = 5000
+	arg.best = 4999
+	arg.max_g = 5000
+	arg.auto_hold = true
+	arg._auto()
+	var arg_held := arg.loops == 0
+	arg.auto_hold = false
+	arg.gold = 1e30
+	arg.spend_first = true
+	arg.auto_ratio = arg.ratio() * 1.3
+	arg._auto()
+	_check("auto rebirth spends gold first", arg_held and arg.loops == 0 and arg.gold < 1e30 and arg.ratio() >= arg.auto_ratio, "%d %s" % [arg.loops, arg.ratio()])
 	var apn := PlayerGame.new(3)   # 자동 승급도 알림
 	apn.traits = {"batch": true, "auto": true}
 	apn.batch_on = false

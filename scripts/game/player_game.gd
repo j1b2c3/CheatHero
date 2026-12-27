@@ -70,6 +70,8 @@ var rebirth_news := 0   # 저절로 환생해 얻은 증표 알림 (저장 안 �
 var promo_news := false   # 저절로 승급했는지 (화면에 알리고 끔, 저장 안 함)
 var batch_news := 0   # 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
+var spend_first := false   # 방치 골드를 받은 뒤 첫 자동 환생 전 (저장 안 함)
+var auto_hold := false   # 창을 보는 동안 자동 승급·환생을 미룸 (화면이 정함, 저장 안 함)
 var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
 var auto_cheat_days := true      # 승급석이 모자라면 필요한 만큼 하루 종료 (치트를 쓴 적이 있을 때만)
 var batch_cheat := false         # 일괄 처리가 치트(충전·구매·골드 상자)까지 수행
@@ -1462,6 +1464,7 @@ func offline_reward(sec: float) -> float:
 		gold += (gold - before) * minf(buffed / used, 1.0)
 	var got := gold - before
 	offline_gold = got
+	spend_first = got > 0.0
 	idle_sec += used
 	var due := _idle_due()
 	offline_gems = due[0]   # 장르 공통: 방치 보상에 골드 외 다이아도 (시간당 20, 12시간 240)
@@ -1769,7 +1772,7 @@ func _auto() -> void:
 	if pool_world() > _batched_world:
 		_batched_world = pool_world()
 		_auto_batch()
-	if not traits.has("auto") or not auto_on:
+	if not traits.has("auto") or not auto_on or auto_hold:
 		return
 	# 승급 시험 자동: 치트를 쓰는 중이면 승급석이 찰 때까지 하루 종료
 	if tier < CheatModel.MAX_TIER and best >= (tier + 1) * CheatModel.ZONE:
@@ -1789,6 +1792,10 @@ func _auto() -> void:
 			upgrade_all()
 	# 환생: 기록을 넘긴 뒤 보스 앞에서 압도 비율이 기준 미만이면 (증표가 상한이면 쉼)
 	if is_boss() and can_prestige() and marks < Formulas.mark_cap(tier) and ratio() < auto_ratio:
+		if spend_first:   # 방금 받은 방치 골드는 환생으로 사라지기 전에 쓰고, 그래도 막히면 환생
+			spend_first = false
+			if upgrade_all() > 0 and ratio() >= auto_ratio:
+				return
 		var got := marks_preview()
 		if prestige():
 			rebirth_news += got

@@ -6114,6 +6114,7 @@ func _modal_open(cuts := true) -> bool:   # cuts: 등장 장면도 셈
 var _back_shown := false   # 복귀 선물이 든 우편을 띄웠는지
 var _attend_wait := true
 var _modal_ms := -999999   # 창이 떠 있던 마지막 때
+var _hold_t := 0.0   # 창을 보고 있는 시간
 
 
 func _check_offers(gm) -> void:
@@ -9665,6 +9666,9 @@ func _process(delta: float) -> void:
 		return
 	_roll_tick(delta)
 	dim.visible = _modal_open(false)
+	var seeing := dim.visible or Time.get_ticks_msec() - _modal_ms < 1500   # 이어 뜨는 창 사이의 틈까지
+	_hold_t = _hold_t + delta if seeing else 0.0
+	game.auto_hold = seeing and _hold_t < 60.0   # 창 뒤에서 환생하지 않게. 띄워 둔 채 자리를 비우면 1분 뒤 다시 진행
 	var left := delta * time_scale
 	var n := 0
 	while left > 0.0 and n < 4000:
