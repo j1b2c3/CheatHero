@@ -464,7 +464,7 @@ func _ready() -> void:
 	_build_system_pages()   # 장비·스킬·동료·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # 긴 탭은 스크롤
 	var smp: Control = tabs.get_node("소환")
-	smp.resized.connect(func(): if smp.is_visible_in_tree(): _refresh.call_deferred())   # 소환 배너 높이를 다시 잼
+	smp.resized.connect(func(): if smp.is_visible_in_tree(): _fit_summon())
 	_build_groups()   # 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
 	page_area.add_child(tabs)
 	_fit_portrait(tabs)   # 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
@@ -4724,10 +4724,9 @@ func _refresh_summon_faces(s: int) -> void:
 	var top := Codex.rarity_of_grade(game.pool_top())
 	var box: HBoxContainer = summon_faces[s]
 	var bh: float = box.get_meta("bh", 352.0 + _spare_h() * 0.8)
-	var pg: Control = tabs.get_node("소환")   # 스크롤 상자
-	if box.is_visible_in_tree():   # 화면에 남는 높이만큼 그림을 키움 (광고 단추·확정 줄·화면 비율에 따라 다름)
-		bh = clampf(bh + pg.size.y - pg.get_child(0).get_combined_minimum_size().y - 8.0, 300.0, 860.0)
-	if box.get_meta("top", -1) == top and absf(bh - box.get_meta("bh")) < 6.0:
+	if box.is_visible_in_tree():
+		_fit_summon()
+	if box.get_meta("top", -1) == top and box.get_child_count() > 0 and (box.get_child(0) as Control).custom_minimum_size.y == bh:
 		return
 	box.set_meta("top", top)
 	box.set_meta("bh", bh)
@@ -4738,6 +4737,27 @@ func _refresh_summon_faces(s: int) -> void:
 	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top)
 	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
 	_summon_banner(box, s, picks.slice(0, 5))
+
+
+var _fitting := false
+
+
+func _fit_summon() -> void:   # 소환 화면에 남는 높이만큼 그림을 키움 (광고 단추·확정 줄·화면 비율에 따라 다름)
+	if _fitting:
+		return
+	_fitting = true
+	await get_tree().process_frame   # 화면 크기가 정해진 뒤에 한 번만 잼
+	_fitting = false
+	var pg: Control = tabs.get_node("소환")   # 스크롤 상자
+	for s in range(summon_faces.size()):
+		var box: HBoxContainer = summon_faces[s]
+		if not box.is_visible_in_tree() or box.get_child_count() == 0:
+			continue
+		var bh: float = box.get_meta("bh")
+		var to := clampf(bh + pg.size.y - pg.get_child(0).get_combined_minimum_size().y - 8.0, 300.0, 860.0)
+		if absf(to - bh) >= 6.0:
+			box.set_meta("bh", to)
+			_refresh_summon_faces(s)
 
 
 func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다섯 → 월드 배경 위의 큰 그림 (누르면 상세)
@@ -4770,6 +4790,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pt := Label.new()   # 짧은 천장까지 남은 횟수
 	pt.add_to_group("pity")
+	pt.text = _pity_text(s, "\n")
 	pt.set_meta("s", s)
 	pt.z_index = 2
 	pt.position = Vector2(0, 8)
@@ -4902,7 +4923,7 @@ func _build_summon() -> void:
 		fb.add_theme_constant_override("separation", 6)
 		cv.add_child(fb)
 		summon_faces[s] = fb
-		fb.visibility_changed.connect(func(): if fb.is_visible_in_tree(): _refresh.call_deferred())   # 배너 높이를 다시 잼
+		fb.visibility_changed.connect(func(): if fb.is_visible_in_tree(): _fit_summon())
 		var l := Label.new()
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
