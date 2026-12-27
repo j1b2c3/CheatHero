@@ -4468,7 +4468,6 @@ func _codex_detail(id: String) -> void:
 	bl.add_theme_constant_override("outline_size", 6)
 	bl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
 	bar.add_child(bl)
-	pass
 	var upm := dlg.add_button("별 강화", false, "max")
 	var cgo := dlg.add_button("소환", false, "go")   # 동료 창과 같은 말
 	var clk := Codex.rarity_lock(game, int(it["rarity"])) if Codex.copies(game, id) <= 0 else ""
@@ -4505,8 +4504,6 @@ func _codex_detail(id: String) -> void:
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
 		upm.disabled = not Codex.can_up(game, id)
-		pass
-		pass
 		upm.visible = own
 		cgo.visible = not own
 		_hl(upm, own and not upm.disabled)
@@ -6999,7 +6996,6 @@ func _build_pass() -> void:
 	banner_pics.append(gp)
 	seg[1][1].add_child(gp)
 	_pass_table(seg[1][1], "성장", seg[0][1])
-	pass
 
 
 const PASS_COL := [Color("4a5a7a"), Color("2f6fd6"), Color("8a3fd1")]   # 무료·일반·슈퍼
@@ -7536,8 +7532,7 @@ func _build_daily() -> void:
 		_team_draw(dp, dp.size)
 		dp.draw_rect(Rect2(Vector2.ONE, dp.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 		_left_shade(dp, dp.size, 170.0)
-		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD)
-		pass)
+		_pic_text(dp, Vector2(16, 42), "%d일차" % game.day, 30, UiTheme.GOLD))
 	v.add_child(day_pic)
 	v.move_child(day_pic, 0)
 	daily_label = Label.new()
@@ -8357,8 +8352,6 @@ func _refresh_contents() -> void:
 		var can := Unlocks.tower_can(gm)
 		var ad: bool = Ads.left(gm, "tower") > 0
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
-		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:   # 도전 버튼이 왜 꺼졌는지
-			pass
 		ct["tower"]["cnt"].text = "%d / %d" % ([Ads.left(gm, "tower"), Ads.SURFACES["tower"][1]] if ad else [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS])
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:
 			ct["tower"]["cnt"].text = ""
@@ -8950,7 +8943,6 @@ func _build_codex() -> void:
 		wgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		wgl.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		wgl.offset_right = -8
-		pass
 		wgl.add_theme_color_override("font_color", Codex.rarities[Codex.rarity_of_grade(Formulas.max_grade(w))]["color"].lightened(0.3))
 		wgl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 		wgl.add_theme_constant_override("outline_size", 9)
@@ -9454,8 +9446,6 @@ func _build_settings() -> void:
 	v.add_child(save_label)
 	save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_label.visible = false   # 빈 줄이 남지 않게, 저장·불러오기를 누른 뒤에만
-	for b in srow.get_children():
-		pass
 	var bot_btn := _btn(v, "봇 관전 모드 (개발용)", func(): _save(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	bot_btn.visible = OS.is_debug_build()
 	# 새 게임은 두 번 눌러야 시작 (자동 저장이 곧 덮어쓰므로 실수 방지)
@@ -10361,9 +10351,6 @@ func _refresh_ach(gm: PlayerGame) -> void:   # _refresh 에서 떼어 냄
 				continue
 			apr_seen[afam] = [al.size(), 0]
 			al.append("· %s%s" % [a[1], "   %s" % apr if apr != "" else ""])
-	for af in apr_seen:
-		if apr_seen[af][1] > 0:
-			pass
 	var ach_total := Achievements.list(gm).size()   # 줄 수가 아니라 전체 업적 수
 	al.append_array(al_done)
 	ach_label.text = "달성 %d / %d" % [Achievements.got(gm), ach_total]
@@ -10413,7 +10400,6 @@ func _refresh() -> void:
 		_seen_world = gm.pool_world()
 		_sfx("world")
 		_buzz(120)
-		pass
 		if _ready_done:   # 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
 			_pending_reveal = _seen_world
 	if _pending_reveal > 0 and not _modal_open():
@@ -10625,7 +10611,6 @@ func _refresh() -> void:
 		for z in WorldData.codex(gm.best):
 			cl.append(z["name"])
 		codex_label.text = "처치한 보스 %d" % cl.size()
-		pass
 		for wi in range(world_cells.size()):   # 그림 칸 상태 — 지나온/지금/잠김
 			var wcp: PanelContainer = world_cells[wi]
 			wcp.get_meta("go").disabled = wi + 1 > gm.pool_world()
@@ -10730,7 +10715,6 @@ func _refresh() -> void:
 	var srows: Array = Passes.rows("시즌")   # 다음 단계 보상 미리보기 (장르 패스는 보상 칸을 보여 줌)
 	if done_lv < srows.size():
 		var nr: Dictionary = srows[done_lv]
-		pass
 		# "라이벌 [봇]까지 x없음 (1위)" 처럼 뜻이 깨지던 줄 정리
 	if ach_box.is_visible_in_tree() or ach_sig == "":
 		_refresh_ach(gm)
@@ -10765,7 +10749,6 @@ func _refresh() -> void:
 	if _due(4):
 		claim_ev_btn.visible = Badges.mission_tabs(gm).has("이벤트")
 	_hl(claim_ev_btn, claim_ev_btn.visible)
-	pass
 	var dl: Array = ["일일 미션  %d / 100" % Daily.points(gm)]
 	for i in range(Daily.SLOTS.size()):
 		var si := Daily.slot_info(gm, i)
@@ -10781,7 +10764,6 @@ func _refresh() -> void:
 	for i in range(Daily.WCHEST_POINTS.size()):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(wchest_buttons[i], Daily.WCHEST_GEMS[i], "%d점" % Daily.WCHEST_POINTS[i], gm.weekly_chests.has(i), not gm.weekly_chests.has(i) and Daily.wpoints(gm) >= Daily.WCHEST_POINTS[i])
-		pass
 	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
 	_tile_state(roulette_btn, "", false, -1.0)
 	_hl(dice_btn, Daily.dice_left(gm) > 0)
@@ -10881,11 +10863,9 @@ func _refresh() -> void:
 	for i in range(race_buttons.size()):
 		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
 		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.wcount(gm, rr[0])) / rr[1])
-		pass
 	for i in range(Daily.CHEST_POINTS.size()):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(chest_buttons[i], Daily.CHEST_GEMS[i], "%d점" % Daily.CHEST_POINTS[i], gm.daily_chests.has(i), not gm.daily_chests.has(i) and Daily.points(gm) >= Daily.CHEST_POINTS[i])
-		pass
 	pt_bars[0].value = Daily.points(gm)
 	pt_bars[1].value = Daily.wpoints(gm)
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # 도전 탭은 보고 있을 때만 갱신
@@ -11002,7 +10982,6 @@ func _refresh() -> void:
 			todo.append("[빠른 사냥] 무료")
 		if not gm.inbox.is_empty():
 			todo.append("[우편] 받기")
-		pass
 		var bp := Items.boss_pet(gm)   # 보스 피해 펫 추천
 		if bp != "":
 			pass
@@ -11077,8 +11056,6 @@ func _refresh() -> void:
 			_sfx("summon")
 		_skill_on[i] = on
 		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], gm.skill_wait(i))
-		pass
-		pass
 	var cpid: Array = Companions.party(gm)   # 편성 동료 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
@@ -11095,7 +11072,6 @@ func _refresh() -> void:
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
 		_skill_slot_set(cb, cleft, ccd, Companions.skill_cd(gm, cid))
 		_tint(cb, "font_disabled_color", Color("7dff9a") if cleft > 0.0 else Color("8f98c0"))
-		pass
 		_tint(cb, "font_color", Companions.color(cid).lightened(0.3))
 		if _due(1): cb.tooltip_text = Companions.describe(gm, cid)
 	var qq := Tutorial.quest(gm)   # 가이드 퀘스트 줄
@@ -11192,8 +11168,6 @@ func _refresh() -> void:
 			var nr: HBoxContainer = summon_bars[s][0].get_meta("next")
 			nr.get_child(0).text = "Lv %d" % nl
 			nr.get_child(2).text = NumFmt.korean(Items.sumlv_gems(nl))
-			if nl <= gm.sumlv_cap():
-				pass
 		wish_btns[s].text = "소원 %s (%d/%d)" % [PlayerGame.GRADE_NAMES[gm.wish_grade(s)], gm.wish_gauge[s], gm.wish_need(s)]   # 소원 목록 표시
 		if Codex.SYS.has(s) or s == Companions.SYS:   # 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
 			wish_btns[s].text = "등급 변경"
@@ -11510,7 +11484,6 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	chk_batch.set_pressed_no_signal(gm.batch_on)
 	stat_auto_chk.set_pressed_no_signal(gm.stat_auto)
 	chk_auto.set_pressed_no_signal(gm.auto_on)
-	pass
 	var rates := tabs.get_node("소환/소환/rates") as Label
 	var rt := Formulas.grade_rates(gm.pool_world())
 	var ps: Array = []
@@ -11547,7 +11520,5 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 				nmt.tooltip_text = BattleView.mon_name(mn, nw)
 				next_world_mons.add_child(nmt)
 		next_world_mons.visible = true
-	else:
-		pass
 		next_world_mons.visible = false   # 다 열리면 그림 줄 숨김
 	next_world_label.get_parent().get_parent().get_parent().visible = next_world_mons.visible

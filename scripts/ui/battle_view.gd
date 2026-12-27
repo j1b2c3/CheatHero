@@ -1191,8 +1191,6 @@ func _draw() -> void:
 			var mlit := Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal)
 			if not _idle("mon_%s_%d" % mnn, mrc, _t * 0.7 + i * 0.37, mlit):
 				draw_texture_rect(mt, mrc, false, mlit)
-			# draw_rect(...) 두 줄
-			pass
 			if dq == 0.0 and ms[2] >= 0.5:
 				_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), ms[1], Color(0.9, 0.25, 0.25))
 	if _bdie > 0.0 and _b_pic != null:   # 잡은 보스가 번쩍이고 뒤로 넘어가며 사라짐
@@ -1387,7 +1385,6 @@ func _draw() -> void:
 		var bh := 60.0
 		var by := size.y * 0.3
 		_strip(by, bh, Color(0.1, 0.05, 0.25, 0.85 * ba), Color(1, 0.85, 0.3, ba))
-		pass
 		var blx := _sx0()   # 양옆 아이콘 줄 사이
 		draw_string(font, Vector2(blx, by + 40), _banner_txt, HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, _banner_txt, 26, _sw() - 16), Color(1, 1, 1, ba))
 	for pf in _poofs:   # 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
