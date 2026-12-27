@@ -65,7 +65,7 @@ var traits := {}                 # 구매한 노드 id → true
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
 var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
-var batch_on := true   # 환생·새 월드에서 저절로 소환·강화 (다이아를 쓰므로 끌 수 있게)
+var batch_on := false   # 환생·새 월드의 일괄 처리가 다이아와 선택권까지 써서 소환 (켠 사람만)
 var rebirth_news := 0   # 저절로 환생해 얻은 증표 알림 (저장 안 함)
 var promo_news := false   # 저절로 승급했는지 (화면에 알리고 끔, 저장 안 함)
 var batch_news := 0   # 저절로 소환한 횟수 알림 (저장 안 함)
@@ -1720,14 +1720,12 @@ func summon_star5(s: int, use_cheat := false) -> Dictionary:
 
 
 func _auto_batch() -> void:
-	if not batch_on:
-		return
 	var n0 := total_pulls
-	run_batch()
+	run_batch(batch_on)
 	batch_news += int(total_pulls - n0)
 
 
-func run_batch() -> void:
+func run_batch(pulls := true) -> void:
 	if batch_cheat:
 		for id in ONE_TIME:   # 배속·광고 제거·외형은 한 번만 사면 되는 영구 상품
 			if not owned[id]:
@@ -1741,18 +1739,17 @@ func run_batch() -> void:
 				cheat_charge(GOLD_BOX_WON - won)
 			buy_gold_box()
 	else:
-		summon_all_max()
-		var rr := 0
-		while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 5종에 돌려가며 사용
-			use_grade_ticket(rr % Formulas.SYSTEM_COUNT)
-			rr += 1
+		if pulls:
+			summon_all_max()
+			var rr := 0
+			while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 5종에 돌려가며 사용
+				use_grade_ticket(rr % Formulas.SYSTEM_COUNT)
+				rr += 1
 		sumlv_auto()   # 소환 레벨 자동 상승
 		Enhance.auto(self)   # 분해·강화 (치트 경로는 쓰지 않음)
 		Options.auto(self)   # 전용 장비·옵션 자동
 		grow_collections()   # 도감·동료 조각 강화
 	upgrade_all()
-	if not batch_cheat:
-		pass
 
 
 # 도감 일괄 강화 + 동료 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)

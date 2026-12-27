@@ -2514,12 +2514,15 @@ func _test_player() -> void:
 	_check("first boss reward shown", bgm_ok and bgm.boss_gem == 0.0 and bgm.gems == bgm_a + 500.0, "%s %s" % [bgm.boss_gem, bgm.gems - bgm_a])
 	var bon := PlayerGame.new(3)   # 새 월드 자동 소환은 끄면 다이아를 안 씀, 골드 상자는 오를 것이 있을 때만
 	bon.gems = 5000.0
-	bon.batch_on = false
+	bon.gold = 1e6
+	bon.mileage = 2000
+	var bon_off := not bon.batch_on   # 처음에는 꺼져 있음
 	bon._auto_batch()
 	var bon_g := bon.gems
+	bon_off = bon_off and bon.stats.max() > 0 and bon.mileage == 2000
 	bon.batch_on = true
 	bon._auto_batch()
-	_check("auto batch switch", bon_g == 5000.0 and bon.gems < 5000.0 and bon.batch_news == int(bon.total_pulls) and bon.batch_news > 0, "")
+	_check("auto batch switch", bon_off and bon_g == 5000.0 and bon.gems < 5000.0 and bon.batch_news == int(bon.total_pulls) and bon.batch_news > 0, "")
 	var arbn := PlayerGame.new(3)   # 자동 환생은 얻은 증표를 알림
 	arbn.traits = {"batch": true, "auto": true}
 	arbn.batch_on = false

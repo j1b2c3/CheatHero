@@ -33,6 +33,7 @@ func _run() -> void:
 	if opt.has("from"):
 		p.from_dict(JSON.parse_string(FileAccess.get_file_as_string(opt["from"])))
 	p.batch_cheat = false
+	p.batch_on = true   # 다이아가 생기면 바로 소환하는 사람
 	p.auto_cheat_days = false
 	p.run_batch()
 	var world := Formulas.world_of(p.max_g)

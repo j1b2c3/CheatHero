@@ -6934,9 +6934,9 @@ func _build_traits() -> void:
 	v.add_child(chk_batch_cheat)
 	chk_batch_cheat.visible = false   # 재설계 — 치트 없음
 	var brow: HBoxContainer = hrow.call()
-	chk_batch = _switch(brow, "환생 때 소환·강화", game.batch_on, func(on: bool): game.batch_on = on)
+	chk_batch = _switch(brow, "환생 때 자동 소환", game.batch_on, func(on: bool): game.batch_on = on)
 	chk_batch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn(brow, "지금 하기", _batch_now).custom_minimum_size = Vector2(170, 50)
+	_btn(brow, "모두 소환·강화", _batch_now).custom_minimum_size = Vector2(170, 50)
 	trait_rows["batch"] = [brow]
 	trait_rows["auto"] = [chk_auto, arow]
 
