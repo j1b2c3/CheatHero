@@ -2246,6 +2246,7 @@ func _build_battle(root: Node) -> void:
 			_sfx("click" if qg <= int(Tutorial.QUEST_GEMS) else "enhance")
 			battle_view.flash("퀘스트 완료!  다이아 +%d" % qg)
 		_refresh())
+	qrow.custom_minimum_size.y = quest_btn.get_combined_minimum_size().y   # [이동]이 숨어도 줄 높이는 그대로
 	msg_box = PanelContainer.new()   # 맨 글자로 떠 있던 안내·공지를 어두운 시스템 메시지 상자에 담음
 	msg_box.add_theme_stylebox_override("panel", UiTheme.tex("chip", 12, 6))
 	root.add_child(msg_box)
@@ -8588,8 +8589,9 @@ func _refresh_dungeons() -> void:
 			_lock(b, Dungeons.OPEN[i])
 	var shown: int = dg_ui.filter(func(q): return q["root"].visible).size()
 	for b in dg_ui:
+		b["pic"].set_meta("small", 92 + _spare_h() * 0.36 * (5 - shown) / maxf(shown, 4.0))   # 긴 휴대폰: 아직 안 열린 던전 자리를 나눠 채움
 		b["pic"].set_meta("big", (138 if shown >= 5 else 184) + _spare_h() * 0.9 / maxf(shown, 4.0))
-		b["pic"].custom_minimum_size = Vector2(100 if shown >= 5 or not page_big else 150, b["pic"].get_meta("big") if page_big else 92)
+		b["pic"].custom_minimum_size = Vector2(100 if shown >= 5 or not page_big else 150, b["pic"].get_meta("big") if page_big else b["pic"].get_meta("small"))
 	dg_all.visible = any
 	_hl(dg_all, any)
 
@@ -9023,6 +9025,7 @@ func _build_codex() -> void:
 		wmb.offset_top = -13
 		wmb.offset_bottom = -5
 		wp.set_meta("mbar", wmb)
+		wp.set_meta("sky", [wsk, wmr])
 		var wgo := Button.new()   # 누르면 큰 그림과 몬스터 이름
 		wgo.flat = true
 		wgo.focus_mode = Control.FOCUS_NONE
@@ -10637,6 +10640,13 @@ func _refresh() -> void:
 		mon_label.text = "몬스터 도감   전투력 +%.1f%%" % ((Codex.mon_mult(gm) - 1.0) * 100.0)
 		for wi in range(world_cells.size()):
 			var wmb: ProgressBar = world_cells[wi].get_meta("mbar")
+			var sky: Array = world_cells[wi].get_meta("sky")   # 긴 휴대폰에서 크게 보면 그림 칸을 키워 아래를 채움
+			var wh := 126.0 + (_spare_h() * 0.19 if page_big else 0.0)
+			sky[0].custom_minimum_size.y = wh
+			var ms := minf(54.0 * wh / 126.0, 68.0)
+			for wmt in sky[1].get_children():
+				wmt.custom_minimum_size = Vector2(ms, ms)
+			sky[1].position.y = wh - ms - 14.0
 			wmb.value = range(wi * 4, wi * 4 + 4).reduce(func(a, i): return a + Codex.mon_lv(gm, i), 0)
 			wmb.visible = gm.max_g > wi * Formulas.STAGES
 		for cs in codex_tiles:
