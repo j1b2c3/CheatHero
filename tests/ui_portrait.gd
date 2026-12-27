@@ -805,6 +805,20 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
+	var mbk: Array = []   # 마우스 오른쪽·옆 단추: 더보기만 접고, 다음에 화면을 닫고, 첫 화면에서는 그대로
+	_s._open_page("장비")
+	_s._more_show(true)
+	for mbb in [MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_RIGHT]:
+		var mbe := InputEventMouseButton.new()
+		mbe.button_index = mbb
+		mbe.pressed = true
+		mbe.position = Vector2(270, 300)
+		Input.parse_input_event(mbe)
+		Input.flush_buffered_events()
+		mbk.append([_s.more_grid.visible, _s.page_title.text, _s.page_area.visible])
+	if mbk != [[false, "장비", true], [false, _s.HOME_PAGE, true], [false, _s.HOME_PAGE, true]]:
+		fails += 1
+		print("FAIL 마우스 뒤로 가기 ", mbk)
 	var slg: Array = []   # 10분 넘게 절전했다 풀면 얻은 것을 보상 창으로, 짧으면 없음
 	for slm in [60.0, 3600.0]:
 		_s._sleep_on()

@@ -185,7 +185,6 @@ var page_big := false
 const HOME_PAGE := "성장"   # 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
 var page_area: VBoxContainer   # 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
-var shop_free: Label
 var head_tabs: HBoxContainer
 var page_toast: Label
 var dim: ColorRect   # 창 뒤 어두운 막
@@ -432,12 +431,11 @@ func _ready() -> void:
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
 	head.add_child(page_title)
-	shop_free = Label.new()   # ₩ 값이 붙어 있어도 실제 돈이 들지 않음
-	shop_free.text = "모든 상품 0원"
-	head.add_child(shop_free)
 	head_tabs = HBoxContainer.new()
 	head.add_child(head_tabs)
-	get_window().window_input.connect(func(_ev): _touch_ms = Time.get_ticks_msec())   # 자동 절전
+	get_window().window_input.connect(func(ev):
+		_touch_ms = Time.get_ticks_msec()   # 자동 절전
+		_mouse_back(ev))
 	page_toast = Label.new()   # 강화 성공 같은 알림 (전투 화면이 가려져 있을 때)
 	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
 	page_toast.add_theme_font_size_override("font_size", 18)
@@ -6279,8 +6277,8 @@ func _ad(then: Callable) -> void:   # 게임 속 가짜 광고: 끝나고 X 를 
 	c.draw.connect(func():
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("0b0d1c"))
 		_offer_draw(c, c.size - Vector2(0, 130), who["name"], "", pic)
-		c.draw_style_box(UiTheme.box(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8), Rect2(16, 16, 148, 40))
-		_pic_text(c, Vector2(30, 43), "게임 속 광고", 20, Color.WHITE))
+		c.draw_style_box(UiTheme.box(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8), Rect2(16, 16, 64, 40))
+		_pic_text(c, Vector2(30, 43), "광고", 20, Color.WHITE))
 	var x := _btn(c, "", func(): pass)
 	x.name = "x"
 	x.custom_minimum_size = Vector2(64, 64)
@@ -9989,7 +9987,6 @@ func _open_page(nm: String) -> void:
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]
-	shop_free.visible = nm == "상점"
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
@@ -10055,6 +10052,18 @@ func _notification(what: int) -> void:
 		_fps()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # 출시 폴리싱 — 폰 뒤로 가기 = ESC (열린 메뉴 닫기, 첫 화면이면 저장 후 종료)
 		_go_back()
+
+
+func _mouse_back(ev: InputEvent) -> void:   # PC: 오른쪽 단추와 옆 단추로 맨 위 창이나 화면을 닫음. 첫 화면에서는 아무 일도 없음
+	if not (ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_XBUTTON1]):
+		return
+	if more_grid != null and more_grid.visible:   # _input 이 먼저 접으면 뒤의 화면까지 닫히므로 여기서 바로 접음
+		_more_show(false)
+		return
+	var w := _top_win()
+	if w == self and (_modal_open() or not page_area.visible or page_title.text == HOME_PAGE) or w is Window and w.gui_get_focus_owner() is LineEdit:   # 글 칸에서는 붙여넣기 메뉴
+		return
+	_go_back()
 
 
 func _go_back() -> void:
