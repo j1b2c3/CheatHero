@@ -4754,7 +4754,7 @@ func _fit_summon() -> void:   # 소환 화면에 남는 높이만큼 그림을 �
 		if not box.is_visible_in_tree() or box.get_child_count() == 0:
 			continue
 		var bh: float = box.get_meta("bh")
-		var to := clampf(bh + pg.size.y - pg.get_child(0).get_combined_minimum_size().y - 8.0, 300.0, 860.0)
+		var to := clampf(bh + pg.size.y - pg.get_child(0).get_combined_minimum_size().y - 8.0, 300.0, 1000.0)
 		if absf(to - bh) >= 6.0:
 			box.set_meta("bh", to)
 			_refresh_summon_faces(s)
@@ -5606,11 +5606,25 @@ func _charge(b: Button, frac: float) -> void:   # 골드가 모자란 단추 아
 	b.queue_redraw()
 
 
+func _fit_stats() -> void:   # 긴 휴대폰: 능력치 줄이 높아지는 만큼 그림·글·단추도 키움
+	var k := _spare_h() / 400.0
+	for i in range(stat_btns.size()):
+		var b: Button = stat_btns[i]
+		b.custom_minimum_size = Vector2(160, 54) + Vector2(14, 32) * k
+		b.add_theme_font_size_override("font_size", roundi(16 + 4 * k))
+		(b.get_parent().get_child(0).get_child(0) as Control).custom_minimum_size = Vector2(46, 44) * (1.0 + 0.6 * k)
+		stat_rows[i].add_theme_font_size_override("font_size", roundi(18 + 3 * k))
+		stat_gains[i].add_theme_font_size_override("font_size", roundi(17 + 4 * k))
+		if i < 2:
+			stat_brks[i][1].custom_minimum_size.y = 16 + 8 * k
+
+
 func _build_growth() -> void:
 	var v := VBoxContainer.new()
 	v.name = "성장"
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.add_child(v)
+	v.resized.connect(_fit_stats)
 	var mrow := HBoxContainer.new()   # G-10 — 장르 공통: 위쪽 배수 토글 하나 + 줄마다 강화 버튼 하나
 	mrow.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(mrow)
@@ -5654,7 +5668,7 @@ func _build_growth() -> void:
 
 		row.add_child(lv)
 		var lh := HBoxContainer.new()
-		lh.add_theme_constant_override("separation", 10)
+		lh.add_theme_constant_override("separation", 6)
 		lv.add_child(lh)
 		lh.add_child(l)
 		var lt := Label.new()
@@ -11209,7 +11223,7 @@ func _refresh() -> void:
 		var sn: int = snx[i] - gm.stats[i]
 		stat_rows[i].text = "%s  Lv %d%s\n%s" % [PlayerGame.STAT_NAMES[i], gm.stats[i], "" if gm.level_cap(i) >= PlayerGame.STAT_UNLIMITED else " / %d" % gm.level_cap(i), ("%s" % [("전투력 +%s%%" % _short_pct(sgain) if sgain >= (0.1 if i >= 2 and mini(gm.stats[2], gm.stats[3]) < 100 else 0.005) else ("치명 확률 +%.1f%%" % (0.1 * sn) if i == 2 else "치명 피해 +%d%%" % sn))]) if gm.stats[i] < gm.level_cap(i) else "최대 레벨"]
 		if i == 2 and gm.stats[2] > 0:   # 지금 확률과 다중 치명
-			stat_rows[i].text = stat_rows[i].text.replace("\n", "   %s\n" % PlayerGame.crit_text(gm.stats[2]))
+			stat_rows[i].text = stat_rows[i].text.replace("\n", "  %s\n" % PlayerGame.crit_text(gm.stats[2]).replace("중 치명)", "중)"))
 		elif i == 3 and gm.stats[3] > 0:
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "   +%s%%\n" % NumFmt.korean(float(gm.stats[3])))
 		stat_tags[i].visible = i == sbest
