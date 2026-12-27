@@ -315,6 +315,8 @@ func _ready() -> void:
 			return
 		if n is AcceptDialog:
 			_gold_ok.call_deferred(n)
+			if n is ConfirmationDialog:
+				n.get_cancel_button().theme_type_variation = "SubButton"
 			n.visibility_changed.connect(func():
 				if not n.visible:
 					n.queue_free()
@@ -2549,7 +2551,7 @@ func _build_system_pages() -> void:
 			v.add_child(eqr)
 			for k in range(EQ_SLOTS.size()):
 				var eb := _btn(eqr, "", func(): if _eq_id(0, k) != "": _codex_detail(_eq_id(0, k)) else: _open_summon(0))   # 빈 칸을 누르면 장비 소환으로
-				_tile(eb, Vector2(0, 112), 63)
+				_tile(eb, Vector2(0, 112), 74)
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
@@ -2564,7 +2566,7 @@ func _build_system_pages() -> void:
 			v.add_child(skr)
 			for k in range(PlayerGame.SKILLS.size()):
 				var kb := _btn(skr, "", func(): if _eq_id(1, k) != "": _codex_detail(_eq_id(1, k)))
-				_tile(kb, Vector2(0, 132), 63)
+				_tile(kb, Vector2(0, 132), 74)
 				kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sk_slots.append(kb)
 		if Items.SYS.has(si):
@@ -3168,10 +3170,10 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(bar)
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_left = 8
-	bar.offset_right = -8
-	bar.offset_top = -13
-	bar.offset_bottom = -6
+	bar.offset_left = 12
+	bar.offset_right = -12
+	bar.offset_top = -16
+	bar.offset_bottom = -9
 	for t in [["tag", Control.PRESET_TOP_LEFT, UiTheme.GOLD], ["up", Control.PRESET_TOP_RIGHT, Color("6fe06f")]]:
 		var tl := Label.new()
 		tl.name = t[0]
@@ -4008,6 +4010,7 @@ func _comp_detail(first: String) -> void:
 			var ids: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) == own)   # 목록에 보이는 순서대로
 			cur[0] = ids[posmod(ids.find(cur[0]) + d, ids.size())]
 			dlg.get_meta("upd").call())
+		b.theme_type_variation = "SubButton"
 		b.custom_minimum_size.x = 80
 	var upd := func():
 		var id: String = cur[0]
@@ -4239,13 +4242,15 @@ func _eq_tile(b: Button, id: String, t: String) -> void:
 	b.text = t
 	b.icon = UiTheme.icon(Codex.icon(id), 74) if id != "" else null
 	_tile_look(b, Codex.color(id) if id != "" else UiTheme.BORDER, id != "")
+	for st in ["normal", "hover", "pressed"]:   # 막대를 안 쓰는 칸이라 막대 자리를 비우지 않음
+		b.get_theme_stylebox(st).content_margin_bottom = 6
 	_tile_state(b, "", false, -1.0)
-	_stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 64, 0, 22))
+	_stars(b, Codex.lv(game, id) if id != "" else 0, Rect2(0, 0, 0, 22))
 	var sl: Label = b.get_node("stars")   # 칸 폭이 화면에 맞춰 늘어나므로 폭을 칸에 묶음
 	sl.anchor_right = 1.0
 	sl.offset_left = 0.0
 	sl.offset_right = 0.0
-	sl.offset_top = 64.0 if t.contains("\n") else 74.0
+	sl.offset_top = b.get_theme_constant("icon_max_width") + (0.0 if t.contains("\n") else 10.0)
 	sl.offset_bottom = sl.offset_top + 22.0
 	b.add_theme_color_override("font_color", Color.WHITE if id != "" else UiTheme.TEXT_DIM)
 	b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -4623,6 +4628,7 @@ func _codex_detail(id: String) -> void:
 		var nb := _btn(nav, "◀" if d < 0 else "▶", func():
 			dlg.hide()
 			_codex_detail(sibs[posmod(sibs.find(id) + d, sibs.size())]))
+		nb.theme_type_variation = "SubButton"
 		nb.custom_minimum_size = Vector2(80, 44)
 	nav.visible = sibs.size() > 1
 	_top_win().add_child(dlg)
@@ -5888,11 +5894,7 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:
 		var a := PlayerGame.vip_threshold(lv) if lv > 0 else 0.0
 		var b := PlayerGame.vip_threshold(lv + 1)
 		var bar := Rect2(r.position + Vector2(16, 50), Vector2(r.size.x - 32, 18))
-		ci.draw_style_box(UiTheme.box(Color(0.02, 0.02, 0.08), Color(0, 0, 0, 0), 9), bar)
-		var vf := clampf((game.spent_total - a) / (b - a), 0.0, 1.0)
-		bar.size.x = maxf(18.0, bar.size.x * clampf((game.spent_total - a) / (b - a), 0.0, 1.0))
-		if vf > 0.0:
-			ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), bar)
+		_draw_bar_box(ci, bar, (game.spent_total - a) / (b - a))
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
 		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
 	else:
@@ -9285,12 +9287,14 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 �
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # 다른 배너와 같은 금색 테두리
 
 
+func _draw_bar_box(ci: CanvasItem, r: Rect2, frac: float) -> void:   # 직접 그리는 막대도 메뉴 막대와 같은 홈과 채움
+	ci.draw_style_box(get_theme_stylebox("background", "ProgressBar"), r)
+	if frac > 0.0:
+		ci.draw_style_box(get_theme_stylebox("fill", "ProgressBar"), Rect2(r.position, Vector2(maxf(6.0, r.size.x * minf(frac, 1.0)), r.size.y)))
+
+
 func _draw_bar(ci: CanvasItem, r: Rect2, a: float, b: float, txt := "") -> void:   # txt: 막대 글을 바꿀 때 / 배너 위 진행 막대
-	ci.draw_style_box(UiTheme.box(Color(0.03, 0.03, 0.1, 0.9), Color(0, 0, 0, 0), 9), r)
-	var f := r
-	f.size.x = maxf(r.size.y, r.size.x * clampf(a / b, 0.0, 1.0))
-	if a > 0.0:
-		ci.draw_style_box(UiTheme.box(UiTheme.BAR, Color(0, 0, 0, 0), 9), f)
+	_draw_bar_box(ci, r, a / b)
 	var t := txt if txt != "" else "%d / %d" % [int(a), int(b)]
 	_pic_text(ci, r.position + Vector2((r.size.x - get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2.0, r.size.y - 4.0), t, 16, Color.WHITE)
 
@@ -9547,10 +9551,12 @@ func _build_settings() -> void:
 	tabs.add_child(v)
 	_pop_scene(v, Vector2(0, 190), func(ci, sz): _profile_draw(ci, sz))   # 맨 위 용사 소개
 	var rnb := _btn(v.get_child(0), "이름 변경", _rename)
+	rnb.theme_type_variation = "SubButton"
 	rnb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	rnb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rnb.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var rpb := _btn(v.get_child(0), "리포트", func(): _open_page("리포트"))
+	rpb.theme_type_variation = "SubButton"
 	rpb.custom_minimum_size.x = rnb.get_combined_minimum_size().x
 	rpb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	rpb.offset_top -= 56.0

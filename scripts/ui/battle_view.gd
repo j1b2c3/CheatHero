@@ -1523,7 +1523,12 @@ func _hp_bar(r: Rect2, frac: float, col: Color, a := 1.0) -> void:   # a: 옅어
 		_bar.bg_color = Color(part[1], part[1].a * a)
 		draw_style_box(_bar, part[0])
 	var w := r.size.x * clampf(frac, 0.0, 1.0)
-	if w >= 1.0:
+	if w < 1.0:
+		return
+	if r.size.y < 10.0:   # 얇은 막대는 그림을 누르면 탁해져 단색으로
+		_bar.bg_color = Color(col, a)
+		draw_style_box(_bar, Rect2(r.position, Vector2(w, r.size.y)))
+	else:
 		_bar_in.modulate_color = Color(col.lightened(0.1) * 1.12, a)
 		draw_style_box(_bar_in, Rect2(r.position, Vector2(w, r.size.y)))
 

@@ -180,6 +180,8 @@ static func make() -> Theme:
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "SubButton", tex({"pressed": "btn_pressed", "disabled": "btn_disabled"}.get(st, "btn_sub")))
 	(t.get_stylebox("hover", "SubButton") as StyleBoxTexture).modulate_color = Color(1.2, 1.2, 1.2)
+	for st in ["normal", "hover"]:   # 켜고 끄는 스위치도 보조 단추 색
+		t.set_stylebox(st, "CheckButton", t.get_stylebox(st, "SubButton"))
 	# 탭 (아래쪽 메뉴)
 	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on", 22, 10))
 	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off", 22, 10))
