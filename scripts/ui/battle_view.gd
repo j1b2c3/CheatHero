@@ -897,7 +897,11 @@ func _draw_floats(font: Font, w: float, dmg: bool) -> void:
 			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
 			var fw := font.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
 			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
-		draw_string_outline(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (7 if f.size() > 5 else 5) if f[4] < 24 else 9, Color(0.03, 0.03, 0.08, c.a))   # 검은 외곽선 (하늘·몬스터 위에서도 읽힘)
+		var oc := Color(0.03, 0.03, 0.08)   # 검은 외곽선 (하늘·몬스터 위에서도 읽힘). 피해 숫자는 동료(24 미만)가 남색, 치명타(24 초과)가 제 색의 어두운 톤
+		if f.size() > 5 and f[4] != 24:
+			oc = Color("12305c") if f[4] < 24 else c.darkened(0.8)
+		draw_string_outline(font, fp + Vector2(0, 1), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (10 if f.size() > 5 else 7) if f[4] < 24 else 12, Color(oc, c.a))
+		draw_string(font, fp + Vector2(0, 2), f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c.darkened(0.45))   # 글자 아래 두께
 		draw_string(font, fp, f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, c)
 
 
@@ -1221,7 +1225,7 @@ func _draw() -> void:
 		var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 		var sfx_n: PackedStringArray = sh[3].split(" ")   # [색, 날아가는 모양, 맞는 모양]
 		if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 동료가 맞힌 피해도 작은 숫자로
-			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("9fdcff"), 22)
+			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("d6f0ff"), 20)
 		_shot_ph[sh[2]] = ph
 		if ph < 0.8:
 			var q := ph / 0.8
@@ -1510,14 +1514,18 @@ func _round(r: Rect2, col: Color, rad: int) -> void:   # 모서리가 둥근 칸
 	draw_style_box(_bar, r)
 
 
+var _bar_in: StyleBoxTexture = UiTheme.bar_fill(Color.WHITE, 0)   # 메뉴 막대와 같은 채움 그림
+
+
 func _hp_bar(r: Rect2, frac: float, col: Color, a := 1.0) -> void:   # a: 옅어지는 정도 / 검은 테두리 + 어두운 바탕 + 채움
-	_bar.set_corner_radius_all(int(r.size.y))
-	for part in [[r.grow(2), Color(0.03, 0.03, 0.08, 0.9)], [r, Color(0.22, 0.18, 0.22)], [Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col]]:
-		if part[0].size.x >= 1.0:
-			_bar.bg_color = Color(part[1], part[1].a * a)
-			draw_style_box(_bar, part[0])
-	if r.size.y >= 6.0 and r.size.x * frac >= 6.0:   # 채움 위쪽 광택
-		_round(Rect2(r.position + Vector2(2, 1), Vector2(r.size.x * clampf(frac, 0.0, 1.0) - 4.0, r.size.y * 0.42)), Color(1, 1, 1, 0.3 * a), int(r.size.y))
+	_bar.set_corner_radius_all(mini(int(r.size.y / 2.0), 6))
+	for part in [[r.grow(2), Color(0.03, 0.03, 0.08, 0.9)], [r, Color(0.22, 0.18, 0.22)]]:
+		_bar.bg_color = Color(part[1], part[1].a * a)
+		draw_style_box(_bar, part[0])
+	var w := r.size.x * clampf(frac, 0.0, 1.0)
+	if w >= 1.0:
+		_bar_in.modulate_color = Color(col.lightened(0.1) * 1.12, a)
+		draw_style_box(_bar_in, Rect2(r.position, Vector2(w, r.size.y)))
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:

@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 N, FOOT = 20, 12
 RED = ["#1a0408", "#4a0a14", "#8f1420", "#d92b30", "#ff7a5c", "#ffe0c8"]
@@ -31,6 +31,30 @@ def no_halo(im):
     a = np.asarray(im).copy()
     al = a[..., 3].astype(float)
     a[..., 3] = np.where(al < 250, al * (a[..., :3].max(-1) / 255.0) ** 2, al).astype(np.uint8)
+    return Image.fromarray(a)
+
+
+def dark_orb(im, k):   # 어둠 시트의 한 칸(246x195): 새까만 점은 비치는 보라 그러데이션으로, 점점이 끊긴 1px 고리는 지움
+    a = np.asarray(im).copy()
+    y, x = np.mgrid[:im.height, :im.width]
+    dx, r = x - 122.0, np.hypot(x - 122.0, y - 128.0)   # 원의 가운데
+    lum = a[..., :3].max(-1)
+    if k not in (4, 5):   # 터지는 순간(4, 5)의 굵은 고리와 6의 안쪽 고리는 남김
+        line = (a[..., 3] == 255) & (lum > 60)
+        gone = np.zeros_like(line)
+        for d in (r, np.hypot(dx, (y - 183.0) / 0.16)):   # 퍼지는 원, 바닥에 눕힌 원
+            q = d.round().astype(int)
+            turn = ((np.arctan2(y - (128.0 if d is r else 183.0), dx) + np.pi) * 11.4).astype(int)   # 둘레를 72칸으로
+            for n in range(36 if k < 4 or k == 19 else 54 if k == 6 else 50, 130):
+                at = q == n
+                if len(set(turn[at & line])) > 0.28 * len(set(turn[at])):
+                    gone |= (abs(q - n) <= (1 if d is r else 4)) & line
+        a[gone] = np.asarray(im.filter(ImageFilter.MedianFilter(9)))[gone]
+        if k in (6, 7, 8):   # 큰 고리가 남긴 둘레의 흐린 번짐은 서서히 걷음
+            a[..., 3] = np.where(a[..., 3] < np.where(y < 165, 70, 45), a[..., 3] * np.clip((70 - r) / 35.0, 0, 1), a[..., 3])
+    black = (a[..., 3] == 255) & ((lum < 30) | (lum <= 80) & (r < 32))
+    t = (np.minimum(r / 17.0, 1.0) * 5).round()[..., None] / 5   # 다섯 단으로 끊어 도트 느낌을 지킴
+    a[black] = (np.array([42, 20, 96, 205]) * (1 - t) + np.array([122, 60, 224, 195]) * t).astype(np.uint8)[black]
     return Image.fromarray(a)
 
 
@@ -60,7 +84,8 @@ def main(src, only=None):
         y0, y1 = min(q[1] for q in boxes), int(py) + FOOT
         out = Image.new("RGBA", (half * 2 * N, y1 - y0))
         for k, im in enumerate(ims):
-            out.paste(im.crop((int(px) - half, y0, int(px) + half, y1)), (k * half * 2, 0))
+            im = im.crop((int(px) - half, y0, int(px) + half, y1))
+            out.paste(dark_orb(im, k) if name == "shadow" else im, (k * half * 2, 0))
         out.save("assets/fx/px_%s.png" % name, optimize=True)
         if name == "boom":   # 얼음(빨강↔파랑)·풀(빨강↔초록) 색
             r, g, bl, al = out.split()
@@ -69,4 +94,5 @@ def main(src, only=None):
         print(name, fid, "장면 %d~%d / %d" % (a, b, len(fr)), out.size, os.path.getsize("assets/fx/px_%s.png" % name) // 1024, "KB")
 
 
-main(*sys.argv[1:3])
+if __name__ == "__main__":
+    main(*sys.argv[1:3])
