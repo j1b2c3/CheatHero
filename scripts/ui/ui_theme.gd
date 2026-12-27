@@ -141,7 +141,7 @@ static func backdrop(world: int, mood := "") -> Texture2D:   # mood "b" · "c" �
 
 static func make() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 16
+	t.default_font_size = 18
 	var f := SystemFont.new()   # 이제 Galmuri 에 없는 글자(기호 등)를 받는 예비 글꼴
 	f.font_names = PackedStringArray(["Malgun Gothic", "Noto Sans CJK KR", "sans-serif"])
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
@@ -166,6 +166,7 @@ static func make() -> Theme:
 	t.set_stylebox("pressed", "Button", tex("btn_pressed"))
 	t.set_stylebox("disabled", "Button", tex("btn_disabled"))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_constant("line_spacing", "Button", -4)   # 두 줄 단추가 너무 높아지지 않게
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color("8f98c0"))

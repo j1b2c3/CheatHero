@@ -6,7 +6,7 @@
 extends SceneTree
 
 const MIN_TAP := 48.0
-const MIN_FONT := 14
+const MIN_FONT := 16
 
 var _s: Node
 var _f := 0
