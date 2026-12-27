@@ -43,6 +43,11 @@ func _process(_dt: float) -> bool:
 	if _f < 30:
 		_s._attend_wait = false   # 저절로 뜨는 출석 · 패키지 창이 검사 도중에 끼어들지 않게 (차례는 ui_popup 이 봄)
 		_s._offer_ms = 1 << 40
+		if _f == 10:
+			_s._open_page("장비")
+		elif _f == 28:
+			_check_drag()
+			_s._close_page()
 		return false
 	if _pages.is_empty():
 		var bgs := range(1, 11).filter(func(w): return ResourceLoader.has_cached("res://assets/art/bg_%d.jpg" % w))   # 켤 때 읽는 월드 배경은 지금 월드와 그 언저리만
@@ -249,6 +254,29 @@ func _check_doll() -> void:
 					fails += 1
 					print("FAIL %s slot %d h %d %s" % [t[0], i, h, r])
 		box.size = was
+
+
+func _check_drag() -> void:   # 목록 안의 칸을 마우스로 잡고 끌면 목록이 내려가고 칸은 안 눌림
+	var dsc: ScrollContainer = _s.tabs.find_children("*", "ScrollContainer", true, false).filter(func(q): return q.is_visible_in_tree())[0]
+	var dbt: Button = dsc.find_children("*", "Button", true, false).filter(func(q): return q.is_visible_in_tree() and q.icon != null and dsc.get_global_rect().encloses(q.get_global_rect()))[0]
+	var dps := [0]
+	dbt.pressed.connect(func(): dps[0] += 1)
+	var dat: Vector2 = root.get_final_transform() * dbt.get_global_rect().get_center()
+	for di in range(8):   # 누르고, 여섯 번 움직이고, 뗌
+		var de: InputEventMouse = InputEventMouseMotion.new() if di in range(1, 7) else InputEventMouseButton.new()
+		de.position = dat - Vector2(0, 20.0 * mini(di, 6))
+		if de is InputEventMouseMotion:
+			de.relative = Vector2(0, -20)
+			de.button_mask = MOUSE_BUTTON_MASK_LEFT
+		else:
+			de.button_index = MOUSE_BUTTON_LEFT
+			de.pressed = di == 0
+		Input.parse_input_event(de)
+		Input.flush_buffered_events()
+	if dsc.scroll_vertical < 50 or dps[0] != 0:
+		fails += 1
+		print("FAIL 목록 끌기 ", dsc.scroll_vertical, " 눌림 ", dps[0])
+	dsc.scroll_vertical = 0
 
 
 func _check_quest() -> void:   # 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지

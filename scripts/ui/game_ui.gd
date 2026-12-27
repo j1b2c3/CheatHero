@@ -346,7 +346,17 @@ func _ready() -> void:
 			n.draw.connect(_hug.bind(n))
 			n.button_down.connect(_ease_in.bind(n, Vector2(0.92, 0.92), Vector2.ZERO, 0.18))   # 눌리는 느낌
 		elif n is BaseButton:
-			n.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
+			n.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		if n is ScrollContainer:
+			n.scroll_deadzone = 12   # 누르다 손이 조금 흔들린 것은 끌기로 보지 않음
+		elif n is Control and n.mouse_filter == Control.MOUSE_FILTER_STOP and not (n is Range or n is LineEdit or n is TextEdit):
+			var up := n.get_parent()   # 목록 안의 칸과 단추를 잡고 끌어도 목록이 움직이게 (단추 속 단추는 겉 단추까지 눌리므로 그대로)
+			while up != null and not (up is BaseButton or up is ScrollContainer or up is Window):
+				up = up.get_parent()
+			if up is ScrollContainer:
+				n.mouse_filter = Control.MOUSE_FILTER_PASS)
+	if not OS.has_feature("mobile"):
+		Input.emulate_touch_from_mouse = true   # 엔진의 목록은 손가락으로만 끌림. PC 마우스로도 끌리게
 	get_window().size_changed.connect(func():
 		for w in get_window().find_children("*", "Window", true, false):
 			_crisp(w), CONNECT_DEFERRED)
@@ -752,7 +762,7 @@ func _hold_repeat(b: Button) -> void:
 	b.button_down.connect(func(): t.start(0.4))
 	b.button_up.connect(func(): t.stop())
 	t.timeout.connect(func():
-		if b.disabled:   # 누르는 도중 골드가 떨어져 꺼지면 button_up 이 안 올 수 있어 여기서 멈춤
+		if b.disabled or not b.is_pressed() or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):   # 골드가 떨어져 꺼지거나, 목록을 끌거나, 누르는 도중 창이 떠서 그 위에서 떼면 button_up 이 안 옴
 			t.stop()
 			return
 		if t.wait_time > 0.1:
@@ -1734,6 +1744,7 @@ func _build_groups() -> void:
 		sub.name = g
 		sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sub.tabs_visible = false
+		sub.deselect_enabled = true   # 안의 화면이 다 잠기면 고른 것이 없는 상태가 됨
 		sub.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		tabs.add_child(sub)
 		for nm in GROUPS[g]:
@@ -9626,6 +9637,7 @@ func _build_settings() -> void:
 		vl.custom_minimum_size = Vector2(110, 0)
 		vrow.add_child(vl)
 		var sl := HSlider.new()
+		sl.scrollable = false   # 휠로 목록을 내리다 음량이 바뀌지 않게
 		sl.min_value = 0.0
 		sl.max_value = 1.0
 		sl.step = 0.05
@@ -10479,7 +10491,7 @@ func _apply_tab_open(gm) -> void:
 		var ptc := c.get_parent() as TabContainer   # 묶음 안의 탭도 지원
 		var pcur := ptc.current_tab
 		ptc.set_tab_hidden(ptc.get_tab_idx_from_control(c), hide)
-		if not hide and ptc.current_tab != pcur:
+		if not hide and pcur >= 0 and ptc.current_tab != pcur:   # 다 숨어 있던 묶음은 -1
 			ptc.current_tab = pcur
 		if side_btns.has(t[0]):   # G-6 — 아직 안 열린 탭의 왼쪽 빠른 아이콘도 숨김
 			side_btns[t[0]].visible = not hide
