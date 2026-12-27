@@ -1419,11 +1419,15 @@ func _prestige_popup() -> void:
 	dlg.popup_centered()
 
 
-# 첫 환생 안내: 소환할 다이아도 다 쓰고 1분 넘게 막혀 있으면 환생 창을 한 번 띄움 (환생을 해 본 적 없는 플레이어만)
+# 첫 환생 안내: 소환할 다이아를 다 썼거나 환생이 더 이로운데 1분 넘게 막혀 있으면 환생 창을 한 번 띄움 (환생을 해 본 적 없는 플레이어만)
 var _wall_t := 0.0
 
+func _rebirth_first() -> bool:   # 소환보다 환생이 먼저인지 (강해지는 방법 창의 추천·손·첫 환생 안내가 같은 기준)
+	return game.marks_preview() >= 3 and pow(Formulas.MARK_MULT, game.marks_preview()) >= 1.15
+
+
 func _first_prestige_tick(dt: float) -> void:
-	if game.loops > 0 or _wall_t < 0.0 or not _at_wall() or game.marks_preview() < 3 or game.gems >= 1000.0:
+	if game.loops > 0 or _wall_t < 0.0 or not _at_wall() or game.marks_preview() < 3 or (game.gems >= 1000.0 and not _rebirth_first()):
 		return
 	_wall_t += dt
 	if _wall_t >= 60.0 and not _modal_open() and not _sleeping():
@@ -1458,16 +1462,15 @@ func _grow_guide() -> void:
 	if game.is_boss() and battle_view._b_pic != null:   # 못 이긴 보스와 지난 도전에서 남은 체력
 		_pop_scene(vb, Vector2(474, 190), _wall_draw)
 	var mb := Badges.menus(game)
-	var rm := pow(Formulas.MARK_MULT, game.marks_preview())   # 환생으로 몇 배가 되는지, 두 배 이상이면 소환보다 먼저
 	var rrow := [game.marks_preview() >= 3, "환생   전투력 " + _rebirth_x(), "환생"]
 	var rows := [
 		[game.can_promote(), "승급 시험", "성장"],
 		[not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE, "승급 던전", "성장"],   # 승급석만 모자랄 때
 		[mb.has("특성"), "특성", "특성"],
-		[rrow[0] and rm >= 1.15, rrow[1], rrow[2]],
+		[_rebirth_first(), rrow[1], rrow[2]],
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전
-		[rrow[0] and rm < 1.15, rrow[1], rrow[2]],
+		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
 		[mb.has("장비"), "장비 강화", "장비"],
 		[mb.has("동료"), "동료 강화", "동료"],
 		[mb.has("스킬"), "스킬 강화", "스킬"],
@@ -6253,7 +6256,7 @@ var guide_hand: TextureRect   # 첫 퀘스트 다섯 개 동안 누를 곳을 �
 
 
 func _hand_target() -> Button:
-	if game.loops == 1 and game.traits.is_empty() and not _modal_open():   # 첫 환생 뒤 열린 특성 화면에서 첫 포인트 쓸 곳
+	if game.loops == 1 and not _modal_open():   # 첫 환생 뒤 열린 특성 화면에서 포인트 쓸 곳
 		for tid in PlayerGame.TRAIT_ORDER:
 			if game.can_buy_trait(tid):
 				return trait_buttons[tid]
@@ -6266,8 +6269,8 @@ func _hand_target() -> Button:
 					return db
 		return quest_btn
 	if _at_wall() and game.quest_idx >= 5:
-		if not _at_wall():
-			return null
+		if btn_prestige.is_visible_in_tree() and _rebirth_first() and not _gold_rich():
+			return btn_prestige
 		if game.gems < 1000.0 and not _gold_rich():
 			return btn_prestige if game.marks_preview() >= 3 else null
 		# 전투 화면이 가려져 [강해지기]가 안 보이면 퀘스트의 [이동]으로

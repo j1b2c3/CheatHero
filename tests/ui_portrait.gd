@@ -446,7 +446,11 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.blocked = true
 	_s.game.prestige()
 	var h5: Button = _s._hand_target()
-	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"]:
+	_s.game.trait_points_earned = 3
+	_s.game.buy_trait("batch")
+	var h6b: Button = _s._hand_target()   # 남은 포인트로 다음 특성까지
+	_s.game.buy_trait("start1")
+	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() != null:
 		fails += 1
 		print("FAIL rebirth hand ", h4, " ", h5)
 	_s.game = keep
