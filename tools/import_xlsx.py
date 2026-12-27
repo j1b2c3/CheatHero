@@ -1,4 +1,4 @@
-# Added: 엑셀(CheatHero_밸런스데이터.xlsx)에서 roster_* 시트를 data/*.csv 로 되돌림 (이름·효과 수정용). 사용: python tools/import_xlsx.py
+# 엑셀(CheatHero_밸런스데이터.xlsx)에서 roster_* 시트를 data/*.csv 로 되돌림 (이름·효과 수정용). 사용: python tools/import_xlsx.py
 # 한계: grades·stars·tiers 시트는 수식 상수(formulas.gd)와 시뮬레이션 py 가 원본이라 되돌리지 않음.
 import csv, openpyxl
 wb = openpyxl.load_workbook(r"D:\agent\CheatHero_밸런스데이터.xlsx", data_only=True)

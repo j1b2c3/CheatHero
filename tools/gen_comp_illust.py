@@ -1,4 +1,4 @@
-# Added: 동료 임시 2D 일러스트 + 코스튬 + 전투 도트 — python tools/gen_comp_illust.py
+# 동료 임시 2D 일러스트 + 코스튬 + 전투 도트 — python tools/gen_comp_illust.py
 #   data/companions.csv 의 머리·갑옷·피부 색, 무기 모양(weapon_shape), 머리 장식(head), 직업(로브 직업은 긴 옷)으로 그림.
 #   → assets/comp/<id>.png (일러스트 360x480), <id>_cos.png (코스튬: 옷 색 교체), <id>_px.png·<id>_cos_px.png (전투 도트, illust_to_pixel.pixelate)
 #   진짜 일러스트가 생기면 <id>.png / <id>_cos.png 를 바꾸고 이 도구를 --pixel-only 로 실행하면 도트만 다시 만듦.

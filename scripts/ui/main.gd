@@ -1,4 +1,4 @@
-# Added: 관전용 임시 화면. 실제 게임 루프 위에서 치트 봇이 엔딩까지 플레이하는 모습을 배속으로 보여 준다.
+# 관전용 임시 화면. 실제 게임 루프 위에서 치트 봇이 엔딩까지 플레이하는 모습을 배속으로 보여 준다.
 #        플레이어 조작 UI(전투·소환·상점·치트 탭)는 수직 슬라이스 단계에서 이 자리를 대체한다.
 extends Control
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 	restart.text = "처음부터"
 	restart.pressed.connect(_restart)
 	row.add_child(restart)
-	# Added: 플레이어 화면으로 돌아가는 버튼
+	# 플레이어 화면으로 돌아가는 버튼
 	var back := Button.new()
 	back.text = "플레이 화면으로"
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game.tscn"))
@@ -92,5 +92,5 @@ func _refresh() -> void:
 func _fmt(v: float) -> String:
 	if v < 1000.0:
 		return "%.2f" % v
-	var e := int(floor(log(v) / log(10.0)))   # Modified: GDScript 문자열 서식은 %e 를 지원하지 않아 직접 계산
+	var e := int(floor(log(v) / log(10.0)))   # GDScript 문자열 서식은 %e 를 지원하지 않아 직접 계산
 	return "%.2fe%d" % [v / pow(10.0, e), e]

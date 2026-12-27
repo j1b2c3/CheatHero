@@ -1,11 +1,10 @@
-# Added: C-80 — 상점 다이아 상품 그림 (assets/art/gem_pack_1~5.png): 이미 있는 보석·상자 그림을 양에 맞게 쌓음
+# 상점 다이아 상품 그림 (assets/art/gem_pack_1~5.png): 이미 있는 보석·상자 그림을 양에 맞게 쌓음
 # 쓰는 법: python tools/gen_gem_packs.py
 from PIL import Image
 
 ART = "assets/art/"
-# Removed: gem = Image.open(ART + "cur_gem.png").convert("RGBA").crop((22, 2, 105, 126))
 gem = Image.open(ART + "cur_gem.png").convert("RGBA")
-gem = gem.crop(gem.getbbox())   # Modified: C-427
+gem = gem.crop(gem.getbbox())
 
 
 def put(im, x, y, h, rot):   # 가운데 아래 (x, y) 에 높이 h 보석

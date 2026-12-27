@@ -1,4 +1,4 @@
-# Added: 게임 글꼴 만들기 — Windows 에 들어 있는 Noto Sans KR 가변 글꼴(SIL OFL 1.1)을 굵기 800 으로 고정, 필요한 글자만 남기고 줄 높이를 줄임
+# 게임 글꼴 만들기 — Windows 에 들어 있는 Noto Sans KR 가변 글꼴(SIL OFL 1.1)을 굵기 800 으로 고정, 필요한 글자만 남기고 줄 높이를 줄임
 # python tools/gen_font.py → assets/fonts/NotoSansKR-ExtraBold.ttf (라이선스: NotoSansKR_LICENSE.txt)
 import os
 from fontTools import subset

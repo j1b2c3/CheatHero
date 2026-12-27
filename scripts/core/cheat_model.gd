@@ -1,4 +1,4 @@
-# Added: 용사키우기_v3_시뮬.py 의 run_cheat (v7.0, 치트 플레이 엔딩 시간 모델) 이식.
+# 용사키우기_v3_시뮬.py 의 run_cheat (v7.0, 치트 플레이 엔딩 시간 모델) 이식.
 #        실제 게임 루프·봇이 맞춰야 할 기준 모델. 카드·갈림길·월드 규칙·수련장(v6.0 제거)은 이식하지 않음.
 class_name CheatModel
 
@@ -103,8 +103,7 @@ static func cheat_hero(days: float) -> String:
 static func stage_seconds(ratio: float, g: int, speed: float) -> float:
 	if g % BOSS_EVERY == 0:
 		return minf(Formulas.T_BOSS, Formulas.T_BOSS / ratio) / speed + 1.0
-	# Removed: return maxf(0.15, 1.5 / ratio) / speed
-	return maxf(0.15, 1.5 / maxf(ratio, 1.0)) / speed   # Modified: P-21 — 벽은 보스만. 보스 피해가 크면 보스는 넘고 일반 몬스터 한 마리에 몇 분씩 걸려 환생도 못 하던 것
+	return maxf(0.15, 1.5 / maxf(ratio, 1.0)) / speed
 
 
 static func run(style: String = "casual", max_hours: float = 24.0) -> Dictionary:

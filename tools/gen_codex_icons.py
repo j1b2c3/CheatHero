@@ -1,4 +1,4 @@
-# Added: 장비·유물 도감 픽셀아트 — python tools/gen_codex_icons.py → assets/codex/<id>.png (16x16 도트를 2배 확대한 32x32).
+# 장비·유물 도감 픽셀아트 — python tools/gen_codex_icons.py → assets/codex/<id>.png (16x16 도트를 2배 확대한 32x32).
 # data/codex_items.csv 의 shape(모양) + 등급 재질 색(금속) + 효과 색(보석) + 등급 테두리. 아이템을 CSV 에 추가하면 다시 실행.
 import csv, os
 from PIL import Image
@@ -124,7 +124,7 @@ def shape(name, px, M, gem):
                 if d <= 5.5:
                     p(x, y, gem)
         rect(5, 4, 6, 5, (255, 255, 255)); rect(4, 12, 11, 14, B); rect(5, 12, 10, 12, L)
-    elif name.startswith("sk_"):   # Added: 스킬 — 네모 판(등급 금속) 위 문양(효과 색)
+    elif name.startswith("sk_"):   # 스킬 — 네모 판(등급 금속) 위 문양(효과 색)
         rect(1, 1, 14, 14, D); rect(2, 2, 13, 13, (30, 26, 40)); rect(1, 1, 14, 1, B); rect(1, 1, 1, 14, B)
         W = (255, 255, 255)
         if name == "sk_slash":   # 베기: 대각선 초승달 궤적
@@ -176,7 +176,7 @@ def shape(name, px, M, gem):
         raise SystemExit("unknown shape " + name)
 
 
-PET_GRADE = {"N": 0, "R": 2, "SR": 4, "SSR": 6, "UR": 8, "EX": 11}   # Added: 펫 — 기존 펫 그림(item_3_종류_g등급)을 32x32 도감 아이콘으로
+PET_GRADE = {"N": 0, "R": 2, "SR": 4, "SSR": 6, "UR": 8, "EX": 11}   # 펫 — 기존 펫 그림(item_3_종류_g등급)을 32x32 도감 아이콘으로
 
 
 def make_pet(it):
@@ -185,7 +185,7 @@ def make_pet(it):
 
 
 def make(it):
-    if it["shape"].startswith("pet"):   # Added
+    if it["shape"].startswith("pet"):
         make_pet(it).save(os.path.join(OUT, "%s.png" % it["id"]))
         return
     r = it["rarity"]

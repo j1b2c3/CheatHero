@@ -1,5 +1,5 @@
-# Added: C-582 — 소환 마법진 두 겹 (assets/ui/circle_out.png · circle_in.png). 흰색이라 게임에서 등급 색을 입힘.
-# 실행: python tools/gen_circle.py   (빛살 rays.png 도 만듦 — C-583)
+# 소환 마법진 두 겹 (assets/ui/circle_out.png · circle_in.png). 흰색이라 게임에서 등급 색을 입힘.
+# 실행: python tools/gen_circle.py   (빛살 rays.png 도 만듦)
 from math import cos, sin, tau
 from pathlib import Path
 import numpy as np
@@ -101,7 +101,7 @@ for k in range(14):
 save(im, "circle_in.png")
 
 
-# Added: C-583 — 보상·소환 뒤에서 도는 빛살 (assets/ui/rays.png). 굵기·길이·밝기가 제각각이고 가장자리가 부드러움
+# 보상·소환 뒤에서 도는 빛살 (assets/ui/rays.png). 굵기·길이·밝기가 제각각이고 가장자리가 부드러움
 N = 512
 rng = np.random.default_rng(7)
 y, x = np.mgrid[0:N, 0:N] - (N - 1) / 2

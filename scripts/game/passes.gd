@@ -1,16 +1,13 @@
-# Added: 시즌 패스(28일, 30단계)와 성장 패스(승급 5단마다 20구간) (25 문서 2장, data/pass_rewards.csv).
+# 시즌 패스(28일, 30단계)와 성장 패스(승급 5단마다 20구간) (25 문서 2장, data/pass_rewards.csv).
 # 시즌 포인트 = 일일·주간 미션 포인트를 하루/주가 끝날 때 쌓은 값 + 오늘/이번 주 진행분. 한계(차기): 시즌 외형 아이템, 결제 포인트 환급.
 class_name Passes
 extends RefCounted
 
-# Removed: const SEASON_NORMAL_WON := 33000.0
-const SEASON_NORMAL_WON := 9900.0   # Modified: P-4 — 실제 방치형 패스 가격대
-# Removed: const SEASON_SUPER_WON := 66000.0
+const SEASON_NORMAL_WON := 9900.0   # 실제 방치형 패스 가격대
 const SEASON_SUPER_WON := 19000.0     # 일반 위에 더하는 가격
-# Removed: const GROWTH_WON := 16500.0
 const GROWTH_WON := 5500.0           # 구간마다
 const SEASON_DAYS := 28
-# Added: 시즌 테마 12종 순환 (22 문서 2.1). 이름 표시와 시즌 전환 토스트만. 한계(차기): 이벤트 화폐·상점, 한정 픽업, 이벤트 영웅, 시즌 도감
+# 시즌 테마 12종 순환 (22 문서 2.1). 이름 표시와 시즌 전환 토스트만. 한계(차기): 이벤트 화폐·상점, 한정 픽업, 이벤트 영웅, 시즌 도감
 const THEMES := ["벚꽃", "우주 소풍", "해변", "장마 개구리", "여름 축제", "한가위", "할로윈", "단풍 등산", "크리스마스", "설날", "유령 저택", "졸업식"]
 static var _rows := {"시즌": [], "성장": []}
 
@@ -44,20 +41,18 @@ static func rows(kind: String) -> Array:
 	return _rows[kind]
 
 
-# Added: 시즌 이벤트 영웅 (25 문서 7.2, 수확형 근사). 시즌 포인트 500 이상이면 시즌마다 1명 무료 획득, 받은 수 x0.02 (최대 5명 = x1.10)로 전투력(증표 효과 자리)에 곱함.
+# 시즌 이벤트 영웅 (25 문서 7.2, 수확형 근사). 시즌 포인트 500 이상이면 시즌마다 1명 무료 획득, 받은 수 x0.02 (최대 5명 = x1.10)로 전투력(증표 효과 자리)에 곱함.
 # 한계(차기): 질풍형(질주 x1.15)·패키지 ★5·픽업 소환·고유 외형은 없음. 치트 플레이는 자동 수령하지 않음(받기 버튼)
 const HERO_POINTS := 500
-const HERO_MULT := 1.5   # Added: P-10 — 시즌마다 전투력 x1.5, 한도 없음
+const HERO_MULT := 1.5   # 시즌마다 전투력 x1.5, 한도 없음
 
 
 static func hero_mult(p) -> float:
-	# Removed: return 1.0 + 0.02 * mini(p.hero_count, 5)
-	return pow(HERO_MULT, p.hero_count)   # Modified: P-10 — 28일에 한 번 받는데 +2%에 다섯 번뿐이던 것
+	return pow(HERO_MULT, p.hero_count)
 
 
 static func hero_ready(p) -> bool:
-	# Removed: return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS
-	return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS   # Modified: C-332 — 5번이면 더 오르지 않는데 [받기]가 계속 나오던 것
+	return p.hero_season != p.season_idx and season_points(p) >= HERO_POINTS
 
 
 static func claim_hero(p) -> bool:
@@ -81,7 +76,7 @@ static func season_points(p) -> int:
 	return p.season_banked + Daily.points(p) + Daily.wpoints(p)
 
 
-static func season_step(p) -> Array:   # Added: C-237 — [도달한 단계, 다음 단계까지 모은 점수, 다음 단계에 드는 점수], 다 채우면 [30, 1, 1]
+static func season_step(p) -> Array:   # [도달한 단계, 다음 단계까지 모은 점수, 다음 단계에 드는 점수], 다 채우면 [30, 1, 1]
 	var last := 0.0
 	var sp := float(season_points(p))
 	for rw in rows("시즌"):
@@ -91,7 +86,7 @@ static func season_step(p) -> Array:   # Added: C-237 — [도달한 단계, 다
 	return [rows("시즌").size(), 1.0, 1.0]
 
 
-# Added: C-490 — 시즌 교환소: 시즌 점수 1점 = 주화 10개. 쓴 만큼만 season_buys 에 남고, 시즌이 바뀌면 함께 사라짐
+# 시즌 교환소: 시즌 점수 1점 = 주화 10개. 쓴 만큼만 season_buys 에 남고, 시즌이 바뀌면 함께 사라짐
 const COIN_PER_POINT := 10
 const SHOP := {"cos": [12000, 1], "ticket": [6000, 1], "gem": [1500, 5], "stone": [1500, 3], "gold": [1500, 3], "mat": [1500, 3], "rune": [1500, 3]}   # [값, 시즌 한도]
 
@@ -148,26 +143,26 @@ static func bank(p, week_ends: bool) -> void:
 # 시즌이 바뀌면 (치트면) 못 받은 무료·구매 보상을 자동 수령하고 새 시즌으로
 static func new_season_check(p, auto: bool) -> void:
 	if season_of(p) != p.season_idx:
-		p.season_msg = "%s 시즌 종료 → %s 시즌 시작" % [theme(p.season_idx), theme(season_of(p))]   # Added: 시즌 전환 토스트
+		p.season_msg = "%s 시즌 종료 → %s 시즌 시작" % [theme(p.season_idx), theme(season_of(p))]   # 시즌 전환 토스트
 		if auto:
 			for lv in range(1, 31):
 				claim_season(p, lv)
-		elif not p.batch_cheat:   # Added: C-531 — 못 받은 칸이 시즌이 끝나면 (산 패스까지) 사라지던 것 → 우편
+		elif not p.batch_cheat:
 			claim_hero(p)
 			Mailbox.keep(p, "시즌 패스 보상", func():
 				for lv in range(1, rows("시즌").size() + 1):
 					claim_season(p, lv))
 		p.season_idx = season_of(p)
-		Packages.trigger(p, "lim_season")   # Added: BM
+		Packages.trigger(p, "lim_season")
 		p.season_banked = 0
-		p.season_buys = {}   # Added: C-490
+		p.season_buys = {}
 		p.season_claimed = {}
 		p.season_owned = 0
-		if not p.batch_cheat:   # Added: C-536
+		if not p.batch_cheat:
 			WorldOpen.start_season(p)
 
 
-# Added: C-209 — 90칸이 모두 같은 다이아이던 시즌 패스 → 칸마다 다이아·골드·재료·등급 선택권 [그림 이름, 양]
+# 90칸이 모두 같은 다이아이던 시즌 패스 → 칸마다 다이아·골드·재료·등급 선택권 [그림 이름, 양]
 static func base(p) -> Array:   # [골드 1시간, 강화 던전 1회 재료]
 	return [Daily.gold_hours(p, 1.0), maxf(Dungeons.rewards(p, 1)[2][1], 15.0)]
 
@@ -183,12 +178,12 @@ static func item(p, level: int, key: String, bs := []) -> Array:
 	return ["cur_gem", float(rows("시즌")[level - 1][{"f": "free", "n": "normal", "s": "super"}[key]])]
 
 
-static func _give(p, it: Array) -> void:   # Added: C-209
+static func _give(p, it: Array) -> void:
 	match it[0]:
 		"cur_gem": p.gems += it[1]
 		"cur_gold": p.gold += it[1]
-		"cur_stone": p.stones += int(it[1])   # Added: C-460
-		"rune": p.runes += it[1]   # Added: C-531 — 우편
+		"cur_stone": p.stones += int(it[1])
+		"rune": p.runes += it[1]
 		"tab_패스": p.bonus_tickets += int(it[1])
 		_:
 			var k := int(str(it[0]).trim_prefix("mat_"))
@@ -203,17 +198,16 @@ static func claim_season(p, level: int) -> float:
 	if not p.season_claimed.has("f%d" % level):
 		p.season_claimed["f%d" % level] = true
 		got += row["free"]
-		_give(p, item(p, level, "f"))   # Added: C-209
+		_give(p, item(p, level, "f"))
 	if p.season_owned >= 1 and not p.season_claimed.has("n%d" % level):
 		p.season_claimed["n%d" % level] = true
 		got += row["normal"]
-		_give(p, item(p, level, "n"))   # Added: C-209
+		_give(p, item(p, level, "n"))
 	if p.season_owned >= 2 and not p.season_claimed.has("s%d" % level):
 		p.season_claimed["s%d" % level] = true
 		got += row["super"]
-		_give(p, item(p, level, "s"))   # Added: C-209
-	# Removed: p.gems += got
-	# Modified: C-209 — 받는 것은 _give 가 넣고, 돌려주는 값은 다이아로 친 값
+		_give(p, item(p, level, "s"))
+	# 받는 것은 _give 가 넣고, 돌려주는 값은 다이아로 친 값
 	return got
 
 
@@ -255,7 +249,7 @@ static func buy_growth(p, level: int) -> bool:
 	return true
 
 
-# Added: C-29 — 패스 보상표 한 칸의 상태: 0 잠김, 1 받을 수 있음, 2 받음 (key: f 무료, n 일반, s 슈퍼)
+# 패스 보상표 한 칸의 상태: 0 잠김, 1 받을 수 있음, 2 받음 (key: f 무료, n 일반, s 슈퍼)
 static func cell(p, kind: String, level: int, key: String) -> int:
 	var season := kind == "시즌"
 	if (p.season_claimed if season else p.growth_claimed).has("%s%d" % [key, level]):
@@ -269,6 +263,5 @@ static func reached(p, kind: String, level: int) -> bool:
 
 
 static func ready(p, kind: String) -> bool:
-	# Removed: return range(1, rows(kind).size() + 1).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))
-	var pts: int = season_points(p) if kind == "시즌" else p.tier   # Modified: C-480 — 칸마다 점수를 다시 셈하던 것 → 한 번만 셈하고, 닿지 못한 단계에서 멈춤
+	var pts: int = season_points(p) if kind == "시즌" else p.tier
 	return range(1, rows(kind).size() + 1).filter(func(lv): return pts >= rows(kind)[lv - 1]["req"]).any(func(lv): return (["f", "n", "s"] if kind == "시즌" else ["f", "n"]).any(func(k): return cell(p, kind, lv, k) == 1))

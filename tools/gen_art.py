@@ -1,4 +1,4 @@
-# Added: 도트 → 매끈한 일러스트 그림체. 이 컴퓨터의 ComfyUI(기본 http://127.0.0.1:8189)로 그리고, 배경을 지워 원본을 raw 폴더에 둔다.
+# 도트 → 매끈한 일러스트 그림체. 이 컴퓨터의 ComfyUI(기본 http://127.0.0.1:8189)로 그리고, 배경을 지워 원본을 raw 폴더에 둔다.
 # 사용: python tools/gen_art.py <raw 폴더> [이름 일부 ...]   (이미 있는 그림은 건너뜀, 다시 그리려면 파일을 지우거나 SEED 를 바꿈)
 import io, json, os, subprocess, sys, time, urllib.parse, urllib.request, zlib
 from PIL import Image, ImageDraw, ImageFilter
@@ -60,8 +60,7 @@ JOBS = {
     "mon_hellhound_9": mon("hellhound puppy, black fur, flaming mane, spiked collar, glowing red eyes"),
     "mon_mimic_10": mon("mimic, living treasure chest monster, the wooden chest itself is the monster, gold trim, two glowing yellow eyes inside the dark open lid, sharp teeth on the rim, long purple tongue, single chest, no dinosaur"),
     "mon_gargoyle_10": mon("stone gargoyle, grey stone skin, bat wings, horns, glowing yellow eyes, crouching"),
-    # Removed: "mon_dknight_10": mon("dark knight armor, empty black armor with purple glow, great sword, torn cape"),
-    "mon_dknight_10": mon("haunted armor knight, (indigo violet armor:1.3), big helmet with two horns, single glowing pink visor slit, large round shoulder pads, wide glowing greatsword, simple shapes, flat colors"),   # Modified: C-638 — 검은 갑옷은 도트에서 뭉개짐 (seed 9105, 좌우 뒤집음, 바닥 얼룩 지움)
+    "mon_dknight_10": mon("haunted armor knight, (indigo violet armor:1.3), big helmet with two horns, single glowing pink visor slit, large round shoulder pads, wide glowing greatsword, simple shapes, flat colors"),
     # 구역·월드 보스
     "boss_1": boss("giant king slime, big round green jelly body, golden crown with rubies, red royal cape, wide evil grin, big round eyes"),
     "boss_2": boss("giant goblin chieftain, very muscular green body, bone crown, fur cape, huge spiked club, tusks, war paint"),
@@ -74,7 +73,7 @@ JOBS = {
     "boss_9": boss("demon archduke, dark red skin, large curved horns, black wings, spiked black armor, flaming great sword"),
     "boss_10": boss("demon king, black and crimson armor, huge horns, golden crown, long torn cape, purple aura, giant demonic sword"),
     # 배경 (좌우로 뒤집어 이어 붙임)
-    # Added: C-111 — 시즌 패스 배너 (passes.gd THEMES 순서)
+    # 시즌 패스 배너 (passes.gd THEMES 순서)
     "season_0": bg("spring park, pink cherry trees in full bloom on both sides, falling petals, small lake, yellow forsythia flowers, spring sky"),
     "season_1": bg("outer space picnic, purple nebula sky, big ringed planet, stars, small rocket, moon surface with craters, picnic blanket"),
     "season_2": bg("sunny tropical beach, turquoise sea, palm trees, parasol, surfboard, sandcastle, white clouds"),
@@ -92,11 +91,9 @@ JOBS = {
     "bg_3": bg("golden desert empire, sand dunes, distant pyramids and palace, warm orange sky, palm trees, sandy path"),
     "bg_4": bg("frozen snow field, ice crystals, distant ice castle, aurora in the sky, snowy pine trees, snowy path"),
     "bg_5": bg("underwater kingdom, coral reefs, distant sunken palace, light rays from the surface, bubbles, blue and turquoise, sandy sea floor path"),
-    # Removed: "bg_6": bg("volcanic fortress, erupting volcano in the distance, lava rivers, black rocks, red sky, embers, rocky path"),
-    "bg_6": bg("volcanic land, side view, empty wide flat dark basalt rock floor filling the lower half, distant erupting volcanoes far behind the floor, thin lava river far away, black fortress in the distance, red sky, embers"),   # Modified: C-348 — 용암 절벽 위에 떠서 싸우던 것 (시드 62)
-    # Removed: "bg_7": bg("greek temple terrace, wide stone tile floor in the foreground, white marble columns, marble balustrade, flower pots, white palace towers in the distance, clouds, bright blue sky, sunny day"),
-    "bg_7": bg("sky palace terrace, side view, empty wide white marble tile floor filling the lower third, low marble balustrade far behind the floor, distant white towers and domes, big clouds, bright blue sky, sunny day"),   # Modified: C-213 — 앞쪽 화분 위에 서서 싸우던 것
-    "bg_11": bg("ancient roman arena, colosseum interior, side view, empty wide sand floor filling the lower third, curved stone wall far behind, spectator stands with crowd silhouettes, red and gold banners, warm sunset sky"),   # Added: C-213 — 리그 대전
+    "bg_6": bg("volcanic land, side view, empty wide flat dark basalt rock floor filling the lower half, distant erupting volcanoes far behind the floor, thin lava river far away, black fortress in the distance, red sky, embers"),
+    "bg_7": bg("sky palace terrace, side view, empty wide white marble tile floor filling the lower third, low marble balustrade far behind the floor, distant white towers and domes, big clouds, bright blue sky, sunny day"),
+    "bg_11": bg("ancient roman arena, colosseum interior, side view, empty wide sand floor filling the lower third, curved stone wall far behind, spectator stands with crowd silhouettes, red and gold banners, warm sunset sky"),   # 리그 대전
     "bg_8": bg("land of the dead, graveyard, dead trees, purple fog, green ghost lights, distant ruined cathedral, full moon, muddy path"),
     "bg_9": bg("demon realm gate, huge glowing red portal in the distance, jagged black spires, crimson sky, bone arches, cracked path"),
     "bg_10": bg("demon king castle throne hall exterior, dark gothic castle, purple flames, red moon, black banners, obsidian path"),
@@ -130,7 +127,7 @@ COMP = {
     "c51": ["woman", "lavender long hair, witch hat", "black and purple time witch dress, hourglass pendant", "clock staff", "black gothic lolita long dress"],
     "c52": ["man", "radiant short golden hair, sun crown", "golden sun king armor, red cape, plain white background", "blazing sun sword", "royal white hawaiian shirt, gold ornaments, long pants"],
     "c53": ["man", "white hair, black top hat", "black gambler suit, solo, one person", "card shaped dagger", "white tuxedo, red bow tie"],
-    # Added: C-25 — 역할군 확장 15명
+    # 역할군 확장 15명
     "c05": ["man", "short dark brown hair, big sturdy build, round face", "simple padded leather armor", "large round wooden shield", "brown bear hoodie costume, bear ears hood"],
     "c15": ["woman", "olive green braided hair, headscarf", "herbalist apron dress, basket of herbs", "wooden staff with green leaves", "white floral apron, yellow long dress"],
     "c16": ["man", "black short spiky hair, muscular", "red martial arts uniform, black belt", "huge steel gauntlets on fists", "orange tiger pattern martial arts uniform, long pants"],
@@ -153,14 +150,13 @@ for _id, (_who, _look, _wear, _arm, _cos) in COMP.items():
         JOBS[f"comp_{_id}{_suf}"] = (Q + STYLE + f"solo, chibi, {_tag}, young adult {_who}, {_look}, {_w}, fully clothed, holding {_arm}, confident pose, standing, " + SOLO, NEG + "revealing clothes, cleavage, swimsuit, ", 832, 1024)
 # 용사 외형·보물상자
 JOBS["cos_crown"] = (Q + STYLE + "no humans, golden royal crown with red and blue gems, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
-# Removed: JOBS["cos_wings"] — 두 번 다 새·옷이 나와 tools/gen_symbol.py 가 깃털을 직접 그림
 JOBS["cos_mount"] = (Q + STYLE + "no humans, chibi, big friendly grey wolf mount with red saddle, standing, solo creature, " + SOLO, NEG_CREATURE, 1024, 1024)
 JOBS["chest"] = ("(closed wooden trunk with rounded lid, closed lid, latch, padlock:1.3), gold metal bands, no humans, still life, front view, clean lineart, vibrant colors, simple background, white background, centered, " + Q, NEG_CREATURE + "open lid, open, treasure, balls, gems, coins, pavement, ", 1024, 1024)
 JOBS["chest_open"] = (Q + STYLE + "no humans, open wooden treasure chest full of gold coins and gems, gold trim, single object, item, simple background, plain white background, centered", NEG_CREATURE, 1024, 1024)
 for _i, _d in enumerate(["giant ancient stone golem titan, moss, glowing blue runes, huge fists", "giant abyssal leviathan sea serpent, dark blue scales, glowing teal fins, huge fangs", "demon army commander, massive dark armor, horned helmet, giant axe, red cape"]):
     JOBS[f"raid_boss_{_i}"] = boss(_d)
-JOBS["npc_shop"] = mon("fox merchant shopkeeper, orange fur, standing upright on two legs, green apron over brown vest, small round glasses, waving one hand, huge backpack full of potions and scrolls and gems, happy smile")   # Added: C-143 — 상점 주인
-# Added: C-141 — 구역 보스 9종 (zone_bosses.csv 의 구역 1~9 순서). 월드마다 색을 입히므로 은색·회색 위주
+JOBS["npc_shop"] = mon("fox merchant shopkeeper, orange fur, standing upright on two legs, green apron over brown vest, small round glasses, waving one hand, huge backpack full of potions and scrolls and gems, happy smile")   # 상점 주인
+# 구역 보스 9종 (zone_bosses.csv 의 구역 1~9 순서). 월드마다 색을 입히므로 은색·회색 위주
 for _i, _d in enumerate([
         "gargoyle warrior guard, grey skin, bat wings, silver armor, holding big tower shield and spear, walking, glowing eyes",
         "werewolf hunter, grey fur, leather hood, holding big crossbow, sharp claws",
@@ -216,7 +212,7 @@ for _i in range(30):
 
 
 
-# Added: 첫 묶음에서 이름과 다르게 나온 아이콘 — 물건을 맨 앞에 태그로 강조, "cel/mobile" 처럼 글자로 새는 낱말은 뺌
+# 첫 묶음에서 이름과 다르게 나온 아이콘 — 물건을 맨 앞에 태그로 강조, "cel/mobile" 처럼 글자로 새는 낱말은 뺌
 def item2(tags):
     return (f"({tags}:1.3), no humans, still life, fantasy item, clean lineart, vibrant colors, glossy, simple background, white background, centered, " + Q,
             NEG_CREATURE + "animal, creature, character, face, hand, bottle, bag, box, picture frame, pedestal, stand, figurine, letters, english text, label, ", 896, 896)
@@ -231,16 +227,16 @@ ITEMS2 = {
     "cur_won": "bundle of green banknotes, money, paper money", "skill_0": "giant war hammer, hammer, yellow impact shockwave, diagonal", "sys_1": "fireball, ball of fire, flame, orange fire", "sys_2": "silver knight helmet with blue plume, helmet",
     "ct_raid": "two crossed swords, crossed swords, red gems", "tab_강화": "hammer on an anvil, blacksmith anvil, sparks", "tab_리그": "gold medal with laurel wreath, medal, red ribbon", "tab_상점": "open brown pouch full of gold coins, coin pouch, gold", "tab_업적": "golden trophy cup, trophy, two handles", "tab_훈련소": "straw training dummy on a wooden post, target",
 }
-ITEMS2.update({   # Added: C-491 — EX 에 없던 장갑·신발·방패
+ITEMS2.update({   # EX 에 없던 장갑·신발·방패
     "e55": "pair of ornate golden gauntlets, armor gloves, gauntlets only, wrist length, red ruby on the back of the hand, flame shaped engraving",
     "e56": "pair of ornate armored boots, boots, starry night blue leather, gold trim, small golden stars",
     "e57": "ornate round shield, shield, front view, white enamel, gold rim, gold filigree, large aqua gem in the center",
 })
 for _n, _d in ITEMS2.items():
     JOBS[_n] = item2(_d)
-# Added: C-25 — 동료 전용 장비 [전용 무기 gw_, 전용 장신구 ga_] (data/companions.csv 의 이름대로)
+# 동료 전용 장비 [전용 무기 gw_, 전용 장신구 ga_] (data/companions.csv 의 이름대로)
 GEAR = {
-    # C-25: 전용 장비는 SSR 부터라 c0x~c2x 는 게임에서 안 씀
+    # 전용 장비는 SSR 부터라 c0x~c2x 는 게임에서 안 씀
     "c01": ["wooden training sword, bokken, diagonal", "worn leather wristband, bracelet"],
     "c02": ["small wooden short bow, bow \\(weapon\\), bowstring", "pair of feather earrings, jewelry"],
     "c03": ["simple gnarled wooden staff, diagonal", "wooden prayer beads, bead bracelet"],
@@ -299,7 +295,7 @@ for _n in ("tab_상점", "cur_gold", "stat_1", "stat_3", "tab_설정", "tab_성�
     del JOBS[_n]   # 단순한 기호는 tools/gen_symbol.py 가 코드로 그림
 
 
-# Added: C-211 — 그림체 통일. 동료는 모두 같은 몸 틀(2.5등신)에서 그리고, 보스도 몬스터와 같은 굵은 외곽선·단순한 모양으로. 결과는 <raw 폴더>/통일 에 저장 (옛 원본은 그대로 둠)
+# 그림체 통일. 동료는 모두 같은 몸 틀(2.5등신)에서 그리고, 보스도 몬스터와 같은 굵은 외곽선·단순한 모양으로. 결과는 <raw 폴더>/통일 에 저장 (옛 원본은 그대로 둠)
 STYLE2 = "mobile idle rpg game asset, casual fantasy, clean cel shading, bold dark outline, thick lineart, vibrant colors, "
 NEG2 = NEG + "(realistic proportions, tall, long legs, mature:1.2), (ground, grass, floor, dirt, rock, shadow, drop shadow, pedestal, water puddle:1.3), painterly, "
 COLORS = {"brown": (120, 80, 56), "blonde": (236, 206, 130), "golden": (232, 190, 96), "gold": (232, 190, 96), "yellow": (240, 210, 90), "cream": (240, 226, 200), "black": (52, 50, 62), "auburn": (150, 74, 46), "orange": (232, 130, 56),
@@ -349,11 +345,10 @@ def hero_init(name, y0, x=()):   # 원본의 발밑(y0 아래에서 신발이 �
 
 
 for _n, _d in {   # 비율이 어긋났던 동료: 설명을 단순하게
-    # Removed: "comp_c46_cos": "1boy, young man, brown hair, tan skin, (white and grey stone knight armor, long pants, long cape:1.2), holding big round stone shield",
-    "comp_c46_cos": "1boy, young man, (very long brown hair, long hair past shoulders:1.4), dark skin, muscular, (shiny golden armor, gold armor:1.4), long pants, golden boots, holding huge golden shield",   # Modified: C-338 — 이름은 황금 석갑인데 회색 갑옷에 다른 사람이던 것
-    "comp_c21_cos": "1boy, young man, silver short hair, silver circlet, (black armor, black knight armor, dark knight:1.5), dark red cape, holding longsword",   # Added: C-338 — 흑기사 갑주가 은빛이던 것
-    "comp_c43_cos": "1boy, young man, dark red hair, (black dragon horned helmet:1.2), (black armor, black dragon scale armor:1.5), (black long pants, black leg armor:1.4), black gauntlets, black boots, holding one black spear",   # Added: C-338 — 칠흑 용갑이 붉던 것
-    "comp_c54_cos": "1girl, young adult woman, platinum white long hair, golden winged headpiece, (white military uniform, white coat, gold epaulettes, gold buttons:1.4), (white long pants:1.2), white boots, holding golden winged shield",   # Added: C-338 — 순백 의장복이 황토색이던 것
+    "comp_c46_cos": "1boy, young man, (very long brown hair, long hair past shoulders:1.4), dark skin, muscular, (shiny golden armor, gold armor:1.4), long pants, golden boots, holding huge golden shield",
+    "comp_c21_cos": "1boy, young man, silver short hair, silver circlet, (black armor, black knight armor, dark knight:1.5), dark red cape, holding longsword",
+    "comp_c43_cos": "1boy, young man, dark red hair, (black dragon horned helmet:1.2), (black armor, black dragon scale armor:1.5), (black long pants, black leg armor:1.4), black gauntlets, black boots, holding one black spear",
+    "comp_c54_cos": "1girl, young adult woman, platinum white long hair, golden winged headpiece, (white military uniform, white coat, gold epaulettes, gold buttons:1.4), (white long pants:1.2), white boots, holding golden winged shield",
     "comp_c55": "1girl, young adult woman, long blonde hair, pink flower crown, (long white and gold priestess robe:1.2), holding golden scepter with rose",
 }.items():
     JOBS[_n] = (Q + STYLE2 + "solo, (chibi:1.3), (super deformed:1.1), big head, small body, short legs, " + _d + ", fully clothed, confident pose, standing, " + SOLO, NEG2 + "revealing clothes, bare legs, topless male, halo, sun, circle, magic circle, food, dish, tray, bare thighs, ", 832, 1024)
@@ -390,7 +385,7 @@ for _n, _d in {
     JOBS[_n] = boss2(_d)
 
 
-# Added: C-211 — 엉뚱하게 나왔거나 가장자리가 잘린 아이콘
+# 엉뚱하게 나왔거나 가장자리가 잘린 아이콘
 for _n, _d in {
     "e02": "round wooden shield, iron rim, shield", "e04": "hand axe, axe, wooden handle, diagonal", "e05": "pair of beige knit gloves, gloves, mittens", "e06": "waraji, straw sandals, flat, pair", "e12": "steel kite shield, plain, blue cross, shield",
     "e23": "wizard staff, wooden, blue crystal on top, diagonal", "e26": "pair of black leather gloves, gloves", "e32": "ice staff, blue ice crystal on top, silver shaft, diagonal", "e33": "red breastplate, dragon scales, armor, cuirass",
@@ -402,7 +397,7 @@ for _n, _d in {
                 NEG2 + NEG_CREATURE + "animal, creature, character, face, hand, letters, cropped, close-up, realistic, ", 896, 896)
 
 
-# Added: C-340 — 머리가 큰 치비 그림체가 너무 어려 보여서 → 어른 비율의 용사 일행 그림체 (용사·동료·코스튬). 하지 말라는 것을 본문에 적으면 오히려 그려지므로 NEG3 에만 적음
+# 머리가 큰 치비 그림체가 너무 어려 보여서 → 어른 비율의 용사 일행 그림체 (용사·동료·코스튬). 하지 말라는 것을 본문에 적으면 오히려 그려지므로 NEG3 에만 적음
 STYLE3 = "korean webtoon style, manhwa, fantasy webtoon character illustration, elegant detailed costume design, young adult, tall slender body, long legs, small head, sharp beautiful eyes, defined jawline, glossy hair, dignified heroic expression, natural skin color, balanced colors, crisp clean lineart, cel shading, hard edged shadows, "   # 웹툰 그림체
 POSE3 = "solo, fully clothed, dynamic heroic standing pose, three-quarter view, body turned to the right, looking to the right, visible face, full body, head to toe, simple background, plain white background, centered, "
 NEG3 = "painterly, oil painting, 3d, photorealistic, moe, round face, speech bubble, text, cast shadow, limited color, color tint, dual wielding, two weapons, chibi, child, loli, shota, young girl, big head, multiple heads, extra faces, old, " + NEG + "revealing clothes, cleavage, (side slit, bare legs, thighs, barefoot, feet, short skirt:1.3), miniskirt, bodysuit, wooden floor, midriff, swimsuit, topless male, 2girls, 2boys, monochrome, limited palette, oversaturated, back view, pedestal, platform, stone circle, magic circle, fire on ground, face covered, copyright text, "
@@ -488,7 +483,7 @@ for _n, _d in {"hero": "holding holy longsword and round shield", "hero_atk": "s
 JOBS["cos_wings"] = (Q + "fantasy game asset, (two large white feathered angel wings:1.2), gold feather tips, spread open, wings only, no humans, clean lineart, delicate shading, simple background, plain white background, centered", NEG_CREATURE + "bird, animal, emblem, ornament, staff, sword, crest, gem, metal, ", 1024, 1024)
 
 
-# Added: C-427 — 메뉴·능력치·재화 아이콘을 한 그림체로 (금장식·보석·묵직한 질감). 결과는 <raw 폴더>/아이콘2
+# 메뉴·능력치·재화 아이콘을 한 그림체로 (금장식·보석·묵직한 질감). 결과는 <raw 폴더>/아이콘2
 NEG4 = NEG2 + NEG_CREATURE + "flat color, simple, minimalist, vector, monochrome, dull, animal, creature, character, face, hand, letters, english text, cropped, close-up, frame, border, multiple objects, icon set, sparkle, banner, name plate, "
 
 
@@ -528,7 +523,7 @@ for _n, _d in ICONS2.items():
     INIT[_n] = (lambda n=_n: symbol(n), float(os.environ.get("DN", "0.76")))
 
 
-def graph(pos, neg, w, h, seed, init="", dn=1.0):   # Modified: C-211 — init: 밑그림 파일 이름
+def graph(pos, neg, w, h, seed, init="", dn=1.0):   # init: 밑그림 파일 이름
     g = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
@@ -538,7 +533,7 @@ def graph(pos, neg, w, h, seed, init="", dn=1.0):   # Modified: C-211 — init: 
         "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
         "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "art"}},
     }
-    if init:   # Added: C-211
+    if init:
         g["8"] = {"class_type": "LoadImage", "inputs": {"image": init}}
         g["9"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["8", 0], "vae": ["1", 2]}}
         g["5"]["inputs"].update(latent_image=["9", 0], denoise=dn)
@@ -551,7 +546,7 @@ def post(path, data):
         return json.loads(a.read() or b"{}")
 
 
-GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe", "EternalReturn.exe", "TFTClient-Win64-Shipping.exe")   # Modified: C-491 — TFT / C-295 / C-141
+GAMES = ("AzurPromilia.exe", "LOSTARK.exe", "Overwatch.exe", "SC2_x64.exe", "HeroesOfTheStorm_x64.exe", "League of Legends.exe", "VALORANT-Win64-Shipping.exe", "SlayTheSpire2.exe", "EternalReturn.exe", "TFTClient-Win64-Shipping.exe")
 
 
 def game_running():   # 게임과 그래픽카드를 나눠 쓰면 게임이 끊기고 드라이버 오류(153)가 났음 → 게임 중에는 쉼
@@ -575,11 +570,10 @@ def main():
             while game_running():
                 time.sleep(20)
         pos, neg, w, h = JOBS[n]
-        init = ""   # Added: C-211 — COMFY_IN: ComfyUI 입력 폴더
+        init = ""   # COMFY_IN: ComfyUI 입력 폴더
         if n in INIT:
             init = n + ".png"
             INIT[n][0]().save(os.path.join(os.environ["COMFY_IN"], init))
-        # Removed: pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt)})["prompt_id"]
         pid = post("/prompt", {"prompt": graph(pos, neg, w, h, zlib.crc32(n.encode()) + salt, init, INIT[n][1] if init else 1.0)})["prompt_id"]
         hist = None
         while not hist:
@@ -596,7 +590,7 @@ def main():
     print("DONE", len(todo), flush=True)
 
 
-# Added: C-639 — 이름과 다르거나 투박하던 장비 아이콘 (item2, seed: e03 6126·아래 벨트 잘라 냄, e05·e45 6113)
+# 이름과 다르거나 투박하던 장비 아이콘 (item2, seed: e03 6126·아래 벨트 잘라 냄, e05·e45 6113)
 GEAR_639 = {
     "e03": "brown leather hat, adventurer hat, wide brim, stitched leather, belt band with buckle, single small feather",
     "e05": "pair of brown leather gloves, gloves, stitched, buckle strap, fur cuff",

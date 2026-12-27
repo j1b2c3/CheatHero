@@ -1,4 +1,4 @@
-# Added: 용사 임시 2D 일러스트 — python tools/gen_hero_illust.py → assets/hero/hero_illust.png (360x480, 투명 배경).
+# 용사 임시 2D 일러스트 — python tools/gen_hero_illust.py → assets/hero/hero_illust.png (360x480, 투명 배경).
 # 진짜 일러스트가 생기면 이 PNG 만 교체하고 tools/illust_to_pixel.py 를 실행하면 전투용 픽셀아트가 다시 만들어짐.
 import os
 from PIL import Image, ImageDraw

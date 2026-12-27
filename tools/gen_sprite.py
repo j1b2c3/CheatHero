@@ -1,4 +1,4 @@
-# Added: C-341 — 전투용 도트 캐릭터를 새로 그림 (일러스트는 의상·색만 참고, 그림을 줄이거나 덧그리지 않음)
+# 전투용 도트 캐릭터를 새로 그림 (일러스트는 의상·색만 참고, 그림을 줄이거나 덧그리지 않음)
 #   COMFY_IN=<ComfyUI 입력 폴더> [SEED=] python tools/gen_sprite.py <원본 폴더> [이름 일부...]
 #   사용자 예시(2026-12-25): 머리가 큰 SD 비율, 얼굴이 보이는 비스듬한 오른쪽 방향, 짙은 테두리, 서 있기와 공격 동작
 #     1) 모두 같은 몸 틀(머리끝~발끝 같은 키) 위에서 의상만 바꿔 그림 → <원본 폴더>/<이름>.png, 공격은 <이름>_atk.png (있으면 건너뜀)
@@ -189,7 +189,7 @@ def draw(name, raw, seed, dn):
     body(s, act).save(os.path.join(os.environ["COMFY_IN"], fn))
     g = G.graph(G.Q + "absurdres, highres, " + POS + s[0] + s[6] + POSE % (ACT[act] % ("drawing bow, aiming arrow" if "bow" in s[6].split("holding")[-1] else "casting magic, thrusting staff forward" if re.search("staff|scepter|harp|lute|fan|cards|flask", s[6][-45:]) else "punching" if "unarmed" in s[6] else "attacking with weapon forward") if act else ACT[act]) + "intricate details, rich shading", NEG, W, H, seed, fn, dn)
     g["5"]["inputs"]["cfg"] = 4   # 5면 색이 타서 피부가 노랗게 됨
-    for n, c in (("6", "VAEDecodeTiled"), ("9", "VAEEncodeTiled")):   # 게임과 그래픽 메모리를 나눠 쓸 때 여기서 1~2분씩 멈추던 것
+    for n, c in (("6", "VAEDecodeTiled"), ("9", "VAEEncodeTiled")):   # 게임과 그래픽 메모리를 나눠 쓸 때 여기서 1~2분씩 멈추지 않게
         g[n]["class_type"] = c
         g[n]["inputs"].update(tile_size=512, overlap=64, temporal_size=64, temporal_overlap=8)
     # 1.5배로 키워 한 번 더 그림 (장식·눈이 또렷해짐)

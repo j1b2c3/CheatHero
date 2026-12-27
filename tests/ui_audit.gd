@@ -1,4 +1,4 @@
-# Added: UI 객관 평가 — 메뉴·하위 탭을 하나씩 열고, 보이는 칸을 세 기준으로 잰다 (ui_portrait.gd 와 같은 순회)
+# UI 객관 평가 — 메뉴·하위 탭을 하나씩 열고, 보이는 칸을 세 기준으로 잰다 (ui_portrait.gd 와 같은 순회)
 #   1) 작은 버튼: 짧은 변 < MIN_TAP px (720 폭 기준. 폰 360dp 에선 1px = 0.5dp → 48px = 24dp, 방치형 RPG 버튼은 보통 28dp 이상)
 #   2) 작은 글자: 글자 크기 < MIN_FONT px (장르 본문 약 18~22px @720)
 #   3) 잘린 글자: clip_text 버튼에서 글 폭 + 아이콘이 버튼 폭보다 넓음
@@ -19,7 +19,7 @@ var n_lbl := 0
 var small: Array = []
 var tiny: Array = []
 var clipped: Array = []
-var walls: Array = []   # Added: UI-6 — 글 덩어리 (장르 UI 는 긴 문단 대신 아이콘·숫자·짧은 줄)
+var walls: Array = []   # UI-6 — 글 덩어리 (장르 UI 는 긴 문단 대신 아이콘·숫자·짧은 줄)
 const WALL := 120   # 보이는 글 120자 넘는 한 칸
 
 
@@ -99,14 +99,14 @@ func _audit(nm: String) -> void:
 		if ctl is Button:
 			n_btn += 1
 			if minf(ctl.size.x, ctl.size.y) < MIN_TAP and not (ctl is CheckBox):
-				small.append("[%s] %dx%d %s  (%s)" % [nm, int(ctl.size.x), int(ctl.size.y), _txt(ctl), ctl.get_parent().get_parent().name])   # Modified: UI-5 — 어느 칸인지 부모 이름도
+				small.append("[%s] %dx%d %s  (%s)" % [nm, int(ctl.size.x), int(ctl.size.y), _txt(ctl), ctl.get_parent().get_parent().name])
 			if (ctl as Button).clip_text and t != "":
 				var font := ctl.get_theme_font("font")
 				var tw := 0.0
 				for ln in t.split("\n"):
 					tw = maxf(tw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 				var iw: float = float((ctl as Button).icon.get_width()) + 4.0 if (ctl as Button).icon != null else 0.0
-				if (ctl as Button).vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:   # Added: C-18 — 그림이 글 위에 있는 카드는 옆으로 자리를 나누지 않음
+				if (ctl as Button).vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:   # 그림이 글 위에 있는 카드는 옆으로 자리를 나누지 않음
 					iw = 0.0
 				var pad := 16.0
 				if tw + iw + pad > ctl.size.x + 0.5:

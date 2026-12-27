@@ -1,4 +1,4 @@
-# Added: 픽셀아트 UI 틀 생성기 — python tools/gen_ui.py → assets/ui/*.png (12x12 도트를 2배 확대한 24x24, 9-슬라이스 여백 8px)
+# 픽셀아트 UI 틀 생성기 — python tools/gen_ui.py → assets/ui/*.png (12x12 도트를 2배 확대한 24x24, 9-슬라이스 여백 8px)
 # 테두리: 검은 외곽선 + 위·왼쪽 밝은 빛 + 아래·오른쪽 그림자 (고전 RPG 창 느낌). 그림이 생기면 PNG 만 교체
 import os
 from PIL import Image
@@ -25,19 +25,6 @@ def frame(name, fill, light, dark, outline=K, size=12):
     im.resize((size * 2, size * 2), Image.NEAREST).save(os.path.join(OUT, name + ".png"))
 
 
-# Removed: frame("panel", (30, 35, 64, 255), (74, 84, 143, 255), (18, 20, 40, 255))
-# Removed: frame("panel_light", (42, 49, 96, 255), (96, 108, 180, 255), (24, 28, 56, 255))
-# Removed: frame("btn", (52, 62, 120, 255), (110, 124, 200, 255), (28, 32, 70, 255))
-# Removed: frame("btn_hover", (66, 78, 150, 255), (255, 214, 90, 255), (34, 40, 86, 255))
-# Removed: frame("btn_pressed", (138, 106, 20, 255), (90, 70, 10, 255), (255, 214, 90, 255))   # 눌림: 빛·그림자 반전
-# Removed: frame("btn_disabled", (26, 30, 56, 255), (44, 50, 90, 255), (20, 22, 42, 255), outline=(30, 30, 44, 255))
-# Removed: frame("chip", (14, 17, 34, 255), (60, 68, 120, 255), (8, 10, 20, 255))
-# Removed: frame("tab_on", (57, 67, 138, 255), (255, 214, 90, 255), (30, 36, 80, 255))
-# Removed: frame("tab_off", (35, 42, 82, 255), (74, 84, 143, 255), (20, 24, 48, 255))
-# Removed: frame("card_white", (150, 150, 160, 255), (235, 235, 240, 255), (90, 90, 100, 255))   # 등급 색을 곱해 쓰는 무채색 카드
-
-
-# Modified: 도트 틀 → 매끈한 틀 (요즘 방치형 RPG 느낌: 둥근 모서리, 위에서 아래로 어두워지는 색, 위쪽 광택, 아래 두께). 48x48, 9-슬라이스 여백 16px
 from PIL import ImageChops, ImageDraw
 
 SS = 4   # 4배로 그려 줄임 (매끈한 가장자리)
@@ -75,20 +62,6 @@ def smooth(name, top, bottom, rim, outline=(10, 12, 30), lip=0, gloss=0.0, r=11,
     im.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
 
 
-# Removed: smooth("panel", (44, 52, 98), (30, 35, 70), (92, 108, 176))
-# Removed: smooth("panel_light", (62, 74, 134), (46, 54, 104), (122, 140, 214))
-# Removed: smooth("btn", (92, 136, 240), (56, 88, 196), (150, 188, 255), lip=3, gloss=0.14)
-# Removed: smooth("btn_hover", (112, 156, 255), (70, 104, 216), (255, 224, 120), lip=3, gloss=0.16)
-# Removed: smooth("btn_pressed", (255, 196, 60), (232, 146, 24), (255, 236, 150), outline=(70, 36, 6), lip=1, gloss=0.16)
-# Removed: smooth("btn_gold", (255, 206, 84), (226, 142, 28), (255, 240, 170), outline=(70, 36, 6), lip=3, gloss=0.18)   # Added: C-28 — 지금 누를 만한 버튼
-# Removed: smooth("btn_disabled", (62, 68, 100), (50, 55, 84), (84, 92, 128), lip=3)
-# Removed: smooth("chip", (16, 19, 42), (24, 28, 58), (70, 82, 140), r=14, rim_w=1.5)
-# Removed: smooth("tab_on", (96, 116, 220), (60, 74, 164), (255, 220, 110), gloss=0.12)
-# Removed: smooth("tab_off", (50, 58, 110), (38, 44, 86), (84, 98, 164))
-# Removed: smooth("card_white", (214, 214, 222), (150, 150, 162), (255, 255, 255), outline=(40, 40, 50))
-
-
-# Modified: C-427 — 납작하고 싸 보이던 틀 → 금속 테두리(위 밝음·아래 어두움), 안쪽 음각 선, 부드러운 광택, 아래 반사광, 금 모서리
 def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0, corner=None, r=11, size=48, rim_w=2.0):
     n = size * SS
 

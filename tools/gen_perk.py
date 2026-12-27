@@ -1,4 +1,4 @@
-# Added: C-496 — 배속·광고 제거 상품 그림 (그림 모델 없이 도형을 입체 금속으로 깎음). 실행: python tools/gen_perk.py
+# 배속·광고 제거 상품 그림 (그림 모델 없이 도형을 입체 금속으로 깎음). 실행: python tools/gen_perk.py
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

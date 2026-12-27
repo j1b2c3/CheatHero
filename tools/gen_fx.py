@@ -1,4 +1,4 @@
-# Added: C-453 — 전투 이펙트 도트 — python tools/gen_fx.py → assets/fx/<모양>_<색>.png (가로로 8칸)
+# 전투 이펙트 도트 — python tools/gen_fx.py → assets/fx/<모양>_<색>.png (가로로 8칸)
 #   동료의 색·날아가는 모양·맞는 모양은 data/companions.csv 의 fx 칸 ("fire wave flame"). 바꾸면 다시 실행.
 #   모양마다 밝기(0~1)를 그린 뒤 흰색 → 밝은 색 → 고유 색 → 짙은 색 다섯 단계로만 칠함.
 import csv, os
@@ -155,7 +155,7 @@ def note(f):
     return c
 
 
-def coin(f):   # Modified: C-637 — 꼬리 없이 동그라미 하나이던 것 → 도는 금화 셋과 빛줄기
+def coin(f):
     c = C(56, 32, f)
     c.seg(4, 18, 34, 17, 0.2, 5.0, 0.36)
     for cx, cy, r, d in ((12, 21, 5.5, 5), (24, 11, 7.5, 3), (41, 16, 11.5, 0)):
@@ -166,7 +166,7 @@ def coin(f):   # Modified: C-637 — 꼬리 없이 동그라미 하나이던 것
     return c
 
 
-def card(f):   # Modified: C-637 — 세워 둔 흰 네모가 동료 몸을 가리던 것 → 돌며 날아가는 카드 셋과 붉은 꼬리
+def card(f):
     c = C(60, 36, f)
     c.seg(3, 18, 40, 18, 0.3, 5.0, 0.55); c.seg(8, 10, 36, 14, 0.2, 1.3, 0.7); c.seg(6, 27, 36, 22, 0.2, 1.3, 0.7)
     for cx, cy, z, d in ((14, 23, 0.55, 5), (27, 12, 0.75, 2), (43, 18, 1.0, 0)):
@@ -176,27 +176,6 @@ def card(f):   # Modified: C-637 — 세워 둔 흰 네모가 동료 몸을 가�
         c.a = np.where((u < 7.5) & (v < 10.5), np.where((u > 6) | (v > 9), 0.42, np.where(u / 3.6 + v / 5.4 < 1, 0.5, 1.0)), c.a)
     c.star(52, 9, (6, 9, 6, 3)[f % 4], 1.3)
     return c
-
-
-# Removed: def coin(f):
-# Removed:     c = C(28, 28, f)
-# Removed:     w = max(abs(np.cos(f * np.pi / 8)), 0.18)
-# Removed:     d = np.hypot((c.x - 14) / w, c.y - 14)
-# Removed:     c.a = np.where(d < 11.5, np.where(d > 8.8, 0.42, 0.62), 0)
-# Removed:     c.a[(d < 11.5) & (c.x < 14 - 5 * w) & (c.y < 14)] = 0.9
-# Removed:     c.a[(d < 4.4)] = 0.42
-# Removed:     if f % 4 == 1:
-# Removed:         c.star(20, 8, 6, 1.2)
-# Removed:     return c
-# Removed: def card(f):
-# Removed:     c = C(30, 34, f)
-# Removed:     w = max(abs(np.cos(f * np.pi / 8)), 0.14)
-# Removed:     ax, ay = abs(c.x - 15) / w, abs(c.y - 17)
-# Removed:     c.a = np.where((ax < 10) & (ay < 13), np.where((ax > 8.2) | (ay > 11.4), 0.42, 0.98), 0)
-# Removed:     c.a[(ax / 5.5 + ay / 7.5) < 1] = 0.45
-# Removed:     if f % 4 == 2:
-# Removed:         c.star(24, 6, 6, 1.2)
-# Removed:     return c
 
 
 # ── 맞는 순간 (8칸 한 번) ──
@@ -456,7 +435,7 @@ def paint(c, col):
 def jobs():
     out = {("slash", "hero"), ("bigcut", "sun"), ("bolt", "ice"), ("whirl", "gold"), ("pierce", "time"), ("blast", "fire"), ("guard", "guard"), ("heal", "heal"), ("buff", "gold"),
            ("star", "wind"), ("spark", "wind")}   # 용사, 스킬 다섯 갈래, 역할 스킬, 펫
-    out |= {(k, c) for k in ("bigcut", "bolt", "whirl", "pierce") for c in ("moon", "water", "fire", "leaf", "ice", "time")}   # Added: C-548 — 용사 스킬은 등급마다 도감 그림과 같은 색
+    out |= {(k, c) for k in ("bigcut", "bolt", "whirl", "pierce") for c in ("moon", "water", "fire", "leaf", "ice", "time")}   # 용사 스킬은 등급마다 도감 그림과 같은 색
     for r in csv.DictReader(open(os.path.join(ROOT, "data", "companions.csv"), encoding="utf-8-sig")):
         col, shot, hit = r["fx"].split()
         out |= {(shot, col), (hit, col)} | ({("bigcut", col)} if r["role"] == "딜러" else set())
@@ -468,7 +447,7 @@ if __name__ == "__main__":
     js = jobs()
     for kind, col in js:
         Image.fromarray(np.hstack([paint(globals()[kind](f), col) for f in range(N)]), "RGBA").save(f"{OUT}/{kind}_{col}.png", optimize=True)
-    boom = np.array(Image.open(f"{OUT}/px_boom.png").convert("RGBA"))   # Added: C-548 — 폭발(pixelfx 시트)의 불색만 팔레트로 바꿈, 연기는 그대로
+    boom = np.array(Image.open(f"{OUT}/px_boom.png").convert("RGBA"))   # 폭발(pixelfx 시트)의 불색만 팔레트로 바꿈, 연기는 그대로
     hi, lo = boom[..., :3].max(2).astype(int), boom[..., :3].min(2).astype(int)
     for col in ("leaf", "ice"):
         pal = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL[col].split()[::-1]] + [[255, 255, 255]])

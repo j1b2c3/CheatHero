@@ -1,4 +1,4 @@
-# Added: 월드 콘텐츠 데이터 (03 문서 2.1, data/zone_bosses.csv · zone_boss_lines.csv · normal_boss_names.csv). 읽기 전용.
+# 월드 콘텐츠 데이터 (03 문서 2.1, data/zone_bosses.csv · zone_boss_lines.csv · normal_boss_names.csv). 읽기 전용.
 class_name WorldData
 extends RefCounted
 
@@ -40,14 +40,14 @@ static func world_name(w: int) -> String:
 
 
 # 보스 스테이지(50 단위)의 이름. 구역·월드 보스는 고유 이름, 일반 보스는 월드마다 4종 순환
-# Added: P-24 — 엔딩 뒤 스테이지는 마지막 월드의 보스가 다시 나옴
+# 엔딩 뒤 스테이지는 마지막 월드의 보스가 다시 나옴
 static func _fold(g: int) -> int:
 	return g if g <= Formulas.TOTAL else Formulas.TOTAL - Formulas.STAGES + (g - 1) % Formulas.STAGES + 1
 
 
 static func boss_name(g: int) -> String:
 	_ensure()
-	g = _fold(g)   # Added: P-24
+	g = _fold(g)
 	if _zone.has(g):
 		return _zone[g]["name"]
 	var w := Formulas.world_of(g)
@@ -56,7 +56,7 @@ static func boss_name(g: int) -> String:
 
 static func zone_info(g: int) -> Dictionary:
 	_ensure()
-	return _zone.get(_fold(g), {})   # Modified: P-24
+	return _zone.get(_fold(g), {})
 
 
 # 지금까지 처치한 구역·월드 보스 도감 (best 이하의 구역 보스)

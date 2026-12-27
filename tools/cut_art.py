@@ -1,4 +1,4 @@
-# Added: gen_art.py 가 그린 원본(흰 배경) → 배경을 지우고 크기를 맞춰 assets/art/<이름>.png 로 저장
+# gen_art.py 가 그린 원본(흰 배경) → 배경을 지우고 크기를 맞춰 assets/art/<이름>.png 로 저장
 # 사용: python tools/cut_art.py <raw 폴더> [이름 일부 ...]
 import os, re, sys
 from multiprocessing import Pool
@@ -12,14 +12,14 @@ HEIGHT = {"cos_crown": 64, "cos_wings": 190, "cos_mount": 160, "chest": 140, "mo
 FLIP = {"raid_boss_1", "zone_boss_1", "zone_boss_2", "zone_boss_5", "zone_boss_7", "mon_bee_1", "hero_atk", "mon_goblin_2", "mon_maneater_2", "mon_rabbit_1", "mon_bat_6", "mon_flame_6", "mon_flame_8", "mon_frog_2", "mon_cloud_7", "mon_penguin_4", "mon_scarab_3", "mon_seal_4", "mon_snake_3", "mon_snake_5",
         "mon_gargoyle_10", "mon_dknight_10", "mon_deye_9", "mon_imp_9", "boss_2", "boss_4", "boss_5", "boss_6", "boss_7", "boss_8", "cos_mount", "p24",
         "comp_c01", "comp_c11_cos", "comp_c13", "comp_c02_cos", "comp_c03", "comp_c03_cos", "comp_c04", "comp_c04_cos", "comp_c11", "comp_c12", "comp_c13_cos", "comp_c14", "comp_c21_cos", "comp_c22_cos", "comp_c24", "comp_c24_cos", "comp_c25", "comp_c33", "comp_c33_cos", "comp_c34", "comp_c34_cos", "comp_c35", "comp_c41", "comp_c41_cos", "comp_c42", "comp_c42_cos", "comp_c43_cos", "comp_c51_cos", "comp_c52_cos",
-        "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}   # Modified: C-99 — 둘째 줄부터 왼쪽을 보던 동료 18장
+        "comp_c05", "comp_c05_cos", "comp_c15", "comp_c15_cos", "comp_c17_cos", "comp_c26", "comp_c26_cos", "comp_c27_cos", "comp_c28_cos", "comp_c36", "comp_c38", "comp_c38_cos", "comp_c45", "comp_c45_cos", "comp_c46_cos", "comp_c47", "comp_c51", "comp_c55_cos"}
         # 왼쪽을 보고 그려진 그림 (게임은 오른쪽을 보는 원본을 기준으로 함)
-BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53_cos": 0.66}   # Added: C-99 — 머리가 커서 얼굴 칸에서 눈이 잘리던 그림 (그림 높이에 대한 얼굴 칸 비율)
+BIG_HEAD = {"comp_c23_cos": 0.6, "comp_c26_cos": 0.6, "comp_c54": 0.6, "comp_c53_cos": 0.66}   # 머리가 커서 얼굴 칸에서 눈이 잘리던 그림 (그림 높이에 대한 얼굴 칸 비율)
 KEEP_WHITE = ("zone_boss_8", "rabbit", "seal", "cloud", "skybird", "bat_7", "snowman", "penguin", "c26_cos", "c33_cos", "c36", "c54_cos", "e57")   # 몸이 흰색이라 안쪽 흰 곳을 배경으로 보지 않음
 
 
-FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|(r06|r13|r24|r25|r44|r51|e04|e23|gw_c37|cur_gem)$|comp_(c01_cos|c14|c21_cos|c38_cos|c53_cos)$)")   # Added: C-144 — 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
-NEW = "통일"   # Added: C-211 — raw 폴더 안 이 폴더에 같은 이름이 있으면 그것을 씀 (gen_art.py 의 새 그림체)
+FLOOR = re.compile(r"(p\d\d|mon_|npc_|cos_mount|(r06|r13|r24|r25|r44|r51|e04|e23|gw_c37|cur_gem)$|comp_(c01_cos|c14|c21_cos|c38_cos|c53_cos)$)")   # 바닥 그림자를 지울 그림 (흰 치맛자락이 땅에 닿는 동료는 옷까지 잘려서 뺌)
+NEW = "통일"   # raw 폴더 안 이 폴더에 같은 이름이 있으면 그것을 씀 (gen_art.py 의 새 그림체)
 FLIP2 = {"comp_c24_cos", "boss_7", "raid_boss_0", "raid_boss_1", "raid_boss_2", "zone_boss_1", "zone_boss_2", "zone_boss_5"}
 GROUND = {"hero": 0.8, "hero_atk": 0.75, "mon_cactus_3": 0.85, "mon_goblin_1": 0.88, "mon_goblin_2": 0.85, "mon_mimic_10": 0.85, "npc_shop": 0.88, "comp_c15_cos": 0.93, "comp_c17": 0.93, "comp_c27_cos": 0.94, "comp_c36_cos": 0.94, "comp_c47_cos": 0.94, "boss_9": 0.9,
           **{"p%02d" % _i: 0.75 for _i in (4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 22, 27)}}
@@ -27,11 +27,10 @@ GRASS = {"p01": 0.72, "p02": 0.72, "p03": 0.72}   # 몸 외곽선이 끊긴 그�
 ICON = re.compile(r"([erps]\d\d$|g[wa]_c|tab_|cur_|dg_|stat_|sys_|ct_|skill_)")
 
 
-# Removed: def cut(im, keep_white=False, hole=700, part=0.12, floor=False):   # hole = 이보다 큰 흰 빈틈만 뚫음
-def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, grass=False, keep_head=0.0):   # keep_head = 이 높이(비율)보다 위의 흰 곳은 안 뚫음 (C-338)   # hole = 이보다 큰 흰 빈틈만 뚫음   # Modified: C-211 — ground: 땅을 지우기 시작할 높이 비율
+def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, grass=False, keep_head=0.0):   # keep_head = 이 높이(비율)보다 위의 흰 곳은 안 뚫음 / hole = 이보다 큰 흰 빈틈만 뚫음 / ground: 땅을 지우기 시작할 높이 비율
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     rim = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
-    white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색 (Modified: 순백만 보던 것 → 가장자리 색. 크림색·회색 배경도 지움)
+    white = abs(a - np.median(rim, axis=0)).max(axis=2)   # 0 = 배경색
     near = white < 14
     lab, n = nd.label(near)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
@@ -42,16 +41,15 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, gras
         tone = nd.mean(white, lab, idx)
         flat = nd.standard_deviation(white, lab, idx)
         base = white[back].mean() if back.any() else 0.0        # 배경과 같은 색이고 고르게 평평한 곳만 (수염·털 같은 흰 몸은 음영이 있음)
-        # Removed: back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2)])
-        low = nd.mean(np.arange(a.shape[0])[:, None] * np.ones(a.shape[1]), lab, idx) > a.shape[0] * keep_head   # Added: C-338
+        low = nd.mean(np.arange(a.shape[0])[:, None] * np.ones(a.shape[1]), lab, idx) > a.shape[0] * keep_head
         back |= np.isin(lab, idx[(size > hole) & (abs(tone - base) < 2.0) & (flat < 2.2) & low])
-    if floor is True:   # Added: C-144 — 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
+    if floor is True:   # 원본에 그려진 옅은 회색 바닥 그림자 (배경과 이어진 아래쪽 무채색, 몸은 외곽선이 막아 줌)
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.72
         gray = low & (a.max(axis=2) - a.min(axis=2) < 34) & (a.min(axis=2) > 135)
         lab, n = nd.label(back | gray)
         back = back | (gray & np.isin(lab, np.unique(lab[back])))
-    if floor == "cool":   # Added: C-340 — 웹툰 그림체의 푸르스름한 발밑 그림자 (외곽선이 몸을 막아 줌)
+    if floor == "cool":   # 웹툰 그림체의 푸르스름한 발밑 그림자 (외곽선이 몸을 막아 줌)
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * 0.86
         cool = a[..., 2] - a[..., 0]
@@ -59,7 +57,7 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, gras
         lab, n = nd.label(back | gray)
         back = back | (gray & np.isin(lab, np.unique(lab[back])))
         back = back | (low & nd.binary_closing(back, iterations=4))   # 그림자 가장자리의 가는 선
-    if ground:   # Added: C-211 — 용사 발밑의 흙·풀·먼지: 신발의 검은 외곽선 바깥에서 이어진 아래쪽은 색이 있어도 모두 배경
+    if ground:   # 용사 발밑의 흙·풀·먼지: 신발의 검은 외곽선 바깥에서 이어진 아래쪽은 색이 있어도 모두 배경
         ys = np.where((~back).any(axis=1))[0]
         low = np.arange(a.shape[0])[:, None] > ys[0] + (ys[-1] - ys[0]) * ground
         soil = low & (nd.minimum_filter(a.max(axis=2), 3) > 78)
@@ -80,10 +78,10 @@ def cut(im, keep_white=False, hole=700, part=0.12, floor=False, ground=0.0, gras
     return Image.fromarray(rgba, "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
-INK = (38, 28, 56)   # Added: C-211 — tools/gen_symbol.py 아이콘과 같은 남색
+INK = (38, 28, 56)   # tools/gen_symbol.py 아이콘과 같은 남색
 
 
-def outline(im, k):   # Added: C-211 — 그림마다 선 굵기가 다르던 것 → 모두 같은 남색 외곽선 k px
+def outline(im, k):
     im = ImageOps.expand(im, k + 1, (0, 0, 0, 0))
     p = np.asarray(im).astype(np.float32)
     al = p[..., 3] / 255
@@ -93,7 +91,7 @@ def outline(im, k):   # Added: C-211 — 그림마다 선 굵기가 다르던 �
     return Image.fromarray(np.dstack([rgb, ring * 255]).clip(0, 255).astype(np.uint8), "RGBA")
 
 
-def main_part(im):   # Added: C-106 — 얼굴 칸 가장자리에 잘린 무기 조각이 따로 떠 있던 것: 얼굴과 이어진 곳만 남김
+def main_part(im):
     p = np.array(im)
     lab, n = nd.label(p[..., 3] > 8, np.ones((3, 3)))
     if n > 1:
@@ -109,11 +107,10 @@ def face(im, k=0.46):   # 치비 얼굴 부분만 정사각형으로 — 위쪽 
     cx = int(col.argmax())
     top = int(np.argmax(al[:, max(0, cx - w // 20): cx + w // 20 + 1].any(axis=1)))
     side = round(h * k)
-    # Removed: return im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side))
-    return main_part(im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side)))   # Modified: C-106
+    return main_part(im.crop((cx - side // 2, top - side // 20, cx - side // 2 + side, top - side // 20 + side)))
 
 
-def fade(im, w=26):   # Added: C-263 — 잘려 나간 가장자리(칼로 자른 듯한 면)만 부드럽게 흐림
+def fade(im, w=26):   # 잘려 나간 가장자리(칼로 자른 듯한 면)만 부드럽게 흐림
     p = np.asarray(im).copy()
     for k in range(4):   # 위·오른쪽·아래·왼쪽을 차례로 위로 돌려서
         p = np.rot90(p)
@@ -132,14 +129,14 @@ def shrink(im, h):   # 투명한 곳의 흰색이 번지지 않게 알파를 곱
     return Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), "RGBA")
 
 
-PARTY = "일행"   # Added: C-340 — raw 폴더 안 이 폴더의 그림은 어른 비율의 용사·동료 (gen_art.py 의 STYLE3)
+PARTY = "일행"   # raw 폴더 안 이 폴더의 그림은 어른 비율의 용사·동료 (gen_art.py 의 STYLE3)
 FLIP3 = set()   # 왼쪽을 보고 그려진 그림
 WHITE3 = set()   # 몸이 흰색이라 안쪽 흰 곳이 뚫리는 그림
 FLOOR3 = {"comp_c33_cos"}   # 그림자를 지우면 옷자락까지 지워지는 그림
 HEAD3 = {"comp_c12": (0.55, 0.18), "comp_c05_cos": (0.42, 0.115), "comp_c47_cos": (0.48, 0.165), "comp_c45": (0.49, 0.09), "comp_c45_cos": (0.47, 0.135), "comp_c46": (0.6, 0.08), "comp_c54": (0.51, 0.18), "comp_c31": (0.51, 0.135), "comp_c54_cos": (0.5, 0.135), "comp_c24": (0.51, 0.12), "comp_c14": (0.49, 0.075), "comp_c46_cos": (0.41, 0.08)}   # 얼굴을 못 찾는 그림: 이름 → (x, y) 자른 그림에 대한 비율
 
 
-def head(im):   # Added: C-340 — 얼굴 가운데: 위쪽에서 가장 그럴듯한 살색 덩어리
+def head(im):   # 얼굴 가운데: 위쪽에서 가장 그럴듯한 살색 덩어리
     a = np.asarray(im).astype(int)
     h = a.shape[0]
     r, g, b, al = (a[..., i] for i in range(4))
@@ -154,7 +151,7 @@ def head(im):   # Added: C-340 — 얼굴 가운데: 위쪽에서 가장 그럴�
     return best[1:]
 
 
-def party(src, name):   # Added: C-340
+def party(src, name):
     im = cut(Image.open(src), name in WHITE3, 700, 0.3 if name.startswith("comp_") else 0.12, floor=False if name in FLOOR3 or name == "cos_wings" else "cool")
     if name in FLIP3:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
@@ -170,7 +167,7 @@ def party(src, name):   # Added: C-340
     return name
 
 
-def icon2(src, name):   # Added: C-427 — 메뉴 아이콘: 바깥 흰 배경만 지우고 떨어진 조각을 버린 뒤 정사각형으로
+def icon2(src, name):   # 메뉴 아이콘: 바깥 흰 배경만 지우고 떨어진 조각을 버린 뒤 정사각형으로
     p = np.asarray(Image.open(src).convert("RGB")).astype(int)
     pale = (p.min(axis=2) > 222) & (np.ptp(p, axis=2) < 18)
     lab, n = nd.label(pale)
@@ -201,48 +198,37 @@ def icon2(src, name):   # Added: C-427 — 메뉴 아이콘: 바깥 흰 배경�
 
 def one(job):
     src, name = job
-    if "아이콘2" in src:   # Added: C-427
+    if "아이콘2" in src:
         return icon2(src, name)
-    if PARTY in src:   # Added: C-340
+    if PARTY in src:
         return party(src, name)
     im = Image.open(src)
-    if name.startswith(("bg_", "season_")):   # Modified: C-111
+    if name.startswith(("bg_", "season_")):
         im.resize((1536, 640), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=90)
         return name
-    # Removed: im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
-    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)) or (NEW in src and name not in ("comp_c33_cos", "comp_c21_cos")), GROUND.get(name, GRASS.get(name, 0.0)), name in GRASS, {"comp_c21_cos": 0.5, "comp_c46_cos": 0.65}.get(name, 0.0))   # Modified: C-99 — 동료는 몸통만 (c04 옆의 작은 사람)   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)   # Modified: C-211
-    # Removed: if name in FLIP:
-    if name in (FLIP2 if NEW in src else FLIP):   # Modified: C-211
+    im = cut(im, any(k in name for k in KEEP_WHITE), 9000 if ICON.match(name) and not re.match(r"s\d|skill_|stat_0", name) else 700, 0.3 if name.startswith("comp_") else 0.12, bool(FLOOR.match(name)) or (NEW in src and name not in ("comp_c33_cos", "comp_c21_cos")), GROUND.get(name, GRASS.get(name, 0.0)), name in GRASS, {"comp_c21_cos": 0.5, "comp_c46_cos": 0.65}.get(name, 0.0))   # 아이콘은 하얀 광택이 뚫리지 않게 (스킬은 불꽃·바람 사이 빈틈이 많아 제외)
+    if name in (FLIP2 if NEW in src else FLIP):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if ICON.match(name):   # 아이콘: 정사각형 128px (펫은 바닥에 맞춤)
         if re.match(r"(e|gw_|s\d|stat_|skill_|ct_raid)", name) and im.height > im.width * 1.9:   # 가늘고 긴 검·창은 비스듬히 눕혀 칸을 채움
             im = im.rotate(-42, Image.BICUBIC, expand=True)
             im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
-        # Removed: k = 124 / max(im.size)
-        z = 2 if re.match(r"[er][345]\d$", name) else 1   # Added: C-452 — SSR 이상 장비·유물은 256px (등장 장면·상세 창에서 크게 보임)
-        # Removed: k = 118 / max(im.size)
-        k = 118 * z / max(im.size)   # Modified: C-452 / C-211 — 외곽선 자리
-        # Removed: im = outline(shrink(im, max(1, round(im.height * k))), 3)   # Modified: C-211
-        im = outline(shrink(im, max(1, round(im.height * k))), 3 * z)   # Modified: C-452
-        # Removed: sq = Image.new("RGBA", (128, 128))
-        # Removed: sq.paste(im, ((128 - im.width) // 2, 126 - im.height if name[0] == "p" else (128 - im.height) // 2))
-        sq = Image.new("RGBA", (128 * z, 128 * z))   # Modified: C-452
+        z = 2 if re.match(r"[er][345]\d$", name) else 1   # SSR 이상 장비·유물은 256px (등장 장면·상세 창에서 크게 보임)
+        k = 118 * z / max(im.size)
+        im = outline(shrink(im, max(1, round(im.height * k))), 3 * z)
+        sq = Image.new("RGBA", (128 * z, 128 * z))
         sq.paste(im, ((128 * z - im.width) // 2, 126 - im.height if name[0] == "p" else (128 * z - im.height) // 2))
         sq.save(f"{OUT}/{name}.png", optimize=True)
         return name
     if name == "hero":
-        # Removed: shrink(im, 700).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
-        outline(shrink(im, 700), 8).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)   # Modified: C-211
+        outline(shrink(im, 700), 8).save(f"{OUT}/hero_big.png", optimize=True)   # 앱 아이콘·시작 화면용 (tools/gen_brand.py)
     if name.startswith("comp_") or name == "hero":
-        # Removed: shrink(face(im, BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)
-        # Removed: shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-211
-        fade(shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160)).save(f"{OUT}/face_{name}.png", optimize=True)   # Modified: C-263 / C-211
+        fade(shrink(face(outline(im, im.height // 75), 0.6 if NEW in src else BIG_HEAD.get(name, 0.46)), 160)).save(f"{OUT}/face_{name}.png", optimize=True)
     h = next(v for k, v in HEIGHT.items() if name.startswith(k))
     if im.width > im.height * 1.3:   # 옆으로 긴 그림은 폭 기준으로 (너무 커지지 않게)
         h = round(h * 1.3 * im.height / im.width)
-    # Removed: shrink(im, h).save(f"{OUT}/{name}.png", optimize=True)
-    k = max(2, round(h / 75))   # Added: C-211
-    outline(shrink(im, h - 2 * k - 2), k).save(f"{OUT}/{name}.png", optimize=True)   # Modified: C-211
+    k = max(2, round(h / 75))
+    outline(shrink(im, h - 2 * k - 2), k).save(f"{OUT}/{name}.png", optimize=True)
     return name
 
 
@@ -250,8 +236,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     pick = sys.argv[2:]
     jobs = [(os.path.join(sys.argv[1], f), f[:-4]) for f in sorted(os.listdir(sys.argv[1])) if f.endswith(".png") and (not pick or any(p in f for p in pick))]
-    jobs = [(q if os.path.exists(q) else r, n) for r, n in jobs for q in [os.path.join(sys.argv[1], NEW, n + ".png")]]   # Added: C-211
-    done = os.path.join(sys.argv[1], PARTY)   # Added: C-340
+    jobs = [(q if os.path.exists(q) else r, n) for r, n in jobs for q in [os.path.join(sys.argv[1], NEW, n + ".png")]]
+    done = os.path.join(sys.argv[1], PARTY)
     if os.path.isdir(done):
         have = {f[:-4] for f in os.listdir(done)}
         jobs = [j for j in jobs if j[1] not in have] + [(os.path.join(done, n + ".png"), n) for n in sorted(have) if not pick or any(p in n for p in pick)]

@@ -1,9 +1,8 @@
-# Added: 세로 화면(720x1280) 메뉴 폭 검사 — 메뉴를 하나씩 실제로 열고, 보이는 칸 중 페이지 폭보다 넓은 것이 있으면 실패
+# 세로 화면(720x1280) 메뉴 폭 검사 — 메뉴를 하나씩 실제로 열고, 보이는 칸 중 페이지 폭보다 넓은 것이 있으면 실패
 # 실행: godot --headless --path . --script tests/ui_portrait.gd   (저장은 game_ui 가 점검 스크립트 실행 때 거부함)
 extends SceneTree
 
 
-# Added: C-24 — 엔진 오류(글 서식 어긋남 등)도 실패로 셈. 화면은 멀쩡해 보여도 오류가 매 프레임 찍히던 것을 놓쳤음
 class ErrLog extends Logger:
 	var n := 0
 	func _log_error(_fn: String, _file: String, _line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
@@ -21,14 +20,14 @@ var _pages: Array = []
 var _i := -1
 var _wait := 0
 var fails := 0
-var _wide_pops: Array = []   # Added: 같은 팝업은 한 번만 보고
+var _wide_pops: Array = []   # 같은 팝업은 한 번만 보고
 
 
 func _initialize() -> void:
 	OS.add_logger(_err)
 	_s = load("res://scenes/game.tscn").instantiate()
 	root.add_child(_s)
-	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP   # Added: P185 expand 이후 헤드리스 창이 가로라 화면이 1280 폭으로 늘어남 — 검사는 720x1280 기준으로 고정
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP   # P185 expand 이후 헤드리스 창이 가로라 화면이 1280 폭으로 늘어남 — 검사는 720x1280 기준으로 고정
 	root.size = Vector2i(720, 1280)
 
 
@@ -36,39 +35,39 @@ func _process(_dt: float) -> bool:
 	_f += 1
 	for w in root.find_children("*", "Window", true, false):   # 출석·오프라인 팝업은 이 검사와 무관
 		if w.visible:
-			if w.size.x > root.content_scale_size.x and not _wide_pops.has(w.title):   # Added: 팝업 창도 화면 폭(720) 안이어야 함
+			if w.size.x > root.content_scale_size.x and not _wide_pops.has(w.title):   # 팝업 창도 화면 폭(720) 안이어야 함
 				_wide_pops.append(w.title)
 				fails += 1
 				print("WIDE [팝업] %d > %d  %s" % [w.size.x, root.content_scale_size.x, w.title])
 			w.hide()
 	if _f < 30:
-		_s._attend_wait = false   # Added: C-609 — 저절로 뜨는 출석 · 패키지 창이 검사 도중에 끼어들지 않게 (차례는 ui_popup 이 봄)
+		_s._attend_wait = false   # 저절로 뜨는 출석 · 패키지 창이 검사 도중에 끼어들지 않게 (차례는 ui_popup 이 봄)
 		_s._offer_ms = 1 << 40
 		return false
 	if _pages.is_empty():
-		var bgs := range(1, 11).filter(func(w): return ResourceLoader.has_cached("res://assets/art/bg_%d.jpg" % w))   # Added: C-523 — 켤 때 읽는 월드 배경은 지금 월드와 그 언저리만
+		var bgs := range(1, 11).filter(func(w): return ResourceLoader.has_cached("res://assets/art/bg_%d.jpg" % w))   # 켤 때 읽는 월드 배경은 지금 월드와 그 언저리만
 		if bgs.size() > 2:
 			fails += 1
 			print("FAIL backdrops loaded at start ", bgs)
-		_check_contest()   # Added: C-118
-		_check_quest()   # Added: C-124
-		_check_lock()   # Added: C-161
-		_check_opts()   # Added: C-287
-		_check_mon()   # Added: C-126
-		_check_doll()   # Added: C-134
-		_check_window()   # Added: 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
+		_check_contest()
+		_check_quest()
+		_check_lock()
+		_check_opts()
+		_check_mon()
+		_check_doll()
+		_check_window()   # 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
 		for nm in _s.MENU_ORDER:
 			_pages.append(nm)
 			for sub in _s.GROUPS.get(nm, []):
 				if not _pages.has(sub):
 					_pages.append(sub)
-		_check_badges()   # Added: C-561
+		_check_badges()
 	if _wait > 0:
 		_wait -= 1
 		return false
 	if _i >= 0:
 		_check_page(_label(_pages[_i]))
-		if _pages[_i] is String:   # Added: 메뉴 안 하위 탭(예: 미션의 일일/업적/패스)도 하나씩 — 처음 열 때 다음 순서로 끼워 넣음
+		if _pages[_i] is String:   # 메뉴 안 하위 탭(예: 미션의 일일/업적/패스)도 하나씩 — 처음 열 때 다음 순서로 끼워 넣음
 			var at := _i + 1
 			for tc in _s.page_area.find_children("*", "TabContainer", true, false):
 				if tc == _s.tabs or not (tc as Control).is_visible_in_tree():
@@ -78,22 +77,22 @@ func _process(_dt: float) -> bool:
 					at += 1
 	_i += 1
 	if _i >= _pages.size():
-		_check_outside()   # Added: 메뉴 칸 바깥(엔딩 컷신 줄처럼 평소 숨겨진 것 포함) — 세로 배치가 잡힌 뒤 마지막에
-		for id in PlayerGame.EVENT_TIME:   # Added: C-30 — 돌발 이벤트 줄 + 환생 버튼이 같이 떠도 화면 폭 안 (고블린 때 오른쪽이 잘렸음)
+		_check_outside()   # 메뉴 칸 바깥(엔딩 컷신 줄처럼 평소 숨겨진 것 포함) — 세로 배치가 잡힌 뒤 마지막에
+		for id in PlayerGame.EVENT_TIME:   # 돌발 이벤트 줄 + 환생 버튼이 같이 떠도 화면 폭 안 (고블린 때 오른쪽이 잘렸음)
 			for ch in _s.event_box.get_children():
 				ch.free()
 			_s._event_sig = ""
 			_s.game.event = _s.game._new_event(id)
 			_s._refresh()
-			_s.btn_prestige.text = "환생  x9999만"   # Modified: C-232
+			_s.btn_prestige.text = "환생  x9999만"
 			_s.btn_prestige.visible = true
 			_check_outside()
 		_s.game.event = {}
 		fails += _err.n
-		if _s._find_page("치트") != null:   # Added: C-72 — 치트 화면은 메뉴에서 열릴 수 없어야 함
+		if _s._find_page("치트") != null:   # 치트 화면은 메뉴에서 열릴 수 없어야 함
 			fails += 1
 			print("FAIL 치트 화면이 메뉴 화면 묶음에 있음")
-		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])   # Modified: 기준 폭도 출력 (720 화면이면 696)
+		print("ui_portrait: %d pages/tabs, %d fail (page width %d)" % [_pages.size(), fails, int(_s.page_area.size.x)])
 		quit(1 if fails > 0 else 0)
 		return false
 	var e = _pages[_i]
@@ -111,7 +110,7 @@ func _label(e) -> String:
 
 
 func _check_page(nm: String) -> void:
-	for bl in _s.find_children("*", "Label", true, false):   # Added: C-633 — 막대 위 글이 막대 가운데에 있는지
+	for bl in _s.find_children("*", "Label", true, false):   # 막대 위 글이 막대 가운데에 있는지
 		if bl.get_parent() is ProgressBar and bl.is_visible_in_tree() and absf(bl.get_global_rect().get_center().y - bl.get_parent().get_global_rect().get_center().y) > 1.0:
 			fails += 1
 			print("FAIL %s: 막대 글 '%s' 이 막대 가운데에서 벗어남" % [nm, bl.text])
@@ -126,7 +125,7 @@ func _check_page(nm: String) -> void:
 		if w > limit:
 			fails += 1
 			print("WIDE [%s] %d > %d  %s %s" % [nm, int(w), int(limit), ctl.get_class(), (str(ctl.text).left(30) if "text" in ctl else ctl.name)])
-	if nm == "상점":   # Added: C-436 — 상점 탭마다 카드 줄이 스크롤 칸보다 넓지 않은지 (월정액 구성품이 셋이 되며 옆으로 넘쳤는데 못 잡았음)
+	if nm == "상점":   # 상점 탭마다 카드 줄이 스크롤 칸보다 넓지 않은지 (월정액 구성품이 셋이 되며 옆으로 넘쳤는데 못 잡았음)
 		var sc := _s._find_page("상점") as ScrollContainer
 		for b in _s.shop_tab_btns:
 			_s._shop_go(b.get_meta("k"))
@@ -137,14 +136,14 @@ func _check_page(nm: String) -> void:
 		_s._shop_go("추천")
 
 
-func _check_badges() -> void:   # Added: C-561 — 효율 딱지가 구성품 칸을 가리지 않는지 (배치가 잡혀야 해서 탭마다 몇 프레임 기다림)
+func _check_badges() -> void:   # 효율 딱지가 구성품 칸을 가리지 않는지 (배치가 잡혀야 해서 탭마다 몇 프레임 기다림)
 	_wait = 9999
 	_s._open_page("상점")
 	var big0: bool = _s.page_big
 	_s.page_big = true
 	_s._layout_page(true)
 	var seen := 0
-	var bhs: Array = [1000.0, 1280.0, 1480.0, 1600.0, 1700.0].map(func(bh): return snappedf(_s.battle_h(bh), 1.0))   # Added: C-598
+	var bhs: Array = [1000.0, 1280.0, 1480.0, 1600.0, 1700.0].map(func(bh): return snappedf(_s.battle_h(bh), 1.0))
 	if bhs != [470.0, 470.0, 530.0, 566.0, 596.0]:
 		fails += 1
 		print("FAIL 전투 높이 ", bhs)
@@ -172,7 +171,7 @@ func _check_badges() -> void:   # Added: C-561 — 효율 딱지가 구성품 �
 	_wait = 3
 
 
-# Added: 메뉴 칸 바깥 줄 — 보이든 숨겨졌든 최소 폭이 화면 폭을 넘으면 실패 (팝업 창 안은 제외)
+# 메뉴 칸 바깥 줄 — 보이든 숨겨졌든 최소 폭이 화면 폭을 넘으면 실패 (팝업 창 안은 제외)
 func _check_outside() -> void:
 	var limit: float = _s.page_area.size.x
 	for c in _s.find_children("*", "Control", true, false):
@@ -192,7 +191,7 @@ func _check_outside() -> void:
 			print("WIDE [바깥] %d > %d  %s %s" % [int(w), int(limit), c.get_class(), (str(c.text).left(30) if "text" in c else c.name)])
 
 
-# Added: 창 맞춤 — 쓰는 함수가 있는지(실제 실행에서만 부르는 줄이라 점검에서 안 잡혔음) + 계산
+# 창 맞춤 — 쓰는 함수가 있는지(실제 실행에서만 부르는 줄이라 점검에서 안 잡혔음) + 계산
 func _check_window() -> void:
 	if not (Engine.is_embedded_in_editor() is bool):
 		fails += 1
@@ -203,10 +202,10 @@ func _check_window() -> void:
 		print("FAIL window_rect %s" % got)
 
 
-# Added: C-118 — 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
-func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 다음 몬스터로 넘어가는지
+# 레이드·탑에서 싸우는 동안 메뉴를 접고, 끝나면 보던 메뉴로 돌아옴
+func _check_mon() -> void:   # 세 대 맞으면 쓰러지고 다음 몬스터로 넘어가는지
 	var b = _s.battle_view
-	b._mons = range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])   # Modified: C-139 — 다섯 자리
+	b._mons = range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])
 	b._mon_mid = range(5).map(func(_i): return Vector2.ONE)
 	b._aim = 0
 	b._hit_mon(); b._hit_mon()
@@ -215,7 +214,7 @@ func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 �
 	if not alive or b._mons[0][3] <= 0.0 or b._aim != 1:
 		fails += 1
 		print("FAIL monster hit")
-	var was: Vector2 = b.size   # Added: C-139 — 뒷줄을 노리다 화면이 작아져도 앞줄로 돌아오는지
+	var was: Vector2 = b.size   # 뒷줄을 노리다 화면이 작아져도 앞줄로 돌아오는지
 	b._aim = 4
 	b.size = Vector2(696, 400)
 	b._hit_mon()
@@ -225,7 +224,7 @@ func _check_mon() -> void:   # Added: C-126 — 세 대 맞으면 쓰러지고 �
 	b.size = was
 
 
-func _check_doll() -> void:   # Added: C-134 — 착용 칸이 상자 안에 들어오고 서로 겹치지 않는지 (작게, 크게). C-135: 스킬 칸도
+func _check_doll() -> void:
 	for t in [["장비", _s.eq_slots, _s._doll_place], ["스킬", _s.sk_slots, _s._skill_place]]:
 		_s._open_page(t[0])
 		_s._refresh()   # 그림과 글이 채워진 실제 칸 높이로
@@ -246,7 +245,7 @@ func _check_doll() -> void:   # Added: C-134 — 착용 칸이 상자 안에 들
 		box.size = was
 
 
-func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지
+func _check_quest() -> void:   # 크게 볼 때 퀘스트 줄이 따라왔다가 제자리로 돌아가는지
 	_s._open_page("성장")
 	var at: int = _s.quest_card.get_index()
 	_s._open_page("소환")
@@ -257,7 +256,7 @@ func _check_quest() -> void:   # Added: C-124 — 크게 볼 때 퀘스트 줄�
 		print("FAIL quest row")
 
 
-func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열리지 않고, 조건을 채우면 열리는지
+func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조건을 채우면 열리는지
 	var keep: PlayerGame = _s.game
 	_s.game = PlayerGame.new()
 	_s._apply_tab_open(_s.game)
@@ -265,8 +264,8 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	var b: Button = _s.menu_btns["모험"]
 	b.pressed.emit()
 	var shut: bool = b.visible and b.get_meta("lock") == "1-100" and _s.page_title.text != "던전"
-	_s._refresh()   # Added: C-230 — "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
-	var tb0: bool = _s.game.blocked   # Added: C-239 — 특성 화면의 [환생]은 막혔을 때만 금색
+	_s._refresh()   # "던전 소탕" 미션의 [이동] 도 잠긴 던전을 열지 않음
+	var tb0: bool = _s.game.blocked   # 특성 화면의 [환생]은 막혔을 때만 금색
 	var tf0: bool = _s.game.farming
 	_s.game.farming = false
 	_s.game.blocked = false
@@ -279,16 +278,16 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		print("FAIL trait go gold")
 	_s.game.blocked = tb0
 	_s.game.farming = tf0
-	_s._open_page("업적")   # Added: C-238 — 업적 칸을 누르면 그 업적을 하러 가는 화면으로
+	_s._open_page("업적")   # 업적 칸을 누르면 그 업적을 하러 가는 화면으로
 	_s._refresh()
 	var ab: Array = _s.ach_box.find_children("*", "Button", true, false)
-	for abt in ab:   # Modified: C-620 (ab[0] 만) — 첫 칸이 아직 잠긴 화면인 저장도 있음
+	for abt in ab:
 		if _s.page_title.text == "업적":
 			abt.pressed.emit()
-	if ab.size() < 5 or not _s.page_title.text in _s.ACH_GO.values():   # Modified: C-484 — 동점인 칸의 순서가 바뀌어도 되게 ("성장"만 보던 것)
+	if ab.size() < 5 or not _s.page_title.text in _s.ACH_GO.values():
 		fails += 1
 		print("FAIL ach tile ", ab.size(), " ", _s.page_title.text)
-	_s._open_page("패스")   # Added: C-248 — 잠긴 유료 칸을 누르면 결제창, 끌어서 넘기면 안 열림
+	_s._open_page("패스")   # 잠긴 유료 칸을 누르면 결제창, 끌어서 넘기면 안 열림
 	_s._refresh_pass("시즌")
 	var pcell: Button = _s.pass_ui["시즌"]["rows"][20][2][1]
 	for far in [60.0, 0.0]:
@@ -304,7 +303,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 			print("FAIL pass cell ", far, " ", pays.size())
 		for q in pays:
 			q.hide()
-	_s.game.wopen_world = 2   # Added: C-249 — 월드 미션은 받을 것, 하는 중, 받은 것 차례
+	_s.game.wopen_world = 2   # 월드 미션은 받을 것, 하는 중, 받은 것 차례
 	_s.game.wopen_day = _s.game.day
 	_s.game.wopen_claimed = [0]
 	_s.game.wprog = {"kill": 50, "dungeon": 3}
@@ -314,16 +313,16 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if word != [6, 1, 2, 3, 0, 4, 5]:
 		fails += 1
 		print("FAIL wopen order ", word)
-	_s.page_toast.text = "긴 알림 ".repeat(40)   # Added: C-246 — 긴 알림이 화면을 옆으로 밀어내지 않음
+	_s.page_toast.text = "긴 알림 ".repeat(40)   # 긴 알림이 화면을 옆으로 밀어내지 않음
 	if _s.page_area.get_combined_minimum_size().x > 720.0:
 		fails += 1
 		print("FAIL long toast ", _s.page_area.get_combined_minimum_size().x)
 	_s.page_toast.text = ""
-	_s._open_page("상점")   # Added: C-236 — 상점 탭 줄은 목록 밖에 고정되고, 탭을 바꾸면 맨 위부터, 다른 화면에선 안 보임
+	_s._open_page("상점")   # 상점 탭 줄은 목록 밖에 고정되고, 탭을 바꾸면 맨 위부터, 다른 화면에선 안 보임
 	var sbar: Control = _s.shop_tab_btns[0].get_parent()
 	var ssc: ScrollContainer = _s._find_page("상점")
 	ssc.scroll_vertical = 40
-	_s._shop_go("일간")   # Modified: BM
+	_s._shop_go("일간")
 	var pin: bool = sbar.is_visible_in_tree() and not ssc.is_ancestor_of(sbar) and ssc.scroll_vertical == 0
 	_s._open_page("스킬")
 	if not pin or sbar.visible:
@@ -336,7 +335,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if dm.size() != 1 or dm[0]["go"].text != "1-100" or _s.page_title.text == "던전":
 		fails += 1
 		print("FAIL mission lock ", dm.size(), " ", _s.page_title.text)
-	var tlp: Array = []   # Added: C-608 — 첫날에도 환생하면 이벤트(2회) · 업적·패스(3회)가 차례로 열림
+	var tlp: Array = []   # 첫날에도 환생하면 이벤트(2회) · 업적·패스(3회)가 차례로 열림
 	for tln in range(4):
 		_s.game.loops = tln
 		_s._apply_tab_open(_s.game)
@@ -350,39 +349,33 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	_s.game.best = 100
 	_s._apply_tab_open(_s.game)
 	b.pressed.emit()
-	_s.game.best = 300   # Added: C-163 — 리그는 열면 바로 참가
+	_s.game.best = 300   # 리그는 열면 바로 참가
 	_s._apply_tab_open(_s.game)
-	# Removed: _s._open_page("리그")   # P-26
-	# if _s.game.league_tier != 0 or not _s.league_box.visible:
-		# fails += 1
-		# print("FAIL league join")
 	if not shut or b.get_meta("lock") != "" or not _s.page_area.visible:
 		fails += 1
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
-	_s._close_page()   # Added: C-166 — 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
-	# Removed: _s.game.quest_idx = 6
-	var sc: Array = _s.comp_ui["cells"].filter(func(q): return not Companions.owned(_s.game, q[1]))   # Added: C-228 — 없는 동료 칸에 이전 게임의 별이 남지 않는지
+	_s._close_page()   # 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
+	var sc: Array = _s.comp_ui["cells"].filter(func(q): return not Companions.owned(_s.game, q[1]))   # 없는 동료 칸에 이전 게임의 별이 남지 않는지
 	_s._stars(sc[0][0], 3, Rect2())
 	sc[0][0].set_meta("sig", "")
 	_s._refresh_comp()
 	if sc[0][0].get_node("stars").text != "":
 		fails += 1
 		print("FAIL stale stars ", sc[0][1])
-	_s.game.gems = 1e6   # Added: C-229 — 5종 균등 소환은 묻고 나서 다이아를 씀
+	_s.game.gems = 1e6   # 5종 균등 소환은 묻고 나서 다이아를 씀
 	_s._ask_summon_five()
-	# Removed: var ask: Array = _s.get_children().filter(func(q): return q is ConfirmationDialog and q.visible and q.title == "소환 확인")
-	var ask: Array = _s.get_children().filter(func(q): return q is ConfirmationDialog and q.visible and q.title == "5종 균등 소환")   # Modified: C-306 — 창 제목이 바뀜
+	var ask: Array = _s.get_children().filter(func(q): return q is ConfirmationDialog and q.visible and q.title == "5종 균등 소환")   # 창 제목이 바뀜
 	if _s.game.gems != 1e6 or ask.size() != 1:
 		fails += 1
 		print("FAIL ask five ", _s.game.gems, " ", ask.size())
 	for q in ask:
 		q.hide()
-	_s.game.quest_idx = 7   # Modified: C-219 — 6번(첫 던전 소탕)은 던전으로 안내
+	_s.game.quest_idx = 7
 	_s.game.g = 150
 	_s.game.best = 149
 	_s.game.blocked = true
 	_s.game.gems = 5000.0
-	_s.grow_btn.show()   # Added: C-219 — 막히면 다음 갱신에서 나타나는 단추와 그 줄
+	_s.grow_btn.show()   # 막히면 다음 갱신에서 나타나는 단추와 그 줄
 	(_s.grow_btn.get_parent() as Control).show()
 	var h1: Button = _s._hand_target()
 	var v1: bool = _s.grow_btn.is_visible_in_tree()
@@ -390,7 +383,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 	if h1 != _s.grow_btn or _s._hand_target() != null:
 		fails += 1
 		print("FAIL wall hand ", h1, " ", v1)
-	_s.game.quest_idx = 6   # Added: C-219 — 첫 던전 소탕은 [이동]으로, 막힌 채 소환 화면이면 무료 소환부터
+	_s.game.quest_idx = 6   # 첫 던전 소탕은 [이동]으로, 막힌 채 소환 화면이면 무료 소환부터
 	_s.game.quest_got = 0
 	var h2: Button = _s._hand_target()
 	_s.game.quest_idx = 7
@@ -401,7 +394,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		fails += 1
 		print("FAIL guide hand ", h2, " ", h3)
 	_s._close_page()
-	_s.game.best = 1600   # Added: C-220 — 1-1000 뒤에도 첫 환생까지 안내, 환생 뒤에는 첫 특성
+	_s.game.best = 1600   # 1-1000 뒤에도 첫 환생까지 안내, 환생 뒤에는 첫 특성
 	_s.game.g = 1600
 	_s.game.gems = 100.0
 	_s.game.gold = 0.0
@@ -409,7 +402,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		if w is Window and w.visible:
 			w.hide()
 	var h4: Button = _s._hand_target()
-	_s.game.blocked = false   # Added: C-396 — 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
+	_s.game.blocked = false   # 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
 	_s.game.farming = false
 	_s.game.quest_idx = 9
 	_s.game.quest_got = 0
@@ -420,7 +413,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		fails += 1
 		print("FAIL second lap hand ", h6, " ", _s._hand_target())
 	_s._close_page()
-	var hg0: float = _s.game.gems   # Added: C-606 — 막히지 않아도 100회 소환을 할 수 있으면 [소환], 못 하면 없음
+	var hg0: float = _s.game.gems   # 막히지 않아도 100회 소환을 할 수 있으면 [소환], 못 하면 없음
 	_s.game.quest_idx = 13
 	_s.game.quest_got = 0
 	_s.game.gold = 0.0
@@ -432,7 +425,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 		fails += 1
 		print("FAIL 다이아가 많을 때 손 ", hg1, " ", _s._hand_target())
 	_s.game.gems = hg0
-	_s.game.quest_idx = 14   # Added: C-406 — 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
+	_s.game.quest_idx = 14   # 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
 	_s._refresh()
 	var h7: Button = _s._hand_target()
 	_s.game.blocked = true
@@ -461,7 +454,7 @@ func _check_lock() -> void:   # Added: C-161 — 잠긴 메뉴는 보이되 열�
 
 
 func _check_contest() -> void:
-	_s._open_page("패스")   # Added: C-210 — 성장 패스를 보는 동안에도 표가 갱신됨
+	_s._open_page("패스")   # 성장 패스를 보는 동안에도 표가 갱신됨
 	var pu: Dictionary = _s.pass_ui["성장"]
 	pu["tab"].pressed.emit()
 	var gc: Dictionary = _s.game.growth_claimed.duplicate()
@@ -469,17 +462,15 @@ func _check_contest() -> void:
 	_s.game.tier = 5
 	_s.game.growth_claimed["f1"] = true
 	_s._refresh()
-	# Removed: var c1: String = pu["rows"][0][2][0].text
-	var c1: bool = pu["rows"][0][2][0].get_node("ok").visible   # Modified: C-211
+	var c1: bool = pu["rows"][0][2][0].get_node("ok").visible
 	_s.game.growth_claimed.erase("f1")
 	_s._refresh()
-	# Removed: if c1 != "✔" or pu["rows"][0][2][0].text == "✔":
 	if not c1 or pu["rows"][0][2][0].get_node("ok").visible:
 		fails += 1
 		print("FAIL growth pass refresh ", c1)
 	_s.game.tier = pt
 	_s.game.growth_claimed = gc
-	var agm: float = _s.game.gems   # Added: C-264 — 다이아를 모두 쓰는 단추의 횟수
+	var agm: float = _s.game.gems   # 다이아를 모두 쓰는 단추의 횟수
 	_s.game.gems = 1766.2
 	_s._refresh()
 	var amx := []
@@ -491,7 +482,7 @@ func _check_contest() -> void:
 		print("FAIL pull all label ", amx)
 	_s.game.gems = agm
 	_s._refresh()
-	var sbx := HBoxContainer.new()   # Added: C-273 — 소환 배너의 양끝 그림이 액자 안에 들어오는지 (가장 넓은 그림으로)
+	var sbx := HBoxContainer.new()   # 소환 배너의 양끝 그림이 액자 안에 들어오는지 (가장 넓은 그림으로)
 	_s.add_child(sbx)
 	var wide: Array = Companions.all.duplicate()
 	wide.sort_custom(func(x, y): return load(Companions.illust(_s.game, x["id"])).get_size().aspect() > load(Companions.illust(_s.game, y["id"])).get_size().aspect())
@@ -503,7 +494,7 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL summon banner ", mid - hw, " ", mid + hw)
 	sbx.free()
-	var tb_best: int = _s.game.best   # Added: C-274 — 잠긴 화면을 보는 중에 열려도 그대로 길드
+	var tb_best: int = _s.game.best   # 잠긴 화면을 보는 중에 열려도 그대로 길드
 	var tb_max: int = _s.game.max_g
 	_s.game.best = 49
 	_s.game.max_g = 49
@@ -515,7 +506,7 @@ func _check_contest() -> void:
 	if _s._cur() == null or _s._cur().name != "도감":
 		fails += 1
 		print("FAIL page unlock while open ", _s._cur())
-	var rp_e: bool = _s.game.ended   # Added: P-25 — 기록 화면은 엔딩 전엔 숨고, 엔딩 뒤엔 열림
+	var rp_e: bool = _s.game.ended   # 기록 화면은 엔딩 전엔 숨고, 엔딩 뒤엔 열림
 	for rp in [false, true]:
 		_s.game.ended = rp
 		_s._apply_tab_open(_s.game)
@@ -531,7 +522,7 @@ func _check_contest() -> void:
 	_s.game.best = tb_best
 	_s.game.max_g = tb_max
 	_s._apply_tab_open(_s.game)
-	var tb: Array = [_s.game.nick, _s.game.spent_total, _s.game.day, _s.game.loops, _s.game.gems, _s.game.stones, _s.game.gold, _s.game.tier]   # Added: C-552 — 가장 긴 윗줄도 화면 안에
+	var tb: Array = [_s.game.nick, _s.game.spent_total, _s.game.day, _s.game.loops, _s.game.gems, _s.game.stones, _s.game.gold, _s.game.tier]   # 가장 긴 윗줄도 화면 안에
 	_s.game.nick = "가나다라마바사아"; _s.game.spent_total = 1e12; _s.game.day = 731; _s.game.loops = 199
 	_s.game.gems = 123456.0; _s.game.stones = 987654.0; _s.game.gold = 5.55e60; _s.game.tier = 96
 	for tbi in range(2):
@@ -545,7 +536,7 @@ func _check_contest() -> void:
 	_s.game.nick = tb[0]; _s.game.spent_total = tb[1]; _s.game.day = tb[2]; _s.game.loops = tb[3]
 	_s.game.gems = tb[4]; _s.game.stones = tb[5]; _s.game.gold = tb[6]; _s.game.tier = tb[7]
 	_s._refresh()
-	var wk: Array = [_s.game.gems, _s.game.sum_exp.duplicate(), _s.game.daily.duplicate()]   # Added: C-519 — 다이아가 없으면 레벨 업할 수 있는 소환 탭을 엶
+	var wk: Array = [_s.game.gems, _s.game.sum_exp.duplicate(), _s.game.daily.duplicate()]   # 다이아가 없으면 레벨 업할 수 있는 소환 탭을 엶
 	_s.game.gems = 0.0
 	for k in range(Formulas.SYSTEM_COUNT):
 		_s.game.daily["free1_%d" % k] = 1
@@ -556,7 +547,7 @@ func _check_contest() -> void:
 	_s.game.gems = wk[0]
 	_s.game.sum_exp = wk[1]
 	_s.game.daily = wk[2]
-	var mf: Array = [_s.game.best, _s.game.mats[0]]   # Added: C-522 — [장비 강화] 추천이 강화 단추가 보이는 탭을 여는지
+	var mf: Array = [_s.game.best, _s.game.mats[0]]   # [장비 강화] 추천이 강화 단추가 보이는 탭을 여는지
 	_s.game.best = maxi(_s.game.best, 3000)
 	_s.game.mats[0] = 1e30
 	_s._apply_tab_open(_s.game)
@@ -572,7 +563,7 @@ func _check_contest() -> void:
 	_s.game.best = mf[0]
 	_s.game.mats[0] = mf[1]
 	_s._apply_tab_open(_s.game)
-	_s._open_page("장비")   # Added: C-526 — 뒤로 가기는 창 → 화면 → 종료 물음 차례 (창을 두고 게임이 꺼지던 것)
+	_s._open_page("장비")   # 뒤로 가기는 창 → 화면 → 종료 물음 차례
 	_s._respec_popup()
 	var back0: Node = _s._top_win()
 	var backc: Array = []
@@ -591,13 +582,13 @@ func _check_contest() -> void:
 		print("FAIL go back ", back1, " ", _s.page_area.visible, " ", back2)
 	if back2 != _s:
 		back2.hide()
-	for tid in PlayerGame.TRAIT_ORDER:   # Added: C-275 — 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
+	for tid in PlayerGame.TRAIT_ORDER:   # 특성 설명이 그림(84)과 단추(70) 사이 한 줄에 들어가는지
 		var tds: Label = (_s.trait_buttons[tid].get_meta("card") as Control).get_meta("ds")
 		var tdw: float = tds.get_theme_font("font").get_string_size(PlayerGame.TRAITS[tid]["desc"], HORIZONTAL_ALIGNMENT_LEFT, -1, tds.get_theme_font_size("font_size")).x
 		if tdw > 110.0:
 			fails += 1
 			print("FAIL trait desc ", tid, " ", tdw)
-	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # Added: C-272 — [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
+	for ff in [[5, 5, 5], [7, 5, 4], [8, 5, 4], [6, 6, 6], [4, 6, 5]]:   # [칸 수, 한 줄 최대, 한 줄에 놓일 칸]
 		var ffl := HFlowContainer.new()
 		_s.add_child(ffl)
 		for fi in range(ff[0]):
@@ -608,27 +599,15 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL fit flow ", ff, " ", (ffl.get_child(0) as Control).custom_minimum_size.x)
 		ffl.free()
-	for tw in [["별을 가르는 검", "별을\n가르는 검"], ["금고 열쇠 동전", "금고 열쇠\n동전"], ["시간의 모래시계", "시간의\n모래시계"], ["화염검", "화염검"]]:   # Added: C-271
+	for tw in [["별을 가르는 검", "별을\n가르는 검"], ["금고 열쇠 동전", "금고 열쇠\n동전"], ["시간의 모래시계", "시간의\n모래시계"], ["화염검", "화염검"]]:
 		if _s._two_line(tw[0]) != tw[1]:
 			fails += 1
 			print("FAIL two line ", tw[0], " ", _s._two_line(tw[0]).c_escape())
-	# Removed: var gdm: int = _s.game.best   # Added: C-269 — 크게 본 길드 화면이 스크롤 없이 들어오는지 (720x1280 에서 940 까지)   # P-25
-	# var gdb: bool = _s.page_big
-	# _s.game.best = maxi(gdm, Guild.OPEN_STAGE)
-	# _s.page_big = true
-	# _s._refresh_guild()
-	# var gdh: float = (_s.guild_ui["mem"].get_parent() as Control).get_combined_minimum_size().y
-	# if gdh > 940.0 or gdh < 600.0 or _s.guild_ui["mem"].get_child_count() != 10:
-		# fails += 1
-		# print("FAIL guild fits ", gdh, " ", _s.guild_ui["mem"].get_child_count())
-	# _s.game.best = gdm
-	# _s.page_big = gdb
-	# _s._refresh_guild()
-	var gbt: Control = _s.gold_box_btn.get_parent().get_parent().get_parent()   # Added: C-268 — 골드 상자는 오를 것이 있을 때만
+	var gbt: Control = _s.gold_box_btn.get_parent().get_parent().get_parent()   # 골드 상자는 오를 것이 있을 때만
 	var gbs: Array = _s.game.stats.duplicate()
 	var gbk: int = _s.game.gold_box_stock
 	_s._open_page("상점")
-	_s._shop_go("일간")   # Modified: BM
+	_s._shop_go("일간")
 	_s.game.gold_box_stock = 1
 	_s.game.stats[0] = 0
 	_s._refresh()
@@ -644,7 +623,7 @@ func _check_contest() -> void:
 	_s.game.gold_box_stock = gbk
 	_s.game._cp = -1.0
 	_s._shop_go("추천")
-	var mdb := HBoxContainer.new()   # Added: C-267 — 월드 보스 메달이 모두 둥근지
+	var mdb := HBoxContainer.new()   # 월드 보스 메달이 모두 둥근지
 	_s.add_child(mdb)
 	for mw in range(2, Formulas.WORLDS + 1):
 		_s._ach_medal(mdb, "world_%d" % mw, 1, 60)
@@ -653,7 +632,7 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL medal round ", md.get_combined_minimum_size())
 	mdb.free()
-	var evw: Array = _s.game.wopen_claimed.duplicate()   # Added: C-266 — 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
+	var evw: Array = _s.game.wopen_claimed.duplicate()   # 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
 	var evr: Node = _s.race_label.get_parent().get_parent()
 	_s.game.wopen_claimed.assign(range(WorldOpen.MISSIONS.size()))
 	_s._refresh()
@@ -665,7 +644,7 @@ func _check_contest() -> void:
 		print("FAIL race order")
 	_s.game.wopen_claimed.assign(evw)
 	_s._refresh()
-	var rpg = _s.game   # Added: C-260 — 환생 증표는 남은 포인트를 한 번에, 상한까지만
+	var rpg = _s.game   # 환생 증표는 남은 포인트를 한 번에, 상한까지만
 	var rps := [rpg.traits.duplicate(), rpg.trait_points_earned, rpg.repeat_count]
 	for rid in PlayerGame.TRAIT_ORDER:
 		rpg.traits[rid] = true
@@ -677,15 +656,14 @@ func _check_contest() -> void:
 	var rp5: int = rpg.repeat_count
 	rpg.trait_points_earned += 100
 	_s.btn_repeat.pressed.emit()
-	# Removed: if rpt != "5점" or rp5 != 5 or rpg.repeat_count != PlayerGame.REPEAT_MAX:
-	if rpt != "강화  5점" or rp5 != 5 or rpg.repeat_count != 105:   # Modified: P-8   # Modified: C-286
+	if rpt != "강화  5점" or rp5 != 5 or rpg.repeat_count != 105:
 		fails += 1
 		print("FAIL repeat all ", rpt, " ", rp5, " ", rpg.repeat_count)
 	rpg.traits = rps[0]
 	rpg.trait_points_earned = rps[1]
 	rpg.repeat_count = rps[2]
 	_s._refresh()
-	var dgg := PlayerGame.new(1)   # Added: C-329 — 던전 카드의 보상은 [소탕] 한 번에 받는 양, 다 쓰면 "내일 다시"
+	var dgg := PlayerGame.new(1)   # 던전 카드의 보상은 [소탕] 한 번에 받는 양, 다 쓰면 "내일 다시"
 	dgg.max_g = 1200
 	dgg.best = 1200
 	var dgo = _s.game
@@ -704,11 +682,11 @@ func _check_contest() -> void:
 		print("FAIL 던전 카드 ", dgw, " ", dgn, " ", _s.dg_btns[1].text)
 	_s.game = dgo
 	_s._refresh_dungeons()
-	var wgo: Array = _s.world_cells.map(func(x): return x.has_meta("go") and not x.get_meta("go").disabled)   # Added: C-334 — 열린 월드만 눌러서 볼 수 있음
+	var wgo: Array = _s.world_cells.map(func(x): return x.has_meta("go") and not x.get_meta("go").disabled)   # 열린 월드만 눌러서 볼 수 있음
 	if not wgo[0] or wgo.count(true) != _s.game.pool_world():
 		fails += 1
 		print("FAIL 도감 월드 누르기 ", wgo)
-	var adg = _s.game   # Added: C-339 — 광고 효과가 꽉 차면 못 누름
+	var adg = _s.game   # 광고 효과가 꽉 차면 못 누름
 	var adf := PlayerGame.new(1)
 	adf.ad_gold_left = 7200.0
 	_s.game = adf
@@ -720,7 +698,7 @@ func _check_contest() -> void:
 	_s._close_page()
 	_s.game = adg
 	_s._refresh()
-	var cbt: Dictionary = _s.game.comp   # Added: C-556 — 편성 비교: 강화하는 동안에는 미루고, 0.3초 가만히 있으면 새로 계산
+	var cbt: Dictionary = _s.game.comp   # 편성 비교: 강화하는 동안에는 미루고, 0.3초 가만히 있으면 새로 계산
 	_s.game.comp = {"c01": [1], "c05": [1]}
 	_s._refresh_comp()
 	var cb_a: int = _s.comp_ui["asig"]
@@ -734,7 +712,7 @@ func _check_contest() -> void:
 		print("FAIL comp better delay ", [cb_a, cb_b, _s.comp_ui["asig"]])
 	_s.game.comp = cbt
 	_s._refresh_comp()
-	var bz_was: bool = _s.view_opt["buzz"]   # Added: C-553 — 진동: 끄면 안 울림
+	var bz_was: bool = _s.view_opt["buzz"]   # 진동: 끄면 안 울림
 	_s.view_opt["buzz"] = true
 	var bz_on: int = _s._buzz(40)
 	_s.view_opt["buzz"] = false
@@ -742,7 +720,7 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL buzz ", bz_on)
 	_s.view_opt["buzz"] = bz_was
-	var ow_id: String = _s._owner_id   # Added: C-621 — 게임을 둘 켰을 때: 나중 창이 주인
+	var ow_id: String = _s._owner_id   # 게임을 둘 켰을 때: 나중 창이 주인
 	var ow: Array = [_s._taken("user://_owner_t")]
 	_s._own("user://_owner_t")
 	ow.append(_s._taken("user://_owner_t"))
@@ -757,7 +735,7 @@ func _check_contest() -> void:
 	if ow != [false, false, false, true]:
 		fails += 1
 		print("FAIL owner ", ow)
-	var bm_was: bool = _s.view_opt["bgmute"]   # Added: C-619 — 다른 창을 보는 동안만, 켜 둔 때만 음소거
+	var bm_was: bool = _s.view_opt["bgmute"]   # 다른 창을 보는 동안만, 켜 둔 때만 음소거
 	var bm: Array = []
 	for bm_on in [true, false]:
 		_s.view_opt["bgmute"] = bm_on
@@ -768,7 +746,7 @@ func _check_contest() -> void:
 	if bm != [true, false, false, false]:
 		fails += 1
 		print("FAIL bgmute ", bm)
-	var asl_was: bool = _s.view_opt["sleep"]   # Added: C-549 — 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있으면 미루고, 5분이 지나면 켜짐
+	var asl_was: bool = _s.view_opt["sleep"]   # 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있으면 미루고, 5분이 지나면 켜짐
 	var asl: Array = []
 	var asl_end = _s.ending_layer   # 앞 시험이 띄운 엔딩 화면 (엔딩 중에는 절전하지 않음)
 	_s.ending_layer = null
@@ -780,7 +758,7 @@ func _check_contest() -> void:
 		_s._touch_ms = Time.get_ticks_msec() - 301000
 		_s._sleep_tick()
 		asl.append(_s._sleeping())
-	var enw_e: Array = _s.game.enh[0].duplicate()   # Added: C-605 — "승급 필요" 칸: 한 번 누르면 성장, 누르고 있던 중이면 그대로
+	var enw_e: Array = _s.game.enh[0].duplicate()   # "승급 필요" 칸: 한 번 누르면 성장, 누르고 있던 중이면 그대로
 	_s.game.enh[0][0] = Enhance.cap(_s.game, 0)
 	_s._open_page("장비")
 	_s._enh_t = Time.get_ticks_msec()
@@ -788,12 +766,12 @@ func _check_contest() -> void:
 	var enw_a: String = _s.page_title.text
 	_s._enh_t = -1000
 	_s._enhance_buy(0, 0)
-	if enw_a != "장비" or _s.page_title.text != ("성장" if Enhance.wait_tier(_s.game, 0, 0) else "장비"):   # Modified: C-620 — 승급을 끝까지 한 저장은 갈 곳이 없어 그대로
+	if enw_a != "장비" or _s.page_title.text != ("성장" if Enhance.wait_tier(_s.game, 0, 0) else "장비"):
 		fails += 1
 		print("FAIL 승급 필요 칸 ", enw_a, " → ", _s.page_title.text)
 	_s.game.enh[0] = enw_e
 	_s._close_page()
-	var sld: Array = []   # Added: C-596 — 닿기만 해서는 안 풀리고, 밀어야 풀림
+	var sld: Array = []   # 닿기만 해서는 안 풀리고, 밀어야 풀림
 	for sld_x in [0.0, 40.0, 200.0]:
 		var sld_b := InputEventMouseButton.new()
 		sld_b.pressed = true
@@ -806,7 +784,7 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
-	var slg: Array = []   # Added: C-630 — 10분 넘게 절전했다 풀면 얻은 것을 보상 창으로, 짧으면 없음
+	var slg: Array = []   # 10분 넘게 절전했다 풀면 얻은 것을 보상 창으로, 짧으면 없음
 	for slm in [60.0, 3600.0]:
 		_s._sleep_on()
 		_s._sleep_start[0] -= slm
@@ -821,7 +799,7 @@ func _check_contest() -> void:
 	if slg != [0, 1]:
 		fails += 1
 		print("FAIL 절전 보상 창: ", slg)
-	var pkt_g: PlayerGame = _s.game   # Added: C-631 — 상품 칸에 적힌 다이아·승급석·확정 카드가 실제로 들어오는 것과 같은지, 모든 상품
+	var pkt_g: PlayerGame = _s.game   # 상품 칸에 적힌 다이아·승급석·확정 카드가 실제로 들어오는 것과 같은지, 모든 상품
 	var pkt := []
 	var pkt_n := 0
 	for pid: String in Packages.CATALOG:
@@ -872,7 +850,7 @@ func _check_contest() -> void:
 	if asl != [false, true, false, false]:
 		fails += 1
 		print("FAIL 자동 절전 ", asl)
-	var bvd = _s.battle_view   # Added: C-335 — 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
+	var bvd = _s.battle_view   # 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
 	bvd._floats.clear()
 	var drs: Array = []
 	if bvd.has_method("_add_dmg"):
@@ -883,7 +861,7 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 피해 숫자 겹침 ", drs)
 	bvd._floats.clear()
-	var bxg := PlayerGame.new(1)   # Added: C-337 — 빙고 다섯 줄 상자가 줄 보상에 섞이지 않고 따로 보임
+	var bxg := PlayerGame.new(1)   # 빙고 다섯 줄 상자가 줄 보상에 섞이지 않고 따로 보임
 	bxg.weekly["bingocells"] = range(20)
 	var bxo = _s.game
 	_s.game = bxg
@@ -899,28 +877,8 @@ func _check_contest() -> void:
 			bxd.hide()
 	_s.game = bxo
 	_s._refresh()
-	# Removed: var glg := PlayerGame.new(1)   # Added: C-336 — 출석으로 길드 레벨이 오르면 보상 창과 배너에 바로 보임   # P-25
-	# glg.best = 1200
-	# glg.guild["exp"] = Guild.exp_need(glg) - 5
-	# var glo = _s.game
-	# _s.game = glg
-	# _s._apply_tab_open(glg)
-	# _s._open_page("길드")
-	# _s._refresh()
-	# var gls: String = _s.guild_ui["pic"].get_meta("sig", "")
-	# _s.guild_ui["check"].pressed.emit()
-	# var glt: bool = _s.find_children("*", "Label", true, false).any(func(q): return q.text == "길드 Lv 2")
-	# if Guild.lv(glg) != 2 or _s.guild_ui["pic"].get_meta("sig", "") == gls or not glt:
-		# fails += 1
-		# print("FAIL 길드 레벨 업 ", Guild.lv(glg), " ", gls, " ", glt)
-	# for gld in _s.find_children("*", "AcceptDialog", true, false):
-		# if gld.visible:
-			# gld.hide()
-	# _s._close_page()
-	# _s.game = glo
-	# _s._apply_tab_open(glo)
 	_s._refresh()
-	var hbg := PlayerGame.new(1)   # Added: C-332 — 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
+	var hbg := PlayerGame.new(1)   # 시즌 패스의 [모두 받기]가 시즌 보너스도 받음
 	hbg.season_banked = 600
 	var hbo = _s.game
 	_s.game = hbg
@@ -930,7 +888,7 @@ func _check_contest() -> void:
 		print("FAIL 시즌 보너스 모두 받기")
 	_s.game = hbo
 	_s._refresh()
-	var pmg := PlayerGame.new(1)   # Added: C-330 — 승급석이 충분하고 스테이지만 모자라면 입장권·"내일 다시"가 아니라 꺼진 [승급]
+	var pmg := PlayerGame.new(1)   # 승급석이 충분하고 스테이지만 모자라면 입장권·"내일 다시"가 아니라 꺼진 [승급]
 	pmg.max_g = 600
 	pmg.best = 600
 	pmg.stones = 1000.0
@@ -944,10 +902,10 @@ func _check_contest() -> void:
 		print("FAIL 승급 버튼 ", _s.grow_dg_btn.text)
 	_s.game = pmo
 	_s._refresh()
-	if UiTheme.make().get_stylebox("fill", "ProgressBar").get_minimum_size().x > 0.0:   # Added: C-326 — 조금만 차도 여백만큼 많이 차 보이던 막대
+	if UiTheme.make().get_stylebox("fill", "ProgressBar").get_minimum_size().x > 0.0:   # 조금만 차도 여백만큼 많이 차 보이던 막대
 		fails += 1
 		print("FAIL 막대 채움에 좌우 여백")
-	var sdk := ["다음 승급", "28일 뒤", "내일", "3일 뒤"]   # Added: C-259 — 다음 입고는 가장 빠른 때부터
+	var sdk := ["다음 승급", "28일 뒤", "내일", "3일 뒤"]   # 다음 입고는 가장 빠른 때부터
 	sdk.sort_custom(func(x, y): return _s._soon_day(x) < _s._soon_day(y))
 	if sdk != ["내일", "3일 뒤", "28일 뒤", "다음 승급"]:
 		fails += 1
@@ -955,7 +913,7 @@ func _check_contest() -> void:
 	_s._open_page("도전")
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
-	_s.battle_view._bin = 1.0   # Added: C-256 — 뒤 사냥이 보스에 닿아도 싸우던 적이 다시 등장하지 않음
+	_s.battle_view._bin = 1.0   # 뒤 사냥이 보스에 닿아도 싸우던 적이 다시 등장하지 않음
 	_s.battle_view.info = {"g": 49, "boss": false}
 	_s.battle_view.update_state({"g": 50, "boss": true})
 	if _s.battle_view._bin < 1.0:
@@ -968,7 +926,7 @@ func _check_contest() -> void:
 		print("FAIL contest page")
 
 
-func _check_opts() -> void:   # Added: C-287 — 연마 단추가 있는 옵션 줄이 큰 화면에서 옆으로 넘치던 것 (칸 폭 640)
+func _check_opts() -> void:
 	var g = _s.game
 	var kept := [g.opts[0], g.runes, _s.page_big]
 	var lv0: Array = g.enh[0].duplicate()

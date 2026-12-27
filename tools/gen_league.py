@@ -1,4 +1,4 @@
-# Added: C-213 — 리그 메달 8색 (브론즈~전설). tab_리그.png 의 금색 부분만 등급 색으로 바꿈, 빨간 리본과 외곽선은 그대로
+# 리그 메달 8색 (브론즈~전설). tab_리그.png 의 금색 부분만 등급 색으로 바꿈, 빨간 리본과 외곽선은 그대로
 # 사용: python -X utf8 tools/gen_league.py
 import numpy as np
 from PIL import Image

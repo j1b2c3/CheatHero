@@ -1,6 +1,5 @@
-# Added: 출시 폴리싱 R-1·R-2 — 앱 아이콘(icon.png·icon.ico)과 시작 화면(splash.png)을 만든다.
+# 출시 폴리싱 R-1·R-2 — 앱 아이콘(icon.png·icon.ico)과 시작 화면(splash.png)을 만든다.
 # 실행: python tools/gen_brand.py  (다시 실행하면 같은 그림을 덮어씀)
-# Modified: 그래픽 개편 A-7 — 용사 도트(assets/pixel/hero_px.png)·Galmuri 글꼴 → 새 용사 그림·초원 왕국 배경·Noto Sans KR (옛 도트 버전은 git 기록, 삭제됨)
 import math
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -57,8 +56,7 @@ sp.alpha_composite(sh)
 d = ImageDraw.Draw(sp)   # 발밑 그림자는 용사 그림에 이미 있음
 h = hero.resize((round(hero.width * 660 / hero.height), 660), Image.LANCZOS)
 sp.alpha_composite(h, ((720 - h.width) // 2, 440))
-# Removed: t = "용사 키우기" 한 줄 (y 150)
-for t, fs, y in [("돈무한", 150, 60), ("용사 키우기", 112, 232)]:   # Modified: 게임 이름 확정 (2026-12-26) — 두 줄
+for t, fs, y in [("돈무한", 150, 60), ("용사 키우기", 112, 232)]:
     font = ImageFont.truetype(FONT, fs)
     w = d.textlength(t, font=font)
     d.text(((720 - w) / 2, y + 8), t, font=font, fill=(150, 78, 10), stroke_width=16, stroke_fill=INK)

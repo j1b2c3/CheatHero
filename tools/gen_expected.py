@@ -1,4 +1,4 @@
-# Added: Python 시뮬레이션(D:\agent\용사키우기_v3_시뮬.py)에서 기준값을 뽑아 tests/expected.json 에 저장한다.
+# Python 시뮬레이션(D:\agent\용사키우기_v3_시뮬.py)에서 기준값을 뽑아 tests/expected.json 에 저장한다.
 # 실행: python tools/gen_expected.py   (시뮬레이션 상수를 바꾼 뒤에는 반드시 다시 실행)
 import importlib.util, json, pathlib
 
@@ -33,7 +33,7 @@ for per, w, tier, lv, marks, cos in [
 ]:
     out["cp"].append([per, w, tier, lv, marks, cos, sim.cp(per, w, tier, lv, marks, cos)])
 
-# Added: 치트 플레이 엔딩 모델(run_cheat) 기준값. 카드가 없어 시드와 무관
+# 치트 플레이 엔딩 모델(run_cheat) 기준값. 카드가 없어 시드와 무관
 out["unlock_stages"] = sim.UNLOCK_STAGES
 out["run_cheat"] = {}
 for style in ["idle", "casual", "event"]:

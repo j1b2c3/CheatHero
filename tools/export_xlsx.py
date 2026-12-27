@@ -1,4 +1,4 @@
-# Added: 밸런스·장비·유물 표를 엑셀 한 파일로 내보냄 (편집 후 CSV 로 되돌리는 건 차기). 사용: python tools/export_xlsx.py
+# 밸런스·장비·유물 표를 엑셀 한 파일로 내보냄 (편집 후 CSV 로 되돌리는 건 차기). 사용: python tools/export_xlsx.py
 import csv, openpyxl
 SRC = r"D:\agent\용사키우기_v3_기획서\data"
 OUT = r"D:\agent\CheatHero_밸런스데이터.xlsx"

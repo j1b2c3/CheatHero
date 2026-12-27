@@ -1,4 +1,3 @@
-# Added: 그래픽 개편 — 단순한 기호 아이콘(동전·하트·톱니·화살표·번개·달력·입장권·폭발)은 그림 모델이 자주 틀려서 코드로 그림
 #   실행: python tools/gen_symbol.py  → assets/art/*.png (128px). 두꺼운 남색 외곽선 + 위아래 그라데이션 + 윗면 광택
 import math
 import numpy as np
@@ -139,7 +138,7 @@ def check_on(a):
     paint(a, m, (255, 255, 255), (232, 246, 236), 8, False)
 
 
-# Added: C-25 — 동료 역할(탱커·딜러·힐러·지원)과 강화 재료(단조석·비전서·영혼석·보석)
+# 동료 역할(탱커·딜러·힐러·지원)과 강화 재료(단조석·비전서·영혼석·보석)
 def shield(a):
     m = soft(poly([(256, 34), (452, 100), (440, 290), (256, 480), (72, 290), (60, 100)]), 14)
     paint(a, m, (130, 196, 255), (32, 92, 206))
@@ -186,7 +185,7 @@ def jewel(a):   # 보석
     paint(a, poly([(180, 206), (332, 206), (256, 420)]), (255, 214, 226), (250, 110, 150), 0, False)
 
 
-# Added: C-27 — 모험 보상 그림: 펫 먹이·룬·조각·레이드/원정 코인
+# 모험 보상 그림: 펫 먹이·룬·조각·레이드/원정 코인
 def bone(a):
     k = math.sqrt(0.5)
     ends = [(256 + x * k - y * k, 256 + x * k + y * k) for x, y in ((-150, -52), (-150, 52), (150, -52), (150, 52))]
@@ -215,12 +214,12 @@ def medal(top, bot, mark):
 
 
 coin_raid = medal((255, 140, 110), (176, 36, 44), soft(star(256, 256, 120, 4, 0.34), 4))
-# Added: C-133 — 길드 코인 (방패)
+# 길드 코인 (방패)
 coin_guild = medal((150, 190, 255), (44, 72, 190), soft(poly([(150, 160), (256, 130), (362, 160), (354, 280), (256, 384), (158, 280)]), 6))
 coin_exp = medal((130, 226, 160), (24, 128, 96), soft(poly([(256, 130), (370, 370), (256, 310), (142, 370)]), 6))
 
 
-def wheel(a):   # Added: C-29 — 이벤트 룰렛
+def wheel(a):   # 이벤트 룰렛
     paint(a, disc(256, 270, 214), (255, 214, 90), (214, 130, 24))
     yy, xx = np.mgrid[0:N, 0:N]
     ang = np.floor((np.arctan2(yy - 270, xx - 256) + math.pi) / (math.pi / 4)).astype(int) % 2
@@ -231,13 +230,13 @@ def wheel(a):   # Added: C-29 — 이벤트 룰렛
     paint(a, soft(poly([(206, 22), (306, 22), (256, 128)]), 4), (120, 200, 255), (30, 100, 220))
 
 
-def dice(a):   # Added: C-29 — 이벤트 주사위
+def dice(a):   # 이벤트 주사위
     paint(a, soft(rrect(62, 62, 450, 450, 74), 6), (255, 255, 255), (196, 208, 236))
     for x, y in ((160, 160), (352, 160), (256, 256), (160, 352), (352, 352)):
         paint(a, disc(x, y, 38), (240, 70, 90), (180, 24, 60), 0, False)
 
 
-def shop(a):   # Added: C-71 — 줄무늬 차양 가게 (금화 자루는 작게 보면 무엇인지 안 읽힘)
+def shop(a):   # 줄무늬 차양 가게 (금화 자루는 작게 보면 무엇인지 안 읽힘)
     paint(a, rrect(76, 220, 436, 470, 24), (255, 236, 200), (226, 182, 128), gloss=False)
     paint(a, rrect(112, 290, 232, 470, 14), (150, 98, 66), (104, 62, 44), 8, False)
     paint(a, rrect(268, 290, 400, 400, 14), (170, 226, 255), (92, 168, 232), 8, False)
@@ -250,12 +249,12 @@ def shop(a):   # Added: C-71 — 줄무늬 차양 가게 (금화 자루는 작�
         paint(a, (poly([(x(52, i), 52), (x(52, i + 1), 52), (x(214, i + 1), 214), (x(214, i), 214)]) | bumps[i]) & whole, (255, 255, 255), (226, 226, 240), 0, False)
 
 
-def more(a):   # Added: C-71 — 더보기: 네모 넷 (돋보기는 찾기로 읽힘)
+def more(a):   # 더보기: 네모 넷 (돋보기는 찾기로 읽힘)
     for x, y, t, b in ((56, 56, (255, 226, 96), (240, 150, 24)), (276, 56, (150, 210, 255), (50, 120, 226)), (56, 276, (170, 240, 140), (48, 172, 84)), (276, 276, (255, 160, 170), (222, 60, 96))):
         paint(a, rrect(x, y, x + 180, y + 180, 44), t, b)
 
 
-def bingo(a):   # Added: C-92 — 빙고 판: 흰 판에 3x3 칸, 대각선이 금색
+def bingo(a):   # 빙고 판: 흰 판에 3x3 칸, 대각선이 금색
     paint(a, rrect(48, 48, 464, 464, 60), (255, 250, 236), (232, 214, 190))
     for r in range(3):
         for k in range(3):
@@ -263,7 +262,7 @@ def bingo(a):   # Added: C-92 — 빙고 판: 흰 판에 3x3 칸, 대각선이 �
             paint(a, rrect(x, y, x + 100, y + 100, 20), *(((255, 214, 80), (240, 140, 24)) if r == k else ((130, 176, 255), (64, 104, 220))), 8, False)
 
 
-def hand(a):   # Added: C-151 — 누를 곳을 가리키는 흰 장갑 (손가락 끝 = 위쪽 가운데 왼쪽)
+def hand(a):   # 누를 곳을 가리키는 흰 장갑 (손가락 끝 = 위쪽 가운데 왼쪽)
     w = ((255, 255, 255), (214, 220, 244))
     paint(a, soft(poly([(150, 330), (70, 250), (100, 210), (190, 270), (230, 380), (180, 400)]), 10), *w, 14, False)   # 엄지
     for x, y in ((372, 236), (312, 214), (252, 200)):
@@ -275,7 +274,7 @@ def hand(a):   # Added: C-151 — 누를 곳을 가리키는 흰 장갑 (손가�
 
 
 
-# Added: C-153 — 설정 화면: 스위치·음량 손잡이·음표·스피커·저장·불러오기·새로 시작
+# 설정 화면: 스위치·음량 손잡이·음표·스피커·저장·불러오기·새로 시작
 def switch(on):
     def d(a):
         paint(a, rrect(20, 136, 492, 376, 120), *(((150, 240, 130), (38, 176, 84)) if on else ((92, 104, 150), (52, 60, 100))), 14, False)
@@ -319,32 +318,32 @@ def again(a):
     paint(a, soft(m, 4), (255, 150, 140), (214, 44, 60))
 
 
-def moon(a):   # Added: C-199 — 절전
+def moon(a):
     paint(a, soft(disc(236, 266, 200) & ~disc(340, 196, 168), 6), (214, 226, 255), (120, 146, 236))
 
 
-def fast(a):   # Added: C-199 — 배속: 겹친 삼각형 둘
+def fast(a):   # 배속: 겹친 삼각형 둘
     paint(a, soft(poly([(50, 90), (270, 256), (50, 422)]) | poly([(250, 90), (470, 256), (250, 422)]), 10), (170, 240, 255), (40, 140, 236))
 
 
-def chev(up):   # Added: C-204 — 메뉴 크게/작게
+def chev(up):   # 메뉴 크게/작게
     def d(a):
         k = -1 if up else 1
         paint(a, soft(poly([(70, 256 - 110 * k), (256, 256 + 70 * k), (442, 256 - 110 * k), (442, 256 + 10 * k), (256, 256 + 190 * k), (70, 256 + 10 * k)]), 8), (255, 255, 255), (206, 220, 250), 20, False)
     return d
 
 
-def close(a):   # Added: C-204 — 닫기
+def close(a):
     m = poly([(90, 150), (150, 90), (422, 362), (362, 422)]) | poly([(362, 90), (422, 150), (150, 422), (90, 362)])
     paint(a, soft(m, 8), (255, 255, 255), (206, 220, 250), 20, False)
 
 
-def buff(a):   # Added: C-263 — 지원 역할 (별 등급과 헷갈리지 않게 금색 겹화살표)
+def buff(a):   # 지원 역할 (별 등급과 헷갈리지 않게 금색 겹화살표)
     for y in (200, 40):
         paint(a, soft(poly([(256, y), (456, y + 170), (456, y + 270), (256, y + 110), (56, y + 270), (56, y + 170)]), 9), *GOLD, 20)
 
 
-# Added: C-427 — 메뉴·능력치·재화 아이콘의 밑그림 (그대로 쓰면 단순해 보여서 gen_art.py ICONS2 가 이 위에 질감을 입힘)
+# 메뉴·능력치·재화 아이콘의 밑그림 (그대로 쓰면 단순해 보여서 gen_art.py ICONS2 가 이 위에 질감을 입힘)
 WHITE, STEEL, BROWN = ((255, 255, 255), (214, 222, 240)), ((244, 248, 255), (140, 156, 190)), ((206, 140, 88), (124, 72, 44))
 RED, BLUE, PURPLE = ((255, 128, 112), (212, 34, 54)), ((130, 196, 255), (32, 92, 206)), ((214, 160, 255), (92, 40, 196))
 
@@ -589,24 +588,23 @@ NEW = {"chest": chest, "chest_open": chest_open, "tab_소환": summon, "tab_던�
     "stat_0": attack, "stat_2": target, "skill_0": smash, "skill_1": slash, "skill_2": ward, "ct_raid": duel, "ct_tower": tower, "ct_expe": compass, "cur_gem": gem, "cur_stone": stone}
 
 
-SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on, **NEW}   # Modified: C-427
+SYMBOLS = {"role_buff": buff, "ui_up": chev(True), "ui_down": chev(False), "ui_close": close, "moon": moon, "fast": fast, "switch_on": switch(True), "switch_off": switch(False), "knob": knob, "set_note": note, "set_speaker": speaker, "set_save": save, "set_load": loadg, "set_new": again, "hand": hand, "tab_상점": shop, "tab_더보기": more, "ev_wheel": wheel, "ev_dice": dice, "ev_bingo": bingo, "mat_3": bone, "rune": rune, "frag": frag, "coin_raid": coin_raid, "coin_exp": coin_exp, "coin_guild": coin_guild, "role_0": shield, "role_1": sword, "role_2": cross, "role_3": support, "mat_0": ore, "mat_1": book, "mat_2": soul, "mat_4": jewel, "cur_gold": coin, "stat_1": heart, "stat_3": burst, "tab_설정": gear, "tab_성장": arrow, "tab_특성": bolt, "tab_일일": calendar, "tab_패스": ticket, "cos_wings": wings, "tab_우편": mail, "check_off": check_off, "check_on": check_on, **NEW}
 
 
 if __name__ == "__main__":
     import sys
     from gen_art import ICONS2   # 이 이름들은 여기 기호를 밑그림으로 다시 칠한 그림을 씀 (gen_art.py 아이콘2 → cut_art.py)
     for name, fn in SYMBOLS.items():
-        if name not in sys.argv[1:] if len(sys.argv) > 1 else name in ICONS2:   # Added: C-427 — 이름을 주면 그것만
+        if name not in sys.argv[1:] if len(sys.argv) > 1 else name in ICONS2:   # 이름을 주면 그것만
             continue
         a = np.zeros((N, N, 4), np.uint8)
         a[..., :3] = INK                                  # 투명한 곳도 외곽선 색 (줄일 때 흰 번짐 방지)
         fn(a)
-        # Removed: px = 190 if name == "cos_wings" else 128
-        px = {"cos_wings": 190, "chest": 180, "chest_open": 154}.get(name, 128)   # Modified: C-427
+        px = {"cos_wings": 190, "chest": 180, "chest_open": 154}.get(name, 128)
         im = Image.fromarray(a, "RGBA").resize((px, px), Image.LANCZOS)
-        if name.startswith("switch"):   # Added: C-153 — 위아래 빈 곳을 잘라 2:1 로
+        if name.startswith("switch"):   # 위아래 빈 곳을 잘라 2:1 로
             im = im.crop((0, px // 4, px, px * 3 // 4))
-        if name.startswith("chest"):   # Added: C-427 — 예전 상자 그림과 같은 크기
+        if name.startswith("chest"):
             im = im.crop((0, (px - 140) // 2, px, (px + 140) // 2))
         assert np.asarray(im)[..., 3].mean() > 30, name   # 빈 그림이 아닌지
         im.save(f"assets/art/{name}.png", optimize=True)

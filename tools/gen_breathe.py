@@ -1,4 +1,4 @@
-# Added: C-462 — 전투 도트에 숨 쉬는 동작을 구움 (sprite-gen 의 Breathe, https://github.com/aldegad/sprite-gen, Apache-2.0)
+# 전투 도트에 숨 쉬는 동작을 구움 (sprite-gen 의 Breathe, https://github.com/aldegad/sprite-gen, Apache-2.0)
 # 사용: python tools/gen_breathe.py <sprite-gen 받은 폴더>  → assets/pixel/idle/<이름>.png (가로 6장, 원래 그림보다 양옆 6·위 8 넓음)
 import glob
 import os

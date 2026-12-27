@@ -1,4 +1,4 @@
-# Added: UI 캡처 점검 — 실제 창에서 탭마다 화면을 PNG 로 저장. 실행: godot --path . --script tests/shot.gd (헤드리스 아님)
+# UI 캡처 점검 — 실제 창에서 탭마다 화면을 PNG 로 저장. 실행: godot --path . --script tests/shot.gd (헤드리스 아님)
 extends SceneTree
 
 var _frames := 0
@@ -27,14 +27,14 @@ func _process(_dt: float) -> bool:
 		if _tab >= _tabs.get_tab_count():
 			quit()
 		else:
-			var ui := _find_ui(_scene)   # Modified: 탭 바가 없어져 페이지 열기 함수로 전환
+			var ui := _find_ui(_scene)   # 탭 바가 없어져 페이지 열기 함수로 전환
 			if ui != null:
 				ui._open_page(_tabs.get_tab_title(_tab))
 			_tabs.current_tab = _tab
 	return false
 
 
-func _find_ui(n: Node) -> Node:   # Added
+func _find_ui(n: Node) -> Node:
 	if n.has_method("_open_page"):
 		return n
 	for c in n.get_children():

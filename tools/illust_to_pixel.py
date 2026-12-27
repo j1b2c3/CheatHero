@@ -1,4 +1,4 @@
-# Added: 일러스트 → 전투용 픽셀아트 — python tools/illust_to_pixel.py
+# 일러스트 → 전투용 픽셀아트 — python tools/illust_to_pixel.py
 #   assets/hero/hero_illust.png 를 잘라 높이 HEIGHT 도트로 줄이고, 색을 COLORS 개로 줄이고, 바깥 테두리를 그림.
 #   → assets/pixel/hero_px.png (서 있기), hero_px_2.png (걷기: 1도트 내려감), hero_px_atk.png (공격: 앞으로 기울임)
 import os
@@ -15,7 +15,6 @@ OUTL = (30, 22, 36, 255)
 def pixelate(src):
     src = src.crop(src.getbbox())
     w = max(1, round(src.width * HEIGHT / src.height))
-    # Modified: 평균(BOX)으로 줄이면 테두리 선이 섞여 탁해짐 → 색을 먼저 줄이고 칸마다 가장 많은 색(최빈값)을 고름 (선명한 도트)
     q = src.convert("RGB").quantize(COLORS, method=Image.Quantize.MEDIANCUT).convert("RGB")
     a = src.getchannel("A")
     body = Image.new("RGBA", (w, HEIGHT), (0, 0, 0, 0))
@@ -44,7 +43,7 @@ def pixelate(src):
     return out
 
 
-# Added: C-340 — 전투 화면용: assets/art 의 일러스트를 도트로 (메뉴는 일러스트 그대로) → assets/pixel/px_<이름>.png
+# 전투 화면용: assets/art 의 일러스트를 도트로 (메뉴는 일러스트 그대로) → assets/pixel/px_<이름>.png
 #   python tools/illust_to_pixel.py battle [이름 일부...]
 #   높이(도트 수)는 전투 화면에서 그려지는 크기에 맞춰 도트 크기가 모두 비슷함. 몬스터는 크게 나오는 보스용(_big)도 만듦
 DOTS = {"hero": 72, "comp_c": 66, "mon_": 42, "boss_": 100, "zone_boss_": 100, "raid_boss_": 100, "p": 34, "chest": 40, "cos_wings": 54, "cos_crown": 11}
@@ -160,9 +159,9 @@ def battle(pick):
     print("battle", n)
 
 
-if __name__ == "__main__" and "battle" in __import__("sys").argv:   # Added: C-340
+if __name__ == "__main__" and "battle" in __import__("sys").argv:
     battle(__import__("sys").argv[2:])
-elif __name__ == "__main__":   # Modified: 다른 도구(gen_comp_illust.py)가 pixelate 를 가져다 씀
+elif __name__ == "__main__":
     base = pixelate(Image.open(SRC).convert("RGBA"))
     base.save(os.path.join(OUT, "hero_px.png"))
     walk = Image.new("RGBA", (base.width, base.height + 1), (0, 0, 0, 0))

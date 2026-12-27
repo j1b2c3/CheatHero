@@ -1,7 +1,6 @@
 extends SceneTree
 
 
-# Added: C-24 — 엔진 오류(글 서식 어긋남 등)도 실패로 셈. 화면은 멀쩡해 보여도 오류가 매 프레임 찍히던 것을 놓쳤음
 class ErrLog extends Logger:
 	var n := 0
 	func _log_error(_fn: String, _file: String, _line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
@@ -36,31 +35,31 @@ func _clear() -> void:
 
 func _build() -> void:
 	var g: PlayerGame = _s.game
-	_s.summon_cut = false   # Added: C-36 — 새 동료 등장 장면은 건너뜀
+	_s.summon_cut = false   # 새 동료 등장 장면은 건너뜀
 	g.gems = maxf(g.gems, 1e6)
 	g.offline_span = [7200.0, 28800.0]
 	g.offline_gold = 1.2e6
 	g.offline_msg = "2시간 방치"
-	g.offline_gems = 800.0   # Added: C-620 — 보상이 네 종류일 때 (골드·다이아·조각·재료)
+	g.offline_gems = 800.0   # 보상이 네 종류일 때 (골드·다이아·조각·재료)
 	g.offline_items = [18.0, 40.0, 0.0]
-	_s.game.comp["c46"] = [1]   # Added: C-327 — 교체 창은 가진 동료로만 열림
-	for pc in ["c01", "c02", "c03"]:   # Added: C-616 — 교체 창은 편성이 꽉 찼을 때만 열림. 새 저장에서도 같은 조건이 되게
+	_s.game.comp["c46"] = [1]   # 교체 창은 가진 동료로만 열림
+	for pc in ["c01", "c02", "c03"]:   # 교체 창은 편성이 꽉 찼을 때만 열림. 새 저장에서도 같은 조건이 되게
 		if not _s.game.comp.has(pc):
 			_s.game.comp[pc] = [1]
 	_s.game.comp_party = ["c01", "c02", "c03"]
 	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["동료 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
-		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],   # Modified: C-512 — 잠든 8시간의 방치 보상 (출석 창이 이어 뜨지 않게 미뤄 둠)
+		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
 		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
 		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()]] + Packages.MENU_PKG.keys().map(func(k): return ["%s 패키지" % k, func(): _s.page_title.text = k; _s._menu_packages()]) + [["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],
 		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()],
-		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()],   # Added: C-21
+		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()],
 		["전투 뒤 보상", func(): _s._claim("레이드 보상", func(): g.gems += 100.0, func(): _s.battle_view.contest(9, ["raid_boss_0"], "레이드", 0, 3, "단계", "3단계")); _s.battle_view._ct["t"] = 99.0],
-		["소환 5종", func(): _s._show_summon_all([0, 1, 2, 3, 4].map(func(y): return g.summon(y, 100)))], ["소환 기록", func(): _s._pull_log_popup()], ["소환 확인", func(): _s._ask_spend("5종 균등 소환", 1000, func(): pass)], ["칭호", func(): _s._title_popup()], ["라이선스", func(): _s._license_popup()],   # Added: C-635 — 한 번도 열어 보지 않던 창들
-		["특성 재배치", func(): _s._respec_popup()], ["기기 이전", func(): _s._move_in(g.to_code())], ["게임 종료", func(): _s._open_page("상점"); range(3).map(func(_k): _s._go_back())], ["시즌 패스 결제", func(): _s._pass_checkout(true)], ["성장 패스 결제", func(): g.tier = maxi(g.tier, 5); g.growth_bought = {}; _s._buy_all_growth()], ["골드 상자 결제", func(): _s._buy_gold_box()]]   # Added: C-35 — 전투 장면이 끝나면 보상 창이 뜨는지
+		["소환 5종", func(): _s._show_summon_all([0, 1, 2, 3, 4].map(func(y): return g.summon(y, 100)))], ["소환 기록", func(): _s._pull_log_popup()], ["소환 확인", func(): _s._ask_spend("5종 균등 소환", 1000, func(): pass)], ["칭호", func(): _s._title_popup()], ["라이선스", func(): _s._license_popup()],   # 한 번도 열어 보지 않던 창들
+		["특성 재배치", func(): _s._respec_popup()], ["기기 이전", func(): _s._move_in(g.to_code())], ["게임 종료", func(): _s._open_page("상점"); range(3).map(func(_k): _s._go_back())], ["시즌 패스 결제", func(): _s._pass_checkout(true)], ["성장 패스 결제", func(): g.tier = maxi(g.tier, 5); g.growth_bought = {}; _s._buy_all_growth()], ["골드 상자 결제", func(): _s._buy_gold_box()]]   # 전투 장면이 끝나면 보상 창이 뜨는지
 
 
-var _late := 0   # Added: C-641
+var _late := 0
 var _late_ok := false
 
 
@@ -68,14 +67,14 @@ func _process(_dt: float) -> bool:
 	_f += 1
 	if _f == 1:
 		_s._ready_done = false   # 실제 세이브를 건드리지 않음
-		for z in [Vector2i(1920, 1080), Vector2i(720, 1280)]:   # Added: C-424 — 넓은 창에서도 게임은 720 폭으로 가운데, 세로 창은 그대로 (창 없는 실행은 크기 신호가 안 와서 직접 부름)
+		for z in [Vector2i(1920, 1080), Vector2i(720, 1280)]:   # 넓은 창에서도 게임은 720 폭으로 가운데, 세로 창은 그대로 (창 없는 실행은 크기 신호가 안 와서 직접 부름)
 			root.size = z
 			_s._wide_fit()
 			var vw := root.get_visible_rect().size.x
 			if absf(_s.size.x - 720.0) > 1.0 or absf(_s.position.x - (vw - 720.0) / 2.0) > 1.0 or _s.side_bg.visible != (z.x > z.y):
 				_bad += 1
 				print("FAIL 넓은 창 %s: 폭 %s 자리 %s 화면 %s" % [z, _s.size.x, _s.position.x, vw])
-	if _f == 4:   # Added: C-562 — 미리 읽기를 끝까지 돌리면 월드 배경 열 장과 동료 얼굴이 모두 준비됨
+	if _f == 4:   # 미리 읽기를 끝까지 돌리면 월드 배경 열 장과 동료 얼굴이 모두 준비됨
 		for wi in range(3000):
 			_s._warm()
 			if _s._warm_n > Formulas.WORLDS + 1 + Companions.all.size():
@@ -86,7 +85,7 @@ func _process(_dt: float) -> bool:
 		if _s._warm_keep.size() != Formulas.WORLDS or _s._warm_keep.has(null) or not lack.is_empty():
 			_bad += 1
 			print("FAIL 미리 읽기: 배경 %d 얼굴 빠짐 %d" % [_s._warm_keep.size(), lack.size()])
-	if _f == 5:   # Added: C-446 — 월드 소개는 처음 간 월드에서만 (환생 뒤 다시 지날 때는 안 뜸)
+	if _f == 5:   # 월드 소개는 처음 간 월드에서만 (환생 뒤 다시 지날 때는 안 뜸)
 		var bv = BattleView.new()
 		var shown := []
 		for top in [2, 1]:
@@ -99,13 +98,13 @@ func _process(_dt: float) -> bool:
 		if shown != [false, true]:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
-	if _f == 4:   # Added: C-636 — 단추를 누른 뒤에는 2초 안에 저장
+	if _f == 4:   # 단추를 누른 뒤에는 2초 안에 저장
 		_s._autosave = 0.0
 		_s._refresh()
 		if _s._autosave < 58.0:
 			_bad += 1
 			print("FAIL 누른 뒤 저장 예약: ", _s._autosave)
-	if _f == 5:   # Added: C-609 — 방치 보상을 받은 뒤 출석과 패키지 창이 겹치지 않고 출석부터 하나씩
+	if _f == 5:   # 방치 보상을 받은 뒤 출석과 패키지 창이 겹치지 않고 출석부터 하나씩
 		var ao: Array = [_s.game.loops, _s.game.attend_day, _s._offer_ms]
 		_s.game.loops = 1
 		_s.game.attend_day = 0
@@ -114,13 +113,13 @@ func _process(_dt: float) -> bool:
 		_s._attend_wait = true
 		_s._ready_done = true
 		var aw: Array = []
-		_s.battle_view._world_t = 1.0   # Added: C-610 — 환생 · 새 월드 연출 중에는 기다림
+		_s.battle_view._world_t = 1.0   # 환생 · 새 월드 연출 중에는 기다림
 		_s._check_offers(_s.game)
 		if _s._modal_open() or not _s._attend_wait:
 			_bad += 1
 			print("FAIL 연출 중 자동 창")
 		_s.battle_view._world_t = 0.0
-		_s._refresh()   # Added: C-611 — 단추를 누른 뒤의 갱신에서는 저절로 뜨는 창을 열지 않음
+		_s._refresh()   # 단추를 누른 뒤의 갱신에서는 저절로 뜨는 창을 열지 않음
 		if _s._modal_open():
 			_bad += 1
 			print("FAIL 누른 뒤 갱신에서 자동 창")
@@ -135,7 +134,7 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 				x.queue_free()
-		var ibx: Array = _s.game.inbox   # Added: C-628 — 쉬고 온 사람: 출석 다음, 패키지보다 먼저 복귀 선물 우편을 한 번
+		var ibx: Array = _s.game.inbox   # 쉬고 온 사람: 출석 다음, 패키지보다 먼저 복귀 선물 우편을 한 번
 		_s.game.inbox = [["복귀 선물", "", 3000.0, 0.0]]
 		_s._ready_done = true
 		_s._modal_ms = -999999
@@ -152,8 +151,8 @@ func _process(_dt: float) -> bool:
 		_s.game.loops = ao[0]
 		_s.game.attend_day = ao[1]
 		_s._offer_ms = ao[2]
-	if _f == 6:   # Added: C-448 — 소환 결과 칸의 막대: 겹친 카드마다 하나씩 차고, 다 찬 칸부터 ▲
-		_s.summon_cut = true   # Added: C-452 — 새로 얻은 유물: SSR 은 등장 장면, N 은 없음
+	if _f == 6:   # 소환 결과 칸의 막대: 겹친 카드마다 하나씩 차고, 다 찬 칸부터 ▲
+		_s.summon_cut = true   # 새로 얻은 유물: SSR 은 등장 장면, N 은 없음
 		for q in [["r34", 1], ["r01", 0]]:
 			_s._new_cuts([{"system": 4, "new_items": [q[0]]}])
 			var cuts := _s.get_children().filter(func(x): return x.has_meta("cut"))
@@ -172,7 +171,7 @@ func _process(_dt: float) -> bool:
 			_s._got_state(gb, false, cid, "", later)
 			bars.append([(gb.get_node("bar") as ProgressBar).value, gb.get_node("up").visible])
 			gb.free()
-		var sv := VBoxContainer.new()   # Added: C-449 — 결과 창의 [별 강화]: 누르면 강화할 것이 남지 않음
+		var sv := VBoxContainer.new()   # 결과 창의 [별 강화]: 누르면 강화할 것이 남지 않음
 		_s.add_child(sv)
 		_s._star_btn(sv, [0], [])
 		var sb: Button = sv.get_child(0)
@@ -195,7 +194,7 @@ func _process(_dt: float) -> bool:
 		_late_ok = _late_ok or _late > 0 and _s.get_children().any(func(x): return x is Window and x.visible and x.find_children("*", "Label", true, false).any(func(l): return l.text == "던전 소탕"))
 		_clear()
 		if _i >= _q.size():
-			if _late == 0:   # Added: C-641 — 다른 창이 떠 있을 때 자정이 지나면 그 창을 닫은 뒤 소탕 보상 창이 뜸
+			if _late == 0:   # 다른 창이 떠 있을 때 자정이 지나면 그 창을 닫은 뒤 소탕 보상 창이 뜸
 				_late = Time.get_ticks_msec()
 				_s._title_popup()
 				_s._day_later(1)
@@ -213,7 +212,7 @@ func _process(_dt: float) -> bool:
 			print("ui_popup: %d popups, %d fail" % [_q.size(), _bad])
 			quit(1 if _bad > 0 else 0)
 	elif t == 1 and _i < _q.size():
-		var left := root.find_children("*", "AcceptDialog", true, false).filter(func(x): return not x.visible)   # Added: C-550 — 닫은 창이 지워지지 않고 쌓이던 것
+		var left := root.find_children("*", "AcceptDialog", true, false).filter(func(x): return not x.visible)
 		if not left.is_empty():
 			_bad += 1
 			print("FAIL %s 앞: 닫은 창이 남음 %s" % [_q[_i][0], left.map(func(x): return x.title)])
@@ -223,20 +222,20 @@ func _process(_dt: float) -> bool:
 		for w: Window in root.find_children("*", "Window", true, false):
 			if w.visible:
 				shown += 1
-				var ttw: float = w.get_theme_font("title_font").get_string_size(w.title, HORIZONTAL_ALIGNMENT_LEFT, -1, w.get_theme_font_size("title_font_size")).x   # Added: C-554 — 제목이 크게 나오고 닫기 X 와 겹치지 않는지
+				var ttw: float = w.get_theme_font("title_font").get_string_size(w.title, HORIZONTAL_ALIGNMENT_LEFT, -1, w.get_theme_font_size("title_font_size")).x   # 제목이 크게 나오고 닫기 X 와 겹치지 않는지
 				if w is AcceptDialog and not w.borderless and (w.get_theme_font_size("title_font_size") < 22 or ttw > w.size.x - 100.0):
 					_bad += 1
 					print("FAIL %s: 제목 '%s' 크기 %d 폭 %d / 창 %d" % [_q[_i][0], w.title, w.get_theme_font_size("title_font_size"), ttw, w.size.x])
-				if w is AcceptDialog and not w.has_meta("warn") and not (w.ok_button_text in ["닫기", "나중에"]) and not w.find_children("*", "Button", true, false).any(func(b): return b.get_meta("hl", false)) and not w.get_ok_button().get_meta("hl", false) and not w.get_ok_button().get_parent().get_children().any(func(b): return b.get_meta("hl", false)):   # Added: C-32 — 눌러야 할 버튼이 금색인지
+				if w is AcceptDialog and not w.has_meta("warn") and not (w.ok_button_text in ["닫기", "나중에"]) and not w.find_children("*", "Button", true, false).any(func(b): return b.get_meta("hl", false)) and not w.get_ok_button().get_meta("hl", false) and not w.get_ok_button().get_parent().get_children().any(func(b): return b.get_meta("hl", false)):   # 눌러야 할 버튼이 금색인지
 					_bad += 1
 					print("FAIL %s: 강조 버튼 없음" % _q[_i][0])
-				if w is AcceptDialog and w.ok_button_text == "닫기" and w.get_ok_button().is_visible_in_tree():   # Added: C-282
+				if w is AcceptDialog and w.ok_button_text == "닫기" and w.get_ok_button().is_visible_in_tree():
 					_bad += 1
 					print("FAIL %s: X 와 닫기가 함께 있음" % _q[_i][0])
 				if w.size.x > 720 or w.size.y > (1280 if w.borderless else 1240):   # 제목 줄 40 만큼 여유
 					_bad += 1
 					print("FAIL %s: 창 %s 이 화면보다 큼" % [_q[_i][0], w.size])
-		if _q[_i][0] == "보상":   # Added: C-129 — 화면을 다 덮고, 누르면 닫히는지 (창 없는 실행은 입력이 팝업에 안 가서 신호로)
+		if _q[_i][0] == "보상":   # 화면을 다 덮고, 누르면 닫히는지 (창 없는 실행은 입력이 팝업에 안 가서 신호로)
 			var gw: Window = root.find_children("*", "AcceptDialog", true, false).filter(func(x): return x.visible)[-1]
 			OS.delay_msec(260)
 			var ev := InputEventMouseButton.new()

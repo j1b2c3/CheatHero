@@ -1,4 +1,4 @@
-# Added: 진행도 점검 — 치트 없는 성실한 플레이로 콘텐츠 해금 날짜, 진행 곡선, 막힘 비율을 출력 (재미·동기·난이도 검증용)
+# 진행도 점검 — 치트 없는 성실한 플레이로 콘텐츠 해금 날짜, 진행 곡선, 막힘 비율을 출력 (재미·동기·난이도 검증용)
 # 실행: godot --headless --path . --script tests/progress_check.gd
 extends SceneTree
 
@@ -10,7 +10,7 @@ const CHECKS := [   # [이름, 조건 Callable 대신 id]
 
 
 func _initialize() -> void:
-	var seeds := [21, 22]   # Modified: "seed=N" 으로 시드 하나만 (시드별로 나눠 동시에 돌리기)
+	var seeds := [21, 22]   # "seed=N" 으로 시드 하나만 (시드별로 나눠 동시에 돌리기)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("seed="):
 			seeds = [int(a.trim_prefix("seed="))]
@@ -29,9 +29,9 @@ func _hit(p, id: String) -> bool:
 		"t1": return p.max_g >= 2000
 		"tw0": return p.max_g >= 3000
 		"tw1": return p.max_g >= 7500
-		"t2": return p.max_g >= 5001   # Modified: C-442
+		"t2": return p.max_g >= 5001
 		"pet": return p.max_g >= 25001
-		"pdg": return p.max_g >= 10001   # Added: 루프 96회차 — 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
+		"pdg": return p.max_g >= 10001   # 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
 		"rdg": return p.max_g >= 16001
 		"tw2": return p.max_g >= 30001
 		"t3": return p.max_g >= 35001
@@ -63,7 +63,7 @@ func _run(seed_v: int) -> void:
 		p.step(0.25)
 		steps += 1
 		day_t += 0.25
-		if fmod(day_t, 60.0) < 0.25:   # Added: C-20 — 1분마다 가이드 퀘스트 보상 받기 (다이아 수입에 포함)
+		if fmod(day_t, 60.0) < 0.25:   # 1분마다 가이드 퀘스트 보상 받기 (다이아 수입에 포함)
 			while Tutorial.claim_quest(p):
 				pass
 		if p.blocked:
@@ -90,9 +90,9 @@ func _run(seed_v: int) -> void:
 			if [1, 7, 30, 100, 200, 400, 600, 800].has(p.day) and not snap.has(p.day):
 				snap[p.day] = Formulas.label(p.max_g)
 	print("== seed %d: 끝 %s, 일차 %d, 막힘 비율 %.0f%%" % [seed_v, Formulas.label(p.g), p.day, 100.0 * blocked_steps / maxf(steps, 1)])
-	print("  강화 배수 x%s, 단계 %s, 재화 %s" % [NumFmt.korean(Enhance.total_mult(p)), p.enh, p.mats])   # Added
-	print("  전용 %s, 옵션 전투력 +%d%% 골드 +%d%% 룬 %d" % [p.excl, int(Options._sum(p, 0) * 100.0), int(Options._sum(p, 1) * 100.0), int(p.runes)])   # Added
-	print("  능력치 %s, 치명 확률 %s" % [p.stats, PlayerGame.crit_text(p.stats[2])])   # Added: C-23
+	print("  강화 배수 x%s, 단계 %s, 재화 %s" % [NumFmt.korean(Enhance.total_mult(p)), p.enh, p.mats])
+	print("  전용 %s, 옵션 전투력 +%d%% 골드 +%d%% 룬 %d" % [p.excl, int(Options._sum(p, 0) * 100.0), int(Options._sum(p, 1) * 100.0), int(p.runes)])
+	print("  능력치 %s, 치명 확률 %s" % [p.stats, PlayerGame.crit_text(p.stats[2])])
 	for c in CHECKS:
 		print("  %-20s %s" % [c[0], ("%d일차" % got[c[1]]) if got.has(c[1]) else "못 감"])
 	for d in snap:

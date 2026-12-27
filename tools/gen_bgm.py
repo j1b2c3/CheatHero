@@ -1,4 +1,4 @@
-# Added: C-456 — 월드 2~10 배경 음악 → assets/sfx/bgm_<월드>.ogg  (월드 1 은 gen_sfx.py 의 bgm.wav 그대로)
+# 월드 2~10 배경 음악 → assets/sfx/bgm_<월드>.ogg  (월드 1 은 gen_sfx.py 의 bgm.wav 그대로)
 # 실행: python tools/gen_bgm.py   (numpy, ffmpeg 필요)
 # 가락은 "화음 근음에서 몇 음 위" 로 적은 마디 무늬. '-' 이어짐, '.' 쉼. 음과 잔향을 곡 끝에서 앞으로 돌려 이음매가 없음
 import numpy as np, wave, os, subprocess, sys
@@ -46,14 +46,13 @@ W = {
 }
 
 
-# Added: C-617 — 한 월드에 몇 주씩 머무는데 50초마다 되풀이되던 것 → 같은 가락으로 뒷부분을 늘림
 # C: B 가락을 반 마디씩 길게 풀고 북을 뺌 (쉬어 가는 부분)   D: A 가락에 3도 아래 화음을 다른 악기로 얹음 (절정)
 TAIL, SRC = "CCADBD", {"C": "b", "D": "a"}
 
 
 def make(w):
     c = dict(W[w])
-    c["form"] += TAIL   # Added: C-617
+    c["form"] += TAIL
     rng = np.random.default_rng(w)
     step = 30.0 / c["bpm"]
     per = len(c["arp"].split())
@@ -80,9 +79,9 @@ def make(w):
         else: x = np.convolve(rng.normal(0, 1, len(t)), [.5, -.5], "same") * np.exp(-75 * t) * .022
         put(at, x * np.minimum(1, t / .002))
 
-    seen = {"A": 0, "B": 0, "C": 1, "D": 0}   # Modified: C-617
+    seen = {"A": 0, "B": 0, "C": 1, "D": 0}
     for si, s in enumerate(c["form"]):
-        chords, bars = c[SRC.get(s, s.lower())]   # Modified: C-617
+        chords, bars = c[SRC.get(s, s.lower())]
         # 같은 부분이 다시 나오면 악기를 바꿔 같은 소리가 되풀이되지 않게
         lead = c["lead"] if (seen[s] + (s == "B")) % 2 == 0 else c["alt"]
         seen[s] += 1
@@ -90,7 +89,7 @@ def make(w):
             t0 = (si * 4 + b) * per * step
             deg = chords[b] if chords[b] < 4 else chords[b] - 7
             tok = bars[b].split()
-            if s == "C":   # Added: C-617 — 반 마디마다 그때 울리던 음만 길게
+            if s == "C":   # 반 마디마다 그때 울리던 음만 길게
                 half = per // 2
                 keep = [next((x for x in reversed(tok[:q + 1]) if x.isdigit()), "4") for q in (0, half)]
                 tok = [keep[0]] + ["-"] * (half - 1) + [keep[1]] + ["-"] * (per - half - 1)
@@ -100,7 +99,7 @@ def make(w):
                     while i + ln < per and tok[i + ln] == "-": ln += 1
                     f = hz(deg + int(k)) * (2 if c["root"] < 58 else 1)
                     note(t0 + i * step, f, ln * step, lead, .30)
-                    if s == "D":   # Added: C-617
+                    if s == "D":
                         note(t0 + i * step, hz(deg + int(k) - 2) * (2 if c["root"] < 58 else 1), ln * step, c["alt"], .17)
             for d in (0, 2, 4): note(t0, hz(deg + d) / (1 if c["root"] < 58 else 2), per * step, c["pad"], .065)
             note(t0, hz(deg) / 4 * (2 if c["root"] < 58 else 1), step * per * .6, "bass", .30)
@@ -109,7 +108,7 @@ def make(w):
                 for i, k in enumerate(c["arp"].split()):
                     if k != ".": note(t0 + i * step, hz(deg + int(k)) / (1 if c["root"] < 58 else 2), step * 1.6, "harp", .10)
                 for i, k in enumerate(c["drum"].split()):
-                    if k != "." and s != "C": drum(t0 + i * step, k)   # Modified: C-617
+                    if k != "." and s != "C": drum(t0 + i * step, k)
     # 잔향: 좌우가 조금 다른 소리로 넓게. 원형 합성곱이라 끝의 울림이 앞으로 이어짐
     m = int(R * 1.8)
     t = np.arange(m) / R

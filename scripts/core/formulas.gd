@@ -1,4 +1,4 @@
-# Added: 용사키우기_v3_시뮬.py (v7.0) 핵심 공식의 GDScript 이식. 수치 원본은 Python 시뮬레이션이며,
+# 용사키우기_v3_시뮬.py (v7.0) 핵심 공식의 GDScript 이식. 수치 원본은 Python 시뮬레이션이며,
 #        tests/run_tests.gd 가 tools/gen_expected.py 가 뽑은 값과 대조한다. 상수를 바꾸면 시뮬레이션부터 바꾼다.
 class_name Formulas
 
@@ -9,8 +9,8 @@ const H0 := 7e7
 const R := 1.0026
 const R_INF := 1.01
 const T_BOSS := 30.0
-const STEP_EVERY := 1000   # Added: 구간 배수 간격
-const STEP_MULT := 1.2     # Added: 구간 배수 (시뮬레이션 STEP_MULT 와 동일)
+const STEP_EVERY := 1000   # 구간 배수 간격
+const STEP_MULT := 1.2   # 구간 배수 (시뮬레이션 STEP_MULT 와 동일)
 
 const GRADE_COUNT := 15
 const GRADE_MULT := 2.0
@@ -32,8 +32,8 @@ const SYSTEM_COUNT := 5
 
 static func boss_hp(g: int) -> float:
 	if g > TOTAL:
-		return H0 * pow(R, TOTAL) * pow(STEP_MULT, TOTAL / STEP_EVERY) * pow(R_INF, g - TOTAL)   # Modified: 구간 배수 포함
-	return H0 * pow(R, g) * pow(STEP_MULT, g / STEP_EVERY)   # Modified: 1000 스테이지마다 체력 x1.2 (시뮬레이션과 동일)
+		return H0 * pow(R, TOTAL) * pow(STEP_MULT, TOTAL / STEP_EVERY) * pow(R_INF, g - TOTAL)
+	return H0 * pow(R, g) * pow(STEP_MULT, g / STEP_EVERY)
 
 
 static func req_cp(g: int) -> float:
@@ -41,13 +41,11 @@ static func req_cp(g: int) -> float:
 
 
 static func world_of(g: int) -> int:
-	# Removed: return (g - 1) / STAGES + 1
-	return mini((g - 1) / STAGES + 1, WORLDS)   # Modified: P-24 — 엔딩 뒤 스테이지도 마지막 월드
+	return mini((g - 1) / STAGES + 1, WORLDS)
 
 
 static func label(g: int) -> String:
-	# Removed: return "%d-%d" % [world_of(g), (g - 1) % STAGES + 1]
-	return "%d-%d" % [world_of(g), g - (world_of(g) - 1) * STAGES]   # Modified: P-24 — 엔딩 뒤는 10-5001 부터
+	return "%d-%d" % [world_of(g), g - (world_of(g) - 1) * STAGES]
 
 
 static func max_grade(world: int) -> int:

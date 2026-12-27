@@ -1,4 +1,4 @@
-# Added: 일괄 소환 추첨 (28 문서 10.1). 등급 순서대로 조건부 이항 추첨 → 합이 정확히 n이고 희귀 등급도 정수 장수.
+# 일괄 소환 추첨 (28 문서 10.1). 등급 순서대로 조건부 이항 추첨 → 합이 정확히 n이고 희귀 등급도 정수 장수.
 #        이항 추첨은 Python random.binomialvariate 와 같은 방식(n*p<10 대기시간, 그 밖은 BTRS)이라 10^15회도 즉시.
 class_name PullSampler
 
@@ -53,7 +53,7 @@ static func binomial(rng: RandomNumberGenerator, n: int, p: float) -> int:
 
 
 # n회 소환의 등급별 장수 (낮은 등급부터). exclude_top: 최고 등급을 뺀 나머지 등급에서만 추첨 ("★5까지"의 나머지 소환)
-static func sample_pulls(rng: RandomNumberGenerator, n: int, world: int, exclude_top := false) -> Array:   # Modified: exclude_top 옵션 추가
+static func sample_pulls(rng: RandomNumberGenerator, n: int, world: int, exclude_top := false) -> Array:   # exclude_top 옵션 추가
 	var rates := Formulas.grade_rates(world)
 	if exclude_top:
 		rates[rates.size() - 1] = 0.0
@@ -70,7 +70,7 @@ static func sample_pulls(rng: RandomNumberGenerator, n: int, world: int, exclude
 
 
 # "★5까지" 버튼: 최고 등급 16장째가 나오는 소환 수 (기하 대기 16번의 합)
-static func pulls_until_star5(rng: RandomNumberGenerator, world: int, copies: int = Formulas.STAR_COPIES[-1]) -> int:   # Modified: copies 인자 추가 (이미 가진 장수를 뺀 나머지만)
+static func pulls_until_star5(rng: RandomNumberGenerator, world: int, copies: int = Formulas.STAR_COPIES[-1]) -> int:   # copies 인자 추가 (이미 가진 장수를 뺀 나머지만)
 	var r := Formulas.grade_rates(world)
 	var lq := log(1.0 - r[r.size() - 1])
 	var total := 0
