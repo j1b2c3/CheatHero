@@ -125,6 +125,22 @@ rich("slot", (18, 20, 46), (44, 50, 98), (150, 132, 96), r=10, rim_w=1.4)   # �
 rich("card_white", (226, 226, 234), (128, 128, 142), (255, 255, 255), outline=(36, 36, 46), gloss=0.2)
 
 
+def tile():   # 등급 칸 (흰색 → 화면에서 등급 색을 곱함): 어두운 바탕, 그림 뒤만 밝은 둥근 빛, 굵은 테두리
+    rich("tile", (58, 58, 64), (34, 34, 40), (255, 255, 255), outline=(14, 14, 20), r=10, size=128, rim_w=3.0)
+    p = os.path.join(OUT, "tile.png")
+    im = Image.open(p)
+    glow = Image.radial_gradient("L").resize((150, 140)).point(lambda v: round(max(0, 1 - v / 150) ** 1.4 * 150))
+    m = Image.new("L", im.size, 0)
+    m.paste(glow, (-11, -20))
+    inner = Image.new("L", im.size, 0)
+    ImageDraw.Draw(inner).rounded_rectangle([6, 6, 121, 121], 6, fill=255)
+    im.paste(Image.new("RGB", im.size, (235, 235, 240)), (0, 0), ImageChops.multiply(m, inner))
+    im.save(p)
+
+
+tile()
+
+
 def bar():   # 진행 막대 채움 (흰색 → 화면에서 색을 곱함): 위 하이라이트, 가운데 아래로 어두워짐
     n = 16 * SS
     m = Image.new("L", (n, n), 0)

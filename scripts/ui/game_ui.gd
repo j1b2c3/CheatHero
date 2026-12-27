@@ -185,6 +185,7 @@ var page_big := false
 const HOME_PAGE := "성장"   # 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
 var page_area: VBoxContainer   # 페이지 화면 (뒤로 + 탭 내용)
 var page_title: Label
+var head_tabs: HBoxContainer
 var page_toast: Label
 var dim: ColorRect   # 창 뒤 어두운 막
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
@@ -400,6 +401,8 @@ func _ready() -> void:
 	page_title.add_theme_font_size_override("font_size", 22)
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
 	head.add_child(page_title)
+	head_tabs = HBoxContainer.new()
+	head.add_child(head_tabs)
 	get_window().window_input.connect(func(_ev): _touch_ms = Time.get_ticks_msec())   # 자동 절전
 	page_toast = Label.new()   # 강화 성공 같은 알림 (전투 화면이 가려져 있을 때)
 	page_toast.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -1629,42 +1632,19 @@ const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료
 const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
-func _fill_tabs(gc: TabContainer) -> void:   # 왼쪽에 작게 몰려 있던 안쪽 탭이 폭을 채우게
-	var wide := 0.0
-	var n := 0
-	for i in range(gc.get_tab_count()):
-		if not gc.is_tab_hidden(i):
-			n += 1
-			wide += gc.get_theme_font("font").get_string_size(gc.get_tab_title(i), HORIZONTAL_ALIGNMENT_LEFT, -1, gc.get_theme_font_size("font_size")).x
-	var pad := floorf((gc.get_tab_bar().size.x - wide - gc.get_theme_constant("tab_separation") * (n - 1)) / (2 * maxi(n, 1))) - 1.0
-	if n < 2 or pad < 22.0 or gc.get_meta("pad", 0.0) == pad:
-		return
-	gc.set_meta("pad", pad)
-	for k in ["tab_selected", "tab_unselected", "tab_hovered"]:
-		var st: StyleBox = gc.get_theme_stylebox(k).duplicate()
-		st.content_margin_left = pad
-		st.content_margin_right = pad
-		gc.add_theme_stylebox_override(k, st)
-
-
-func _tab_dots(badge: Dictionary) -> void:   # 묶음 안쪽 탭의 빨간 점
-	for g in GROUPS:
-		var gc := tabs.get_node_or_null(g) as TabContainer
-		if gc == null or not gc.is_visible_in_tree():
-			continue
-		_fill_tabs(gc)
-		var bar := gc.get_tab_bar()
-		for i in range(gc.get_tab_count()):
-			var d := bar.get_node_or_null("dot%d" % i) as Panel
-			if d == null:
-				d = mail_dot.duplicate()
-				d.name = "dot%d" % i
-				bar.add_child(d)
-				bar.draw.connect(func():
-					var r := bar.get_tab_rect(i)
-					d.position = Vector2(r.end.x - 11.0, r.position.y + 1.0))
-				bar.queue_redraw()
-			d.visible = badge.has(String(gc.get_tab_control(i).name)) and not gc.is_tab_hidden(i)
+func _head_tabs(badge: Dictionary) -> void:   # 묶음 화면은 제목 자리에 탭 (목록 위 탭 줄과 겹친 테두리를 없앰)
+	var gc := tabs.get_current_tab_control() as TabContainer
+	var shown := 0
+	for b: Button in head_tabs.get_children():
+		var c: Control = b.get_meta("page")
+		b.visible = c.get_parent() == gc and not gc.is_tab_hidden(gc.get_tab_idx_from_control(c))
+		if b.visible:
+			shown += 1
+			_set_tab_on(b, gc.get_current_tab_control() == c)
+			_dot_on(b, badge.has(String(c.name)))
+	head_tabs.visible = shown > 1
+	page_title.visible = shown < 2
+	page_icon.visible = shown < 4
 
 
 func _build_groups() -> void:
@@ -1672,7 +1652,8 @@ func _build_groups() -> void:
 		var sub := TabContainer.new()
 		sub.name = g
 		sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		sub.deselect_enabled = true
+		sub.tabs_visible = false
+		sub.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		tabs.add_child(sub)
 		for nm in GROUPS[g]:
 			var c := tabs.get_node_or_null(nm)
@@ -1680,7 +1661,9 @@ func _build_groups() -> void:
 				continue
 			tabs.remove_child(c)
 			sub.add_child(c)
-		sub.tab_clicked.connect(func(i: int): _open_page(sub.get_tab_control(i).name))   # 하위 탭을 누르면 제목·그림도 그 화면 것으로 (전엔 내용만 바뀌고 제목은 처음 연 화면 이름에 머묾)
+			var hb := _btn(head_tabs, nm, _open_page.bind(nm))
+			hb.set_meta("page", c)
+			hb.custom_minimum_size.x = 104 if GROUPS[g].size() < 4 else 78
 
 
 # 현재 보이는 가장 안쪽 페이지 (묶음 안의 탭까지)
@@ -1884,8 +1867,7 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 
 func _skill_slot_col(b: Button, col: Color) -> void:   # 등급 색 바탕
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := UiTheme.box(_deep(col, 0.5 if st == "hover" else 0.62), col, 10, 2)
-		sb.set_content_margin_all(5)
+		var sb := _grade_box(col.lightened(0.15) if st == "hover" else col)
 		b.add_theme_stylebox_override(st, sb)
 
 
@@ -3372,21 +3354,19 @@ func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 �
 	return nm.substr(0, cut) + "\n" + nm.substr(cut + 1)
 
 
-static func _deep(col: Color, k := 0.68) -> Color:   # 등급 색의 어두운 바탕. 금색(SSR)은 그대로 어둡게 하면 탁한 올리브색이라 주황 쪽으로
-	var c := col.darkened(k)
-	return Color.from_hsv(0.065, 0.78, minf(c.v * 1.5, 1.0)) if col.s > 0.5 and col.h > 0.09 and col.h < 0.17 else c
+static func _grade_box(col: Color, margin := 5) -> StyleBoxTexture:   # 등급 칸 공통: 어두운 바탕 가운데만 등급 색으로 빛남. 금색(SSR)은 어두워지면 올리브색이라 주황 쪽으로
+	var sb := UiTheme.tex("tile", margin, margin)
+	sb.modulate_color = Color.from_hsv(0.085, col.s, col.v) if col.s > 0.5 and col.h > 0.09 and col.h < 0.17 else col
+	return sb
 
 
 func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕 + 테두리 (없으면 어두운 회색)
 	b.remove_theme_color_override("icon_hover_color")   # 빈 칸 실루엣(_ghost) 색 되돌림
 	b.remove_theme_color_override("icon_pressed_color")
+	var rar: bool = own or Codex.rarities.any(func(q): return Color(q["color"]) == col)
 	for st in ["normal", "hover", "pressed"]:
-		var bg := _deep(col) if own else Color("38416a")
-		var edge := col if own else Color("39406080")
-		if not own and Codex.rarities.any(func(q): return Color(q["color"]) == col):
-			bg = _deep(col, 0.76)
-			edge = col.darkened(0.2)
-		var sb := UiTheme.box(bg.lightened(0.12) if st == "hover" else bg, edge, 10, 2)
+		var sb := _grade_box((col if own else (col.darkened(0.5) if rar else Color("4a5488"))).lightened(0.15 if st == "hover" else 0.0))
+		sb.set_meta("tile", true)
 		sb.content_margin_left = 4
 		sb.content_margin_right = 4
 		sb.content_margin_top = 8
@@ -3406,15 +3386,8 @@ func _rar_mark(host: Control, r: int) -> void:   # 등급 색 바탕과 굵은 �
 		return
 	var col: Color = Codex.rarities[r]["color"]
 	if host is PanelContainer:
-		var pb := UiTheme.box(_deep(col, 0.55), col, 10, 4)
-		pb.set_content_margin_all(9)
-		host.add_theme_stylebox_override("panel", pb)
-	elif host.get_theme_stylebox("normal") is StyleBoxFlat:
-		for st in ["normal", "hover", "pressed"]:
-			var sb: StyleBoxFlat = host.get_theme_stylebox(st)
-			sb.bg_color = _deep(col, 0.55).lightened(0.1 if st == "hover" else 0.0)
-			sb.set_border_width_all(4)
-	else:   # 그림 틀을 쓰는 보상 칸은 상태마다 바탕이 바뀌므로 테두리만 덧씌움
+		host.add_theme_stylebox_override("panel", _grade_box(col, 9))
+	elif not host.get_theme_stylebox("normal").has_meta("tile"):   # _tile_look 칸은 이미 등급 색. 그림 틀을 쓰는 보상 칸은 상태마다 바탕이 바뀌므로 테두리만 덧씌움
 		if edge == null:
 			edge = Panel.new()
 			edge.name = "rarf"
@@ -5482,9 +5455,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 			c.custom_minimum_size.x = 72
 			var rbx := PanelContainer.new()   # 등급 상자
 			var rcl: Color = Codex.rarities[int(it[1])]["color"]
-			var rst := UiTheme.box(_deep(rcl, 0.55), rcl, 8, 3)
-			rst.set_content_margin_all(5)
-			rbx.add_theme_stylebox_override("panel", rst)
+			rbx.add_theme_stylebox_override("panel", _grade_box(rcl))
 			hb.add_child(rbx)
 			rbx.add_child(c)
 			_pic(c, _comp_face(game, it[0]) if comp else UiTheme.icon(Codex.icon(it[0]), 44), 44).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -6209,7 +6180,7 @@ func _pay_draw(ci: CanvasItem, sz: Vector2, nm: String, items: Array, id := "") 
 		var x := sz.x / 2.0 + (i - (items.size() - 1) / 2.0) * step
 		var graded: bool = items[i].size() > 2
 		var rc: Color = Codex.rarities[items[i][2]]["color"] if graded else UiTheme.GOLD.darkened(0.35)
-		ci.draw_style_box(UiTheme.box(_deep(rc, 0.55) if graded else Color("171b30"), rc, 10, 4 if graded else 2), Rect2(x - bw / 2.0, 14, bw, 148))
+		ci.draw_style_box(_grade_box(rc) if graded else UiTheme.box(Color("171b30"), rc, 10, 2), Rect2(x - bw / 2.0, 14, bw, 148))
 		ci.draw_texture_rect(tex, Rect2(Vector2(x, 76.0 + 4.0 * sin(t * 2.4 + i)) - tex.get_size() / 2.0, tex.get_size()), false)
 		var w := get_theme_default_font().get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_pic_text(ci, Vector2(x - w / 2.0, 152), items[i][1], 22, Color.WHITE)
@@ -6569,7 +6540,7 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # big: 추천
 		pc.add_child(cv)
 		if it.size() > 2:
 			_rar_mark(pc, it[2])
-			(pc.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(5)
+			(pc.get_theme_stylebox("panel") as StyleBox).set_content_margin_all(5)
 			if str(it[0]).begins_with("sys_"):   # 확정권은 월드가 열리면 등급이 오름
 				pc.add_to_group("pkg_pick")
 		var ic := TextureRect.new()
@@ -10334,7 +10305,6 @@ func _apply_tab_open(gm) -> void:
 				if not gc.is_tab_hidden(i):
 					open_n += 1
 			_menu_lock(g, 0 if open_n > 0 else TAB_OPEN.filter(func(x): return x[0] == GROUPS[g][0])[0][1])
-			gc.tabs_visible = open_n > 1   # 하나뿐인 탭 줄은 숨김
 	for si in range(enh_titles.size()):   # [도감] 하나만 남은 나누기 줄도 숨김
 		enh_titles[si].get_parent().visible = enh_titles[si].visible or opt_titles[si].visible
 		for tb: Button in [enh_titles[si], opt_titles[si]]:
@@ -10517,7 +10487,7 @@ func _refresh() -> void:
 		md = md or menu_dots[m].visible
 	more_dot.visible = md
 	side_dots["일일"].visible = badge.has("일일")
-	_tab_dots(badge)
+	_head_tabs(badge)
 	side_dots["패스"].visible = badge.has("패스")
 	side_dots["이벤트"].visible = badge.has("이벤트")
 	speed_btn.text = ("x2" if gm.speed_on else "x1") if gm.owned["speed2x"] else "구매"
@@ -10585,7 +10555,7 @@ func _refresh() -> void:
 						rl.text = "%s\n%s" % [kv[0], kv[1]]
 						rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 						rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-						rl.add_theme_stylebox_override("normal", UiTheme.box(_deep(Color(rk[0]["color"])), rk[0]["color"], 8, 2))
+						rl.add_theme_stylebox_override("normal", UiTheme.box(Color(rk[0]["color"]).darkened(0.68), rk[0]["color"], 8, 2))
 						rates.add_child(rl)
 					ln[1] = "\n".join(rest)
 					var ib := Label.new()
@@ -11321,7 +11291,7 @@ func _refresh_shop(gm: PlayerGame) -> void:   # _refresh 의 상점 부분
 		_feat = feat
 		for pk in get_tree().get_nodes_in_group("pkg_pick"):
 			_rar_mark(pk, Codex.rarity_of_grade(maxi(gm.pool_top() - 1, 0)))
-			(pk.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(5)
+			(pk.get_theme_stylebox("panel") as StyleBox).set_content_margin_all(5)
 		for id in pkg_rows:
 			if id.begins_with("comp_new_") or id in ["comp_star", "lim_hero", "lim_gear", "cos_week"]:
 				var fp: Control = pkg_rows[id][0].get_meta("pics")
