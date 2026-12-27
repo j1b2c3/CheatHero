@@ -247,6 +247,15 @@ func _win_size(k: float) -> void:   # 지금 있는 모니터 높이의 k 만큼
 	DisplayServer.window_set_position(DisplayServer.window_get_position().clamp(ur.position + Vector2i(0, 32), ur.end - sz))
 
 
+var win_btns := {}   # 창 크기 단추 → 모니터 높이의 몇 배
+
+
+func _win_mark() -> void:   # 지금 창과 같은 크기의 단추를 켬
+	var ur := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	for b in win_btns:
+		_set_tab_on(b, absi(window_rect(ur, win_btns[b]).size.y - get_window().size.y) <= 4)
+
+
 var side_bg: TextureRect   # 가로로 넓은 창·전체 화면의 양옆
 
 
@@ -298,7 +307,11 @@ func _ready() -> void:
 			_gold_ok.call_deferred(n)
 			n.visibility_changed.connect(func():
 				if not n.visible:
-					n.queue_free())
+					n.queue_free()
+					return
+				for c in n.get_children(true):   # 창 내용이 떠오르며 열림 (바탕 판은 그대로)
+					if c is Control and not c is Panel:
+						_slide_in(c))
 		if n is Window:
 			n.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			n.msaa_2d = get_viewport().msaa_2d   # 창 안의 빛살·룰렛 같은 도형도 본 화면처럼 가장자리를 매끈하게
@@ -9556,7 +9569,11 @@ func _build_settings() -> void:
 		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wrow.add_child(wl)
 		for ws in [["작게", 0.6], ["보통", 0.75], ["크게", 0.9]]:
-			_btn(wrow, ws[0], func(): _win_size(ws[1])).custom_minimum_size.x = 80
+			var wb := _btn(wrow, ws[0], func(): _win_size(ws[1]))
+			wb.custom_minimum_size.x = 80
+			win_btns[wb] = ws[1]
+		_win_mark()
+		get_window().size_changed.connect(_win_mark)
 	var row := HBoxContainer.new()
 	opt.add_child(row)
 	var l := Label.new()
@@ -9646,7 +9663,7 @@ func _build_settings() -> void:
 	var ab := Label.new()
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ab.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
-	ab.text = "실제 결제는 없습니다. 기록은 이 기기에만 저장되니, 기기를 바꿀 때는 이전 코드로 옮겨 주세요."
+	ab.text = "실제 결제 없음. 기기를 바꿀 때는 이전 코드로 옮겨 주세요."
 	about.add_child(ab)
 	about.add_child(srow)
 	var lb := _btn(srow, "라이선스", _license_popup)
