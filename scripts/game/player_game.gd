@@ -1549,8 +1549,17 @@ func _sweep_left(auto: bool) -> void:
 
 
 # ── 환생 ────────────────────────────────────────────────────────
-func can_prestige() -> bool:
-	return g - 1 > record_start
+func can_prestige() -> bool:   # 새로 얻는 것이 있을 때만
+	return g - 1 > record_start and (rebirth_points() > 0 or (marks < Formulas.mark_cap(tier) and marks_gain() > 0))
+
+
+# 환생이 주는 특성 포인트: 새로 넘긴 스테이지만큼. 잘게 나눠 환생해도 합계가 같음 (150마다 1점, 첫 10점 뒤로는 550마다 1점)
+func rebirth_points() -> int:
+	return maxi(points_at(g - 1) - points_at(record_start), 0)
+
+
+static func points_at(b: int) -> int:
+	return b / 150 if b < 1500 else 10 + (b - 1500) / 550
 
 
 func marks_gain() -> int:   # 반복 노드의 증표 +1%씩 반영
@@ -1581,7 +1590,7 @@ func prestige() -> bool:
 		return false
 	cp_best = maxf(cp_best, cp())   # 리그는 환생 전 전투력으로
 	marks = mini(Formulas.mark_cap(tier), marks + marks_gain())
-	trait_points_earned += 1
+	trait_points_earned += rebirth_points()
 	say("prestige")
 	Daily.add(self, "record")   # 일일 미션 집계
 	loop_log.append([play_sec, best])

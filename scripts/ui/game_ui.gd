@@ -1335,7 +1335,7 @@ func _rebirth_got() -> String:   # 얻는 증표가 없으면 "증표 +0" 대신
 	var n := game.marks_preview()
 	if n > 0:
 		return "증표 +%d" % n
-	return "증표 최대" if game.marks >= Formulas.mark_cap(game.tier) else "특성 포인트 +1"
+	return "증표 최대" if game.marks >= Formulas.mark_cap(game.tier) else "특성 포인트 +%d" % game.rebirth_points()
 
 
 func _rebirth_draw(ci: CanvasItem, sz: Vector2, got: String) -> void:   # 별하늘 아래 빛기둥 속 용사와 얻는 증표
@@ -1399,7 +1399,8 @@ func _prestige_popup() -> void:
 	dlg.add_child(vb)
 	_pop_scene(vb, Vector2(480, 280), func(ci, sz): _rebirth_draw(ci, sz, got))
 	var ptr := []   # 쓸 곳이 없으면 빼는 줄
-	ptr = [[UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+1", UiTheme.GOLD]]
+	if game.rebirth_points() > 0:
+		ptr.append([UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % game.rebirth_points(), UiTheme.GOLD])
 	if gain > 0:   # "x1.00" 줄은 뺌
 		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", _rebirth_x(), UiTheme.TEXT])
 	_rows(vb, ptr + [
@@ -11421,7 +11422,8 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	if not page_big:
 		trait_ban.custom_minimum_size.y = 150.0 + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
 	trait_ban.queue_redraw()
-	trait_go.visible = not tall and gm.can_prestige() and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
+	trait_go.text = "환생   특성 포인트 +%d" % gm.rebirth_points()
+	trait_go.visible = not tall and gm.rebirth_points() > 0 and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # 성장 화면의 [환생]과 같은 기준
 	if page_big:   # 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
 		trait_ban.custom_minimum_size.y = (190.0 if tall or (trait_go.visible and gm.traits.has("auto")) else 250.0) + _spare_h() * 0.4

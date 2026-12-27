@@ -471,6 +471,14 @@ func _test_player() -> void:
 	clm2.record_start = 2000
 	_check("climb back faster", clm.g >= clg * 2 and clg > 1 and clm.climb_speed() == 3.0 and clm2.climb_speed() == 1.0, "%d %d" % [clm.g, clg])
 	_check("no repeat farming", not z.can_prestige(), "")
+	var rbs := [PlayerGame.new(3), PlayerGame.new(3)]   # 잘게 나눠 환생해도 특성 포인트 합계가 같음
+	for bst: int in range(100, 6001, 100):
+		for k in range(2):
+			if k == 0 or bst == 6000:
+				rbs[k].g = bst + 1
+				rbs[k].best = bst
+				rbs[k].prestige()
+	_check("rebirth points by stage", rbs[0].trait_points_earned == rbs[1].trait_points_earned and rbs[1].trait_points_earned == PlayerGame.points_at(6000), "%d %d" % [rbs[0].trait_points_earned, rbs[1].trait_points_earned])
 	# 6) 15분 일반 플레이 (소환만, 치트 없음): 첫 벽이 1월드 안에서 생긴다
 	var w := PlayerGame.new(11)
 	w.summon_all_max()
