@@ -98,6 +98,29 @@ func _process(_dt: float) -> bool:
 		if shown != [false, true]:
 			_bad += 1
 			print("FAIL 월드 소개: ", shown)
+	if _f == 4:   # 연속 소환: 낮은 등급이면 [멈춤]과 함께 이어지고, SSR 이 나오거나 [멈춤]을 누르면 끝
+		var cut0: bool = _s.summon_cut
+		var gem0: float = _s.game.gems
+		_s.summon_cut = false
+		_s.game.gems = 1e5
+		var saw := []
+		for hi in [false, true]:
+			var got := []
+			got.resize(Formulas.GRADE_COUNT)
+			got.fill(0)
+			got[range(Formulas.GRADE_COUNT).filter(func(k): return Codex.rarity_of_grade(k) == 3)[0] if hi else 0] = 10
+			_s._chain = true
+			_s._codex_summon_popup({"system": 0, "n": 10, "got": got})
+			var w: AcceptDialog = _s.get_children().filter(func(x): return x is AcceptDialog and x.visible)[-1]
+			saw.append([w.ok_button_text, _s._chain])
+			w.confirmed.emit()
+			saw.append(_s._chain)
+			w.hide()
+		_s.summon_cut = cut0
+		_s.game.gems = gem0
+		if saw != [["멈춤", true], false, ["확인", false], false]:
+			_bad += 1
+			print("FAIL 연속 소환: ", saw)
 	if _f == 4:   # 단추를 누른 뒤에는 2초 안에 저장
 		_s._autosave = 0.0
 		_s._refresh()

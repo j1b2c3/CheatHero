@@ -2672,6 +2672,9 @@ func _use_ticket(si: int) -> void:   # 소환 화면 단추와 결과 창의 [�
 	_refresh()
 
 
+var _chain := false   # 연속 소환 중
+
+
 func _codex_summon_popup(r: Dictionary) -> void:
 	Codex._ensure()
 	var si := int(r["system"])
@@ -2682,7 +2685,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			var cr := Codex.rarity_of_grade(k)
 			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
 			top = maxi(top, cr)
-	if summon_cut and not r.has("ticket") and _top_win() == self:
+	var goal := mini(3, Codex.rarity_of_grade(game.pool_top()))   # 연속 소환이 멈추는 등급: SSR (아직 안 나오는 월드면 SR)
+	_chain = _chain and not r.has("ticket") and top < goal and game.gems >= PlayerGame.PULL_GEMS
+	if summon_cut and not r.has("ticket") and _top_win() == self and not _chain:
 		await _summon_burst(Codex.rarities[top]["color"], top)
 	await _new_cuts([r])
 	var dlg := AcceptDialog.new()
@@ -2865,13 +2870,21 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	_top_win().add_child(dlg)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)
+	if _chain:
+		dlg.ok_button_text = "멈춤"
+		for sg in [dlg.confirmed, dlg.canceled]:
+			sg.connect(func(): _chain = false)
+	elif game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)
+		if game.gems >= float(r["n"]) * PlayerGame.PULL_GEMS * 2.0:
+			dlg.add_button("%s까지 연속" % Codex.rarities[goal]["name"], true, "chain").set_meta("plain", true)
+			dlg.add_theme_constant_override("buttons_min_width", 190)   # 단추 셋이 화면 폭 안에
 		var an := minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS))
 		var again := dlg.add_button("%s  %s" % ["다시 소환" if an >= float(r["n"]) else "%s회 소환" % _cnt(an), NumFmt.korean(an * PlayerGame.PULL_GEMS)], true, "again")
 		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_mid_icon(again)
 		again.add_theme_font_size_override("font_size", 23)
-		dlg.custom_action.connect(func(_a):
+		dlg.custom_action.connect(func(a):
+			_chain = a == "chain"
 			dlg.hide()
 			_show_summon(game.summon(si, int(r["n"]))))
 	if r.has("ticket") and game.grade_tickets() > 0:
@@ -2883,6 +2896,11 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	_reveal(reveal)
 	if top >= 3:
 		_sfx("enhance")
+	if _chain:
+		await get_tree().create_timer(1.2).timeout
+		if _chain and is_instance_valid(dlg) and dlg.visible:
+			dlg.hide()
+			_show_summon(game.summon(si, int(r["n"])))
 
 
 func _refresh_extras(gm) -> void:
