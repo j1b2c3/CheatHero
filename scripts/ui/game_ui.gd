@@ -347,6 +347,8 @@ func _ready() -> void:
 			n.button_down.connect(_ease_in.bind(n, Vector2(0.92, 0.92), Vector2.ZERO, 0.18))   # 눌리는 느낌
 		elif n is BaseButton:
 			n.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		if n is BaseButton and n.get_window() == get_window():
+			n.focus_mode = Control.FOCUS_NONE   # 누른 단추가 골라진 채 남아 Enter 에 다시 눌리지 않게 (창 안은 Enter 로 확인)
 		if n is ScrollContainer:
 			n.scroll_deadzone = 12   # 누르다 손이 조금 흔들린 것은 끌기로 보지 않음
 		elif n is Control and n.mouse_filter == Control.MOUSE_FILTER_STOP and not (n is Range or n is LineEdit or n is TextEdit):
@@ -6198,6 +6200,7 @@ var _back_shown := false   # 복귀 선물이 든 우편을 띄웠는지
 var _attend_wait := true
 var _modal_ms := -999999   # 창이 떠 있던 마지막 때
 var _hold_t := 0.0   # 창을 보고 있는 시간
+var _press_ms := -999999   # 마지막으로 누른 때
 
 
 func _check_offers(gm) -> void:
@@ -6205,6 +6208,8 @@ func _check_offers(gm) -> void:
 		return
 	if _modal_open():
 		_modal_ms = Time.get_ticks_msec()
+		return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Time.get_ticks_msec() - _press_ms < 1500:   # 단추를 연달아 누르는 중에 끼어들지 않게
 		return
 	if battle_view.in_contest() or battle_view._world_t > 0.0:   # 레이드·탑 전투와 환생·새 월드 연출이 끝난 뒤에
 		return
@@ -6264,6 +6269,7 @@ func _check_offers(gm) -> void:
 		dlg.confirmed.connect(func(): dlg.queue_free(); _buy_package(id))
 		dlg.canceled.connect(dlg.queue_free)
 		dlg.popup_centered()
+		dlg.get_cancel_button().grab_focus()   # 저절로 뜬 창이라 Space·Enter 가 구매로 이어지지 않게
 		return   # 한 번에 하나만
 
 
@@ -10181,6 +10187,8 @@ func _more_show(on: bool) -> void:   # 더보기 격자를 하단 탭 바로 위
 
 
 func _input(ev: InputEvent) -> void:   # 바깥을 누르면 더보기를 접음 (누른 것은 그대로 전달)
+	if (ev is InputEventMouseButton or ev is InputEventKey) and ev.pressed:
+		_press_ms = Time.get_ticks_msec()
 	# Space 는 퀘스트 [받기]·[이동]. 단추보다 먼저 받아야 방금 누른 [소환] 같은 단추가 다시 눌리지 않음
 	if ev is InputEventKey and ev.keycode == KEY_SPACE and not _modal_open() and not _sleeping() and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if ev.pressed and not ev.echo and quest_btn.is_visible_in_tree():

@@ -833,6 +833,10 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 밀어서 해제 ", sld)
 	_s.sleep_layer.visible = false
+	var fcb: Array = _s.find_children("*", "BaseButton", true, false).filter(func(q): return q.get_window() == root and q.focus_mode != Control.FOCUS_NONE)
+	if not fcb.is_empty():   # 누른 단추가 골라진 채 남으면 Enter 에 소환이 다시 됨
+		fails += 1
+		print("FAIL Enter 에 다시 눌리는 단추 ", fcb.size(), " ", fcb[0].text)
 	var mbk: Array = []   # 마우스 오른쪽·옆 단추: 더보기만 접고, 다음에 화면을 닫고, 첫 화면에서는 그대로
 	_s._open_page("장비")
 	_s._more_show(true)
