@@ -621,6 +621,15 @@ func _check_contest() -> void:
 		if not Badges.menus(_s.game).has(go[1]) or not _s._find_page(go[1]).is_visible_in_tree():
 			fails += 1
 			print("FAIL grow guide ", go, " ", Badges.menus(_s.game).keys())
+	_s.game.gems = 37000.0   # 소환할 다이아가 있으면 도감 보상이 소환을 가로막지 않게
+	_s._grow_guide()
+	var ggw: Window = root.find_children("*", "AcceptDialog", true, false).filter(func(x): return x.visible and x.title == "강해지는 방법")[-1]
+	var ggt: Array = ggw.find_children("*", "Button", true, false).map(func(x): return x.text)
+	if ggt.has("도감 보상") or not ggt.has("소환"):
+		fails += 1
+		print("FAIL grow guide summon first ", ggt)
+	ggw.hide()
+	ggw.queue_free()
 	_s.game.raid_runs = mrr[0]
 	_s.game.gems = mrr[1]
 	_s.game.codex_claimed = mrr[2]
