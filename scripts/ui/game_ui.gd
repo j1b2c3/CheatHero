@@ -1578,6 +1578,7 @@ func _grow_guide() -> void:
 		[_rebirth_first(), rrow[1], rrow[2]],
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전
+		[mb.has("도전"), "도전", "도전"],   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
 		[mb.has("장비"), "장비 강화", "장비"],
 		[mb.has("동료"), "동료 강화", "동료"],
@@ -1629,7 +1630,7 @@ func _grow_guide() -> void:
 		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)
 		if not r[0] and page != "상점":   # 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "동료": "sys_2", "빠른 사냥": "tab_사냥"}.get(page, "tab_" + page)
+		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "동료": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic) or ResourceLoader.exists(gic.replace("/icons/", "/art/")):
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)
 		b.expand_icon = false
@@ -7942,7 +7943,7 @@ func _refresh_rift(gm: PlayerGame) -> void:
 	if not left.is_empty():
 		var i: int = left[0]
 		var goal := Rift.STEP * (i + 1)
-		rift_bar[0].value = clampf(float(r["s"] - goal + Rift.STEP) / Rift.STEP, 0.0, 1.0)
+		rift_bar[0].value = clampf(float(r["s"]) / goal, 0.0, 1.0)
 		rift_bar[1].text = "%d / %d" % [mini(r["s"], goal), goal]
 		_reward_state(rift_btn, Rift.GEMS[i] if goal < Rift.TOP else 1.0, "%d단계" % goal, false, Rift.can(gm, i), -1.0, "cur_gem" if goal < Rift.TOP else "tab_패스")   # 마지막은 등급 선택권을 보여 줌
 	var n := Rift.picks(gm)
