@@ -1565,7 +1565,7 @@ static func points_at(b: int) -> int:
 
 
 func marks_gain() -> int:   # 반복 노드의 증표 +1%씩 반영
-	return Formulas.marks_from(g - 1, record_start)
+	return mini(Formulas.marks_from(g - 1, record_start), Formulas.MARK_ONCE)
 
 
 func marks_preview() -> int:
