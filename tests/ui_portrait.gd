@@ -467,6 +467,19 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		fails += 1
 		print("FAIL second lap hand ", h6, " ", _s._hand_target())
 	_s._close_page()
+	_s.game.quest_idx = 16   # 빠른 사냥 퀘스트의 [이동]은 그 창을 엶
+	_s.game.quest_got = 0
+	var qh_n = _s.game.daily.get("qh")
+	_s.game.daily.erase("qh")
+	_s.quest_btn.pressed.emit()
+	var qh_w: Array = _s.get_children().filter(func(q): return q is Window and q.visible and q.title == "빠른 사냥")
+	if qh_w.size() != 1:
+		fails += 1
+		print("FAIL quick hunt quest ", qh_w.size())
+	for q in qh_w:
+		q.hide()
+	if qh_n != null:
+		_s.game.daily["qh"] = qh_n
 	var hg0: float = _s.game.gems   # 막히지 않아도 100회 소환을 할 수 있으면 [소환], 못 하면 없음
 	_s.game.quest_idx = 13
 	_s.game.quest_got = 0

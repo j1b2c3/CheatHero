@@ -2319,6 +2319,8 @@ func _build_battle(root: Node) -> void:
 			var qk: String = Tutorial.quest_def(game)[0]
 			if _at_wall() and (qk in ["stage", "kill"] or (qk == "upg" and game.best_stat() < 0)):
 				_grow_guide()
+			elif qk == "qh":
+				_qh_popup()
 			else:
 				_open_page(Tutorial.quest_page(game))
 				var qat: Array = Tutorial.grow_at(game) if qk == "grow" else []   # 골드·재료 강화는 안쪽 [강화] 탭에 있음

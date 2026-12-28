@@ -232,6 +232,17 @@ func _test_player() -> void:
 	var qk0: String = Tutorial.quest_def(qnb)[0]
 	qnb.best = 100
 	_check("quest dungeon after unlock", qk0 == "pulls" and Tutorial.quest_def(qnb)[0] == "dungeon", qk0)
+	var qct := PlayerGame.new(3)   # 콘텐츠 퀘스트는 던전 → 빠른 사냥 → 레이드. 레이드가 열리기 전에는 던전, 오늘 이미 한 것도 셈
+	var qct_k := []
+	for qct_b in [999, 1000]:
+		qct.best = qct_b
+		for qct_l in [1, 3, 5, 7]:
+			qct.quest_idx = qct_l * Tutorial.QUESTS.size() + 1
+			qct_k.append(Tutorial.quest_def(qct)[0])
+	qct.quest_idx = 16
+	qct.quest_got = 0
+	Daily.quick_hunt(qct)
+	_check("quest content laps", qct_k == ["dungeon", "qh", "dungeon", "dungeon", "dungeon", "qh", "raid", "dungeon"] and Tutorial.quest_ready(qct), str(qct_k))
 	var qld := PlayerGame.new(3)
 	qld.from_dict(bd.to_dict())
 	var qsk := PlayerGame.new(3)   # 못 깬 돌파 퀘스트는 날이 바뀌면 다음 퀘스트로, 다 깬 것은 받을 때까지 그대로

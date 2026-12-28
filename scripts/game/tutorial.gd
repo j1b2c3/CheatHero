@@ -41,11 +41,21 @@ const QUESTS := [
 ]
 
 
-# 둘째 바퀴의 "소환 10회"(다이아 1000)에서 첫날 10분~1시간 내내 멈춰 있었음 → 홀수 바퀴는 던전 소탕, 짝수 바퀴는 소환 5회
+# 홀수 바퀴의 둘째 퀘스트는 던전 → 빠른 사냥 → 레이드 차례 (하루 무료 횟수가 있어 막히지 않는 것만). 짝수 바퀴는 소환 5회
+const CONTENT := [
+	["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전", 100],   # 끝 칸: 열리는 최고 기록
+	["qh", "빠른 사냥 %s회", 1, 0, 1, "빠른 사냥", 100],
+	["raid", "레이드 %s회 도전", 1, 0, 1, "도전", 1000],
+]
+
+
 static func quest_def(p) -> Array:
 	var lap: int = p.quest_idx / QUESTS.size()
 	if p.quest_idx % QUESTS.size() == 1 and lap > 0:
-		return ["dungeon", "던전 소탕 %s회", 1, 0, 1, "던전"] if lap % 2 == 1 and p.best >= 100 else ["pulls", "소환 %s회", 5, 0, 5, "소환"]
+		if lap % 2 == 0 or p.best < CONTENT[0][6]:
+			return ["pulls", "소환 %s회", 5, 0, 5, "소환"]
+		var c: Array = CONTENT[lap / 2 % CONTENT.size()]
+		return c if p.best >= c[6] else CONTENT[0]
 	if p.quest_idx % QUESTS.size() == 4 and lap > 0:   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물지 않게
 		return ["grow", "장비·스킬·동료 강화 %s회", 1, 0, 1, "동료"]
 	return QUESTS[p.quest_idx % QUESTS.size()]
@@ -60,7 +70,7 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
-	if q[0] in ["upg", "pulls", "dungeon", "grow"]:
+	if q[0] in ["upg", "pulls", "dungeon", "qh", "raid", "grow"]:
 		cur = maxi(cur, Daily.count(p, q[0]))
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 
