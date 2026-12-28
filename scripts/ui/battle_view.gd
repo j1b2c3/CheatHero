@@ -169,6 +169,9 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 	_b_pic = null   # 앞 전투의 적이 쓰러지는 그림으로 나오지 않게
 	_floats.clear()
 	_cfx.clear()
+	_foe_hits.clear()
+	_foe_t = 0.0
+	_foe_ph[0] = 0.0
 
 
 func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력). 많이 오르면 8번으로 나눠 보여 줌
@@ -220,7 +223,7 @@ func _draw_ct(ground: float, k: float) -> void:
 			_glow(Vector2(bx + pow(1.0 - _bin, 2.0) * size.x * 0.5, ground - mh * 0.5), maxf(mw, mh) * 0.75, BACK_LIT)
 		_b_pic = mt   # 등장·쓰러짐은 보스와 같은 연출, 적도 앞으로 덤빔
 		_b_rect = Rect2(bx - mw / 2.0, ground - mh + 10.0, mw, mh)
-		var cdx := pow(1.0 - _bin, 2.0) * size.x * 0.5 - (maxf(0.0, sin(_t * 5.0)) * 26.0 * k if _bin >= 1.0 and not over else 0.0)
+		var cdx := pow(1.0 - _bin, 2.0) * size.x * 0.5 - (foe_lean(_foe_phase(0)) * 36.0 * k if _bin >= 1.0 and not over else 0.0)
 		var crc := Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh)
 		if not _idle(mn, crc, _t * 0.5, HIT_LIT if hit else Color.WHITE):   # 대전의 적도 숨을 쉼
 			draw_texture_rect(mt, crc, false, HIT_LIT if hit else Color.WHITE)
@@ -434,9 +437,9 @@ func _hero_rect(pic: String, foot: Vector2, k: float) -> Rect2:
 	return Rect2(foot - Vector2(w * HERO_PIC[pic][1], h), Vector2(w, h))
 
 
-func _hero_draw(ci: CanvasItem, pic: String, r: Rect2) -> void:
+func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, col := Color.WHITE) -> void:
 	var tx := func(n: String) -> Texture2D: return _tex(n) if ci == self else UiTheme.sprite(n)   # 전투는 도트, 메뉴는 일러스트
-	ci.draw_texture_rect(tx.call(pic), r, false)
+	ci.draw_texture_rect(tx.call(pic), r, false, col)
 
 
 func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   # 메뉴에서 쓰는 용사 그림
@@ -473,18 +476,20 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:
 		return
 	var ct: Array = _cfx[-1]
-	var cp: float = clampf(ct[3] / CFX_T, 0.0, 1.0)
+	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
+
+
+func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽에서 미끄러져 나오는 스킬 이름 띠 (용사·동료). cp: 진행 0~1
 	var ca := clampf((1.0 - cp) * 4.0, 0.0, 1.0)
-	var cc: Color = ROLE_COLORS[ct[0]]
-	var cw := 96.0 + font.get_string_size(Lang.s(ct[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var cw := 96.0 + font.get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var x := lerpf(-cw, 80.0 if _narrow() else 20.0, 1.0 - pow(1.0 - minf(1.0, cp * 6.0), 3.0))
 	var y := maxf(96.0, ground - 180.0 * k - (90.0 if size.y >= 700.0 else 40.0))   # 용사 체력 막대 위
 	draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + cw + 14.0, y), Vector2(x + cw - 8.0, y + 58.0), Vector2(x, y + 58.0)]), Color(0.04, 0.05, 0.14, 0.88 * ca))
 	draw_line(Vector2(x, y + 58.0), Vector2(x + cw - 8.0, y + 58.0), Color(cc, ca), 4.0)
-	if ct[1] != null:
-		draw_texture_rect(ct[1], Rect2(x + 4.0, y - 8.0, 66.0, 66.0), false, Color(1, 1, 1, ca))
-	draw_string_outline(font, Vector2(x + 78.0, y + 38.0), Lang.s(ct[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.03, 0.03, 0.08, ca))
-	draw_string(font, Vector2(x + 78.0, y + 38.0), Lang.s(ct[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(cc.lightened(0.45), ca))
+	if pic != null:
+		draw_texture_rect(pic, Rect2(x + 4.0, y - 8.0, 66.0, 66.0), false, Color(1, 1, 1, ca))
+	draw_string_outline(font, Vector2(x + 78.0, y + 38.0), Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.03, 0.03, 0.08, ca))
+	draw_string(font, Vector2(x + 78.0, y + 38.0), Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(cc.lightened(0.45), ca))
 
 
 func toast(txt: String) -> void:
@@ -546,6 +551,59 @@ var _mons := range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])
 var _shot_ph := {}   # 동료 탄이 막 맞았는지
 var _aim := 0   # 지금 노리는 몬스터
 var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+
+
+# 적의 공격: 뒤로 젖혔다가 용사 쪽으로 덤비고 돌아감. 그림일 뿐이고 용사는 쓰러지지 않음
+const FOE_HZ := [0.36, 0.4, 0.8]   # 한 마리가 1초에 덤비는 횟수 (몬스터, 보스, 짧게 끝나는 대전의 적)
+const FOE_FX := ["leaf", "poison", "sun", "ice", "water", "fire", "bolt", "shadow", "blood", "time"]   # 월드별 보스 일격의 색
+var _foe_t := 0.0
+var _foe_ph := [0.0, 0.0, 0.0]
+var _foe_hits: Array = []   # 용사가 맞은 자국 [이펙트, 지난 시간, 용사 가운데에서 비낀 자리]
+var _hurt_t := 0.0   # 용사가 맞아 붉게 밀리는 시간
+var _dip := 0.0   # 맞아서 잠깐 닳은 체력
+const HURT_T := 0.2
+
+
+func _foe_phase(i: int) -> float:
+	return fmod(_foe_t * FOE_HZ[2 if in_contest() else 1 if _one_foe() else 0] + i * 0.37, 1.0)
+
+
+func _one_foe() -> bool:
+	return in_contest() or info.get("boss", false)
+
+
+static func foe_lean(p: float) -> float:   # -0.5 젖힘, 1 이 닿는 순간 (박자 0 과 1)
+	if p > 0.94:
+		return lerpf(-0.5, 1.0, (p - 0.94) / 0.06)
+	if p > 0.78:
+		return -0.5 * smoothstep(0.78, 0.9, p)
+	return 1.0 - smoothstep(0.0, 0.24, p)
+
+
+func _foe_step(dt: float) -> void:
+	_hurt_t = maxf(_hurt_t - dt, 0.0)
+	_dip = maxf(_dip - dt * 0.08, 0.0)
+	for fh in _foe_hits:
+		fh[1] += dt
+	_foe_hits = _foe_hits.filter(func(fh): return fh[1] < 0.3)
+	if info.get("dash", false) and not in_contest() or _ct_over():
+		return
+	_foe_t += dt
+	var one := _one_foe()
+	for i in range(1 if one else 3):
+		var p := _foe_phase(i)
+		var landed: bool = p < _foe_ph[i] and (_bin >= 1.0 if one else _mons[i][2] >= 1.0 and _mons[i][3] <= 0.0)
+		_foe_ph[i] = p
+		if not landed:
+			continue
+		_hurt_t = HURT_T
+		_dip = minf(_dip + (0.16 if one else 0.05), 0.4)
+		if one:
+			var bg: int = int(_ct["bg"]) if in_contest() else int(info.get("world", 1))
+			_foe_hits.append(["bigcut_" + FOE_FX[clampi(bg, 1, 10) - 1], 0.0, Vector2.ZERO])
+			_shake_t = maxf(_shake_t, 0.14)
+		else:
+			_foe_hits.append(["cut_blood", 0.0, Vector2(randf_range(-10, 14), randf_range(-24, 18))])
 
 
 func _mon_n() -> int:   # 지금 서 있는 몬스터 수 (작게 3, 크게 5)
@@ -661,6 +719,8 @@ func update_state(d: Dictionary) -> void:
 	if d.get("boss", false) and not info.get("boss", false):   # 보스 등장 순간 경고
 		_boss_time = float(d.get("boss_lim", BOSS_TIME))
 		_bin = _bin if in_contest() else 0.0
+		_foe_t = 0.0
+		_foe_ph[0] = 0.0
 		if not d.get("quiet", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8
 	if info.get("boss", false) and not d.get("boss", false):
@@ -744,6 +804,7 @@ func _process(dt: float) -> void:
 		_warn_t = maxf(_warn_t - dt, 0.0)
 	_slash_t = maxf(_slash_t - dt, 0.0)
 	_atk_t = maxf(_atk_t - dt, 0.0)
+	_foe_step(dt)
 	if info.get("boss", false):
 		_boss_time = float(info.get("boss_lim", BOSS_TIME)) - float(info.get("boss_t", 0.0))
 		var bhp := 1.0 - float(info.get("boss_dmg", 0.0))
@@ -1075,7 +1136,9 @@ func _draw() -> void:
 			draw_circle(Vector2(hx + sin(pi * 2.4) * 52.0 * k, ground - 180.0 * k * pp), 4.5 * (1.0 - pp) + 1.0, Color(1.0, 0.95, 0.6, pa))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var hpic := "hero_atk" if _atk_t > 0.0 and not _ct_over() else "hero"
-	var hr := _hero_rect(hpic, Vector2(hx, ground + 10 + bob), k * 1.19)   # 어른 비율이라 조금 크게
+	var hurt := _hurt_t / HURT_T
+	var hr := _hero_rect(hpic, Vector2(hx - hurt * 7.0 * k, ground + 10 + bob), k * 1.19)   # 어른 비율이라 조금 크게
+	var hcol := Color.WHITE.lerp(Color(1.5, 0.6, 0.55), hurt)
 	var lose: float = 0.0   # 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
 	if in_contest() and not _ct["win"]:
 		lose = clampf((float(_ct["t"]) - CT_T + CT_END) / 0.35, 0.0, 1.0)
@@ -1089,8 +1152,8 @@ func _draw() -> void:
 		var gk := int(allies[2][0])
 		var gc: Color = allies[2][1]
 		_aura(Vector2(hr.get_center().x, hr.end.y - 4.0 * k), hr.size.y * 1.05, gc, [0, 0, 0, 6, 10, 14][gk], k)
-	if hpic != "hero" or not _idle("hero", hr, _t * 0.6):
-		_hero_draw(self, hpic, hr)
+	if hpic != "hero" or not _idle("hero", hr, _t * 0.6, hcol):
+		_hero_draw(self, hpic, hr, hcol)
 	var gear: Array = info.get("gear", [])   # 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):
 		if not _cache.has(gear[gi]):
@@ -1105,6 +1168,7 @@ func _draw() -> void:
 	var hp := 0.15 + 0.85 * _boss_time / float(info.get("boss_lim", BOSS_TIME)) if blocked and info.get("boss", false) else 1.0
 	if in_contest():   # 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
+	hp = maxf(hp - _dip, minf(hp, 0.08))
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	if str(info.get("title", "")) != "":
@@ -1145,9 +1209,13 @@ func _draw() -> void:
 		_b_rect = Rect2(bx - bw / 2.0, ground - bh + 10, bw, bh)
 		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
 		_b_tint = ZONE_TINT[wd - 1] if bkind == "구역 보스" else Color.WHITE
+		var blean := foe_lean(_foe_phase(0)) * _bin if not dash else 0.0
+		bdx -= blean * 36.0 * k
+		_tilt(shk, Vector2(bx + bdx, ground + 8.0), blean * -0.09)
 		var brc := Rect2(bx - bw / 2.0 + bdx + (6.0 * k if hit else 0.0), ground - bh + 10, -bw, bh)
 		if not _idle(b_nm, brc, _t * 0.5, HIT_LIT * _b_tint if hit else _b_tint):
 			draw_texture_rect(bt, brc, false, HIT_LIT * _b_tint if hit else _b_tint)
+		draw_set_transform(shk)
 		var lbt := maxf(ground - bh, 76.0)
 		var lshort := ground - bh < 76.0   # 띠가 낮을 때는 이름 줄을 그릴 자리가 없어 HP 막대만
 		if lshort:
@@ -1184,6 +1252,8 @@ func _draw() -> void:
 			_mon_mid[i] = Vector2(mx, mg - mh * 0.5 - fly)
 			mx += (1.0 - ms[2]) * 90.0 * k + dq * 40.0 * k
 			fly += sin(dq * PI) * 26.0 * k
+			var mlean: float = foe_lean(_foe_phase(i)) * ms[2] * (1.0 - dq) if i < 3 and not dash else 0.0   # 앞줄만 덤빔
+			mx -= mlean * (maxf(0.0, mx - hx) * 0.45 if mlean > 0.0 else 16.0 * k)
 			var mal: float = (1.0 - dq * dq) * minf(1.0, ms[2] * 2.0)
 			if mal > 0.5:
 				draw_ellipse_shadow(Vector2(mx, mg + 8), 22.0 * k)
@@ -1192,8 +1262,10 @@ func _draw() -> void:
 			var hit := _atk_t > 0.0 and i == _hit_i and dq < 0.35   # 차례로 맞음 / 맨 앞 몬스터 피격 번쩍임·밀림
 			var mrc := Rect2(mx - mw / 2.0 + (8.0 * k if hit else 0.0), mg - mh + 10 - (j if fly > 0.0 else 0.0) - fly, -mw, mh)
 			var mlit := Color(HIT_LIT, mal) if hit else Color(1, 1, 1, mal)
+			_tilt(shk, Vector2(mx, mg + 8.0), mlean * -0.16)
 			if not _idle("mon_%s_%d" % mnn, mrc, _t * 0.7 + i * 0.37, mlit):
 				draw_texture_rect(mt, mrc, false, mlit)
+			draw_set_transform(shk)
 			if dq == 0.0 and ms[2] >= 0.5:
 				_hp_bar(Rect2(mx - 18 * k, mg - mh - 10 - fly, 36 * k, 6), ms[1], Color(0.9, 0.25, 0.25))
 	if _bdie > 0.0 and _b_pic != null:   # 잡은 보스가 번쩍이고 뒤로 넘어가며 사라짐
@@ -1247,6 +1319,8 @@ func _draw() -> void:
 	_draw_goblin(w, ground, k)
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):
 		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot, 4.0 * k), 0.0, Vector2(1, -1) if _slash_up else Vector2.ONE)
+	for fh: Array in _foe_hits:
+		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1))
 	_draw_floats(font, w, false)
 	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):
 		if _hint_ms == 0:
@@ -1327,21 +1401,8 @@ func _draw() -> void:
 			_glow(stg, 90.0 * k, Color(scol, 0.4 * sa))
 			_fx("bigcut_" + spal, prog, stg)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
-		if _banner_t > 0.0 or not _cfx.is_empty():
-			sa = 0.0
-		if _warn_t > 0.0 or _fail_t > 0.0 or _win_t > 0.0:
-			sa = 0.0
-		sa = minf(1.0, sa * 2.5)
-		var sy := top_y - 34.0
-		var sfs := 34
-		var sip := _skill_ic if _skill_ic != "" else "res://assets/icons/skill_%d.png" % _skill_i   # 스킬 아이콘을 이름 위에 크게
-		if ResourceLoader.exists(sip) and _flash_t <= 0.0:
-			var st: Texture2D = UiTheme.icon(sip)
-			var sz := 44.0 * (1.0 + prog * 0.3)
-			var tw := font.get_string_size(Lang.s(_skill_name + "!"), HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-			draw_texture_rect(st, Rect2(hx - tw / 2.0 - sz - 6.0, sy - 12.0 - sz / 2.0, sz, sz), false, Color(1, 1, 1, sa))
-		draw_string_outline(font, Vector2(hx - 200.0, sy), Lang.s(_skill_name + "!"), HORIZONTAL_ALIGNMENT_CENTER, 400.0, sfs, 8, Color(0.03, 0.03, 0.08, sa))
-		draw_string(font, Vector2(hx - 200.0, sy), Lang.s(_skill_name + "!"), HORIZONTAL_ALIGNMENT_CENTER, 400.0, sfs, Color(scol.lightened(0.5), sa))
+		if _cfx.is_empty() and not _toast_on() and maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) <= 0.0:
+			_cut_in(font, ground, k, UiTheme.icon(_skill_ic if _skill_ic != "" else "res://assets/icons/skill_%d.png" % _skill_i), _skill_name, scol, prog)
 		draw_set_transform(Vector2.ZERO)
 	_draw_floats(font, w, true)
 	if _fail_t > 0.0:   # 보스 도전 실패 띠 (회색 화면 + 붉은 글)
@@ -1533,6 +1594,10 @@ func _hp_bar(r: Rect2, frac: float, col: Color, a := 1.0) -> void:   # a: 옅어
 	else:
 		_bar_in.modulate_color = Color(col.lightened(0.1) * 1.12, a)
 		draw_style_box(_bar_in, Rect2(r.position, Vector2(w, r.size.y)))
+
+
+func _tilt(shk: Vector2, pv: Vector2, a: float) -> void:   # pv 를 축으로 기울임
+	draw_set_transform(shk + pv - pv.rotated(a), a)
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
