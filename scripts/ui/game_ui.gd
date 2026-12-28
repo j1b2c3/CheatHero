@@ -1575,6 +1575,7 @@ func _grow_guide() -> void:
 		[game.can_promote(), "승급 시험", "성장"],
 		[not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE, "승급 던전", "성장"],   # 승급석만 모자랄 때
 		[mb.has("특성"), "특성", "특성"],
+		[mb.has("도감"), "도감 보상", "도감"],   # 받을 수 있는 다이아
 		[_rebirth_first(), rrow[1], rrow[2]],
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전

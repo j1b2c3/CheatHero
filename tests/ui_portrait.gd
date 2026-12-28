@@ -608,19 +608,22 @@ func _check_contest() -> void:
 	if not Enhance.mat_ready(_s.game, 0) or not _s.enh_all[0].is_visible_in_tree():
 		fails += 1
 		print("FAIL grow guide enhance tab ", Enhance.mat_ready(_s.game, 0))
-	var mrr: Array = [_s.game.raid_runs, _s.game.gems]   # 레이드가 남았으면 강해지는 방법에 [도전]이 있고 그 화면을 여는지
+	var mrr: Array = [_s.game.raid_runs, _s.game.gems, _s.game.codex_claimed]   # 남은 레이드와 받을 도감 보상이 강해지는 방법에 있고 그 화면을 여는지
 	_s.game.raid_runs = 0
 	_s.game.gems = 0.0
-	_s._grow_guide()
-	for gb in root.find_children("*", "Button", true, false):
-		if gb.text == "도전" and gb.is_visible_in_tree() and gb.get_window() != root:
-			gb.pressed.emit()
-			break
-	if not Badges.menus(_s.game).has("도전") or not _s._find_page("도전").is_visible_in_tree():
-		fails += 1
-		print("FAIL grow guide challenge ", Badges.menus(_s.game).keys())
+	_s.game.codex_claimed = []
+	for go in [["도전", "도전"], ["도감 보상", "도감"]]:
+		_s._grow_guide()
+		for gb in root.find_children("*", "Button", true, false):
+			if gb.text == go[0] and gb.is_visible_in_tree() and gb.get_window() != root:
+				gb.pressed.emit()
+				break
+		if not Badges.menus(_s.game).has(go[1]) or not _s._find_page(go[1]).is_visible_in_tree():
+			fails += 1
+			print("FAIL grow guide ", go, " ", Badges.menus(_s.game).keys())
 	_s.game.raid_runs = mrr[0]
 	_s.game.gems = mrr[1]
+	_s.game.codex_claimed = mrr[2]
 	_s._close_page()
 	_s.game.best = mf[0]
 	_s.game.mats[0] = mf[1]
