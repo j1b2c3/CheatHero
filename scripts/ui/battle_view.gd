@@ -1447,8 +1447,11 @@ func _draw() -> void:
 		_hp_bar(Rect2(hx0, 10, hw, 28), float(_ct.get("hp", 1.0)) if ctm else _boss_hp, Color(0.85, 0.2, 0.2))
 		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
 		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:
-			draw_string_outline(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, 21, 7, Color(0.03, 0.03, 0.08))
-			draw_string(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, 21, bs[2])
+			var bsz := 21
+			while bs[1] == HORIZONTAL_ALIGNMENT_LEFT and bsz > 14 and font.get_string_size(Lang.s(bs[0]), bs[1], -1, bsz).x > hw - 75.0:   # 긴 이름이 남은 초와 붙지 않게
+				bsz -= 1
+			draw_string_outline(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, 7, Color(0.03, 0.03, 0.08))
+			draw_string(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, bs[2])
 	else:
 		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % int(info.get("gap", 50)), int(info.get("gap", 50))]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
 		draw_string_outline(font, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
