@@ -114,6 +114,7 @@ var wopen_world := 1
 var wopen_day := 1
 var wopen_season := 0   # 시즌 이벤트면 시즌 번호 (1부터), 월드 이벤트면 0
 var wopen_claimed: Array = []
+var rift := {}   # 균열 토벌 진행 (Rift.fresh)
 var wprog := {}
 var offline_msg := ""   # 자리 비운 동안 요약 (저장 안 함)
 var offline_span := [0.0, 0.0]   # [방치 인정 시간, 방치 한도] 초 (저장 안 함)
@@ -844,6 +845,7 @@ func is_boss() -> bool:
 
 # ── 전투 ────────────────────────────────────────────────────────
 func step(dt: float) -> void:
+	Rift.advance(self, dt)
 	var climb := climb_speed()
 	_carry += dt * climb
 	if stat_auto:   # 1초마다 일괄 강화
@@ -1838,6 +1840,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
+		"rift",
 		"pay_mon",
 		"pull_log",
 		"title",
@@ -1894,6 +1897,8 @@ func from_dict(d: Dictionary) -> void:
 					if not got.has(int(x)):   # 이미 두 번 받은 저장의 중복도 정리
 						got.append(int(x))
 				set(f, got)
+			"rift":
+				rift = Rift.from_save(v)
 			"weekly":
 				weekly = v
 				if v.has("bingocells"):   # 연 빙고 칸: 정수로 되돌리고, 두 번 열린 저장은 한 번으로
@@ -1970,6 +1975,7 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # loaded: 지�
 				_seen_at = float(parsed["saved_unix"])
 				_seen_day = int(parsed.get("seen_day", local_day(_seen_at)))
 				var away := now - _seen_at
+				Rift.advance(self, away, true)   # 날이 넘어가기 전에. 마지막 날 끈 사람의 몫까지
 				real_days_passed(local_day(now) - _seen_day)
 				offline_reward(away)
 				seen(now)

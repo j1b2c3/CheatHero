@@ -137,6 +137,10 @@ var sx_pic: Control   # 시즌 교환소 배너와 상품 칸 {id: [칸, 그림�
 var sx_cells := {}
 var roulette_btn: Button   # 주간 행운 룰렛
 var dice_btn: Button   # 주간 주사위 보드
+var rift_pic: Control   # 균열 토벌
+var rift_bar: Array
+var rift_btn: Button
+var rift_bless: Array = []
 var wopen_label: Label   # 월드 오픈 이벤트
 var wopen_buttons: Array = []
 var wopen_box: VBoxContainer
@@ -7860,12 +7864,94 @@ func _build_daily() -> void:
 	for i in range(Daily.RACE_PULLS.size()):
 		race_buttons.append(_btn(srow, "", func(): _claim("소환 레이스", func(): Daily.claim_race(game, Daily.RACE_KILLS.size() + i))))
 	_season_shop(v)
+	_rift_card(v)
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
 		_reward_tile(cb, 100)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
+
+
+func _rift_card(v: Node) -> void:   # 전투 그림, 단계 막대와 다음 보상, 축복 세 칸
+	var cv := _card(v)
+	v.move_child(cv.get_parent(), 1)
+	rift_pic = Control.new()
+	rift_pic.custom_minimum_size.y = 170
+	rift_pic.clip_contents = true
+	rift_pic.draw.connect(func(): _rift_draw(rift_pic, rift_pic.size))
+	rift_pic.create_tween().set_loops().tween_callback(func():
+		if rift_pic.is_visible_in_tree():
+			rift_pic.queue_redraw()).set_delay(0.05)
+	cv.add_child(rift_pic)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	cv.add_child(row)
+	rift_bar = _bar(row)
+	rift_btn = _btn(row, "", func(): _claim("균열 토벌", func(): Rift.claim_all(game)))
+	_reward_tile(rift_btn, 84)
+	rift_btn.custom_minimum_size.x = 110
+	rift_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var g3 := _grid3(cv)
+	for i in range(Rift.BLESS.size()):
+		var b := _btn(g3, "", func():
+			Rift.pick(game, i)
+			_refresh())
+		_tile(b, Vector2(0, 104), 44)
+		_cell_labels(b, 40.0)
+		b.icon = UiTheme.icon("res://assets/%s.png" % ["icons/stat_0", "icons/cur_gold", "art/moon"][i], 44)
+		b.text = "%s x%s" % [Rift.BLESS[i][0], Rift.BLESS[i][1]]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
+		b.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
+		rift_bless.append(b)
+
+
+func _rift_draw(ci: CanvasItem, sz: Vector2) -> void:   # 시즌 배경 앞에서 용사가 몬스터와 싸움. 30단계마다 몬스터가 바뀌고 그 앞은 보스
+	if not Rift.active(game):
+		return
+	var s: int = Rift.st(game)["s"]
+	var bg: Texture2D = load("res://assets/art/season_%d.jpg" % (game.season_idx % Passes.THEMES.size()))
+	ci.set_meta("bg", bg)
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false, Color(0.7, 0.6, 0.9))
+	var hit := fmod(Time.get_ticks_msec() / 1000.0, 0.9) / 0.9
+	var lunge := sin(minf(hit / 0.35, 1.0) * PI)
+	battle_view.draw_hero(ci, Vector2(sz.x - 300.0 + lunge * 46.0, sz.y - 14.0), minf(0.95, sz.y / 190.0), game.owned)
+	var w := mini((s - 1) / Rift.STEP + 1, Formulas.WORLDS)
+	var boss := s % 10 == 0
+	var t := UiTheme.sprite("boss_%d" % w if boss else "mon_%s_%d" % [BattleView.world_mons(w)[s % 3], w])
+	var h := (140.0 if boss else 92.0) * sz.y / 170.0
+	var mw := h * t.get_width() / t.get_height()
+	var back := maxf(0.0, sin((hit - 0.15) * PI)) * 10.0 if hit > 0.15 and hit < 0.6 else 0.0
+	ci.draw_texture_rect(t, Rect2(sz.x - 110.0 - mw / 2.0 + back, sz.y - h - 12.0, -mw, h), false, Color(1.5, 1.3, 1.3) if hit > 0.15 and hit < 0.28 else Color.WHITE)
+	_left_shade(ci, sz)
+	_pic_text(ci, Vector2(16, 36), "균열 토벌  ·  %d일 남음" % Rift.days_left(game), 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 82), "%d단계" % s, 36, UiTheme.GOLD)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
+func _refresh_rift(gm: PlayerGame) -> void:
+	var on := Rift.active(gm)
+	rift_pic.get_parent().get_parent().visible = on
+	if not on:
+		return
+	var r := Rift.st(gm)
+	var left := range(Rift.GEMS.size()).filter(func(i): return not r["got"].has(i))
+	(rift_bar[0].get_parent() as Control).visible = not left.is_empty()
+	if not left.is_empty():
+		var i: int = left[0]
+		var goal := Rift.STEP * (i + 1)
+		rift_bar[0].value = clampf(float(r["s"] - goal + Rift.STEP) / Rift.STEP, 0.0, 1.0)
+		rift_bar[1].text = "%d / %d" % [mini(r["s"], goal), goal]
+		_reward_state(rift_btn, Rift.GEMS[i] if goal < Rift.TOP else 1.0, "%d단계" % goal, false, Rift.can(gm, i), -1.0, "cur_gem" if goal < Rift.TOP else "tab_패스")   # 마지막은 등급 선택권을 보여 줌
+	var n := Rift.picks(gm)
+	for i in range(rift_bless.size()):
+		var b: Button = rift_bless[i]
+		b.disabled = n <= 0
+		_hl(b, n > 0)
+		(b.get_node("amt") as Label).text = str(r["bless"][i]) if r["bless"][i] > 0 else ""
+		_tile_state(b, "", false, -1.0)
 
 
 func _season_shop(v: Node) -> void:
@@ -9839,6 +9925,7 @@ func _woke(now: float) -> bool:
 		return false
 	var was := _purse()
 	var today := PlayerGame.local_day(now)
+	Rift.advance(game, away, true)   # 날이 넘어가기 전에
 	if _utc_day >= 0 and today > _utc_day:
 		game.real_days_passed(today - _utc_day)
 	_utc_day = maxi(_utc_day, today)
@@ -11052,6 +11139,7 @@ func _refresh() -> void:
 	_tile_state(dice_btn, "", false, -1.0)
 	_hl(bingo_btn, Daily.bingo_left(gm) > 0)
 	_tile_state(bingo_btn, "", false, -1.0)
+	_refresh_rift(gm)
 	wopen_box.visible = WorldOpen.active(gm)
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
 	wopen_label.set_meta("big", 170)

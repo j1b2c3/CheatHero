@@ -1085,6 +1085,48 @@ func _test_player() -> void:
 	nwo.from_dict(nwo_o)
 	nwo_r.append(WorldOpen.active(nwo))
 	_check("first week missions", nwo_r == [true, false, false, true, 1, 3, false], str(nwo_r))
+	var rfa := PlayerGame.new(20)   # 균열 토벌: 시즌 셋째 주에만, 첫 시즌은 쉼
+	var rf_on := []
+	for rf_d in [15, 42, 43, 49, 50, 71]:
+		rfa.day = rf_d
+		rf_on.append(Rift.active(rfa))
+	_check("rift opens third week", rf_on == [false, false, true, true, false, true], str(rf_on))
+	for rf_c in [[5, [0], 300], [5, [1], 300], [5, [2], 300], [2, [0], 283], [1, [0], 207]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
+		var rfp := PlayerGame.new(20)
+		rfp.day = 43
+		var rf_up := 0
+		for rf_d in range(7):
+			for rf_k in range(rf_c[0]):
+				var rf_s: int = Rift.st(rfp)["s"]
+				if rf_d + rf_k > 0:
+					Rift.advance(rfp, (24.0 / rf_c[0] - 8.0 / 60.0) * 3600.0, true)
+				for rf_t in range(480):
+					Rift.advance(rfp, 1.0)
+					while Rift.pick(rfp, rf_c[1][0]):
+						pass
+				rf_up += int(Rift.st(rfp)["s"] > rf_s)
+			rfp.day += 1
+		var rf_e: int = rfp.rift["s"]
+		_check("rift pace %s" % [rf_c], absi(rf_e - rf_c[2]) <= 5 and rf_up >= mini(rf_c[0] * 7, 20), "%d단계, 오른 접속 %d" % [rf_e, rf_up])
+	var rfr := PlayerGame.new(20)   # 저장을 거쳐도 보상은 한 번, 축복은 단계만큼만
+	rfr.day = 49
+	rfr.gems = 0.0
+	Rift.st(rfr)["s"] = 65
+	var rfr_r := [Badges.mission_tabs(rfr).has("이벤트"), Rift.claim(rfr, 0), Rift.claim(rfr, 0), Rift.claim(rfr, 2), rfr.gems, Rift.pick(rfr, 1)]
+	rfr.from_dict(JSON.parse_string(JSON.stringify(rfr.to_dict())))
+	rfr_r += [Rift.claim(rfr, 0), Rift.picks(rfr), Rift.pick(rfr, 1), Rift.pick(rfr, 1), rfr.rift["bless"]]
+	_check("rift claim once", rfr_r == [true, true, false, false, 500.0, true, false, 1, true, false, [0, 2, 0]], str(rfr_r))
+	rfr.inbox.clear()   # 끝나면 못 받은 것은 우편으로, 다음 이벤트는 1단계부터
+	rfr._day_pass(false)
+	var rfr_m: Array = rfr.inbox.filter(func(m): return m[0] == "못 받은 보상")
+	var rfr_e := [rfr_m.size(), rfr_m[0][2] >= 500.0 if not rfr_m.is_empty() else false, Rift.active(rfr), Rift.claim(rfr, 1)]
+	rfr.day = 71
+	_check("rift ends", rfr_e == [1, true, false, false] and Rift.st(rfr) == Rift.fresh(2), str(rfr_e))
+	var rfo := PlayerGame.new(20)   # 옛 저장에는 없는 항목
+	var rfo_d: Dictionary = rfo.to_dict()
+	rfo_d["rift"] = {}
+	rfo.from_dict(JSON.parse_string(JSON.stringify(rfo_d)))
+	_check("rift empty save", rfo.rift == {}, str(rfo.rift))
 	var sev := PlayerGame.new(20)   # 새 시즌에 7일 이벤트: 월드 이벤트 중이면 건너뜀, 새 월드에 들어가면 월드 이벤트로 바뀜
 	sev.day = Passes.SEASON_DAYS + 1
 	Passes.new_season_check(sev, false)

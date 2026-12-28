@@ -414,6 +414,8 @@ static func claim_left(p) -> void:   # 날·주·월드 이벤트가 끝날 때 
 	if p.day + 1 - p.wopen_day >= WorldOpen.DAYS:
 		for i in range(WorldOpen.MISSIONS.size()):
 			WorldOpen.claim(p, i)
+	if Rift.active(p) and Rift.days_left(p) <= 1:
+		Rift.claim_all(p)
 
 
 static func new_day(p, auto: bool) -> void:

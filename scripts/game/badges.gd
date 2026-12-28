@@ -9,7 +9,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if not mt.is_empty():
 		out["미션"] = true
 		out.merge(mt)
-	if Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0:   # 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
+	if Rift.picks(p) + Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0:   # 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
 		out["이벤트"] = true
 	for i in range(Dungeons.OPEN.size()):
 		if Dungeons.can_run(p, i):
@@ -90,6 +90,7 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 		e = e or Daily.race_can(p, i)
 	for i in range(WorldOpen.MISSIONS.size()):   # 월드 미션
 		e = e or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
+	e = e or Rift.ready(p)
 	var out := {}
 	if d:
 		out["일일"] = true
@@ -151,7 +152,7 @@ static func claim_all(p) -> int:
 			n += 1
 	if Passes.claim_hero(p):
 		n += 1
-	return n
+	return n + Rift.claim_all(p)
 
 
 static func bond_ready(p) -> bool:

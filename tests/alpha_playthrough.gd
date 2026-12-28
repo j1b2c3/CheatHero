@@ -57,6 +57,7 @@ func _run() -> void:
 			print("%d일 %s 승급 %d 환생 %d 소환 %d" % [p.day, Formulas.label(p.max_g), p.tier, p.loops, p.total_pulls])
 			if opt.has("save"):
 				p.save_to("%s%d.json" % [opt["save"], p.day])
+		Rift.advance(p, float(opt["away"]) * 3600.0, true)
 		p._day_pass(false)
 		if float(opt["away"]) > 0.0:
 			p.offline_reward(float(opt["away"]) * 3600.0)
@@ -89,6 +90,8 @@ func _chores(p: PlayerGame) -> void:
 	else:
 		Mailbox.claim_all(p)
 		Badges.claim_all(p)
+	while Rift.pick(p, 0):
+		pass
 	Packages.pay_claim(p)
 	for id in Passes.SHOP:
 		while Passes.shop_buy(p, id):
