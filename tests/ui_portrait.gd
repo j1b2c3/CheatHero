@@ -706,6 +706,7 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL medal round ", md.get_combined_minimum_size())
 	mdb.free()
+	_s.battle_view._toasts.clear()   # 알림은 셋까지만 쌓임
 	_s.game.season_msg = "균열 토벌 시작"   # 시작 알림이 전투 화면에 뜨고 비워지는지
 	_s._refresh()
 	if _s.game.season_msg != "" or not _s.battle_view._toasts.any(func(x): return x[0] == "균열 토벌 시작"):

@@ -562,6 +562,9 @@ var _foe_hits: Array = []   # 용사가 맞은 자국 [이펙트, 지난 시간,
 var _hurt_t := 0.0   # 용사가 맞아 붉게 밀리는 시간
 var _dip := 0.0   # 맞아서 잠깐 닳은 체력
 const HURT_T := 0.2
+var _scroll := 0.0   # 풍경이 흘러간 거리. 보스 앞에서는 멈추고 질주할 때 빨라짐
+var _pace := 30.0
+var _run := 0.0   # 질주 0~1 (잔상과 바람 줄)
 
 
 func _foe_phase(i: int) -> float:
@@ -805,6 +808,9 @@ func _process(dt: float) -> void:
 	_slash_t = maxf(_slash_t - dt, 0.0)
 	_atk_t = maxf(_atk_t - dt, 0.0)
 	_foe_step(dt)
+	_run = move_toward(_run, 1.0 if info.get("dash", false) and not in_contest() else 0.0, dt * 3.0)
+	_pace = lerpf(_pace, 0.0 if info.get("boss", false) and _run <= 0.0 else 30.0 + 330.0 * _run, minf(1.0, dt * 4.0))
+	_scroll += _pace * dt
 	if info.get("boss", false):
 		_boss_time = float(info.get("boss_lim", BOSS_TIME)) - float(info.get("boss_t", 0.0))
 		var bhp := 1.0 - float(info.get("boss_dmg", 0.0))
@@ -991,7 +997,7 @@ func _draw() -> void:
 		_bg_tex = UiTheme.backdrop(wd, bgk.trim_prefix(str(wd)))
 	var bgt := _bg_tex
 	var bgw := bgt.get_width() * h / bgt.get_height()
-	var bgo := fmod(_t * (90.0 if dash else 30.0), bgw * 2.0)
+	var bgo := fmod(_scroll, bgw * 2.0)
 	if in_contest():
 		bgo = maxf((bgw - w) / 2.0, 0.0)
 	for bi in range(ceili((w + bgo) / bgw)):
@@ -1152,6 +1158,8 @@ func _draw() -> void:
 		var gk := int(allies[2][0])
 		var gc: Color = allies[2][1]
 		_aura(Vector2(hr.get_center().x, hr.end.y - 4.0 * k), hr.size.y * 1.05, gc, [0, 0, 0, 6, 10, 14][gk], k)
+	for gi in range(2 if _run > 0.0 and lose <= 0.0 else 0):   # 질주 잔상
+		_hero_draw(self, hpic, Rect2(hr.position - Vector2((36.0 - 18.0 * gi) * k * _run, 0), hr.size), Color(0.7, 0.85, 1.4, (0.16 + 0.14 * gi) * _run))
 	if hpic != "hero" or not _idle("hero", hr, _t * 0.6, hcol):
 		_hero_draw(self, hpic, hr, hcol)
 	var gear: Array = info.get("gear", [])   # 편성한 장비·유물이 용사 앞에 세로로 떠다님
@@ -1174,7 +1182,7 @@ func _draw() -> void:
 	if str(info.get("title", "")) != "":
 		var tf := get_theme_default_font()
 		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0.03, 0.03, 0.08))
+		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 9, Color(0.03, 0.03, 0.08))
 		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, (info["title_col"] as Color).lightened(0.4))
 	# 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	var boss: bool = info.get("boss", false)
@@ -1317,6 +1325,11 @@ func _draw() -> void:
 		else:
 			draw_string(font, Vector2(0, ground - 150), Lang.s("반복 사냥 중"), HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))
 	_draw_goblin(w, ground, k)
+	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄
+		var wl := (60.0 + 26.0 * (wi % 5)) * k
+		var wx := w - fmod(_scroll * (3.0 + 0.5 * (wi % 3)) + wi * 211.0, w + wl)
+		var wy := ground - (190.0 - fmod(wi * 73.0, 230.0)) * k
+		draw_line(Vector2(wx, wy), Vector2(wx + wl, wy), Color(1, 1, 1, 0.35 * _run), 2.0)
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):
 		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot, 4.0 * k), 0.0, Vector2(1, -1) if _slash_up else Vector2.ONE)
 	for fh: Array in _foe_hits:
