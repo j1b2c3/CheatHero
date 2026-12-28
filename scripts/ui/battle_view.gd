@@ -63,8 +63,9 @@ static func mon_name(mn: String, wd: int) -> String:
 	return MON_NAMES.get("%s_%d" % [mn, wd], MON_NAMES.get(mn, mn))
 
 
-static func zone_part(g: int) -> int:   # 월드 안의 세 구간 (1~3구역 0, 4~6구역 1, 7~10구역 2)
-	return mini(maxi(g - 1, 0) % Formulas.STAGES / 1500, 2)
+static func zone_part(g: int) -> int:   # 풍경 세 가지. 4월드까지 1~3 · 4~6 · 7~10구역, 몇 달씩 머무는 5월드부터 구역마다 돌아가며
+	var at := maxi(g - 1, 0)
+	return at % Formulas.STAGES / CheatModel.ZONE % 3 if at >= 4 * Formulas.STAGES else mini(at % Formulas.STAGES / 1500, 2)
 
 
 # 5~8월드에도 한두 달씩 머물게 되어, 뒤 구간마다 어울리는 몬스터가 하나씩 섞임 {월드: [둘째 구간, 셋째 구간]}
@@ -999,7 +1000,7 @@ func _draw() -> void:
 	_dot = maxf(1.0, roundf(1.5 * k * pxs)) / pxs
 	var bgk := "%d" % wd
 	if not in_contest():
-		bgk += (["b", "c", ""] if wd == 10 else ["", "b", "c"])[zone_part(int(info.get("g", 1)))]   # 10월드는 마지막이 원래의 붉은 달
+		bgk += ["", "b", "c"][zone_part(int(info.get("g", 1)))]   # 10월드도 마지막 구역은 원래의 붉은 달
 	if bgk != _bg_key:
 		_bg_old = _bg_tex
 		_bg_t = _t

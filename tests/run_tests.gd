@@ -901,13 +901,14 @@ func _test_player() -> void:
 	var zm_bad := []   # 구간마다 풍경과 몬스터 그림이 모두 있음
 	for zw in range(1, 11):
 		for zp in range(3):
-			var zg: int = (zw - 1) * Formulas.STAGES + zp * 1500 + 1
-			if BattleView.zone_part(zg) != zp or BattleView.zone_part(zg + 1499) != zp or not ResourceLoader.exists("res://assets/art/bg_%d%s.jpg" % [zw, ["", "b", "c"][zp]]):
+			var zs: int = 1500 if zw < 5 else CheatModel.ZONE   # 5월드부터 구역마다 바뀜
+			var zg: int = (zw - 1) * Formulas.STAGES + zp * zs + 1
+			if BattleView.zone_part(zg) != zp or BattleView.zone_part(zg + zs - 1) != zp or not ResourceLoader.exists("res://assets/art/bg_%d%s.jpg" % [zw, ["", "b", "c"][zp]]):
 				zm_bad.append(zg)
 			for zn in BattleView.zone_mons(zg, zw):
 				if not ResourceLoader.exists("res://assets/pixel/px_mon_%s_%d_big.png" % zn) and not ResourceLoader.exists("res://assets/art/px_mon_%s_%d_big.png" % zn):
 					zm_bad.append(zn)
-	_check("zone looks exist", zm_bad.is_empty() and BattleView.zone_part(Formulas.TOTAL) == 2 and BattleView.zone_mons(44000, 9) != BattleView.zone_mons(40001, 9), str(zm_bad))
+	_check("zone looks exist", zm_bad.is_empty() and BattleView.zone_part(Formulas.TOTAL) == 0 and BattleView.zone_part(24500) != BattleView.zone_part(24501) and BattleView.zone_mons(44000, 9) != BattleView.zone_mons(40001, 9), str(zm_bad))
 	var lvc := PlayerGame.new(3)   # 레벨 강화 상한은 마지막 승급까지 오름
 	lvc.max_g = Formulas.TOTAL
 	lvc.tier = 99
