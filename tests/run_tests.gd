@@ -1363,6 +1363,12 @@ func _test_player() -> void:
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
 	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 600.0 and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
 	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
+	var bml := PlayerGame.new(1)   # 껐다 켜도 연 칸은 연 채로 (저장하면 정수가 실수로 바뀌어 같은 칸을 다시 열고 줄 보상을 또 받았음)
+	var bmd: Dictionary = JSON.parse_string(JSON.stringify(bm.to_dict()))
+	bmd["weekly"]["bingocells"].append(4.0)   # 이미 두 번 열린 저장
+	bmd["daily"] = {}
+	bml.from_dict(bmd)
+	_check("bingo reload keeps cells", not Daily.open_bingo(bml, 4) and Daily.bingo_lines(Daily.bingo_cells(bml)) == 1 and Daily.bingo_cells(bml).size() == 7, str(Daily.bingo_cells(bml)))
 	# 튜토리얼 안내 순서
 	var tm := PlayerGame.new()
 	_check("tutorial pulls first", Tutorial.next_step(tm).contains("소환"), Tutorial.next_step(tm))

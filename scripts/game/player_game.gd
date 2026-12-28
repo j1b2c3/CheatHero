@@ -1895,6 +1895,14 @@ func from_dict(d: Dictionary) -> void:
 					if not got.has(int(x)):   # 이미 두 번 받은 저장의 중복도 정리
 						got.append(int(x))
 				set(f, got)
+			"weekly":
+				weekly = v
+				if v.has("bingocells"):   # 연 빙고 칸: 정수로 되돌리고, 두 번 열린 저장은 한 번으로
+					var cells := []
+					for x in v["bingocells"]:
+						if not cells.has(int(x)):
+							cells.append(int(x))
+					weekly["bingocells"] = cells
 			"stats":
 				for i in range(mini(v.size(), 4)):
 					stats[i] = int(v[i])
