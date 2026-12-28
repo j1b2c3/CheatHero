@@ -36,6 +36,7 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 
 
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
+	at.y = maxf(at.y, _dmg_top() + fs + 70.0)   # 메뉴를 연 낮은 화면에서도 읽을 틈이 있게
 	for _i in range(4):
 		var r := _dmg_rect(txt, fs, at)
 		var y := at.y
@@ -144,7 +145,11 @@ func _toast_on() -> bool:   # 보스에 막힌 동안엔 알림 띠가 경고·�
 
 
 func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
-	return 166.0 if info.get("wall", false) else 92.0
+	return 152.0 if info.get("wall", false) else 92.0
+
+
+func _dmg_top() -> float:   # 피해 숫자가 올라갈 수 있는 높이 — 알림 띠, [보스 도전] 줄, 보스 막대 아래까지
+	return _toast_y() + 44.0 if _toast_on() else 148.0 if info.get("wall", false) and not in_contest() else 60.0
 
 
 # 레이드·탑·승급 던전 전투 장면. 누르면 건너뜀
@@ -967,6 +972,7 @@ func _draw_floats(font: Font, w: float, dmg: bool) -> void:
 			ffs = int(f[4] * (1.0 + 0.35 * clampf(1.0 - fage / 0.1, 0.0, 1.0)))
 			var fw := font.get_string_size(Lang.s(f[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
 			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
+			c.a *= clampf((fp.y - ffs * 0.8 - _dmg_top()) / 20.0, 0.0, 1.0)   # 알림·단추에 닿기 전에 사라짐
 		var oc := Color(0.03, 0.03, 0.08)   # 검은 외곽선 (하늘·몬스터 위에서도 읽힘). 피해 숫자는 동료(24 미만)가 남색, 치명타(24 초과)가 제 색의 어두운 톤
 		if f.size() > 5 and f[4] != 24:
 			oc = Color("12305c") if f[4] < 24 else c.darkened(0.8)
