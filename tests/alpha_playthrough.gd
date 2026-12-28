@@ -33,6 +33,7 @@ func _run() -> void:
 	if opt.has("from"):
 		p.from_dict(JSON.parse_string(FileAccess.get_file_as_string(opt["from"])))
 	p.batch_cheat = false
+	p.stat_auto = true   # 특성 일괄 처리를 배우면 게임에서도 켜짐 (안 켜면 환생 뒤 능력치가 0에 머묾)
 	p.batch_on = true   # 다이아가 생기면 바로 소환하는 사람
 	p.auto_cheat_days = false
 	p.run_batch()

@@ -49,6 +49,7 @@ func _run(seed_v: int) -> void:
 	p.trait_points_earned = 17
 	for id in PlayerGame.TRAIT_ORDER:
 		p.buy_trait(id)
+	p.stat_auto = true   # 특성 일괄 처리를 배우면 게임에서도 켜짐 (안 켜면 환생 뒤 능력치가 0에 머묾)
 	p.batch_cheat = false
 	p.auto_cheat_days = false
 	p.run_batch()
