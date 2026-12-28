@@ -16,7 +16,8 @@ const GOLD_SHARE := 0.5   # 자동 강화가 한 번에 쓰는 골드 비율 (�
 
 # 방치형 공통 — 골드 레벨은 승급(tier)으로 상한이 열리고(10+2/단계, 최대 80), 10레벨마다 마일스톤 보너스
 const LV_CAP_MAX := 128
-const LATE_W := 5   # 월드 8부터는 월드마다 3 대신 LATE_STEP 스테이지마다 1
+const LATE_W := 5   # 5월드는 월드마다 3 대신 MID_STEP, 6월드부터는 LATE_STEP 스테이지마다 1
+const MID_STEP := 500
 const LATE_STEP := 250
 const MILE_EVERY := 10
 const MILE_MULT := 1.10
@@ -26,17 +27,20 @@ static func cap(p, t: int) -> int:
 	var w: int = maxi(p.pool_world() - 1, 0)   # 월드가 열릴 때마다 상한 확장 (레벨·각성·초월 +5, 돌파 +1)
 	if t == 0:
 		return mini(LV_CAP_MAX, 10 + int(p.tier) + 2 * w)
-	return CAP[t] + 3 * mini(w, LATE_W) + maxi(mini(p.max_g, Formulas.TOTAL) - LATE_W * Formulas.STAGES, 0) / LATE_STEP
+	var over: int = mini(p.max_g, Formulas.TOTAL) - LATE_W * Formulas.STAGES
+	return CAP[t] + 3 * mini(w, LATE_W - 1) + clampi(over + Formulas.STAGES, 0, Formulas.STAGES) / MID_STEP + maxi(over, 0) / LATE_STEP
 
 
-static func late_x(gx: int) -> float:
-	var extra := maxf(gx - LATE_W * Formulas.STAGES, 0.0) * (1.0 / LATE_STEP - 3.0 / Formulas.STAGES)
+static func late_x(gx: int) -> float:   # 월드마다 3보다 더 열린 만큼 벽도 높임. 5월드는 앞쪽일수록 덜 높임
+	var over := gx - LATE_W * Formulas.STAGES
+	var extra := pow(clampf(1.0 + float(over) / Formulas.STAGES, 0.0, 1.0), 2.0) * (float(Formulas.STAGES) / MID_STEP - 3.0) + maxf(over, 0.0) * (1.0 / LATE_STEP - 3.0 / Formulas.STAGES)
 	return pow(AW_MULT * TR_MULT, extra * W.reduce(func(a, b): return a + b))
 
 
 static func cap_stage(p) -> int:   # 각성·초월 상한이 다음에 오르는 스테이지, 더 없으면 0
 	var late: int = LATE_W * Formulas.STAGES
-	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late else late + ((p.max_g - late) / LATE_STEP + 1) * LATE_STEP
+	var step: int = MID_STEP if p.max_g < late else LATE_STEP
+	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late - Formulas.STAGES else (p.max_g / step + 1) * step
 	return g if g <= Formulas.TOTAL else 0
 
 

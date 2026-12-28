@@ -90,7 +90,7 @@ func _facts(p) -> Array:
 	a.append_array([["04", "1포인트마다 전투력 %s배 |" % PlayerGame.REPEAT_MULT], ["04", "시즌마다 %s배, 한도 없음" % Passes.HERO_MULT], ["04", "전투가 %d배 빠르다" % PlayerGame.CLIMB_SPEED], ["08", "전투력 %s배, 한도 없음" % Dungeons.STAT_MULT]])
 	a.append_array([["09", "| 다이아 | %s |" % " | ".join(Daily.WCHEST_GEMS.map(_n))], ["09", "다이아 %s. 선물마다" % ", ".join(Daily.GIFT_GEMS.map(_n))]])
 	for m in [Enhance.AW_MULT, Enhance.TR_MULT]:
-		a.append(["07", "| %s배 | 20 + 월드마다 3, %d월드부터 %d스테이지마다 1. 최대 %d |" % [m, Enhance.LATE_W + 1, Enhance.LATE_STEP, Enhance.CAP[1] + 3 * Enhance.LATE_W + (Formulas.TOTAL - Enhance.LATE_W * Formulas.STAGES) / Enhance.LATE_STEP]])
+		a.append(["07", "| %s배 | 20 + 월드마다 3, %d월드는 %d스테이지마다 1, 그 뒤로는 %d스테이지마다 1. 최대 %d |" % [m, Enhance.LATE_W, Enhance.MID_STEP, Enhance.LATE_STEP, Enhance.CAP[1] + 3 * (Enhance.LATE_W - 1) + Formulas.STAGES / Enhance.MID_STEP + (Formulas.TOTAL - Enhance.LATE_W * Formulas.STAGES) / Enhance.LATE_STEP]])
 	a.append(["07", "월드마다 2, 최대 %d" % Enhance.LV_CAP_MAX])
 	for i in range(Options.TIER_NAMES.size()):
 		var up: String = "%s%% | %s회" % [str(snappedf(Options.RANK_UP[i] * 100.0, 0.001)).trim_suffix(".0"), _n(ceili(2.0 / Options.RANK_UP[i]))] if i < Options.RANK_UP.size() else " | "

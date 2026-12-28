@@ -839,7 +839,7 @@ func _test_player() -> void:
 	for s475 in range(5):
 		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
-	_check("late wall matches late caps", Enhance.late_x(25000) == 1.0 and Enhance.late_x(30000) > 1.0 and Enhance.cap(lx, 1) == 135 and lxr > 0.95 and lxr < 1.1, str(lxr))
+	_check("late wall matches late caps", Enhance.late_x(20000) == 1.0 and Enhance.late_x(30000) > Enhance.late_x(25000) and Enhance.cap(lx, 1) == 142 and lxr > 0.95 and lxr < 1.1, str(lxr))
 	_check("comp upgrade cost", Companions.cost_at("c54", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", 2800) > Companions.cost_at("c54", 1800) * 400.0, str(Companions.cost_at("c54", 2800)))
 	var fnl := PlayerGame.new(1)   # 마지막 전투의 진행: 시작 0초, 막으면 10초씩, 끝 35초
 	fnl.g = Formulas.TOTAL
