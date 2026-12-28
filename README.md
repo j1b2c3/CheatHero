@@ -79,6 +79,6 @@ godot --headless --path . --script tests/ui_portrait.gd
 
 ## 쓴 자료
 
-- 글꼴: [Galmuri](assets/fonts/Galmuri_LICENSE.txt), [Noto Sans KR](assets/fonts/NotoSansKR_LICENSE.txt)
+- 글꼴: [Noto Sans KR](assets/fonts/NotoSansKR_LICENSE.txt)
 - 전투 효과: [라이선스](assets/fx/PIXELFX_LICENSE.txt)
 - 개발 도구: [Claude Code Game Studios](.claude/CCGS_LICENSE)

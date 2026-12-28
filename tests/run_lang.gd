@@ -26,6 +26,10 @@ func _initialize() -> void:
 		if ko.search(tr(x)) != null:
 			bad += 1
 			print("FAIL 한국어가 남음 %s → %s" % [x, tr(x)])
+	for c in [["₩1,100", "$0.99"], ["₩33,000", "$29.99"], ["0원", "$0"], ["입장권\n₩5,500", "Ticket\n$4.99"], ["VIP 3까지 ₩1.65m", "$1.50k to VIP 3"], ["누적 결제   ₩5,500,000   3일 남음", "Total Spent   $5k   3d left"]]:   # 값은 달러로
+		if tr(c[0]) != c[1]:
+			bad += 1
+			print("FAIL 값 %s → %s (바라던 것 %s)" % [c[0], tr(c[0]), c[1]])
 	if NumFmt.korean(1234567.0) != "1.23m":
 		bad += 1
 		print("FAIL 숫자 ", NumFmt.korean(1234567.0))

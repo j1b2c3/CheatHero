@@ -9867,21 +9867,30 @@ func _move_in(code: String) -> void:
 	d.popup_centered()
 
 
+static func license_text() -> String:
+	var out := "Godot Engine\n\n" + Engine.get_license_text()
+	for f in [["Noto Sans KR", "res://assets/fonts/NotoSansKR_LICENSE.txt"], ["Pixel FX", "res://assets/fx/PIXELFX_LICENSE.txt"]]:
+		out += "\n\n%s\n\n%s" % [f[0], FileAccess.get_file_as_string(f[1])]
+	for c in Engine.get_copyright_info():   # 엔진에 든 라이브러리 (FreeType, zlib 등)도 저작권 표시가 필요함
+		out += "\n\n%s" % c["name"]
+		for p in c["parts"]:
+			out += "\n(c) %s\n%s" % ["\n(c) ".join(p["copyright"]), p["license"]]
+	var info := Engine.get_license_info()
+	for k in info:
+		out += "\n\n%s\n\n%s" % [k, info[k]]
+	return out
+
+
 func _license_popup() -> void:   # MIT·OFL 은 라이선스 전문을 함께 배포해야 함
 	var dlg := AcceptDialog.new()
 	dlg.title = "라이선스"
 	dlg.get_ok_button().hide()
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(620, 860)
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	dlg.add_child(sc)
-	var l := Label.new()
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 18)
-	var lic := "Godot Engine\n\n" + Engine.get_license_text() + "\n\nNoto Sans KR\n\n" + FileAccess.get_file_as_string("res://assets/fonts/NotoSansKR_LICENSE.txt")
-	l.text = RegEx.create_from_string("([^\\n-][^\\n]{44,})\\n(?=[^\\n-])").sub(lic, "$1 ", true)
-	sc.add_child(l)
+	var l := RichTextLabel.new()
+	l.custom_minimum_size = Vector2(620, 860)
+	l.threaded = true   # 글이 길어 창이 늦게 뜨지 않게
+	l.add_theme_font_size_override("normal_font_size", 18)
+	l.text = RegEx.create_from_string("([^\\n-][^\\n]{44,})\\n(?=[^\\n-])").sub(license_text(), "$1 ", true)
+	dlg.add_child(l)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()

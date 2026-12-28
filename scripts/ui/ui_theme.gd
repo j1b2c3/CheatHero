@@ -148,16 +148,11 @@ static func backdrop(world: int, mood := "") -> Texture2D:   # mood "b" · "c" �
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 18
-	var f := SystemFont.new()   # 이제 Galmuri 에 없는 글자(기호 등)를 받는 예비 글꼴
+	var f := SystemFont.new()   # 기본 글꼴에 없는 글자(기호 등)를 받는 예비 글꼴
 	f.font_names = PackedStringArray(["Malgun Gothic", "Noto Sans CJK KR", "sans-serif"])
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.hinting = TextServer.HINTING_NORMAL
 	f.font_weight = 700   # 굵게 + 검은 외곽선 (픽셀 게임 글자 느낌)
-	var px: FontFile = load("res://assets/fonts/Galmuri11-Bold.ttf")   # 한글 픽셀 글꼴 Galmuri (SIL OFL 1.1, assets/fonts/Galmuri_LICENSE.txt)
-	px.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	px.hinting = TextServer.HINTING_NONE
-	px.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	px.fallbacks = [f]
 	var nf: FontFile = load("res://assets/fonts/NotoSansKR-ExtraBold.ttf")
 	nf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY   # 예비 글꼴도 매끈하게

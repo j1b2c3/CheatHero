@@ -16,6 +16,7 @@ static var _words := {}   # 첫 글자 → 긴 것부터
 static var _cache := {}
 static var _ko := RegEx.create_from_string("[가-힣]")
 static var _num := RegEx.create_from_string("\\d[\\d,]*(?:\\.\\d+)?(?:[kmbt](?![a-zA-Z])|[a-z]{2}(?![a-zA-Z]))?")
+static var _krw := RegEx.create_from_string("₩([\\d,.]+)([kmbt]?)")
 static var _gaps := ["\\n", " {2,}", " · ", ": "].map(func(p): return RegEx.create_from_string(p))   # 큰 것부터 나눔
 const N0 := 0xE000   # 숫자 자리
 const OWN := 0xF0000   # 플레이어가 지은 이름의 글자를 옮겨 두는 자리
@@ -55,8 +56,21 @@ static func own(nm: String) -> String:   # 플레이어가 지은 이름은 번�
 	return out
 
 
+static func usd(won: float) -> String:   # 1,100원 = $0.99 (앱스토어 가격 단계)
+	var d := won / 1100.0
+	return "$0" if won <= 0.0 else "$%.2f" % (ceilf(d - 0.001) - 0.01) if d < 200.0 else "$" + NumFmt.short(d)
+
+
+static func _price(x: String) -> String:   # 글 속의 ₩33,000 · ₩1.65m 를 달러로
+	for m in _krw.search_all(x):
+		x = x.replace(m.get_string(), usd(float(m.get_string(1).replace(",", "")) * pow(1000.0, "kmbt".find(m.get_string(2)) + 1 if m.get_string(2) != "" else 0)))
+	return x
+
+
 static func t(s: String) -> String:
 	var out := _tr(s)
+	if "₩" in out:
+		out = _price(out)
 	for i in range(out.length()):
 		var u := out.unicode_at(i)
 		if u >= OWN and u < OWN + 0xFFFE:
