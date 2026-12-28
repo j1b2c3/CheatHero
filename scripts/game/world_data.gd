@@ -39,10 +39,14 @@ static func world_name(w: int) -> String:
 	return _world_names.get(w, "월드 %d" % w)
 
 
-# 보스 스테이지(50 단위)의 이름. 구역·월드 보스는 고유 이름, 일반 보스는 월드마다 4종 순환
+# 보스 스테이지의 이름. 구역·월드 보스는 고유 이름, 일반 보스는 월드마다 4종 순환
 # 엔딩 뒤 스테이지는 마지막 월드의 보스가 다시 나옴
 static func _fold(g: int) -> int:
 	return g if g <= Formulas.TOTAL else Formulas.TOTAL - Formulas.STAGES + (g - 1) % Formulas.STAGES + 1
+
+
+static func boss_no(g: int) -> int:   # 몇 번째 보스인지 (이름과 그림을 차례로 바꿈)
+	return g / PlayerGame.gap_of(g)
 
 
 static func boss_name(g: int) -> String:
@@ -51,7 +55,7 @@ static func boss_name(g: int) -> String:
 	if _zone.has(g):
 		return _zone[g]["name"]
 	var w := Formulas.world_of(g)
-	return _normal.get(w * 10 + (g / 50) % 4 + 1, "보스")
+	return _normal.get(w * 10 + boss_no(g) % 4 + 1, "보스")
 
 
 static func zone_info(g: int) -> Dictionary:

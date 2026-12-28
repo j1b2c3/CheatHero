@@ -839,8 +839,17 @@ func claim_event(choice: int = -1) -> bool:   # 상인 선택(choice) 지원
 	return true
 
 
+# 보스가 몇 스테이지마다 있는지. 뒤로 갈수록 50스테이지에 전투력이 1.4~1.7배씩 필요해 며칠씩 기록이 멈춤 → 관문을 잘게 나눔 (스테이지별 난이도는 그대로)
+static func gap_of(gx: int) -> int:
+	return CheatModel.BOSS_EVERY if gx <= 3 * Formulas.STAGES else 10 if gx <= 4 * Formulas.STAGES else 5
+
+
+func boss_gap(gx: int) -> int:
+	return CheatModel.BOSS_EVERY if batch_cheat else gap_of(gx)
+
+
 func is_boss() -> bool:
-	return g % CheatModel.BOSS_EVERY == 0
+	return g % boss_gap(g) == 0
 
 
 # ── 전투 ────────────────────────────────────────────────────────
@@ -888,7 +897,7 @@ func step(dt: float) -> void:
 		var r := ratio()
 		var cost: float
 		if r >= CheatModel.DASH_RATIO:
-			cost = 0.2 if is_boss() else 1.0 / dash_speed()
+			cost = 0.2 * boss_gap(g) / CheatModel.BOSS_EVERY if is_boss() else 1.0 / dash_speed()
 		elif farming and not boss_auto and is_boss():   # G-3 — 자동 도전 꺼짐: [보스 도전]을 누를 때까지 반복 사냥
 			blocked = true
 			_farm_gold(_carry / climb)
@@ -957,8 +966,8 @@ func _clear() -> void:
 		Daily.add(self, "record")
 	if is_boss():
 		boss_gem = 0.0
-	if is_boss() and g > best:   # 첫 클리어 보상: 일반 50, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
-		boss_gem = 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else 50.0)
+	if is_boss() and g > best:   # 첫 클리어 보상: 일반은 스테이지 하나에 1, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
+		boss_gem = 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else float(boss_gap(g)))
 		boss_gem = roundf(boss_gem * Codex.eff(self, 31))
 		gems += boss_gem
 	gold += Training.income(g) * gold_mult()
@@ -983,7 +992,7 @@ func _clear() -> void:
 
 func farm_stage() -> int:   # 반복 사냥하는 스테이지. 보스를 막 잡은 뒤면 그 보스 앞
 	var prev := maxi(g - 1, 1)
-	return prev - 1 if prev % CheatModel.BOSS_EVERY == 0 else prev
+	return prev - 1 if prev % boss_gap(prev) == 0 else prev
 
 
 # 분당 골드 (현재 스테이지 사냥 속도 기준, _farm_gold 와 같은 식). 막혀 있어도 이전 스테이지를 반복 사냥

@@ -258,12 +258,16 @@ static func _mult(p, effs: Array) -> float:
 
 # 몬스터 도감: 월드마다 일반 몬스터 셋과 보스, 잡은 수로 레벨이 오르고 레벨마다 전투력
 const MON_STEPS := [10, 50, 150, 300, 600, 1000, 1500, 2500, 4000, 6000]
-const MON_BOSS := 20.0   # 보스는 50스테이지에 한 번이라 필요한 수를 이만큼 나눔
+const MON_BOSS := 0.4   # 보스는 드물어 필요한 수를 (보스 간격 × 이 값)으로 나눔
 const MON_CP := 0.005
 
 
 static func mon_need(i: int, at_lv: int) -> int:   # i = (월드 - 1) * 4 + 몬스터 (3 = 보스)
-	return ceili(MON_STEPS[at_lv] / (MON_BOSS if i % 4 == 3 else 1.0)) if at_lv < MON_STEPS.size() else 0
+	return ceili(MON_STEPS[at_lv] / (MON_BOSS * mon_gap(i) if i % 4 == 3 else 1.0)) if at_lv < MON_STEPS.size() else 0
+
+
+static func mon_gap(i: int) -> int:   # 그 월드의 보스 간격
+	return PlayerGame.gap_of(i / 4 * Formulas.STAGES + 1)
 
 
 static func mon_lv(p, i: int) -> int:
@@ -274,7 +278,7 @@ static func mon_lv(p, i: int) -> int:
 
 
 static func mon_kill(p, g: int, n := 1) -> void:
-	var i := (mini(Formulas.world_of(g), Formulas.TOTAL / Formulas.STAGES) - 1) * 4 + (3 if g % 50 == 0 else g % 3)
+	var i := (mini(Formulas.world_of(g), Formulas.TOTAL / Formulas.STAGES) - 1) * 4 + (3 if g % p.boss_gap(g) == 0 else g % 3)
 	var was := mon_lv(p, i)
 	p.mon_kills[i] = int(p.mon_kills[i]) + n
 	if mon_lv(p, i) != was:
@@ -283,7 +287,7 @@ static func mon_kill(p, g: int, n := 1) -> void:
 
 static func mon_pass(p, upto: int) -> void:   # 1 ~ upto 스테이지를 한 번씩 지나온 만큼
 	for i in range(p.mon_kills.size()):
-		p.mon_kills[i] = int(p.mon_kills[i]) + clampi(upto - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (50 if i % 4 == 3 else 3)
+		p.mon_kills[i] = int(p.mon_kills[i]) + clampi(upto - i / 4 * Formulas.STAGES, 0, Formulas.STAGES) / (mon_gap(i) if i % 4 == 3 else 3)
 	p._cp = -1.0
 
 

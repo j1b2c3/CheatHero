@@ -50,11 +50,11 @@ func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 �
 	_floats.append([txt, DMG_T, at, col, fs, true])
 
 
-func _boss_label(info: Dictionary) -> String:   # 일반 보스(50마다)는 그 월드 몬스터 거대판으로 그리므로 이름도 "월드명 거대 몬스터" (구역·월드 보스는 데이터 이름 그대로)
+func _boss_label(info: Dictionary) -> String:   # 일반 보스는 그 월드 몬스터 거대판으로 그리므로 이름도 "월드명 거대 몬스터" (구역·월드 보스는 데이터 이름 그대로)
 	if str(info.get("boss_kind", "")) != "":
 		return str(info.get("boss_name", "보스"))
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10)
-	var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[(int(info.get("g", 0)) / 50) % 3]
+	var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[WorldData.boss_no(int(info.get("g", 0))) % 3]
 	return "거대 %s" % mon_name(wbm[0], wbm[1])
 
 
@@ -633,17 +633,16 @@ func update_state(d: Dictionary) -> void:
 		if info.get("boss", false):
 			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))
 			var kkind: String = str(info.get("boss_kind", ""))   # 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
-			if kkind != "" and not d.get("dash", false):
+			if d.get("quiet", false):   # 이미 깬 보스를 다시 지나는 동안에는 띠와 글자를 띄우지 않음
+				pass
+			elif kkind != "":
 				_win("월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", true, float(d.get("boss_gem", 0.0)))
 				for k in range(30):
 					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 			else:
-				if d.get("dash", false):
-					_floats.append(["보스 처치!", 1.4, Vector2(size.x * 0.3, size.y * (0.35 + (0.05 if _narrow() and size.y >= 600.0 else 0.0))), Color(1, 0.95, 0.4), 34])
-				else:
-					_win("보스 처치!", false, float(d.get("boss_gem", 0.0)))
+				_win("보스 처치!", false, float(d.get("boss_gem", 0.0)))
 		_boss_hp = 1.0
-		if info.get("boss", false) and _chest.is_empty() and not d.get("dash", false):   # 보물상자 드롭 (질주 중엔 생략)
+		if info.get("boss", false) and _chest.is_empty() and not d.get("quiet", false):   # 보물상자 드롭
 			_chest = [Vector2(size.x * 0.62, _ground() - 90.0), -320.0, 0.0]
 			_shake_t = 0.25   # 보스 처치 흔들림 (질주 중엔 생략)
 			_stop_t = 0.09   # 히트 스톱 — 처치 순간 화면 움직임을 잠깐 멈춤 (타격감, 상용 액션 공통)
@@ -659,10 +658,10 @@ func update_state(d: Dictionary) -> void:
 		_world_t = 2.2
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 		_world_n = int(d["world"])
-	if d.get("boss", false) and not info.get("boss", false):   # 보스 등장 순간 경고 (질주 중엔 생략)
+	if d.get("boss", false) and not info.get("boss", false):   # 보스 등장 순간 경고
 		_boss_time = float(d.get("boss_lim", BOSS_TIME))
 		_bin = _bin if in_contest() else 0.0
-		if not d.get("dash", false):
+		if not d.get("quiet", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8
 	if info.get("boss", false) and not d.get("boss", false):
 		_warn_t = minf(_warn_t, 0.2) if _banner_t <= 0.0 else 0.0
@@ -1123,8 +1122,8 @@ func _draw() -> void:
 		var bx := w * 0.74
 		var bkind: String = str(info.get("boss_kind", ""))   # 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0
-		if bkind == "":   # 일반 보스(50마다)는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만
-			var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[(int(info.get("g", 0)) / 50) % 3]   # 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
+		if bkind == "":   # 일반 보스는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만
+			var wbm: Array = zone_mons(int(info.get("g", 0)), wd)[WorldData.boss_no(int(info.get("g", 0))) % 3]   # 고정 4종(이 월드에 안 나오는 고블린·해골 등) 대신 이 월드 몬스터 3종을 돌아가며 거대하게
 			b_nm = "mon_%s_%d_big" % wbm
 			bt = _tex(b_nm)
 			bsc = 9.0
@@ -1451,7 +1450,7 @@ func _draw() -> void:
 			draw_string_outline(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, 21, 7, Color(0.03, 0.03, 0.08))
 			draw_string(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, 21, bs[2])
 	else:
-		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % CheatModel.BOSS_EVERY, CheatModel.BOSS_EVERY]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
+		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % int(info.get("gap", 50)), int(info.get("gap", 50))]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
 		draw_string_outline(font, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # 굴러가는 중엔 초록·조금 크게

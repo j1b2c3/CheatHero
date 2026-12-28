@@ -15,6 +15,7 @@ func _initialize() -> void:
 		_test_sfx()
 		_test_old_inherit()
 		_test_online_idle()
+		_test_boss_gap()
 		_finish()
 		return
 	var f := FileAccess.open("res://tests/expected.json", FileAccess.READ)
@@ -2874,6 +2875,31 @@ func _test_online_idle() -> void:   # 켜 두나 끄나 다이아·재료·룬�
 		bfg.append(bfp.offline_reward(3600.0 if bf == 7200.0 else 4 * 3600.0))
 	_eq("버프 켜고 비움", [is_equal_approx(bfg[1] / bfg[0], 1.25), is_equal_approx(bfg[2] / bfg[0], 0.5)], [true, true])
 	_eq("자주 접속", [oft.gems, oft.mats, oft.frag, oft.runes], [off.gems, off.mats, off.frag, off.runes])
+
+
+func _test_boss_gap() -> void:   # 4월드 10칸, 5월드부터 5칸. 난이도와 첫 처치 다이아 합은 50칸일 때와 같음
+	var p := PlayerGame.new()
+	var at := func(gx: int) -> bool: p.g = gx; return p.is_boss()
+	_eq("보스 간격", [14950, 14960, 15000, 15010, 15005, 20000, 20005, 20003, 50000].map(at), [true, false, true, true, false, true, true, false, true])
+	for gx in [14951, 15011, 20006]:   # 보스를 막 잡은 뒤에는 그 보스 앞 스테이지에서 사냥
+		p.g = gx
+		_eq("사냥터 %d" % gx, p.farm_stage(), gx - 2)
+	var gem := func(from: int) -> float:
+		p.best = from
+		p.gems = 0.0
+		for gx in range(from + 1, from + 51):
+			p.g = gx
+			p._clear()
+		return p.gems
+	_eq("첫 처치 다이아", [10000, 15000, 20000].map(gem), [50.0, 50.0, 50.0])
+	p.quest_idx = 2
+	p.quest_got = 20003
+	_eq("돌파 퀘스트는 바로 다음 보스", Tutorial.quest(p)[2], 20005)
+	p.quest_got = 10003
+	_eq("앞 월드는 50칸", Tutorial.quest(p)[2], 10050)
+	p.batch_cheat = true
+	p.g = 20005
+	_eq("시뮬레이션 대조는 50칸", p.is_boss(), false)
 
 
 func _test_sfx() -> void:   # 드문 순간의 소리는 파일이 빠져도 알아채기 어려움

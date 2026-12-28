@@ -10870,7 +10870,8 @@ func _refresh() -> void:
 	_rate_hid = not gold_rate.visible
 	chip_won.text = NumFmt.korean(gm.won)
 	var r := gm.ratio()
-	var next_boss := (gm.g + CheatModel.BOSS_EVERY - 1) / CheatModel.BOSS_EVERY * CheatModel.BOSS_EVERY   # 다음(또는 현재) 보스 이름
+	var gap := gm.boss_gap(gm.g)
+	var next_boss := (gm.g + gap - 1) / gap * gap   # 다음(또는 현재) 보스 이름
 	world_label.text = "%s  |  다음 보스: %s (%s)" % [WorldData.world_name(Formulas.world_of(gm.g)), WorldData.boss_name(next_boss), Formulas.label(next_boss)]
 	line_label.text = ""
 	ticker_label.text = ""
@@ -11046,18 +11047,18 @@ func _refresh() -> void:
 	# boss_mult 추가 (보스 피해 펫 표시)
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
-	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "",
 			"goblin": gm.event.get("id", "") == "goblin",
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
-			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "progress": float(gm.g % CheatModel.BOSS_EVERY) / CheatModel.BOSS_EVERY, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
+			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff(),
 			"ts": time_scale,   # 시간 배율 표시용
 			"ended": gm.ended and not gm.cutscene_seen,   # 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # 구역/월드 보스 구분 연출용
 			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
-	bar.max_value = CheatModel.BOSS_EVERY
-	bar.value = gm.g % CheatModel.BOSS_EVERY
+	bar.max_value = gap
+	bar.value = gm.g % gap
 	var sp := Passes.season_points(gm)
 	var done_lv := 0
 	for rw in Passes.rows("시즌"):

@@ -55,7 +55,8 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 	var q: Array = quest_def(p)
 	var lap: int = p.quest_idx / QUESTS.size()
 	if q[0] == "stage":   # quest_got = 받은 때의 최고 기록
-		var t := (int(p.quest_got) / 50 + 1) * 50   # 엔딩 뒤에도 다음 보스
+		var gap: int = p.boss_gap(int(p.quest_got) + 1)
+		var t := (int(p.quest_got) / gap + 1) * gap   # 엔딩 뒤에도 다음 보스
 		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
