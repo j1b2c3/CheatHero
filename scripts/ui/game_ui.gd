@@ -310,7 +310,7 @@ func _wide_fit() -> void:
 func _ready() -> void:
 	var lcfg := ConfigFile.new()
 	lcfg.load(SETTINGS_PATH)
-	Lang.use(str(lcfg.get_value("game", "lang", Lang.first())))
+	Lang.use(str(lcfg.get_value("game", "lang", Lang.first())) if get_tree().get_script() == null else "en" if "en" in OS.get_cmdline_user_args() else "ko")   # 점검은 내 설정과 상관없이 한국어, `-- en` 이면 영어
 	if get_tree().get_script() == null and not Engine.is_embedded_in_editor():
 		_own()
 		_win_open()
@@ -1680,7 +1680,7 @@ func _attend_popup() -> void:
 		av.alignment = BoxContainer.ALIGNMENT_CENTER
 		pc.add_child(av)
 		var dl := l.duplicate() as Label
-		dl.text = "받음 ✔" if i < today else "%d일" % (i + 1)
+		dl.text = "✔" if i < today else "%d일" % (i + 1)
 		av.add_child(dl)
 		var aic := TextureRect.new()
 		aic.texture = _it_icon(r, 44)
@@ -2328,6 +2328,7 @@ func _build_battle(root: Node) -> void:
 			_sfx("click" if qg <= int(Tutorial.QUEST_GEMS) else "enhance")
 			battle_view.flash("퀘스트 완료!  다이아 +%d" % qg)
 		_refresh())
+	quest_btn.custom_minimum_size.x = 64   # 영어 "Go" 도 누르기 쉽게
 	qrow.custom_minimum_size.y = quest_btn.get_combined_minimum_size().y   # [이동]이 숨어도 줄 높이는 그대로
 	msg_box = PanelContainer.new()   # 맨 글자로 떠 있던 안내·공지를 어두운 시스템 메시지 상자에 담음
 	msg_box.add_theme_stylebox_override("panel", UiTheme.tex("chip", 12, 6))
@@ -2940,7 +2941,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	vb.add_child(nl)
 	var srow := HBoxContainer.new()   # 확정 횟수와 [별 강화]를 한 줄에 (따로 두면 카드가 많을 때 창이 화면보다 길어짐)
 	srow.alignment = BoxContainer.ALIGNMENT_CENTER
-	srow.add_theme_constant_override("separation", 18)
+	srow.add_theme_constant_override("separation", 10)
 	vb.add_child(srow)
 	if not r.has("ticket"):   # 확정까지 남은 횟수
 		var wl := Label.new()
@@ -3462,7 +3463,7 @@ func _reveal(cards: Array) -> void:   # 낮은 등급부터 한 장씩, SSR 이�
 
 
 func _two_line(nm: String) -> String:   # 카드 폭(102)에 안 들어가는 긴 이름은 마지막 낱말을 다음 줄로
-	if nm.length() <= 6 or not nm.contains(" "):
+	if not nm.contains(" ") or nm.length() <= 6 and (Lang.now == "ko" or Lang.t(nm).length() <= 11):
 		return nm
 	var cut := nm.rfind(" ")
 	for i in range(cut):
@@ -5954,7 +5955,7 @@ func _build_shop() -> void:
 		tbn.button_pressed = tn == shop_tab
 		tbn.set_meta("k", tn)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 15)   # 아홉 칸이 한 줄에
+		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 16)   # 아홉 칸이 한 줄에
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "일일 상점"
@@ -6535,7 +6536,7 @@ func _pkg_value(parent: Node, id: String) -> Control:   # 어느 상품이 이�
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -4)
 	pc.add_child(v)
-	for tx in [["효율", 14], ["%d%%" % n, 22]]:
+	for tx in [["효율", 16], ["%d%%" % n, 22]]:
 		var l := Label.new()
 		l.text = tx[0]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6737,7 +6738,7 @@ func _pkg_slots(parent: Node, id: String, big := false) -> void:   # big: 추천
 		if id == "pig":   # 소환할 때마다 늘어나므로 다시 적음
 			l.add_to_group("pkg_pig")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 18 if items.size() < 3 else 16 if Lang.now == "ko" else 13)   # 셋이면 효율 딱지에 닿지 않게
+		l.add_theme_font_size_override("font_size", 18 if items.size() < 3 else 16)   # 셋이면 효율 딱지에 닿지 않게
 		cv.add_child(l)
 
 
@@ -11323,6 +11324,8 @@ func _refresh() -> void:
 			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), gm.skill_wait(i)])
 			if sid == "":
 				_base_skill_tile(sk_slots[i], i)
+				for st in ["normal", "hover", "pressed"]:   # _eq_tile 처럼 막대 자리를 비우지 않음 (칸이 상자 밖으로 넘침)
+					sk_slots[i].get_theme_stylebox(st).content_margin_bottom = 6
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			if sid != "":

@@ -13,6 +13,19 @@ func _initialize() -> void:
 		if tr(c[0]) != c[1]:
 			bad += 1
 			print("FAIL 이름 %s (바라던 것 %s)" % [tr(c[0]), c[1]])
+	var ko := RegEx.create_from_string("[가-힣]")   # 화면에 나오는 이름과 알림에 한국어가 남지 않는지
+	var seen := ["입장권\n₩9,900"]
+	for c in Companions.all:
+		seen += [c["name"], c["weapon"], c["acc"], c["costume"]]
+	Codex._ensure()
+	for x in Codex.items:
+		seen.append(x["name"])
+	for th in Passes.THEMES:
+		seen.append(th + " 개막")
+	for x in seen:
+		if ko.search(tr(x)) != null:
+			bad += 1
+			print("FAIL 한국어가 남음 %s → %s" % [x, tr(x)])
 	if NumFmt.korean(1234567.0) != "1.23m":
 		bad += 1
 		print("FAIL 숫자 ", NumFmt.korean(1234567.0))
