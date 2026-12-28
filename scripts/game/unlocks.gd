@@ -128,10 +128,15 @@ static func tower_floor_req(f: int) -> float:
 	return Formulas.boss_hp(TOWER_UNLOCK[0] + TOWER_STEP * (f - 1)) / Formulas.T_BOSS
 
 
+static func tower_sweep(p) -> float:   # 하루 첫 도전에 오른 층마다 다이아 1 (치트 경로는 시뮬레이션 대조라 0)
+	return float(p.tower_floor) if p.tower_runs == 0 and not p.batch_cheat else 0.0
+
+
 # 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 소환권 10
 static func run_tower(p) -> Dictionary:
 	if tower_sections(p) == 0 or p.tower_runs >= TOWER_RUNS:
 		return {}
+	p.gems += tower_sweep(p)
 	p.tower_runs += 1
 	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult()
 	power *= Codex.eff(p, 13)
@@ -152,9 +157,9 @@ static func run_tower(p) -> Dictionary:
 	return {"floors": gained, "floor": f}
 
 
-# 다음 층을 이길 수 있을 때만 도전 (못 이길 도전으로 횟수만 쓰지 않게)
+# 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전 (못 이길 도전으로 횟수만 쓰지 않게)
 static func tower_can(p) -> bool:
-	return tower_sections(p) > 0 and p.tower_floor < tower_max_floor(p) and p.cp() * p.ad_buff() * p.event_cp_mult() * Codex.eff(p, 13) >= tower_floor_req(p.tower_floor + 1)
+	return tower_sections(p) > 0 and (tower_sweep(p) > 0.0 or tower_reach(p) > p.tower_floor)
 
 
 static func tower_reach(p) -> int:   # 지금 도전하면 닿는 층
@@ -201,10 +206,12 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0
 			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], raid_runes(lv) * n]]
 		"tower":
-			var top := maxi(tower_reach(p), int(p.tower_floor) + 1)
+			var day_gem := tower_sweep(p)
+			var top := maxi(tower_reach(p), int(p.tower_floor) + (0 if day_gem > 0.0 else 1))
 			var tens: int = top / 10 - int(p.tower_floor) / 10
 			var ups: int = top - int(p.tower_floor)
-			return [[["cur_gem"], ups * 30.0 + tens * 10.0 * TICKET_GEMS], [["mat_1"], ups * 1.5 * mg]]
+			var out := [[["cur_gem"], day_gem + ups * 30.0 + tens * 10.0 * TICKET_GEMS]]
+			return out + [[["mat_1"], ups * 1.5 * mg]] if ups > 0 else out
 	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
 	var gem := 0.0
 	var mul := 0.0

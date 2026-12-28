@@ -1517,6 +1517,16 @@ func _test_player() -> void:
 	var tw_full := twg.tower_runs
 	var tw_ok := Ads.watch(twg, "tower")
 	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 0, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
+	var tws := PlayerGame.new()   # 탑 소탕: 못 올라도 하루 첫 도전은 오른 층마다 다이아 1, 두 번째부터는 없음
+	tws.batch_cheat = false
+	tws.best = 5000
+	tws.max_g = 5000
+	tws.tower_floor = 3000
+	var tws_g: float = tws.gems
+	var tws_r: Array = Unlocks.rewards(tws, "tower")
+	var tws_c := Unlocks.tower_can(tws)
+	Unlocks.run_tower(tws)
+	_check("tower daily sweep", tws_c and tws_r == [[["cur_gem"], 3000.0]] and tws.gems - tws_g == 3000.0 and tws.tower_floor == 3000 and not Unlocks.tower_can(tws) and Unlocks.rewards(tws, "tower").size() == 2, str([tws_c, tws_r, tws.gems - tws_g]))
 	var exg := PlayerGame.new()   # 광고 원정 즉시 완료 — 파견 없으면 0, 파견 팀 즉시 귀환·보상
 	exg.best = 100000
 	var ex_before := Ads.left(exg, "exp")

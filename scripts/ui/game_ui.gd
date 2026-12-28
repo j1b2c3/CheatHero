@@ -8622,6 +8622,8 @@ func _build_contents() -> void:
 		var f0 := game.tower_floor
 		var tr := {}
 		_claim("무한의 탑", func(): Unlocks.run_tower(game); tr["title"] = "무한의 탑 %d층" % game.tower_floor, func():
+			if game.tower_floor == f0:   # 소탕만 한 날은 오르는 장면 없이 보상만
+				return
 			var tw := (f0 / 10) % 10 + 1
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr)
@@ -8727,7 +8729,7 @@ func _refresh_contents() -> void:
 		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:
 			ct["tower"]["cnt"].text = ""
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
-		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can and not Ads.skip(gm) else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
+		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can and not Ads.skip(gm) else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
 		if can and gm.tower_runs >= Unlocks.TOWER_RUNS and not ad:
 			btn_tower.text = "내일 다시"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
