@@ -1,0 +1,4 @@
+# 훅 스크립트는 윈도우에서도 LF 여야 돌아감
+.claude/**/*.sh text eol=lf
+.claude/**/*.awk text eol=lf
+.claude/**/*.tsv text eol=lf
