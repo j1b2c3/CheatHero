@@ -25,7 +25,6 @@ const STAT_BREAK := 1.1
 const COSMETIC_MULT := 3.375 # 1.5^3
 const MARK_MULT := 1.015
 const MARK_PER := 250
-const MARK_ONCE := 25   # 환생 한 번에 얻는 최대 증표 (승급 한 단계 상한의 절반)
 const MARK_CAP_PER_TIER := 50
 const BASE_CP := 10.0
 const SYSTEM_COUNT := 5

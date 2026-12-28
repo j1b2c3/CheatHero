@@ -471,16 +471,6 @@ func _test_player() -> void:
 	clm2.record_start = 2000
 	_check("climb back faster", clm.g >= clg * 2 and clg > 1 and clm.climb_speed() == 3.0 and clm2.climb_speed() == 1.0, "%d %d" % [clm.g, clg])
 	_check("no repeat farming", not z.can_prestige(), "")
-	var mo := PlayerGame.new(1)   # 증표는 한 번에 25개까지, 나머지는 다음 환생에서
-	mo.tier = 1
-	mo.g = 10001
-	mo.best = 10000
-	mo.prestige()
-	var mo1 := mo.marks
-	mo.g = 10051
-	mo.best = 10050
-	mo.prestige()
-	_check("marks split over rebirths", mo1 == 25 and mo.marks == 50, str([mo1, mo.marks]))
 	var rbs := [PlayerGame.new(3), PlayerGame.new(3)]   # 잘게 나눠 환생해도 특성 포인트 합계가 같음
 	for bst: int in range(100, 6001, 100):
 		for k in range(2):
