@@ -268,11 +268,12 @@ var weekly_chests: Array = []
 var daily := {"login": 1}
 var daily_chests: Array = []
 var attend_count := 0
-# 액티브 스킬 3칸 (방치형 공통: 전투 화면 버튼 + 쿨다운 + AUTO). [이름, 전투력 배율, 지속 초, 쿨다운 초]
+# 액티브 스킬 다섯 칸 (방치형 공통: 전투 화면 버튼 + 쿨다운 + AUTO). [이름, 전투력 배율, 지속 초, 쿨다운 초]
 # 기본은 AUTO 꺼짐 → 봇·측정 경로는 기준선 그대로. AUTO 상시 가동 시 평균 약 x1.28
-const SKILLS := [["강타", 1.3, 5.0, 20.0], ["폭풍 베기", 2.0, 3.0, 30.0], ["수호 결계", 1.5, 10.0, 60.0]]
-var skill_cd: Array = [0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
-var skill_left: Array = [0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
+const SKILLS := [["강타", 1.3, 5.0, 20.0], ["폭풍 베기", 2.0, 3.0, 30.0], ["수호 결계", 1.5, 10.0, 60.0], ["관통 일격", 1.4, 6.0, 25.0], ["폭발 일격", 1.8, 5.0, 45.0]]
+const SKILL_OPEN := [0, 0, 0, 12501, 22501]   # 칸이 열리는 최고 기록
+var skill_cd: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
+var skill_left: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 var boss_auto := true   # G-3 — 장르 공통 [자동 도전]. 끄면 보스에 진 뒤 [보스 도전]을 누를 때까지 반복 사냥 (봇·새 게임은 켜짐)
 var farming := false   # G-3 — 보스에 져서 반복 사냥 중 (저장 안 함)
 var boss_g := -1   # 지금 싸우는 보스 (아래 넷은 저장 안 함)
@@ -292,7 +293,7 @@ var attend_day := 0
 # 해금 콘텐츠 상태 (26 문서, 규칙은 unlocks.gd)
 var raid_runs := 0
 var raid_best: Array = [0, 0, 0]  # 보스별 최고 단계
-var skill_pick: Array = ["", "", ""]   # 칸마다 직접 고른 스킬 (빈 글 = 그 갈래에서 가장 좋은 것)
+var skill_pick: Array = ["", "", "", "", ""]   # 칸마다 직접 고른 스킬 (빈 글 = 그 갈래에서 가장 좋은 것)
 var pet_pick := ""   # 직접 고른 함께 다니는 펫 (빈 글 = 가장 좋은 펫)
 var raid_peak: Array = [0, 0]   # [보스, 도달한 최고 단계] (아직 안 깼어도 내려가지 않게)
 var raid_total := 0
@@ -502,8 +503,12 @@ func _buff_gain(base: float) -> float:
 	return 1.0 + (base - 1.0)
 
 
+func skill_slots() -> int:   # 열린 스킬 칸 수 (치트 경로는 시뮬레이션 대조라 늘 세 칸)
+	return 3 if batch_cheat else 3 + int(max_g >= SKILL_OPEN[3]) + int(max_g >= SKILL_OPEN[4])
+
+
 func cast_skill(i: int) -> bool:
-	if i < 0 or i >= SKILLS.size() or skill_cd[i] > 0.0:
+	if i < 0 or i >= skill_slots() or skill_cd[i] > 0.0:
 		return false
 	skill_cd[i] = skill_wait(i)
 	skill_left[i] = skill_dur(i)
@@ -518,8 +523,8 @@ func skill_dur(i: int) -> float:
 	return SKILLS[i][2] * Codex.eff(self, 29)
 
 
-# 전투 스킬 3칸 = 스킬 도감에서 가장 좋은 베기·낙뢰·회오리 (장르 공통: 뽑은 스킬을 장착해 자동 사용)
-const SKILL_SHAPES := ["sk_slash", "sk_bolt", "sk_whirl", "sk_pierce", "sk_blast"]   # 앞 셋은 칸의 기본 갈래, 뒤 둘은 직접 골라 끼움
+# 전투 스킬 칸 = 스킬 도감에서 가장 좋은 그 갈래 (장르 공통: 뽑은 스킬을 장착해 자동 사용)
+const SKILL_SHAPES := ["sk_slash", "sk_bolt", "sk_whirl", "sk_pierce", "sk_blast"]   # 칸의 기본 갈래
 
 
 const SKILL_GRADE := [1.0, 1.5, 2.0, 2.5, 3.0, 5.0]   # 등급 위력
@@ -550,7 +555,7 @@ func skill_power(i: int, of := "") -> float:   # of: 그 도감 스킬을 쓸 �
 
 
 func skill_put(k: int, id: String) -> void:   # k 칸에 끼움. 다른 칸에 있던 스킬이면 두 칸을 맞바꿈
-	var j := range(SKILLS.size()).map(func(i): return active_skill(i)).find(id)
+	var j := range(skill_slots()).map(func(i): return active_skill(i)).find(id)
 	var old := active_skill(k)
 	skill_pick[k] = id
 	if j >= 0 and j != k:
@@ -559,7 +564,7 @@ func skill_put(k: int, id: String) -> void:   # k 칸에 끼움. 다른 칸에 �
 
 func skill_put_gain(k: int, id: String) -> float:   # k 칸에 끼우면(서로 바뀌는 칸까지) 평균 공격이 얼마나 달라지는지 (0.02 = +2%)
 	var avg := func() -> float:   # ponytail: 두 스킬이 겹쳐 켜지는 시간은 따로 곱하지 않음 (skill_best 와 같은 기준)
-		return range(SKILLS.size()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * skill_dur(i) / skill_wait(i), 1.0)
+		return range(skill_slots()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * skill_dur(i) / skill_wait(i), 1.0)
 	var keep := skill_pick.duplicate()
 	var was: float = avg.call()
 	skill_put(k, id)
@@ -568,33 +573,33 @@ func skill_put_gain(k: int, id: String) -> float:   # k 칸에 끼우면(서로 
 	return now / was - 1.0
 
 
-func skill_best() -> Array:   # [자동 장착]: 가진 스킬 중 센 셋을 효과가 큰 칸부터. 지금이 가장 좋으면 []
-	var w := range(SKILLS.size()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
+func skill_best() -> Array:   # [자동 장착]: 가진 스킬 중 센 것을 효과가 큰 칸부터. 지금이 가장 좋으면 []
+	var w := range(skill_slots()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
 	var own: Array = Codex.list(1).map(func(it): return it["id"]).filter(func(id): return Codex.copies(self, id) > 0)
 	var pw := {}
 	for id in own:
 		pw[id] = skill_power(0, id)
 	own.sort_custom(func(x, y): return pw[x] > pw[y])
-	var ord := range(SKILLS.size())
+	var ord := range(skill_slots())
 	ord.sort_custom(func(x, y): return w[x] > w[y])
-	var out: Array = ["", "", ""]
+	var out: Array = SKILLS.map(func(_x): return "")
 	for k in range(mini(ord.size(), own.size())):
 		out[ord[k]] = own[k]
 	var sum := func(ids: Array) -> float:
 		var s := 0.0
-		for i in range(ids.size()):
+		for i in range(w.size()):
 			s += w[i] * ((skill_power(i, ids[i]) if ids[i] != "" else SKILLS[i][1]) - 1.0) / (SKILLS[i][1] - 1.0)
 		return s
-	return out if sum.call(out) > sum.call(range(SKILLS.size()).map(func(i): return active_skill(i))) + 0.000001 else []
+	return out if sum.call(out) > sum.call(range(skill_slots()).map(func(i): return active_skill(i))) + 0.000001 else []
 
 
 func skill_better(id: String) -> bool:   # 어느 칸이든 끼우면 지금보다 세지는 스킬인지
-	return range(SKILLS.size()).any(func(i): return skill_power(i, id) > skill_power(i))
+	return range(skill_slots()).any(func(i): return skill_power(i, id) > skill_power(i))
 
 
 func skill_mult() -> float:   # 지금 켜진 스킬 배율의 곱
 	var m := 1.0
-	for i in range(SKILLS.size()):
+	for i in range(skill_slots()):
 		if skill_left[i] > 0.0:
 			m *= skill_power(i)
 	return m
@@ -612,7 +617,7 @@ func event_dash_mult() -> float:
 func _tick_events(dt: float) -> void:
 	play_sec += dt
 	buff_cp_left = maxf(0.0, buff_cp_left - dt)
-	for i in range(SKILLS.size()):   # 스킬 쿨다운·지속, AUTO 면 준비되는 대로 발동
+	for i in range(skill_slots()):   # 스킬 쿨다운·지속, AUTO 면 준비되는 대로 발동
 		skill_cd[i] = maxf(0.0, skill_cd[i] - dt)
 		skill_left[i] = maxf(0.0, skill_left[i] - dt)
 		if skill_auto:
@@ -1956,6 +1961,8 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
+	while skill_pick.size() < SKILLS.size():   # 세 칸이던 옛 저장
+		skill_pick.append("")
 	if not d.has("mon_kills"):   # 옛 저장: 지나온 스테이지만큼은 잡은 것으로
 		mon_kills.fill(0)
 		Codex.mon_pass(self, best)

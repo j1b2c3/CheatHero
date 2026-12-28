@@ -1700,7 +1700,7 @@ func _test_player() -> void:
 	skb.skill_pick = [Codex.list(1)[0]["id"], Codex.list(1)[1]["id"], Codex.list(1)[2]["id"]]
 	var skb1 := skb.skill_best()
 	skb.skill_pick = skb1
-	_check("skill best", skb0 and skb1.size() == 3 and skb1.all(func(x): return int(Codex.item(x)["rarity"]) == skb_own.max()) and skb.skill_best().is_empty(), str(skb1))
+	_check("skill best", skb0 and skb1.size() == 5 and skb1.slice(0, 3).all(func(x): return int(Codex.item(x)["rarity"]) == skb_own.max()) and skb.skill_best().is_empty(), str(skb1))
 	_check("skill swap", skw_a and skw.active_skill(0) == "s16" and skw.active_skill(1) == "s17", str(skw.skill_pick))
 	var bw3 := PlayerGame.new(8)   # 보스 피해는 30초 동안 쌓임: 모자라면 시간 초과, 중간의 강한 구간은 버려지지 않음
 	bw3.g = 50
@@ -1748,6 +1748,15 @@ func _test_player() -> void:
 		if Codex.copies(skh, skh_it["id"]) > 0:
 			for skh_q in range(3):
 				skh_mx = maxf(skh_mx, skh.skill_put_gain(skh_q, skh_it["id"]))
+	var sk5 := PlayerGame.new()   # 스킬 칸은 최고 기록에 따라 넷째·다섯째가 열리고, 세 칸이던 저장도 그대로 이어짐
+	var sk5_n: Array = [1, PlayerGame.SKILL_OPEN[3], PlayerGame.SKILL_OPEN[4]].map(func(m): sk5.max_g = m; return sk5.skill_slots())
+	for sk5_id in Codex.list(1):
+		sk5.codex[sk5_id["id"]] = [1, 0, 0]
+	var sk5_d: Dictionary = JSON.parse_string(JSON.stringify(sk5.to_dict()))
+	sk5_d["skill_pick"] = sk5.skill_pick.slice(0, 3)
+	var sk5_o := PlayerGame.new()
+	sk5_o.from_dict(sk5_d)
+	_check("skill slots open", sk5_n == [3, 4, 5] and sk5.cast_skill(4) and sk5.skill_mult() > 1.0 and sk5_o.skill_pick.size() == 5 and sk5_o.active_skill(4) != "" and not PlayerGame.new().cast_skill(3), str(sk5_n))
 	_check("skill put gain", skh_mx < 0.000001 and skh_mx > -1.0 and skh.skill_pick == skh_pk and skh.skill_best().is_empty(), "%.4f %.4f %s" % [skh_up, skh_mx, skh_pk])
 	# 소환 레벨 5단계 보상 = 다이아
 	var slg := PlayerGame.new()

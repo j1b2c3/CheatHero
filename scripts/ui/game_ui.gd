@@ -27,6 +27,7 @@ var side_btns := {}   # G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같
 var boss_btn: Button   # G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # G-3 — 자동 도전
 var _skill_on := {}
+var _sk_open := 0   # 지난번에 열려 있던 스킬 칸 수
 var _last_ach_seen: Array = []   # 알림 띠용 이전 상태
 var _mission_ready := true   # 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # 안내·공지 글을 담는 시스템 메시지 상자
@@ -2226,11 +2227,7 @@ func _build_battle(root: Node) -> void:
 		sb.clip_text = true   # 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
 		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # 키보드 단축키 안내
-		var ip := "res://assets/icons/skill_%d.png" % i   # 스킬마다 다른 아이콘
-		if not ResourceLoader.exists(ip):
-			ip = "res://assets/icons/sys_1.png"
-		if ResourceLoader.exists(ip):
-			sb.icon = UiTheme.icon(ip, 50)
+		sb.icon = UiTheme.icon(_base_skill(i), 50)
 		skill_btns.append(sb)
 	var csk := HBoxContainer.new()   # 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -2585,13 +2582,13 @@ func _build_system_pages() -> void:
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
 		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
-			var skr := Control.new()   # 크게 볼 때는 왼쪽에 용사, 오른쪽에 장착 스킬 세 칸
+			var skr := Control.new()   # 크게 볼 때는 왼쪽에 용사, 오른쪽에 장착 스킬 칸
 			skr.custom_minimum_size.y = 156
 			skr.set_meta("big", 250)
 			skr.set_meta("small", 156)
 			banner_pics.append(skr)
 			skr.clip_contents = true
-			skr.draw.connect(func(): if skr.size.y > 200.0: _stage_draw(skr, skr.size, 112.0, 1.35))
+			skr.draw.connect(func(): if skr.size.y > 200.0: _stage_draw(skr, skr.size, 76.0, 1.35))
 			skr.resized.connect(func(): _skill_place(skr))
 			v.add_child(skr)
 			for k in range(PlayerGame.SKILLS.size()):
@@ -4320,7 +4317,7 @@ func _eq_id(si: int, k: int) -> String:   # k번째 칸에 장착된 도감 아�
 func _eq_ids(si: int) -> Array:   # 장착 중인 것 모두 (유물·펫은 칸이 없음)
 	if si == 3:
 		return [Codex.pet(game)]
-	return range(EQ_SLOTS.size() if si == 0 else PlayerGame.SKILLS.size() if si == 1 else 0).map(func(k): return _eq_id(si, k))
+	return range(EQ_SLOTS.size() if si == 0 else game.skill_slots() if si == 1 else 0).map(func(k): return _eq_id(si, k))
 
 
 func _ghost(b: Button, path: String, h: int) -> void:   # 빈 칸의 어두운 실루엣
@@ -4330,8 +4327,12 @@ func _ghost(b: Button, path: String, h: int) -> void:   # 빈 칸의 어두운 �
 		b.add_theme_color_override("icon_%s_color" % st, Color(0.16, 0.19, 0.36, 0.9))
 
 
+func _base_skill(k: int) -> String:   # 아직 끼운 스킬이 없는 칸의 그림
+	return "res://assets/icons/skill_%d.png" % k if k < 3 else Codex.icon(Codex.list(1).filter(func(x): return x["shape"] == PlayerGame.SKILL_SHAPES[k])[0]["id"])
+
+
 func _base_skill_tile(b: Button, k: int) -> void:
-	var ic := UiTheme.icon("res://assets/icons/skill_%d.png" % k, 74)
+	var ic := UiTheme.icon(_base_skill(k), 74)
 	if b.icon == ic:
 		return
 	b.icon = ic
@@ -4576,14 +4577,14 @@ func _skill_equip(id: String) -> void:   # 고른 스킬을 끼울 칸
 	var dlg := AcceptDialog.new()
 	dlg.title = str(Codex.item(id)["name"])
 	dlg.ok_button_text = "닫기"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := GridContainer.new()
+	row.columns = 3
 	var hold := VBoxContainer.new()   # 새로 끼울 스킬을 위에 크게
 	hold.add_theme_constant_override("separation", 8)
 	dlg.add_child(hold)
 	_pop_scene(hold, Vector2(544, 220), func(ci, sz): _item_draw(ci, sz, id, 272.0, 0.0))
 	hold.add_child(row)
-	for k in range(PlayerGame.SKILLS.size()):
+	for k in range(game.skill_slots()):
 		var b := _btn(row, "", func():
 			game.skill_put(k, id)
 			_sfx("click")
@@ -4678,7 +4679,7 @@ func _codex_detail(id: String) -> void:
 				skl.text += "  ▶  +%.1f%%" % (Codex.equip_value(game, id, sl + 1) * 100.0)
 		if it["system"] == 1:
 			var sbi := ski
-			for k in (range(PlayerGame.SKILLS.size()) if ski < 0 else []):
+			for k in (range(game.skill_slots()) if ski < 0 else []):
 				if sbi < 0 or game.skill_power(k, id) > game.skill_power(sbi, id):
 					sbi = k
 			skl.text = "공격 %sx%.2f\n%d초마다 %d초 동안" % ["최대 " if ski < 0 else "", game.skill_power(sbi, id), game.skill_wait(sbi), roundi(game.skill_dur(sbi))]
@@ -9583,7 +9584,7 @@ func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float, world := 0) ->
 
 
 func _skill_place(box: Control) -> void:   # 장착 스킬 칸 자리
-	var x0 := 214.0 if box.size.y > 200.0 else 0.0
+	var x0 := 146.0 if box.size.y > 200.0 else 0.0
 	var n := sk_slots.size()
 	var w := (box.size.x - x0 - (12.0 if x0 > 0.0 else 0.0) - 6.0 * (n - 1)) / maxi(n, 1)
 	for k in range(n):
@@ -10426,7 +10427,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		sleep_layer.visible = false
 	elif kc == KEY_ESCAPE:
 		_go_back()
-	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and not skill_btns[kc - KEY_1].disabled:
+	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and skill_btns[kc - KEY_1].visible and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
 	elif kc >= KEY_4 and kc < KEY_4 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_4].is_visible_in_tree() and not comp_sk_btns[kc - KEY_4].disabled:   # 동료 스킬
 		comp_sk_btns[kc - KEY_4].pressed.emit()
@@ -10580,8 +10581,13 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	prow.alignment = BoxContainer.ALIGNMENT_CENTER
 	prow.add_theme_constant_override("separation", 6)
 	vb.add_child(prow)
-	for ski in range(3):
+	for ski in range(game.skill_slots()):
 		_char_slot(dlg, prow, 1, game.active_skill(ski), ski)
+	if game.skill_slots() > 3:   # 한 줄에 다 안 들어가면 동료와 펫은 아랫줄로
+		prow = HBoxContainer.new()
+		prow.alignment = BoxContainer.ALIGNMENT_CENTER
+		prow.add_theme_constant_override("separation", 6)
+		vb.add_child(prow)
 	var pty := Companions.party(game)
 	for pi in range(3):
 		var pid: String = pty[pi] if pi < pty.size() else ""
@@ -11503,6 +11509,11 @@ func _refresh() -> void:
 	if gm.blocked:
 		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # 스킬 버튼 쿨다운 표시
+	if _ready_done:   # 새 스킬 칸이 열리는 순간 (켜거나 불러온 직후는 빼고)
+		if _sk_open > 0 and gm.skill_slots() > _sk_open:
+			battle_view.banner("%s 개방" % ("스킬 %d번 칸" % gm.skill_slots()))
+			_sfx("enhance")
+		_sk_open = gm.skill_slots()
 	for i in range(skill_btns.size()):
 		var sid := gm.active_skill(i)   # 도감 스킬 아이콘·설명
 		if i == 0 and eq_slots[0].is_visible_in_tree():
@@ -11514,16 +11525,23 @@ func _refresh() -> void:
 		if sk_slots[i].is_visible_in_tree():
 			if i == 0:
 				sk_slots[0].get_parent().queue_redraw()
-			_eq_tile(sk_slots[i], sid, "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), gm.skill_wait(i)])
-			if sid == "":
+			var sop: bool = i < gm.skill_slots()
+			sk_slots[i].disabled = not sop
+			_eq_tile(sk_slots[i], sid if sop else "", "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), gm.skill_wait(i)] if sop else Formulas.label(PlayerGame.SKILL_OPEN[i]))
+			if not sop:
+				_ghost(sk_slots[i], _base_skill(i), 74)
+			elif sid == "":
 				_base_skill_tile(sk_slots[i], i)
 				for st in ["normal", "hover", "pressed"]:   # _eq_tile 처럼 막대 자리를 비우지 않음 (칸이 상자 밖으로 넘침)
 					sk_slots[i].get_theme_stylebox(st).content_margin_bottom = 6
+		skill_btns[i].visible = i < gm.skill_slots()
+		if not skill_btns[i].visible:
+			continue
 		if skill_btns[i].get_meta("sid", "-") != sid:
 			skill_btns[i].set_meta("sid", sid)
 			if sid != "":
 				_tint(skill_btns[i], "font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
-			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 56) if sid != "" else UiTheme.icon("res://assets/icons/skill_%d.png" % i, 50)
+			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 56) if sid != "" else UiTheme.icon(_base_skill(i), 50)
 			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))
 			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
 		if _due(1): skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), gm.skill_wait(i)]
