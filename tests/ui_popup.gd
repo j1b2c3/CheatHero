@@ -47,7 +47,7 @@ func _build() -> void:
 		if not _s.game.comp.has(pc):
 			_s.game.comp[pc] = [1]
 	_s.game.comp_party = ["c01", "c02", "c03"]
-	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["동료 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
+	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["역할의 탑", func(): _s._role_popup(0)], ["동료 초기화", func(): Companions._s(_s.game, Companions.main(_s.game)[0], Companions.LV, 5); _s._ask_reset(Companions.main(_s.game)[0], func(): pass)], ["동료 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
 		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
 		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],

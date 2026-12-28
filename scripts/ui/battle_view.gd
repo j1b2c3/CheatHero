@@ -180,6 +180,10 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 	_foe_ph[0] = 0.0
 
 
+func contest_title() -> String:
+	return str(_ct.get("title", ""))
+
+
 func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력). 많이 오르면 8번으로 나눠 보여 줌
 	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END)) * (1.0 if _ct["win"] else 0.7)

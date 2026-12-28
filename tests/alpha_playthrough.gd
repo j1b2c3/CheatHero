@@ -50,6 +50,7 @@ func _run() -> void:
 		_chores(p)
 		_buy(p)
 		p.run_batch()
+		_team_up(p)
 		if Formulas.world_of(p.max_g) > world:
 			world = Formulas.world_of(p.max_g)
 			print("월드 %d: %d일" % [world, p.day])
@@ -101,6 +102,23 @@ func _chores(p: PlayerGame) -> void:
 	p.swap_stones()
 	if Enhance.swap_gain(p) >= 1.0:
 		Enhance.swap(p)
+
+
+func _team_up(p: PlayerGame) -> void:   # 더 좋은 동료를 얻으면 물러나는 동료를 초기화해 키우고, 탑의 동료들은 싼 레벨만 올림
+	var best := Companions.best_team(p, true)
+	var out := Companions.main(p).filter(func(x): return not best.slice(0, Companions.MAIN).has(x))
+	if not out.is_empty() and p.gems >= Companions.RESET_GEMS * out.size():
+		for id in out:
+			Companions.reset(p, id)
+		p.comp_party = best
+		p._cp = -1.0
+		Companions.grow_all(p)
+	if RoleTower.open(p):
+		for r in range(Companions.ROLES.size()):
+			for id in RoleTower.team(p, r):
+				while Companions.lv_cost(p, id) < p.gold * 0.001 and Companions.lv_up(p, id):
+					pass
+			RoleTower.climb(p, r)
 
 
 func _buy(p: PlayerGame) -> void:

@@ -13,7 +13,7 @@ func _initialize() -> void:
 	if "rules" in part:
 		_test_player()
 		_test_sfx()
-		_test_old_inherit()
+		_test_old_reset()
 		_test_online_idle()
 		_test_boss_gap()
 		_finish()
@@ -986,26 +986,31 @@ func _test_player() -> void:
 				cmx_bad += 1
 			cmx._cp = cmx_c
 	_check("codex mult memo", cmx_bad == 0 and Codex.boss_mult(cmx) > 1.0 and Codex.gold_mult(cmx) > 1.0, "%d" % cmx_bad)
-	var ihp := PlayerGame.new(12)   # 계승: 같은 등급이면 단계가 그대로 옮겨지고, 다른 등급이면 재료가 새지도 불지도 않음
+	var ihp := PlayerGame.new(12)   # 초기화: 쓴 재료와 레벨이 그대로 돌아옴. 다시 올리면 같은 자리
 	var ih_bad := []
 	var ih_sum := func(id: String, n: int) -> float: return range(n).reduce(func(a, x): return a + Companions.cost_at(id, x), 0.0)
 	var ih_r := {}
 	for ih_c in Companions.all:
 		ih_r[ih_c["rarity"]] = ih_r.get(ih_c["rarity"], []) + [ih_c["id"]]
 	for ih_n in [1, 7, 700, 2290, 2353]:
-		for ih_to in [ih_r[4][1], ih_r[5][0], ih_r[1][0]]:
-			var ih_from: String = ih_r[4][0]
-			ihp.comp = {ih_from: [1], ih_to: [1]}
-			Companions._s(ihp, ih_from, Companions.SK, ih_n)
-			Companions._s(ihp, ih_to, Companions.SK, 3)
-			ihp.mats = [0.0, 0.0, 0.0, 0.0, 0.0]
-			var ih_all: float = ih_sum.call(ih_from, ih_n) + ih_sum.call(ih_to, 3)
-			Companions.inherit(ihp, ih_from, ih_to)
-			var ih_k := Companions.up_lv(ihp, ih_to, "skill")
-			var ih_left: float = ihp.mats.reduce(func(a, x): return a + float(x), 0.0)
-			if absf(ih_sum.call(ih_to, ih_k) + ih_left - ih_all) > ih_all * 1e-9 or ih_left > Companions.cost_at(ih_to, ih_k) or Companions.up_lv(ihp, ih_from, "skill") != 0:
-				ih_bad.append([ih_n, ih_to, ih_k, ih_left])
-	_check("inherit keeps mats", ih_bad.is_empty(), str(ih_bad))
+		var ih_id: String = ih_r[4][0]
+		ihp.comp = {ih_id: [1]}
+		ihp.gems = Companions.RESET_GEMS
+		ihp.gold = 0.0
+		ihp.comp_lv = 0.0
+		Companions._s(ihp, ih_id, Companions.SK, ih_n)
+		Companions._s(ihp, ih_id, Companions.LV, ih_n / 5)
+		Companions._s(ihp, ih_id, Companions.STAR, 4)
+		ihp.mats = [0.0, 0.0, 0.0, 0.0, 0.0]
+		var ih_ok := Companions.reset(ihp, ih_id) and not Companions.reset(ihp, ih_id)
+		var ih_zero: bool = Companions.lv(ihp, ih_id) == 0 and Companions.up_lv(ihp, ih_id, "skill") == 0 and Companions.star(ihp, ih_id) == 4 and ihp.gems == 0.0
+		var ih_back: float = ihp.mats[Companions.MAT["skill"]]
+		ihp.best = 20000   # 비싼 곳에서 되돌려도 레벨만 그대로
+		while Companions.lv_up(ihp, ih_id):
+			pass
+		if not ih_ok or not ih_zero or absf(ih_back - ih_sum.call(ih_id, ih_n)) > ih_back * 1e-9 or Companions.lv(ihp, ih_id) != ih_n / 5:
+			ih_bad.append([ih_n, ih_ok, ih_zero, ih_back, Companions.lv(ihp, ih_id)])
+	_check("comp reset", ih_bad.is_empty(), str(ih_bad))
 	ihp.comp = {ih_r[4][0]: [1], ih_r[4][1]: [1], ih_r[1][0]: [1]}   # [모두 강화]: 재료 절반을 남기는 기준까지 다 쓰고 멈춤
 	ihp.comp_party = ihp.comp.keys()
 	ihp.mats = [4e6, 4e6, 4e6, 4e6, 4e6]
@@ -2096,11 +2101,11 @@ func _test_player() -> void:
 	for x in ["c41", "c42", "c45", "c46", "c47"]:
 		atc.comp[x] = [40, 0, 8, 200, 30, 30, 0, 0, 2400, 2400, 12, 12]
 	atc.comp_party = ["c41", "c47", "c45"]
-	var atc1 := Companions.best_team(atc)
+	var atc1 := Companions.best_team(atc, true)
 	atc.comp_party = ["c46", "c41", "c47"]   # 전투력이 그대로거나 낮아져도 보스를 더 빨리 잡는 편성이 있으면 단추가 켜짐
 	_check("comp auto better same rule", atc1.has("c42") and Companions.auto_better(atc), str(atc1))
 	atc.comp["c53"] = [14, 0, 5, 0, 0, 0, 0, 0, 0, 0, 12, 12]
-	var atc2 := Companions.best_team(atc)
+	var atc2 := Companions.best_team(atc, true)
 	_check("comp auto combat first", atc1.has("c46") and atc1.has("c47") and not atc1.has("c45") and atc2.has("c53"), "%s %s" % [atc1, atc2])
 	var c5 := PlayerGame.new()   # 편성 칸은 진행에 따라 다섯까지, 자동 편성은 열린 칸을 모두 채움
 	for x in ["c41", "c42", "c43", "c44", "c45", "c46"]:
@@ -2118,12 +2123,7 @@ func _test_player() -> void:
 	c5.comp_party = c5_all.slice(0, 3)
 	var c5_add: float = 9.0 * (Companions.own_pct(c5, c5_all[3]) + Companions.own_pct(c5, c5_all[4]))
 	_check("comp back slots", not c5_cast and is_equal_approx(c5_own - Companions.own_mult(c5), c5_add) and is_equal_approx(Companions.passive_mult(c5, 0) - 1.0, c5_p), "%s %s" % [c5_own, c5_add])
-	for x in c5.comp_party:   # 앞 칸이 바뀌면 물러난 동료의 재료를 새 동료가 이어받음
-		c5.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0, 50, 50, 0, 0]
-	c5.comp["c53"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-	Companions.auto_form(c5)
-	_check("comp main inherit", Companions.main(c5).has("c53") and Companions.up_lv(c5, "c53", "pas") > 30 and c5.comp_party.size() == 5, str([c5.comp_party, c5.comp]))
-	var cm_i := PlayerGame.new()   # 계승: 쓴 재료가 그대로 옮겨 가고, 자동 편성은 덜 키운 높은 등급을 고름
+	var cm_i := PlayerGame.new()   # 자동 편성은 지금 가장 센 셋. 바꿔도 키운 것은 옮겨지지 않음
 	for x in ["c21", "c23", "c24"]:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]
 	cm_i.comp_party = ["c21", "c23", "c24"]
@@ -2131,9 +2131,26 @@ func _test_player() -> void:
 	var cm_i_was := str([cm_i.comp, cm_i.comp_party])   # 더 좋은 편성이 있을 때만 true, 보기만 해서는 바뀌지 않음
 	var cm_i_ab := Companions.auto_better(cm_i) and str([cm_i.comp, cm_i.comp_party]) == cm_i_was
 	Companions.auto_form(cm_i)
-	_check("comp auto better", cm_i_ab and not Companions.auto_better(cm_i), str(cm_i.comp_party))
-	var cm_spent := func(id: String, k: String): return 5.0 * (Companions.info(id)["rarity"] + 1) * Companions.up_lv(cm_i, id, k) * (Companions.up_lv(cm_i, id, k) + 1) / 2.0
-	_check("comp inherit", cm_i.comp_party.has("c54") and Companions.lv(cm_i, "c54") == 20 and Companions.up_lv(cm_i, "c21", "skill") == 0 and is_equal_approx(cm_spent.call("c54", "skill") + float(cm_i.mats[1]), 15.0 * 55.0), str(cm_i.comp))
+	_check("comp auto better", cm_i_ab and not Companions.auto_better(cm_i) and cm_i.comp_party.has("c54") and Companions.lv(cm_i, "c54") == 0, str(cm_i.comp_party))
+	var rtp := PlayerGame.new()   # 역할의 탑: 그 역할만, 다섯까지, 여럿을 키울수록 높이. 보상은 한 번만
+	for x in Companions.all:
+		rtp.comp[x["id"]] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	rtp.gems = 0.0
+	rtp.best = 1
+	rtp.max_g = 1
+	var rt_shut := RoleTower.climb(rtp, 0) == 0 and not RoleTower.any(rtp)
+	rtp.best = RoleTower.OPEN
+	var rt_team := RoleTower.team(rtp, 0)
+	var rt_f := RoleTower.climb(rtp, 0)
+	var rt_gem: float = rtp.gems
+	var rt_again := RoleTower.climb(rtp, 0)
+	Companions._s(rtp, rt_team[4], Companions.LV, 200)
+	var rt_wide := RoleTower.climb(rtp, 0)
+	Companions._s(rtp, rt_team[4], Companions.LV, 0)
+	_check("role tower", rt_shut and rt_team.size() == 5 and rt_team.all(func(x): return Companions.role_name(x) == "탱커") and rt_f > 10 and rt_gem == RoleTower.gain(0, rt_f)[0] and rt_again == 0 and rt_wide > 0 and RoleTower.reach(rtp, 0) == rt_f + rt_wide, str([rt_shut, rt_team, rt_f, rt_gem, rt_again, rt_wide]))
+	var rt_load := PlayerGame.new()
+	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
+	_check("role tower save", str(rt_load.role_floor) == str(rtp.role_floor), str(rt_load.role_floor))
 	var cm_g := PlayerGame.new(9)
 	cm_g.holdings[2][0] = 10000   # 전용 장비는 SSR 부터 — N 1만 장 → 0개, EX 10장 → 10개
 	cm_g.holdings[2][Formulas.GRADE_COUNT - 1] = 10
@@ -2906,13 +2923,14 @@ func _test_sampler() -> void:
 		print("FAIL sampler median need %s" % need[trials / 2])
 
 
-func _test_old_inherit() -> void:   # 강화 25만 단계인 옛 저장: 얼지 않고, 단계와 재료가 멀쩡해야 함
+func _test_old_reset() -> void:   # 강화 25만 단계인 옛 저장: 초기화해도 재료가 무한이 되지 않음
 	var oi := PlayerGame.new()
-	for oi_id in ["c51", "c52"]:
-		oi.comp[oi_id] = [1]
-		Companions._s(oi, oi_id, Companions.SK, 257472 if oi_id == "c51" else 3)
-	Companions.inherit(oi, "c51", "c52")
-	_eq("옛 저장 계승", [Companions.up_lv(oi, "c51", "skill"), Companions.up_lv(oi, "c52", "skill"), is_finite(oi.mats[Companions.MAT["skill"]])], [3, 257472, true])
+	oi.gems = Companions.RESET_GEMS
+	oi.comp["c51"] = [1]
+	Companions._s(oi, "c51", Companions.SK, 257472)
+	Companions._s(oi, "c51", Companions.PAS, 3)
+	Companions.reset(oi, "c51")
+	_eq("옛 저장 초기화", [Companions.up_lv(oi, "c51", "skill"), Companions.up_lv(oi, "c51", "pas"), is_finite(oi.mats[Companions.MAT["skill"]])], [257472, 0, true])
 
 
 func _test_online_idle() -> void:   # 켜 두나 끄나 다이아·재료·룬이 같아야 함

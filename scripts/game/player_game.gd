@@ -163,6 +163,8 @@ var codex_claimed := []   # 받은 도감 달성 보상 단계 (items.gd)
 var codex := {}   # 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
 var comp := {}   # 동료 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
 var comp_party: Array = []   # 동료 편성 id (칸 수는 Companions.slots)
+var comp_lv := 0.0   # 초기화로 돌려받아 아직 안 쓴 레벨 (1.07의 거듭제곱 합)
+var role_floor := [0, 0, 0, 0]   # 역할의 탑 층 (Companions.ROLES 순서)
 var bonds := {}   # 켠 인연 {이름: 단계}
 var comp_cd := {}   # 동료 스킬 남은 쿨타임 (저장 안 함)
 var comp_buffs: Array = []   # 켜진 동료 스킬 버프 (저장 안 함)
@@ -1872,7 +1874,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "comp_lv", "role_floor", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
@@ -1935,6 +1937,9 @@ func from_dict(d: Dictionary) -> void:
 				set(f, got)
 			"rift":
 				rift = Rift.from_save(v)
+			"role_floor":
+				for i in range(mini(v.size(), role_floor.size())):
+					role_floor[i] = int(v[i])
 			"weekly":
 				weekly = v
 				if v.has("bingocells"):   # 연 빙고 칸: 정수로 되돌리고, 두 번 열린 저장은 한 번으로

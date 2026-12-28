@@ -140,13 +140,15 @@ static func star_up(p, id: String) -> bool:
 
 
 static func lv_cost(p, id: String) -> float:   # 골드 — 지금 스테이지 수입에 맞춤 (Training.income)
-	return Training.income(maxi(p.best, 1)) * 15.0 * pow(1.07, lv(p, id))
+	var u := pow(1.07, lv(p, id))
+	return Training.income(maxi(p.best, 1)) * 15.0 * maxf(0.0, u * (1.0 - 1e-9) - p.comp_lv)   # 초기화로 돌려받은 레벨만큼은 무료
 
 
 static func lv_up(p, id: String) -> bool:
 	if not owned(p, id) or p.gold < lv_cost(p, id):
 		return false
 	p.gold -= lv_cost(p, id)
+	p.comp_lv = maxf(0.0, p.comp_lv - pow(1.07, lv(p, id)))
 	_s(p, id, LV, lv(p, id) + 1)
 	Tutorial.count(p, "grow")
 	return true
@@ -199,29 +201,33 @@ static func _cost_sum(n: int) -> float:   # 0단계부터 n단계까지 드는 �
 	return _sums[n]
 
 
-static func inherit(p, from: String, to: String) -> void:
+const RESET_GEMS := 300.0   # 초기화 비용
+
+
+static func reset_gain(p, id: String) -> Dictionary:   # 초기화하면 돌려받는 것: 재료 종류 → 양, "lv" → 레벨. 별과 전용 장비는 그대로
+	var out := {}
 	for key in _IDX:
-		var n := up_lv(p, from, key)
-		var unit := cost_at(to, 0)
-		var budget: float = cost_at(from, 0) * _cost_sum(n)
-		if not is_finite(budget):
-			var o := up_lv(p, to, key)
-			_s(p, from, _IDX[key], mini(n, o))
-			_s(p, to, _IDX[key], mini(maxi(n, o), up_cap(p, to, key)))
-			continue
-		_s(p, from, _IDX[key], 0)
-		var k0 := up_lv(p, to, key)
-		var k := k0
-		var top := up_cap(p, to, key)
-		var goal: float = (_cost_sum(k0) + budget / unit) * (1.0 + 1e-12)
-		while k < top and _cost_sum(k + 1) <= goal:
-			k += 1
-		_s(p, to, _IDX[key], k)
-		p.mats[MAT[key]] = float(p.mats[MAT[key]]) + maxf(0.0, budget - unit * (_cost_sum(k) - _cost_sum(k0)))
-	var a := lv(p, from)
-	var b := lv(p, to)
-	_s(p, from, LV, mini(a, b))
-	_s(p, to, LV, maxi(a, b))
+		var v: float = cost_at(id, 0) * _cost_sum(up_lv(p, id, key))
+		if v > 0.0 and is_finite(v):   # 단계가 지나치게 높은 옛 저장은 그 강화만 남김
+			out[key] = v
+	if lv(p, id) > 0:
+		out["lv"] = lv(p, id)
+	return out
+
+
+static func reset(p, id: String) -> bool:
+	var got := reset_gain(p, id)
+	if got.is_empty() or p.gems < RESET_GEMS:
+		return false
+	p.gems -= RESET_GEMS
+	for key in got:
+		if key == "lv":
+			p.comp_lv += (pow(1.07, got[key]) - 1.0) / 0.07   # 골드로 주면 싸게 올린 레벨을 비싸게 되팔 수 있어, 레벨에만 쓰는 몫으로 남김
+			_s(p, id, LV, 0)
+		else:
+			p.mats[MAT[key]] = float(p.mats[MAT[key]]) + got[key]
+			_s(p, id, _IDX[key], 0)
+	return true
 
 
 static func has_gear(id: String) -> bool:   # 전용 장비를 쓸 수 있는 등급인지
@@ -254,16 +260,16 @@ static func has_set(p, id: String) -> bool:
 
 
 # 한 번에 키우기: 모든 동료의 별 → 편성 동료의 레벨(골드의 5% 까지)·재료 강화를 싼 것부터 (재료는 절반까지: 장비 초월과 나눠 씀). 반환 = 강화한 횟수
-static func grow_all(p, part := 0.05) -> int:   # 직접 누르면 골드를 더 씀 (자동은 5% 그대로)
+static func grow_all(p, part := 0.05, team := []) -> int:   # 직접 누르면 골드를 더 씀 (자동은 5% 그대로)
 	_ensure()
 	var n := 0
 	for c in all:
 		while star_up(p, c["id"]):
 			n += 1
-	var pt := main(p)
+	var pt: Array = main(p) if team.is_empty() else team
 	var budget: float = p.gold * part
 	while not pt.is_empty():
-		var lid: String = pt.reduce(func(a, b): return b if lv_cost(p, b) < lv_cost(p, a) else a)
+		var lid: String = pt.reduce(func(a, b): return b if lv(p, b) < lv(p, a) else a)
 		var lc := lv_cost(p, lid)
 		if lc > budget or not lv_up(p, lid):
 			break
@@ -331,7 +337,12 @@ static func toggle_wear(p, id: String) -> void:
 static func passive(p, id: String, second := false) -> float:   # 패시브 강화·전용 무기 등급 포함
 	var r: int = info(id)["rarity"]
 	var base: float = (POWER_BASE if int(info(id)["passive2_type" if second else "passive_type"]) in [ATK, HP, HEAL, BOSS] else PASSIVE_BASE)[r]
-	return base * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * LV_STEP * lv(p, id)) * (1.0 + GROW_R[r] * PAS_STEP * up_lv(p, id, "pas")) \
+	return base * grown(p, id)
+
+
+static func grown(p, id: String) -> float:   # 키운 만큼 패시브에 곱하는 값
+	var r: int = info(id)["rarity"]
+	return (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * (1.0 + GROW_R[r] * LV_STEP * lv(p, id)) * (1.0 + GROW_R[r] * PAS_STEP * up_lv(p, id, "pas")) \
 		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
 
 
@@ -414,33 +425,25 @@ static func team_value(p, all_ids: Array) -> float:   # 자동 편성 기준: �
 	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SYN_ROLES else 1.0)
 
 
-static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 로 바꾸고 계승까지 하면 달라지는 비율
+static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 로 바꾸면 달라지는 비율
 	var ids := party(p)
 	var was := team_value(p, ids)
-	var comp0: Dictionary = p.comp
-	var mats0: Array = p.mats
-	p.comp = comp0.duplicate(true)
-	p.mats = mats0.duplicate()
-	inherit(p, ids[i], id)
 	ids[i] = id
-	var v := team_value(p, ids) / was - 1.0
-	p.comp = comp0
-	p.mats = mats0
-	return v
+	return team_value(p, ids) / was - 1.0
 
 
-static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼어 냄 (단추를 켤지 볼 때도 씀) / 역할마다 센 동료 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지)
+static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
 	_ensure()
-	var real: Dictionary = p.comp   # 모두 지금 편성만큼 키웠다고 치고 비교한 뒤 계승 (키운 정도가 아니라 등급·별로 고름)
-	var before := party(p)
-	var top := {SK: 0, PAS: 0, WPN: 0, ACC: 0, LV: 0}
-	for id in before:
-		for i in top:
-			top[i] = maxi(top[i], _g(p, id, i))
-	p.comp = real.duplicate(true)
-	for id in real:
-		for i in top:
-			_s(p, id, i, maxi(_g(p, id, i), top[i] if i in [SK, PAS, LV] else mini(top[i], TIER_LV * gear_tier(p, id, 0 if i == WPN else 1))))
+	var real: Dictionary = p.comp
+	if equal:
+		var top := {SK: 0, PAS: 0, WPN: 0, ACC: 0, LV: 0}
+		for id in party(p):
+			for i in top:
+				top[i] = maxi(top[i], _g(p, id, i))
+		p.comp = real.duplicate(true)
+		for id in real:
+			for i in top:
+				_s(p, id, i, maxi(_g(p, id, i), top[i] if i in [SK, PAS, LV] else mini(top[i], TIER_LV * gear_tier(p, id, 0 if i == WPN else 1))))
 	var pool: Array = []
 	for r in ROLES:
 		var c: Array = all.filter(func(x): return x["role"] == r and owned(p, x["id"])).map(func(x): return x["id"])
@@ -465,32 +468,13 @@ static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼�
 	return best + rest.slice(0, slots(p) - best.size())
 
 
-static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지 (해 보고 되돌림)
-	var was := [p.comp, p.comp_party, p.mats, p.gold]
-	var n0 := party(p).size()
-	p._cp = -1.0
-	var tv0 := team_value(p, party(p))
-	p.comp = p.comp.duplicate(true)
-	p.mats = p.mats.duplicate()
-	auto_form(p)
-	var up: bool = team_value(p, party(p)) > tv0 * 1.01 or party(p).size() > n0   # 빈자리가 채워지면 늘 이득
-	p.comp = was[0]
-	p.comp_party = was[1]
-	p.mats = was[2]
-	p.gold = was[3]
-	p._cp = -1.0
-	return up
+static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지
+	var best := best_team(p)
+	return team_value(p, best) > team_value(p, party(p)) * 1.01 or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
 
 
 static func auto_form(p) -> void:
-	var before := party(p)
-	var best := best_team(p)
-	var top := best.slice(0, MAIN)
-	var out := main(p).filter(func(x): return not top.has(x))   # 앞 칸에서 물러난 동료 → 새로 들어온 동료
-	var into := top.filter(func(x): return not before.slice(0, MAIN).has(x))
-	for i in range(mini(out.size(), into.size())):
-		inherit(p, out[i], into[i])
-	p.comp_party = best
+	p.comp_party = best_team(p)
 	p._cp = -1.0
 
 
