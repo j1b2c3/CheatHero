@@ -178,7 +178,7 @@ static func up_cost(p, id: String, key: String) -> float:
 
 static func cost_at(id: String, key: String, n: int) -> float:   # 전용 장비는 1,800단계부터 가파름
 	if key == "lv":
-		return ceilf((info(id)["rarity"] + 1) * pow(LV_COST_X, n))
+		return ceilf(5.0 * (info(id)["rarity"] + 1) * pow(LV_COST_X, n))
 	return 5.0 * (info(id)["rarity"] + 1) * (n + 1) * pow(1.35, maxi(n - 1800, 0) / 50.0)
 
 

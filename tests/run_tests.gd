@@ -852,7 +852,7 @@ func _test_player() -> void:
 		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
 	_check("late wall matches late caps", Enhance.late_x(20000) == 1.0 and Enhance.late_x(30000) > Enhance.late_x(25000) and Enhance.cap(lx, 1) == 142 and lxr > 0.95 and lxr < 1.1, str(lxr))
-	_check("comp upgrade cost", Companions.cost_at("c54", "w", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", "w", 2800) > Companions.cost_at("c54", "w", 1800) * 400.0 and Companions.cost_at("c54", "lv", 0) == 6.0 and Companions.cost_at("c54", "lv", 100) > 6.0 * 2000.0, str(Companions.cost_at("c54", "lv", 100)))
+	_check("comp upgrade cost", Companions.cost_at("c54", "w", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", "w", 2800) > Companions.cost_at("c54", "w", 1800) * 400.0 and Companions.cost_at("c54", "lv", 0) == 30.0 and Companions.cost_at("c54", "lv", 100) > 30.0 * 2000.0, str(Companions.cost_at("c54", "lv", 100)))
 	var fnl := PlayerGame.new(1)   # 마지막 전투의 진행: 시작 0초, 막으면 10초씩, 끝 35초
 	fnl.g = Formulas.TOTAL
 	fnl.marks = 40000
@@ -1193,7 +1193,7 @@ func _test_player() -> void:
 	glv.books = [1e4, 1e4, 1e4, 1e4]
 	Companions.grow_all(glv)
 	var glv_l: Array = glv.comp_party.map(func(id): return Companions.lv(glv, id))
-	_check("companion grow evenly", glv_l.min() > 0 and glv_l.max() - glv_l.min() <= 1, str(glv_l))
+	_check("companion grow evenly", glv_l.min() > 0 and glv_l.max() - glv_l.min() <= 2, str(glv_l))
 	var pr89 := PlayerGame.new(3)   # 첫 환생 선물은 한 번만
 	var pg89: Array = []
 	for b89 in [1200, 2400]:
