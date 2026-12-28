@@ -61,7 +61,7 @@ func _process(_dt: float) -> bool:
 		_check_mon()
 		_check_doll()
 		_check_window()   # 실제 실행 때만 도는 창 맞춤 코드 확인 (P164 가 실행 때만 멈췄던 일)
-		for nm in _s.MENU_ORDER:
+		for nm in _s.MENU_ORDER + ["미션", "설정"]:
 			_pages.append(nm)
 			for sub in _s.GROUPS.get(nm, []):
 				if not _pages.has(sub):
@@ -895,9 +895,8 @@ func _check_contest() -> void:
 	if not fcb.is_empty():   # 누른 단추가 골라진 채 남으면 Enter 에 소환이 다시 됨
 		fails += 1
 		print("FAIL Enter 에 다시 눌리는 단추 ", fcb.size(), " ", fcb[0].text)
-	var mbk: Array = []   # 마우스 오른쪽·옆 단추: 더보기만 접고, 다음에 화면을 닫고, 첫 화면에서는 그대로
+	var mbk: Array = []   # 마우스 오른쪽·옆 단추: 화면을 닫고, 첫 화면에서는 그대로
 	_s._open_page("장비")
-	_s._more_show(true)
 	for mbb in [MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_RIGHT]:
 		var mbe := InputEventMouseButton.new()
 		mbe.button_index = mbb
@@ -905,8 +904,8 @@ func _check_contest() -> void:
 		mbe.position = Vector2(270, 300)
 		Input.parse_input_event(mbe)
 		Input.flush_buffered_events()
-		mbk.append([_s.more_grid.visible, _s.page_title.text, _s.page_area.visible])
-	if mbk != [[false, "장비", true], [false, _s.HOME_PAGE, true], [false, _s.HOME_PAGE, true]]:
+		mbk.append([_s.page_title.text, _s.page_area.visible])
+	if mbk != [[_s.HOME_PAGE, true], [_s.HOME_PAGE, true], [_s.HOME_PAGE, true]]:
 		fails += 1
 		print("FAIL 마우스 뒤로 가기 ", mbk)
 	_s._open_page("설정")   # 퀘스트 줄은 어디를 눌러도 [이동]과 같음

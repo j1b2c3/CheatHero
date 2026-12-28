@@ -7,7 +7,11 @@ class_name Companions
 extends RefCounted
 
 const SYS := 2
-const SLOTS := 3
+const SLOTS := 5
+const SLOT_OPEN := [0, 0, 0, 7501, 17501]   # 편성 칸이 열리는 최고 기록
+const MAIN := 3   # 앞의 세 칸은 패시브와 스킬이 적용됨. 서로 곱해져서 칸이 늘면 높은 등급만 천만 배 세지므로
+const BACK_X := 10.0   # 4·5번 칸은 함께 싸우며 그 동료의 보유 효과가 10배
+const SYN_ROLES := 3   # 역할이 이만큼 섞이면 시너지
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
 const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "방치 시간", "스킬 쿨타임", "체력", "회복력"]   # 방치 보상 창과 같은 말로
 enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
@@ -40,6 +44,10 @@ enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR, SK, PAS, WN, AN }   # 스킬 강
 
 static var all: Array = []
 static var _by_id := {}
+
+
+static func slots(p) -> int:   # 열린 편성 칸 수
+	return 3 + int(p.max_g >= SLOT_OPEN[3]) + int(p.max_g >= SLOT_OPEN[4])
 
 
 static func _ensure() -> void:
@@ -252,7 +260,7 @@ static func grow_all(p, part := 0.05) -> int:   # 직접 누르면 골드를 더
 	for c in all:
 		while star_up(p, c["id"]):
 			n += 1
-	var pt := party(p)
+	var pt := main(p)
 	var budget: float = p.gold * part
 	while not pt.is_empty():
 		var lid: String = pt.reduce(func(a, b): return b if lv_cost(p, b) < lv_cost(p, a) else a)
@@ -332,7 +340,7 @@ static func gain(p, id: String, key: String) -> float:   # 한 단계 올리면 
 	var ts: Array = [int(info(id)["passive_type"])]
 	if int(info(id)["passive2_type"]) in [ATK, HP, HEAL, BOSS] and not ts.has(int(info(id)["passive2_type"])):
 		ts.append(int(info(id)["passive2_type"]))
-	var ids: Array = party(p) if party(p).has(id) else [id]
+	var ids: Array = main(p) if main(p).has(id) else [id]
 	var val := func() -> float: return skill_value(p, id) if key in ["skill", "a"] else ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t)), 1.0) - 1.0
 	var old := _g(p, id, i)
 	var a: float = val.call()
@@ -357,7 +365,7 @@ static func skill_dur(id: String) -> float:
 
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
-	var v := passive_sum(p, party(p), CDR)
+	var v := passive_sum(p, main(p), CDR)
 	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * Codex.eff(p, 10)
 
 
@@ -376,10 +384,14 @@ static func party(p) -> Array:
 	return p.comp_party.filter(func(id): return owned(p, id))
 
 
+static func main(p) -> Array:   # 패시브와 스킬이 적용되는 동료
+	return party(p).slice(0, MAIN)
+
+
 static func toggle(p, id: String) -> bool:
 	if p.comp_party.has(id):
 		p.comp_party.erase(id)
-	elif owned(p, id) and party(p).size() < SLOTS:
+	elif owned(p, id) and party(p).size() < slots(p):
 		p.comp_party = party(p)
 		p.comp_party.append(id)
 	else:
@@ -391,12 +403,15 @@ static func toggle(p, id: String) -> bool:
 const GOLD_W := 0.01   # 자동 편성에서 골드의 무게. 후반에는 골드가 10배여도 전투력이 1% 남짓만 오름 (잰 값 0.002~0.09제곱)
 
 
-static func team_value(p, ids: Array) -> float:   # 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
+static func team_value(p, all_ids: Array) -> float:   # 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
+	var ids := all_ids.slice(0, MAIN)
 	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)
 	for id in ids:
 		var up: float = 1.0 + skill_value(p, id) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])
 		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
-	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SLOTS else 1.0)
+	if all_ids.size() > MAIN:
+		m *= 1.0 + _back(p, all_ids) / _own_sum(p)
+	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SYN_ROLES else 1.0)
 
 
 static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 로 바꾸고 계승까지 하면 달라지는 비율
@@ -414,7 +429,7 @@ static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 
 	return v
 
 
-static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼어 냄 (단추를 켤지 볼 때도 씀) / 역할마다 센 동료 3명씩만 추려 모든 조합을 비교 (최대 220가지)
+static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼어 냄 (단추를 켤지 볼 때도 씀) / 역할마다 센 동료 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지)
 	_ensure()
 	var real: Dictionary = p.comp   # 모두 지금 편성만큼 키웠다고 치고 비교한 뒤 계승 (키운 정도가 아니라 등급·별로 고름)
 	var before := party(p)
@@ -434,9 +449,9 @@ static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼�
 			w[id] = [ATK, HP, HEAL, BOSS].reduce(func(m, t): return m + passive_sum(p, [id], t), 0.01) * (1.0 + skill_value(p, id))
 		c.sort_custom(func(a, b): return w[a] > w[b])
 		pool.append_array(c.slice(0, 3))
-	var best: Array = pool.slice(0, SLOTS)
+	var best: Array = pool.slice(0, MAIN)
 	var bv := 0.0
-	if pool.size() > SLOTS:
+	if pool.size() > MAIN:
 		for i in range(pool.size()):
 			for j in range(i + 1, pool.size()):
 				for k in range(j + 1, pool.size()):
@@ -445,7 +460,9 @@ static func best_team(p) -> Array:   # auto_form 에서 고르는 부분만 떼�
 						bv = v
 						best = [pool[i], pool[j], pool[k]]
 	p.comp = real
-	return best
+	var rest: Array = all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not best.has(x))   # 4·5번 칸은 보유 효과가 큰 순서
+	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
+	return best + rest.slice(0, slots(p) - best.size())
 
 
 static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지 (해 보고 되돌림)
@@ -468,8 +485,9 @@ static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력�
 static func auto_form(p) -> void:
 	var before := party(p)
 	var best := best_team(p)
-	var out := before.filter(func(x): return not best.has(x))
-	var into := best.filter(func(x): return not before.has(x))
+	var top := best.slice(0, MAIN)
+	var out := main(p).filter(func(x): return not top.has(x))   # 앞 칸에서 물러난 동료 → 새로 들어온 동료
+	var into := top.filter(func(x): return not before.slice(0, MAIN).has(x))
 	for i in range(mini(out.size(), into.size())):
 		inherit(p, out[i], into[i])
 	p.comp_party = best
@@ -484,7 +502,7 @@ static func _roles(ids: Array) -> int:
 
 
 static func synergy(p) -> bool:
-	return _roles(party(p)) >= SLOTS
+	return _roles(main(p)) >= SYN_ROLES
 
 
 static var sim_off := false   # 밸런스 원인 분리 실험용 (tests/alpha_playthrough.gd "nocomp") — 게임에서는 늘 false
@@ -497,7 +515,7 @@ static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 동료 효
 static func passive_mult(p, t: int) -> float:
 	if _off(p):
 		return 1.0
-	return 1.0 + passive_sum(p, party(p), t)
+	return 1.0 + passive_sum(p, main(p), t)
 
 
 static func cp_mult(p) -> float:
@@ -563,11 +581,23 @@ static func bond_mult(p) -> float:
 	return v
 
 
+static func own_pct(p, id: String) -> float:   # 그 동료 한 명의 보유 효과
+	return OWN_PCT * (info(id)["rarity"] + 1) * (1.0 + 0.1 * star(p, id))
+
+
+static func _back(p, ids: Array) -> float:   # 4·5번 칸이 더해 주는 보유 효과
+	return ids.slice(MAIN).reduce(func(a, id): return a + (BACK_X - 1.0) * own_pct(p, id), 0.0)
+
+
 static func own_mult(p) -> float:   # 보유 효과
+	return _own_sum(p) + _back(p, party(p))
+
+
+static func _own_sum(p) -> float:
 	var v := 0.0
 	for id in p.comp:
 		if owned(p, id):
-			v += OWN_PCT * (info(id)["rarity"] + 1) * (1.0 + 0.1 * star(p, id))
+			v += own_pct(p, id)
 	return 1.0 + v
 
 
@@ -578,20 +608,20 @@ static func tick(p, dt: float) -> void:
 	for b in p.comp_buffs:
 		b[2] -= dt
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[2] > 0.0)
-	for id in party(p):
+	for id in main(p):
 		p.comp_cd[id] = maxf(0.0, float(p.comp_cd.get(id, 3.0)) - dt)
 		if p.skill_auto:
 			cast(p, id)
 
 
 static func cast(p, id: String) -> bool:   # 동료 스킬 발동 (손으로·AUTO 공통)
-	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:
+	if _off(p) or not main(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:
 		return false
 	var c := info(id)
 	p.comp_cd[id] = skill_cd(p, id)
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[4] != id)   # 다시 쓰면 겹치지 않고 새로 고침
 	if c["role"] == "힐러":   # 힐러 스킬은 다른 동료의 쿨타임을 줄임
-		for o in party(p):
+		for o in main(p):
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
 	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
@@ -654,7 +684,7 @@ static func sync(p) -> Array:
 			Packages.trigger(p, "lim_hero", id)
 	if not fresh.is_empty():
 		p._cp = -1.0
-		if party(p).size() < SLOTS:   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)
+		if party(p).size() < slots(p):   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)
 			auto_form(p)
 	return fresh
 
@@ -669,7 +699,7 @@ static func grant(p, id: String, n: int) -> void:   # 정해진 동료를 줌 (�
 	p.comp[id][N] = int(p.comp[id][N]) + n
 	_drop_gear(p, id, n)
 	p._cp = -1.0
-	if party(p).size() < SLOTS:
+	if party(p).size() < slots(p):
 		auto_form(p)
 
 

@@ -50,7 +50,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if not p.skill_best().is_empty():   # [자동 장착] 단추와 같은 기준
 		t0[PlayerGame.SYSTEM_NAMES[1]] = true
-	if Companions.party(p).size() < mini(Companions.SLOTS, Companions.discovered(p)):   # 동료 — 빈 편성 칸이나 별 강화 가능
+	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 동료 — 빈 편성 칸이나 별 강화 가능
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:
 		for c in Companions.all:
@@ -162,4 +162,4 @@ static func bond_ready(p) -> bool:
 static func comp_up(p) -> bool:   # 지금 키울 수 있는 동료가 있음 (별은 전체, 재료 강화는 편성 동료)
 	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):
 		return true
-	return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))
+	return Companions.main(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))

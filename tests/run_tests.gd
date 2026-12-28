@@ -2102,6 +2102,27 @@ func _test_player() -> void:
 	atc.comp["c53"] = [14, 0, 5, 0, 0, 0, 0, 0, 0, 0, 12, 12]
 	var atc2 := Companions.best_team(atc)
 	_check("comp auto combat first", atc1.has("c46") and atc1.has("c47") and not atc1.has("c45") and atc2.has("c53"), "%s %s" % [atc1, atc2])
+	var c5 := PlayerGame.new()   # 편성 칸은 진행에 따라 다섯까지, 자동 편성은 열린 칸을 모두 채움
+	for x in ["c41", "c42", "c43", "c44", "c45", "c46"]:
+		c5.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0]
+	var c5_n: Array = [1, Companions.SLOT_OPEN[3], Companions.SLOT_OPEN[4]].map(func(m):
+		c5.max_g = m
+		Companions.auto_form(c5)
+		return [c5.comp_party.size(), Companions.team_value(c5, c5.comp_party), Companions.auto_better(c5)])
+	var c5_out: String = c5.comp.keys().filter(func(x): return not c5.comp_party.has(x))[0]
+	_check("comp slots open", c5_n.map(func(x): return x[0]) == [3, 4, 5] and c5_n[0][1] < c5_n[1][1] and c5_n[1][1] < c5_n[2][1] and not c5_n.any(func(x): return x[2]) and not Companions.toggle(c5, c5_out), str(c5_n))
+	var c5_all: Array = c5.comp_party.duplicate()   # 4·5번 칸은 패시브와 스킬 없이 보유 효과만 10배
+	var c5_p := Companions.passive_sum(c5, c5_all.slice(0, 3), 0)
+	var c5_cast := Companions.cast(c5, c5_all[4])
+	var c5_own := Companions.own_mult(c5)
+	c5.comp_party = c5_all.slice(0, 3)
+	var c5_add: float = 9.0 * (Companions.own_pct(c5, c5_all[3]) + Companions.own_pct(c5, c5_all[4]))
+	_check("comp back slots", not c5_cast and is_equal_approx(c5_own - Companions.own_mult(c5), c5_add) and is_equal_approx(Companions.passive_mult(c5, 0) - 1.0, c5_p), "%s %s" % [c5_own, c5_add])
+	for x in c5.comp_party:   # 앞 칸이 바뀌면 물러난 동료의 재료를 새 동료가 이어받음
+		c5.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0, 50, 50, 0, 0]
+	c5.comp["c53"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	Companions.auto_form(c5)
+	_check("comp main inherit", Companions.main(c5).has("c53") and Companions.up_lv(c5, "c53", "pas") > 30 and c5.comp_party.size() == 5, str([c5.comp_party, c5.comp]))
 	var cm_i := PlayerGame.new()   # 계승: 쓴 재료가 그대로 옮겨 가고, 자동 편성은 덜 키운 높은 등급을 고름
 	for x in ["c21", "c23", "c24"]:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]

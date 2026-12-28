@@ -39,7 +39,7 @@ func _process(_dt: float) -> bool:
 		return false
 	if _pages.is_empty():
 		_pages.append("")   # 메뉴 바깥(전투 화면·상단·하단) 먼저
-		for nm in _s.MENU_ORDER:
+		for nm in _s.MENU_ORDER + ["미션", "설정"]:
 			_pages.append(nm)
 			for sub in _s.GROUPS.get(nm, []):
 				if not _pages.has(sub):

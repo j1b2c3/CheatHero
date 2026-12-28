@@ -1735,9 +1735,9 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
 
-const GROUPS := {"장비·유물": ["장비", "유물"], "동료·펫": ["동료", "펫"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
+const GROUPS := {"성장·특성": ["성장", "특성"], "동료·펫": ["동료", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}
-const GROUP_ICON := {"장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
+const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
 func _head_tabs(badge: Dictionary) -> void:   # 묶음 화면은 제목 자리에 탭 (목록 위 탭 줄과 겹친 테두리를 없앰)
@@ -2235,9 +2235,9 @@ func _build_battle(root: Node) -> void:
 	csk.position += Vector2(8, -10)
 	csk.add_theme_constant_override("separation", 4)
 	battle_view.add_child(csk)
-	for ci in range(Companions.SLOTS):
+	for ci in range(Companions.MAIN):
 		var cb := _btn(csk, "", func():
-			var pid: Array = Companions.party(game)
+			var pid: Array = Companions.main(game)
 			if ci < pid.size():
 				Companions.cast(game, pid[ci])
 			_refresh())
@@ -3652,6 +3652,7 @@ func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # fra
 
 # ── 동료 화면 ──
 const GROW := [["lv", "레벨", "cur_gold"], ["star", "별", "role_3"], ["skill", "스킬", "mat_1"], ["pas", "패시브", "mat_2"], ["w", "", ""], ["a", "", ""]]   # [종류, 이름, 그림]
+var comp_own := false   # 가진 동료만 보기
 var comp_filter := -1   # -1 전체, 0~3 역할
 
 
@@ -3705,7 +3706,9 @@ func _build_comp(v: VBoxContainer) -> void:
 	for i in range(Companions.SLOTS):
 		var b := _btn(party, "", func():
 			var pt := Companions.party(game)
-			if i < pt.size():
+			if i >= Companions.slots(game):
+				_say_locked("동료 %d번 칸" % (i + 1), Formulas.label(Companions.SLOT_OPEN[i]))
+			elif i < pt.size():
 				_comp_detail(pt[i])
 			else:
 				var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) and not pt.has(x))   # 쉬는 동료가 있으면 소환 대신 그 동료 창 ([편성])
@@ -3713,12 +3716,12 @@ func _build_comp(v: VBoxContainer) -> void:
 					_comp_detail(rest[0])
 					return
 				_open_summon(Companions.SYS))
-		_tile(b, Vector2(180, 172), 128)
+		_tile(b, Vector2(118, 172), 128)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 18)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
-		slots[-1][1].position = Vector2(6, 6)
+		slots[-1][1].position = Vector2(6, 6 if i < Companions.MAIN else 34)
 		var plus := Label.new()
 		plus.text = "+"
 		plus.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3736,7 +3739,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
-		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.lv(game, x) + Companions.star(game, x)))
+		var lvs := func() -> Array: return Companions.main(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.lv(game, x) + Companions.star(game, x)))
 		var was: Array = lvs.call()
 		var n := Companions.grow_all(game, 0.5)
 		if n > 0:
@@ -3762,9 +3765,11 @@ func _build_comp(v: VBoxContainer) -> void:
 			b.tooltip_text = Companions.ROLES[r]
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fb.append(b)
+	var ob := _btn(frow, "보유", func(): comp_own = not comp_own; _refresh())   # 가진 동료만 보기
+	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_theme_constant_override("separation", 4)
 	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acts.size_flags_stretch_ratio = 8.0
+	acts.size_flags_stretch_ratio = 6.5
 	frow.add_child(acts)
 	var rows: Array = []
 	var cells: Array = []
@@ -3788,7 +3793,7 @@ func _build_comp(v: VBoxContainer) -> void:
 			_tile(b, Vector2(120, 160), 84)
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 32)
 			cells.append([b, id])
-	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
+	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
 
 
 # ── 인연 ──
@@ -3906,28 +3911,35 @@ func _refresh_comp() -> void:
 	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["better"])
 	comp_ui["up"].visible = Companions.discovered(game) > 0   # 동료가 없을 때는 [소환] 하나만
 	comp_ui["auto"].visible = comp_ui["up"].visible
-	_hl(comp_ui["go"], not comp_ui["up"].visible)
+	_hl(comp_ui["go"], true)
+	comp_ui["go"].visible = not comp_ui["up"].visible
+	_set_tab_on(comp_ui["own"], comp_own)
 	for i in range(comp_ui["filter"].size()):
 		_set_tab_on(comp_ui["filter"][i], comp_filter == i - 1)
 	comp_ui["bg"].texture = UiTheme.backdrop(game.pool_world())
-	var sh := 300 if page_big else 136
-	var ih := 244 if page_big else 72
+	var sh := 262 if page_big else 136
+	var ih := 206 if page_big else 72
 	comp_ui["head"].get_parent().visible = page_big   # 모은 수와 보유 효과는 크게 볼 때만
 	for i in range(Companions.SLOTS):
 		var b: Button = comp_ui["slots"][i][0]
 		var rp: TextureRect = comp_ui["slots"][i][1]
 		var id: String = pt[i] if i < pt.size() else ""
-		var sig := "%s|%d|%d|%s|%s" % [id, Companions.star(game, id), Companions.lv(game, id), Companions.passive(game, id) if id != "" else 0.0, Companions.wearing(game, id)] + str(page_big)
+		var shut: bool = i >= Companions.slots(game) and id == ""   # 아직 안 열린 칸
+		var sig := str(shut) + "%s|%d|%d|%s|%s" % [id, Companions.star(game, id), Companions.lv(game, id), Companions.passive(game, id) if id != "" else 0.0, Companions.wearing(game, id)] + str(page_big)
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
 		rp.visible = id != ""
 		comp_ui["slots"][i][2].visible = id == ""
-		(b.get_node("tag") as Label).visible = false
+		comp_ui["slots"][i][2].text = Formulas.label(Companions.SLOT_OPEN[i]) if shut else "+"
+		comp_ui["slots"][i][2].add_theme_font_size_override("font_size", 22 if shut else 72)
+		comp_ui["slots"][i][2].add_theme_color_override("font_color", UiTheme.TEXT_DIM if shut else Color.WHITE)
+		(b.get_node("tag") as Label).text = "보유 x%d" % int(Companions.BACK_X)
+		(b.get_node("tag") as Label).visible = i >= Companions.MAIN and id != ""
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
 		b.custom_minimum_size.y = sh
-		b.add_theme_constant_override("icon_max_width", ih)
+		b.add_theme_constant_override("icon_max_width", 104)   # 다섯 명이 화면 폭에 들어가게
 		for st in ["normal", "hover", "pressed"]:
 			var ss := StyleBoxFlat.new()
 			ss.bg_color = Color(Companions.color(id) if id != "" else Color.WHITE, 0.08 if st == "normal" else 0.2)
@@ -3945,18 +3957,22 @@ func _refresh_comp() -> void:
 		if id == "" or page_big:
 			_bust(b, "", false, "")
 		if id == "":
-			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), ih)
+			_ghost(b, Companions.illust(game, ["c05", "c01", "c03", "c02", "c04"][i]), ih)
 			if not page_big:
-				_bust(b, ["c05", "c01", "c03"][i], false, "")
+				_bust(b, ["c05", "c01", "c03", "c02", "c04"][i], false, "")
 				b.get_node("art").modulate = Color(0.12, 0.15, 0.28, 0.9)
 			b.text = " "
 			b.add_theme_font_size_override("font_size", 18)
 			b.remove_theme_color_override("font_color")
 			continue
-		b.icon = UiTheme.icon(Companions.illust(game, id), ih)
+		var full := UiTheme.icon(Companions.illust(game, id), ih)
+		var part := AtlasTexture.new()   # 날개처럼 넓은 그림도 키가 같게 옆만 자름
+		part.atlas = full
+		part.region = Rect2(maxf(0.0, (full.get_width() - 104.0) / 2.0), 0, minf(full.get_width(), 104.0), full.get_height())
+		b.icon = part
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		b.text = _comp_short(id) + ("  Lv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 15)
 		b.add_theme_color_override("font_color", Color.WHITE)
 		if not page_big:
 			_bust(b, id, true, b.text)
@@ -3970,6 +3986,7 @@ func _refresh_comp() -> void:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
 		row[0].text = "%s  %d/%d  %s" % [Codex.rarities[row[1]]["name"], n, tot, Codex.rarity_lock(game, row[1])]
+		row[2].visible = n > 0 or not comp_own
 		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])
 	var at: int = comp_ui["at"]
 	var far: Array = order.filter(func(o): return o[0] == 2)   # 잠긴 등급은 먼저 열리는 것부터
@@ -3991,8 +4008,8 @@ func _refresh_comp() -> void:
 	for cell in comp_ui["cells"]:
 		var b: Button = cell[0]
 		var id: String = cell[1]
-		b.visible = comp_filter < 0 or Companions.role_name(id) == Companions.ROLES[comp_filter]
 		var own := Companions.owned(game, id)
+		b.visible = (comp_filter < 0 or Companions.role_name(id) == Companions.ROLES[comp_filter]) and (own or not comp_own)
 		var sig := "%s|%d|%d|%d|%s|%s" % [own, Companions.star(game, id), Companions.lv(game, id), Companions.shards(game, id), pt.has(id), Companions.wearing(game, id)]
 		if b.get_meta("sig", "") == sig:
 			continue
@@ -4019,12 +4036,12 @@ func _comp_detail(first: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	dlg.add_child(vb)
-	_pop_scene(vb, Vector2(636, 384), func(ci, sz): _comp_draw(ci, sz, cur[0]))
+	_pop_scene(vb, Vector2(636, 520), func(ci, sz): _comp_draw(ci, sz, cur[0]))
 	var top: Control = vb.get_child(0)
 	top.mouse_filter = Control.MOUSE_FILTER_PASS   # 안의 화살표가 눌리게
 	var info := VBoxContainer.new()
 	info.position = Vector2(306, 12)
-	info.size = Vector2(318, 360)
+	info.size = Vector2(318, 496)
 	info.add_theme_constant_override("separation", 4)
 	top.add_child(info)
 	var line := func(fs: int) -> Label:
@@ -4047,6 +4064,9 @@ func _comp_detail(first: String) -> void:
 	var l_p2: Label = line.call(18)
 	var l_sn: Label = line.call(20)   # 스킬 이름은 역할 색으로
 	var l_sk: Label = line.call(18)
+	var l_own: Label = line.call(18)
+	var bonds := VBoxContainer.new()   # 이 동료가 들어 있는 인연
+	info.add_child(bonds)
 	var nav := HBoxContainer.new()
 	nav.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(nav)
@@ -4147,6 +4167,28 @@ func _comp_detail(first: String) -> void:
 		var scd := Companions.skill_cd(game, id)
 		var sdu := Companions.skill_dur(id)
 		l_sk.text = "%s\n%s" % [Companions.skill_text(game, id, false), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
+		l_own.text = "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0)
+		if bonds.get_meta("id", "") != id:
+			bonds.set_meta("id", id)
+			for ch in bonds.get_children():
+				ch.queue_free()
+			for bi in range(Companions.BONDS.size()):
+				var mates: Array = Companions.BONDS[bi][1]
+				if not mates.has(id):
+					continue
+				var bl := Label.new()
+				bl.text = Companions.BONDS[bi][0]
+				bl.add_theme_color_override("font_color", UiTheme.GOLD if Companions.bond_lv(game, bi) > 0 else UiTheme.TEXT_DIM)
+				bonds.add_child(bl)
+				var br := HBoxContainer.new()
+				bonds.add_child(br)
+				for m in mates:
+					var mb := _btn(br, "", func():
+						cur[0] = m
+						dlg.get_meta("upd").call())
+					mb.custom_minimum_size = Vector2(60, 60)
+					mb.icon = UiTheme.icon(Companions.face(game, m), 48)
+					mb.modulate = Color.WHITE if Companions.owned(game, m) else Color(0.4, 0.4, 0.5)
 		if not own:
 			return
 		for g in GROW:
@@ -4190,7 +4232,7 @@ func _comp_detail(first: String) -> void:
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_mid_icon(acts["cos"])
 		var pt := Companions.party(game)
-		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.SLOTS else "교체")
+		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.slots(game) else "교체")
 	dlg.set_meta("upd", upd)
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -4292,7 +4334,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르
 			dlg.hide()
 			done.call()
 			_refresh())
-		_tile(b, Vector2(190, 190), 118)
+		var tw := 190 if pt.size() < 4 else 126
+		_tile(b, Vector2(tw, 190), 118)
 		b.icon = UiTheme.icon(Companions.illust(game, old), 116)
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
@@ -4300,8 +4343,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르
 		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 3종 효과가 남는지
 		var np2 := pt.duplicate()
 		np2[i] = id
-		_tile_state(b, "역할 3종" if Companions._roles(np2) >= Companions.SLOTS else "", false, -1.0)
-		_stars(b, Companions.star(game, old), Rect2(0, 108, 190, 24))
+		_tile_state(b, "역할 3종" if Companions._roles(np2.slice(0, Companions.MAIN)) >= Companions.SYN_ROLES and i < Companions.MAIN else "보유 x%d" % int(Companions.BACK_X) if i >= Companions.MAIN else "", false, -1.0)
+		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
@@ -6583,7 +6626,7 @@ func _hand_tick() -> void:
 		guide_hand.z_index = 30
 		guide_hand.rotation = -0.35
 		add_child(guide_hand)
-	guide_hand.visible = not (sleep_layer != null and sleep_layer.visible) and b != null and not b.disabled and b.is_visible_in_tree() and not (more_grid.visible and not more_grid.is_ancestor_of(b))
+	guide_hand.visible = not (sleep_layer != null and sleep_layer.visible) and b != null and not b.disabled and b.is_visible_in_tree()
 	if guide_hand.visible:
 		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, global_position.x + size.x - 80.0)   # 화면 밖으로 잘리지 않게
@@ -10124,24 +10167,12 @@ func _apply_tab_icons() -> void:
 
 
 # 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
-const MENU_ORDER := ["성장", "장비·유물", "스킬", "동료·펫", "소환", "모험", "상점", "특성", "미션", "도감", "설정"]   # 거의 빈 "일괄" 메뉴 제거 (버튼은 쓰는 화면으로)
-
-
-const MENU_MORE := ["특성", "미션", "도감", "설정"]
-var more_grid: GridContainer   # 더보기 격자 (하단 바 바로 위, 평소 숨김)
-var more_btn: Button
-var more_dot: Panel
+const MENU_ORDER := ["성장·특성", "동료·펫", "장비·유물", "소환", "모험", "상점"]   # 미션은 전투 화면 왼쪽 아이콘, 설정은 성장 화면 톱니로 열음
 
 
 func _build_menu() -> void:
-	more_grid = GridContainer.new()
-	more_grid.columns = MENU_MORE.size()
-	more_grid.add_theme_constant_override("h_separation", 4)
-	more_grid.visible = false
-	add_child(more_grid)
-	more_grid.draw.connect(func(): more_grid.draw_style_box(UiTheme.box(Color(0.07, 0.08, 0.2, 0.97), UiTheme.GOLD, 10, 2), Rect2(Vector2.ZERO, more_grid.size).grow(8)))
 	var grid := GridContainer.new()
-	grid.columns = MENU_ORDER.size() - MENU_MORE.size() + 1
+	grid.columns = MENU_ORDER.size()
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	main_area.get_parent().add_child(grid)
@@ -10149,9 +10180,8 @@ func _build_menu() -> void:
 	for nm in MENU_ORDER:
 		if _find_page(nm) == null:
 			continue
-		var in_more: bool = MENU_MORE.has(nm)
 		var b := Button.new()
-		b.text = nm
+		b.text = nm.get_slice("·", 0)
 		b.custom_minimum_size = Vector2(0, 64)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -10168,15 +10198,11 @@ func _build_menu() -> void:
 			if b.get_meta("lock", "") != "":
 				_say_locked(nm, b.get_meta("lock"))
 				return
-			_close_page() if page_area.visible and page_title.text == nm else _open_page(nm))
-		(more_grid if in_more else grid).add_child(b)
-		if in_more:
-			b.custom_minimum_size = Vector2(0, 52)
-		else:
-			b.set_meta("bar", path)
+			_close_page() if page_area.visible and _in_menu(nm) else _open_page(nm))
+		grid.add_child(b)
+		b.set_meta("bar", path)
 		menu_btns[nm] = b
-		if not in_more:
-			b.tooltip_text = OS.get_keycode_string(MENU_KEYS[MENU_ORDER.find(nm)])
+		b.tooltip_text = OS.get_keycode_string(MENU_KEYS[MENU_ORDER.find(nm)])
 		var dot := Panel.new()   # 빨간 점 (오른쪽 위)
 		var sb := UiTheme.dot_box()
 		dot.add_theme_stylebox_override("panel", sb)
@@ -10206,23 +10232,6 @@ func _build_menu() -> void:
 			ft.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 			ft.position += Vector2(2, -9)
 			menu_free[nm] = ft
-	more_btn = Button.new()   # [더보기] — 누르면 위쪽에 나머지 메뉴 격자가 열림
-	more_btn.text = "더보기"
-	more_btn.custom_minimum_size = Vector2(0, 64)
-	more_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	more_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	more_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	more_btn.add_theme_font_size_override("font_size", 18)
-	if ResourceLoader.exists("res://assets/icons/tab_정보.png"):
-		more_btn.icon = UiTheme.icon("res://assets/art/tab_더보기.png", 54)
-	more_btn.pressed.connect(func():
-		_more_show(not more_grid.visible))
-	more_btn.pressed.connect(_sfx.bind("click"))
-	more_btn.set_meta("bar", "res://assets/art/tab_더보기.png")
-	grid.add_child(more_btn)
-	more_dot = menu_dots[MENU_MORE[0]].duplicate()
-	more_dot.visible = false
-	more_btn.add_child(more_dot)
 
 
 func _page_lock(nm: String) -> String:   # 아직 안 열린 화면이면 여는 곳("1-100"), 열렸으면 ""
@@ -10268,6 +10277,7 @@ func _open_page(nm: String) -> void:
 		for i in range(tc.get_tab_count()):
 			if not tc.is_tab_hidden(i):
 				tc.current_tab = i
+				nm = tc.get_child(i).name
 				break
 		tabs.current_tab = tabs.get_tab_idx_from_control(c)
 	else:
@@ -10358,9 +10368,6 @@ func _notification(what: int) -> void:
 func _mouse_back(ev: InputEvent) -> void:   # PC: 오른쪽 단추와 옆 단추로 맨 위 창이나 화면을 닫음. 첫 화면에서는 아무 일도 없음
 	if not (ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_XBUTTON1]):
 		return
-	if more_grid != null and more_grid.visible:   # _input 이 먼저 접으면 뒤의 화면까지 닫히므로 여기서 바로 접음
-		_more_show(false)
-		return
 	var w := _top_win()
 	if w == self and (_modal_open() or not page_area.visible or page_title.text == HOME_PAGE) or w is Window and w.gui_get_focus_owner() is LineEdit:   # 글 칸에서는 붙여넣기 메뉴
 		return
@@ -10376,8 +10383,6 @@ func _go_back() -> void:
 		w.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)   # 창의 X 를 누른 것과 같음
 	elif _modal_open():   # 소환 연출 중
 		return
-	elif more_grid != null and more_grid.visible:
-		_more_show(false)
 	elif page_area.visible:
 		_close_page()
 	else:
@@ -10395,17 +10400,7 @@ func _go_back() -> void:
 		dlg.popup_centered()
 
 
-func _more_show(on: bool) -> void:   # 더보기 격자를 하단 탭 바로 위에 띄움
-	more_grid.visible = on
-	_set_tab_on(more_btn, on or _more_hl)
-	if on:
-		var bar: Control = more_btn.get_parent()
-		move_child(more_grid, -1)
-		more_grid.size = Vector2(bar.size.x - 16.0, 0)
-		more_grid.global_position = bar.global_position + Vector2(8, -more_grid.get_combined_minimum_size().y - 14.0)
-
-
-func _input(ev: InputEvent) -> void:   # 바깥을 누르면 더보기를 접음 (누른 것은 그대로 전달)
+func _input(ev: InputEvent) -> void:
 	if (ev is InputEventMouseButton or ev is InputEventKey) and ev.pressed:
 		_press_ms = Time.get_ticks_msec()
 	# Space 는 퀘스트 [받기]·[이동]. 단추보다 먼저 받아야 방금 누른 [소환] 같은 단추가 다시 눌리지 않음
@@ -10414,13 +10409,9 @@ func _input(ev: InputEvent) -> void:   # 바깥을 누르면 더보기를 접음
 			quest_btn.pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
-	if more_grid != null and more_grid.visible and ev is InputEventMouseButton and ev.pressed:
-		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
-		if not more_grid.get_global_rect().grow(8).has_point(at) and not more_btn.get_global_rect().has_point(at):
-			_more_show(false)
 
 
-const MENU_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U, KEY_I]   # PC 단축키: 왼쪽부터 차례로
+const MENU_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]   # PC 단축키: 왼쪽부터 차례로
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -10437,9 +10428,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		skill_btns[kc - KEY_1].pressed.emit()
 	elif kc >= KEY_6 and kc < KEY_6 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_6].is_visible_in_tree() and not comp_sk_btns[kc - KEY_6].disabled:   # 동료 스킬
 		comp_sk_btns[kc - KEY_6].pressed.emit()
-	elif MENU_KEYS.has(kc) and not _modal_open():   # 아래 메뉴 여덟 칸
-		var mk: int = MENU_KEYS.find(kc)
-		(more_btn if mk == MENU_KEYS.size() - 1 else menu_btns[MENU_ORDER[mk]]).pressed.emit()
+	elif MENU_KEYS.has(kc) and not _modal_open():   # 아래 메뉴 여섯 칸
+		menu_btns[MENU_ORDER[MENU_KEYS.find(kc)]].pressed.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -10595,7 +10585,7 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 		prow.add_theme_constant_override("separation", 6)
 		vb.add_child(prow)
 	var pty := Companions.party(game)
-	for pi in range(3):
+	for pi in range(Companions.slots(game)):
 		var pid: String = pty[pi] if pi < pty.size() else ""
 		_char_slot(dlg, prow, Companions.SYS, pid)
 	_char_slot(dlg, prow, 3, _best_item(3))
@@ -10680,16 +10670,12 @@ func _layout_page(open: bool) -> void:
 	if gift_btn != null:
 		side_extra[0].visible = not open   # 절전은 전투를 크게 볼 때만
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
-	if more_grid != null:   # 페이지를 열면 더보기 격자는 접고, 더보기 안 메뉴면 [더보기]를 강조
-		more_grid.visible = false
-		var in_more := false
-		for m in MENU_MORE:
-			if page_title.text == m or GROUPS.get(m, []).has(page_title.text):
-				in_more = true
-		_set_tab_on(more_btn, open and in_more)
-		_more_hl = open and in_more   # 격자를 접을 때 돌아갈 강조 상태
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
-		_set_tab_on(menu_btns[nm], open and (page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)))
+		_set_tab_on(menu_btns[nm], open and _in_menu(nm))
+
+
+func _in_menu(nm: String) -> bool:   # 지금 열린 화면이 이 메뉴 안의 것인지
+	return page_title.text == nm or GROUPS.get(nm, []).has(page_title.text)
 
 
 func _set_tab_on(b: Button, on: bool) -> void:   # 선택된 탭 강조 — 금색 테두리 틀 + 금색 글자 (아이콘을 물들이지 않음)
@@ -10720,7 +10706,6 @@ func _flat(b: Button) -> void:   # 켜고 끄는 고르기 버튼: 꺼지면 짙
 		b.add_theme_color_override(fcn, UiTheme.GOLD)
 
 
-var _more_hl := false   # 지금 열린 페이지가 더보기 안 메뉴인지 (금색 강조 복원용)
 var _tab_hidden := {}   # 메뉴 이름 → 지난번 숨김 여부 (개방 알림용)
 
 
@@ -10768,8 +10753,6 @@ func _apply_tab_open(gm) -> void:
 		for tb: Button in [enh_titles[si], opt_titles[si]]:
 			if not tb.visible and tb.get_meta("on_seg", false):
 				(tb.get_parent().get_child(0) as Button).pressed.emit()
-	for mg: GridContainer in [more_btn.get_parent(), more_grid]:
-		mg.columns = maxi(1, mg.get_children().filter(func(x): return x.visible).size())
 
 
 func _draw_lock(ci: CanvasItem, m: Vector2, z: float, shut: bool) -> void:   # 자물쇠 (z: 크기, shut: 잠김. 풀려 있으면 흐리게)
@@ -10937,11 +10920,7 @@ func _refresh() -> void:
 	for nm in menu_free:   # FREE 딱지가 보이면 빨간 점은 숨김 (같은 알림 두 번 — 하단 버튼 줄이 표시투성이였음)
 		if menu_free[nm].visible and menu_dots.has(nm):
 			menu_dots[nm].visible = false
-	var md := false   # 더보기 안 메뉴에 점이 있으면 [더보기]에도 점
-	for m in MENU_MORE:
-		md = md or menu_dots[m].visible
-	more_dot.visible = md
-	side_dots["일일"].visible = badge.has("일일")
+	side_dots["일일"].visible = badge.has("일일") or badge.has("업적") and not _tab_hidden.get("업적", false)
 	_head_tabs(badge)
 	side_dots["패스"].visible = badge.has("패스")
 	side_dots["이벤트"].visible = badge.has("이벤트")
@@ -11558,7 +11537,7 @@ func _refresh() -> void:
 			_sfx("summon")
 		_skill_on[i] = on
 		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], gm.skill_wait(i))
-	var cpid: Array = Companions.party(gm)   # 편성 동료 스킬 버튼 갱신
+	var cpid: Array = Companions.main(gm)   # 편성 동료 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
 		cb.visible = ci < cpid.size()

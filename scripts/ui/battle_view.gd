@@ -1079,18 +1079,24 @@ func _draw() -> void:
 		hx = w * 0.40 + lunge
 	# 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
-	var team: Array = info.get("team", [])   # 편성한 동료(최대 3)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
+	var team: Array = info.get("team", [])   # 편성한 동료(최대 5)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
+	var many := team.filter(func(x): return not x[2]).size() > 3
 	var tpos := [[-126.0, -22.0], [-176.0, 8.0], [-74.0, 6.0], [-130.0, 24.0]]
-	# 자리 / [x, y] 동료 1~3, 펫
+	# 자리 / [x, y] 동료 차례로, 끝이 펫. 마지막 동료(탱커)가 맨 앞
+	if many:
+		tpos = [[-116.0, -26.0], [-174.0, -22.0], [-216.0, 6.0], [-142.0, 14.0], [-74.0, 6.0], [-104.0, 28.0]]
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
 		tpos = [[-66.0, -22.0], [-116.0, 8.0], [-70.0, 48.0], [2.0, 62.0]]
+		if many:
+			tpos = [[-58.0, -30.0], [-110.0, -14.0], [-128.0, 24.0], [-88.0, 58.0], [-50.0, 24.0], [2.0, 62.0]]
+	var last := tpos.size() - 1
 	var order := range(team.size())   # 뒤에 선 동료부터 그림
-	var slot_of := func(i: int) -> int: return 3 if team[i][2] else mini(i, 2)
+	var slot_of := func(i: int) -> int: return last if team[i][2] else mini(i, last - 1)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
 	var shots: Array = []   # 동료 공격 탄 [출발점, 등급 색, 순번] — 몬스터 위에 그림
 	for ti: int in order:
 		var tm: Array = team[ti]
-		var slot: int = 3 if tm[2] else mini(ti, 2)
+		var slot: int = slot_of.call(ti)
 		if not _cache.has(tm[0]):
 			var pn: String = tm[0].get_file().get_basename()
 			_cache[tm[0]] = _px(pn, 30 if tm[2] else 48) if ResourceLoader.exists("res://assets/pixel/px_%s.png" % pn) else UiTheme.icon(tm[0], 30 if tm[2] else 48)
