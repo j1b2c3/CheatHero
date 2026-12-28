@@ -3180,6 +3180,57 @@ func _comp_face(p, id: String) -> Texture2D:
 	return at
 
 
+static var _heads := {}   # 일러스트마다 얼굴 자리 [x, y, 한 변] (tools/find_heads.py)
+
+
+func _bust(b: Button, id: String, own: bool, txt: String) -> void:   # 칸을 가득 채우는 상반신 그림 + 아래에 이름. id 가 비면 숨김
+	var a: Control = b.get_node_or_null("art")
+	if a == null:
+		a = Control.new()
+		a.name = "art"
+		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		a.clip_contents = true
+		b.add_child(a)
+		b.move_child(a, 0)
+		a.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+		a.draw.connect(func(): _bust_draw(a))
+	a.visible = id != ""
+	if id == "":
+		return
+	b.icon = null
+	b.text = ""
+	a.set_meta("v", [load(Companions.illust(game, id)), own, txt])
+	a.queue_redraw()
+
+
+func _bust_draw(a: Control) -> void:
+	if _heads.is_empty():
+		_heads = JSON.parse_string(FileAccess.get_file_as_string("res://data/heads.json"))
+	var v: Array = a.get_meta("v")
+	var t: Texture2D = v[0]
+	var h: Array = _heads.get(t.resource_path.get_file().get_basename().trim_prefix("comp_"), [t.get_width() * 0.3, 0.0, t.get_width() * 0.4])
+	var rw := float(h[2]) * 1.2
+	var rh := rw * a.size.y / a.size.x
+	if rh < float(h[2]) * 1.15:   # 납작한 칸은 높이에 맞춤
+		rh = float(h[2]) * 1.15
+		rw = rh * a.size.x / a.size.y
+	var src := Rect2(float(h[0]) + float(h[2]) / 2.0 - rw / 2.0, float(h[1]) - float(h[2]) * 0.02, rw, rh)
+	var cut := src.intersection(Rect2(Vector2.ZERO, t.get_size()))
+	var z := a.size.x / rw
+	a.draw_texture_rect_region(t, Rect2((cut.position - src.position) * z, cut.size * z), cut, Color.WHITE if v[1] else Color(0.55, 0.55, 0.66))
+	var dark := Color(0.03, 0.03, 0.1)   # 이름이 읽히게 아래를 어둡게
+	var y0 := maxf(0.0, a.size.y - 74.0)
+	a.draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(a.size.x, y0), a.size, Vector2(0, a.size.y)]), PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.95), Color(dark, 0.95)]))
+	var f := a.get_theme_default_font()
+	var s := Lang.s(v[2])
+	var fs := 18
+	while fs > 14 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > a.size.x - 6.0:
+		fs -= 1
+	var at := Vector2(0, a.size.y - (15.0 if (a.get_parent().get_node("bar") as Control).visible else 7.0))
+	a.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, 6, dark)
+	a.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, Color.WHITE if v[1] else UiTheme.TEXT_DIM)
+
+
 func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 	b.custom_minimum_size = size
 	b.expand_icon = false
@@ -3704,7 +3755,7 @@ func _build_comp(v: VBoxContainer) -> void:
 				continue
 			var id: String = c["id"]
 			var b := _btn(flow, "", func(): _comp_detail(id))
-			_tile(b, Vector2(120, 152), 84)
+			_tile(b, Vector2(120, 160), 84)
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 32)
 			cells.append([b, id])
 	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "at": frow.get_index() + 1}
@@ -3792,12 +3843,10 @@ func _refresh_bonds() -> void:
 			if b.get_meta("sig", "") == sig:
 				continue
 			b.set_meta("sig", sig)
-			b.icon = _comp_face(game, f[1])
 			_tile_look(b, Companions.color(f[1]), own)
 			_tile_state(b, "", false, -1.0)
+			_bust(b, f[1], own, "")
 			_stars(b, Companions.star(game, f[1]) if own else 0, Rect2(0, 76, 92, 24))
-			b.add_theme_color_override("icon_normal_color", Color.WHITE if own else Color(0.68, 0.68, 0.78))
-			b.modulate = Color.WHITE if own else Color(0.7, 0.7, 0.76)
 	order.sort()
 	for k in range(order.size()):
 		if order[k][3].get_index() != k + 1:
@@ -3831,7 +3880,7 @@ func _refresh_comp() -> void:
 	for i in range(comp_ui["filter"].size()):
 		_set_tab_on(comp_ui["filter"][i], comp_filter == i - 1)
 	comp_ui["bg"].texture = UiTheme.backdrop(game.pool_world())
-	var sh := 300 if page_big else 112
+	var sh := 300 if page_big else 136
 	var ih := 244 if page_big else 72
 	comp_ui["head"].get_parent().visible = page_big   # 모은 수와 보유 효과는 크게 볼 때만
 	for i in range(Companions.SLOTS):
@@ -3861,19 +3910,27 @@ func _refresh_comp() -> void:
 		_stars(b, Companions.star(game, id) if id != "" else 0, Rect2())
 		var sl: Label = b.get_node("stars")   # 이름 바로 위 가운데
 		sl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		sl.offset_top = -64
-		sl.offset_bottom = -40
+		sl.offset_top = -64 if page_big else -54
+		sl.offset_bottom = -40 if page_big else -30
+		if id == "" or page_big:
+			_bust(b, "", false, "")
 		if id == "":
 			_ghost(b, Companions.illust(game, ["c05", "c01", "c03"][i]), ih)
+			if not page_big:
+				_bust(b, ["c05", "c01", "c03"][i], false, "")
+				b.get_node("art").modulate = Color(0.12, 0.15, 0.28, 0.9)
 			b.text = " "
 			b.add_theme_font_size_override("font_size", 18)
 			b.remove_theme_color_override("font_color")
 			continue
-		b.icon = UiTheme.icon(Companions.illust(game, id), ih) if page_big else _comp_face(game, id)
+		b.icon = UiTheme.icon(Companions.illust(game, id), ih)
 		rp.texture = _role_icon(Companions.ROLES.find(Companions.role_name(id)), 34)
 		b.text = _comp_short(id) + ("  Lv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color.WHITE)
+		if not page_big:
+			_bust(b, id, true, b.text)
+			b.get_node("art").modulate = Color.WHITE
 	var order: Array = []   # 가진 등급이 위로
 	for row in comp_ui["rows"]:
 		var n := 0
@@ -3910,22 +3967,14 @@ func _refresh_comp() -> void:
 		if b.get_meta("sig", "") == sig:
 			continue
 		b.set_meta("sig", sig)
-		b.icon = _comp_face(game, id)
 		_tile_look(b, Companions.color(id), own)
+		_bust(b, id, own, _comp_short(id) + ("  Lv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else ""))
 		if own:
-			b.text = _comp_short(id) + ("\nLv%d" % Companions.lv(game, id) if Companions.lv(game, id) > 0 else "")
-			_stars(b, Companions.star(game, id), Rect2(0, 79, 120, 24))
+			_stars(b, Companions.star(game, id), Rect2(0, 97, 120, 24))
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
-			b.add_theme_color_override("font_color", Color.WHITE)
-			b.add_theme_color_override("icon_normal_color", Color.WHITE)
-			b.modulate = Color.WHITE
 		else:
-			b.text = _comp_short(id)
-			_stars(b, 0, Rect2(0, 79, 120, 24))
+			_stars(b, 0, Rect2(0, 97, 120, 24))
 			_tile_state(b, "", false, -1.0)
-			b.remove_theme_color_override("font_color")
-			b.add_theme_color_override("icon_normal_color", Color(0.68, 0.68, 0.78))
-			b.modulate = Color(0.7, 0.7, 0.76)
 
 
 func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
@@ -10065,6 +10114,7 @@ func _build_menu() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	main_area.get_parent().add_child(grid)
+	grid.draw.connect(func(): grid.draw_style_box(UiTheme.tex("panel"), Rect2(Vector2.ZERO, grid.size)))   # 칸마다 상자 대신 한 줄로 이어진 판
 	for nm in MENU_ORDER:
 		if _find_page(nm) == null:
 			continue
@@ -10091,6 +10141,8 @@ func _build_menu() -> void:
 		(more_grid if in_more else grid).add_child(b)
 		if in_more:
 			b.custom_minimum_size = Vector2(0, 52)
+		else:
+			b.set_meta("bar", path)
 		menu_btns[nm] = b
 		if not in_more:
 			b.tooltip_text = OS.get_keycode_string(MENU_KEYS[MENU_ORDER.find(nm)])
@@ -10135,6 +10187,7 @@ func _build_menu() -> void:
 	more_btn.pressed.connect(func():
 		_more_show(not more_grid.visible))
 	more_btn.pressed.connect(_sfx.bind("click"))
+	more_btn.set_meta("bar", "res://assets/art/tab_더보기.png")
 	grid.add_child(more_btn)
 	more_dot = menu_dots[MENU_MORE[0]].duplicate()
 	more_dot.visible = false
@@ -10609,6 +10662,16 @@ func _set_tab_on(b: Button, on: bool) -> void:   # 선택된 탭 강조 — 금�
 	b.set_meta("tab_on", int(on))
 	for st in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(st, UiTheme.tex("tab_on" if on else "tab_off"))
+	if b.has_meta("bar"):   # 아래 탭: 고른 칸만 판 위로 솟고 그림이 커짐
+		b.icon = UiTheme.icon(b.get_meta("bar"), 66 if on else 54)
+		b.z_index = int(on)
+		for st in ["normal", "hover", "pressed"]:
+			var bs: StyleBox = UiTheme.tex("tab_on") if on else UiTheme.box(Color(1, 1, 1, 0.08 if st == "hover" else 0.0), Color.TRANSPARENT, 10)
+			if on:
+				(bs as StyleBoxTexture).expand_margin_top = 12.0
+			else:
+				bs.content_margin_top = 14.0
+			b.add_theme_stylebox_override(st, bs)
 	b.add_theme_color_override("font_color", UiTheme.GOLD if on else Color("c3cbf0"))
 
 

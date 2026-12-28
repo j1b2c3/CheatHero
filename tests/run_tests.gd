@@ -1793,6 +1793,8 @@ func _test_player() -> void:
 	var lifs := lifg._sample(0, 1000000)
 	_check("summon level lifts low rarities", rl22[0] < rl0[0] * 0.5 and rl22[2] > rl0[2] * 5.0 and is_equal_approx(rl22[3], rl0[3]) and is_equal_approx(rl22[5], rl0[5]) \
 		and absf((lifs[0] + lifs[1]) / 1e6 - rl22[0]) < 0.003 and absf((lifs[4] + lifs[5]) / 1e6 - rl22[2]) < 0.002, "%s %s" % [rl22, lifs])
+	var heads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/heads.json"))
+	_check("companion heads", Companions.all.all(func(c): return heads.has(c["id"]) and heads.has(c["id"] + "_cos")), str(heads.size()))
 	_check("rarity rates sum", absf(rrs - 1.0) < 1e-6 and not Info.text(PlayerGame.new()).contains("★2"), str(rrs))
 	# 등급 선택권은 바로 도감 아이템이 됨
 	var gtk := PlayerGame.new()
