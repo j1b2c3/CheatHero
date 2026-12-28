@@ -10435,8 +10435,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_go_back()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and skill_btns[kc - KEY_1].visible and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
-	elif kc >= KEY_4 and kc < KEY_4 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_4].is_visible_in_tree() and not comp_sk_btns[kc - KEY_4].disabled:   # 동료 스킬
-		comp_sk_btns[kc - KEY_4].pressed.emit()
+	elif kc >= KEY_6 and kc < KEY_6 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_6].is_visible_in_tree() and not comp_sk_btns[kc - KEY_6].disabled:   # 동료 스킬
+		comp_sk_btns[kc - KEY_6].pressed.emit()
 	elif MENU_KEYS.has(kc) and not _modal_open():   # 아래 메뉴 여덟 칸
 		var mk: int = MENU_KEYS.find(kc)
 		(more_btn if mk == MENU_KEYS.size() - 1 else menu_btns[MENU_ORDER[mk]]).pressed.emit()
