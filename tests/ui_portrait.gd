@@ -681,6 +681,11 @@ func _check_contest() -> void:
 			fails += 1
 			print("FAIL medal round ", md.get_combined_minimum_size())
 	mdb.free()
+	_s.game.season_msg = "균열 토벌 시작"   # 시작 알림이 전투 화면에 뜨고 비워지는지
+	_s._refresh()
+	if _s.game.season_msg != "" or not _s.battle_view._toasts.any(func(x): return x[0] == "균열 토벌 시작"):
+		fails += 1
+		print("FAIL season toast ", _s.game.season_msg)
 	var evw: Array = _s.game.wopen_claimed.duplicate()   # 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
 	var evr: Node = _s.race_label.get_parent().get_parent()
 	_s.game.wopen_claimed.assign(range(WorldOpen.MISSIONS.size()))

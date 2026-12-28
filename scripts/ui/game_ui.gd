@@ -2036,7 +2036,7 @@ func _build_battle(root: Node) -> void:
 			if _at_wall() and not _modal_open() and (not page_area.visible or page_title.text == HOME_PAGE):
 				_grow_guide()
 	battle_view.on_stage = func(): _open_page("도감")   # 스테이지 글 → 월드 지도(도감)
-	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") else HOME_PAGE if txt.begins_with("승급") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # 알림 띠 누르면 해당 화면
+	battle_view.on_toast = func(txt: String): if not txt.ends_with("개방"): _open_page("이벤트" if txt.ends_with(" 시작") else "도전" if txt.begins_with("원정") else "특성" if txt.begins_with("자동 소환") else HOME_PAGE if txt.begins_with("승급") else txt.get_slice("[", 1).get_slice("]", 0) if txt.begins_with("도감 [") else ("업적" if txt.begins_with("업적") else "일일"))   # 알림 띠 누르면 해당 화면
 	battle_view.on_goblin = func(): _event_press(0)
 	battle_view.on_tap = func() -> bool:   # 탭 공격
 		if battle_view.tap_hint:
@@ -11359,6 +11359,9 @@ func _refresh() -> void:
 		hint.text = ""
 	else:
 		hint.text = ""
+	if gm.season_msg != "" and not _modal_open():   # 새 시즌·균열 토벌. 접속 보상 창을 닫은 뒤에
+		battle_view.toast(gm.season_msg)
+		gm.season_msg = ""
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # 업적 달성 알림 띠
 		for an in gm.last_ach:
 			var aid: String = Achievements.list(gm).filter(func(q): return q[1] == an)[0][0]   # 칭호를 얻으면 칭호도

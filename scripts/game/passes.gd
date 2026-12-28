@@ -143,7 +143,7 @@ static func bank(p, week_ends: bool) -> void:
 # 시즌이 바뀌면 (치트면) 못 받은 무료·구매 보상을 자동 수령하고 새 시즌으로
 static func new_season_check(p, auto: bool) -> void:
 	if season_of(p) != p.season_idx:
-		p.season_msg = "%s 시즌 종료 → %s 시즌 시작" % [theme(p.season_idx), theme(season_of(p))]   # 시즌 전환 토스트
+		p.season_msg = "%s 시즌 시작" % theme(season_of(p))   # 시즌 전환 토스트
 		if auto:
 			for lv in range(1, 31):
 				claim_season(p, lv)

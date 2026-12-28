@@ -1108,6 +1108,14 @@ func _test_player() -> void:
 			rfp.day += 1
 		var rf_e: int = rfp.rift["s"]
 		_check("rift pace %s" % [rf_c], absi(rf_e - rf_c[2]) <= 5 and rf_up >= mini(rf_c[0] * 7, 20), "%d단계, 오른 접속 %d" % [rf_e, rf_up])
+	var rfn := []   # 시작 알림: 열린 날, 쉬다 와서 이미 끝난 때
+	for rf_n in [1, 5, 8]:
+		var rfm := PlayerGame.new(20)
+		rfm.day = 42
+		rfm.season_idx = 1
+		rfm.real_days_passed(rf_n)
+		rfn.append(rfm.season_msg)
+	_check("rift start notice", rfn == ["균열 토벌 시작", "균열 토벌 시작", ""], str(rfn))
 	var rfr := PlayerGame.new(20)   # 저장을 거쳐도 보상은 한 번, 축복은 단계만큼만
 	rfr.day = 49
 	rfr.gems = 0.0
@@ -2148,7 +2156,7 @@ func _test_player() -> void:
 	var sm := PlayerGame.new()
 	sm.day = 28
 	sm.cheat_end_day(1)
-	_check("season theme msg", Passes.theme(0) == "벚꽃" and Passes.theme(12) == "벚꽃" and sm.season_msg == "벚꽃 시즌 종료 → 우주 소풍 시즌 시작", sm.season_msg)
+	_check("season theme msg", Passes.theme(0) == "벚꽃" and Passes.theme(12) == "벚꽃" and sm.season_msg == "우주 소풍 시즌 시작", sm.season_msg)
 	# 월드 오픈 이벤트 — 시작·집계·보상·만료
 	var om := PlayerGame.new()
 	om.gems = 0.0

@@ -132,7 +132,7 @@ var pay_mon: Array = []   # 월간 누적 결제 [기간, 시작 때 누적, 받
 var bonus_tickets := 0   # 마일리지 외 등급 선택권 (월드 오픈 1일차, 출석 28일차)
 var hero_count := 0   # 받은 시즌 이벤트 영웅 수 (수확형, passes.gd)
 var hero_season := -1
-var season_msg := ""   # 최근 시즌 전환 글 (저장 안 함)
+var season_msg := ""   # 새로 시작한 시즌·이벤트 알림 (저장 안 함, 화면이 띄우고 비움)
 var enh: Array = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]   # 강화 단계 [시스템][레벨·각성·초월] (enhance.gd)
 var frag: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # 시스템별 조각
 var mats: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # 시스템별 희귀 재화 (단조석·비전서·영혼석·펫 먹이·보석)
@@ -1534,6 +1534,11 @@ func _day_pass(auto: bool) -> void:
 		Packages.paid_month(self)
 		Tutorial.skip_stuck(self)
 	Passes.new_season_check(self, auto)
+	if Rift.active(self):
+		if Rift.days_left(self) == Rift.DAYS:
+			season_msg = "균열 토벌 시작"
+	elif season_msg.begins_with("균열"):   # 오래 쉬는 동안 이미 끝남
+		season_msg = ""
 	gold_box_stock = maxi(gold_box_stock, 1)
 
 
