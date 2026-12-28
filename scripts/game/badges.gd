@@ -15,7 +15,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Dungeons.can_run(p, i):
 			out["모험"] = true
 			out["던전"] = true   # 안쪽 탭 점
-	if Unlocks.raid_ready(p) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty() or RoleTower.any(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
+	if Unlocks.raid_ready(p) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		out["모험"] = true
 		out["도전"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
@@ -104,7 +104,7 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 # 매일 하는 일 가운데 고를 것이 없는 것 (월정액의 [한 번에 끝내기]). 소환과 룰렛·주사위·빙고는 직접 하는 재미라 뺌
 static func chores_left(p) -> bool:
 	return range(Dungeons.OPEN.size()).any(func(i): return Dungeons.can_run(p, i)) or p.dungeon_available() \
-		or (Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p)) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or RoleTower.any(p) \
+		or (Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p)) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or HeroParty.tower_can(p) \
 		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
 
 
@@ -116,8 +116,7 @@ static func chores(p) -> void:
 		Unlocks.run_raid(p)
 	if p.tower_runs == 0 and Unlocks.tower_can(p):   # 하루 한 번만. 강화할 때마다 [한 번에 끝내기]가 다시 나오지 않게
 		Unlocks.run_tower(p)
-	for r in range(Companions.ROLES.size()):
-		RoleTower.climb(p, r)
+	HeroParty.climb(p)
 	for id in Unlocks.idle_teams(p):
 		Unlocks.dispatch(p, id, 12)
 	while Daily.qh_cost(p) == 0.0:

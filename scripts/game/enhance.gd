@@ -159,16 +159,16 @@ static func mats_all(p) -> int:   # 모은 재료로 다섯 종류를 모두 강
 const SWAP_RATE := 20.0
 
 
-# 재료 교환: 초월이 상한에 닿은 장비·펫·유물의 재료(단조석·펫 먹이·보석)에서 다음 세 단계 몫을 뺀 나머지.
-#   패키지를 사면 30일차부터 늘 상한이라 셋은 수십억 개씩 쌓이고, 동료·스킬이 쓰는 비전서·영혼석만 모자람
+# 재료 교환: 초월이 상한에 닿은 장비·스킬·펫·유물의 재료에서 다음 세 단계 몫을 뺀 나머지.
+#   패키지를 사면 30일차부터 늘 상한이라 수십억 개씩 쌓이고, 동료 레벨에 드는 영혼석만 모자람
 static func surplus(p, s: int) -> float:
-	if not s in [0, 3, 4] or lvl(p, s, 2) < cap(p, 2):
+	if s == 2 or lvl(p, s, 2) < cap(p, 2):
 		return 0.0
 	return maxf(float(p.mats[s]) - next_cost(p, s, 2, 3), 0.0)
 
 
-static func swap_gain(p) -> float:   # 교환하면 비전서와 영혼석을 각각 이만큼 받음
-	return floorf(range(Formulas.SYSTEM_COUNT).reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE / 2.0)
+static func swap_gain(p) -> float:   # 교환하면 영혼석을 이만큼 받음
+	return floorf(range(Formulas.SYSTEM_COUNT).reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE)
 
 
 static func swap(p) -> float:
@@ -177,8 +177,7 @@ static func swap(p) -> float:
 		return 0.0
 	for s in range(Formulas.SYSTEM_COUNT):
 		p.mats[s] = float(p.mats[s]) - surplus(p, s)
-	for s in [1, 2]:
-		p.mats[s] = float(p.mats[s]) + got
+	p.mats[2] = float(p.mats[2]) + got
 	return got
 
 

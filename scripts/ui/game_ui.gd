@@ -3651,7 +3651,7 @@ func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # fra
 
 
 # ── 동료 화면 ──
-const GROW := [["lv", "레벨", "cur_gold"], ["star", "별", "role_3"], ["skill", "스킬", "mat_1"], ["pas", "패시브", "mat_2"], ["w", "", ""], ["a", "", ""]]   # [종류, 이름, 그림]
+const GROW := [["lv", "mat_2"], ["star", "role_3"], ["w", ""], ["a", ""]]   # [종류, 그림]
 var comp_own := false   # 가진 동료만 보기
 var comp_filter := -1   # -1 전체, 0~3 역할
 
@@ -3739,9 +3739,9 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
-		var lvs := func() -> Array: return Companions.main(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.lv(game, x) + Companions.star(game, x)))
+		var lvs := func() -> Array: return Companions.main(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.star(game, x)))
 		var was: Array = lvs.call()
-		var n := Companions.grow_all(game, 0.5)
+		var n := Companions.grow_all(game)
 		if n > 0:
 			_sfx("enhance")
 			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())
@@ -4070,7 +4070,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	var nav := HBoxContainer.new()
 	nav.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(nav)
-	var grid := GridContainer.new()   # 강화 여섯 가지 2열
+	var grid := GridContainer.new()   # 강화 네 가지 2열
 	grid.columns = 2
 	vb.add_child(grid)
 	var foot := HBoxContainer.new()
@@ -4087,7 +4087,6 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var b := _btn(grid, "", func():
 			var ok := false
 			match key:
-				"lv": ok = Companions.lv_up(game, cur[0])
 				"star": ok = Companions.star_up(game, cur[0])
 				_: ok = Companions.up(game, cur[0], key)
 			if ok:
@@ -4096,21 +4095,22 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 				top.set_meta("t0", Time.get_ticks_msec())
 			dlg.get_meta("upd").call()
 			_refresh())
-		_tile(b, Vector2(312, 84), 56)
+		_tile(b, Vector2(312, 92), 56)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 18)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		if g[2] != "":
-			b.icon = UiTheme.icon("res://assets/art/%s.png" % g[2], 48)
+		if g[1] != "":
+			b.icon = UiTheme.icon("res://assets/art/%s.png" % g[1], 48)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 		b.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
 		b.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)
 		_tile_state(b, "", false, -1.0)
 		var gl: Label = enh_btns[0][0].get_node("gain").duplicate()   # 올리면 얼마나 세지는지 (강화 탭과 같은 표시)
 		gl.name = "gain"
-		gl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		gl.vertical_alignment = VERTICAL_ALIGNMENT_TOP if key == "lv" else VERTICAL_ALIGNMENT_BOTTOM   # 레벨은 아랫줄이 길어 위로
+		gl.offset_top = 12.0 if key == "lv" else gl.offset_top
 		gl.offset_bottom = -18.0
 		b.add_child(gl)
 		_hold_repeat(b)   # 꾹 누르면 연속 강화
@@ -4157,7 +4157,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		l_name.add_theme_color_override("font_color", col.lightened(0.4))
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
 		l_role.text = "%s  %s" % [Companions.rarity_name(id), c["role"]]
-		l_star.text = ("%s  Lv%d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id)]).strip_edges() if own else "미보유"
+		l_star.text = ("%s  Lv%d / %d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id), Companions.lv_cap(game, id)]).strip_edges() if own else "미보유"
 		l_star.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(Companions.star(game, id))[0]] if own else UiTheme.TEXT_DIM)
 		l_p1.text = Companions.passive_text(game, id)
 		var op := Companions.second_open(game, id)
@@ -4198,17 +4198,16 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 			var can := false
 			match key:
 				"lv":
-					can = game.gold >= Companions.lv_cost(game, id)
-					b.text = "레벨 %d\n%s" % [Companions.lv(game, id), NumFmt.korean(Companions.lv_cost(game, id)) if Companions.lv_cost(game, id) > 0.0 else "무료"]
+					can = Companions.can_up(game, id, key)
+					var ri := Companions.role_i(id)
+					var full := Companions.lv(game, id) >= Companions.lv_cap(game, id)
+					b.text = "레벨 %d\n%s" % [Companions.lv(game, id), "돌파하면 +%d" % Companions.LV_STAR if full else "%s\n%s %s/%s" % [_mat_text(id, key), Companions.BOOK_NAMES[ri], NumFmt.korean(floorf(game.books[ri])), NumFmt.korean(Companions.book_cost(id, Companions.lv(game, id)))]]
 				"star":
 					var have := Companions.shards(game, id)
 					var need := Companions.star_need(game, id)
 					can = have >= need
-					b.text = "별 강화\n조각 %s/%s" % [NumFmt.korean(float(have)), NumFmt.korean(float(need))]
+					b.text = "돌파   최대 레벨 +%d\n조각 %s/%s" % [Companions.LV_STAR, NumFmt.korean(float(have)), NumFmt.korean(float(need))]
 					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
-				"skill", "pas":
-					can = Companions.can_up(game, id, key)
-					b.text = "%s 강화 %d\n%s" % [g[1], Companions.up_lv(game, id, key), _mat_text(id, key).get_slice(" ", 1)]
 				_:
 					b.visible = Companions.has_gear(id)   # SSR 부터
 					if not b.visible:
@@ -4227,7 +4226,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 						b.text = "%s %d등급 +%d\n%s" % [nm, tier, Companions.up_lv(game, id, key), _mat_text(id, key)]
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
 			b.disabled = not can
-			var capped: bool = key in ["w", "a"] and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)
+			var capped: bool = key != "star" and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)
 			(b.get_node("gain") as Label).text = "" if capped else "+%s%%" % _short_pct(Companions.gain(game, id, key) * 100.0)
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
@@ -4324,10 +4323,7 @@ func _ask_reset(id: String, done: Callable) -> void:   # 돌려받을 것을 보
 	_mid_icon(dlg.get_ok_button())
 	dlg.get_ok_button().disabled = game.gems < Companions.RESET_GEMS
 	dlg.cancel_button_text = "취소"
-	var got := Companions.reset_gain(game, id)
-	var items: Array = []
-	for key in got:
-		items.append([["cur_gold"], "레벨 %d" % got[key]] if key == "lv" else [["mat_%d" % Companions.MAT[key]], got[key]])
+	var items := Companions.reset_gain(game, id).map(func(x): return [[x[0]], x[1]])
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size.x = 420
 	dlg.add_child(vb)
@@ -8469,6 +8465,8 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 	a.push_front([["tab_패스"], float(game.grade_tickets())])
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["mat_%d" % i], float(game.mats[i])])
+	for i in range(game.books.size()):
+		a.append([["book_%d" % i], float(game.books[i])])
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["sys_%d" % i], float(game.frag[i])])
 	return a
@@ -8675,7 +8673,7 @@ func _gain_popup(title: String, items: Array, win := true) -> void:
 
 # ── 도전 탭 (레이드·탑·원정) ──
 var ct := {}   # 배너와 버튼
-var ct_team: Array = []   # 역할의 탑 장면에 나오는 동료
+var ct_cast := ["", [], 1]   # 동료 콘텐츠 장면 [제목, 동료들, 한 번에 싸우는 수]
 
 
 func _build_contents() -> void:
@@ -8686,7 +8684,10 @@ func _build_contents() -> void:
 	duo.add_theme_constant_override("separation", 8)
 	v.add_child(duo)
 	ct["raid"] = _tall(_banner(duo, 9, null, ""), _raid_draw)
-	btn_raid = _btn(ct["raid"]["side"], "", func():
+	var rrow := HBoxContainer.new()
+	ct["raid"]["side"].add_child(rrow)
+	_btn(rrow, "편성", func(): _hero_popup("raid"))
+	btn_raid = _btn(rrow, "", func():
 		# 신기록 여부는 run_raid 결과의 first 로 봄)
 		var r := {}
 		var rn := Unlocks.raid_batch(game)
@@ -8695,7 +8696,9 @@ func _build_contents() -> void:
 			for i in range(rn):
 				r.merge(Unlocks.run_raid(game))
 			r["title"] = "레이드 %d단계" % r.get("level", 0), func():
+			ct_cast = [Unlocks.RAID_NAMES[r["boss"]], HeroParty.team(game, "raid"), HeroParty.RAID_TEAM]
 			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))
+	btn_raid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)
 	var climb := func():
 		var f0 := game.tower_floor
@@ -8713,19 +8716,16 @@ func _build_contents() -> void:
 			_ad(func():
 				if Ads.watch(game, "tower"):
 					climb.call()))
-	var rt := _banner(v, 7, _role_icon(0, 92), "역할의 탑")
-	rt["pic"].hide()
-	ct["role"] = rt
-	rt["go"] = _btn(rt["side"], "모두 도전", func(): _role_climb(range(Companions.ROLES.size())))
-	var rrow := HBoxContainer.new()
-	rrow.add_theme_constant_override("separation", 6)
-	rt["body"].add_child(rrow)
-	rt["row"] = rrow
-	for r in range(Companions.ROLES.size()):
-		var rb := _btn(rrow, "", func(): _role_popup(r))
-		rb.icon = _role_icon(r, 40)
-		rb.custom_minimum_size.y = 72
-		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ht := _banner(v, 7, null, "동료의 탑")
+	ht["pic"].hide()
+	ct["hero"] = ht
+	ht["go"] = _btn(ht["side"], "도전", _hero_climb)
+	ht["row"] = HBoxContainer.new()
+	ht["body"].add_child(ht["row"])
+	for i in range(HeroParty.SIZE["tower"]):   # 편성한 여덟 명
+		var hb := _btn(ht["row"], "", func(): _hero_popup("tower"))
+		_tile(hb, Vector2(76, 92), 60)
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var e := _banner(v, 3, UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 128), "원정대")   # 곡괭이는 채굴장으로
 	ct["exp"] = e
 	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _ad(func(): _claim("원정 완료", func():
@@ -8768,24 +8768,27 @@ func _build_contents() -> void:
 		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
-func _role_climb(rs: Array) -> void:   # 닿는 층까지 한 번에. 가장 많이 오른 탑의 동료들이 싸우는 장면
-	var top: int = rs.reduce(func(a, b): return b if RoleTower.reach(game, b) - game.role_floor[b] > RoleTower.reach(game, a) - game.role_floor[a] else a)
-	var f0: int = game.role_floor[top]
-	ct_team = RoleTower.team(game, top)
-	var nm := "%s의 탑" % Companions.ROLES[top]
-	_claim("역할의 탑", func():
-		for r in rs:
-			RoleTower.climb(game, r), func():
+func _hero_climb() -> void:   # 닿는 층까지 한 번에
+	var f0: int = game.hero_floor
+	ct_cast = ["동료의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
+	_claim("동료의 탑", func(): HeroParty.climb(game), func():
 		var tw := (f0 / 10) % 10 + 1
-		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], nm, f0, game.role_floor[top], "층", "%d층 돌파!" % game.role_floor[top]))
+		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "동료의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor))
 
 
-func _role_popup(r: int) -> void:   # 그 역할 동료 다섯과 다음 층
+func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
+	_tile_look(b, Companions.color(id) if id != "" else Color("4a5488"), id != "")
+	_tile_state(b, tag, up, -1.0)
+	_bust(b, id, true, "" if id == "" else "Lv%d" % Companions.lv(game, id))
+
+
+func _hero_popup(kind: String) -> void:   # 여러 동료 편성: 위는 편성 칸(누르면 뺌), 아래는 가진 동료(누르면 넣고 뺌)
+	var raid := kind == "raid"
 	var dlg := AcceptDialog.new()
-	dlg.title = "%s의 탑" % Companions.ROLES[r]
+	dlg.title = "레이드 편성" if raid else "동료의 탑"
 	dlg.ok_button_text = "닫기"
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	dlg.add_child(v)
 	var fl := Label.new()
 	fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8797,30 +8800,61 @@ func _role_popup(r: int) -> void:   # 그 역할 동료 다섯과 다음 층
 	pb.max_value = 1.0
 	pb.step = 0.001
 	pb.custom_minimum_size.y = 12
+	pb.visible = not raid
 	v.add_child(pb)
+	var hint := HBoxContainer.new()   # 레이드는 약점 역할, 탑은 역할 균형
+	hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(hint)
+	if raid:
+		_pic(hint, _role_icon(HeroParty.weak(game), 30), 30)
+	var hl := Label.new()
+	hint.add_child(hl)
 	var chips := HFlowContainer.new()
 	chips.alignment = FlowContainer.ALIGNMENT_CENTER
 	chips.add_theme_constant_override("h_separation", 16)
 	chips.custom_minimum_size.y = 34
 	v.add_child(chips)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	v.add_child(row)
-	var upd := func():
-		dlg.get_meta("upd").call()
+	var slots := GridContainer.new()
+	slots.columns = HeroParty.RAID_TEAM if raid else HeroParty.SIZE["tower"] / 2
+	v.add_child(slots)
+	var upd := func(): dlg.get_meta("upd").call()
+	var pick := func(id: String):
+		if HeroParty.toggle(game, kind, id):
+			_sfx("click")
+		upd.call()
+		_refresh()
 	var tiles: Array = []
-	for i in range(RoleTower.SIZE):
-		var b := _btn(row, "", func():
-			var ids := RoleTower.team(game, r)
+	for i in range(HeroParty.SIZE[kind]):
+		var b := _btn(slots, "", func():
+			var ids := HeroParty.team(game, kind)
 			if i < ids.size():
-				_comp_detail(ids[i], upd))
-		_tile(b, Vector2(124, 168), 100)
+				pick.call(ids[i]))
+		_tile(b, Vector2(124, 104) if raid else Vector2(156, 128), 100)
 		tiles.append(b)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(636, 330)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var grid := GridContainer.new()
+	grid.columns = 6
+	sc.add_child(grid)
+	var own: Array = Companions.all.map(func(c): return c["id"]).filter(func(id): return Companions.owned(game, id))
+	own.sort_custom(func(a, b): return HeroParty.power(game, a) > HeroParty.power(game, b))
+	var cells: Array = []
+	for id in own:
+		var b := _btn(grid, "", func(): pick.call(id))
+		_tile(b, Vector2(100, 104), 90)
+		_pic(b, _role_icon(Companions.role_i(id), 26), 26).position = Vector2(69, 5)
+		cells.append(b)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	v.add_child(foot)
+	var auto := _btn(foot, "자동 편성", func():
+		HeroParty.auto(game, kind)
+		upd.call()
+		_refresh())
 	var up := _btn(foot, "모두 강화", func():
-		if Companions.grow_all(game, 0.5, RoleTower.team(game, r)) > 0:
+		if Companions.grow_all(game, HeroParty.team(game, kind)) > 0:
 			_sfx("enhance")
 		else:
 			battle_view.flash("재료가 부족합니다")
@@ -8828,30 +8862,40 @@ func _role_popup(r: int) -> void:   # 그 역할 동료 다섯과 다음 층
 		_refresh())
 	var go := _btn(foot, "도전", func():
 		dlg.hide()
-		_role_climb([r]))
-	for b in [up, go]:
+		if raid:
+			btn_raid.pressed.emit()
+		else:
+			_hero_climb())
+	for b in [auto, up, go]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 60
 	dlg.set_meta("upd", func():
-		var ids := RoleTower.team(game, r)
-		var f: int = game.role_floor[r]
-		var to := RoleTower.reach(game, r)
-		fl.text = "%d층  ▶  %d층" % [f, to] if to > f else "%d층" % f
-		pb.value = 1.0 if to > f else RoleTower.near(game, r)
-		var g := RoleTower.gain(f, maxi(to, f + 1))
-		var mg := Options.mat_gain(game)
-		_chips(chips, [[["cur_gem"], g[0]], [["mat_1", "mat_2"], g[1] * mg]], 30)
+		var ids := HeroParty.team(game, kind)
+		var can := false
+		if raid:
+			can = not btn_raid.disabled
+			fl.text = "레이드 %d단계" % Unlocks.raid_level(Unlocks.raid_damage_mult(game))
+			hl.text = "약점 %s   힘 x%d" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X)]
+			_chips(chips, Unlocks.rewards(game, "raid"), 30)
+		else:
+			var f: int = game.hero_floor
+			var to := HeroParty.reach(game)
+			can = to > f
+			fl.text = "%d층  ▶  %d층" % [f, to] if can else "%d층" % f
+			pb.value = 1.0 if can else HeroParty.near(game)
+			hl.text = "네 역할 %d명씩   힘 x%d" % [HeroParty.MIX_N, int(HeroParty.MIX_X)]
+			hl.add_theme_color_override("font_color", UiTheme.GOLD if HeroParty.mixed(ids) else UiTheme.TEXT_DIM)
+			var g := HeroParty.gain(f, maxi(to, f + 1))
+			var mg := Options.mat_gain(game)
+			_chips(chips, [[["cur_gem"], g[0]], [["mat_2", "book_0", "book_1", "book_2", "book_3"], g[1] * mg]], 30)
 		for i in range(tiles.size()):
-			var b: Button = tiles[i]
 			var id: String = ids[i] if i < ids.size() else ""
-			_tile_look(b, Companions.color(id) if id != "" else Color("4a5488"), id != "")
-			_tile_state(b, "", false, -1.0)
-			_bust(b, id, true, "" if id == "" else "%s\nLv%d" % [_comp_short(id), Companions.lv(game, id)])
-			_stars(b, Companions.star(game, id) if id != "" else 0, Rect2(0, 98, 124, 24))
-			b.disabled = id == ""
-		up.disabled = ids.is_empty()
-		go.disabled = to <= f
-		_hl(go, to > f))
+			_hero_tile(tiles[i], id, "%d팀" % (i / HeroParty.RAID_TEAM + 1) if raid and i % HeroParty.RAID_TEAM == 0 else "")
+			tiles[i].disabled = id == ""
+		for i in range(cells.size()):
+			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else "")
+		go.disabled = not can
+		_hl(go, can))
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -8860,17 +8904,17 @@ func _role_popup(r: int) -> void:   # 그 역할 동료 다섯과 다음 층
 
 func _refresh_contents() -> void:
 	var gm := game
-	var kinds := {"raid": Unlocks.RAID_UNLOCK[0], "exp": Unlocks.TEAMS["t1"][1], "tower": Unlocks.TOWER_UNLOCK[0], "role": RoleTower.OPEN}
+	var kinds := {"raid": Unlocks.RAID_UNLOCK[0], "exp": Unlocks.TEAMS["t1"][1], "tower": Unlocks.TOWER_UNLOCK[0], "hero": HeroParty.TOWER_OPEN}
 	var locked_seen := false
 	for k in kinds:   # 여는 순서대로 — 잠긴 것은 바로 다음 것 하나만 보임
 		var b: Dictionary = ct[k]
-		b["open"] = gm.best >= kinds[k] or (k == "role" and RoleTower.open(gm))
+		b["open"] = gm.best >= kinds[k] or (k == "hero" and HeroParty.tower_open(gm))
 		b["root"].visible = b["open"] or not locked_seen
 		if b["open"]:
 			b["pic"].modulate = Color.WHITE
 			b["chips"].visible = true
 			b["side"].visible = true
-			if k != "role":
+			if k != "hero":
 				_chips(b["chips"], Unlocks.rewards(gm, k, (Unlocks.RAID_FREE if Unlocks.raid_cost(gm) < 0.0 else Unlocks.raid_batch(gm)) if k == "raid" else 1))
 		else:
 			locked_seen = true
@@ -8899,10 +8943,7 @@ func _refresh_contents() -> void:
 		btn_raid.text = go if cost == 0.0 else ("%s   %d" % [go, int(cost) * rn] if cost > 0.0 else "내일 다시")
 		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
 		_mid_icon(btn_raid)
-		if rlv == 0 and cost >= 0.0:
-			btn_raid.text = "필요 전투력 %s" % NumFmt.cp(Unlocks.raid_req(gm))
-			btn_raid.icon = null
-		btn_raid.disabled = cost < 0.0 or gm.gems < cost or rlv == 0
+		btn_raid.disabled = cost < 0.0 or gm.gems < cost
 		_hl(btn_raid, Unlocks.raid_ready(gm))
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
@@ -8917,15 +8958,15 @@ func _refresh_contents() -> void:
 			btn_tower.text = "내일 다시"
 		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
 		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
-	ct["role"]["row"].visible = ct["role"]["open"]
-	if ct["role"]["open"]:
-		ct["role"]["sub"].text = ""
-		ct["role"]["go"].disabled = not RoleTower.any(gm)
-		_hl(ct["role"]["go"], RoleTower.any(gm))
-		for r in range(Companions.ROLES.size()):
-			var rb: Button = ct["role"]["row"].get_child(r)
-			rb.text = "%d층" % gm.role_floor[r]
-			_dot_on(rb, RoleTower.can(gm, r))
+	ct["hero"]["row"].visible = ct["hero"]["open"]
+	if ct["hero"]["open"]:
+		var can_up := HeroParty.tower_can(gm)
+		ct["hero"]["sub"].text = "%d층" % gm.hero_floor
+		ct["hero"]["go"].disabled = not can_up
+		_hl(ct["hero"]["go"], can_up)
+		var hids := HeroParty.team(gm, "tower")
+		for i in range(HeroParty.SIZE["tower"]):
+			_hero_tile(ct["hero"]["row"].get_child(i), hids[i] if i < hids.size() else "", "")
 	var e: Dictionary = ct["exp"]
 	e["slots"].visible = e["open"]
 	e["hrow"].visible = e["open"] and not Unlocks.idle_teams(gm).is_empty()
@@ -9358,7 +9399,7 @@ func _build_enhance() -> void:
 		var mrow := HBoxContainer.new()   # 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
 		enh_all.append(_btn(tg, "모두 강화", func():
-			if not Enhance.any(game, si) and si in [1, 2] and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
+			if not Enhance.any(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
 				_claim("재료 교환", func(): Enhance.swap(game))
 				return
 			if not Enhance.any(game, si):   # 재료가 없을 때는 얻는 곳으로
@@ -9422,7 +9463,7 @@ func _refresh_enhance() -> void:
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
-			var swp574: bool = si in [1, 2] and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
+			var swp574: bool = si == 2 and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
 			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 얻기" if get_mat else "모두 강화"
 			enh_all[si].disabled = not get_mat and not swp574 and not Enhance.any(gm, si)
 			var spare := [0, 0]   # [합성할 수 있는지, 분해할 수 있는지]
@@ -11243,7 +11284,11 @@ func _refresh() -> void:
 	allies[2] = [int(Codex.list(0)[worn_i]["rarity"]), Codex.color(Codex.list(0)[worn_i]["id"]), ""] if worn_i >= 0 else [-1, Color.WHITE, ""]
 	var team := []   # 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
 	# 편성한 동료 — 일러스트 기반 도트로 함께 싸움
-	var line_up: Array = ct_team if battle_view.in_contest() and battle_view.contest_title().ends_with("의 탑") else Companions.party(gm)
+	var line_up: Array = Companions.party(gm)
+	if battle_view.in_contest() and battle_view.contest_title() == ct_cast[0]:   # 여러 팀이 차례로 싸움
+		var per: int = ct_cast[2]
+		var wave := int(battle_view.contest_part() * ceilf(float(ct_cast[1].size()) / per))
+		line_up = ct_cast[1].slice(wave * per, (wave + 1) * per)
 	for want in [["딜러", "지원"], ["힐러"], ["탱커"]]:
 		for cid in line_up:
 			if want.has(Companions.role_name(cid)):

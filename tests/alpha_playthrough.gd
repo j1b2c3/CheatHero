@@ -104,7 +104,7 @@ func _chores(p: PlayerGame) -> void:
 		Enhance.swap(p)
 
 
-func _team_up(p: PlayerGame) -> void:   # 더 좋은 동료를 얻으면 물러나는 동료를 초기화해 키우고, 탑의 동료들은 싼 레벨만 올림
+func _team_up(p: PlayerGame) -> void:   # 더 좋은 동료를 얻으면 물러나는 동료를 초기화해 키우고, 레이드의 동료들도 키움
 	var best := Companions.best_team(p, true)
 	var out := Companions.main(p).filter(func(x): return not best.slice(0, Companions.MAIN).has(x))
 	if not out.is_empty() and p.gems >= Companions.RESET_GEMS * out.size():
@@ -113,12 +113,8 @@ func _team_up(p: PlayerGame) -> void:   # 더 좋은 동료를 얻으면 물러�
 		p.comp_party = best
 		p._cp = -1.0
 		Companions.grow_all(p)
-	if RoleTower.open(p):
-		for r in range(Companions.ROLES.size()):
-			for id in RoleTower.team(p, r):
-				while Companions.lv_cost(p, id) < p.gold * 0.001 and Companions.lv_up(p, id):
-					pass
-			RoleTower.climb(p, r)
+	Companions.grow_all(p, HeroParty.team(p, "raid"))
+	HeroParty.climb(p)
 
 
 func _buy(p: PlayerGame) -> void:

@@ -180,6 +180,10 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 	_foe_ph[0] = 0.0
 
 
+func contest_part() -> float:   # 0 시작 ~ 1 끝나기 직전
+	return clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 0.999)
+
+
 func contest_title() -> String:
 	return str(_ct.get("title", ""))
 

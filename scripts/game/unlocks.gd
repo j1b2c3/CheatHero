@@ -31,8 +31,8 @@ static func raid_unlocked(p) -> Array:
 	return out
 
 
-const RAID_STEP := 4.5   # 피해가 4.5배 늘 때마다 1단계
-# 피해 배수 → 단계 (0.1배 = 1단계, 1배 = 6단계). 0.1배 미만은 0
+const RAID_STEP := 2.2   # 세 팀의 힘이 2.2배 늘 때마다 1단계
+# 세 팀의 힘 → 단계
 static func raid_level(mult: float) -> int:
 	if mult < 0.1:
 		return 0
@@ -52,14 +52,8 @@ static func raid_tickets(level: int) -> float:
 	return 15.0 + (level - 20) * 0.1
 
 
-static func raid_hp(p) -> float:
-	var open := raid_unlocked(p)
-	return Formulas.boss_hp(RAID_UNLOCK[0 if open.is_empty() else open[-1]])
-
-
-static func raid_damage_mult(p) -> float:
-	var dmg: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Formulas.T_BOSS
-	return dmg / raid_hp(p) * Codex.eff(p, 12)
+static func raid_damage_mult(p) -> float:   # 동료 세 팀의 힘 (HeroParty)
+	return exp(HeroParty.total(p, "raid", HeroParty.team(p, "raid"))) * Codex.eff(p, 12)
 
 
 static func raid_lv(p) -> int:
@@ -105,6 +99,8 @@ static func run_raid(p) -> Dictionary:
 	p.say("raid")
 	p.runes += raid_runes(level)
 	Options.add_mat(p, 0, level + 1)   # 단조석 (장비 초월)
+	var w := HeroParty.weak(p)
+	p.books[w] = float(p.books[w]) + HeroParty.raid_books(p)
 	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
 
 
@@ -170,10 +166,6 @@ static func tower_reach(p) -> int:   # 지금 도전하면 닿는 층
 	return f
 
 
-static func raid_req(p) -> float:   # 1단계(보스 체력의 0.1배)에 필요한 전투력
-	return 0.1 * raid_hp(p) / Formulas.T_BOSS / Codex.eff(p, 12)
-
-
 static func raid_ready(p) -> bool:   # 무료 입장이 남았고 1단계라도 받을 수 있음 (환생 직후 0단계로 횟수만 쓰지 않게 권하지 않음)
 	var cost := raid_cost(p)   # 다이아 500 을 내도 그보다 많이 받는 입장은 권함
 	if cost < 0.0 or p.gems < cost or raid_unlocked(p).is_empty() or raid_lv(p) <= 0:
@@ -204,7 +196,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 			var boss: int = open[-1] if not open.is_empty() else 0
 			var lv := maxi(raid_lv(p), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
 			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0
-			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], raid_runes(lv) * n]]
+			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], raid_runes(lv) * n], [["book_%d" % HeroParty.weak(p)], HeroParty.raid_books(p) * n]]
 		"tower":
 			var day_gem := tower_sweep(p)
 			var top := maxi(tower_reach(p), int(p.tower_floor) + (0 if day_gem > 0.0 else 1))
