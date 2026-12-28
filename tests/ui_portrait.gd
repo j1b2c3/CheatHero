@@ -254,11 +254,20 @@ func _check_doll() -> void:
 					fails += 1
 					print("FAIL %s slot %d h %d %s" % [t[0], i, h, r])
 		box.size = was
+	for si in _s.codex_ui:   # 도감 카드에 직접 그리는 이름과 효과가 가장 작은 글자로도 잘리지 않는지
+		_s._refresh_codex(si)
+		for c in _s.codex_ui[si]["cells"]:
+			var cv: Array = c[0].get_node("art").get_meta("v")
+			for ln in Array(str(cv[2]).split("\n")) + [cv[3]]:
+				var lw: float = _s.get_theme_default_font().get_string_size(Lang.s(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				if lw > 92.0:   # 한 줄에 여섯 개일 때의 칸 안쪽 폭
+					fails += 1
+					print("FAIL card text %s %s %d" % [c[1], Lang.s(ln), lw])
 
 
 func _check_drag() -> void:   # 목록 안의 칸을 마우스로 잡고 끌면 목록이 내려가고 칸은 안 눌림
 	var dsc: ScrollContainer = _s.tabs.find_children("*", "ScrollContainer", true, false).filter(func(q): return q.is_visible_in_tree())[0]
-	var dbt: Button = dsc.find_children("*", "Button", true, false).filter(func(q): return q.is_visible_in_tree() and q.icon != null and dsc.get_global_rect().encloses(q.get_global_rect()))[0]
+	var dbt: Button = dsc.find_children("*", "Button", true, false).filter(func(q): return q.is_visible_in_tree() and q.has_node("art") and dsc.get_global_rect().encloses(q.get_global_rect()))[0]
 	var dps := [0]
 	dbt.pressed.connect(func(): dps[0] += 1)
 	var dat: Vector2 = root.get_final_transform() * dbt.get_global_rect().get_center()

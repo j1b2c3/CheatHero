@@ -3183,7 +3183,7 @@ func _comp_face(p, id: String) -> Texture2D:
 static var _heads := {}   # 일러스트마다 얼굴 자리 [x, y, 한 변] (tools/find_heads.py)
 
 
-func _bust(b: Button, id: String, own: bool, txt: String) -> void:   # 칸을 가득 채우는 상반신 그림 + 아래에 이름. id 가 비면 숨김
+func _bust(b: Button, id: String, own: bool, txt: String, sub := "") -> void:   # 칸을 가득 채우는 그림(동료는 상반신, 나머지는 아이콘) + 아래에 이름, 흐린 둘째 줄. id 가 비면 숨김
 	var a: Control = b.get_node_or_null("art")
 	if a == null:
 		a = Control.new()
@@ -3199,15 +3199,37 @@ func _bust(b: Button, id: String, own: bool, txt: String) -> void:   # 칸을 �
 		return
 	b.icon = null
 	b.text = ""
-	a.set_meta("v", [load(Companions.illust(game, id)), own, txt])
+	a.set_meta("v", [load(Companions.illust(game, id)) if id.begins_with("c") else UiTheme.icon(Codex.icon(id), 128), own, txt, sub, id])
 	a.queue_redraw()
 
 
 func _bust_draw(a: Control) -> void:
+	var v: Array = a.get_meta("v")
+	var lines: Array = Array(str(v[2]).split("\n", false)) + ([v[3]] if v[3] != "" else [])
+	var tint := Color.WHITE if v[1] else Color(0.55, 0.55, 0.66)
+	if str(v[4]).begins_with("c"):
+		_bust_comp(a, v[0], tint)
+	else:
+		_bust_icon(a, v[0], v[4], a.size.y - 20.0 * lines.size() - 8.0, tint)
+	var dark := Color(0.03, 0.03, 0.1)   # 이름이 읽히게 아래를 어둡게
+	var y0 := maxf(0.0, a.size.y - 54.0 - 20.0 * lines.size())
+	a.draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(a.size.x, y0), a.size, Vector2(0, a.size.y)]), PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.95), Color(dark, 0.95)]))
+	var f := a.get_theme_default_font()
+	var y := a.size.y - (15.0 if (a.get_parent().get_node("bar") as Control).visible else 7.0) - 20.0 * (lines.size() - 1)
+	for i in range(lines.size()):
+		var low: bool = v[3] != "" and i == lines.size() - 1
+		var s := Lang.s(lines[i])
+		var fs := 16 if low else 18
+		while fs > 11 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > a.size.x - 6.0:
+			fs -= 1
+		var at := Vector2(0, y + 20.0 * i)
+		a.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, 6, dark)
+		a.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, UiTheme.TEXT_DIM if not v[1] else Color("c3cbf0") if low else Color.WHITE)
+
+
+func _bust_comp(a: Control, t: Texture2D, tint: Color) -> void:
 	if _heads.is_empty():
 		_heads = JSON.parse_string(FileAccess.get_file_as_string("res://data/heads.json"))
-	var v: Array = a.get_meta("v")
-	var t: Texture2D = v[0]
 	var h: Array = _heads.get(t.resource_path.get_file().get_basename().trim_prefix("comp_"), [t.get_width() * 0.3, 0.0, t.get_width() * 0.4])
 	var rw := float(h[2]) * 1.2
 	var rh := rw * a.size.y / a.size.x
@@ -3217,18 +3239,22 @@ func _bust_draw(a: Control) -> void:
 	var src := Rect2(float(h[0]) + float(h[2]) / 2.0 - rw / 2.0, float(h[1]) - float(h[2]) * 0.02, rw, rh)
 	var cut := src.intersection(Rect2(Vector2.ZERO, t.get_size()))
 	var z := a.size.x / rw
-	a.draw_texture_rect_region(t, Rect2((cut.position - src.position) * z, cut.size * z), cut, Color.WHITE if v[1] else Color(0.55, 0.55, 0.66))
-	var dark := Color(0.03, 0.03, 0.1)   # 이름이 읽히게 아래를 어둡게
-	var y0 := maxf(0.0, a.size.y - 74.0)
-	a.draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(a.size.x, y0), a.size, Vector2(0, a.size.y)]), PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.95), Color(dark, 0.95)]))
-	var f := a.get_theme_default_font()
-	var s := Lang.s(v[2])
-	var fs := 18
-	while fs > 14 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > a.size.x - 6.0:
-		fs -= 1
-	var at := Vector2(0, a.size.y - (15.0 if (a.get_parent().get_node("bar") as Control).visible else 7.0))
-	a.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, 6, dark)
-	a.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, Color.WHITE if v[1] else UiTheme.TEXT_DIM)
+	a.draw_texture_rect_region(t, Rect2((cut.position - src.position) * z, cut.size * z), cut, tint)
+
+
+static var _used := {}   # 아이콘마다 여백을 뺀 그림 자리
+
+
+func _bust_icon(a: Control, t: Texture2D, id: String, h: float, tint: Color) -> void:   # 위쪽 h 높이 안에 여백을 뺀 그림을 꽉 차게
+	if not _used.has(id):
+		var img := t.get_image()
+		var u := Rect2(img.get_used_rect())
+		var k := t.get_size() / Vector2(img.get_size())
+		_used[id] = Rect2(u.position * k, u.size * k)
+	var r: Rect2 = _used[id]
+	var box := Vector2(a.size.x - 6.0, h)
+	var z := minf(minf(box.x / r.size.x, box.y / r.size.y), 1.1)
+	a.draw_texture_rect_region(t, Rect2(Vector2(a.size.x, h + 4.0) / 2.0 - r.size * z / 2.0, r.size * z), r, tint)
 
 
 func _tile(b: Button, size: Vector2, icon_w: int) -> void:
@@ -4317,7 +4343,8 @@ func _eq_tile(b: Button, id: String, t: String) -> void:
 		return
 	b.set_meta("sig", sig)
 	b.text = t
-	b.icon = UiTheme.icon(Codex.icon(id), 74) if id != "" else null
+	b.icon = null
+	_bust(b, id, true, t.get_slice("\n", 0), t.get_slice("\n", 1) if t.contains("\n") else "")
 	_tile_look(b, Codex.color(id) if id != "" else UiTheme.BORDER, id != "")
 	for st in ["normal", "hover", "pressed"]:   # 막대를 안 쓰는 칸이라 막대 자리를 비우지 않음
 		b.get_theme_stylebox(st).content_margin_bottom = 6
@@ -4327,10 +4354,11 @@ func _eq_tile(b: Button, id: String, t: String) -> void:
 	sl.anchor_right = 1.0
 	sl.offset_left = 0.0
 	sl.offset_right = 0.0
-	sl.offset_top = b.get_theme_constant("icon_max_width") + (0.0 if t.contains("\n") else 10.0)
-	sl.offset_bottom = sl.offset_top + 22.0
+	sl.anchor_top = 1.0
+	sl.anchor_bottom = 1.0
+	sl.offset_bottom = -51.0 if t.contains("\n") else -31.0
+	sl.offset_top = sl.offset_bottom - 22.0
 	b.add_theme_color_override("font_color", Color.WHITE if id != "" else UiTheme.TEXT_DIM)
-	b.add_theme_color_override("icon_normal_color", Color.WHITE)
 
 
 var pet_pn: Button
@@ -4433,8 +4461,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 				continue
 			var id: String = it["id"]
 			var b := _btn(flow, "", func(): _codex_detail(id))
-			b.icon = UiTheme.icon(Codex.icon(id), 80)
-			_tile(b, Vector2(cw, 146), 86)
+			_tile(b, Vector2(cw, 160), 86)
 			cells.append([b, id])
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob, "auto": autob}
 
@@ -4524,22 +4551,15 @@ func _refresh_codex(si: int) -> void:
 			continue
 		b.set_meta("sig", sig)
 		_tile_look(b, Codex.color(id), own)
-		if si == 4:   # 아랫줄에 효과가 있어 긴 이름을 두 줄로 못 나눔
-			b.add_theme_font_size_override("font_size", 16 if str(Codex.item(id)["name"]).length() >= 7 else 18)
+		var nm: String = Codex.item(id)["name"]
+		if si != 4 or Lang.now != "ko":   # 옮긴 뒤에 나눔 (나눈 글은 옮기지 못함). 유물은 아랫줄에 효과가 있어 한국어는 한 줄로
+			nm = _two_line(Lang.t(nm))
+		_bust(b, id, own, nm, Codex.EFFECT_NAMES[Codex.item(id)["effect"]] if si == 4 else "")
+		_stars(b, Codex.lv(game, id) if own else 0, Rect2(0, 97 - 20 * (int(si == 4) + nm.count("\n")), b.custom_minimum_size.x, 24))
 		if own:
-			b.text = _two_line(Codex.item(id)["name"]) if si != 4 else "%s\n%s" % [Codex.item(id)["name"], Codex.EFFECT_NAMES[Codex.item(id)["effect"]]]
 			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
-			_stars(b, Codex.lv(game, id), Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))
-			b.add_theme_color_override("font_color", Color.WHITE)
-			b.add_theme_color_override("icon_normal_color", Color.WHITE)
-			b.modulate = Color.WHITE
 		else:
-			b.text = _two_line(Codex.item(id)["name"]) if si != 4 else "%s\n%s" % [Codex.item(id)["name"], Codex.EFFECT_NAMES[Codex.item(id)["effect"]]]
-			_stars(b, 0, Rect2(0, 68 if b.text.contains("\n") else 76, b.custom_minimum_size.x, 22))
 			_tile_state(b, "", false, -1.0)
-			b.remove_theme_color_override("font_color")
-			b.add_theme_color_override("icon_normal_color", Color(0.9, 0.9, 1.0))
-			b.modulate = Color(0.68, 0.68, 0.74)
 
 
 func _top_win() -> Node:   # 지금 맨 위에 열린 창 (없으면 이 화면). 창 위에 창을 열 때 부모로 씀
