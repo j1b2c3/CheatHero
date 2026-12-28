@@ -571,6 +571,10 @@ func _foe_phase(i: int) -> float:
 	return fmod(_foe_t * FOE_HZ[2 if in_contest() else 1 if _one_foe() else 0] + i * 0.37, 1.0)
 
 
+func _rage() -> bool:   # 체력이 30% 아래인 보스는 붉어지고 더 자주 덤빔
+	return info.get("boss", false) and not in_contest() and _boss_hp < 0.3
+
+
 func _one_foe() -> bool:
 	return in_contest() or info.get("boss", false)
 
@@ -591,7 +595,7 @@ func _foe_step(dt: float) -> void:
 	_foe_hits = _foe_hits.filter(func(fh): return fh[1] < 0.3)
 	if info.get("dash", false) and not in_contest() or _ct_over():
 		return
-	_foe_t += dt
+	_foe_t += dt * (1.7 if _rage() else 1.0)
 	var one := _one_foe()
 	for i in range(1 if one else 3):
 		var p := _foe_phase(i)
@@ -1217,6 +1221,10 @@ func _draw() -> void:
 		_b_rect = Rect2(bx - bw / 2.0, ground - bh + 10, bw, bh)
 		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
 		_b_tint = ZONE_TINT[wd - 1] if bkind == "구역 보스" else Color.WHITE
+		if _rage() and not dash:
+			var rp := 0.5 + 0.5 * sin(_t * 9.0)
+			_glow(Vector2(bx, ground - bh * 0.45), maxf(bw, bh) * (0.7 + 0.06 * rp), Color(1.0, 0.16, 0.08, 0.35 + 0.25 * rp))
+			_b_tint *= Color(1.25, 0.72, 0.68).lerp(Color.WHITE, 0.4 * rp)
 		var blean := foe_lean(_foe_phase(0)) * _bin if not dash else 0.0
 		bdx -= blean * 36.0 * k
 		_tilt(shk, Vector2(bx + bdx, ground + 8.0), blean * -0.09)
