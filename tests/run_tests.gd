@@ -1756,6 +1756,16 @@ func _test_player() -> void:
 	sk5_d["skill_pick"] = sk5.skill_pick.slice(0, 3)
 	var sk5_o := PlayerGame.new()
 	sk5_o.from_dict(sk5_d)
+	var ulk := PlayerGame.new()   # 새 콘텐츠가 열릴 때마다 한 번씩 받고, 저장해도 다시 받지 않음
+	var ulk_0 := Tutorial.claim_unlock(ulk)
+	ulk.best = Tutorial.UNLOCKS[1][0]
+	var ulk_g := ulk.gems
+	var ulk_n := 0
+	while Tutorial.claim_unlock(ulk):
+		ulk_n += 1
+	var ulk_l := PlayerGame.new()
+	ulk_l.from_dict(JSON.parse_string(JSON.stringify(ulk.to_dict())))
+	_check("unlock reward", not ulk_0 and ulk_n == 2 and ulk.gems == ulk_g + 600.0 and not Tutorial.claim_unlock(ulk_l) and range(Tutorial.UNLOCKS.size() - 1).all(func(i): return Tutorial.UNLOCKS[i][0] < Tutorial.UNLOCKS[i + 1][0]), "%d %s" % [ulk_n, ulk.gems - ulk_g])
 	_check("skill slots open", sk5_n == [3, 4, 5] and sk5.cast_skill(4) and sk5.skill_mult() > 1.0 and sk5_o.skill_pick.size() == 5 and sk5_o.active_skill(4) != "" and not PlayerGame.new().cast_skill(3), str(sk5_n))
 	_check("skill put gain", skh_mx < 0.000001 and skh_mx > -1.0 and skh.skill_pick == skh_pk and skh.skill_best().is_empty(), "%.4f %.4f %s" % [skh_up, skh_mx, skh_pk])
 	# 소환 레벨 5단계 보상 = 다이아

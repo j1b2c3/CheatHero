@@ -22,9 +22,9 @@ static func next_step(p) -> String:
 
 
 # 다음 해금 콘텐츠 안내 (진행 공백 구간의 동기). 한 번도 못 가 본 가장 가까운 해금만 보여 줌
-const UNLOCKS := [[1000, "레이드 1"], [2000, "원정대 1팀"], [3000, "무한의 탑"],
+const UNLOCKS := [[1000, "레이드 1", "도전"], [2000, "원정대 1팀", "도전"], [3000, "무한의 탑", "도전"],
 	# 2일차부터 18일차까지 새로 열리는 것이 없어서 앞당김 (10001, 12001)
-	[5001, "원정대 2팀"], [10001, "펫 둥지(던전)"], [PlayerGame.SKILL_OPEN[3], "스킬 4번 칸"], [16001, "유물 지하묘지(던전)"], [20001, "레이드 2"], [PlayerGame.SKILL_OPEN[4], "스킬 5번 칸"], [25001, "원정대 펫 팀"], [35001, "원정대 3팀"], [37501, "레이드 3"]]
+	[5001, "원정대 2팀", "도전"], [10001, "펫 둥지(던전)", "던전"], [PlayerGame.SKILL_OPEN[3], "스킬 4번 칸", "스킬"], [16001, "유물 지하묘지(던전)", "던전"], [20001, "레이드 2", "도전"], [PlayerGame.SKILL_OPEN[4], "스킬 5번 칸", "스킬"], [25001, "원정대 펫 팀", "도전"], [35001, "원정대 3팀", "도전"], [37501, "레이드 3", "도전"]]
 
 
 # 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 끝없이 이어짐
@@ -134,3 +134,18 @@ static func next_unlock(p) -> String:
 		if p.max_g < u[0]:
 			return "%s   %s" % [u[1], Formulas.label(u[0])]
 	return ""
+
+
+const UNLOCK_GEMS := 300.0   # 새 콘텐츠가 열릴 때마다 한 번
+
+
+static func unlock_ready(p) -> bool:
+	return p.unlock_got < UNLOCKS.size() and p.best >= UNLOCKS[p.unlock_got][0]
+
+
+static func claim_unlock(p) -> bool:
+	if not unlock_ready(p):
+		return false
+	p.gems += UNLOCK_GEMS
+	p.unlock_got += 1
+	return true

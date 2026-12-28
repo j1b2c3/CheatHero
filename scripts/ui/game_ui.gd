@@ -27,7 +27,7 @@ var side_btns := {}   # G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같
 var boss_btn: Button   # G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # G-3 — 자동 도전
 var _skill_on := {}
-var _sk_open := 0   # 지난번에 열려 있던 스킬 칸 수
+var _open_n := -1   # 지난번에 열려 있던 콘텐츠 수 (개방 알림용)
 var _last_ach_seen: Array = []   # 알림 띠용 이전 상태
 var _mission_ready := true   # 스킬 발동 상태 (연출 감지용)
 var msg_box: PanelContainer   # 안내·공지 글을 담는 시스템 메시지 상자
@@ -2312,6 +2312,11 @@ func _build_battle(root: Node) -> void:
 	quest_gem.add_child(qgl)
 	quest_gem.set_meta("n", qgl)
 	quest_btn = _btn(qrow, "보상 받기", func():
+		if Tutorial.claim_unlock(game):   # 새로 열린 콘텐츠: 받고 바로 그 화면으로
+			_sfx("enhance")
+			_open_page(Tutorial.UNLOCKS[game.unlock_got - 1][2])
+			_refresh()
+			return
 		if not Tutorial.quest_ready(game):   # 아직이면 바로 가기
 			var qk: String = Tutorial.quest_def(game)[0]
 			if _at_wall() and (qk in ["stage", "kill"] or (qk == "upg" and game.best_stat() < 0)):
@@ -10071,8 +10076,9 @@ func _process(delta: float) -> void:
 		Daily.online_tick(game, delta)
 		_first_prestige_tick(delta)
 	if quest_btn != null:   # 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
-		_hl(quest_btn, Tutorial.quest_ready(game))
-		quest_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() * 0.008)) if Tutorial.quest_ready(game) else Color.WHITE
+		var qrd := Tutorial.quest_ready(game) or Tutorial.unlock_ready(game)
+		_hl(quest_btn, qrd)
+		quest_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() * 0.008)) if qrd else Color.WHITE
 	if _autosave >= 60.0 and _ready_done:
 		_autosave = 0.0
 		if not _save() and get_tree().get_script() == null:
@@ -11509,11 +11515,12 @@ func _refresh() -> void:
 	if gm.blocked:
 		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # 스킬 버튼 쿨다운 표시
-	if _ready_done:   # 새 스킬 칸이 열리는 순간 (켜거나 불러온 직후는 빼고)
-		if _sk_open > 0 and gm.skill_slots() > _sk_open:
-			battle_view.banner("%s 개방" % ("스킬 %d번 칸" % gm.skill_slots()))
+	if _ready_done:   # 새 콘텐츠가 열리는 순간 (켜거나 불러온 직후는 빼고). 던전은 자기 알림이 따로 있음
+		var opened: Array = Tutorial.UNLOCKS.filter(func(u): return gm.best >= u[0])
+		if _open_n >= 0 and opened.size() > _open_n and opened[-1][2] != "던전":
+			battle_view.banner("%s 개방" % opened[-1][1])
 			_sfx("enhance")
-		_sk_open = gm.skill_slots()
+		_open_n = opened.size()
 	for i in range(skill_btns.size()):
 		var sid := gm.active_skill(i)   # 도감 스킬 아이콘·설명
 		if i == 0 and eq_slots[0].is_visible_in_tree():
@@ -11587,7 +11594,18 @@ func _refresh() -> void:
 	_mid_icon(quest_btn)
 	quest_btn.visible = Tutorial.quest_ready(gm) or not page_area.visible or page_title.text == HOME_PAGE or page_title.text != Tutorial.quest_page(gm)   # 이미 그 화면이면 눌러도 그대로인 [바로 가기] 숨김
 	quest_card.mouse_default_cursor_shape = CURSOR_POINTING_HAND if quest_btn.visible else CURSOR_ARROW
-	_tint(quest_label, "font_color", UiTheme.GOLD if Tutorial.quest_ready(gm) else UiTheme.TEXT)
+	var ul := Tutorial.unlock_ready(gm)   # 새로 열린 콘텐츠가 있으면 퀘스트보다 먼저
+	if ul:
+		quest_label.text = "%s 개방" % Tutorial.UNLOCKS[gm.unlock_got][1]
+		quest_num.text = ""
+		quest_prog.value = 100.0
+		quest_gem.visible = false
+		quest_btn.visible = true
+		quest_btn.text = "받기  %d" % int(Tutorial.UNLOCK_GEMS)
+		quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
+		_mid_icon(quest_btn)
+	quest_pips.visible = not ul
+	_tint(quest_label, "font_color", UiTheme.GOLD if ul or Tutorial.quest_ready(gm) else UiTheme.TEXT)
 	var tut := Tutorial.next_step(gm)   # 튜토리얼 안내 한 줄
 	if tut != "":
 		hint.text += ("\n" if hint.text != "" else "") + tut

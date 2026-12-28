@@ -413,6 +413,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		print("FAIL ask five ", _s.game.gems, " ", ask.size())
 	for q in ask:
 		q.hide()
+	_s.game.unlock_got = Tutorial.UNLOCKS.size()   # 개방 보상 줄이 퀘스트 줄을 가리지 않게
 	_s.game.quest_idx = 7
 	_s.game.g = 150
 	_s.game.best = 149
@@ -911,6 +912,7 @@ func _check_contest() -> void:
 	_s._open_page("설정")   # 퀘스트 줄은 어디를 눌러도 [이동]과 같음
 	var qcp := [0]
 	var qcf := func(): qcp[0] += 1
+	_s.game.unlock_got = Tutorial.UNLOCKS.size()
 	_s.quest_btn.visible = true
 	_s.quest_btn.pressed.connect(qcf)
 	var qce := InputEventMouseButton.new()
