@@ -471,6 +471,11 @@ func _test_player() -> void:
 	clm2.record_start = 2000
 	_check("climb back faster", clm.g >= clg * 2 and clg > 1 and clm.climb_speed() == 3.0 and clm2.climb_speed() == 1.0, "%d %d" % [clm.g, clg])
 	_check("no repeat farming", not z.can_prestige(), "")
+	var wd := []   # 월드마다 오르는 요구 전투력 자릿수: 한 월드만 유난히 가파르면 거기서 며칠씩 멈춤
+	for w in range(10):
+		var ends := [w * 5000 + 1, w * 5000 + 5000].map(func(gx): return log(Formulas.req_cp(gx) * z.wall(gx)) / log(10.0))
+		wd.append(snappedf(ends[1] - ends[0], 0.1))
+	_check("no world is a cliff", wd.slice(3).max() < 25.0, str(wd))
 	var rbs := [PlayerGame.new(3), PlayerGame.new(3)]   # 잘게 나눠 환생해도 특성 포인트 합계가 같음
 	for bst: int in range(100, 6001, 100):
 		for k in range(2):
