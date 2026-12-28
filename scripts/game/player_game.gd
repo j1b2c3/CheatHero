@@ -1264,8 +1264,7 @@ func upgrade_all() -> int:
 		var pick := best_stat()
 		if pick < 0:
 			break
-		upgrade_stat(pick)
-		total += 1
+		total += upgrade_stat(pick, 10 if gold > stat_cost(pick) * 1000.0 else 1)   # 환생 뒤 수천 레벨을 하나씩 고르면 화면이 멈춤
 	return total
 
 
