@@ -176,7 +176,7 @@
 "레벨": "Level",
 "각성": "Awaken",
 "초월": "Transcend",
-"■ 소환 확률 (월드 %d)": "■ Summon Rates (World %d)",
+"■ 소환 확률 (월드 %d, 소환 Lv 0)": "■ Summon Rates (World %d, Summon Lv 0)",
 "같은 등급 안에서는 확률이 같습니다.": "Rates are equal within the same grade.",
 "SR 100회, SSR 1,000회 안에 1장 확정": "1 SR within 100, 1 SSR within 1,000 guaranteed",
 "천장: 정해진 횟수 안에 고른 등급 1장 확정": "Pity: 1 guaranteed within a set number of summons",

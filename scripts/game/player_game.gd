@@ -1037,6 +1037,22 @@ func pity_left(s: int, i: int) -> int:   # 확정까지 남은 횟수, 아직 �
 	return PITY[i][1] - int(pity.get("%d_%d" % [s, i], 0))
 
 
+static func sum_lift(lv: int) -> Array:   # 소환 레벨이 오를수록 [N → R, R → SR] 로 바뀌는 비율. SSR 부터는 그대로
+	return [minf(0.03 * lv, 0.9), minf(0.005 * lv, 0.3)]
+
+
+func _sample(s: int, n: int) -> Array:
+	var got := PullSampler.sample_pulls(_rng, n, pool_world())
+	if not batch_cheat:
+		var up := sum_lift(int(sumlv[s]))
+		for r in range(2):   # 등급 하나가 두 단계: N 0·1, R 2·3, SR 4·5
+			for k in [r * 2, r * 2 + 1]:
+				var m := PullSampler.binomial(_rng, got[k], up[r])
+				got[k] -= m
+				got[k + 2] += m
+	return got
+
+
 func summon(s: int, n: int) -> Dictionary:
 	n = mini(n, int(gems / PULL_GEMS))
 	if n <= 0:
@@ -1047,11 +1063,11 @@ func summon(s: int, n: int) -> Dictionary:
 	pig = minf(Packages.PIG_CAP, pig + n * PULL_GEMS * Packages.PIG_RATE)
 	sum_exp[s] = float(sum_exp[s]) + n * Codex.eff(self, 17)   # 소환할수록 소환 레벨이 오름
 	Daily.add(self, "pulls", n)   # 일일 미션 집계
-	var got := PullSampler.sample_pulls(_rng, n, pool_world())
-	if not batch_cheat and sumlv_bonus(s) > 0.0:   # 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료, 상위 등급 확률 증가 효과) + 소환당 조각
+	var got := _sample(s, n)
+	if not batch_cheat and sumlv_bonus(s) > 0.0:   # 소환 레벨 보너스 — 레벨당 1.5% 추가 소환(무료) + 소환당 조각
 		var extra := int(n * sumlv_bonus(s) + _rng.randf())
 		if extra > 0:
-			var eg := PullSampler.sample_pulls(_rng, extra, pool_world())
+			var eg := _sample(s, extra)
 			for k in range(got.size()):
 				got[k] += eg[k]
 		frag[s] = float(frag[s]) + n * 0.05 * int(sumlv[s])

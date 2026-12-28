@@ -7,7 +7,7 @@ static func text(p) -> String:
 	var w: int = p.pool_world()
 	# 개별 아이템 안내 — 종류 나눔·선택권·세트
 	# 지금 시스템(N~EX 도감·조각 색 별·천장·소환 레벨 보상)에 맞춘 확률 공개
-	var lines: Array = ["■ 소환 확률 (월드 %d)" % w]   # 글 줄임
+	var lines: Array = ["■ 소환 확률 (월드 %d, 소환 Lv 0)" % w]   # 글 줄임
 	var rr := rarity_rates(w)
 	for r in range(rr.size()):
 		if rr[r] > 0.0:
@@ -31,7 +31,7 @@ static func rate_txt(r: float) -> String:
 	return ("%.4f%%" if r >= 0.00001 else "%.6f%%") % (r * 100.0)
 
 
-static func rarity_rates(w: int) -> Array:   # 15단계 확률을 도감 등급(N~EX)별로 합침
+static func rarity_rates(w: int, lv := 0) -> Array:   # 15단계 확률을 도감 등급(N~EX)별로 합침. lv: 소환 레벨
 	Codex._ensure()
 	var rates := Formulas.grade_rates(w)
 	var out: Array = []
@@ -39,4 +39,9 @@ static func rarity_rates(w: int) -> Array:   # 15단계 확률을 도감 등급(
 	out.fill(0.0)
 	for k in range(rates.size()):
 		out[Codex.rarity_of_grade(k)] += rates[k]
+	var up := PlayerGame.sum_lift(lv)
+	for r in range(2):
+		var m: float = out[r] * up[r]
+		out[r] -= m
+		out[r + 1] += m
 	return out

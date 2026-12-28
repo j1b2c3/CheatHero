@@ -5605,7 +5605,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 
 
 func _odds_popup(world := 0) -> void:
-	var at := [world if world > 0 else game.pool_world()]
+	var at := [world if world > 0 else game.pool_world(), int(game.sumlv[ad_system])]   # 월드, 소환 레벨
 	var dlg := AcceptDialog.new()
 	dlg.title = "%s 소환 확률" % PlayerGame.SYSTEM_NAMES[ad_system]
 	dlg.ok_button_text = "닫기"
@@ -5613,27 +5613,34 @@ func _odds_popup(world := 0) -> void:
 	v.custom_minimum_size.x = 600
 	v.add_theme_constant_override("separation", 6)
 	dlg.add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
 	var rows: Array = []   # 등급마다 [줄, 확률 글]
-	var wl := Label.new()
-	var ar: Array = []
+	var hl: Array = []   # 월드·소환 레벨 글
+	var ar: Array = []   # 그 양옆 화살표
 	var show := func():
-		var rr := Info.rarity_rates(at[0])
-		wl.text = "월드 %d" % at[0]
-		wl.add_theme_color_override("font_color", UiTheme.GOLD if at[0] == game.pool_world() else Color.WHITE)
+		var rr := Info.rarity_rates(at[0], at[1])
+		hl[0].text = "월드 %d" % at[0]
+		hl[1].text = "소환 Lv %d" % at[1]
+		for i in range(2):
+			hl[i].add_theme_color_override("font_color", UiTheme.GOLD if at[i] == [game.pool_world(), int(game.sumlv[ad_system])][i] else Color.WHITE)
 		for q in rows:
 			var on: bool = rr[q[2]] > 0.0
 			q[0].modulate = Color.WHITE if on else Color(0.5, 0.5, 0.58)
 			q[1].text = Info.rate_txt(rr[q[2]]) if on else "월드 %d 개방" % q[3]
 		ar[0].disabled = at[0] <= 1
 		ar[1].disabled = at[0] >= Formulas.WORLDS
-	ar.append(_btn(head, "◀", func(): at[0] -= 1; show.call()))
-	wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wl.add_theme_font_size_override("font_size", 24)
-	head.add_child(wl)
-	ar.append(_btn(head, "▶", func(): at[0] += 1; show.call()))
+		ar[2].disabled = at[1] <= 0
+		ar[3].disabled = at[1] >= 60
+	for i in range(2):
+		var head := HBoxContainer.new()
+		v.add_child(head)
+		ar.append(_btn(head, "◀", func(): at[i] -= 1; show.call()))
+		var wl := Label.new()
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wl.add_theme_font_size_override("font_size", 24)
+		head.add_child(wl)
+		hl.append(wl)
+		ar.append(_btn(head, "▶", func(): at[i] += 1; show.call()))
 	for b in ar:
 		b.custom_minimum_size = Vector2(72, 48)
 	var comp := ad_system == Companions.SYS

@@ -1784,6 +1784,15 @@ func _test_player() -> void:
 	var rrs: float = 0.0
 	for x in Info.rarity_rates(1):
 		rrs += float(x)
+	# 소환 레벨이 오르면 N 이 줄고 SR 이 늘며, SSR 이상은 그대로. 실제로 나온 비율도 표와 같음
+	var rl0 := Info.rarity_rates(9)
+	var rl22 := Info.rarity_rates(9, 22)
+	var lifg := PlayerGame.new(3)
+	lifg.max_g = 8 * Formulas.STAGES + 1
+	lifg.sumlv[0] = 22
+	var lifs := lifg._sample(0, 1000000)
+	_check("summon level lifts low rarities", rl22[0] < rl0[0] * 0.5 and rl22[2] > rl0[2] * 5.0 and is_equal_approx(rl22[3], rl0[3]) and is_equal_approx(rl22[5], rl0[5]) \
+		and absf((lifs[0] + lifs[1]) / 1e6 - rl22[0]) < 0.003 and absf((lifs[4] + lifs[5]) / 1e6 - rl22[2]) < 0.002, "%s %s" % [rl22, lifs])
 	_check("rarity rates sum", absf(rrs - 1.0) < 1e-6 and not Info.text(PlayerGame.new()).contains("★2"), str(rrs))
 	# 등급 선택권은 바로 도감 아이템이 됨
 	var gtk := PlayerGame.new()
