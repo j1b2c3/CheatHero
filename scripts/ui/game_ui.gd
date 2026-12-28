@@ -5154,10 +5154,6 @@ func _build_summon() -> void:
 	summon_result = Label.new()
 	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(summon_result)
-	var rates := Label.new()
-	rates.name = "rates"
-	v.add_child(rates)
-	rates.visible = false   # 화면 맨 아래 글 → [확률] 창
 	for ab in [_btn(allrow, "확률", _odds_popup), _btn(allrow, "기록", _pull_log_popup)]:
 		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ab.theme_type_variation = "SubButton"
@@ -11877,18 +11873,6 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	chk_batch.set_pressed_no_signal(gm.batch_on)
 	stat_auto_chk.set_pressed_no_signal(gm.stat_auto)
 	chk_auto.set_pressed_no_signal(gm.auto_on)
-	var rates := tabs.get_node("소환/소환/rates") as Label
-	var rt := Formulas.grade_rates(gm.pool_world())
-	var ps: Array = []
-	for k in range(rt.size()):
-		ps.append("%s%s %.4f%%" % ["NEW " if k == gm.pool_top() and gm.pool_world() >= 2 else "", PlayerGame.GRADE_NAMES[k], rt[k] * 100.0])
-	rates.text = "확률 (월드 %d 풀): %s" % [gm.pool_world(), ", ".join(ps)]
-	var rr := Info.rarity_rates(gm.pool_world())   # N~EX 등급별로 묶어 표시 (위 15단계 목록 대체)
-	ps = []
-	for ri in range(rr.size()):   # (r 은 위에서 이미 쓰임)
-		if rr[ri] > 0.0:
-			ps.append("%s %.3f%%" % [Codex.rarities[ri]["name"], rr[ri] * 100.0])
-	rates.text = "확률 (월드 %d): %s" % [gm.pool_world(), ", ".join(ps)]
 	var nw := gm.pool_world() + 1   # 다음 월드 예고
 	if nw <= Formulas.WORLDS and Formulas.max_grade(nw) > gm.pool_top():
 		var gww := nw

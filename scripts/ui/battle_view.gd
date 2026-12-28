@@ -1452,7 +1452,7 @@ func _draw() -> void:
 		draw_string(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
 	if _warn_t > 0.0 and _banner_t <= 0.0:   # 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)
-		var wy := size.y * 0.3
+		var wy := maxf(size.y * 0.3, 156.0)   # 메뉴를 연 낮은 화면에서 [강해지기] 줄 아래로
 		var wlx := _sx0()   # 양옆 아이콘 줄 사이
 		var wbig: bool = str(info.get("boss_kind", "")) != ""   # 큰 경고는 구역·월드 보스만, 보통 보스는 얇은 한 줄
 		if wbig:   # 화면을 어둡게 하고, 띠 위아래로 흐르는 빗금
