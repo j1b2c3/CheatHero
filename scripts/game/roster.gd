@@ -1,4 +1,4 @@
-# 장비·스킬·동료·펫·유물 이름 목록 (data/roster_*.csv, 시스템별 15등급 x 5종). 보유 수는 등급 단위(holdings)라, 같은 등급은 대표 5종을 함께 보여 줌
+# 장비·스킬·영웅·펫·유물 이름 목록 (data/roster_*.csv, 시스템별 15등급 x 5종). 보유 수는 등급 단위(holdings)라, 같은 등급은 대표 5종을 함께 보여 줌
 class_name Roster
 extends RefCounted
 

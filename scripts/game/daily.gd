@@ -288,7 +288,7 @@ static func claim_attend(p) -> bool:
 		return Ads.watch(p, "attend")
 	Passes._give(p, attend_reward(p))
 	p.attend_count += 1
-	if p.attend_count == ATTEND_CYCLE.size() and not p.batch_cheat:   # 첫 7일을 채우면 SSR 동료. 무과금은 첫 SSR 확정까지 한 달 가까이 걸렸음
+	if p.attend_count == ATTEND_CYCLE.size() and not p.batch_cheat:   # 첫 7일을 채우면 SSR 영웅. 무과금은 첫 SSR 확정까지 한 달 가까이 걸렸음
 		Companions.grant(p, ATTEND_HERO, 1)
 	if p.attend_count % 28 == 0:
 		p.bonus_tickets += 1   # 출석 28일차는 등급 선택권 1장 (10 문서 4장)
@@ -370,7 +370,7 @@ static func shop_bought(p, i: int) -> bool:
 # 단조석·비전서·보석은 전용 장비 제작(1회)에만 쓰여, 만든 뒤엔 골드 주머니로 바꿔 팖
 static func shop_item(p, i: int) -> Array:
 	var it: Array = SHOP[i]
-	# 재료는 이제 동료 강화에 계속 쓰임
+	# 재료는 이제 영웅 강화에 계속 쓰임
 	if it[2] is int:   # 재료 칸은 강화 던전 한 번 몫까지 늘어남 (값은 그대로)
 		var n := maxf(it[3], floorf(Dungeons.mat_run(p) * it[3] / 20.0))
 		return ["%s %s" % [str(it[0]).get_slice(" 20", 0).get_slice(" 15", 0), NumFmt.korean(n)], it[1], it[2], n]

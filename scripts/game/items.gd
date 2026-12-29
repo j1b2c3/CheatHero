@@ -1,11 +1,11 @@
-# 개별 아이템 (장비·동료·펫·유물) — 등급별 5종(data/roster_*.csv 이름)을 하나씩 보유·강화·편성하고 도감으로 모음.
+# 개별 아이템 (장비·영웅·펫·유물) — 등급별 5종(data/roster_*.csv 이름)을 하나씩 보유·강화·편성하고 도감으로 모음.
 # 보유 장수는 기존 등급 보유 수(holdings)를 5종에 나눠 계산(첫 장은 등급마다 정해진 종류부터) — 뽑기·저장 구조는 그대로.
 # 효과는 편성한 아이템만: 종류별로 전투력 또는 골드 획득 +%. 도감은 발견한 종류 수만큼 전투력 +0.2%씩.
 # ponytail: 효과 종류 2개(전투력·골드) — 보스 피해·오프라인 등은 쓰는 곳이 생기면 EFFECT 에 추가
 class_name Items
 extends RefCounted
 
-const SYS := []   # 펫도 도감(codex.gd)으로 옮김 — 개별 아이템 편성 시스템은 이제 쓰지 않음 (함수는 호환용으로 남김) / 옛: 펫만 — 동료는 companions.gd (핵심 뽑기) — 장비·유물은 등급 도감(codex.gd)으로 교체. SLOTS 의 0·4 는 함수 호환용으로 남김
+const SYS := []   # 펫도 도감(codex.gd)으로 옮김 — 개별 아이템 편성 시스템은 이제 쓰지 않음 (함수는 호환용으로 남김) / 옛: 펫만 — 영웅은 companions.gd (핵심 뽑기) — 장비·유물은 등급 도감(codex.gd)으로 교체. SLOTS 의 0·4 는 함수 호환용으로 남김
 const SLOTS := {0: 2, 2: 3, 3: 1, 4: 2}    # 시스템별 편성 칸
 const VARIANTS := 5
 const EFFECT_NAMES := ["전투력", "골드 획득", "방치 시간", "보스 피해"]   # 방치 보상 창과 같은 말로
@@ -185,7 +185,7 @@ static func auto_form(p, s: int) -> void:
 				c.append([value(p, s, k, v) + (1.0 if EFFECT[s][v] == 0 else 0.0), key(k, v)])
 	c.sort_custom(func(a, b): return a[0] > b[0])
 	var t: Array = []
-	var used := {}   # 서로 다른 종류를 먼저 (동료 파티 시너지), 남는 칸은 그다음 순서
+	var used := {}   # 서로 다른 종류를 먼저 (영웅 파티 시너지), 남는 칸은 그다음 순서
 	for it in c:
 		var vv: String = str(it[1]).split("_")[1]
 		if t.size() < SLOTS[s] and (s != 2 or not used.has(vv)):
@@ -272,7 +272,7 @@ static func sets(p, only_s := -1) -> int:
 
 
 # 도감 달성 보상 — 발견 종류 수 단계마다 다이아 (한 번씩)
-const CODEX_GOALS := [10, 25, 45, 65, 85, 105, 125, 149]   # 장비·스킬·펫·유물 124종 + 동료 25명 / 장비·펫·유물 94종 + 동료 25명 / 펫 75종 + 장비·유물 64종 + 동료 25명
+const CODEX_GOALS := [10, 25, 45, 65, 85, 105, 125, 149]   # 장비·스킬·펫·유물 124종 + 영웅 25명 / 장비·펫·유물 94종 + 영웅 25명 / 펫 75종 + 장비·유물 64종 + 영웅 25명
 const CODEX_GEMS := [100.0, 200.0, 300.0, 500.0, 800.0, 1000.0, 1500.0, 3000.0]
 
 
@@ -323,7 +323,7 @@ static func codex_claim(p) -> float:   # 받을 수 있는 단계를 모두 받�
 	return got
 
 
-# 파티 시너지 — 동료 3칸을 서로 다른 직업(종류)으로 채우면 전투력 +5%
+# 파티 시너지 — 영웅 3칸을 서로 다른 직업(종류)으로 채우면 전투력 +5%
 const SYNERGY_PCT := 0.05
 
 

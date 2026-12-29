@@ -12,7 +12,7 @@ const TOWER_CAP := [100000]
 const TOWER_STEP := 50
 const RAID_NAMES := ["파괴의 거인", "심연의 레비아탄", "마왕군 총사령관"]
 const RAID_UNLOCK := [1000, 20001, 37501]   # 1-1000, 5-1, 8-2501 (전역 스테이지) / 평가 점검 — 무과금이 366일 뒤 새 해금 0개라 레이드 3을 월드 8 중반으로
-const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 동료, 3 펫)]
+const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 영웅, 3 펫)]
 	"t1": ["원정대 1팀", 2000, 3, 2],
 	"t2": ["원정대 2팀", 5001, 3, 2],
 	"pet": ["원정대 펫 팀", 25001, 2, 3],
@@ -51,7 +51,7 @@ static func raid_tickets(level: int) -> float:
 	return 15.0 + (level - 20) * 0.1
 
 
-static func raid_damage_mult(p) -> float:   # 동료 세 팀의 힘 (HeroParty)
+static func raid_damage_mult(p) -> float:   # 영웅 세 팀의 힘 (HeroParty)
 	return exp(HeroParty.total(p, "raid", HeroParty.team(p, "raid"))) * Codex.eff(p, 12)
 
 
@@ -152,7 +152,7 @@ static func run_tower(p) -> Dictionary:
 	return {"floors": gained, "floor": f}
 
 
-# 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전. 횟수 제한 없음 (동료의 탑과 같음)
+# 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전. 횟수 제한 없음 (영웅의 탑과 같음)
 static func tower_can(p) -> bool:
 	return tower_sections(p) > 0 and (tower_sweep(p) > 0.0 or tower_reach(p) > p.tower_floor)
 
@@ -257,7 +257,7 @@ static func _collect(p, id: String) -> float:
 	p.gems += tk * TICKET_GEMS
 	p.exp_news += tk * TICKET_GEMS
 	p.exp_total += 1
-	Options.add_mat(p, 2, 3.0 * HOUR_MULT.get(hrs, 1.0))   # 영혼석 (동료 초월)
+	Options.add_mat(p, 2, 3.0 * HOUR_MULT.get(hrs, 1.0))   # 영혼석 (영웅 초월)
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)

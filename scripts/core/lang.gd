@@ -47,8 +47,8 @@ static func s(x: String) -> String:   # 직접 그리는 글
 	return t(x) if now == "en" else x
 
 
-static func own(nm: String) -> String:   # 플레이어가 지은 이름은 번역하지 않음 (기본 이름 "용사" 는 번역)
-	if now != "en" or nm == "용사":
+static func own(nm: String) -> String:   # 플레이어가 지은 이름은 번역하지 않음 (기본 이름 "후원자" 는 번역)
+	if now != "en" or nm == "후원자":
 		return nm
 	var out := ""
 	for ch in nm:

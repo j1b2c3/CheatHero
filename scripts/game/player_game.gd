@@ -4,7 +4,7 @@
 class_name PlayerGame
 extends RefCounted
 
-const SYSTEM_NAMES := ["장비", "스킬", "동료", "펫", "유물"]
+const SYSTEM_NAMES := ["장비", "스킬", "영웅", "펫", "유물"]
 const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "SSR", "UR", "UR+", "LR", "LR+", "MR", "MR+", "EX", "EX+", "EX++"]   # 월드가 열릴 때마다 한 단계 높은 신규 등급(UR, UR+...)이 소환 풀에 추가됨
 const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
 const BASE_CP := 6.9
@@ -96,7 +96,7 @@ var ev_by_type := {}              # id → 처리 수
 var ev_shown_by_type := {}
 # 엔딩 리포트용 집계 (16 문서 3장)
 var play_sec := 0.0
-var nick := "용사"   # 닉네임 (프로필·전투 이름표, 최대 8자)
+var nick := "후원자"   # 닉네임 (프로필·전투 이름표, 최대 8자)
 var hero_exp := 0.0   # 용사 경험치 (스테이지 처치마다 쌓임, 표시용 — 전투력엔 영향 없음)
 var total_pulls := 0.0
 var first_cheat_sec := -1.0       # 치트를 처음 쓴 시점 (실제 시간, 초). -1 = 사용 안 함
@@ -161,17 +161,17 @@ var item_extra := {}   # 선택권·랜덤권으로 받은 종류별 추가 보�
 var item_tickets := []   # 안 쓴 종류 선택권·랜덤권 [시스템, 등급, 선택권인지] / 개별 아이템 강화 레벨
 var codex_claimed := []   # 받은 도감 달성 보상 단계 (items.gd)
 var codex := {}   # 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
-var comp := {}   # 동료 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
-var comp_shard := {}   # 아직 없는 동료의 조각 {id: 개수}
-var comp_sure := {}   # 다음 Companions.sync 에서 완성된 동료로 나올 수 {등급: 수} (저장 안 함)
-var comp_party: Array = []   # 동료 편성 id (칸 수는 Companions.slots)
+var comp := {}   # 영웅 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
+var comp_shard := {}   # 아직 없는 영웅의 조각 {id: 개수}
+var comp_sure := {}   # 다음 Companions.sync 에서 완성된 영웅으로 나올 수 {등급: 수} (저장 안 함)
+var comp_party: Array = []   # 영웅 편성 id (칸 수는 Companions.slots)
 var books: Array = [0.0, 0.0, 0.0, 0.0]   # 역할 훈련서 (Companions.ROLES 순서)
-var hero_floor := 0   # 동료의 탑 층
+var hero_floor := 0   # 영웅의 탑 층
 var hero_teams := {}   # 직접 고른 편성 {"tower": [id…], "raid": [id…]}, 없으면 자동
 var bonds := {}   # 켠 인연 {이름: 단계}
-var comp_cd := {}   # 동료 스킬 남은 쿨타임 (저장 안 함)
-var comp_buffs: Array = []   # 켜진 동료 스킬 버프 (저장 안 함)
-var comp_casts: Array = []   # 화면 알림용 발동 기록 [동료, 터진 특성] (UI 가 비움, 저장 안 함)
+var comp_cd := {}   # 영웅 스킬 남은 쿨타임 (저장 안 함)
+var comp_buffs: Array = []   # 켜진 영웅 스킬 버프 (저장 안 함)
+var comp_casts: Array = []   # 화면 알림용 발동 기록 [영웅, 터진 특성] (UI 가 비움, 저장 안 함)
 var mon_kills: Array = range(Formulas.TOTAL / Formulas.STAGES * 4).map(func(_i): return 0)   # 몬스터 도감 처치 수 (codex.gd)
 var codex_conv: Array = []   # 도감으로 바꾼 holdings 장수 [시스템][등급]
 var formation := {}
@@ -285,10 +285,10 @@ var boss_g := -1   # 지금 싸우는 보스 (아래 넷은 저장 안 함)
 var boss_dmg := 0.0      # 이번 도전에서 깎은 비율
 var boss_last := [0, 0.0]   # 마지막으로 진 보스 [스테이지, 남은 체력 비율] (강해지는 방법 창)
 var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
-var boss_plus := 0.0     # 이번 도전에서 동료 스킬이 늘린 제한 시간
+var boss_plus := 0.0     # 이번 도전에서 영웅 스킬이 늘린 제한 시간
 var boss_gem := 0.0   # 방금 쓰러뜨린 보스의 첫 승리 다이아 (화면 표시용, 이미 이겼던 보스는 0)
 var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
-var skill_auto := true   # 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
+var skill_auto := true   # 영웅 스킬 직접 사용 — AUTO 하나가 용사·영웅 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
 var speed_on := true   # 2배속(구매 시) 켜짐 여부
 var stat_auto := false   # 능력치 자동 강화 (장르 공통 "자동 성장" 토글)
 var _stat_auto_t := 0.0
@@ -356,6 +356,7 @@ func _init(seed_value: int = 0) -> void:
 		row.fill(0)
 		holdings.append(row)
 		codex_conv.append(row.duplicate())   # 도감 변환 기록
+	Companions.give_hero(self)
 	_load_products()
 
 
@@ -693,7 +694,7 @@ func finale_text() -> String:
 		1, 2, 3:
 			return "마왕의 일격! (%d/3)" % finale_phase
 		4:
-			return "마왕: 크윽... 이것이 용사의 힘인가!"
+			return "마왕: 크윽... 이것이 모험단의 힘인가!"
 	return ""
 
 
@@ -738,12 +739,11 @@ func block_mail() -> bool:
 
 func cutscene_lines() -> Array:
 	var L: Array = ["루멘 대륙이 복구됩니다. 마왕성에 햇빛이 듭니다.",
-		"용사 %s의 이름이 대륙 곳곳에 새겨집니다." % Lang.own(nick),
-		# "용사의 이름이 대륙 곳곳에 새겨집니다.",
+		"%s 모험단의 이름이 대륙 곳곳에 새겨집니다." % Lang.own(nick),
 		"그리고 모험은 계속됩니다. 수고하셨습니다."]
 	if mail_blocked:
 		L.append("[운영팀] 메일은 차단되지 않았습니다.")
-	L.append("함께한 동료와 상점 요정이 배웅합니다.")
+	L.append("함께한 영웅과 상점 요정이 배웅합니다.")
 	return L
 
 
@@ -877,7 +877,7 @@ func step(dt: float) -> void:
 	var was_blocked := blocked
 	blocked = false
 	_tick_events(dt)
-	Companions.tick(self, dt)   # 동료 스킬 자동 발동
+	Companions.tick(self, dt)   # 영웅 스킬 자동 발동
 	if play_sec < 1.0:
 		say("start", true)
 	if was_blocked:
@@ -1040,13 +1040,13 @@ func _farm_gold(dt: float) -> int:   # 사냥 횟수를 돌려줌 (접속 보상
 
 
 # ── 소환 ────────────────────────────────────────────────────────
-func first_ten(s: int) -> bool:   # 아직 동료 10회 소환을 안 한 새 게임
+func first_ten(s: int) -> bool:   # 아직 영웅 10회 소환을 안 한 새 게임
 	Codex._ensure()
 	return s == Companions.SYS and not batch_cheat and holdings[s].reduce(func(a, b): return a + b, 0.0) < 10.0
 
 
 const PITY := [[2, 100], [3, 1000]]   # 짧은 천장: SR 100회, SSR 1000회 안에 1장 (열린 등급만)
-const COMP_SR_PITY := 200   # 동료는 조각이 나와도 다시 세지 않으므로 SR 을 두 배로
+const COMP_SR_PITY := 200   # 영웅은 조각이 나와도 다시 세지 않으므로 SR 을 두 배로
 
 
 func pity_need(s: int, i: int) -> int:
@@ -1093,7 +1093,7 @@ func summon(s: int, n: int) -> Dictionary:
 			for k in range(got.size()):
 				got[k] += eg[k]
 		frag[s] = float(frag[s]) + n * 0.05 * int(sumlv[s])
-	if n >= 10 and first_ten(s):   # 첫 동료 10회: SR 1명 확정 (가장 낮은 등급 한 장과 바꿈)
+	if n >= 10 and first_ten(s):   # 첫 영웅 10회: SR 1명 확정 (가장 낮은 등급 한 장과 바꿈)
 		var sr := int(Codex.rarities[2]["min_grade"])
 		if got.slice(sr).all(func(x): return x == 0):
 			for k in range(sr):
@@ -1101,7 +1101,7 @@ func summon(s: int, n: int) -> Dictionary:
 					got[k] -= 1
 					break
 			got[sr] += 1
-		for r in range(2, Codex.rarities.size()):   # 그 한 명은 조각이 아닌 완성된 동료
+		for r in range(2, Codex.rarities.size()):   # 그 한 명은 조각이 아닌 완성된 영웅
 			if range(got.size()).any(func(k): return got[k] > 0 and Codex.rarity_of_grade(k) == r):
 				comp_sure[r] = 1
 				break
@@ -1111,7 +1111,7 @@ func summon(s: int, n: int) -> Dictionary:
 				continue
 			var pk := "%d_%d" % [s, i]
 			var mg := int(Codex.rarities[PITY[i][0]]["min_grade"])
-			var whole := s == Companions.SYS   # 동료는 조각이 나와도 횟수가 그대로 쌓임
+			var whole := s == Companions.SYS   # 영웅은 조각이 나와도 횟수가 그대로 쌓임
 			pity[pk] = 0 if not whole and got.slice(mg).any(func(x): return x > 0) else int(pity.get(pk, 0)) + n
 			while int(pity[pk]) >= pity_need(s, i):
 				pity[pk] = int(pity[pk]) - pity_need(s, i) if whole else 0
@@ -1138,7 +1138,7 @@ func summon(s: int, n: int) -> Dictionary:
 				if s == Companions.SYS:
 					comp_sure[Codex.rarity_of_grade(wk)] = int(comp_sure.get(Codex.rarity_of_grade(wk), 0)) + 1
 	_cp = -1.0
-	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # 새로 발견한 도감 아이템·동료 (소환 결과 창용)
+	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # 새로 발견한 도감 아이템·영웅 (소환 결과 창용)
 	if n >= 10 and gems < 10 * PULL_GEMS:   # 다이아를 다 쓴 때
 		Packages.trigger(self, "lim_empty")
 	if not batch_cheat:   # 높은 등급부터 여섯 가지만 남김
@@ -1244,7 +1244,7 @@ func summon_all_max() -> Array:
 
 
 # ── 골드 능력치 ─────────────────────────────────────────────────
-const STAT_OVER_R := 1.15   # 1.06 은 너무 약함 (원인 분리 실험 2026-12-20: 도감·동료를 꺼도 무과금 197일) / 옛 승급 상한을 넘은 레벨은 비용이 단계마다 x1.06 더 (무제한이지만 완만한 상한 — 무과금 엔딩 속도 보정 2026-12-20)
+const STAT_OVER_R := 1.15   # 1.06 은 너무 약함 (원인 분리 실험 2026-12-20: 도감·영웅을 꺼도 무과금 197일) / 옛 승급 상한을 넘은 레벨은 비용이 단계마다 x1.06 더 (무제한이지만 완만한 상한 — 무과금 엔딩 속도 보정 2026-12-20)
 
 const CRIT_OVER_R := 1.03   # 치명 확률은 완만하게 (1.15 로는 엔딩 무렵에야 100% 라 다중 치명이 안 보임)
 
@@ -1816,11 +1816,11 @@ func run_batch(pulls := true) -> void:
 		sumlv_auto()   # 소환 레벨 자동 상승
 		Enhance.auto(self)   # 분해·강화 (치트 경로는 쓰지 않음)
 		Options.auto(self)   # 전용 장비·옵션 자동
-		grow_collections()   # 도감·동료 조각 강화
+		grow_collections()   # 도감·영웅 조각 강화
 	upgrade_all()
 
 
-# 도감 일괄 강화 + 동료 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)
+# 도감 일괄 강화 + 영웅 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)
 func grow_collections() -> void:
 	Codex.upgrade_all(self)
 	Companions.auto_form(self)
@@ -1983,7 +1983,7 @@ func from_dict(d: Dictionary) -> void:
 					stats[i] = int(v[i])
 			"nick":   # 빈 이름·긴 이름 방지
 				var nn := str(v).strip_edges().left(8)
-				nick = nn if nn != "" else "용사"
+				nick = nn if nn not in ["", "용사"] else "후원자"   # 옛 기본 이름도 바꿈
 			"owned":
 				for k in v:
 					if owned.has(k):
@@ -2006,6 +2006,8 @@ func from_dict(d: Dictionary) -> void:
 		Companions.scale_old(self)
 	if not d.has("books"):
 		Companions.merge_old(self)
+	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
+		Companions.give_hero(self)
 	if not d.has("ticket_ask"):   # 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔
 		auto_tickets = false
 	if not d.has("sum_exp") and d.has("frag"):   # 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌

@@ -27,9 +27,9 @@ def icon(size=256, k=4):
     for i in range(12):   # 뒤에서 퍼지는 빛살
         a = math.radians(i * 30 + 6)
         d.polygon([(n / 2, n * 0.55), (n / 2 + n * math.cos(a), n * 0.55 + n * math.sin(a)), (n / 2 + n * math.cos(a + 0.24), n * 0.55 + n * math.sin(a + 0.24))], fill=(150, 222, 255, 255))
-    h = hero.resize((round(hero.width * n * 1.72 / hero.height), round(n * 1.72)), Image.LANCZOS)   # 얼굴·상체를 크게
+    q = round(n * 0.93)   # 얼굴과 어깨만 크게
     pad = Image.new("RGBA", (n, n))
-    pad.alpha_composite(h.crop((max(0, (h.width - n) // 2), 0, max(0, (h.width - n) // 2) + min(n, h.width), n - round(n * 0.07))), (max(0, (n - h.width) // 2), round(n * 0.07)))
+    pad.alpha_composite(hero.crop((165, 20, 495, 350)).resize((n, n), Image.LANCZOS).crop((0, 0, n, q)), (0, n - q))
     im.alpha_composite(glow(pad, 8, INK))
     m = Image.new("L", (n, n))
     ImageDraw.Draw(m).rounded_rectangle([4 * k, 4 * k, n - 4 * k, n - 4 * k], radius=44 * k, fill=255)
@@ -43,7 +43,7 @@ ic = icon()
 ic.save("assets/icon.png")
 ic.save("assets/icon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
-# 시작 화면: 720x1280 세로, 초원 왕국 배경 + 용사 + 제목
+# 시작 화면: 720x1280 세로, 초원 왕국 배경 + 모험단 + 제목
 bg = Image.open("assets/art/bg_1.jpg").convert("RGBA")
 bg = bg.resize((round(bg.width * 1280 / bg.height), 1280), Image.LANCZOS)
 x = round(bg.width * 0.58)
@@ -55,8 +55,12 @@ for y in range(1280):   # 위(제목)·아래를 어둡게
 sp.alpha_composite(sh)
 d = ImageDraw.Draw(sp)   # 발밑 그림자는 용사 그림에 이미 있음
 h = hero.resize((round(hero.width * 660 / hero.height), 660), Image.LANCZOS)
+for c, mx, ph in [("c33", 150, 560), ("c32", 575, 560)]:   # 뒤에 선 영웅 둘
+    m = Image.open(f"assets/art/comp_{c}.png").convert("RGBA")
+    m = m.resize((round(m.width * ph / m.height), ph), Image.LANCZOS)
+    sp.alpha_composite(m, (max(0, min(720 - m.width, mx - m.width // 2)), 1050 - ph))
 sp.alpha_composite(h, ((720 - h.width) // 2, 440))
-for t, fs, y in [("돈무한", 150, 60), ("용사 키우기", 112, 232)]:
+for t, fs, y in [("돈무한", 150, 60), ("모험단 키우기", 98, 236)]:
     font = ImageFont.truetype(FONT, fs)
     w = d.textlength(t, font=font)
     d.text(((720 - w) / 2, y + 8), t, font=font, fill=(150, 78, 10), stroke_width=16, stroke_fill=INK)

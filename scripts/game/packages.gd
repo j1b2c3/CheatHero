@@ -7,7 +7,7 @@ extends RefCounted
 
 const CHECKOUT_MULT := 0.0   # 1.0 으로 바꾸면 정가 결제
 const GEM_MULT := 1.0   # 밸런스 손잡이 — 패키지 다이아 구성 배율 (2단계 측정으로 정함)
-const CATS := ["추천", "한정", "일간", "주간", "월간", "시즌", "월드", "동료", "각성", "영구", "다이아"]   # 파는 주기와 쓰임으로 나눔
+const CATS := ["추천", "한정", "일간", "주간", "월간", "시즌", "월드", "영웅", "각성", "영구", "다이아"]   # 파는 주기와 쓰임으로 나눔
 # id → [분류, 한도, 기간]   기간: day·week·month(30일)·once·tier(승급 단마다)·world(월드마다)
 const CATALOG := {
 	"pkg_newbie": ["추천", 1, "once"],
@@ -37,7 +37,7 @@ const CATALOG := {
 	"lucky_box": ["일간", 5, "day"],
 	"sys_equip": ["주간", 1, "week"],
 	"sys_skill": ["주간", 1, "week"],
-	"sys_comp": ["동료", 1, "week"],
+	"sys_comp": ["영웅", 1, "week"],
 	"sys_pet": ["주간", 1, "week"],
 	"sys_relic": ["주간", 1, "week"],
 	"summon_up": ["주간", 1, "week"],
@@ -80,14 +80,14 @@ const CATALOG := {
 	"world_step_8": ["월드", 1, "world"],
 	"world_step_9": ["월드", 1, "world"],
 	"world_step_10": ["월드", 1, "world"],
-	"comp_new_1": ["동료", 1, "world"],
-	"comp_new_2": ["동료", 1, "world"],
-	"comp_new_3": ["동료", 1, "world"],
-	"comp_new_4": ["동료", 1, "world"],
-	"comp_new_5": ["동료", 1, "world"],
-	"comp_star": ["동료", 10, "world"],
-	"comp_call": ["동료", 1, "week"],
-	"cos_week": ["동료", 1, "week"],
+	"comp_new_1": ["영웅", 1, "world"],
+	"comp_new_2": ["영웅", 1, "world"],
+	"comp_new_3": ["영웅", 1, "world"],
+	"comp_new_4": ["영웅", 1, "world"],
+	"comp_new_5": ["영웅", 1, "world"],
+	"comp_star": ["영웅", 10, "world"],
+	"comp_call": ["영웅", 1, "week"],
+	"cos_week": ["영웅", 1, "week"],
 	"aw_equip": ["각성", 1, "week"],
 	"aw_skill": ["각성", 1, "week"],
 	"aw_comp": ["각성", 1, "week"],
@@ -128,7 +128,7 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"world_step_5": {"pick": [3, 1]}, "world_step_7": {"enh": [[-1, 2, 1]]},
 		"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
 		"sys_equip": {"pick": [0, 1]}, "sys_skill": {"pick": [1, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]},
-		# enh: [[종류(-1 은 다섯 종 모두), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 동료 n명
+		# enh: [[종류(-1 은 다섯 종 모두), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 영웅 n명
 		"day_step_1": {"gold_h": 1.0}, "day_step_2": {"gold_h": 2.0}, "day_step_3": {"gold_h": 3.0}, "day_step_4": {"gold_h": 4.0, "stone_days": 1}, "day_step_5": {"gold_h": 6.0, "stone_days": 2},
 		"week_step_1": {"gold_h": 2.0}, "week_step_2": {"gold_h": 4.0}, "week_step_3": {"gold_h": 6.0, "stone_days": 1}, "week_step_4": {"gold_h": 8.0, "stone_days": 2}, "week_step_5": {"gold_h": 12.0, "stone_days": 3}, "week_step_6": {"pick": [2, 1], "stone_days": 5},
 		"month_step_2": {"gold_h": 8.0}, "month_step_3": {"pick": [1, 1]}, "month_step_4": {"pick": [0, 1]}, "month_step_5": {"pick": [2, 1]}, "month_step_6": {"pick": [2, 2]},
@@ -157,7 +157,7 @@ const SUB_DAYS := 30
 # 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
 	"장비": ["sys_equip", "aw_equip", "tr_equip", "summon_up"], "스킬": ["sys_skill", "aw_skill", "tr_skill", "summon_up"],
-	"동료": ["sys_comp", "aw_comp", "tr_comp", "summon_up"], "펫": ["sys_pet", "aw_pet", "tr_pet", "summon_up"],
+	"영웅": ["sys_comp", "aw_comp", "tr_comp", "summon_up"], "펫": ["sys_pet", "aw_pet", "tr_pet", "summon_up"],
 	"유물": ["sys_relic", "aw_relic", "tr_relic", "summon_up"], "소환": ["pig", "summon_up", "daily_ticket", "weekly_ticket", "lucky_box", "lucky_gold", "lucky_legend"],
 	"성장": ["gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
 	"모험": ["adventure_pkg", "stone_pkg", "weekly_box"], "미션": ["daily", "weekly", "monthly"],
@@ -222,7 +222,7 @@ static func trigger(p, id: String, arg := "") -> void:   # 조건이 되면 한�
 	if p.batch_cheat:
 		return
 	var cur: Array = p.limits.get(id, [0, "", 0])
-	if secs(p, id) > 0 and left(p, id) > 0 and not (id == "lim_hero" and Companions.info(arg)["rarity"] > Companions.info(cur[1])["rarity"]):   # 열려 있으면 그대로, 더 높은 등급 동료면 바꿈
+	if secs(p, id) > 0 and left(p, id) > 0 and not (id == "lim_hero" and Companions.info(arg)["rarity"] > Companions.info(cur[1])["rarity"]):   # 열려 있으면 그대로, 더 높은 등급 영웅이면 바꿈
 		return
 	if id in LIM_DAILY:
 		if p.daily.has("lim_" + id):
@@ -249,7 +249,7 @@ static func is_new(p, cat: String) -> bool:   # 아직 안 본 상품이 있는�
 	return offers(p, cat).any(func(o): return not p.shop_seen.get(cat, []).has(o))
 
 
-static func hero_of(p, id: String) -> String:   # 확정으로 주는 동료
+static func hero_of(p, id: String) -> String:   # 확정으로 주는 영웅
 	return str(p.limits[id][1]) if id == "lim_hero" and p.limits.has(id) else featured(p)
 
 
@@ -260,7 +260,7 @@ static func pick_sys(p, id: String) -> int:   # 확정 카드의 종류 (-1 은 
 
 # 월간 누적 결제 (장르 공통). [정가 합계, 보상, 개수] — 30일마다 처음부터. 첫 칸은 무엇이든 하나 사면 되는 첫 결제 보상
 const PAY := [[1e3, "tab_패스", 1.0], [3e4, "cur_gem", 1e4], [1e5, "cur_gem", 2e4], [3e5, "tab_패스", 2.0], [1e6, "cur_gem", 1e5], [3e6, "cur_gem", 2e5], [6e6, "hero", 1.0]]
-static var pay_hero := ""   # 방금 받은 확정 동료 (등장 장면용)
+static var pay_hero := ""   # 방금 받은 확정 영웅 (등장 장면용)
 
 
 static func paid_month(p) -> float:   # 이번 30일 동안 산 정가 합계. p.pay_mon = [기간, 시작 때의 누적, 받은 칸 수]
@@ -394,16 +394,16 @@ static func contents(p, id: String) -> String:
 	return " + ".join(parts)
 
 
-static var last_cos := ""   # 방금 산 코스튬의 동료 (구매 완료 창)
+static var last_cos := ""   # 방금 산 코스튬의 영웅 (구매 완료 창)
 
 
-static func costume_of(p) -> String:   # 코스튬 패키지에 나올 동료: 코스튬이 없는 가진 동료 가운데 편성 중인 쪽, 높은 등급부터
+static func costume_of(p) -> String:   # 코스튬 패키지에 나올 영웅: 코스튬이 없는 가진 영웅 가운데 편성 중인 쪽, 높은 등급부터
 	Companions._ensure()
 	var pt: Array = Companions.party(p)
 	var best := ""
 	var top := -1
 	for c in Companions.all:
-		if Companions.owned(p, c["id"]) and not Companions.has_costume(p, c["id"]):
+		if Companions.owned(p, c["id"]) and c["costume"] != "" and not Companions.has_costume(p, c["id"]):
 			var v: int = int(c["rarity"]) + (10 if pt.has(c["id"]) else 0)
 			if v > top:
 				top = v
@@ -411,7 +411,7 @@ static func costume_of(p) -> String:   # 코스튬 패키지에 나올 동료: �
 	return best
 
 
-static func featured(p) -> String:   # 이번 월드의 신규 동료: 지금 뽑을 수 있는 가장 높은 등급에서 월드마다 다른 한 명
+static func featured(p) -> String:   # 이번 월드의 신규 영웅: 지금 뽑을 수 있는 가장 높은 등급에서 월드마다 다른 한 명
 	Companions._ensure()
 	var r := Codex.rarity_of_grade(p.pool_top())
 	var pool: Array = Companions.all.filter(func(c): return c["rarity"] == r)
@@ -474,7 +474,7 @@ static func purchase(p, id: String) -> float:
 					p.item_tickets.append([pick_sys(p, id), maxi(p.pool_top() - 1, 0), true])
 				else:   # 장비·유물은 상위 등급 1장 → 도감 아이템 (codex.gd sync)
 					p.holdings[pick_sys(p, id)][maxi(p.pool_top() - 1, 0)] += 1
-					if pick_sys(p, id) == Companions.SYS:   # 산 것은 조각이 아닌 완성된 동료
+					if pick_sys(p, id) == Companions.SYS:   # 산 것은 조각이 아닌 완성된 영웅
 						var sr: int = Codex.rarity_of_grade(maxi(p.pool_top() - 1, 0))
 						p.comp_sure[sr] = int(p.comp_sure.get(sr, 0)) + 1
 					p._cp = -1.0

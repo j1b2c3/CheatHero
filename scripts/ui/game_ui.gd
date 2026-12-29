@@ -5,6 +5,7 @@ var game := PlayerGame.new()
 var time_scale := 1.0
 var top: Label
 var profile_name: Label   # 프로필 이름·VIP 줄
+var profile_face: TextureRect
 var exp_bar: ProgressBar   # 용사 경험치 막대
 var _seen_level := -1
 var gold_rate: Label
@@ -45,7 +46,7 @@ var quest_gem: HBoxContainer
 var quest_prog: ProgressBar   # 퀘스트 진행 막대
 var skill_btns: Array = []   # 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
-var comp_sk_btns: Array = []   # 편성 동료 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
+var comp_sk_btns: Array = []   # 편성 영웅 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
 var qh_dot: Panel
 var side_dots: Dictionary = {}   # 전투 화면 왼쪽 빠른 아이콘의 빨간 점
 var speed_btn: Button
@@ -78,7 +79,7 @@ var pkg_heads: Dictionary = {}   # 분류 제목
 var shop_tab := "추천"
 var shop_tab_btns: Array = []
 var lim_btn: Button   # 전투 화면 오른쪽 한정 패키지
-var _feat := ""   # 상점에 그려 둔 신규 동료
+var _feat := ""   # 상점에 그려 둔 신규 영웅
 var pkg_cat: Dictionary = {}   # G-18 — 패키지 id → 분류
 var chk_batch: CheckButton
 var _vip_seen := -1   # 마지막으로 알린 VIP 단계
@@ -391,7 +392,7 @@ func _ready() -> void:
 	theme = UiTheme.make()   # 전체 테마 (남색 + 금색)
 	get_window().size_changed.connect(_wide_fit)
 	_wide_fit()
-	get_window().title = "돈무한 용사 키우기"
+	get_window().title = "돈무한 모험단 키우기"
 	var bgp := TextureRect.new()   # 지금 월드 배경을 흐리고 어둡게
 	bgp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bgp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -417,10 +418,7 @@ func _ready() -> void:
 	face.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 4, 4))
 	topbar.add_child(face)
 	var ft := TextureRect.new()
-	var at := AtlasTexture.new()
-	at.atlas = load("res://assets/hero/hero_illust.png")
-	at.region = Rect2(104, 40, 176, 132)
-	ft.texture = load("res://assets/art/face_hero.png")
+	profile_face = ft
 	ft.texture_filter = UiTheme.FILTER
 	ft.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -555,7 +553,7 @@ func _ready() -> void:
 	_build_info()   # 정보 탭 (확률 공개)
 	_build_report()
 	_build_settings()
-	_build_system_pages()   # 장비·스킬·동료·펫·유물 전용 페이지
+	_build_system_pages()   # 장비·스킬·영웅·펫·유물 전용 페이지
 	_wrap_tabs_scroll()   # 긴 탭은 스크롤
 	var smp: Control = tabs.get_node("소환")
 	smp.resized.connect(func(): if smp.is_visible_in_tree(): _fit_summon())
@@ -875,7 +873,7 @@ func _ending_show(row: Control, info: Control) -> void:
 	past.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: tw.custom_step(60.0))
 
 
-func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 용사와 함께 싸운 동료, 기록 셋
+func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 함께 싸운 영웅, 기록 셋
 	ending_layer = TextureRect.new()
 	ending_layer.texture = UiTheme.backdrop(1)
 	ending_layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -894,7 +892,6 @@ func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 용사와 �
 	sh.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ending_layer.add_child(sh)
 	var cast: Array = Companions.party(game).map(func(id): return load(Companions.illust(game, id)))
-	cast.insert(cast.size() / 2, UiTheme.sprite("hero"))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.anchor_right = 1.0
@@ -1335,7 +1332,7 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 	var wk := Daily.week_of(game, game.day)
 	nums.sort_custom(func(x, y): return hash([wk, x]) < hash([wk, y]))
 	var cells: Array = []
-	var stars := Companions.all.filter(func(x): return int(x["rarity"]) >= 3)   # 숫자 단추만 깔려 있던 판 뒤에 이번 주 동료 그림. 연 칸만큼 드러남
+	var stars := Companions.all.filter(func(x): return int(x["rarity"]) >= 3)   # 숫자 단추만 깔려 있던 판 뒤에 이번 주 영웅 그림. 연 칸만큼 드러남
 	var who: Dictionary = stars[wk % stars.size()]
 	grid.clip_contents = true
 	grid.draw.connect(func():   # 칸보다 먼저 그려져 뒤에 깔림
@@ -1412,7 +1409,7 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 	dlg.popup_centered()
 
 
-# 닉네임 바꾸기 (최대 8자, 비우면 "용사")
+# 닉네임 바꾸기 (최대 8자, 비우면 "후원자")
 func _rename() -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "이름 변경"
@@ -1429,7 +1426,7 @@ func _rename() -> void:
 	dlg.register_text_enter(le)
 	dlg.confirmed.connect(func():
 		var nn := le.text.strip_edges()
-		game.nick = nn if nn != "" else "용사"
+		game.nick = nn if nn != "" else "후원자"
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
@@ -1564,7 +1561,7 @@ func _first_prestige_tick(dt: float) -> void:
 
 # 성장 가이드 — 지금 할 수 있는 성장을 먼저(★), 누르면 그 메뉴로 바로 감
 func _weak_system() -> int:   # 공짜 소환이 남은 종류, 없으면 가장 적게 뽑은 종류
-	if Companions.discovered(game) == 0:   # 동료가 한 명도 없으면 동료부터
+	if Companions.discovered(game) <= 1:   # 용사뿐이면 영웅부터
 		return Companions.SYS
 	var o := range(Formulas.SYSTEM_COUNT)
 	for s in o:
@@ -1601,7 +1598,7 @@ func _grow_guide() -> void:
 		[mb.has("도전"), "도전", "도전"],   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
 		[mb.has("장비"), "장비 강화", "장비"],
-		[mb.has("동료"), "동료 강화", "동료"],
+		[mb.has("영웅"), "영웅 강화", "영웅"],
 		[mb.has("스킬"), "스킬 강화", "스킬"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # 공짜 골드
@@ -1650,7 +1647,7 @@ func _grow_guide() -> void:
 		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)
 		if not r[0] and page != "상점":   # 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "동료": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
+		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "영웅": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic) or ResourceLoader.exists(gic.replace("/icons/", "/art/")):
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)
 		b.expand_icon = false
@@ -1753,10 +1750,10 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
 
-const GROUPS := {"성장·특성": ["성장", "특성"], "동료·펫": ["동료", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
+const GROUPS := {"성장·특성": ["성장", "특성"], "영웅·펫": ["영웅", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}
-const PAGE_TINT := {"성장·특성": Color(0.6, 1.5, 1.0), "장비·유물": Color(0.7, 1.4, 1.35), "동료·펫": Color(1.0, 1.0, 1.2), "소환": Color(1.7, 0.85, 1.4), "모험": Color(2.0, 0.9, 0.95), "상점": Color(2.2, 1.2, 0.6), "미션": Color(1.7, 1.25, 0.75)}
-const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
+const PAGE_TINT := {"성장·특성": Color(0.6, 1.5, 1.0), "장비·유물": Color(0.7, 1.4, 1.35), "영웅·펫": Color(1.0, 1.0, 1.2), "소환": Color(1.7, 0.85, 1.4), "모험": Color(2.0, 0.9, 0.95), "상점": Color(2.2, 1.2, 0.6), "미션": Color(1.7, 1.25, 0.75)}
+const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "영웅·펫": "영웅", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
 func _head_tabs(badge: Dictionary) -> void:   # 묶음 화면은 제목 자리에 탭 (목록 위 탭 줄과 겹친 테두리를 없앰)
@@ -2173,7 +2170,7 @@ func _build_battle(root: Node) -> void:
 		eb.visible = false
 		_chip_lit(eb, true)
 		_ev_chips.append(eb)
-	var chips := VBoxContainer.new()   # 접속 선물·버프 칩: 아래로 이으면 뒷줄 동료를 가려서 아이콘 열 옆 하늘에 둠
+	var chips := VBoxContainer.new()   # 접속 선물·버프 칩: 아래로 이으면 뒷줄 영웅을 가려서 아이콘 열 옆 하늘에 둠
 	chips.position = Vector2(84, 76)
 	chips.add_theme_constant_override("separation", 6)
 	battle_view.add_child(chips)
@@ -2259,7 +2256,7 @@ func _build_battle(root: Node) -> void:
 		sb.icon = UiTheme.icon(_base_skill(i), 50)
 		skill_btns.append(sb)
 	sk.move_child(skill_auto_btn, -1)   # 스킬 칸이 끊기지 않게 끝에
-	var csk := HBoxContainer.new()   # 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
+	var csk := HBoxContainer.new()   # 편성 영웅 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	csk.position += Vector2(8, -10)
@@ -2456,7 +2453,7 @@ func _build_battle(root: Node) -> void:
 	row.add_child(buff_label)
 
 
-# ── 시스템 페이지 (장비·스킬·동료·펫·유물): 소환 · 강화 · 전용 장비·옵션을 한곳에 ──
+# ── 시스템 페이지 (장비·스킬·영웅·펫·유물): 소환 · 강화 · 전용 장비·옵션을 한곳에 ──
 var sys_info: Array = []
 var sys_hold: Array = []
 var enh_titles: Array = []
@@ -2681,7 +2678,7 @@ func _build_system_pages() -> void:
 			_build_items(v, si)
 		elif Codex.SYS.has(si):   # 장비·유물 — 등급 도감 (codex.gd)
 			_build_codex_grid(v, si)
-		elif si == Companions.SYS:   # 동료 — 핵심 뽑기 (companions.gd)
+		elif si == Companions.SYS:   # 영웅 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
 			_build_bonds(seg[1][3], seg[0][3])
 		enh_titles.append(seg[0][1])
@@ -2911,7 +2908,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	var gain: Dictionary = r.get("gain", {})   # 뽑은 아이템을 그림 카드로 (장르 공통: 결과 창에 실제 아이템), 높은 등급부터 최대 20종
 	if not gain.is_empty():
 		var ids: Array = gain.keys()
-		var is_cg: bool = si == Companions.SYS   # 동료는 얼굴 그림 · 동료 상세
+		var is_cg: bool = si == Companions.SYS   # 영웅은 얼굴 그림 · 영웅 상세
 		var rar := func(id): return int(Companions.info(id)["rarity"]) if is_cg else int(Codex.item(id)["rarity"])
 		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
 		var grow := HFlowContainer.new()
@@ -3001,11 +2998,11 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)
 			seen[id] = int(seen.get(id, 0)) + 1
 			var tag := _n_tag(1.0 if single else float(gain[id]), nw)
-			if is_cg:   # 동료: 완성된 동료가 먼저, 나머지는 조각. 조각을 채워 합류했으면 마지막 카드에 NEW
+			if is_cg:   # 영웅: 완성된 영웅이 먼저, 나머지는 조각. 조각을 채워 합류했으면 마지막 카드에 NEW
 				var fulls := int(r["full"].get(id, 0))
 				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
 				nw = r["new_items"].has(id) and (not single or seen[id] == (1 if fulls > 0 else int(gain[id])))
-				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "동료") if single else "조각 %s" % _cnt(r["shard"][id])
+				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "영웅") if single else "조각 %s" % _cnt(r["shard"][id])
 				if part and not nw:
 					gb.add_theme_color_override("icon_normal_color", Color(0.62, 0.65, 0.8) if rar.call(id) == 0 else Color(0.42, 0.45, 0.6))
 			_got_state(gb, is_cg, id, tag, float(gain[id]) - seen[id] if single else 0.0)
@@ -3016,7 +3013,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			more.text = "외 %d종" % (ids.size() - shown.size())
 			more.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 			grow.add_child(more)
-	if not r.get("gear", []).is_empty():   # 함께 나온 동료 전용 장비 (높은 등급 주인부터 최대 5개)
+	if not r.get("gear", []).is_empty():   # 함께 나온 영웅 전용 장비 (높은 등급 주인부터 최대 5개)
 		var gears: Array = r["gear"].duplicate()
 		gears.sort_custom(func(a, b): return [Companions.info(a[0])["rarity"], a[0], a[1]] > [Companions.info(b[0])["rarity"], b[0], b[1]])
 		var grw := HBoxContainer.new()
@@ -3032,7 +3029,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			_tile_state(b, "전용" + (" x%s" % _cnt(ge[2]) if ge[2] > 1 else ""), false, -1.0)
 	var fresh: Array = r.get("new_items", [])
 	var nl := Label.new()
-	nl.text = ("NEW 동료 %d명" if si == Companions.SYS else "NEW %d종") % fresh.size() if not fresh.is_empty() else ""
+	nl.text = ("NEW 영웅 %d명" if si == Companions.SYS else "NEW %d종") % fresh.size() if not fresh.is_empty() else ""
 	nl.visible = not fresh.is_empty() and (gain.is_empty() or gain.size() > 20)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4) if not fresh.is_empty() else UiTheme.TEXT_DIM)
@@ -3059,7 +3056,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	vb.add_child(irow)
 	irow.visible = gain.is_empty()
 	for id in ([] if not gain.is_empty() else fresh):
-		var is_c: bool = si == Companions.SYS   # 동료는 일러스트 얼굴
+		var is_c: bool = si == Companions.SYS   # 영웅은 일러스트 얼굴
 		var b := _btn(irow, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
 		if is_c:
 			b.icon = _comp_face(game, id)
@@ -3263,7 +3260,7 @@ func _qh_popup() -> void:
 	dlg.popup_centered()
 
 
-# 동료 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 동료 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
+# 영웅 UI (companions.gd) — 편성 3칸(일러스트 얼굴) + 등급별 영웅 목록 + 상세 창(일러스트·스킬·강화·전용 장비·코스튬)
 var comp_ui := {}
 
 
@@ -3279,7 +3276,7 @@ func _comp_face(p, id: String) -> Texture2D:
 static var _heads := {}   # 일러스트마다 얼굴 자리 [x, y, 한 변] (tools/find_heads.py)
 
 
-func _bust(b: Button, id: String, own: bool, txt: String, sub := "") -> void:   # 칸을 가득 채우는 그림(동료는 상반신, 나머지는 아이콘) + 아래에 이름, 흐린 둘째 줄. id 가 비면 숨김
+func _bust(b: Button, id: String, own: bool, txt: String, sub := "") -> void:   # 칸을 가득 채우는 그림(영웅은 상반신, 나머지는 아이콘) + 아래에 이름, 흐린 둘째 줄. id 가 비면 숨김
 	var a: Control = b.get_node_or_null("art")
 	if a == null:
 		a = Control.new()
@@ -3420,7 +3417,7 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 	l.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(n)[0]])
 
 
-# 처음 만난 SR 이상 동료의 등장 장면 (빛줄기 + 전신 그림). 누르거나 2.5초 뒤 다음
+# 처음 만난 SR 이상 영웅의 등장 장면 (빛줄기 + 전신 그림). 누르거나 2.5초 뒤 다음
 func _toggle_chip(b: Button) -> void:   # 전투 화면 위의 켜고 끄는 단추 (AUTO, 자동 도전)
 	UiTheme.overlay(b, false)
 	for st in ["pressed", "hover_pressed"]:
@@ -3549,10 +3546,10 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # 등급이 �
 	c.create_tween().tween_callback(c.queue_free).set_delay(total)
 	await c.tree_exited
 
-func _new_cuts(rs: Array) -> void:   # 새로 얻은 SR 이상 동료와 SSR 이상 장비·스킬·펫·유물의 등장 장면 (높은 등급 셋까지, 같은 등급이면 동료 먼저)
+func _new_cuts(rs: Array) -> void:   # 새로 얻은 SR 이상 영웅과 SSR 이상 장비·스킬·펫·유물의 등장 장면 (높은 등급 셋까지, 같은 등급이면 영웅 먼저)
 	if not summon_cut:
 		return
-	var news: Array = []   # [등급, 동료인지, id]
+	var news: Array = []   # [등급, 영웅인지, id]
 	for r in rs:
 		if r.has("ticket"):
 			continue
@@ -3566,7 +3563,7 @@ func _new_cuts(rs: Array) -> void:   # 새로 얻은 SR 이상 동료와 SSR 이
 		await _comp_cut(n[2])
 
 
-func _comp_cut(id: String) -> void:   # 동료 말고 도감 아이템도
+func _comp_cut(id: String) -> void:   # 영웅 말고 도감 아이템도
 	var it := Codex.item(id)
 	var col := Companions.color(id) if it.is_empty() else Codex.color(id)
 	var c := Control.new()
@@ -3673,7 +3670,7 @@ func _tile_look(b: Button, col: Color, own: bool) -> void:   # 등급 색 바탕
 		b.add_theme_stylebox_override(st, sb)
 
 
-func _rar_mark(host: Control, r: int) -> void:   # 등급 색 바탕과 굵은 테두리, 등급 딱지 (사용자 요청: 뽑거나 받는 동료·장비·유물). r < 0 이면 뗌
+func _rar_mark(host: Control, r: int) -> void:   # 등급 색 바탕과 굵은 테두리, 등급 딱지 (사용자 요청: 뽑거나 받는 영웅·장비·유물). r < 0 이면 뗌
 	if host.get_meta("rar", -1) == r:
 		return
 	host.set_meta("rar", r)
@@ -3742,9 +3739,9 @@ func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # fra
 	(b.get_node("bar") as ProgressBar).value = clampf(frac, 0.0, 1.0)
 
 
-# ── 동료 화면 ──
+# ── 영웅 화면 ──
 const GROW := [["lv", "mat_2"], ["star", "role_3"], ["w", ""], ["a", ""]]   # [종류, 그림]
-var comp_own := false   # 가진 동료만 보기
+var comp_own := false   # 가진 영웅만 보기
 var comp_filter := -1   # -1 전체, 0~3 역할
 
 
@@ -3799,11 +3796,11 @@ func _build_comp(v: VBoxContainer) -> void:
 		var b := _btn(party, "", func():
 			var pt := Companions.party(game)
 			if i >= Companions.slots(game):
-				_say_locked("동료 %d번 칸" % (i + 1), Formulas.label(Companions.SLOT_OPEN[i]))
+				_say_locked("영웅 %d번 칸" % (i + 1), Formulas.label(Companions.SLOT_OPEN[i]))
 			elif i < pt.size():
 				_comp_detail(pt[i])
 			else:
-				var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) and not pt.has(x))   # 쉬는 동료가 있으면 소환 대신 그 동료 창 ([편성])
+				var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) and not pt.has(x))   # 쉬는 영웅이 있으면 소환 대신 그 영웅 창 ([편성])
 				if not rest.is_empty():
 					_comp_detail(rest[0])
 					return
@@ -3827,7 +3824,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
 	# 역할 고르기 줄 오른쪽에 붙임)
-	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # 동료 소환 탭으로
+	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # 영웅 소환 탭으로
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
@@ -3857,7 +3854,7 @@ func _build_comp(v: VBoxContainer) -> void:
 			b.tooltip_text = Companions.ROLES[r]
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fb.append(b)
-	var ob := _btn(frow, "보유", func(): comp_own = not comp_own; _refresh())   # 가진 동료만 보기
+	var ob := _btn(frow, "보유", func(): comp_own = not comp_own; _refresh())   # 가진 영웅만 보기
 	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_theme_constant_override("separation", 4)
 	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3983,7 +3980,7 @@ func _refresh_bonds() -> void:
 func _refresh_comp() -> void:
 	_refresh_bonds()
 	var pt := Companions.party(game)
-	comp_ui["head"].text = "동료 %d/%d" % [Companions.discovered(game), Companions.all.size()]
+	comp_ui["head"].text = "영웅 %d/%d" % [Companions.discovered(game), Companions.all.size()]
 	if Companions.own_mult(game) > 1.0:
 		comp_ui["head"].text += "   보유 효과 +%.1f%%" % ((Companions.own_mult(game) - 1.0) * 100.0)
 	comp_ui["syn"].visible = not pt.is_empty()
@@ -4002,7 +3999,7 @@ func _refresh_comp() -> void:
 	comp_ui["auto"].disabled = not comp_ui["better"]
 	_hl(comp_ui["auto"], comp_ui["better"])
 	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["better"])
-	comp_ui["up"].visible = Companions.discovered(game) > 0   # 동료가 없을 때는 [소환] 하나만
+	comp_ui["up"].visible = Companions.discovered(game) > 1   # 용사뿐이면 [소환] 하나만
 	comp_ui["auto"].visible = comp_ui["up"].visible
 	_hl(comp_ui["go"], true)
 	comp_ui["go"].visible = not comp_ui["up"].visible
@@ -4210,7 +4207,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	for l in [l_sn, l_sk]:
 		l.custom_minimum_size.x = 290
 		l.reparent(skv)
-	var bonds := VBoxContainer.new()   # 이 동료가 들어 있는 인연
+	var bonds := VBoxContainer.new()   # 이 영웅이 들어 있는 인연
 	bonds.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(bonds)
 	var grid := GridContainer.new()   # 강화 네 가지 2열
@@ -4219,7 +4216,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	vb.add_child(foot)
-	var go := _btn(vb, "소환", func():   # 못 얻은 동료
+	var go := _btn(vb, "소환", func():   # 못 얻은 영웅
 		dlg.hide()
 		_open_summon(Companions.SYS))
 	_hl(go, true)
@@ -4264,6 +4261,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 			return
 		dlg.get_meta("upd").call()
 		_refresh())
+	acts["move"] = _btn(foot, "자리", func(): _comp_swap(cur[0], dlg.get_meta("upd")))
 	acts["cos"] = _btn(foot, "", func():
 		if Companions.has_costume(game, cur[0]):
 			Companions.toggle_wear(game, cur[0])
@@ -4290,7 +4288,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var c := Companions.info(id)
 		var col := Companions.color(id)
 		var own := Companions.owned(game, id)
-		dlg.title = "동료 정보"
+		dlg.title = "영웅 정보"
 		grid.visible = own
 		foot.visible = own
 		go.visible = not own
@@ -4384,8 +4382,11 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_mid_icon(acts["cos"])
+		acts["cos"].visible = c["costume"] != ""
 		acts["reset"].disabled = Companions.reset_gain(game, id).is_empty()
 		var pt := Companions.party(game)
+		acts["move"].visible = pt.has(id) and pt.size() > 1
+		acts["form"].disabled = pt == [id]
 		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.slots(game) else "교체")
 	dlg.set_meta("upd", upd)
 	upd.call()
@@ -4404,7 +4405,7 @@ func _item_draw(ci: CanvasItem, sz: Vector2, id: String, x: float, tx: float) ->
 	_show_draw(ci, sz, UiTheme.icon(Codex.icon(id), 220), Codex.color(id), Codex.copies(game, id) > 0, x, tx, true)
 
 
-# 동료 창의 무대를 함께 씀. 월드 배경, 등급 색 빛살, 숨 쉬는 그림. ci 의 메타 "t0" 부터 0.7초는 강화 빛기둥 ("txt" 가 있으면 떠오름)
+# 영웅 창의 무대를 함께 씀. 월드 배경, 등급 색 빛살, 숨 쉬는 그림. ci 의 메타 "t0" 부터 0.7초는 강화 빛기둥 ("txt" 가 있으면 떠오름)
 # x = 그림 가운데, tx = 글이 시작하는 곳 (0 = 글 없음), item = 떠 있는 물건
 func _show_draw(ci: CanvasItem, sz: Vector2, tex: Texture2D, col: Color, own: bool, x: float, tx: float, item := false) -> void:
 	var bg := UiTheme.backdrop(game.pool_world())
@@ -4491,7 +4492,7 @@ func _ask_reset(id: String, done: Callable) -> void:   # 돌려받을 것을 보
 	dlg.popup_centered()
 
 
-func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르기
+func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르기
 	var dlg := AcceptDialog.new()
 	dlg.title = "%s 편성" % _comp_short(id)
 	dlg.ok_button_text = "닫기"
@@ -4504,9 +4505,7 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르
 		var gain := Companions.swap_gain(game, i, id)
 		var gtx := "%+.1f%%" % (gain * 100.0)
 		var b := _btn(row, "%s  Lv%d\n%s" % [_comp_short(old), Companions.lv(game, old), "변화 없음" if gtx in ["+0.0%", "-0.0%"] else gtx], func():   # 바꾸면 얼마나 달라지는지
-			var np := Companions.party(game)
-			np[i] = id
-			game.comp_party = np
+			game.comp_party = Companions.put(Companions.party(game), i, id)
 			game._cp = -1.0   # 전투력 다시 계산
 			_sfx("click")
 			dlg.hide()
@@ -4519,8 +4518,8 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르
 		_tile_look(b, Companions.color(old), true)
 		_tile_state(b, "", false, -1.0)
 		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 효과가 남는지
-		var np2 := pt.duplicate()
-		np2[i] = id
+		b.disabled = old == id
+		var np2 := Companions.put(pt, i, id)
 		_tile_state(b, "역할 %d종" % Companions._roles(np2) if Companions._roles(np2) >= (3 if i < Companions.MAIN else 4) else "보유 x%d" % int(Companions.BACK_X) if i >= Companions.MAIN else "", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
 		b.add_theme_font_size_override("font_size", 18)
@@ -4738,7 +4737,7 @@ func _refresh_codex(si: int) -> void:
 		_hl(ui["auto"], eqb)
 	_hl(ui["up"], ups > 0 and not eqb)
 	ui["up"].disabled = ups == 0
-	_hl(ui["go"], found == 0)   # 동료 화면처럼 하나도 없으면 [소환]을 금색으로
+	_hl(ui["go"], found == 0)   # 영웅 화면처럼 하나도 없으면 [소환]을 금색으로
 	ui["go"].custom_minimum_size = Vector2(420, 48) if found == 0 else Vector2.ZERO
 	var parts: Array = []
 	for e in sums:
@@ -4838,7 +4837,7 @@ func _codex_detail(id: String) -> void:
 	dlg.title = it["name"]
 	dlg.ok_button_text = "닫기"
 	# 글 뭉치 한 덩어리를 등급 색 그림 틀 + 별 + 효과 + 조각 막대로
-	var hold := VBoxContainer.new()   # 동료 창과 같은 무대
+	var hold := VBoxContainer.new()   # 영웅 창과 같은 무대
 	dlg.add_child(hold)
 	_pop_scene(hold, Vector2(600, 270), func(ci, sz): _item_draw(ci, sz, id, 136.0, 270.0))
 	var stage: Control = hold.get_child(0)
@@ -4853,7 +4852,7 @@ func _codex_detail(id: String) -> void:
 	var rr := HBoxContainer.new()
 	rr.add_theme_constant_override("separation", 10)
 	vb.add_child(rr)
-	var l_rar := Label.new()   # 등급 딱지 (동료 창과 같게)
+	var l_rar := Label.new()   # 등급 딱지 (영웅 창과 같게)
 	l_rar.text = Codex.rarity_name(id)
 	l_rar.add_theme_font_size_override("font_size", 20)
 	l_rar.add_theme_font_override("font", UiTheme.disp())
@@ -4893,7 +4892,7 @@ func _codex_detail(id: String) -> void:
 	bl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
 	bar.add_child(bl)
 	var upm := dlg.add_button("별 강화", false, "max")
-	var cgo := dlg.add_button("소환", false, "go")   # 동료 창과 같은 말
+	var cgo := dlg.add_button("소환", false, "go")   # 영웅 창과 같은 말
 	var clk := Codex.rarity_lock(game, int(it["rarity"])) if Codex.copies(game, id) <= 0 else ""
 	if clk != "":
 		cgo.text = clk
@@ -4967,7 +4966,7 @@ func _codex_detail(id: String) -> void:
 		var nb := _btn(stage, "◀" if d < 0 else "▶", func():
 			dlg.hide()
 			_codex_detail(sibs[posmod(sibs.find(id) + d, sibs.size())]))
-		UiTheme.overlay(nb, false)   # 동료 창처럼 그림 양옆
+		UiTheme.overlay(nb, false)   # 영웅 창처럼 그림 양옆
 		nb.custom_minimum_size = Vector2(44, 72)
 		nb.size = Vector2(44, 72)
 		nb.position = Vector2(8 if d < 0 else 212, 99)
@@ -5113,7 +5112,7 @@ const AD_LOOK := {"gold": ["골드 x2 · 1시간", "cur_gold"], "atk": ["공격 
 var summon_faces: Array = [null, null, null, null, null]   # 종류마다 대표 그림 띠
 var summon_bars: Array = []   # [소환 레벨 막대, 글, 확정 막대, 글, 레벨 글, 확정 글, 빨간 점]
 var summon_tabs: Array = []   # 위쪽 종류 버튼 (SUMMON_ORDER 순)
-const SUMMON_ORDER := [2, 0, 1, 3, 4]   # 핵심 뽑기인 동료 먼저
+const SUMMON_ORDER := [2, 0, 1, 3, 4]   # 핵심 뽑기인 영웅 먼저
 
 
 func _open_summon(s: int) -> void:   # 그 종류가 골라진 소환 화면
@@ -5560,7 +5559,7 @@ func _got_state(b: Button, is_c: bool, id: String, tag: String, later := 0.0) ->
 	_tile_state(b, tag, have >= need, have / need)
 
 
-func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과에서 바로 별 강화. cells = [칸, 동료인지, id]
+func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과에서 바로 별 강화. cells = [칸, 영웅인지, id]
 	var n := 0
 	for s in sys:
 		n += (Companions.all if s == Companions.SYS else Codex.list(s)).filter(func(x): return Companions.owned(game, x["id"]) and Companions.shards(game, x["id"]) >= Companions.star_need(game, x["id"]) if s == Companions.SYS else Codex.can_up(game, x["id"])).size()
@@ -5736,7 +5735,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 
 
 func _summon_popup(r: Dictionary) -> void:
-	if Codex.SYS.has(int(r["system"])) or int(r["system"]) == Companions.SYS:   # 장비·유물·동료는 도감 등급(N~EX)으로 보여 줌
+	if Codex.SYS.has(int(r["system"])) or int(r["system"]) == Companions.SYS:   # 장비·유물·영웅은 도감 등급(N~EX)으로 보여 줌
 		_codex_summon_popup(r)
 		return
 	var got: Array = r["got"]
@@ -6013,7 +6012,7 @@ func _odds_popup(world := 0) -> void:
 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(rl)
 		rows.append([hb, rl, ri, from[0]])
-	var fl := Label.new()   # 어디에도 없던 확률: 같은 등급끼리, 동료를 뽑을 때 함께 나오는 전용 장비
+	var fl := Label.new()   # 어디에도 없던 확률: 같은 등급끼리, 영웅을 뽑을 때 함께 나오는 전용 장비
 	fl.text = "같은 등급은 같은 확률"
 	if comp:
 		fl.text += "\n바로 합류   " + "   ".join(range(Companions.UNLOCK.size()).map(func(r): return "%s %s%%" % [Codex.rarities[r]["name"], str(snappedf(100.0 / Companions.UNLOCK[r], 0.1)).trim_suffix(".0")]))
@@ -6298,9 +6297,9 @@ func _build_growth() -> void:
 
 # ── 상점 탭 ──
 # 닫힌 한정 패키지의 단추 글 (여는 조건)
-const LIM_WHEN := {"lim_world": "월드 개방", "lim_hero": "SSR 동료 획득·별", "lim_gear": "SSR 획득·별", "pkg_tier": "승급", "pkg_stage": "스테이지 돌파", "lim_rebirth": "환생"}
+const LIM_WHEN := {"lim_world": "월드 개방", "lim_hero": "SSR 영웅 획득·별", "lim_gear": "SSR 획득·별", "pkg_tier": "승급", "pkg_stage": "스테이지 돌파", "lim_rebirth": "환생"}
 # 상품이 다섯, 셋뿐이라 화면이 비던 시즌 · 월드 탭을 하나로
-const SHOP_TABS := {"추천": ["일일", "한정", "시즌", "추천"], "한정": ["한정"], "일간": ["일간"], "주간": ["주간"], "월간": ["월간"], "시즌·월드": ["시즌", "월드"], "동료": ["동료"], "각성": ["각성"], "다이아": ["다이아", "영구"]}   # 파는 주기와 쓰임으로 나눔
+const SHOP_TABS := {"추천": ["일일", "한정", "시즌", "추천"], "한정": ["한정"], "일간": ["일간"], "주간": ["주간"], "월간": ["월간"], "시즌·월드": ["시즌", "월드"], "영웅": ["영웅"], "각성": ["각성"], "다이아": ["다이아", "영구"]}   # 파는 주기와 쓰임으로 나눔
 const SHOP_NAME := {"메뉴": "재화"}   # "메뉴" 로는 무엇을 파는지 알 수 없어서
 
 
@@ -6702,7 +6701,7 @@ func _check_offers(gm) -> void:
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "한정 패키지"
 		_offer_ms = Time.get_ticks_msec()
-		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 동료" if id == "comp_new_1" else "새 시즌"
+		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 영웅" if id == "comp_new_1" else "새 시즌"
 		var ov := VBoxContainer.new()
 		ov.custom_minimum_size.x = 380
 		ov.add_theme_constant_override("separation", 10)
@@ -6840,7 +6839,7 @@ func _ad(then: Callable) -> void:   # 게임 속 가짜 광고: 끝나고 X 를 
 
 func _offer_draw(ci: CanvasItem, sz: Vector2, nm: String, id := "", pic: Texture2D = null) -> void:   # 한정 패키지: 월드 배경, 금빛 빛살, 상점 주인, 리본 이름
 	var bg := UiTheme.backdrop(game.pool_world())
-	var tex: Texture2D = pic if pic != null else load(Companions.illust(game, Packages.hero_of(game, id))) if id.begins_with("comp_new") or id == "lim_hero" else UiTheme.sprite("npc_shop")   # 동료 패키지는 그 동료 그림
+	var tex: Texture2D = pic if pic != null else load(Companions.illust(game, Packages.hero_of(game, id))) if id.begins_with("comp_new") or id == "lim_hero" else UiTheme.sprite("npc_shop")   # 영웅 패키지는 그 영웅 그림
 	ci.set_meta("kept", [bg, tex])
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.8), bs), false, Color(0.5, 0.45, 0.6))
@@ -6894,7 +6893,7 @@ func _hand_target() -> Button:
 		if not _at_wall() and game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS:
 			return _wall_pull(menu_btns["소환"])
 		return _wall_pull(quest_btn) if _at_wall() else null
-	if k == "grow" and (Companions.discovered(game) == 0 or Tutorial.quest_page(game) == "소환"):
+	if k == "grow" and (Companions.discovered(game) <= 1 or Tutorial.quest_page(game) == "소환"):
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
 				return gb[0]
@@ -6907,7 +6906,7 @@ func _hand_target() -> Button:
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
-	var to: Button = {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
+	var to: Button = {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 1 else "go")}.get(k)   # 용사뿐이면 소환부터
 	return null if to != null and (to.disabled or not to.visible) else to
 
 
@@ -7115,11 +7114,11 @@ func _pkg_name(id: String) -> String:   # 시즌 상품은 지금 시즌 이름�
 	return str(game.products[id]["name"]).replace("시즌", Passes.theme(Passes.season_of(game)))
 
 
-func _cos_id() -> String:   # 코스튬 패키지의 동료 (이번 주에 샀으면 산 것)
+func _cos_id() -> String:   # 코스튬 패키지의 영웅 (이번 주에 샀으면 산 것)
 	return Packages.last_cos if Packages.last_cos != "" and Packages.left(game, "cos_week") <= 0 else Packages.costume_of(game)
 
 
-func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 동료 [[그림, 글]]
+func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 영웅 [[그림, 글]]
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	var out := []
 	if ex.has("pick"):
@@ -7155,7 +7154,7 @@ func _pkg_items(id: String, big := false) -> Array:   # _pkg_slots 에서 떼어
 	if ex.has("stone_days"):
 		items.append(["cur_stone", str(CheatModel.stone_per_day(game.tier) * int(ex["stone_days"]))])
 	items += _pkg_extra(id)
-	if id.begins_with("comp_new_") and not ex.has("hero"):   # 마지막 단계에 나오는 동료를 미리 보여 줌
+	if id.begins_with("comp_new_") and not ex.has("hero"):   # 마지막 단계에 나오는 영웅을 미리 보여 줌
 		items.append([Companions.face(game, Packages.featured(game)), "5단계", int(Companions.info(Packages.featured(game))["rarity"])])
 	return items
 
@@ -8506,7 +8505,7 @@ func _sx_buy(id: String) -> void:
 		_refresh()
 
 
-func _sx_draw(ci: Control, sz: Vector2) -> void:   # 시즌 배경, 코스튬을 입은 동료, 가진 주화
+func _sx_draw(ci: Control, sz: Vector2) -> void:   # 시즌 배경, 코스튬을 입은 영웅, 가진 주화
 	var bg: Texture2D = load("res://assets/art/season_%d.jpg" % (game.season_idx % Passes.THEMES.size()))
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.75), bs), false)
@@ -8725,7 +8724,7 @@ func _raid_draw(ci: CanvasItem, sz: Vector2) -> void:
 	ci.draw_texture_rect(t, Rect2((sz.x - w) / 2.0, sz.y - h, -w, h), false)
 
 
-func _team_cast(id: String) -> Array:   # 원정 팀에 나올 그림: 전투에 안 나간 동료를 높은 등급부터 셋씩, 펫 팀은 데리고 다니지 않는 펫 둘
+func _team_cast(id: String) -> Array:   # 원정 팀에 나올 그림: 전투에 안 나간 영웅을 높은 등급부터 셋씩, 펫 팀은 데리고 다니지 않는 펫 둘
 	if id == "pet":
 		var ps: Array = Codex.list(3).map(func(q): return q["id"]).filter(func(q): return Codex.copies(game, q) > 0 and q != Codex.pet(game))
 		ps.reverse()   # 등급이 높은 순
@@ -8850,12 +8849,12 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	fn.call()
 	var more := _gains(b, paid)   # 아래 반복문을 함수로 (등장 장면 전에 셈)
 	var got: Array = []
-	if Packages.pay_hero != "":   # 누적 결제 마지막 칸의 신규 동료
+	if Packages.pay_hero != "":   # 누적 결제 마지막 칸의 신규 영웅
 		var phid: String = Packages.pay_hero
 		Packages.pay_hero = ""
 		await _comp_cut(phid)
 		got.append([[Companions.face(game, phid)], Companions.info(phid)["name"], int(Companions.info(phid)["rarity"])])
-	if att0 < 7 and game.attend_count >= 7:   # 첫 7일 출석의 SSR 동료 (출석 창·칸·모두 받기 어디서 받든)
+	if att0 < 7 and game.attend_count >= 7:   # 첫 7일 출석의 SSR 영웅 (출석 창·칸·모두 받기 어디서 받든)
 		await _comp_cut(Daily.ATTEND_HERO)
 		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"], int(Companions.info(Daily.ATTEND_HERO)["rarity"])])
 	got.append_array(more)
@@ -9032,7 +9031,7 @@ func _gain_popup(title: String, items: Array, win := true) -> void:
 
 # ── 도전 탭 (레이드·탑·원정) ──
 var ct := {}   # 배너와 버튼
-var ct_cast := ["", [], 1]   # 동료 콘텐츠 장면 [제목, 동료들, 한 번에 싸우는 수]
+var ct_cast := ["", [], 1]   # 영웅 콘텐츠 장면 [제목, 영웅들, 한 번에 싸우는 수]
 
 
 func _build_contents() -> void:
@@ -9070,7 +9069,7 @@ func _build_contents() -> void:
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr)
 	btn_tower = _btn(ct["tower"]["side"], "", func():
 		climb.call())
-	var ht := _banner(v, 7, null, "동료의 탑")
+	var ht := _banner(v, 7, null, "영웅의 탑")
 	ht["pic"].hide()
 	ct["hero"] = ht
 	ht["go"] = _btn(ht["side"], "도전", _hero_climb)
@@ -9092,7 +9091,7 @@ func _build_contents() -> void:
 	for id in Unlocks.TEAMS:
 		var cv := _card(slots)
 		cv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var tp := Control.new()   # 글자뿐이던 팀 칸에 그 팀 동료·펫이 걸어가는 장면
+		var tp := Control.new()   # 글자뿐이던 팀 칸에 그 팀 영웅·펫이 걸어가는 장면
 		tp.custom_minimum_size.y = 92
 		tp.clip_contents = true
 		tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -9124,10 +9123,10 @@ func _build_contents() -> void:
 
 func _hero_climb() -> void:   # 닿는 층까지 한 번에
 	var f0: int = game.hero_floor
-	ct_cast = ["동료의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
-	_claim("동료의 탑", func(): HeroParty.climb(game), func():
+	ct_cast = ["영웅의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
+	_claim("영웅의 탑", func(): HeroParty.climb(game), func():
 		var tw := (f0 / 10) % 10 + 1
-		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "동료의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor))
+		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor))
 
 
 func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
@@ -9136,10 +9135,10 @@ func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
 	_bust(b, id, true, "" if id == "" else "Lv%d" % Companions.lv(game, id))
 
 
-func _hero_popup(kind: String) -> void:   # 여러 동료 편성: 위는 편성 칸(누르면 뺌), 아래는 가진 동료(누르면 넣고 뺌)
+func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 칸(누르면 뺌), 아래는 가진 영웅(누르면 넣고 뺌)
 	var raid := kind == "raid"
 	var dlg := AcceptDialog.new()
-	dlg.title = "레이드 편성" if raid else "동료의 탑"
+	dlg.title = "레이드 편성" if raid else "영웅의 탑"
 	dlg.ok_button_text = "닫기"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -9978,7 +9977,7 @@ func _build_report() -> void:
 	tabs.add_child(v)
 	report_label = Label.new()
 	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	report_pic = Control.new()   # 숫자뿐이던 기록 화면에 내 용사와 동료·펫
+	report_pic = Control.new()   # 숫자뿐이던 기록 화면에 내 용사와 영웅·펫
 	report_pic.custom_minimum_size.y = 260
 	report_pic.set_meta("small", 200)
 	report_pic.set_meta("big", 520)
@@ -10132,7 +10131,7 @@ func _wopen_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 오픈 이벤�
 		x -= mw
 		ci.draw_texture_rect(t, Rect2(x, sz.y - h - 8.0, -mw, h), false)   # 너비가 음수면 좌우 반전 (왼쪽을 봄)
 	_left_shade(ci, sz)
-	_pic_text(ci, Vector2(16, 36), "%s  ·  %d일 남음" % ["월드 %d 오픈" % w if w > 1 else "신규 용사 이벤트", maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 36), "%s  ·  %d일 남음" % ["월드 %d 오픈" % w if w > 1 else "신규 모험단 이벤트", maxi(WorldOpen.DAYS - (game.day - game.wopen_day), 0)], 20, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 78), WorldData.world_name(w), 32, UiTheme.GOLD)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # 다른 배너와 같은 금색 테두리
 
@@ -10247,11 +10246,12 @@ func _dot_on(b: Control, on: bool) -> void:   # 단추 오른쪽 위 빨간 점 
 	d.visible = on
 
 
-func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # 배경 앞에 선 동료·용사·펫 (리포트, 공유 이미지)
+func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # 배경 앞에 선 영웅·펫 (리포트, 공유 이미지)
 	var bg := UiTheme.backdrop(game.pool_world())
 	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.78, 0.78, 0.88))
-	var team: Array = Companions.party(game) + ["hero"]
+	var team: Array = Companions.party(game)
+	team.reverse()   # 첫 칸이 오른쪽 맨 앞
 	var pet := Codex.pet(game)
 	if pet != "":
 		team.append("pet")
@@ -10261,9 +10261,6 @@ func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # 배경 앞에 선 동�
 		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.25))
 		ci.draw_circle(Vector2.ZERO, 46.0 * u, Color(0, 0, 0, 0.35))
 		ci.draw_set_transform(Vector2.ZERO)
-		if team[k] == "hero":
-			battle_view.draw_hero(ci, foot, 1.25 * u, game.owned)
-			continue
 		var h := (96.0 if team[k] == "pet" else 158.0) * u
 		var t := UiTheme.icon(Codex.icon(pet) if team[k] == "pet" else Companions.illust(game, team[k]), roundi(h))
 		var w := h * t.get_width() / t.get_height()
@@ -10272,7 +10269,7 @@ func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # 배경 앞에 선 동�
 
 func _card_draw(ci: CanvasItem) -> void:   # 공유 이미지 1200x675
 	_team_draw(ci, Vector2(1200, 520))
-	_pic_text(ci, Vector2(40, 72), "돈무한 용사 키우기", 44, UiTheme.GOLD)
+	_pic_text(ci, Vector2(40, 72), "돈무한 모험단 키우기", 44, UiTheme.GOLD)
 	ci.draw_rect(Rect2(0, 520, 1200, 155), Color("141a3c"))
 	ci.draw_rect(Rect2(0, 518, 1200, 4), UiTheme.GOLD)
 	var cells := [["최고 기록", Formulas.label(game.best)], ["전투력", NumFmt.cp(game.cp() * game.ad_buff())], ["소환", "%s회" % NumFmt.korean(game.total_pulls)], ["패키지 정가", "₩" + NumFmt.korean(game.spent_total)], ["실제 결제", "0원"]]
@@ -10304,7 +10301,7 @@ func save_card() -> void:
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
-	var fn := "돈무한용사_%d일차.png" % game.day
+	var fn := "돈무한모험단_%d일차.png" % game.day
 	var in_pic := img != null and img.save_png(OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join(fn)) == OK
 	var ok := in_pic or (img != null and img.save_png("user://" + fn) == OK)
 	vp.queue_free()
@@ -10478,7 +10475,7 @@ func _build_settings() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var about := _card(v)
 	var ah := Label.new()
-	ah.text = "돈무한 용사 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
+	ah.text = "돈무한 모험단 키우기  v%s" % ProjectSettings.get_setting("application/config/version", "")
 	ah.add_theme_font_size_override("font_size", 18)
 	ah.add_theme_color_override("font_color", UiTheme.GOLD)
 	about.add_child(ah)
@@ -10701,7 +10698,7 @@ func _process(delta: float) -> void:
 
 
 # 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
-# 장르 공통 점진 해금: 처음엔 성장·장비·스킬·동료·소환·상점만, 펫·유물·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
+# 장르 공통 점진 해금: 처음엔 성장·장비·스킬·영웅·소환·상점만, 펫·유물·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
 const TAB_LOOP := {"특성": 1, "이벤트": 2, "업적": 3, "패스": 3}
 const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # 기록 화면은 엔딩을 본 뒤에만
 
@@ -10716,7 +10713,7 @@ func _apply_tab_icons() -> void:
 
 
 # 메인 화면 메뉴 버튼 격자 — 누르면 해당 페이지가 열림
-const MENU_ORDER := ["성장·특성", "동료·펫", "장비·유물", "소환", "모험", "상점"]   # 미션은 전투 화면 왼쪽 아이콘, 설정은 성장 화면 톱니로 열음
+const MENU_ORDER := ["성장·특성", "영웅·펫", "장비·유물", "소환", "모험", "상점"]   # 미션은 전투 화면 왼쪽 아이콘, 설정은 성장 화면 톱니로 열음
 
 
 func _build_menu() -> void:
@@ -10983,7 +10980,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_go_back()
 	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and skill_btns[kc - KEY_1].visible and not skill_btns[kc - KEY_1].disabled:
 		skill_btns[kc - KEY_1].pressed.emit()
-	elif kc >= KEY_6 and kc < KEY_6 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_6].is_visible_in_tree() and not comp_sk_btns[kc - KEY_6].disabled:   # 동료 스킬
+	elif kc >= KEY_6 and kc < KEY_6 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_6].is_visible_in_tree() and not comp_sk_btns[kc - KEY_6].disabled:   # 영웅 스킬
 		comp_sk_btns[kc - KEY_6].pressed.emit()
 	elif MENU_KEYS.has(kc) and not _modal_open():   # 아래 메뉴 여섯 칸
 		menu_btns[MENU_ORDER[MENU_KEYS.find(kc)]].pressed.emit()
@@ -11078,7 +11075,7 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	var dlg := AcceptDialog.new()
 	dlg.title = "캐릭터 정보"
 	dlg.ok_button_text = "닫기"
-	# 가운데 용사(산 외형 그대로), 양옆에 장착한 장비·유물·스킬·펫 그림, 아래에 파티 동료. 전투력 구성 막대는 뺌
+	# 가운데 용사(산 외형 그대로), 양옆에 장착한 장비·유물·스킬·펫 그림, 아래에 파티 영웅. 전투력 구성 막대는 뺌
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	dlg.add_child(vb)
@@ -11138,7 +11135,7 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	vb.add_child(prow)
 	for ski in range(game.skill_slots()):
 		_char_slot(dlg, prow, 1, game.active_skill(ski), ski)
-	if game.skill_slots() > 3:   # 한 줄에 다 안 들어가면 동료와 펫은 아랫줄로
+	if game.skill_slots() > 3:   # 한 줄에 다 안 들어가면 영웅과 펫은 아랫줄로
 		prow = HBoxContainer.new()
 		prow.alignment = BoxContainer.ALIGNMENT_CENTER
 		prow.add_theme_constant_override("separation", 6)
@@ -11422,7 +11419,7 @@ func _refresh() -> void:
 		_seen_world = gm.pool_world()
 		_sfx("world")
 		_buzz(120)
-		if _ready_done:   # 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 동료 소개)
+		if _ready_done:   # 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 영웅 소개)
 			_pending_reveal = _seen_world
 	if _pending_reveal > 0 and not _modal_open():
 		_world_reveal(_pending_reveal)
@@ -11496,6 +11493,11 @@ func _refresh() -> void:
 		_apply_tab_icons()
 	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == "추천"
 	var hl: Array = gm.hero_level()   # 용사 레벨·경험치
+	battle_view.lead = Companions.illust(gm, Companions.main(gm)[0]).get_file().get_basename() if not Companions.party(gm).is_empty() else "hero"
+	if profile_face.get_meta("pic", "") != battle_view.lead:   # 대표 그림은 편성 첫 칸
+		profile_face.set_meta("pic", battle_view.lead)
+		get_tree().call_group("lead", "queue_redraw")
+		profile_face.texture = load("res://assets/art/face_%s.png" % battle_view.lead)
 	profile_name.text = "%s Lv.%d%s" % [Lang.own(gm.nick), hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]
 	profile_name.add_theme_font_size_override("font_size", 15 if gm.nick.length() > 5 else 18)   # 여덟 글자 이름에 VIP 까지 붙으면 윗줄이 넘침
 	exp_bar.value = hl[1]
@@ -11579,7 +11581,7 @@ func _refresh() -> void:
 				if game.holdings[si][k] > 0:
 					parts.append("%s %s장" % [PlayerGame.GRADE_NAMES[k], NumFmt.count(game.holdings[si][k])])
 			sys_hold[si].text = "보유: " + (" · ".join(parts) if parts.size() > 0 else "없음")
-			if Codex.SYS.has(si) or si == Companions.SYS:   # 장비·유물(·동료)은 도감 등급별 발견 수 (위 도감 머리글과 겹치지 않게 짧게)
+			if Codex.SYS.has(si) or si == Companions.SYS:   # 장비·유물(·영웅)은 도감 등급별 발견 수 (위 도감 머리글과 겹치지 않게 짧게)
 				sys_hold[si].text = "소환 등급 확률: N ~ %s 까지 등장" % Codex.rarities[Codex.rarity_of_grade(game.pool_top())]["name"]
 	if _cur() == dg_box.get_parent():
 		_refresh_dungeons()
@@ -11595,7 +11597,7 @@ func _refresh() -> void:
 			tot += dn
 			ic.append("%s %d/%d" % [PlayerGame.SYSTEM_NAMES[cs], dn, Codex.list(cs).size()])
 		tot += Companions.discovered(gm)
-		ic.append("동료 %d/%d" % [Companions.discovered(gm), Companions.all.size()])
+		ic.append("영웅 %d/%d" % [Companions.discovered(gm), Companions.all.size()])
 		var cr := Items.codex_ready(gm)   # 도감 달성 보상 버튼
 		var cn := 0   # 끝없이 이어지는 단계
 		while gm.codex_claimed.has(cn):
@@ -11654,7 +11656,7 @@ func _refresh() -> void:
 				if wmt != wcp.get_child(0): wmt.self_modulate = Color.WHITE if wopen else Color(0.02, 0.02, 0.06)
 				wmt.tooltip_text = BattleView.mon_name(wmt.get_meta("mon", ""), wi + 1) if wi + 1 <= gm.pool_world() else "???"   # 몬스터 그림 툴팁도 잠기면 ???
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.cp(gm.cp() * gm.ad_buff()), NumFmt.cp(gm.req()), NumFmt.korean(r)]
-	var allies := []   # 함께 싸우는 동료·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
+	var allies := []   # 함께 싸우는 영웅·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
 	for si in [2, 3, 0]:
 		var bk := -1
 		for kk in range(Formulas.GRADE_COUNT):
@@ -11663,18 +11665,17 @@ func _refresh() -> void:
 		allies.append([bk, GRADE_COLORS[bk] if bk >= 0 else Color.WHITE, PlayerGame.GRADE_NAMES[bk] if bk >= 0 else ""])
 	var worn_i := Codex.list(0).rfind_custom(func(it): return Codex.copies(gm, it["id"]) > 0)   # 용사 빛은 옛 12단계 색(분홍) 대신 가진 장비의 가장 높은 등급 색
 	allies[2] = [int(Codex.list(0)[worn_i]["rarity"]), Codex.color(Codex.list(0)[worn_i]["id"]), ""] if worn_i >= 0 else [-1, Color.WHITE, ""]
-	var team := []   # 편성한 동료·펫 [그림 경로, 등급 색, 펫인지]
-	# 편성한 동료 — 일러스트 기반 도트로 함께 싸움
+	var team := []   # 편성한 영웅·펫 [그림 경로, 등급 색, 펫인지]
+	# 편성한 영웅 — 일러스트 기반 도트로 함께 싸움
 	var line_up: Array = Companions.party(gm)
 	if battle_view.in_contest() and battle_view.contest_title() == ct_cast[0]:   # 여러 팀이 차례로 싸움
 		var per: int = ct_cast[2]
 		var wave := int(battle_view.contest_part() * ceilf(float(ct_cast[1].size()) / per))
 		line_up = ct_cast[1].slice(wave * per, (wave + 1) * per)
-	for want in [["딜러", "지원"], ["힐러"], ["탱커"]]:
-		for cid in line_up:
-			if want.has(Companions.role_name(cid)):
-				team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])
-	for cc in gm.comp_casts:   # 동료 스킬 발동 알림
+	line_up.reverse()   # 첫 칸이 맨 앞
+	for cid in line_up:
+		team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])
+	for cc in gm.comp_casts:   # 영웅 스킬 발동 알림
 		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), str(Companions.info(cc[0])["fx"]).get_slice(" ", 0))
 	gm.comp_casts.clear()
 	# 펫 — 도감에서 가장 좋은 펫이 용사를 따라다님
@@ -11759,7 +11760,7 @@ func _refresh() -> void:
 		var ait := Daily.attend_item(gm, i)
 		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])
 	_reward_row(attend_tiles)
-	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # 첫 주의 마지막 칸은 SSR 동료 얼굴
+	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # 첫 주의 마지막 칸은 SSR 영웅 얼굴
 	if hero7:
 		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)
 		attend_tiles[-1].set_meta("amt", -1.0)
@@ -12114,7 +12115,7 @@ func _refresh() -> void:
 			_sfx("summon")
 		_skill_on[i] = on
 		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], gm.skill_wait(i))
-	var cpid: Array = Companions.main(gm)   # 편성 동료 스킬 버튼 갱신
+	var cpid: Array = Companions.main(gm)   # 편성 영웅 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
 		cb.visible = ci < cpid.size()
@@ -12196,12 +12197,12 @@ func _refresh() -> void:
 			var top_r := Codex.rarity_of_grade(gm.pool_top())
 			if gm.pool_world() >= 2 and int(Codex.rarities[top_r]["min_grade"]) == gm.pool_top() and gm.holdings[s][gm.pool_top()] == 0:
 				txt += "\nNEW [%s]" % Codex.rarities[top_r]["name"]
-		if s == Companions.SYS:   # 동료 — 최고 등급·보유 수
+		if s == Companions.SYS:   # 영웅 — 최고 등급·보유 수
 			var cb := -1
 			for cc in Companions.all:
 				if Companions.owned(gm, cc["id"]):
 					cb = maxi(cb, int(cc["rarity"]))
-			txt = "아직 없음" if cb < 0 else "최고 %s · 동료 %d/%d명\n배율 x%s" % [Codex.rarities[cb]["name"], Companions.discovered(gm), Companions.all.size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Companions.cp_mult(gm))]
+			txt = "아직 없음" if cb < 0 else "최고 %s · 영웅 %d/%d명\n배율 x%s" % [Codex.rarities[cb]["name"], Companions.discovered(gm), Companions.all.size(), NumFmt.korean(gm.system_mult(s) * gm.complete_mult(s) * Companions.cp_mult(gm))]
 		if Codex.SYS.has(s) or s == Companions.SYS:   # 내부 "배율 x113" 대신 장르 공통 천장(확정까지 남은 횟수)
 			pass
 			txt = txt.replace("\n" + txt.get_slice("\n", 1), "") if txt.contains("\n") else txt
@@ -12334,7 +12335,7 @@ func _refresh_shop(gm: PlayerGame) -> void:   # _refresh 의 상점 부분
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
 	_dot_on(pkg_head_btn, vg)
 	_hl(pkg_head_btn, vg)
-	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", []), _cos_id(), gm.pool_top()])   # 확정권 등급 / 월드가 열려 신규 동료가 바뀌면 그림도
+	var feat := Packages.featured(gm) + str([gm.limits.get("lim_hero", []), gm.limits.get("lim_gear", []), _cos_id(), gm.pool_top()])   # 확정권 등급 / 월드가 열려 신규 영웅이 바뀌면 그림도
 	if feat != _feat:
 		_feat = feat
 		for pk in get_tree().get_nodes_in_group("pkg_pick"):
@@ -12452,7 +12453,7 @@ func _refresh_pay(gm: PlayerGame) -> void:
 		_reward_state(pay_btns[i], r[2], "₩" + NumFmt.korean(r[0]), got, not got and won >= r[0], won / r[0], "sys_2" if hero else r[1])
 		if hero:
 			var hid := Packages.featured(gm)
-			if hid != "" and pay_btns[i].get_meta("hero", "") != hid:   # 월드가 열려 신규 동료가 바뀌면 얼굴도
+			if hid != "" and pay_btns[i].get_meta("hero", "") != hid:   # 월드가 열려 신규 영웅이 바뀌면 얼굴도
 				pay_btns[i].set_meta("hero", hid)
 				pay_btns[i].icon = UiTheme.icon(Companions.face(gm, hid), 50)
 				_rar_mark(pay_btns[i], int(Companions.info(hid)["rarity"]))

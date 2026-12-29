@@ -75,7 +75,7 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 
 
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
-	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
+	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 영웅 숫자부터 줄임
 		return
 	if fs >= 24 and size.y < 500.0:   # 낮은 화면에서는 큰 숫자도 둘까지: 오래된 것부터 바로 사라짐
 		var bigs := _floats.filter(func(f): return f.size() > 5 and f[4] >= 24)
@@ -403,11 +403,11 @@ func _fit_fs(font: Font, txt: String, fs: int, max_w: float) -> int:
 	return fs
 
 
-# 동료 스킬 발동 — 동료들 위에 하늘색 글자가 떠오름
+# 영웅 스킬 발동 — 영웅들 위에 하늘색 글자가 떠오름
 const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐러": Color("5ee07a"), "지원": Color("ffd24d")}
 
 
-# 동료 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
+# 영웅 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
 const CFX_T := 1.35   # 1.1 (마지막 연출이 보일 만큼)
 var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
@@ -464,7 +464,7 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE, a :
 	draw_set_transform(_shk)
 
 
-func _aura(foot: Vector2, h: float, col: Color, n: int, k: float) -> void:   # 발밑 빛과 위로 피어오르는 도트 알갱이 n개 (용사 장비 등급, 동료 스킬)
+func _aura(foot: Vector2, h: float, col: Color, n: int, k: float) -> void:   # 발밑 빛과 위로 피어오르는 도트 알갱이 n개 (용사 장비 등급, 영웅 스킬)
 	_glow(foot, (40.0 + 3.0 * sin(_t * 6.0)) * k, Color(col.lightened(0.2), 1.0), 0.35)
 	for gi in range(n):
 		var gq := fmod(_t * 0.9 + gi * 0.37, 1.0)
@@ -506,15 +506,18 @@ func _strip(y: float, h: float, col: Color, edge := Color(0, 0, 0, 0)) -> void: 
 			draw_polygon(PackedVector2Array([Vector2(q[0], r[0]), Vector2(q[1], r[0]), Vector2(q[1], r[0] + r[1]), Vector2(q[0], r[0] + r[1])]), PackedColorArray([q[2], q[3], q[3], q[2]]))
 
 
-# 용사 그림마다 [키 배율, 발 x, 머리 x, 머리 위 y, 등 x, 등 y, 머리 폭] (그림 크기에 대한 비율, 키 배율과 머리 폭은 용사 키 기준)
+var lead := "hero"   # 편성 첫 칸의 영웅 그림. 전투의 맨 앞과 메뉴의 대표 그림
+# 맨 앞 영웅의 그림마다 [키 배율, 발 x, 머리 x, 머리 위 y, 등 x, 등 y, 머리 폭] (그림 크기에 대한 비율, 키 배율과 머리 폭은 용사 키 기준)
 const HERO_PIC := {"hero": [1.0, 0.5, 0.51, 0.05, 0.5, 0.27, 0.13], "hero_atk": [1.0, 0.45, 0.6, 0.13, 0.62, 0.3, 0.13]}
+const PIC := [1.0, 0.5, 0.5, 0.0]
 
 
 func _hero_rect(pic: String, foot: Vector2, k: float) -> Rect2:
 	var tx := _tex(pic)
-	var h: float = 105.0 * k * HERO_PIC[pic][0]
+	var at: Array = HERO_PIC.get(pic, PIC)
+	var h: float = 105.0 * k * at[0]
 	var w: float = h * tx.get_width() / tx.get_height()
-	return Rect2(foot - Vector2(w * HERO_PIC[pic][1], h), Vector2(w, h))
+	return Rect2(foot - Vector2(w * at[1], h), Vector2(w, h))
 
 
 func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, col := Color.WHITE) -> void:
@@ -522,8 +525,9 @@ func _hero_draw(ci: CanvasItem, pic: String, r: Rect2, col := Color.WHITE) -> vo
 	ci.draw_texture_rect(tx.call(pic), r, false, col)
 
 
-func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   # 메뉴에서 쓰는 용사 그림
-	_hero_draw(ci, "hero", _hero_rect("hero", foot, k))
+func draw_hero(ci: CanvasItem, foot: Vector2, k: float, _own := {}) -> void:   # 메뉴에서 쓰는 대표 영웅 그림
+	ci.add_to_group("lead")   # 대표가 바뀌면 다시 그림
+	_hero_draw(ci, lead, _hero_rect(lead, foot, k))
 
 
 func _foot_fx(i: int, foot: Vector2) -> void:
@@ -559,7 +563,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
 
 
-func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽 단추 옆에 나타나는 스킬 이름 띠 (용사·동료). cp: 진행 0~1
+func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽 단추 옆에 나타나는 스킬 이름 띠 (용사·영웅). cp: 진행 0~1
 	var ca := minf(clampf((1.0 - cp) * 4.0, 0.0, 1.0), cp * 9.0)
 	var cw := 96.0 + font.get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var x := maxf(104.0, minf(174.0, size.x - cw - 24.0)) if _narrow() else 20.0   # 버프 칸 오른쪽
@@ -628,7 +632,7 @@ static func boss_pic(g: int) -> String:   # 월드 보스는 월드 그림, 구�
 
 var _b_rect := Rect2()
 var _mons := range(5).map(func(_i): return [1.0, 1.0, 1.0, 0.0])
-var _shot_ph := {}   # 동료 탄이 막 맞았는지
+var _shot_ph := {}   # 영웅 탄이 막 맞았는지
 var _aim := 0   # 지금 노리는 몬스터
 var _mon_mid := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 
@@ -1058,7 +1062,7 @@ func _draw_floats(font: Font, w: float, dmg: bool) -> void:
 			var fw := font.get_string_size(Lang.s(f[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
 			fp = Vector2(minf(p.x - fw / 2.0, w - 84.0 - fw), p.y - fage * DMG_V)
 			c.a *= clampf((fp.y - ffs * 0.8 - _dmg_top()) / 20.0, 0.0, 1.0)   # 알림·단추에 닿기 전에 사라짐
-		var oc := Color(0.03, 0.03, 0.08)   # 검은 외곽선 (하늘·몬스터 위에서도 읽힘). 피해 숫자는 동료(24 미만)가 남색, 치명타(24 초과)가 제 색의 어두운 톤
+		var oc := Color(0.03, 0.03, 0.08)   # 검은 외곽선 (하늘·몬스터 위에서도 읽힘). 피해 숫자는 영웅(24 미만)가 남색, 치명타(24 초과)가 제 색의 어두운 톤
 		if f.size() > 5 and f[4] != 24:
 			oc = Color("12305c") if f[4] < 24 else c.darkened(0.8)
 		draw_string_outline(font, fp + Vector2(0, 1), Lang.s(f[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, (10 if f.size() > 5 else 7) if f[4] < 24 else 12, Color(oc, c.a))
@@ -1153,15 +1157,20 @@ func _draw() -> void:
 	var bob := sin(_t * 14.0) * 3.0 if dash else 0.0   # 서 있을 때는 숨쉬기(_idle)로
 	var blocked: bool = info.get("blocked", false) and not in_contest()
 	var lunge := maxf(0.0, sin(_t * 3.0)) * 22.0   # 막힌 보스전에서도 싸움
-	var hx := (w * 0.27 if not _narrow() else 122.0 + 172.0 * k) + lunge   # 세로 화면 — 맨 뒤 동료(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
+	var hx := (w * 0.27 if not _narrow() else 122.0 + 172.0 * k) + lunge   # 세로 화면 — 맨 뒤 영웅(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
 	if h >= 700.0:
 		hx = w * 0.40 + lunge
-	# 함께 싸우는 동료(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
+	# 함께 싸우는 영웅(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
-	var team: Array = info.get("team", [])   # 편성한 동료(최대 5)·펫 — 아이템 그림으로 함께 싸움 (편성이 비면 아래 기존 대표 동료·펫)
+	var team: Array = info.get("team", []).duplicate()   # 편성한 영웅(최대 5)·펫
+	var front: Array = []   # 펫 앞의 마지막 = 편성 첫 칸. 맨 앞에 섬
+	for fi in range(team.size() - 1, -1, -1):
+		if not team[fi][2]:
+			front = team.pop_at(fi)
+			break
 	var many := team.filter(func(x): return not x[2]).size() > 3
 	var tpos := [[-126.0, -22.0], [-176.0, 8.0], [-74.0, 6.0], [-130.0, 24.0]]
-	# 자리 / [x, y] 동료 차례로, 끝이 펫. 마지막 동료(탱커)가 맨 앞
+	# 자리 / [x, y] 영웅 차례로, 끝이 펫. 마지막 영웅(탱커)가 맨 앞
 	if many:
 		tpos = [[-116.0, -26.0], [-174.0, -22.0], [-216.0, 6.0], [-142.0, 14.0], [-74.0, 6.0], [-104.0, 28.0]]
 	if h >= 700.0:   # 크게 볼 때는 아래 바닥이 넓어 앞뒤로 더
@@ -1171,10 +1180,10 @@ func _draw() -> void:
 	var last := tpos.size() - 1
 	if h < 500.0:   # 낮은 화면: 펫이 스킬 칸 뒤로 숨지 않게
 		tpos[last][1] = 12.0
-	var order := range(team.size())   # 뒤에 선 동료부터 그림
+	var order := range(team.size())   # 뒤에 선 영웅부터 그림
 	var slot_of := func(i: int) -> int: return last if team[i][2] else mini(i, last - 1)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
-	var shots: Array = []   # 동료 공격 탄 [출발점, 등급 색, 순번] — 몬스터 위에 그림
+	var shots: Array = []   # 영웅 공격 탄 [출발점, 등급 색, 순번] — 몬스터 위에 그림
 	for ti: int in order:
 		var tm: Array = team[ti]
 		var slot: int = slot_of.call(ti)
@@ -1182,7 +1191,7 @@ func _draw() -> void:
 			var pn: String = tm[0].get_file().get_basename()
 			_cache[tm[0]] = _px(pn, 30 if tm[2] else 48) if ResourceLoader.exists("res://assets/pixel/px_%s.png" % pn) else UiTheme.icon(tm[0], 30 if tm[2] else 48)
 		var tt: Texture2D = _cache[tm[0]]
-		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # 동료 도트는 배율을 따로 (일러스트 기반 25x38)
+		var tsz: float = (float(tm[3]) if tm.size() > 3 else 1.9) * k * (1.0 if tm[2] else 1.15)   # 영웅 도트는 배율을 따로 (일러스트 기반 25x38)
 		var tx: float = maxf(hx + tpos[slot][0] * k, tsz * tt.get_width() / 2.0 + 4.0) + maxf(0.0, sin(_t * 3.0 + 1.5 + ti)) * 14.0
 		var ty: float = ground + tpos[slot][1] * k - (absf(sin(_t * 12.0 + ti * 2.0)) * 4.0 if dash else 0.0)
 		var tcol: Color = tm[1]
@@ -1239,9 +1248,11 @@ func _draw() -> void:
 			var pp := fmod(pq * 1.2 + pi * 0.618, 1.0)
 			draw_circle(Vector2(hx + sin(pi * 2.4) * 52.0 * k, ground - 180.0 * k * pp), 4.5 * (1.0 - pp) + 1.0, Color(1.0, 0.95, 0.6, pa))
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
-	var hpic := "hero_atk" if _atk_t > 0.0 and not _ct_over() else "hero"
+	var stand: String = "hero" if front.is_empty() else front[0].get_file().get_basename()
+	var swing := _atk_t > 0.0 and not _ct_over()
+	var hpic := "hero_atk" if swing and stand == "hero" else stand   # 공격 그림이 없는 영웅은 앞으로 내지름
 	var hurt := _hurt_t / HURT_T
-	var hr := _hero_rect(hpic, Vector2(hx - hurt * 7.0 * k, ground + 10 + bob), k * 1.19)   # 어른 비율이라 조금 크게
+	var hr := _hero_rect(hpic, Vector2(hx - hurt * 7.0 * k + (9.0 * k if swing and stand != "hero" else 0.0), ground + 10 + bob), k * 1.19)   # 어른 비율이라 조금 크게
 	var hcol := Color.WHITE.lerp(Color(1.5, 0.6, 0.55), hurt)
 	var lose: float = 0.0   # 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
 	if in_contest() and not _ct["win"]:
@@ -1252,14 +1263,18 @@ func _draw() -> void:
 		draw_set_transform(shk + pv - pv.rotated(la), la)
 	_foot_fx(0, Vector2(hx, ground + 8.0))
 	# 장비 오라 — 장비 최고 등급 색으로 용사 뒤가 빛남 (희귀 이상), 전설 이상은 빛 알갱이가 피어오름
-	if allies.size() > 2 and int(allies[2][0]) >= 2:
+	if front.size() > 4 and front[4] != null:   # 스킬 쓰는 동안 역할 색으로 빛남
+		_aura(Vector2(hr.get_center().x, hr.end.y - 4.0 * k), hr.size.y * 0.95, front[4], 9, k)
+	elif allies.size() > 2 and int(allies[2][0]) >= 2:
 		var gk := int(allies[2][0])
 		var gc: Color = allies[2][1]
 		_aura(Vector2(hr.get_center().x, hr.end.y - 4.0 * k), hr.size.y * 1.05, gc, [0, 0, 0, 6, 10, 14][gk], k)
 	for gi in range(2 if _run > 0.0 and lose <= 0.0 else 0):   # 질주 잔상
 		_hero_draw(self, hpic, Rect2(hr.position - Vector2((36.0 - 18.0 * gi) * k * _run, 0), hr.size), Color(0.7, 0.85, 1.4, (0.16 + 0.14 * gi) * _run))
-	if hpic != "hero" or not _idle("hero", hr, _t * 0.6, hcol):
+	if swing or not _idle(stand, hr, _t * 0.6, hcol):
 		_hero_draw(self, hpic, hr, hcol)
+	if front.size() > 5 and not _ct_over():
+		shots.append([hr.get_center(), front[1], team.size(), front[5]])
 	var gear: Array = info.get("gear", [])   # 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):
 		if not _cache.has(gear[gi]):
@@ -1275,7 +1290,7 @@ func _draw() -> void:
 	if in_contest():   # 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
 		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
 	hp = maxf(hp - _dip, minf(hp, 0.08))
-	var top_y: float = hr.position.y + hr.size.y * HERO_PIC[hpic][3] - 6.0 * k - 12
+	var top_y: float = hr.position.y + hr.size.y * HERO_PIC.get(hpic, PIC)[3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	if str(info.get("title", "")) != "":
 		var tf := get_theme_default_font()
@@ -1397,14 +1412,14 @@ func _draw() -> void:
 		draw_texture_rect(cht, Rect2(_chest[0] - Vector2(0, cs * cht.get_height()), Vector2(cs * cht.get_width(), cs * cht.get_height())), false, Color(1, 1, 1, ca))
 	for c in _coins:   # 골드 동전
 		draw_texture_rect(ct, Rect2(c[0] - Vector2(10, 10), Vector2(20, 20)), false)
-	# 편성 동료가 적에게 탄을 쏨
+	# 편성 영웅이 적에게 탄을 쏨
 	var tgt := Vector2(w * 0.64, ground - 36.0 * k)
-	if not boss and not in_contest() and _mon_mid[_aim] != Vector2.ZERO:   # 동료도 용사가 노리는 몬스터를 침
+	if not boss and not in_contest() and _mon_mid[_aim] != Vector2.ZERO:   # 영웅도 용사가 노리는 몬스터를 침
 		tgt = _mon_mid[_aim]
 	for sh in shots:
 		var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 		var sfx_n: PackedStringArray = sh[3].split(" ")   # [색, 날아가는 모양, 맞는 모양]
-		if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 동료가 맞힌 피해도 작은 숫자로
+		if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 영웅이 맞힌 피해도 작은 숫자로
 			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("d6f0ff"), 20)
 		_shot_ph[sh[2]] = ph
 		if ph < 0.8:
@@ -1459,7 +1474,7 @@ func _draw() -> void:
 			fy = size.y * 0.36 + 98.0
 		elif _warn_t > 0.0:   # 보스 경고 띠와 겹치면 띠 아래로
 			fy = size.y * 0.3 + (132.0 if str(info.get("boss_kind", "")) != "" else 76.0)
-		elif not _cfx.is_empty():   # 동료 스킬 띠 아래로
+		elif not _cfx.is_empty():   # 영웅 스킬 띠 아래로
 			fy = maxf(96.0, ground - 180.0 * k - 40.0) + 88.0
 		if h >= 700.0:   # 전투 보기에서는 하늘 구석이 아니라 용사 머리 위에
 			fs = 26
@@ -1680,7 +1695,7 @@ func _draw_reborn(a: float) -> void:   # 환생 알림 그림 (환생 창의 장
 	UiTheme.rays(self, foot - Vector2(0, 120), size.x * 0.62, Color(1.0, 0.85, 0.4, 0.34 * a), _t)
 	if a >= 1.0:   # 알갱이는 옅어지는 값을 안 받아 다 밝아진 동안만
 		_aura(foot, 230.0, Color(1.0, 0.88, 0.5), 16, 1.6)
-	draw_texture_rect(_tex("hero"), _hero_rect("hero", foot, 1.5), false, Color(1, 1, 1, a))
+	draw_texture_rect(_tex(lead), _hero_rect(lead, foot, 1.5), false, Color(1, 1, 1, a))
 
 
 var _bar := StyleBoxFlat.new()   # 둥근 막대

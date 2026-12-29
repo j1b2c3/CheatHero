@@ -398,7 +398,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		fails += 1
 		print("FAIL menu lock ", b.get_meta("lock"), " ", _s.page_title.text)
 	_s._close_page()   # 초반에 다이아를 쥔 채 막히면 손가락이 [강해지기], 다이아가 없으면 없음
-	var sc: Array = _s.comp_ui["cells"].filter(func(q): return not Companions.owned(_s.game, q[1]))   # 없는 동료 칸에 이전 게임의 별이 남지 않는지
+	var sc: Array = _s.comp_ui["cells"].filter(func(q): return not Companions.owned(_s.game, q[1]))   # 없는 영웅 칸에 이전 게임의 별이 남지 않는지
 	_s._stars(sc[0][0], 3, Rect2())
 	sc[0][0].set_meta("sig", "")
 	_s._refresh_comp()

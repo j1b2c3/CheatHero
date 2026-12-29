@@ -1,6 +1,6 @@
-# 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월). 동료는 골드를 쓰지 않아 각성·초월만. 재화 3종류:
+# 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월). 영웅은 골드를 쓰지 않아 각성·초월만. 재화 3종류:
 #   레벨 = 골드(전 시스템 공통, 진행도에 비례해 오름) / 각성 = 그 시스템의 조각(16장 초과 잉여 장수를 분해) / 초월 = 시스템별 희귀 재화(콘텐츠 보상)
-# 비중 W: 장비·동료(영웅)·유물은 효과가 크고, 스킬·펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
+# 비중 W: 장비·영웅(영웅)·유물은 효과가 크고, 스킬·펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
 class_name Enhance
 extends RefCounted
 
@@ -48,7 +48,7 @@ static func wait_tier(p, s: int, t: int) -> bool:   # 승급해야 더 오름
 	return t == 0 and lvl(p, s, 0) >= cap(p, 0) and cap(p, 0) < LV_CAP_MAX
 
 
-static func off(s: int, t: int) -> bool:   # 동료 레벨은 동료마다 영혼석과 훈련서로 올림 (Companions)
+static func off(s: int, t: int) -> bool:   # 영웅 레벨은 영웅마다 영혼석과 훈련서로 올림 (Companions)
 	return s == 2 and t == 0
 
 
@@ -164,7 +164,7 @@ const SWAP_RATE := 20.0
 
 
 # 재료 교환: 초월이 상한에 닿은 장비·스킬·펫·유물의 재료에서 다음 세 단계 몫을 뺀 나머지.
-#   패키지를 사면 30일차부터 늘 상한이라 수십억 개씩 쌓이고, 동료 레벨에 드는 영혼석만 모자람
+#   패키지를 사면 30일차부터 늘 상한이라 수십억 개씩 쌓이고, 영웅 레벨에 드는 영혼석만 모자람
 static func surplus(p, s: int) -> float:
 	if s == 2 or lvl(p, s, 2) < cap(p, 2):
 		return 0.0
@@ -200,7 +200,7 @@ static func melt(p, s: int) -> int:
 		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
 		if extra > 0:
 			p.holdings[s][k] = Formulas.STAR_COPIES[-1]
-			p.codex_conv[s][k] -= extra   # 도감 기준도 같이 줄임 (안 줄이면 그만큼 다시 뽑을 때까지 소환이 도감·동료에 안 들어감)
+			p.codex_conv[s][k] -= extra   # 도감 기준도 같이 줄임 (안 줄이면 그만큼 다시 뽑을 때까지 소환이 도감·영웅에 안 들어감)
 			got += extra * (k + 1)
 	p.frag[s] = float(p.frag[s]) + got
 	p.runes += got * 0.05   # 분해하면 룬도 조금

@@ -43,9 +43,9 @@ func _initialize() -> void:
 		var g: int = w * Formulas.STAGES
 		return [w, WorldData.world_name(w), WorldData.boss_name(g), _e(Formulas.req_cp(g)), "x%s" % (_n(p.wall(g)) if p.wall(g) < 1e9 else _e(p.wall(g))) if p.wall(g) >= 1000 else "x%.1f" % p.wall(g), _e(Formulas.req_cp(g) * p.wall(g))]))
 	_table("2. 월드별 소환 확률", ["월드"] + R, range(1, 11).map(func(w): return [w] + Info.rarity_rates(w).map(func(x): return "%.4f%%" % (x * 100.0) if x > 0.0 else "없음")))
-	_table("3. 등급별 값", ["등급", "도감 기본 효과", "동료 전투 패시브 기본", "동료 보조 패시브 기본", "동료 돌파 효율", "전용 장비 확률", "용사 스킬 위력", "여는 월드"], range(6).map(func(r):
+	_table("3. 등급별 값", ["등급", "도감 기본 효과", "영웅 전투 패시브 기본", "영웅 보조 패시브 기본", "영웅 돌파 효율", "전용 장비 확률", "용사 스킬 위력", "여는 월드"], range(6).map(func(r):
 		return [R[r], "%.1f%%" % (Codex.rarities[r]["base"] * 100.0), "%d%%" % roundi(Companions.POWER_BASE[r] * 100.0), "%d%%" % roundi(Companions.PASSIVE_BASE[r] * 100.0), "x%s" % Companions.GROW_R[r], "%d%%" % roundi(Companions.GEAR_RATE[r] * 100.0), "x%s" % PlayerGame.SKILL_GRADE[r], maxi(1, int(Codex.rarities[r]["min_grade"]) - 4)]))
-	_table("4. 동료 명단", ["등급", "이름", "직업", "역할", "스킬", "스킬 효과", "특성", "패시브", "별 2 패시브"], Companions.all.map(func(c):
+	_table("4. 영웅 명단", ["등급", "이름", "직업", "역할", "스킬", "스킬 효과", "특성", "패시브", "별 2 패시브"], Companions.all.map(func(c):
 		return [R[c["rarity"]], c["name"], c["class"], c["role"], c["skill"], Companions.SKILL_NAMES[c["skill_type"]], Companions.trait_i(c["id"], 0, "-"), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.PASSIVE_NAMES[c["passive2_type"]]]))
 	_table("5. 상품", ["분류", "상품", "정가", "다이아", "1,000원당 다이아", "한도"], Packages.CATALOG.keys().map(func(id):
 		var c: Array = Packages.CATALOG[id]
@@ -59,7 +59,7 @@ func _initialize() -> void:
 		return [t, Formulas.label(t * CheatModel.ZONE), _n(CheatModel.stone_per_tier(t - 1)), _n(range(t).reduce(func(a, k): return a + CheatModel.stone_per_tier(k), 0)), CheatModel.stone_per_day(t - 1)]))
 	_table("10. 레이드 단계", ["단계", "다이아 (1번째 보스)"], [1, 3, 5, 8, 10, 13, 15, 18, 20, 25].map(func(l): return [l, _n(Unlocks.raid_tickets(l) * 100.0)]))
 	_table("11. 별에 드는 조각 (EX 기준)", ["별", "조각"], [1, 2, 3, 5, 8, 10, 15, 20, 25, 30].map(func(l): return [l, _n(Codex.shard_need(l - 1, 5))]))
-	_table("12. 동료 인연", ["인연", "동료", "한 단계"], range(Companions.BONDS.size()).map(func(i): return [Companions.BONDS[i][0], ", ".join(Companions.BONDS[i][1].map(func(id): return Companions.info(id)["name"])), "%.1f%%" % (Companions.bond_pct(i, 1) * 100.0)]))
+	_table("12. 영웅 인연", ["인연", "영웅", "한 단계"], range(Companions.BONDS.size()).map(func(i): return [Companions.BONDS[i][0], ", ".join(Companions.BONDS[i][1].map(func(id): return Companions.info(id)["name"])), "%.1f%%" % (Companions.bond_pct(i, 1) * 100.0)]))
 	var f := FileAccess.open(dir + "/부록_수치표.md", FileAccess.WRITE)
 	if f == null:
 		push_error("쓸 수 없는 폴더: " + dir)

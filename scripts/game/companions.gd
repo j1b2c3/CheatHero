@@ -1,22 +1,23 @@
-# 동료 — 핵심 뽑기 콘텐츠 (사용자 설계 2026-12-20, 문서/지난기록/CheatHero_동료_뽑기_설계.md)
-# 동료마다 이름·직업·일러스트·액티브 스킬·패시브·돌파(중복 조각)·레벨(영혼석과 역할 훈련서)·전용 무기·전용 장신구·코스튬.
-# 데이터: data/companions.csv (등급은 codex_rarity.csv 공용). 동료를 추가하려면 CSV 한 줄 + tools/gen_comp_illust.py 실행.
-# 획득: 동료 소환 — 늘어난 holdings[2] 를 sync() 가 같은 등급 묶음(Codex.rarity_of_grade)의 동료로 바꿈.
-# 효과: 편성(3칸)한 동료의 패시브 + 쿨타임마다 자동 발동하는 스킬 버프. 보유 동료 수만큼 도감 보너스.
+# 영웅 — 핵심 뽑기 콘텐츠 (사용자 설계 2026-12-20, 문서/지난기록/CheatHero_영웅_뽑기_설계.md)
+# 영웅마다 이름·직업·일러스트·액티브 스킬·패시브·돌파(중복 조각)·레벨(영혼석과 역할 훈련서)·전용 무기·전용 장신구·코스튬.
+# 데이터: data/companions.csv (등급은 codex_rarity.csv 공용). 영웅을 추가하려면 CSV 한 줄 + tools/gen_comp_illust.py 실행.
+# 획득: 영웅 소환 — 늘어난 holdings[2] 를 sync() 가 같은 등급 묶음(Codex.rarity_of_grade)의 영웅으로 바꿈.
+# 효과: 편성(3칸)한 영웅의 패시브 + 쿨타임마다 자동 발동하는 스킬 버프. 보유 영웅 수만큼 도감 보너스.
 class_name Companions
 extends RefCounted
 
 const SYS := 2
+const HERO := "c20"   # 처음부터 가진 영웅. 다른 영웅처럼 키우고 편성에서 뺄 수도 있음
 const SLOTS := 5
 const SLOT_OPEN := [0, 0, 0, 7501, 17501]   # 편성 칸이 열리는 최고 기록
 const MAIN := 3   # 앞의 세 칸은 패시브와 스킬이 적용됨. 서로 곱해져서 칸이 늘면 높은 등급만 천만 배 세지므로
-const BACK_X := 10.0   # 4·5번 칸은 함께 싸우며 그 동료의 보유 효과가 10배
+const BACK_X := 10.0   # 4·5번 칸은 함께 싸우며 그 영웅의 보유 효과가 10배
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
 const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "방치 시간", "스킬 쿨타임", "체력", "회복력"]   # 방치 보상 창과 같은 말로
 enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
 const ROLES := ["탱커", "딜러", "힐러", "지원"]
 const ROLE_SKILL := {"탱커": [16.0, 0.6], "딜러": [8.0, 1.0], "힐러": [8.0, 0.6], "지원": [12.0, 0.7]}   # [스킬 지속 초, 스킬 세기]
-const HEAL_CD_CUT := 5.0       # 힐러 스킬: 다른 동료의 남은 쿨타임 -5초
+const HEAL_CD_CUT := 5.0       # 힐러 스킬: 다른 영웅의 남은 쿨타임 -5초
 const SECOND_STAR := 2         # 두 번째 패시브가 열리는 별
 const CD_STAR := 4             # 스킬 대기가 줄어드는 별
 const CD_STAR_X := 0.9
@@ -26,7 +27,7 @@ const MILESTONE := {SECOND_STAR: "두 번째 패시브", CD_STAR: "스킬 대기
 const TRAITS := {
 	"open": ["선제", 0.7, 2.3, 1.0, "보스전 첫 10초 x2.3"],
 	"end": ["마무리", 0.6, 3.0, 0.95, "보스 체력 30% 아래 x3"],
-	"link": ["협공", 0.7, 1.8, 1.05, "다른 동료 스킬과 겹치면 x1.8"],
+	"link": ["협공", 0.7, 1.8, 1.05, "다른 영웅 스킬과 겹치면 x1.8"],
 	"time": ["지연", 0.9, 1.0, 0.95, "보스 시간 +1초, 최대 3초"],
 	"burst": ["일격", 2.0, 1.0, 2.0, ""],   # 지속 시간이 절반
 	"luck": ["행운", 0.4, 7.0, 1.0, "1/4 확률로 x7"],
@@ -42,7 +43,7 @@ const LV_STAR := 15            # 돌파 한 번, 또는 등급 하나에 오르�
 const LV_COST_X := 1.08        # 레벨 1당 재료
 const BOOK_RATE := 0.2         # 훈련서는 영혼석의 이만큼
 const BOOK_NAMES := ["수호 훈련서", "투지 훈련서", "치유 훈련서", "지휘 훈련서"]   # ROLES 순서
-const GEAR_RATE := [0.0, 0.0, 0.0, 0.3, 0.6, 1.0]   # 등급별: 그 동료를 1장 뽑을 때 전용 장비가 함께 나올 확률
+const GEAR_RATE := [0.0, 0.0, 0.0, 0.3, 0.6, 1.0]   # 등급별: 그 영웅을 1장 뽑을 때 전용 장비가 함께 나올 확률
 const TIER_STEP := 0.05        # 전용 장비 1등급당 효과 +5%
 const TIER_LV := 10            # 전용 장비 1등급당 강화 한도 +10
 const SET_CD := 0.8            # 무기·장신구를 둘 다 가지면 쿨타임 x0.8
@@ -56,13 +57,13 @@ const WEAPON_STEP := 0.03   # 전용 무기 1단계당 패시브 +3%
 const ACC_STEP := 0.03   # 전용 장신구 1단계당 스킬 +3%
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
-const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
+const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 영웅을 뽑고 키워도 강해짐
 const SYNERGY := {3: 0.1, 4: 0.2}   # 편성한 다섯 명의 역할 가짓수 → 전투력
 # 소환하면 조각 PULL_SHARDS 개. 조각을 UNLOCK 개 모으거나, 1/UNLOCK 확률로 바로 합류한다.
-# 해방에 드는 조각 = 이미 있는 동료가 통째로 나왔을 때 받는 조각 = 첫 별에 드는 조각 (쿠키런: 킹덤의 영혼석과 같은 비율)
+# 해방에 드는 조각 = 이미 있는 영웅이 통째로 나왔을 때 받는 조각 = 첫 별에 드는 조각 (쿠키런: 킹덤의 영혼석과 같은 비율)
 const UNLOCK := [5, 5, 10, 20, 30, 40]   # 해방에 드는 조각 (N → EX)
 const PULL_SHARDS := 2
-# 상태 p.comp_shard[id] = 아직 없는 동료의 조각. 합류하면 지움
+# 상태 p.comp_shard[id] = 아직 없는 영웅의 조각. 합류하면 지움
 # 상태 p.comp[id] = [1 + 얻은 조각, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]
 enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR, SK, PAS, WN, AN }   # 옛 스킬·패시브 강화(레벨로 합침)·얻은 전용 무기 수·장신구 수
 
@@ -138,7 +139,7 @@ static func acc(p, id: String) -> int:
 	return _g(p, id, ACC) if has_gear(id) else 0
 
 
-static func shards(p, id: String) -> int:   # 없는 동료는 해방까지 모은 조각
+static func shards(p, id: String) -> int:   # 없는 영웅은 해방까지 모은 조각
 	if not owned(p, id):
 		return int(p.comp_shard.get(id, 0))
 	return maxi(0, copies(p, id) - 1 - _g(p, id, SPENT))
@@ -154,7 +155,7 @@ static func unlock(id: String) -> int:
 	return UNLOCK[info(id)["rarity"]]
 
 
-static func star_need(p, id: String) -> int:   # 다음 별에 드는 조각 (구간제 곡선 Codex.shard_need), 없는 동료는 해방에 드는 조각
+static func star_need(p, id: String) -> int:   # 다음 별에 드는 조각 (구간제 곡선 Codex.shard_need), 없는 영웅은 해방에 드는 조각
 	return Codex.shard_need(star(p, id), info(id)["rarity"]) * unlock(id) if owned(p, id) else unlock(id)
 
 
@@ -303,7 +304,7 @@ static func has_set(p, id: String) -> bool:
 	return gear_tier(p, id, 0) > 0 and gear_tier(p, id, 1) > 0
 
 
-# 한 번에 키우기: 모든 동료의 돌파 → 고른 동료(없으면 편성한 셋)를 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
+# 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 셋)를 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
 static func grow_all(p, team := []) -> int:
 	_ensure()
 	var n := 0
@@ -336,7 +337,7 @@ static func wearing(p, id: String) -> bool:
 
 
 static func buy_costume(p, id: String) -> bool:
-	if not owned(p, id) or has_costume(p, id) or p.gems < costume_cost(id):
+	if not owned(p, id) or info(id)["costume"] == "" or has_costume(p, id) or p.gems < costume_cost(id):
 		return false
 	p.gems -= costume_cost(id)
 	wear_new(p, id)
@@ -433,12 +434,14 @@ static func party(p) -> Array:
 	return p.comp_party.filter(func(id): return owned(p, id))
 
 
-static func main(p) -> Array:   # 패시브와 스킬이 적용되는 동료
+static func main(p) -> Array:   # 패시브와 스킬이 적용되는 영웅
 	return party(p).slice(0, MAIN)
 
 
 static func toggle(p, id: String) -> bool:
-	if p.comp_party.has(id):
+	if party(p).has(id):
+		if party(p).size() == 1:   # 싸울 한 명은 남김
+			return false
 		p.comp_party.erase(id)
 	elif owned(p, id) and party(p).size() < slots(p):
 		p.comp_party = party(p)
@@ -468,14 +471,19 @@ static func _front(p, ids: Array) -> float:   # 앞 세 명의 패시브와 스�
 	return m
 
 
-static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 로 바꾸면 달라지는 비율
-	var ids := party(p)
-	var was := team_value(p, ids)
-	ids[i] = id
-	return team_value(p, ids) / was - 1.0
+static func put(ids: Array, i: int, id: String) -> Array:   # i번째에 id 를 세움. 이미 편성한 영웅이면 자리를 맞바꿈
+	var out := ids.duplicate()
+	if out.has(id):
+		out[out.find(id)] = out[i]
+	out[i] = id
+	return out
 
 
-static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
+static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째에 id 를 세우면 달라지는 비율
+	return team_value(p, put(party(p), i, id)) / team_value(p, party(p)) - 1.0
+
+
+static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
 	_ensure()
 	var real: Dictionary = p.comp
 	if equal:
@@ -509,7 +517,8 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3
 						fv[key] = v
 						fronts[key] = [pool[i], pool[j], pool[k]]
 	var best: Array = []
-	for f in fronts.values():
+	for f: Array in fronts.values():
+		f.sort_custom(func(a, b): return role_i(a) < role_i(b))   # 첫 칸이 맨 앞에 서므로 탱커부터
 		var t := _fill(p, f)
 		if best.is_empty() or team_value(p, t) > team_value(p, best):
 			best = t
@@ -517,8 +526,16 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3
 	return best
 
 
-static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세지는 동료로 (보유 효과와 역할)
+static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세지는 영웅으로 (앞 세 칸은 패시브와 스킬까지, 뒤는 보유 효과와 역할)
 	var out := ids.duplicate()
+	while out.size() < MAIN:
+		var left: Array = p.comp.keys().filter(func(x): return owned(p, x) and not out.has(x))
+		if left.is_empty():
+			return out
+		var val := {}
+		for id in left:
+			val[id] = team_value(p, out + [id])
+		out.append(left.reduce(func(a, b): return b if val[b] > val[a] else a))
 	var own := _own_sum(p)
 	var rest: Array = all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not out.has(x))
 	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
@@ -562,7 +579,7 @@ static func synergy(ids: Array) -> float:
 static var sim_off := false   # 밸런스 원인 분리 실험용 (tests/alpha_playthrough.gd "nocomp") — 게임에서는 늘 false
 
 
-static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 동료 효과 없음
+static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 영웅 효과 없음
 	return p.batch_cheat or sim_off
 
 
@@ -578,10 +595,11 @@ static func cp_mult(p) -> float:
 	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * bond_mult(p) * (1.0 + synergy(party(p)))
 
 
-# 인연: 정해진 세 명을 모두 모으면 켜고, 셋의 별이 함께 오를 때마다 한 단계. 40명 모두 한 곳 이상에 들어 있음. p.bonds[이름] = 켠 단계
+# 인연: 정해진 세 명을 모두 모으면 켜고, 셋의 별이 함께 오를 때마다 한 단계. 모두 한 곳 이상에 들어 있음. p.bonds[이름] = 켠 단계
 const BOND_STEP := 0.005   # 한 단계 = 0.5% x 세 명의 등급 순서(N 1 ~ EX 6) 합
 const BONDS := [
 	["시골 친구들", ["c01", "c02", "c03"]],
+	["첫 모험", ["c20", "c01", "c12"]],
 	["든든한 어깨", ["c05", "c11", "c16"]],
 	["장터 사람들", ["c14", "c15", "c28"]],
 	["불꽃의 맹세", ["c12", "c25", "c31"]],
@@ -635,7 +653,7 @@ static func bond_mult(p) -> float:
 	return v
 
 
-static func own_pct(p, id: String) -> float:   # 그 동료 한 명의 보유 효과
+static func own_pct(p, id: String) -> float:   # 그 영웅 한 명의 보유 효과
 	return OWN_PCT * (info(id)["rarity"] + 1) * (1.0 + 0.1 * star(p, id))
 
 
@@ -668,13 +686,13 @@ static func tick(p, dt: float) -> void:
 			cast(p, id)
 
 
-static func cast(p, id: String) -> bool:   # 동료 스킬 발동 (손으로·AUTO 공통)
+static func cast(p, id: String) -> bool:   # 영웅 스킬 발동 (손으로·AUTO 공통)
 	if _off(p) or not main(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:
 		return false
 	var c := info(id)
 	p.comp_cd[id] = skill_cd(p, id)
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[4] != id)   # 다시 쓰면 겹치지 않고 새로 고침
-	if c["role"] == "힐러":   # 힐러 스킬은 다른 동료의 쿨타임을 줄임
+	if c["role"] == "힐러":   # 힐러 스킬은 다른 영웅의 쿨타임을 줄임
 		for o in main(p):
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
@@ -693,7 +711,7 @@ static func cast(p, id: String) -> bool:   # 동료 스킬 발동 (손으로·AU
 	return true
 
 
-static func active_left(p, id: String) -> float:   # 그 동료 스킬 버프 남은 초 (0 = 꺼짐)
+static func active_left(p, id: String) -> float:   # 그 영웅 스킬 버프 남은 초 (0 = 꺼짐)
 	var t := 0.0
 	for b in p.comp_buffs:
 		if b.size() > 4 and b[4] == id:
@@ -709,11 +727,11 @@ static func skill_mult(p, t: int) -> float:
 	return m
 
 
-# ── 소환 → 동료 (Codex.sync 와 같은 방식, codex_conv[2] 공용) ──
-static var last_gear := []   # 마지막 sync 에서 얻은 전용 장비 [[동료, 0 무기/1 장신구, 개수]]
-static var last_gain := {}   # 마지막 sync 에서 동료별로 뽑은 횟수 (소환 결과 창용)
-static var last_full := {}   # 그 가운데 완성된 동료로 나온 횟수
-static var last_shard := {}   # 얻은 조각 (완성된 동료가 겹치면 그 몫까지)
+# ── 소환 → 영웅 (Codex.sync 와 같은 방식, codex_conv[2] 공용) ──
+static var last_gear := []   # 마지막 sync 에서 얻은 전용 장비 [[영웅, 0 무기/1 장신구, 개수]]
+static var last_gain := {}   # 마지막 sync 에서 영웅별로 뽑은 횟수 (소환 결과 창용)
+static var last_full := {}   # 그 가운데 완성된 영웅으로 나온 횟수
+static var last_shard := {}   # 얻은 조각 (완성된 영웅이 겹치면 그 몫까지)
 
 
 static func sync(p) -> Array:
@@ -732,7 +750,7 @@ static func sync(p) -> Array:
 		var pool: Array = all.filter(func(c): return c["rarity"] == r)
 		if pool.is_empty():
 			continue
-		var sure := mini(int(p.comp_sure.get(r, 0)), d)   # 확정으로 나온 완성된 동료
+		var sure := mini(int(p.comp_sure.get(r, 0)), d)   # 확정으로 나온 완성된 영웅
 		p.comp_sure[r] = int(p.comp_sure.get(r, 0)) - sure
 		var full := sure + PullSampler.binomial(p._rng, d - sure, 1.0 / UNLOCK[r])
 		var fa := _spread(p, pool, full)
@@ -749,17 +767,17 @@ static func sync(p) -> Array:
 			if _add(p, id, f, n * PULL_SHARDS):
 				fresh.append(id)
 	p.comp_sure.clear()
-	for id in fresh:   # 새 SSR 이상 동료
+	for id in fresh:   # 새 SSR 이상 영웅
 		if info(id)["rarity"] >= 3:
 			Packages.trigger(p, "lim_hero", id)
 	if not fresh.is_empty():
 		p._cp = -1.0
-		if party(p).size() < slots(p):   # 빈 칸이 있으면 바로 편성 (처음 뽑은 동료가 곧바로 싸움)
-			auto_form(p)
+		if party(p).size() < slots(p):   # 빈 칸이 있으면 바로 편성 (처음 뽑은 영웅이 곧바로 싸움). 세워 둔 자리는 그대로
+			fill(p)
 	return fresh
 
 
-static func _spread(p, pool: Array, d: int) -> Dictionary:   # d 장을 그 등급 동료에게 무작위로
+static func _spread(p, pool: Array, d: int) -> Dictionary:   # d 장을 그 등급 영웅에게 무작위로
 	var add := {}
 	if d > 200:   # ponytail: 대량은 고르게 나누고 나머지만 무작위
 		for c in pool:
@@ -771,7 +789,14 @@ static func _spread(p, pool: Array, d: int) -> Dictionary:   # d 장을 그 등�
 	return add
 
 
-static func _add(p, id: String, full: int, n: int) -> bool:   # 완성된 동료 full 명과 조각 n 개. 새로 합류하면 true
+static func give_hero(p) -> void:   # 기본 지급
+	p.comp[HERO] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	p.comp_shard.erase(HERO)
+	if party(p).size() < slots(p):
+		p.comp_party = party(p) + [HERO]
+
+
+static func _add(p, id: String, full: int, n: int) -> bool:   # 완성된 영웅 full 명과 조각 n 개. 새로 합류하면 true
 	var got := n + full * unlock(id)
 	if owned(p, id):
 		p.comp[id][N] = int(p.comp[id][N]) + got
@@ -787,7 +812,7 @@ static func _add(p, id: String, full: int, n: int) -> bool:   # 완성된 동료
 	return true
 
 
-static func grant(p, id: String, n: int) -> void:   # 정해진 동료를 줌 (신규 동료 패키지)
+static func grant(p, id: String, n: int) -> void:   # 정해진 영웅을 줌 (신규 영웅 패키지)
 	sync(p)   # 밀린 장수를 먼저 나눠 줌
 	var k := int(Codex.rarities[info(id)["rarity"]]["min_grade"])
 	p.holdings[SYS][k] += n
@@ -795,10 +820,10 @@ static func grant(p, id: String, n: int) -> void:   # 정해진 동료를 줌 (�
 	_add(p, id, n, 0)
 	p._cp = -1.0
 	if party(p).size() < slots(p):
-		auto_form(p)
+		fill(p)
 
 
-static func _drop_gear(p, id: String, copies_: int) -> void:   # 뽑은 동료의 전용 무기·장신구가 등급별 확률로 함께 나옴
+static func _drop_gear(p, id: String, copies_: int) -> void:   # 뽑은 영웅의 전용 무기·장신구가 등급별 확률로 함께 나옴
 	var want: float = copies_ * GEAR_RATE[info(id)["rarity"]]
 	var n := int(want) + (1 if p._rng.randf() < want - int(want) else 0)
 	var w: int = n / 2 + (p._rng.randi() % 2 if n % 2 == 1 else 0)
@@ -813,7 +838,7 @@ static var _art_ok := {}
 
 
 static func _art(p, id: String, pre: String) -> String:
-	var a := "res://assets/art/%scomp_%s%s.png" % [pre, id, "_cos" if wearing(p, id) else ""]
+	var a := "res://assets/art/%s%s%s.png" % [pre, "hero" if id == HERO else "comp_" + id, "_cos" if wearing(p, id) else ""]
 	if not _art_ok.has(a):
 		_art_ok[a] = a if ResourceLoader.exists(a) else ""
 	return _art_ok[a]
@@ -868,9 +893,9 @@ static func passive_num(ty: int, v: float) -> String:
 
 static func skill_text(p, id: String, with_dur := true) -> String:
 	var c := info(id)
-	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 
 
-static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 동료 창)
+static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 영웅 창)
 	var c := info(id)
 	return "%s  [%s · %s]\n%s\n%s: %s" % [c["name"], rarity_name(id), c["role"], passive_text(p, id), c["skill"], skill_text(p, id)]

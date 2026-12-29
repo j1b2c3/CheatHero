@@ -1,4 +1,4 @@
-# 여러 동료가 나서는 콘텐츠의 편성과 힘: 동료의 탑(8명)과 레이드(5명씩 세 팀). 용사와 장비 힘은 쓰지 않아 여러 동료를 키우게 됨
+# 여러 영웅이 나서는 콘텐츠의 편성과 힘: 영웅의 탑(8명)과 레이드(5명씩 세 팀). 용사와 장비 힘은 쓰지 않아 여러 영웅을 키우게 됨
 class_name HeroParty
 extends RefCounted
 
@@ -13,7 +13,7 @@ const MIX_X := 2.0   # 탑에서 힘에 곱함
 const WEAK_X := 2.0   # 레이드 보스의 약점 역할은 한 명마다 힘 2배
 
 
-static func power(p, id: String) -> float:   # 동료 한 명의 힘
+static func power(p, id: String) -> float:   # 영웅 한 명의 힘
 	return (1.0 + Companions.POWER_BASE[Companions.info(id)["rarity"]] * Companions.grown(p, id)) * (1.0 + Companions.skill_value(p, id))
 
 
@@ -74,7 +74,7 @@ static func auto(p, kind: String) -> void:
 	p.hero_teams.erase(kind)
 
 
-# ── 동료의 탑 ──
+# ── 영웅의 탑 ──
 static func tower_open(p) -> bool:
 	return maxi(p.best, p.max_g) >= TOWER_OPEN
 

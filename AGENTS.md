@@ -1,4 +1,4 @@
-# 돈무한 용사 키우기
+# 돈무한 모험단 키우기
 
 Godot 4.8, GDScript, 세로 720x1280 방치형 RPG. Claude Code와 Codex가 함께 만든다. 두 도구 모두 이 파일을 따른다.
 

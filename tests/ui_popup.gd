@@ -35,22 +35,22 @@ func _clear() -> void:
 
 func _build() -> void:
 	var g: PlayerGame = _s.game
-	_s.summon_cut = false   # 새 동료 등장 장면은 건너뜀
+	_s.summon_cut = false   # 새 영웅 등장 장면은 건너뜀
 	g.gems = maxf(g.gems, 1e6)
 	g.offline_span = [7200.0, 28800.0]
 	g.offline_gold = 1.2e6
 	g.offline_msg = "2시간 방치"
 	g.offline_gems = 800.0   # 보상이 네 종류일 때 (골드·다이아·조각·재료)
 	g.offline_items = [18.0, 40.0, 0.0]
-	_s.game.comp["c46"] = [1]   # 교체 창은 가진 동료로만 열림
+	_s.game.comp["c46"] = [1]   # 교체 창은 가진 영웅으로만 열림
 	for pc in ["c01", "c02", "c03"]:   # 교체 창은 편성이 꽉 찼을 때만 열림. 새 저장에서도 같은 조건이 되게
 		if not _s.game.comp.has(pc):
 			_s.game.comp[pc] = [1]
 	_s.game.comp_party = ["c01", "c02", "c03"]
-	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["동료의 탑", func(): _s._hero_popup("tower")], ["레이드 편성", func(): _s._hero_popup("raid")], ["동료 초기화", func(): Companions._s(_s.game, Companions.main(_s.game)[0], Companions.LV, 5); _s._ask_reset(Companions.main(_s.game)[0], func(): pass)], ["동료 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
+	_q = [["접속 보상", func(): _s._offline_popup()], ["룰렛", func(): _s._wheel()], ["확률", func(): _s._odds_popup()], ["영웅의 탑", func(): _s._hero_popup("tower")], ["레이드 편성", func(): _s._hero_popup("raid")], ["영웅 초기화", func(): Companions._s(_s.game, Companions.main(_s.game)[0], Companions.LV, 5); _s._ask_reset(Companions.main(_s.game)[0], func(): pass)], ["영웅 교체", func(): _s._comp_swap("c46", func(): pass)], ["주사위", func(): _s._dice()], ["빙고", func(): _s._bingo()], ["이름", func(): _s._rename()],
 		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
-		["동료", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
-		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 동료", func(): _s._show_summon(g.summon(2, 100))],
+		["영웅", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["스킬 칸", func(): _s._skill_equip("s01")], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
+		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 영웅", func(): _s._show_summon(g.summon(2, 100))],
 		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()]] + Packages.MENU_PKG.keys().map(func(k): return ["%s 패키지" % k, func(): _s.page_title.text = k; _s._menu_packages()]) + [["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],
 		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()],
 		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()],
@@ -74,7 +74,7 @@ func _process(_dt: float) -> bool:
 			if absf(_s.size.x - 720.0) > 1.0 or absf(_s.position.x - (vw - 720.0) / 2.0) > 1.0 or _s.side_bg.visible != (z.x > z.y):
 				_bad += 1
 				print("FAIL 넓은 창 %s: 폭 %s 자리 %s 화면 %s" % [z, _s.size.x, _s.position.x, vw])
-	if _f == 4:   # 미리 읽기를 끝까지 돌리면 월드 배경 열 장과 동료 얼굴이 모두 준비됨
+	if _f == 4:   # 미리 읽기를 끝까지 돌리면 월드 배경 열 장과 영웅 얼굴이 모두 준비됨
 		for wi in range(3000):
 			_s._warm()
 			if _s._warm_n > Formulas.WORLDS + 1 + Companions.all.size():
@@ -174,7 +174,7 @@ func _process(_dt: float) -> bool:
 		var dly: Dictionary = _s.game.daily.duplicate()   # 패키지 창: 상품마다 하루 한 번, [오늘 그만 보기] 뒤에는 없음
 		var seen_of: Array = []
 		var omg: int = _s.game.max_g
-		_s.game.max_g = Formulas.STAGES + 1   # 신규 동료 패키지가 뜨는 때
+		_s.game.max_g = Formulas.STAGES + 1   # 신규 영웅 패키지가 뜨는 때
 		for k in range(12):
 			if k == 11:   # 다시 다 뜰 수 있게 하고 그만 보기만 켬
 				_s.game.daily = dly.duplicate()

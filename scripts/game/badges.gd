@@ -39,7 +39,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			t0[PlayerGame.SYSTEM_NAMES[s]] = true
 		elif p.item_tickets.any(func(t): return int(t[0]) == s):   # 안 쓴 종류 선택권·랜덤권
 			t0[PlayerGame.SYSTEM_NAMES[s]] = true
-		elif s != 2 and Items.auto_better(p, s):   # 더 좋은 편성이 있어도 점 (동료는 파티 시너지 선택이 있어 빈 칸만)
+		elif s != 2 and Items.auto_better(p, s):   # 더 좋은 편성이 있어도 점 (영웅은 파티 시너지 선택이 있어 빈 칸만)
 			t0[PlayerGame.SYSTEM_NAMES[s]] = true
 	for cs in Codex.SYS:   # 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
@@ -50,7 +50,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if not p.skill_best().is_empty():   # [자동 장착] 단추와 같은 기준
 		t0[PlayerGame.SYSTEM_NAMES[1]] = true
-	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 동료 — 빈 편성 칸이나 별 강화 가능
+	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 영웅 — 빈 편성 칸이나 별 강화 가능
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:
 		for c in Companions.all:
@@ -160,7 +160,7 @@ static func bond_ready(p) -> bool:
 	return range(Companions.BONDS.size()).any(func(i): return Companions.bond_ready(p, i))
 
 
-static func comp_up(p) -> bool:   # 지금 키울 수 있는 동료가 있음 (별은 전체, 재료 강화는 편성 동료)
+static func comp_up(p) -> bool:   # 지금 키울 수 있는 영웅이 있음 (별은 전체, 재료 강화는 편성 영웅)
 	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):
 		return true
 	return Companions.main(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))
