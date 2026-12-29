@@ -247,6 +247,16 @@ func _process(_dt: float) -> bool:
 			print("FAIL 소환 결과 딱지: ", rt)
 		rd.hide()
 		_s.summon_cut = true
+		var acts := []   # 산 자리에서 다음 단계와 결제 보상까지
+		_s._gain_popup("구매", [[["cur_gem"], 1.0]], true, [["모두 받기", func(): acts.append(1)], ["다음", func(): acts.append(2)]])
+		var gw: Window = _s._top_win()
+		var gb2: Array = gw.find_children("*", "Button", true, false).filter(func(b): return b.text == "다음" and b.is_visible_in_tree())
+		if gb2.size() == 1:
+			gb2[0].pressed.emit()
+		(func():
+			if acts != [2] or is_instance_valid(gw) and gw.visible:
+				_bad += 1
+				print("FAIL 구매 띠에서 이어 사기: ", gb2.size(), acts)).call_deferred()
 		_s.game.comp = had
 		_s.game.comp_shard.erase("c26")
 		var cid: String = Codex.list(0)[0]["id"]
