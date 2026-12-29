@@ -3,9 +3,9 @@
 class_name Dungeons
 extends RefCounted
 
-const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지"]   # 공백 구간(80~200일)용 던전 2종 추가
+const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지", "영웅 수련장", "룬 제단"]
 # 2일차부터 18일차까지 새로 열리는 것이 없어서 앞당김 (12001)
-const OPEN := [0, 0, 0, 10001, 16001]   # 개방 전역 스테이지 (4-2001 / 5-1001 부근, 약 100~180일차의 공백 구간)
+const OPEN := [0, 0, 0, 10001, 16001, 40001, 45001]   # 개방 전역 스테이지. 끝의 둘(9-1, 10-1)은 레이드 3 뒤로 새로 열리는 것이 없어서 넣음
 const DAILY := 3
 const STAT_MULT := 1.01   # 스탯 던전 1회마다 전투력 x1.01, 한도 없음
 
@@ -77,12 +77,18 @@ static func run(p, i: int) -> bool:
 			p.frag[4] = float(p.frag[4]) + 4.0 * frag_run(p)
 			Options.add_mat(p, 4, _up(y * 0.4))
 			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
+		5:   # 영웅 수련장: 영혼석 + 네 역할 훈련서
+			Options.add_mat(p, 2, _up(y * 0.6))
+			p.add_books(_up(y * 0.2))
+		6:
+			p.runes += _up(y * RUNE_X) * Codex.eff(p, 26)
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
 	return true
 
 
+const RUNE_X := 0.5   # 룬 제단 1회 = 레벨 x 0.5 (강화 던전의 5배)
 const GOLD_STAGES := 1200.0   # 골드 던전 1회 = 소탕 레벨 스테이지 1200번치 (약 30분 사냥)
 
 
@@ -117,6 +123,8 @@ static func rewards(p, i: int) -> Array:   # 카드에 그림으로 보여 줄 1
 		1: return [[["frag"], frag_run(p)], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)], [["mat_0", "mat_2", "mat_3", "mat_4"], _up(lv * 0.2) * mg]]
 		2: return [[["stat_0"], "+1%"]]
 		3: return [[["sys_3"], 4.0 * frag_run(p)], [["mat_3"], _up(lv * 0.6) * mg]]
+		5: return [[["mat_2"], _up(lv * 0.6) * mg], [["book_0", "book_1", "book_2", "book_3"], _up(lv * 0.2) * mg * Codex.eff(p, 8)]]
+		6: return [[["rune"], _up(lv * RUNE_X) * Codex.eff(p, 26)]]
 	return [[["sys_4"], 4.0 * frag_run(p)], [["mat_4"], _up(lv * 0.4) * mg], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)]]
 
 

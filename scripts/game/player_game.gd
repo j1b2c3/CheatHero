@@ -153,8 +153,8 @@ func tap() -> bool:
 	_tap_ms = now
 	_carry += 0.15
 	return true
-var dg_lv: Array = [0, 0, 0, 0, 0]   # 던전마다 깬 레벨
-var dg_runs: Array = [0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
+var dg_lv: Array = [0, 0, 0, 0, 0, 0, 0]   # 던전마다 깬 레벨
+var dg_runs: Array = [0, 0, 0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]   # 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
 var wish_hero: Array = []   # 찜한 영웅, 등급마다 한 명 (Companions.wished)
 var wish_gauge: Array = [0, 0, 0, 0, 0]   # 소원 게이지 (소환 횟수)
@@ -1536,7 +1536,7 @@ func _sweep_left(auto: bool) -> void:
 	Unlocks.end_day(self)   # 레이드·탑·원정 자동 소탕 (26 문서 7장)
 	dungeon_runs = 0
 	ticket_runs = 0
-	dg_runs = [0, 0, 0, 0, 0]
+	dg_runs = [0, 0, 0, 0, 0, 0, 0]
 
 
 # ── 환생 ────────────────────────────────────────────────────────
@@ -1961,6 +1961,8 @@ func from_dict(d: Dictionary) -> void:
 		Companions.merge_old(self)
 	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
 		Companions.give_hero(self)
+	while dg_lv.size() < Dungeons.NAMES.size():   # 옛 저장: 뒤에 넣은 던전
+		dg_lv.append(0)
 	Options.fix_old(self)
 	if not d.has("step_pick"):   # 옛 저장: 차례로 오르던 대로
 		step_pick = [0, 1, 2].map(func(k): return (int(repeat_count) / REPEAT_STEP + 2 - k) / 3)
