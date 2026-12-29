@@ -9405,7 +9405,6 @@ var stat_auto_chk: CheckButton   # 성장 화면의 [자동 강화]
 
 
 const DG_BG := [3, 6, 7, 2, 8, 9, 10]   # 던전마다 어울리는 월드 배경 (황금 사막·화산 대장간·신전·숲·묘지·마계·마왕성)
-const DG_ICON := ["dg_0", "dg_1", "dg_2", "dg_3", "dg_4", "tab_훈련소", "rune"]
 var dg_ui: Array = []
 
 
@@ -9424,7 +9423,7 @@ func _build_dungeons() -> void:   # 배경 그림 배너 카드
 	dg_info.custom_minimum_size.y = 48   # 단추가 사라져도 카드가 밀리지 않게
 	dg_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for i in range(Dungeons.NAMES.size()):
-		var b := _banner(dg_box, DG_BG[i], UiTheme.icon(_art_path(DG_ICON[i]), 128), Dungeons.NAMES[i])
+		var b := _banner(dg_box, DG_BG[i], UiTheme.icon("res://assets/art/dg_%d.png" % i, 128), Dungeons.NAMES[i])
 		dg_ui.append(b)
 		dg_btns.append(_btn(b["side"], "", func():
 			if Dungeons.left(game, i) > 0:
