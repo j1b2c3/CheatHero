@@ -2062,8 +2062,8 @@ func _test_player() -> void:
 		atc.comp[x] = [40, 0, 8, 150, 30, 30, 0, 0, 2400, 2400, 12, 12]
 	atc.comp_party = ["c41", "c47", "c45"]
 	var atc1 := Companions.best_team(atc, true)
-	atc.comp_party = ["c46", "c41", "c47"]   # 전투력이 그대로거나 낮아져도 보스를 더 빨리 잡는 편성이 있으면 단추가 켜짐
-	_check("comp auto better same rule", atc1.has("c42") and Companions.auto_better(atc), str(atc1))
+	atc.comp_party = ["c46", "c42", "c47"]   # 보스를 더 빨리 잡는 편성이 있으면 단추가 켜짐
+	_check("comp auto better same rule", atc1.has("c41") and Companions.auto_better(atc), str(atc1))
 	atc.comp["c53"] = [14, 0, 5, 0, 0, 0, 0, 0, 0, 0, 12, 12]
 	var atc2 := Companions.best_team(atc, true)
 	_check("comp auto combat first", atc1.has("c46") and atc1.has("c47") and not atc1.has("c45") and atc2.has("c53"), "%s %s" % [atc1, atc2])
@@ -2076,13 +2076,17 @@ func _test_player() -> void:
 		return [c5.comp_party.size(), Companions.team_value(c5, c5.comp_party), Companions.auto_better(c5)])
 	var c5_out: String = c5.comp.keys().filter(func(x): return not c5.comp_party.has(x))[0]
 	_check("comp slots open", c5_n.map(func(x): return x[0]) == [3, 4, 5] and c5_n[0][1] < c5_n[1][1] and c5_n[1][1] < c5_n[2][1] and not c5_n.any(func(x): return x[2]) and not Companions.toggle(c5, c5_out), str(c5_n))
-	var c5_all: Array = c5.comp_party.duplicate()   # 4·5번 칸은 패시브와 스킬 없이 보유 효과만 10배
-	var c5_p := Companions.passive_sum(c5, c5_all.slice(0, 3), 0)
-	var c5_cast := Companions.cast(c5, c5_all[4])
-	var c5_own := Companions.own_mult(c5)
-	c5.comp_party = c5_all.slice(0, 3)
-	var c5_add: float = 9.0 * (Companions.own_pct(c5, c5_all[3]) + Companions.own_pct(c5, c5_all[4]))
-	_check("comp back slots", not c5_cast and is_equal_approx(c5_own - Companions.own_mult(c5), c5_add) and is_equal_approx(Companions.passive_mult(c5, 0) - 1.0, c5_p), "%s %s" % [c5_own, c5_add])
+	var c5_ab := func(t: int, ids: Array) -> float: return ids.reduce(func(a, x): return a + Companions.passive_sum(c5, [x], t), 0.0)   # 다섯 모두 패시브와 스킬. 앞줄은 체력·회복력, 뒷줄은 공격력·보스 피해가 1.5배
+	var c5_p: Array = c5.comp_party
+	var c5_row: bool = [Companions.ATK, Companions.HP].all(func(t): return is_equal_approx(Companions.passive_mult(c5, t) - 1.0, c5_ab.call(t, c5_p.slice(0, 2)) * Companions.row_x(0, t) + c5_ab.call(t, c5_p.slice(2)) * Companions.row_x(2, t)))
+	c5.comp_cd[c5_p[4]] = 0.0
+	_check("comp rows", c5_row and Companions.row_x(0, Companions.HP) == 1.5 and Companions.row_x(4, Companions.ATK) == 1.5 and Companions.row_x(0, Companions.ATK) == 1.0 and Companions.cast(c5, c5_p[4]), str(c5_p))
+	var c5_top := 0.0   # 자동 편성이 모든 순서까지 다 따져 본 것과 거의 같은지
+	for a5 in c5_p:
+		for b5 in c5_p:
+			if a5 != b5:
+				c5_top = maxf(c5_top, Companions.team_value(c5, [a5, b5] + c5_p.filter(func(x): return x != a5 and x != b5)))
+	_check("comp auto rows best", Companions.team_value(c5, c5_p) > c5_top * 0.999, "%s %s" % [Companions.team_value(c5, c5_p), c5_top])
 	var trp := PlayerGame.new()   # 스킬 특성: 조건이 맞을 때만 세지고, 별 2·4·6 에서 새로 열림
 	trp.batch_cheat = false
 	trp.g = 50

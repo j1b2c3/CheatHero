@@ -161,4 +161,4 @@ static func bond_ready(p) -> bool:
 static func comp_up(p) -> bool:   # 지금 키울 수 있는 영웅이 있음 (별은 전체, 재료 강화는 편성 영웅)
 	if Companions.all.any(func(c): return Companions.owned(p, c["id"]) and Companions.shards(p, c["id"]) >= Companions.star_need(p, c["id"])):
 		return true
-	return Companions.main(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))
+	return Companions.party(p).any(func(id): return Companions.MAT.keys().any(func(k): return Companions.can_grow(p, id, k)))

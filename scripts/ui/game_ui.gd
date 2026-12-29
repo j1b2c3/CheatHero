@@ -43,7 +43,7 @@ var quest_num: Label
 var quest_gem: HBoxContainer
 var quest_prog: ProgressBar   # 퀘스트 진행 막대
 var skill_auto_btn: CheckButton
-var comp_sk_btns: Array = []   # 편성 영웅 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
+var comp_sk_btns: Array = []   # 편성 영웅 스킬 버튼 5칸 (전투 화면 왼쪽 아래)
 var qh_dot: Panel
 var side_dots: Dictionary = {}   # 전투 화면 왼쪽 빠른 아이콘의 빨간 점
 var speed_btn: Button
@@ -2242,9 +2242,9 @@ func _build_battle(root: Node) -> void:
 	csk.position += Vector2(8, -10)
 	csk.add_theme_constant_override("separation", 4)
 	battle_view.add_child(csk)
-	for ci in range(Companions.MAIN):
+	for ci in range(Companions.SLOTS):
 		var cb := _btn(csk, "", func():
-			var pid: Array = Companions.main(game)
+			var pid: Array = Companions.party(game)
 			if ci < pid.size():
 				Companions.cast(game, pid[ci])
 			_refresh())
@@ -3746,7 +3746,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	var party := HBoxContainer.new()
 	party.alignment = BoxContainer.ALIGNMENT_CENTER
 	party.add_theme_constant_override("separation", 8)
-	var stage := PanelContainer.new()   # 빨간 칸 셋 → 월드 배경 위에 나란히 선 세 명
+	var stage := PanelContainer.new()   # 빨간 칸 셋 → 월드 배경 위에 나란히 선 다섯 명
 	stage.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
 	stage.clip_contents = true
 	pc.add_child(stage)
@@ -3775,7 +3775,7 @@ func _build_comp(v: VBoxContainer) -> void:
 		b.add_theme_font_size_override("font_size", 18)
 		(b.get_node("bar") as ProgressBar).visible = false
 		slots.append([b, _pic(b, null, 34)])
-		slots[-1][1].position = Vector2(6, 6 if i < Companions.MAIN else 34)
+		slots[-1][1].position = Vector2(6, 34)
 		var plus := Label.new()
 		plus.text = "+"
 		plus.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3793,7 +3793,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
-		var lvs := func() -> Array: return Companions.main(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.star(game, x)))
+		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.star(game, x)))
 		var was: Array = lvs.call()
 		var n := Companions.grow_all(game)
 		if n > 0:
@@ -3989,8 +3989,10 @@ func _refresh_comp() -> void:
 		comp_ui["slots"][i][2].text = Formulas.label(Companions.SLOT_OPEN[i]) if shut else "+"
 		comp_ui["slots"][i][2].add_theme_font_size_override("font_size", 22 if shut else 72)
 		comp_ui["slots"][i][2].add_theme_color_override("font_color", UiTheme.TEXT_DIM if shut else Color.WHITE)
-		(b.get_node("tag") as Label).text = "보유 x%d" % int(Companions.BACK_X)
-		(b.get_node("tag") as Label).visible = i >= Companions.MAIN and id != ""
+		var rowl := b.get_node("tag") as Label   # 그 자리에서 패시브가 커지는 영웅이면 금색
+		rowl.text = "앞줄" if i < Companions.FRONT else "뒷줄"
+		rowl.visible = id != ""
+		rowl.modulate = Color.WHITE if id != "" and Companions.row_fit(id, i) else Color(0.6, 0.62, 0.72)
 		(b.get_node("up") as Label).visible = false
 		_tile_look(b, Companions.color(id) if id != "" else Color.WHITE, id != "")
 		b.custom_minimum_size.y = sh
@@ -4485,7 +4487,7 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르
 		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 효과가 남는지
 		b.disabled = old == id
 		var np2 := Companions.put(pt, i, id)
-		_tile_state(b, "역할 %d종" % Companions._roles(np2) if Companions._roles(np2) >= (3 if i < Companions.MAIN else 4) else "보유 x%d" % int(Companions.BACK_X) if i >= Companions.MAIN else "", false, -1.0)
+		_tile_state(b, "체력 +50%" if i < Companions.FRONT else "공격 +50%", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)
@@ -11365,7 +11367,7 @@ func _refresh() -> void:
 		_apply_tab_icons()
 	btn_demon.visible = not gm.demon_bought and gm.max_g > 9 * Formulas.STAGES and shop_tab == "추천"
 	var hl: Array = gm.hero_level()   # 용사 레벨·경험치
-	battle_view.lead = Companions.illust(gm, Companions.main(gm)[0]).get_file().get_basename() if not Companions.party(gm).is_empty() else "hero"
+	battle_view.lead = Companions.illust(gm, Companions.party(gm)[0]).get_file().get_basename() if not Companions.party(gm).is_empty() else "hero"
 	if profile_face.get_meta("pic", "") != battle_view.lead:   # 대표 그림은 편성 첫 칸
 		profile_face.set_meta("pic", battle_view.lead)
 		get_tree().call_group("lead", "queue_redraw")
@@ -11964,7 +11966,7 @@ func _refresh() -> void:
 			_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
 			if _eq_id(0, k) == "":   # 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
 				_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
-	var cpid: Array = Companions.main(gm)   # 편성 영웅 스킬 버튼 갱신
+	var cpid: Array = Companions.party(gm)   # 편성 영웅 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
 		cb.visible = ci < cpid.size()

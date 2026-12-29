@@ -106,7 +106,7 @@ func _chores(p: PlayerGame) -> void:
 
 func _team_up(p: PlayerGame) -> void:   # 더 좋은 영웅을 얻으면 물러나는 영웅을 초기화해 키우고, 레이드의 영웅들도 키움
 	var best := Companions.best_team(p, true)
-	var out := Companions.main(p).filter(func(x): return not best.slice(0, Companions.MAIN).has(x))
+	var out := Companions.party(p).filter(func(x): return not best.has(x))
 	if not out.is_empty() and p.gems >= Companions.RESET_GEMS * out.size():
 		for id in out:
 			Companions.reset(p, id)

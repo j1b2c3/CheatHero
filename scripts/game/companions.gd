@@ -2,7 +2,7 @@
 # 영웅마다 이름·직업·일러스트·액티브 스킬·패시브·돌파(중복 조각)·레벨(영혼석과 역할 훈련서)·전용 무기·전용 장신구·코스튬.
 # 데이터: data/companions.csv (등급은 codex_rarity.csv 공용). 영웅을 추가하려면 CSV 한 줄 + tools/gen_comp_illust.py 실행.
 # 획득: 영웅 소환 — 늘어난 holdings[2] 를 sync() 가 같은 등급 묶음(Codex.rarity_of_grade)의 영웅으로 바꿈.
-# 효과: 편성(3칸)한 영웅의 패시브 + 쿨타임마다 자동 발동하는 스킬 버프. 보유 영웅 수만큼 도감 보너스.
+# 효과: 편성(5칸)한 영웅의 패시브 + 쿨타임마다 자동 발동하는 스킬 버프. 보유 영웅 수만큼 도감 보너스.
 class_name Companions
 extends RefCounted
 
@@ -10,8 +10,8 @@ const SYS := 2
 const HERO := "c20"   # 처음부터 가진 영웅. 다른 영웅처럼 키우고 편성에서 뺄 수도 있음
 const SLOTS := 5
 const SLOT_OPEN := [0, 0, 0, 7501, 17501]   # 편성 칸이 열리는 최고 기록
-const MAIN := 3   # 앞의 세 칸은 패시브와 스킬이 적용됨. 서로 곱해져서 칸이 늘면 높은 등급만 천만 배 세지므로
-const BACK_X := 10.0   # 4·5번 칸은 함께 싸우며 그 영웅의 보유 효과가 10배
+const FRONT := 2   # 첫 두 칸이 앞줄, 나머지가 뒷줄 (세븐나이츠 리버스의 기본 진형)
+const ROW_X := 1.5   # 앞줄은 체력·회복력, 뒷줄은 공격력·보스 피해 패시브에 곱함
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
 const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "방치 시간", "스킬 쿨타임", "체력", "회복력"]   # 방치 보상 창과 같은 말로
 enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
@@ -304,14 +304,14 @@ static func has_set(p, id: String) -> bool:
 	return gear_tier(p, id, 0) > 0 and gear_tier(p, id, 1) > 0
 
 
-# 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 셋)를 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
+# 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 영웅)을 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
 static func grow_all(p, team := []) -> int:
 	_ensure()
 	var n := 0
 	for c in all:
 		while star_up(p, c["id"]):
 			n += 1
-	var pt: Array = main(p) if team.is_empty() else team
+	var pt: Array = party(p) if team.is_empty() else team
 	for key in _IDX:
 		while true:
 			var best := ""
@@ -373,8 +373,8 @@ static func gain(p, id: String, key: String) -> float:   # 한 단계 올리면 
 	var ts: Array = [int(info(id)["passive_type"])]
 	if int(info(id)["passive2_type"]) in [ATK, HP, HEAL, BOSS] and not ts.has(int(info(id)["passive2_type"])):
 		ts.append(int(info(id)["passive2_type"]))
-	var ids: Array = main(p) if main(p).has(id) else [id]
-	var val := func() -> float: return skill_value(p, id) if key == "a" else ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t)), 1.0) - 1.0
+	var ids: Array = party(p) if party(p).has(id) else [id]
+	var val := func() -> float: return skill_value(p, id) if key == "a" else ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t, party(p).has(id))), 1.0) - 1.0
 	var old := _g(p, id, i)
 	var a: float = val.call()
 	_s(p, id, i, old + 1)
@@ -415,27 +415,33 @@ static func skill_dur(p, id: String) -> float:
 
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
-	var v := passive_sum(p, main(p), CDR)
+	var v := passive_sum(p, party(p), CDR)
 	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (CD_STAR_X if star(p, id) >= CD_STAR else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * Codex.eff(p, 10)
 
 
-static func passive_sum(p, ids: Array, t: int) -> float:
+static func row_x(i: int, t: int) -> float:   # i번째 자리에서 그 패시브에 곱하는 값
+	return ROW_X if t in ([HP, HEAL] if i < FRONT else [ATK, BOSS]) else 1.0
+
+
+static func row_fit(id: String, i: int) -> bool:   # 첫 패시브가 그 줄에서 커지는지
+	return row_x(i, info(id)["passive_type"]) > 1.0
+
+
+static func passive_sum(p, ids: Array, t: int, rows := false) -> float:   # rows: ids 를 선 순서로 보고 줄 효과를 셈
 	var v := 0.0
-	for id in ids:
+	for i in range(ids.size()):
+		var id: String = ids[i]
 		var c := info(id)
+		var x := row_x(i, t) if rows else 1.0
 		if c["passive_type"] == t:
-			v += passive(p, id)
+			v += x * passive(p, id)
 		if c["passive2_type"] == t and second_open(p, id):
-			v += second_rate(p, id) * passive(p, id, true)
+			v += x * second_rate(p, id) * passive(p, id, true)
 	return v
 
 
 static func party(p) -> Array:
 	return p.comp_party.filter(func(id): return owned(p, id))
-
-
-static func main(p) -> Array:   # 패시브와 스킬이 적용되는 영웅
-	return party(p).slice(0, MAIN)
 
 
 static func toggle(p, id: String) -> bool:
@@ -455,20 +461,42 @@ static func toggle(p, id: String) -> bool:
 const GOLD_W := 0.01   # 자동 편성에서 골드의 무게. 후반에는 골드가 10배여도 전투력이 1% 남짓만 오름 (잰 값 0.002~0.09제곱)
 
 
-static func team_value(p, ids: Array) -> float:   # 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
-	return _front(p, ids.slice(0, MAIN)) * _side(p, ids, _own_sum(p))
+static func team_value(p, ids: Array) -> float:   # 자동 편성 기준: 실제 계산 그대로 (보스를 넘는 힘 위주, 골드는 조금). ids 는 선 순서
+	return _value(ids.map(func(id): return _vec(p, id)))
 
 
-static func _side(p, ids: Array, own: float) -> float:   # 4·5번 칸의 보유 효과와 역할
-	return (1.0 + _back(p, ids) / own) * (1.0 + synergy(ids))
+static func _vec(p, id: String) -> Array:   # [공격력, 보스 피해, 체력, 회복력, 골드, 스킬 전투력·보스 피해·골드(켜져 있는 시간만큼), 역할]
+	var v: Array = [ATK, BOSS, HP, HEAL, GOLD].map(func(t): return passive_sum(p, [id], t))
+	var sk := [0.0, 0.0, 0.0]
+	sk[int(info(id)["skill_type"])] = skill_value(p, id) * trait_i(id, 3) * skill_dur(p, id) / (40.0 - 3.0 * info(id)["rarity"])
+	return v + sk + [1 << role_i(id)]
 
 
-static func _front(p, ids: Array) -> float:   # 앞 세 명의 패시브와 스킬
-	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)
-	for id in ids:
-		var up: float = 1.0 + skill_value(p, id) * trait_i(id, 3) * skill_dur(p, id) / (40.0 - 3.0 * info(id)["rarity"])
-		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
-	return m
+static func _value(vs: Array) -> float:
+	var a := 1.0
+	var b := 1.0
+	var h := 1.0
+	var e := 1.0
+	var g := 1.0
+	var s0 := 1.0
+	var s1 := 1.0
+	var s2 := 1.0
+	var bits := 0
+	for i in range(vs.size()):
+		var v: Array = vs[i]
+		var fx: float = ROW_X if i < FRONT else 1.0
+		var bx: float = 1.0 if i < FRONT else ROW_X
+		a += v[0] * bx
+		b += v[1] * bx
+		h += v[2] * fx
+		e += v[3] * fx
+		g += v[4]
+		s0 += v[5]
+		s1 += v[6]
+		s2 += v[7]
+		bits |= v[8]
+	var n := (bits & 1) + (bits >> 1 & 1) + (bits >> 2 & 1) + (bits >> 3 & 1)
+	return a * b * h * e * s0 * s1 * pow(g * s2, GOLD_W) * (1.0 + SYNERGY.get(n, 0.0))
 
 
 static func put(ids: Array, i: int, id: String) -> Array:   # i번째에 id 를 세움. 이미 편성한 영웅이면 자리를 맞바꿈
@@ -483,7 +511,7 @@ static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째에 id 
 	return team_value(p, put(party(p), i, id)) / team_value(p, party(p)) - 1.0
 
 
-static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3명씩만 추려 세 명은 모든 조합을 비교 (최대 220가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
+static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3명씩 추려 모든 조합을 비교 (최대 792가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
 	_ensure()
 	var real: Dictionary = p.comp
 	if equal:
@@ -503,50 +531,53 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3
 			w[id] = [ATK, HP, HEAL, BOSS].reduce(func(m, t): return m + passive_sum(p, [id], t), 0.01) * (1.0 + skill_value(p, id))
 		c.sort_custom(func(a, b): return w[a] > w[b])
 		pool.append_array(c.slice(0, 3))
-	var fronts := {0: pool.slice(0, MAIN)}   # 역할 조합마다 가장 센 세 명. 뒤 칸까지 채운 뒤 비교
-	if pool.size() > MAIN:
-		var fv := {}
-		fronts = {}
-		var bit := pool.map(func(id): return 1 << ROLES.find(info(id)["role"]))
-		for i in range(pool.size()):
-			for j in range(i + 1, pool.size()):
-				for k in range(j + 1, pool.size()):
-					var v := _front(p, [pool[i], pool[j], pool[k]])
-					var key: int = bit[i] | bit[j] | bit[k]
-					if v > fv.get(key, 0.0):
-						fv[key] = v
-						fronts[key] = [pool[i], pool[j], pool[k]]
+	var n := mini(slots(p), p.comp.keys().filter(func(x): return owned(p, x)).size())
+	if pool.size() < n:   # 한 역할만 많이 가진 초반
+		pool.append_array(all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not pool.has(x)).slice(-(n - pool.size())))
+	var vec := {}
+	var guard := {}   # 체력·회복력 몫이 큰 영웅부터: 조합의 앞 두 명이 앞줄
+	for id in pool:
+		var v := _vec(p, id)
+		vec[id] = v
+		guard[id] = (v[2] + v[3]) / (v[0] + v[1] + v[2] + v[3] + 0.001)
+	pool.sort_custom(func(x, y): return guard[x] > guard[y])
 	var best: Array = []
-	for f: Array in fronts.values():
-		f.sort_custom(func(a, b): return role_i(a) < role_i(b))   # 첫 칸이 맨 앞에 서므로 탱커부터
-		var t := _fill(p, f)
-		if best.is_empty() or team_value(p, t) > team_value(p, best):
-			best = t
+	var top_v := 0.0
+	var at := range(n)
+	while n > 0:   # n명 조합을 차례로
+		var v := _value(at.map(func(i): return vec[pool[i]]))
+		if v > top_v:
+			top_v = v
+			best = at.map(func(i): return pool[i])
+		var k := n - 1
+		while k >= 0 and at[k] == pool.size() - n + k:
+			k -= 1
+		if k < 0:
+			break
+		at[k] += 1
+		for q in range(k + 1, n):
+			at[q] = at[q - 1] + 1
+	for i in range(mini(FRONT, n)):   # 고른 뒤에는 줄을 바꿔 보며 더 센 쪽으로
+		for q in range(FRONT, n):
+			var alt := put(best, i, best[q])
+			if _value(alt.map(func(x): return vec[x])) > _value(best.map(func(x): return vec[x])):
+				best = alt
+	var line := best.slice(0, FRONT)
+	line.sort_custom(func(a, b): return role_i(a) < role_i(b))   # 맨 앞은 탱커부터
 	p.comp = real
-	return best
+	return line + best.slice(FRONT)
 
 
-static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세지는 영웅으로 (앞 세 칸은 패시브와 스킬까지, 뒤는 보유 효과와 역할)
+static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세지는 영웅으로
 	var out := ids.duplicate()
-	while out.size() < MAIN:
+	while out.size() < slots(p):
 		var left: Array = p.comp.keys().filter(func(x): return owned(p, x) and not out.has(x))
 		if left.is_empty():
-			return out
+			break
 		var val := {}
 		for id in left:
 			val[id] = team_value(p, out + [id])
 		out.append(left.reduce(func(a, b): return b if val[b] > val[a] else a))
-	var own := _own_sum(p)
-	var rest: Array = all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not out.has(x))
-	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
-	while out.size() < slots(p) and not rest.is_empty():
-		var top := {}   # 역할마다 보유 효과가 가장 큰 한 명씩만 비교
-		for id in rest:
-			if not top.has(info(id)["role"]):
-				top[info(id)["role"]] = id
-		var pick: String = top.values().reduce(func(a, b): return b if _side(p, out + [b], own) > _side(p, out + [a], own) else a)
-		out.append(pick)
-		rest.erase(pick)
 	return out
 
 
@@ -586,7 +617,7 @@ static func _off(p) -> bool:   # 치트(봇) 경로·홀로 시련은 영웅 효
 static func passive_mult(p, t: int) -> float:
 	if _off(p):
 		return 1.0
-	return 1.0 + passive_sum(p, main(p), t)
+	return 1.0 + passive_sum(p, party(p), t, true)
 
 
 static func cp_mult(p) -> float:
@@ -657,15 +688,7 @@ static func own_pct(p, id: String) -> float:   # 그 영웅 한 명의 보유 �
 	return OWN_PCT * (info(id)["rarity"] + 1) * (1.0 + 0.1 * star(p, id))
 
 
-static func _back(p, ids: Array) -> float:   # 4·5번 칸이 더해 주는 보유 효과
-	return ids.slice(MAIN).reduce(func(a, id): return a + (BACK_X - 1.0) * own_pct(p, id), 0.0)
-
-
 static func own_mult(p) -> float:   # 보유 효과
-	return _own_sum(p) + _back(p, party(p))
-
-
-static func _own_sum(p) -> float:
 	var v := 0.0
 	for id in p.comp:
 		if owned(p, id):
@@ -680,20 +703,20 @@ static func tick(p, dt: float) -> void:
 	for b in p.comp_buffs:
 		b[2] -= dt
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[2] > 0.0)
-	for id in main(p):
+	for id in party(p):
 		p.comp_cd[id] = maxf(0.0, float(p.comp_cd.get(id, 3.0)) - dt)
 		if p.skill_auto:
 			cast(p, id)
 
 
 static func cast(p, id: String) -> bool:   # 영웅 스킬 발동 (손으로·AUTO 공통)
-	if _off(p) or not main(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:
+	if _off(p) or not party(p).has(id) or float(p.comp_cd.get(id, 3.0)) > 0.0:
 		return false
 	var c := info(id)
 	p.comp_cd[id] = skill_cd(p, id)
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[4] != id)   # 다시 쓰면 겹치지 않고 새로 고침
 	if c["role"] == "힐러":   # 힐러 스킬은 다른 영웅의 쿨타임을 줄임
-		for o in main(p):
+		for o in party(p):
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
 	var x: float = trait_i(id, 1)
@@ -719,11 +742,11 @@ static func active_left(p, id: String) -> float:   # 그 영웅 스킬 버프 �
 	return t
 
 
-static func skill_mult(p, t: int) -> float:
+static func skill_mult(p, t: int) -> float:   # 영웅끼리는 더함: 다섯이 함께 써도 높은 등급만 끝없이 곱해지지 않게
 	var m := 1.0
 	for b in p.comp_buffs:
 		if b[0] == t:
-			m *= 1.0 + (b[1] - 1.0) * trait_x(p, b[4])
+			m += (b[1] - 1.0) * trait_x(p, b[4])
 	return m
 
 
