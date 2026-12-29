@@ -43,7 +43,8 @@ const LV_SK_X := 1.017         # 레벨 1당 스킬 세기에 곱함
 const LV_BASE := 20            # N등급의 돌파 전 최대 레벨
 const LV_STAR := 15            # 돌파 한 번, 또는 등급 하나에 오르는 최대 레벨
 const LV_COST_X := 1.08        # 레벨 1당 재료
-const BOOK_RATE := 0.2         # 훈련서는 영혼석의 이만큼
+const BOOK_RATE := 0.2         # 방치 보상의 훈련서는 영혼석의 이만큼씩 네 역할 모두
+const BOOK_COST := 0.5         # 레벨에 드는 훈련서는 영혼석의 이만큼. 한 역할에 몰아 키우면 그 역할의 훈련서가 모자람
 const BOOK_NAMES := ["수호 훈련서", "투지 훈련서", "치유 훈련서", "지휘 훈련서"]   # ROLES 순서
 const GEAR_RATE := [0.0, 0.0, 0.0, 0.3, 0.6, 1.0]   # 등급별: 그 영웅을 1장 뽑을 때 전용 장비가 함께 나올 확률
 const TIER_STEP := [0.3, 0.05]   # 전용 장비 1등급당 +30% 와 +5% 를 곱함
@@ -171,7 +172,7 @@ static func role_i(id: String) -> int:
 
 
 static func book_cost(id: String, n: int) -> float:
-	return ceilf(cost_at(id, n) * BOOK_RATE)
+	return ceilf(cost_at(id, n) * BOOK_COST)
 
 
 static func scale_old(p) -> void:   # 옛 저장: 한 장을 해방에 드는 조각 수로 (별에 드는 조각도 그만큼이라 진행은 그대로)
@@ -275,6 +276,13 @@ static func has_set(p, id: String) -> bool:
 
 
 # 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 영웅)을 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
+static func lack(p, team := []) -> String:   # [모두 강화]가 막힌 까닭: 영혼석은 되는데 모자란 훈련서, 아니면 ""
+	for id in party(p) if team.is_empty() else team:
+		if lv(p, id) < lv_cap(p, id) and up_cost(p, id) <= float(p.mats[MAT]) * 0.5 and not can_up(p, id):
+			return BOOK_NAMES[role_i(id)]
+	return ""
+
+
 static func grow_all(p, team := []) -> int:
 	_ensure()
 	var n := 0

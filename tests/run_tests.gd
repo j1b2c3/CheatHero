@@ -2205,6 +2205,11 @@ func _test_player() -> void:
 	var bo_top: Array = Companions.all.map(func(c): return c["id"])
 	bo_top.sort_custom(func(a, b): return HeroParty.power(bo_p, a) > HeroParty.power(bo_p, b))
 	_check("tower bonds", is_equal_approx(HeroParty.total(bo_p, "tower", bo_ids) - bo_sum, bo_sum * HeroParty.BOND_UP) and bo_team.size() == 8 and not HeroParty.bonds(bo_team).is_empty() and HeroParty.total(bo_p, "tower", bo_team) >= HeroParty.total(bo_p, "tower", bo_top.slice(0, 8)), str(bo_team))
+	var lk := PlayerGame.new()   # 고르게 키우면 훈련서가 남고 한 역할에 몰면 모자람. 막힌 까닭을 이름으로 알려 줌
+	lk.mats[2] = 1e6
+	var lk_n := Companions.lack(lk, [Companions.HERO])
+	lk.books = [1e6, 1e6, 1e6, 1e6]
+	_check("book lack", lk_n == Companions.BOOK_NAMES[Companions.role_i(Companions.HERO)] and Companions.lack(lk, [Companions.HERO]) == "" and Companions.BOOK_COST > Companions.BOOK_RATE and Companions.BOOK_COST / Companions.ROLES.size() < Companions.BOOK_RATE, lk_n)
 	var rt_load := PlayerGame.new()
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))

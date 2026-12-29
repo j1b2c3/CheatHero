@@ -3801,7 +3801,8 @@ func _build_comp(v: VBoxContainer) -> void:
 			_sfx("enhance")
 			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())
 		else:
-			battle_view.flash("재료가 부족합니다")
+			var no := Companions.lack(game)
+			battle_view.flash("%s가 부족합니다" % no if no != "" else "재료가 부족합니다")
 		_refresh())
 	for b in acts.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -9178,7 +9179,8 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		if Companions.grow_all(game, HeroParty.team(game, kind)) > 0:
 			_sfx("enhance")
 		else:
-			battle_view.flash("재료가 부족합니다")
+			var no := Companions.lack(game, HeroParty.team(game, kind))
+			battle_view.flash("%s가 부족합니다" % no if no != "" else "재료가 부족합니다")
 		upd.call()
 		_refresh())
 	var go := _btn(foot, "도전", func():
