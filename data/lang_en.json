@@ -771,6 +771,7 @@
 "소탕": "Sweep",
 "룬 %s": "Runes %s",
 "골드 +%d%%": "Gold +%d%%",
+"골드 +%d%%   소환 +%d%%": "Gold +%d%%   Summon +%d%%",
 "재료 +%d%%": "Materials +%d%%",
 "오프라인 +%.1f시간": "Offline +%.1fh",
 "%s 옵션": "%s Options",
