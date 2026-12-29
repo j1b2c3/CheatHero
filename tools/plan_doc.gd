@@ -43,8 +43,8 @@ func _initialize() -> void:
 		var g: int = w * Formulas.STAGES
 		return [w, WorldData.world_name(w), WorldData.boss_name(g), _e(Formulas.req_cp(g)), "x%s" % (_n(p.wall(g)) if p.wall(g) < 1e9 else _e(p.wall(g))) if p.wall(g) >= 1000 else "x%.1f" % p.wall(g), _e(Formulas.req_cp(g) * p.wall(g))]))
 	_table("2. 월드별 소환 확률", ["월드"] + R, range(1, 11).map(func(w): return [w] + Info.rarity_rates(w).map(func(x): return "%.4f%%" % (x * 100.0) if x > 0.0 else "없음")))
-	_table("3. 등급별 값", ["등급", "도감 기본 효과", "영웅 전투 패시브 기본", "영웅 보조 패시브 기본", "영웅 돌파 효율", "전용 장비 확률", "용사 스킬 위력", "여는 월드"], range(6).map(func(r):
-		return [R[r], "%.1f%%" % (Codex.rarities[r]["base"] * 100.0), "%d%%" % roundi(Companions.POWER_BASE[r] * 100.0), "%d%%" % roundi(Companions.PASSIVE_BASE[r] * 100.0), "x%s" % Companions.GROW_R[r], "%d%%" % roundi(Companions.GEAR_RATE[r] * 100.0), "x%s" % PlayerGame.SKILL_GRADE[r], maxi(1, int(Codex.rarities[r]["min_grade"]) - 4)]))
+	_table("3. 등급별 값", ["등급", "도감 기본 효과", "영웅 전투 패시브 기본", "영웅 보조 패시브 기본", "영웅 돌파 효율", "전용 장비 확률", "여는 월드"], range(6).map(func(r):
+		return [R[r], "%.1f%%" % (Codex.rarities[r]["base"] * 100.0), "%d%%" % roundi(Companions.POWER_BASE[r] * 100.0), "%d%%" % roundi(Companions.PASSIVE_BASE[r] * 100.0), "x%s" % Companions.GROW_R[r], "%d%%" % roundi(Companions.GEAR_RATE[r] * 100.0), maxi(1, int(Codex.rarities[r]["min_grade"]) - 4)]))
 	_table("4. 영웅 명단", ["등급", "이름", "직업", "역할", "스킬", "스킬 효과", "특성", "패시브", "별 2 패시브"], Companions.all.map(func(c):
 		return [R[c["rarity"]], c["name"], c["class"], c["role"], c["skill"], Companions.SKILL_NAMES[c["skill_type"]], Companions.trait_i(c["id"], 0, "-"), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.PASSIVE_NAMES[c["passive2_type"]]]))
 	_table("5. 상품", ["분류", "상품", "정가", "다이아 (티켓 1장은 100)", "1,000원당 다이아", "한도"], Packages.CATALOG.keys().map(func(id):
@@ -111,8 +111,6 @@ func _facts(p) -> Array:
 		a.append(["11", "| %s | %s원 |" % [p.products[id]["name"], _n(Packages.price(p, id))]])
 	for id in Packages.LUCKY:
 		a.append(["11", "| %s원 | %d%%로 %d배 |" % [_n(Packages.price(p, id)), roundi(Packages.LUCKY[id][0] * 100.0), Packages.LUCKY[id][1]]])
-	for s in PlayerGame.SKILLS:
-		a.append(["03", "%s | %s배 | %d초 | %d초" % [s[0], str(s[1]).trim_suffix(".0"), s[2], s[3]]])
 	for r in range(6):
 		a.append(["05", "| %s | %s%% |" % [Codex.rarities[r]["name"], str(Codex.rarities[r]["base"] * 100.0).trim_suffix(".0")]])
 		a.append(["06", "| %s | %d | %d%% | %d%% | %s배 |" % [Codex.rarities[r]["name"], Companions.all.filter(func(c): return c["rarity"] == r).size(), roundi(Companions.POWER_BASE[r] * 100.0), roundi(Companions.PASSIVE_BASE[r] * 100.0), str(Companions.GROW_R[r]).trim_suffix(".0")]])
