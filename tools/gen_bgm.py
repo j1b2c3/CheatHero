@@ -1,5 +1,5 @@
-# 월드 2~10 배경 음악 → assets/sfx/bgm_<월드>.ogg  (월드 1 은 gen_sfx.py 의 bgm.wav 그대로)
-# 실행: python tools/gen_bgm.py   (numpy, ffmpeg 필요)
+# 월드 배경 음악 → assets/sfx/bgm_<월드>.ogg
+# 실행: python tools/gen_bgm.py [월드 …]   (numpy, ffmpeg 필요. 월드를 안 적으면 모두)
 # 가락은 "화음 근음에서 몇 음 위" 로 적은 마디 무늬. '-' 이어짐, '.' 쉼. 음과 잔향을 곡 끝에서 앞으로 돌려 이음매가 없음
 import numpy as np, wave, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -16,6 +16,9 @@ MAJ, MIN, DOR = [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10]
 HMIN, PHD, PHR, LYD = [0,2,3,5,7,8,11], [0,1,4,5,7,8,10], [0,1,3,5,7,8,10], [0,2,4,6,7,9,11]
 # a, b: (화음 넷, 마디 무늬 넷). form 의 글자마다 네 마디. arp: 반주 무늬, drum: k 큰북 t 작은북 h 잔박
 W = {
+    1: dict(bpm=120, root=72, sc=MAJ, lead="marimba", alt="flute", pad="strings", arp="0 . 4 . 2 . 4 .", drum="k . h . t . h .", form="AABAAB",
+        a=([0, 5, 3, 4], ["0 2 4 2 1 2 0 -", "0 2 4 2 1 2 0 -", "0 2 4 2 1 2 4 5", "0 2 4 2 3 4 5 -"]),
+        b=([0, 5, 3, 4], ["0 4 2 0 1 2 4 -", "0 4 2 0 1 2 4 2", "0 4 2 0 1 2 4 -", "4 2 0 2 4 6 5 4"])),
     2: dict(bpm=108, root=62, sc=DOR, lead="marimba", alt="flute", pad="choir", arp="0 . 4 . 2 . 4 7", drum="k . t k . k t h", form="AABAAB",
         a=([0, 3, 0, 4], ["0 . 2 4 . 2 0 .", "2 . 4 2 . 0 - .", "0 . 2 4 . 5 4 2", "4 . 2 0 - - . ."]),
         b=([2, 3, 6, 4], ["4 - - 2 4 - 2 -", "4 - 5 - 4 - - .", "4 - - 2 4 - 6 -", "4 - 2 - 0 - - ."])),
@@ -136,23 +139,16 @@ def make(w):
         100 * sp[fr > 4000].sum() / sp.sum(), (sp * fr).sum() / sp.sum(), os.path.getsize(f"assets/sfx/bgm_{w}.ogg") // 1024)
 
 
-def rms_ref():   # 월드 1 곡과 같은 크기로
-    with wave.open("assets/sfx/bgm.wav") as f:
-        return float(np.sqrt(np.mean((np.frombuffer(f.readframes(f.getnframes()), "<i2") / 32768.0) ** 2)))
-
-
-def lufs(path):   # 귀에 들리는 크기 (낮은 음이 많은 월드 1 곡과 크기 값만 맞추면 새 곡이 더 시끄럽게 들림)
+def lufs(path):   # 귀에 들리는 크기
     e = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8").stderr
     return float(e[e.rindex("I:") + 2:].split()[0])
 
 
-RMS = rms_ref()
-LOUD = lufs("assets/sfx/bgm.wav")
+RMS, LOUD = 0.087, -22.4   # 모든 곡을 같은 크기로
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     for c in W.values():   # 마디 무늬 길이가 어긋나면 바로 멈춤
         for s in (c["a"], c["b"]):
             assert all(len(b.split()) == len(c["arp"].split()) == len(c["drum"].split()) for b in s[1]), c
-    print("기준 크기 %.3f  %.1f LUFS" % (RMS, LOUD))
     with ProcessPoolExecutor(4) as ex:
-        print("\n".join(ex.map(make, W)))
+        print("\n".join(ex.map(make, [int(a) for a in sys.argv[1:]] or W)))

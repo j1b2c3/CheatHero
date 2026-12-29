@@ -1,17 +1,8 @@
-# 효과음 합성 (numpy+wave) → assets/sfx/*.wav
+# 효과음 합성 (numpy+wave) → assets/sfx/*.wav. 누르기·보스 처치·번개·불·얼음은 tools/ear_sfx.py
 import numpy as np, wave, os
 R = 22050
-def tone(freqs, dur, vol=0.4, decay=6.0, wave_kind="sq"):
-    out = np.zeros(int(R * dur))
-    seg = len(out) // len(freqs)
-    for i, f in enumerate(freqs):
-        t = np.arange(seg) / R
-        w = np.sign(np.sin(2 * np.pi * f * t)) if wave_kind == "sq" else np.sin(2 * np.pi * f * t)
-        out[i * seg:(i + 1) * seg] = w * np.exp(-decay * t)
-    n = int(R * 0.008); out[-n:] *= np.linspace(1, 0, n)
-    return out * vol
 # 휴대폰 스피커는 350Hz 아래를 거의 못 냄. 낮은 소리에 배음(350~1600Hz)을 얹어 그 위에서 들리는 크기(dB)를 맞춤
-PHONE = {"boss_kill": -20, "hit": -27, "hit_2": -28, "hit_3": -28, "fail": -21, "s_shadow": -25, "s_bolt": -25, "s_blood": -25, "s_fire": -24, "s_sk_bolt": -24, "s_sk_blast": -23}
+PHONE = {"hit": -27, "hit_2": -28, "hit_3": -28, "fail": -21, "s_shadow": -25, "s_blood": -25, "s_sk_blast": -23}
 def band(x, lo, hi):   # 경계가 부드러운 거르개
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / R) + 1e-3
     return np.fft.irfft(X / (1 + (lo / f) ** 4) / (1 + (f / hi) ** 6), len(x))
@@ -35,7 +26,6 @@ def save(name, x):
     with wave.open(f"assets/sfx/{name}.wav", "wb") as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(R)
         f.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
-save("click", tone([880], 0.05, 0.25, 40))
 def bell(notes, dur, vol=0.2, decay=5.0):   # 부드러운 종소리. notes = [(시작 초, 주파수, 세기)]
     out = np.zeros(int(R * dur))
     for at, f, k in notes:
@@ -53,58 +43,16 @@ save("summon", bell([(0, 523, .8), (.05, 784, .9), (.1, 1047, .7)], 0.4, 0.15, 1
 save("world", bell([(0, 392, .7), (.12, 523, .7), (.24, 659, .7), (.36, 784, .8)] + [(.55, f, k) for f, k in [(262, .6), (392, .6), (523, 1), (659, .8), (784, .8), (1047, .7)]]
     + [(.95, 1319, .35), (1.1, 1568, .3), (1.25, 2093, .2)], 2.6, 0.15, 1.7))
 
-# 배경 음악 — 칩튠 루프 (C-Am-F-G, 4마디 x2, 120BPM). 사각파 멜로디 + 삼각파 베이스 + 짧은 노이즈 박자
-AM, F, C, G, DM, EM = 57, 53, 60, 55, 50, 52
-PARTS = [
-    None,   # 원래 곡
-    ([AM, F, C, G, AM, F, DM, EM], [[69,0,72,0,76,0,72,0],[69,0,72,0,77,0,76,72],[67,0,72,0,76,0,79,0],[74,0,71,0,67,0,71,0],
-        [69,0,72,0,76,0,81,0],[77,0,76,0,72,0,69,0],[74,0,77,0,76,0,74,0],[71,0,68,0,71,0,76,0]], 0.9),   # 단조, 음이 드문드문
-    ([F, G, EM, AM, F, G, C, C], [[72,0,0,69,72,0,74,0],[74,0,0,71,74,0,76,0],[76,0,0,71,67,0,71,0],[72,0,0,69,64,0,69,0],
-        [72,0,0,69,72,0,77,0],[79,0,0,77,74,0,71,0],[72,0,0,76,79,0,76,0],[72,0,0,0,67,0,0,0]], 0.75),   # 잔잔한 부분
-    ([C, AM, F, G, C, EM, F, G], [[84,79,76,79,84,79,76,72],[81,76,72,76,81,76,72,69],[77,72,69,72,77,76,74,72],[74,79,83,79,74,71,74,79],
-        [84,83,84,79,76,79,72,76],[83,79,76,71,76,79,83,79],[81,77,72,77,81,84,81,77],[79,74,71,74,79,77,76,74]], 0.8),   # 밝은 마무리
-]
-def bgm(part=0):
-    beat = 0.5; n8 = beat / 2
-    hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)
-    chords = [60, 57, 53, 55]   # C Am F G 근음
-    mel = [[72,76,79,76,74,76,72,67],[69,72,76,72,71,72,69,64],[65,69,72,69,67,69,72,74],[67,71,74,71,72,74,76,79],
-           [72,79,76,72,74,76,79,84],[69,76,72,69,71,72,76,72],[65,72,69,65,67,69,72,77],[74,71,67,71,74,77,76,74]]
-    k = 1.0
-    if part:
-        chords, mel, k = PARTS[part]
-    out = []
-    rng = np.random.default_rng(1)
-    for bar in range(8):
-        root = chords[bar % len(chords)]
-        for i in range(8):
-            t = np.arange(int(R * n8)) / R
-            env = np.exp(-4 * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)
-            ph = 2*np.pi*hz(mel[bar][i])*t
-            lead = (np.sin(ph) + 0.35*np.sin(2*ph) + 0.12*np.sin(3*ph)) * 0.13 * k * (mel[bar][i] > 0) * env
-            bf = hz(root - 12 + (7 if i % 4 == 2 else 0))
-            bass = (2/np.pi) * np.arcsin(np.sin(2*np.pi*bf*t)) * 0.13 * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (n8 - t) / 0.01)
-            hat = rng.uniform(-1, 1, len(t)) * np.exp(-60 * t) * (0.06 if i % 2 else 0.03)
-            out.append(lead + bass + hat)
-    return np.concatenate(out)
-save("bgm", np.concatenate([bgm(i) for i in range(4)]))
-
-# 타격음(낮고 짧은 '툭') · 보스 처치음(낮은 '쿵' + 짧은 상승음). 삑 소리가 나지 않게 고음·사각파는 쓰지 않음
+# 타격음(낮고 짧은 '툭'). 삑 소리가 나지 않게 고음·사각파는 쓰지 않음
 def hit(f=180, nd=90, nk=0.3, seed=2):   # 낮은 울림 f, 바람 소리 길이 nd·세기 nk
     t = np.arange(int(R * 0.06)) / R
     rng = np.random.default_rng(seed)
     body = np.sin(2*np.pi*(f - 900*t)*t) * np.exp(-50 * t)
     noise = rng.uniform(-1, 1, len(t)) * np.exp(-nd * t) * nk
     return (body + noise) * 0.35 * np.minimum(1.0, t / 0.002)
-def boss_kill():
-    t = np.arange(int(R * 0.35)) / R
-    thump = np.sin(2*np.pi*(110 - 120*t)*t) * np.exp(-9 * t)
-    rise = np.sin(2*np.pi*(330 + 400*t)*t) * np.exp(-8 * t) * 0.25
-    return (thump + rise) * 0.45 * np.minimum(1.0, t / 0.003)
 save("hit", hit())
 save("hit_2", hit(150, 60, 0.45, 3))
 save("hit_3", hit(215, 130, 0.35, 4))
-save("boss_kill", boss_kill())
 
 # 스킬 소리 (s_*.wav). 자주 나므로 타격음보다 작고 짧게, 고음은 여리게
 def noise(dur, f0, f1, q=0.5, seed=3):   # 가운데 주파수가 f0→f1 로 옮겨 가는 바람 소리
@@ -130,12 +78,7 @@ def mix(parts, peak):   # parts = [(시작 초, 소리, 세기)]
     n = int(R * 0.05); out[-n:] *= np.linspace(1, 0, n)
     return out / np.abs(out).max() * peak
 CUTS = [(0, whoosh(), 0.5), (0.18, whoosh(seed=4), 0.5)]   # 동료 스킬 앞부분의 베기 두 번. 마지막 한 방은 0.34초
-rg = np.random.default_rng(5)
-crack = np.repeat(rg.uniform(0, 1, 60) > 0.55, R // 120)[:int(R * 0.45)].astype(float)
 END = {
-    "fire": [(0.34, dec(noise(0.7, 500, 160, 0.8), 4), 1), (0.34, fall(0.5, 130, 45, 7), 0.9)],
-    "ice": [(0.34, ring([1568, 2349, 3322], 0.5, 9), 0.5), (0.41, ring([2093, 3136], 0.45, 9), 0.4), (0.34, dec(noise(0.25, 5000, 3000), 16), 0.5)],
-    "bolt": [(0.34, dec(noise(0.45, 3000, 900, 1.0)[:len(crack)] * crack, 6), 1), (0.34, fall(0.4, 160, 50, 8), 0.7)],
     "shadow": [(0.30, fall(0.7, 220, 48, 4), 1), (0.30, dec(noise(0.6, 250, 120), 5), 0.6)],
     "moon": [(0.34, bell([(0, 784, 1), (0.05, 1175, .7), (0.1, 1568, .4)], 0.75, 1, 5), 0.7)],
     "sun": [(0.34, bell([(0, 523, 1), (0.04, 784, .8), (0.08, 1047, .6)], 0.7, 1, 6), 0.6), (0.34, dec(noise(0.5, 700, 300), 6), 0.6)],
@@ -150,7 +93,6 @@ save("s_guard", mix([(0, ring([392, 622, 1010], 0.6, 6), 1), (0, dec(noise(0.1, 
 save("s_heal", bell([(0, 659, 1), (.09, 880, .8), (.18, 1319, .5)], 0.8, 0.14, 5))
 save("s_buff", bell([(0, 392, 1), (.08, 523, .9), (.16, 784, .7)], 0.7, 0.15, 6))
 save("s_sk_slash", mix([(0, whoosh(0.28, 700, 2600), 1), (0.12, dec(noise(0.2, 1500, 500), 14), 0.7)], 0.26))   # 용사 스킬: 바로 터짐
-save("s_sk_bolt", mix([(0, dec(noise(0.45, 3000, 900, 1.0)[:len(crack)] * crack, 6), 1), (0, fall(0.4, 160, 50, 8), 0.7)], 0.26))
 save("s_sk_whirl", mix([(i * 0.13, whoosh(0.2, 700, 1900, 7 + i), 1) for i in range(4)], 0.22))
 save("s_sk_pierce", mix([(i * 0.13, whoosh(0.13, 1800, 4000, 11 + i), 1) for i in range(3)], 0.22))
 save("s_sk_blast", mix([(0, dec(noise(0.7, 600, 140, 0.8), 5), 1), (0, fall(0.5, 140, 42, 6), 1)], 0.3))

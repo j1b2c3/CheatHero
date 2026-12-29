@@ -1850,7 +1850,7 @@ func _sfx(nm: String, pitch := 1.0) -> void:   # pitch: 소환 등급이 오를�
 	_sfx_players[nm].play()
 
 
-# 배경 음악 (tools/gen_sfx.py 의 bgm.wav, 16초 루프). 설정에서 끔
+# 배경 음악 (tools/gen_bgm.py). 설정에서 끔
 const BGM_DB := -5.0
 var bgm: AudioStreamPlayer
 
@@ -1914,7 +1914,7 @@ func _set_full(on: bool) -> void:
 func _start_bgm() -> void:
 	_load_vol()
 	bgm = AudioStreamPlayer.new()
-	bgm.stream = load("res://assets/sfx/bgm.wav")
+	bgm.stream = load(bgm_path(1))
 	bgm.volume_db = -40.0
 	bgm.finished.connect(bgm.play)   # 끝나면 다시 (루프)
 	add_child(bgm)
@@ -1923,13 +1923,13 @@ func _start_bgm() -> void:
 	create_tween().tween_property(bgm, "volume_db", BGM_DB + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 2.0)
 
 
-# 월드마다 다른 배경 음악 (월드 1 은 bgm.wav, 나머지는 tools/gen_bgm.py). 환생 뒤 월드를 빠르게 지나갈 때 곡이 자꾸 바뀌지 않게 8초 머문 뒤에
+# 월드마다 다른 배경 음악 . 환생 뒤 월드를 빠르게 지나갈 때 곡이 자꾸 바뀌지 않게 8초 머문 뒤에
 var _bgm_w := 1
 var _bgm_at := 0
 
 
 static func bgm_path(w: int) -> String:
-	return "res://assets/sfx/bgm.wav" if w <= 1 else "res://assets/sfx/bgm_%d.ogg" % w
+	return "res://assets/sfx/bgm_%d.ogg" % maxi(w, 1)
 
 
 func _bgm_world(w: int) -> void:
