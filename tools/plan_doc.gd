@@ -2,7 +2,7 @@
 # 실행: godot --headless --path . --script tools/plan_doc.gd [-- 폴더]
 extends SceneTree
 
-var dir := "D:/agent/CheatHero_기획서"
+var dir := ProjectSettings.globalize_path("res://").path_join("../기획서")
 var out: PackedStringArray = []
 
 

@@ -1,8 +1,8 @@
-# Python 시뮬레이션(D:\agent\용사키우기_v3_시뮬.py)에서 기준값을 뽑아 tests/expected.json 에 저장한다.
+# Python 시뮬레이션(../수치원본/용사키우기_v3_시뮬.py)에서 기준값을 뽑아 tests/expected.json 에 저장한다.
 # 실행: python tools/gen_expected.py   (시뮬레이션 상수를 바꾼 뒤에는 반드시 다시 실행)
 import importlib.util, json, pathlib
 
-SIM = r"D:\agent\용사키우기_v3_시뮬.py"
+SIM = pathlib.Path(__file__).resolve().parents[2] / "수치원본" / "용사키우기_v3_시뮬.py"
 spec = importlib.util.spec_from_file_location("sim", SIM)
 sim = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sim)
