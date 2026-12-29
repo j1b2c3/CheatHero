@@ -2099,7 +2099,8 @@ func _build_battle(root: Node) -> void:
 		qb.add_child(dt)
 		side_dots[it[0]] = dt
 		side_btns[it[0]] = qb
-	var rside := VBoxContainer.new()   # 전투 화면 오른쪽 열 — 우편함·빠른 사냥 (방치형 공통)
+	var rside := BoxContainer.new()   # 전투 화면 오른쪽 — 우편함·빠른 사냥 (방치형 공통). 메뉴가 열리면 보스를 가리지 않게 아래 AUTO 옆 가로줄
+	rside.vertical = true
 	_side_cols = [side, rside]
 	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rside.offset_left = -76
@@ -2599,7 +2600,7 @@ func _build_system_pages() -> void:
 		var pg := VBoxContainer.new()
 		pg.name = PlayerGame.SYSTEM_NAMES[si]
 		tabs.add_child(pg)
-		var seg := _segments(pg, ["편성" if si == Companions.SYS else "도감", "강화", "옵션"] + (["인연"] if si == Companions.SYS else []))   # 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
+		var seg := _segments(pg, ["편성" if si == Companions.SYS else "목록", "강화", "옵션"] + (["인연"] if si == Companions.SYS else []))   # 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
 		var stg := HBoxContainer.new()
 		pg.add_child(stg)
 		pg.move_child(stg, 1)
@@ -4545,9 +4546,9 @@ var pet_pn: Button
 
 func _pet_banner(v: VBoxContainer) -> void:   # 용사와 함께 다니는 펫 (누르면 상세, 없으면 펫 소환)
 	pet_pn = _btn(v, "", func(): _codex_detail(Codex.pet(game)) if Codex.pet(game) != "" else _open_summon(3))
-	pet_pn.custom_minimum_size.y = 172
+	pet_pn.custom_minimum_size.y = 128
 	pet_pn.set_meta("big", 250)
-	pet_pn.set_meta("small", 172)
+	pet_pn.set_meta("small", 128)
 	banner_pics.append(pet_pn)
 	pet_pn.clip_contents = true
 	var cv := Control.new()
@@ -4584,10 +4585,10 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	if si == 4:   # 크게 볼 때 맨 위: 용사 둘레에 가진 유물 중 가장 좋은 여섯 개
 		var rp := Control.new()
 		rp.set_meta("big", 270)
-		rp.set_meta("small", 150)
+		rp.set_meta("small", 0)   # 낮은 화면에서는 목록을 먼저 보여 줌
 		banner_pics.append(rp)
 		rp.clip_contents = true
-		rp.draw.connect(func(): _relic_draw(rp, rp.size))
+		rp.draw.connect(func(): if rp.size.y > 0.0: _relic_draw(rp, rp.size))
 		rp.visibility_changed.connect(rp.queue_redraw)
 		v.add_child(rp)
 	var hb := HBoxContainer.new()
@@ -4682,7 +4683,7 @@ func _refresh_codex(si: int) -> void:
 		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
 	# "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
 	# "중복은 조각이 되어 강화 (무제한)" 설명 제거 (카드의 막대와 ▲ 가 보여 줌)
-	ui["head"].text = "도감 %d/%d" % [found, Codex.list(si).size()]
+	ui["head"].text = "보유 %d/%d" % [found, Codex.list(si).size()]
 	ui["own"].visible = found > 0 and found < Codex.list(si).size()   # 하나도 없으면 누를 때 목록이 텅 비고, 다 있으면 할 일이 없음
 	var order: Array = []   # [가진 게 없으면 1, 줄]
 	for row in ui["rows"]:
@@ -5120,7 +5121,9 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pt.add_theme_font_size_override("font_size", 18)
 	pt.add_theme_color_override("font_color", UiTheme.GOLD)
-	pt.add_theme_constant_override("outline_size", 6)
+	var psb := UiTheme.box(Color(0.03, 0.04, 0.12, 0.72), Color.TRANSPARENT, 8)   # 그림 위에서도 읽히게
+	psb.set_content_margin_all(6)
+	pt.add_theme_stylebox_override("normal", psb)
 	pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pn.add_child(pt)
 	pt.visible = box.has_meta("top")   # 확정까지 남은 횟수는 소환 화면에서만
@@ -5328,15 +5331,17 @@ func _build_summon() -> void:
 			(sumlv_btns if k == 0 else wish_btns)[s] = b
 		summon_bars[s] = parts + [dot]
 		var tkh := HBoxContainer.new()   # 가진 티켓
-		tkh.alignment = BoxContainer.ALIGNMENT_CENTER
 		tkh.add_theme_constant_override("separation", 8)
 		cv.add_child(tkh)
 		_pic(tkh, UiTheme.icon("res://assets/icons/tk_%d.png" % s, 34), 34)
 		var tkn := Label.new()
+		tkn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tkh.add_child(tkn)
 		tk_lbls[s] = tkn
-		if Companions.WISH_SYS.has(s):
-			_btn(tkh, "찜", func(): _wish_popup(s)).custom_minimum_size = Vector2(120, 48)
+		for sm in ([["찜", _wish_popup.bind(s)]] if Companions.WISH_SYS.has(s) else []) + [["확률", _odds_popup], ["기록", _pull_log_popup]]:
+			var smb := _btn(tkh, sm[0], sm[1])
+			smb.custom_minimum_size = Vector2(100, 48)
+			smb.theme_type_variation = "SubButton"
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
@@ -5390,17 +5395,11 @@ func _build_summon() -> void:
 	ticket_btn = _btn(tkrow, "", func():
 		_use_ticket(ad_system))   # 등급 선택권 (위 드롭다운의 시스템)
 	ticket_btn.custom_minimum_size = Vector2(120, 48)
-	var allrow := HBoxContainer.new()
-	v.add_child(allrow)
 	summon_result = Label.new()
 	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(summon_result)
-	for ab in [_btn(allrow, "확률", _odds_popup), _btn(allrow, "기록", _pull_log_popup)]:
-		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ab.theme_type_variation = "SubButton"
 	summon_result.visible = false   # 맨 아래에 찍혀 안 보이던 결과 글 → 알림·창
 	v.move_child(tkrow, cards.get_index() + 1)
-	v.move_child(allrow, cards.get_index() + 2)
 
 
 func _show_summon_all_one(s: int) -> void:   # 카드의 최대 버튼
@@ -8721,8 +8720,8 @@ func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # 층층이 쌓인 탑:
 	var f := game.tower_floor
 	var one := sz.y < 150.0
 	var fh := sz.y * (1.0 if one else 0.5)
-	var x0 := sz.x * 0.12
-	var w := sz.x * 0.76
+	var x0 := 18.0 if one else sz.x * 0.12
+	var w := sz.x - x0 * 2.0
 	for i: int in ([1] if one else [0, 1, 2]):
 		var base := sz.y - 2.0 - (0.0 if one else fh * i)
 		var r := Rect2(x0, base - fh, w, fh)
@@ -9033,6 +9032,7 @@ func _build_contents() -> void:
 		climb.call())
 	var ht := _banner(v, 7, null, "영웅의 탑")
 	ht["pic"].hide()
+	((ht["root"].get_child(1) as TextureRect).texture as GradientTexture2D).gradient.set_color(0, Color(0.05, 0.06, 0.14, 0.8))   # 그림이 없어 글이 왼쪽 끝에서 시작함
 	ct["hero"] = ht
 	ht["go"] = _btn(ht["side"], "도전", _hero_climb)
 	ht["row"] = HBoxContainer.new()
@@ -11187,6 +11187,17 @@ func _layout_page(open: bool) -> void:
 	page_big_btn.icon = UiTheme.icon("res://assets/art/%s.png" % ("ui_down" if page_big else "ui_up"), 24)
 	page_big_btn.tooltip_text = "작게" if page_big else "크게"
 	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	if _side_cols.size() > 1:
+		var rc := _side_cols[1] as BoxContainer
+		rc.vertical = not open
+		rc.grow_vertical = Control.GROW_DIRECTION_BEGIN if open else Control.GROW_DIRECTION_END
+		rc.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if open else Control.PRESET_TOP_RIGHT)
+		rc.offset_right = -136.0 if open else -4.0
+		rc.offset_left = rc.offset_right - 72.0
+		rc.offset_top = -4.0 if open else 70.0
+		rc.offset_bottom = rc.offset_top
+		rc.add_theme_constant_override("separation", 0 if open else 4)
+		speed_btn.visible = not open
 	hint.visible = not open or page_title.text == HOME_PAGE
 	msg_box.visible = false
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
@@ -11947,7 +11958,7 @@ func _refresh() -> void:
 		event_box.get_meta("bar").value = float(gm.event["left"]) / (float(PlayerGame.EVENT_TIME[gm.event["id"]])) * 100.0
 	for k in range(2):
 		var bl: float = [gm.buff_cp_left, gm.buff_dash_left][k]
-		_ev_chips[k].visible = bl > 0.0
+		_ev_chips[k].visible = bl > 0.0 and not page_area.visible
 		_ev_chips[k].text = "%d초" % ceili(bl)
 	buff_label.text = "%s%s" % ["  전투 각성 %d초" % int(gm.buff_cp_left) if gm.buff_cp_left > 0.0 else "", "  질풍 %d초" % int(gm.buff_dash_left) if gm.buff_dash_left > 0.0 else ""]
 	report_label.text = "\n".join(gm.report_lines())
