@@ -2191,6 +2191,11 @@ func _test_player() -> void:
 	rt_b[rt_w] += rt_say[1]
 	rtp.day += 1
 	_check("hero raid", rt_rd.size() == 15 and rt_say[0] == ["book_%d" % rt_w] and str(rt_b) == str(rtp.books) and HeroParty.weak(rtp) != rt_w, str([rt_rd, rt_b, rtp.books]))
+	var bt_x := []   # 보스마다 통하는 특성이 다르고, 전용 무기가 있으면 더 셈. 탑에는 걸리지 않음
+	for bt_g in [1000, 20001, 37501]:
+		rtp.best = bt_g
+		bt_x.append(["c21", "c22", "c23"].map(func(id): return snappedf(exp(HeroParty._score(rtp, "raid", id) - HeroParty._score(rtp, "tower", id)) / (HeroParty.WEAK_X if Companions.role_i(id) == HeroParty.weak(rtp) else 1.0), 0.01)))
+	_check("raid boss traits", bt_x == [[1.5, 1.0, 1.0], [1.0, 1.5, 1.0], [1.0, 1.0, 1.5]] and HeroParty.TRAIT_X.size() == Companions.TRAIT_TIER.size() + 1 and HeroParty.BOSS_TRAITS.reduce(func(a, b): return a + b, []).all(func(t): return Companions.TRAITS.has(t)), str(bt_x))
 	var rt_load := PlayerGame.new()
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))

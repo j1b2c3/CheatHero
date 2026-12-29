@@ -11,6 +11,8 @@ const TEN_GEMS := 300.0   # 10층마다
 const MIX_N := 2   # 네 역할을 모두 이만큼 넣으면
 const MIX_X := 2.0   # 탑에서 힘에 곱함
 const WEAK_X := 2.0   # 레이드 보스의 약점 역할은 한 명마다 힘 2배
+const BOSS_TRAITS := [["burst", "end"], ["link", "luck"], ["open", "time"]]   # 보스마다 잘 통하는 스킬 특성 (Unlocks.RAID_NAMES 순서)
+const TRAIT_X := [1.5, 1.75, 2.0]   # 그 특성의 영웅 힘에 곱함. 전용 무기로 특성이 커지면 더 큼
 
 
 static func power(p, id: String) -> float:   # 영웅 한 명의 힘
@@ -21,8 +23,19 @@ static func weak(p) -> int:   # 오늘 레이드 보스의 약점 역할. 그 �
 	return p.day % Companions.ROLES.size()
 
 
+static func traits(p) -> Array:   # 지금 싸우는 레이드 보스에 통하는 특성
+	var open := Unlocks.raid_unlocked(p)
+	return BOSS_TRAITS[open[-1] if not open.is_empty() else 0]
+
+
+static func fits(p, id: String) -> bool:
+	return traits(p).has(Companions.info(id)["trait"])
+
+
 static func _score(p, kind: String, id: String) -> float:
-	return log(power(p, id)) + (log(WEAK_X) if kind == "raid" and Companions.role_i(id) == weak(p) else 0.0)
+	if kind != "raid":
+		return log(power(p, id))
+	return log(power(p, id) * (WEAK_X if Companions.role_i(id) == weak(p) else 1.0) * (TRAIT_X[Companions.trait_lv(p, id)] if fits(p, id) else 1.0))
 
 
 static func mixed(ids: Array) -> bool:

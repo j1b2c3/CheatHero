@@ -9156,7 +9156,7 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 	grid.columns = 6
 	sc.add_child(grid)
 	var own: Array = Companions.all.map(func(c): return c["id"]).filter(func(id): return Companions.owned(game, id))
-	own.sort_custom(func(a, b): return HeroParty.power(game, a) > HeroParty.power(game, b))
+	own.sort_custom(func(a, b): return HeroParty._score(game, kind, a) > HeroParty._score(game, kind, b))
 	var cells: Array = []
 	for id in own:
 		var b := _btn(grid, "", func(): pick.call(id))
@@ -9192,7 +9192,8 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		if raid:
 			can = not btn_raid.disabled
 			fl.text = "레이드 %d단계" % Unlocks.raid_level(Unlocks.raid_damage_mult(game))
-			hl.text = "약점 %s   힘 x%d" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X)]
+			var bt := HeroParty.traits(game).map(func(t): return Companions.TRAITS[t][0])
+			hl.text = "약점 %s x%d   %s·%s x%s" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X), bt[0], bt[1], HeroParty.TRAIT_X[0]]
 			_chips(chips, Unlocks.rewards(game, "raid"), 30)
 		else:
 			var f: int = game.hero_floor
@@ -9207,10 +9208,10 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			_chips(chips, [[["cur_gem"], g[0]], [["mat_2"], g[1] * mg], [["book_0", "book_1", "book_2", "book_3"], g[1] * mg * Codex.eff(game, 8)]], 30)
 		for i in range(tiles.size()):
 			var id: String = ids[i] if i < ids.size() else ""
-			_hero_tile(tiles[i], id, "%d팀" % (i / HeroParty.RAID_TEAM + 1) if raid and i % HeroParty.RAID_TEAM == 0 else "")
+			_hero_tile(tiles[i], id, Companions.trait_i(id, 0) if raid and id != "" and HeroParty.fits(game, id) else "")   # 레이드: 보스에 통하는 특성만. 한 줄이 한 팀
 			tiles[i].disabled = id == ""
 		for i in range(cells.size()):
-			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else "")
+			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else Companions.trait_i(own[i], 0) if raid and HeroParty.fits(game, own[i]) else "")
 		go.disabled = not can
 		_hl(go, can))
 	upd.call()
