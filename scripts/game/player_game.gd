@@ -156,7 +156,7 @@ func tap() -> bool:
 var dg_lv: Array = [0, 0, 0, 0, 0, 0, 0]   # 던전마다 깬 레벨
 var dg_runs: Array = [0, 0, 0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]   # 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
-var wish_hero: Array = []   # 찜한 영웅, 등급마다 한 명 (Companions.wished)
+var wish_hero: Array = []   # 찜한 영웅과 유물, 등급마다 하나씩 (Companions.wished)
 var wish_gauge: Array = [0, 0, 0, 0, 0]   # 소원 게이지 (소환 횟수)
 var wish_day: Array = [-1, -1, -1, -1, -1]   # 소원 확정을 마지막으로 받은 일차
 var sumlv: Array = [0, 0, 0, 0, 0]   # 소환 레벨

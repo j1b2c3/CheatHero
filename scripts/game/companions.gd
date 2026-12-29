@@ -798,27 +798,30 @@ static func sync(p) -> Array:
 	return fresh
 
 
-const WISH_MIN := 2      # 찜은 SR 부터, 등급마다 한 명
-const WISH_RATE := 0.4   # 그 등급이 나올 때 찜한 영웅일 확률. 나머지는 모두 같은 확률
-# 상태 p.wish_hero = 찜한 영웅들
+const WISH_MIN := 2      # 찜은 SR 부터, 영웅과 유물에서 등급마다 하나
+const WISH_SYS := [SYS, 4]
+const WISH_RATE := 0.4   # 그 등급이 나올 때 찜한 것일 확률. 나머지는 모두 같은 확률
+# 상태 p.wish_hero = 찜한 영웅과 유물들
 
 
-static func wished(p, r: int) -> String:   # 그 등급에서 찜한 영웅 (없으면 "")
+static func wished(p, r: int, sys := SYS) -> String:   # 그 등급에서 찜한 영웅이나 유물 (없으면 "")
 	for id in p.wish_hero:
-		if int(info(id)["rarity"]) == r:
+		var it := Codex.item(id)   # 영웅은 도감 표에 없어서 비어 있음
+		if it.get("system", SYS) == sys and int((info(id) if it.is_empty() else it)["rarity"]) == r:
 			return id
 	return ""
 
 
 static func wish_toggle(p, id: String) -> void:
-	var r: int = info(id)["rarity"]
-	var was := wished(p, r)
+	var it := Codex.item(id)
+	var r := int((info(id) if it.is_empty() else it)["rarity"])
+	var was := wished(p, r, it.get("system", SYS))
 	p.wish_hero.erase(was)
 	if was != id and r >= WISH_MIN:
 		p.wish_hero.append(id)
 
 
-static func _spread(p, pool: Array, d: int, want := "") -> Dictionary:   # d 장을 그 등급 영웅에게 무작위로. want: 찜한 영웅
+static func _spread(p, pool: Array, d: int, want := "") -> Dictionary:   # d 장을 그 등급에 무작위로. want: 찜한 것
 	var add := {}
 	var w := PullSampler.binomial(p._rng, d, WISH_RATE) if want != "" else 0
 	d -= w

@@ -13,7 +13,7 @@ static func text(p) -> String:
 		if rr[r] > 0.0:
 			lines.append("  %s: %.4f%%" % [Codex.rarities[r]["name"], rr[r] * 100.0])
 	lines.append("  같은 등급 안에서는 확률이 같습니다.")
-	lines.append("  찜한 영웅은 그 등급이 나올 때 %d%%, 나머지는 같은 확률입니다." % roundi(Companions.WISH_RATE * 100.0))
+	lines.append("  찜한 것은 그 등급이 나올 때 %d%%, 나머지는 같은 확률입니다." % roundi(Companions.WISH_RATE * 100.0))
 	pass
 	lines.append("  SR 100회, SSR 1,000회 안에 1장 확정")
 	lines.append("  영웅은 조각 %d개로 나오고, 1/%s 확률(N~EX)로 바로 합류합니다." % [Companions.PULL_SHARDS, "·".join(Companions.UNLOCK.map(func(x): return str(x)))])

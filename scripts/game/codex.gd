@@ -215,14 +215,7 @@ static func sync(p) -> Array:
 			var pool: Array = list(s).filter(func(it): return it["rarity"] == r)
 			if pool.is_empty():
 				continue
-			var add := {}
-			if d > 200:   # ponytail: 대량은 고르게 나누고 나머지만 무작위 (후반 수십만 장)
-				for it in pool:
-					add[it["id"]] = d / pool.size()
-				d %= pool.size()
-			for _i in range(d):
-				var id: String = pool[p._rng.randi() % pool.size()]["id"]
-				add[id] = int(add.get(id, 0)) + 1
+			var add := Companions._spread(p, pool, d, Companions.wished(p, r, s) if s == 4 else "")
 			for id in add:
 				if not p.codex.has(id):
 					p.codex[id] = [0, 0, 0]

@@ -2808,6 +2808,13 @@ func _test_player() -> void:
 	var wh_l := PlayerGame.new()
 	wh_l.from_dict(JSON.parse_string(JSON.stringify(wh.to_dict())))
 	_check("hero wishlist", wh.wish_hero == ["c42", "c31"] and wh_l.wish_hero == ["c42", "c31"] and absi(int(wh_n["c42"]) - 2800) < 200 and wh_n.values().reduce(func(m, n): return m + n, 0) == 7000, str([wh.wish_hero, wh_n]))
+	var wr := PlayerGame.new(4)   # 유물 찜: 영웅 찜과 따로, 뽑으면 그 등급의 40%
+	for wrq in ["c42", "r42", "r43", "r21"]:
+		Companions.wish_toggle(wr, wrq)
+	wr.holdings[4][8] = 1000
+	Codex.sync(wr)
+	var wr_n := [int(wr.codex["r43"][0]), int(wr.codex["r41"][0])]
+	_check("relic wishlist", wr.wish_hero == ["c42", "r43", "r21"] and Companions.wished(wr, 4) == "c42" and Companions.wished(wr, 4, 4) == "r43" and absi(wr_n[0] - 400) < 70 and absi(wr_n[1] - 150) < 50, str([wr.wish_hero, wr_n]))
 	Companions.wish_toggle(wh, "c42")
 	_check("hero wishlist off", Companions.wished(wh, 4) == "", "")
 	wh.wish_gauge[2] = wh.wish_need(2) - 5   # 영웅은 조각이 나와도 확정 횟수가 줄지 않음
