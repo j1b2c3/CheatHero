@@ -564,6 +564,10 @@ func _ready() -> void:
 	var rim := UiTheme.tex("panel_rim")
 	var coin := UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 	tabs.draw.connect(func():
+		var em := page_icon.texture   # 위쪽에 메뉴 그림을 크게, 아래로 갈수록 옅게
+		if em != null:
+			var ex := tabs.size.x / 2.0
+			tabs.draw_polygon(PackedVector2Array([Vector2(ex - 170, 6), Vector2(ex + 170, 6), Vector2(ex + 170, 346), Vector2(ex - 170, 346)]), PackedColorArray([Color(1, 1, 1, 0.11), Color(1, 1, 1, 0.11), Color(1, 1, 1, 0.03), Color(1, 1, 1, 0.03)]), PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]), em)
 		rim.draw(tabs.get_canvas_item(), Rect2(Vector2.ZERO, tabs.size))
 		var c := Vector2(tabs.size.x / 2.0, 3.0)   # 위쪽 가운데 금화 장식
 		for sd: float in [-1.0, 1.0]:
@@ -2502,16 +2506,18 @@ func _card(parent: Node) -> VBoxContainer:
 	return cv
 
 
-func _card_head(cv: VBoxContainer) -> VBoxContainer:   # 화면마다 하나뿐인 머리 카드: 더 밝고 양 끝에 마름모 무늬
+func _card_head(cv: VBoxContainer, deco := true) -> VBoxContainer:   # 화면마다 하나뿐인 머리 카드: 더 밝고 양 끝에 마름모 무늬 (안에 칸이 많으면 무늬는 뺌)
 	var pc: PanelContainer = cv.get_parent()
 	pc.add_theme_stylebox_override("panel", UiTheme.tex("panel_head", 12, 8))
+	if not deco:
+		return cv
 	pc.draw.connect(func():
 		for i in range(5):
 			var r := 34.0 - i * 5.0
 			for sd: float in [0.0, 1.0]:
 				var c := Vector2(lerpf(24.0 + i * 38.0, pc.size.x - 24.0 - i * 38.0, sd), pc.size.y / 2.0)
 				r = minf(r, pc.size.y / 2.0 - 5.0)
-				pc.draw_colored_polygon(PackedVector2Array([c - Vector2(r * 0.6, 0), c - Vector2(0, r), c + Vector2(r * 0.6, 0), c + Vector2(0, r)]), Color(1, 1, 1, 0.09 - i * 0.015)))
+				pc.draw_colored_polygon(PackedVector2Array([c - Vector2(r * 0.6, 0), c - Vector2(0, r), c + Vector2(r * 0.6, 0), c + Vector2(0, r)]), Color(1, 1, 1, 0.16 - i * 0.025)))
 	return cv
 
 
@@ -2566,7 +2572,7 @@ func _refresh_stage() -> void:
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 186 if si == Companions.SYS else 120
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 186 if si == Companions.SYS else 112
 				var esl: Label = tb.get_node("sub")
 				esl.offset_left = 90.0 if page_big else 78.0
 				esl.add_theme_font_size_override("font_size", 20 if page_big else 18)
@@ -2841,7 +2847,7 @@ func _stage_dlg(dlg: AcceptDialog, v: VBoxContainer, title: String, col: Color) 
 	var hd := Control.new()
 	hd.custom_minimum_size.y = 84
 	hd.draw.connect(func():
-		UiTheme.ribbon(hd, Vector2(hd.size.x / 2.0, 36.0), 380.0, 58.0, col.darkened(0.35) if col.s > 0.1 else Color("4a5a8c"))
+		UiTheme.ribbon(hd, Vector2(hd.size.x / 2.0, 36.0), 380.0, 58.0, col.darkened(0.35) if col.s > 0.1 else Color("4a5fa8"))
 		_mid_text(hd, 47.0, hd.size.x, title, 32, Color(1.0, 0.95, 0.75)))
 	v.add_child(hd)
 	dlg.add_theme_constant_override("buttons_min_width", 270)
@@ -2969,17 +2975,18 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				gb.icon = _comp_face(game, id) if is_cg else UiTheme.icon(Codex.icon(id), big)
 				gb.add_theme_font_size_override("font_size", 18)
 				if is_cg:   # 얼굴 대신 전신이 보이는 긴 카드
-					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * 1.5))
+					var tk := 1.72 if big == 112 and single and not geared else 1.5   # 10회 소환은 카드를 길게
+					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * tk))
 					gb.add_theme_constant_override("icon_max_width", bw - 8)
 					var cw := gb.icon.get_width()
-					var gap := cw * big * 1.5 / (bw - 8.0) - gb.icon.get_height()
+					var gap := cw * big * tk / (bw - 8.0) - gb.icon.get_height()
 					if cw > bw - 8 and gap > 0.0:
 						var at := AtlasTexture.new()
 						at.atlas = gb.icon
 						at.region = Rect2(Vector2.ZERO, gb.icon.get_size())
 						at.margin = Rect2(0, gap, 0, gap)
 						gb.icon = at
-					gb.custom_minimum_size.y = big * 1.5 + 56.0
+					gb.custom_minimum_size.y = big * tk + 56.0
 			var gr: int = rar.call(id)
 			if gr >= 1 and (gr == top or gr >= 2) and big >= 100:   # 좋은 것 뒤에 빛 (R 은 좁고 SR 부터 넓게)
 				var glow := Control.new()
@@ -3031,12 +3038,14 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	srow.add_theme_constant_override("separation", 10)
 	vb.add_child(srow)
 	if not r.has("ticket"):   # 확정까지 남은 횟수
-		var wl := Label.new()
-		wl.text = _pity_text(si)
-		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		wl.add_theme_font_size_override("font_size", 20)
-		wl.add_theme_color_override("font_color", UiTheme.GOLD)
-		srow.add_child(wl)
+		for i in range(PlayerGame.PITY.size()):
+			var pl := game.pity_left(si, i)
+			if pl >= 0:
+				var pb: Array = _bar(srow)
+				pb[0].custom_minimum_size = Vector2(200, 28)
+				pb[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				pb[0].value = 1.0 - float(pl) / PlayerGame.PITY[i][1]
+				pb[1].text = "%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[i][0]]["name"], pl]
 	_star_btn(srow, [si], cells)
 	var irow := HFlowContainer.new()
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -6044,9 +6053,10 @@ var grow_cards: Array = []
 func _charge(b: Button, frac: float) -> void:   # 골드가 모자란 단추 아래에 모이는 막대
 	if not b.has_meta("chg"):
 		b.draw.connect(func():
-			var w: float = (b.size.x - 20.0) * float(b.get_meta("chg"))
-			if b.disabled and w >= 1.0:
-				b.draw_rect(Rect2(10, b.size.y - 9, w, 4), UiTheme.GOLD))
+			var w: float = (b.size.x - 16.0) * float(b.get_meta("chg"))
+			if b.disabled and w >= 1.0:   # 맨 아래 어두운 홈 위에
+				b.draw_rect(Rect2(8, b.size.y - 8, b.size.x - 16.0, 4), Color("14172e"))
+				b.draw_rect(Rect2(8, b.size.y - 8, w, 4), UiTheme.GOLD))
 	elif absf(float(b.get_meta("chg")) - frac) < 0.002:
 		return
 	b.set_meta("chg", frac)
@@ -6069,7 +6079,7 @@ func _poor(b: Button, on: bool) -> void:   # 재화가 모자란 단추: 납작�
 			var iw := b.icon.get_width() + 4.0 if b.icon else 0.0
 			var lh := f.get_height(fs) - 4.0
 			var x := (b.size.x - tw - iw) / 2.0 + iw
-			var y := (b.size.y - lh * ls.size() - 4.0) / 2.0 + f.get_ascent(fs)
+			var y := (b.size.y - lh * ls.size() - (12.0 if b.has_meta("chg") else 4.0)) / 2.0 + f.get_ascent(fs)
 			for i in range(ls.size()):
 				b.draw_string(f, Vector2(x, y + lh * i), ls[i], HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color("c9d1f5") if i == 0 and ls.size() > 1 else Color("ff8f8f")))
 	b.set_meta("poor", on)
@@ -7449,8 +7459,11 @@ func _build_traits() -> void:
 	sgr.add_theme_constant_override("h_separation", 8)
 	v.add_child(sgr)
 	step_cards = []
-	for st in [["보스 피해", "ct_raid"], ["골드 획득", "cur_gold"], ["방치 시간", "../art/chest"]]:
+	for st in [["보스 피해", "ct_raid", "d8483c"], ["골드 획득", "cur_gold", "e2a83c"], ["방치 시간", "../art/chest", "2fb39a"]]:
 		var scv := _card(sgr)
+		_card_tint(scv.get_parent(), Color(st[2]))
+		scv.alignment = BoxContainer.ALIGNMENT_CENTER
+		scv.custom_minimum_size.y = 150
 		scv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var sic := TextureRect.new()
 		sic.texture = UiTheme.icon("res://assets/icons/%s.png" % st[1], 64)
@@ -7459,7 +7472,7 @@ func _build_traits() -> void:
 		sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		scv.add_child(sic)
 		var sls: Array = [scv.get_parent()]
-		for sl in [[st[0], 18, UiTheme.TEXT], ["", 22, Color("7dff8a")], ["", 16, UiTheme.TEXT_DIM]]:
+		for sl in [[st[0], 18, UiTheme.TEXT], ["", 28, Color("7dff8a")], ["", 16, UiTheme.TEXT_DIM]]:
 			var slb := Label.new()
 			slb.text = sl[0]
 			slb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -7666,8 +7679,17 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # [단�
 			cb.custom_minimum_size.y = 96
 			cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_cell_labels(cb)
+			var pal: Label = cb.get_node("amt")   # 그림 아래 가운데
+			pal.offset_right = 0.0
+			pal.offset_bottom = -5.0
+			pal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pal.add_theme_font_size_override("font_size", 20)
+			cb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			cb.draw.connect(func():
+				if cb.get_meta("next", false):
+					cb.draw_style_box(UiTheme.box(Color("ffc840", 0.12), UiTheme.GOLD, 10, 2), Rect2(Vector2.ZERO, cb.size)))
 			cb.set_meta("n", float(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
-			cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 60)
+			cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 52)
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 			cb.set_meta("amt", _amt(rw[{"f": "free", "n": "normal", "s": "super"}[k]]))
@@ -7707,7 +7729,10 @@ func _refresh_pass(kind: String) -> void:
 		var r: Array = ui["rows"][i]
 		var st: Array = ui["keys"].map(func(k): return Passes.cell(gm, kind, i + 1, k))
 		r[0].visible = st.has(1) or (i >= top - 3 and st.any(func(q): return q != 2))
-		_tint(r[1], "font_color", UiTheme.GOLD if i < top else UiTheme.TEXT_DIM)
+		_tint(r[1], "font_color", UiTheme.GOLD if i < top else UiTheme.TEXT if i == top else UiTheme.TEXT_DIM)
+		if r[2][0].get_meta("next", false) != (i == top):   # 다음 단계의 무료 칸
+			r[2][0].set_meta("next", i == top)
+			r[2][0].queue_redraw()
 		for k in range(st.size()):
 			var cb: Button = r[2][k]
 			if not bs.is_empty():   # 골드·재료 양은 지금 진행에 맞춤
@@ -8007,8 +8032,12 @@ func _cell_labels(b: Button, low := 4.0) -> void:   # 보상 칸 공통: 오른�
 
 func _reward_tile(b: Button, h: int) -> void:   # 다이아 그림 + 양 + 조건 칸
 	_tile(b, Vector2(0, h), 64)
-	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 46)
-	_cell_labels(b, 35.0)
+	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
+	b.set_meta("h", h)
+	b.draw.connect(func():   # 다음에 받을 칸은 금테와 옅은 금빛
+		if b.get_meta("next", false):
+			b.draw_style_box(UiTheme.box(Color("ffc840", 0.12), UiTheme.GOLD, 10, 2), Rect2(Vector2.ZERO, b.size)))
+	_cell_labels(b, 36.0)
 	var al: Label = b.get_node("amt")   # 그림, 수량, 조건을 가운데 맞춘 세 줄로
 	al.offset_right = 0.0
 	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8041,14 +8070,27 @@ func _rw_icon(n: float, px: int) -> Texture2D:   # 보상 다이아가 많을수
 	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3" if n < 10000.0 else "gem_pack_4" if n < 100000.0 else "gem_pack_5"), px)
 
 
+func _reward_row(row: Array) -> void:   # 보상 한 줄: 아직 안 받은 첫 칸을 돋보이게, 다 받은 줄은 조건을 빼고 낮게
+	var left := row.filter(func(b): return not (b.get_node("ok") as TextureRect).visible)
+	for b: Button in row:
+		var nx: bool = not left.is_empty() and b == left[0]
+		if b.get_meta("next", false) != nx:
+			b.set_meta("next", nx)
+			b.queue_redraw()
+		if b.get_meta("done", false) != left.is_empty():
+			b.set_meta("done", left.is_empty())
+			b.custom_minimum_size.y = 74 if left.is_empty() else b.get_meta("h")
+			(b.get_node("amt") as Label).offset_bottom = -8.0 if left.is_empty() else -36.0
+
+
 func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool, frac := -1.0, pic := "cur_gem") -> void:   # pic: 다이아가 아닌 보상 그림
-	b.text = cond
+	b.text = "" if b.get_meta("done", false) else cond
 	(b.get_node("amt") as Label).text = _amt(amount)
 	(b.get_node("ok") as TextureRect).visible = got
 	(b.get_node("amt") as Label).modulate.a = 0.7 if got else 1.0
 	if b.get_meta("amt", -1.0) != amount:
 		b.set_meta("amt", amount)
-		b.icon = _it_icon([pic, amount], 46)
+		b.icon = _it_icon([pic, amount], 40)
 	b.disabled = not can
 	_hl(b, can)
 	_wait_look(b, not got and not can)
@@ -8248,11 +8290,15 @@ func _build_daily() -> void:
 		wg.disabled = wgo == ""
 		var wb := _btn(wr, "", func(): _claim("월드 미션", func(): WorldOpen.claim(game, i)))
 		wb.set_meta("go", wg)
-		wb.custom_minimum_size = Vector2(92, 68)
-		wb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wb.custom_minimum_size = Vector2(138, 60)
+		wb.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		wb.icon = _rw_icon(WorldOpen.MISSIONS[i][1], 50) if i > 0 else UiTheme.icon("res://assets/icons/tab_패스.png", 50)
 		wb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 		_cell_labels(wb)
+		var wal: Label = wb.get_node("amt")   # 그림 왼쪽, 수량 오른쪽
+		wal.offset_bottom = 0.0
+		wal.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		wal.add_theme_font_size_override("font_size", 20)
 		wopen_buttons.append(wb)
 	race_label = Label.new()   # 주간 처치 레이스
 	var rcard := _card(v)
@@ -9606,7 +9652,7 @@ func _build_enhance() -> void:
 		enh_cards.append(card)
 		var cv := VBoxContainer.new()
 		card.add_child(cv)
-		_card_head(cv)
+		_card_head(cv, false)
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 14)
 		cv.add_child(head)
@@ -11667,6 +11713,7 @@ func _refresh() -> void:
 	for i in range(attend_tiles.size() if not _ticking or attend_tiles[0].is_visible_in_tree() else 0):
 		var ait := Daily.attend_item(gm, i)
 		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])
+	_reward_row(attend_tiles)
 	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # 첫 주의 마지막 칸은 SSR 동료 얼굴
 	if hero7:
 		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)
@@ -11704,6 +11751,7 @@ func _refresh() -> void:
 	for i in range(Daily.WCHEST_POINTS.size()):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(wchest_buttons[i], Daily.WCHEST_GEMS[i], "%d점" % Daily.WCHEST_POINTS[i], gm.weekly_chests.has(i), not gm.weekly_chests.has(i) and Daily.wpoints(gm) >= Daily.WCHEST_POINTS[i])
+	_reward_row(wchest_buttons)
 	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
 	_tile_state(roulette_btn, "", false, -1.0)
 	_hl(dice_btn, Daily.dice_left(gm) > 0)
@@ -11806,9 +11854,12 @@ func _refresh() -> void:
 	for i in range(race_buttons.size()):
 		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
 		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.wcount(gm, rr[0])) / rr[1])
+	_reward_row(race_buttons.slice(0, Daily.RACE_KILLS.size()))
+	_reward_row(race_buttons.slice(Daily.RACE_KILLS.size()))
 	for i in range(Daily.CHEST_POINTS.size()):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(chest_buttons[i], Daily.CHEST_GEMS[i], "%d점" % Daily.CHEST_POINTS[i], gm.daily_chests.has(i), not gm.daily_chests.has(i) and Daily.points(gm) >= Daily.CHEST_POINTS[i])
+	_reward_row(chest_buttons)
 	pt_bars[0].value = Daily.points(gm)
 	pt_bars[1].value = Daily.wpoints(gm)
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # 도전 탭은 보고 있을 때만 갱신

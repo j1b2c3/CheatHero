@@ -77,7 +77,7 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
 	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
 		return
-	at.x = maxf(at.x, size.x * 0.6)   # 용사 이름을 덮지 않게
+	at.x = maxf(at.x, size.x * 0.58 + _dmg_rect(txt, fs, at).size.x / 2.0)   # 용사 이름을 덮지 않게 (긴 숫자도 왼쪽 끝을 맞춤)
 	at.y = maxf(at.y, _dmg_top() + fs + 70.0)   # 메뉴를 연 낮은 화면에서도 읽을 틈이 있게
 	for _i in range(4):
 		var r := _dmg_rect(txt, fs, at)
@@ -86,7 +86,7 @@ func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 �
 			if f.size() > 5:
 				var o := _dmg_rect(f[0], f[4], f[2] - Vector2(0, (DMG_T - f[1]) * DMG_V))
 				if o.intersects(r):
-					y = minf(y, o.position.y - fs * 0.05 - 4.0)
+					y = minf(y, o.position.y - fs * 0.05 - 9.0)
 		if y == at.y:
 			break
 		at.y = y
