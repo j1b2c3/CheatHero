@@ -15,6 +15,8 @@ static func text(p) -> String:
 	lines.append("  같은 등급 안에서는 확률이 같습니다.")
 	pass
 	lines.append("  SR 100회, SSR 1,000회 안에 1장 확정")
+	lines.append("  동료는 조각으로 나오고, 1/%s 확률(N~EX)로 바로 합류합니다." % "·".join(Companions.UNLOCK.map(func(x): return str(x))))
+	lines.append("  확정으로 나온 동료는 바로 합류합니다.")
 	lines.append("  천장: 정해진 횟수 안에 고른 등급 1장 확정")
 	pass
 	lines.append("  마일리지: 1,000마다 등급 선택권 1장")

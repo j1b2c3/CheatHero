@@ -3000,7 +3000,15 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			_rar_mark(gb, rar.call(id))
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)
 			seen[id] = int(seen.get(id, 0)) + 1
-			_got_state(gb, is_cg, id, _n_tag(1.0 if single else float(gain[id]), nw), float(gain[id]) - seen[id] if single else 0.0)
+			var tag := _n_tag(1.0 if single else float(gain[id]), nw)
+			if is_cg:   # 동료: 완성된 동료가 먼저, 나머지는 조각. 조각을 채워 합류했으면 마지막 카드에 NEW
+				var fulls := int(r["full"].get(id, 0))
+				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
+				nw = r["new_items"].has(id) and (not single or seen[id] == (1 if fulls > 0 else int(gain[id])))
+				tag = "NEW" if nw else ("조각" if part else "동료") if single else "조각 %s" % _cnt(r["shard"][id])
+				if part and not nw:
+					gb.add_theme_color_override("icon_normal_color", Color(0.62, 0.65, 0.8) if rar.call(id) == 0 else Color(0.42, 0.45, 0.6))
+			_got_state(gb, is_cg, id, tag, float(gain[id]) - seen[id] if single else 0.0)
 			reveal.append([gb, rar.call(id)])
 			cells.append([gb, is_cg, id])
 		if not single and shown.size() < ids.size():
@@ -3981,7 +3989,7 @@ func _refresh_comp() -> void:
 	comp_ui["syn"].visible = not pt.is_empty()
 	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
-	var asig := hash([game.comp, Companions.party(game), game.holdings[Companions.SYS]])
+	var asig := hash([game.comp, game.comp_shard, Companions.party(game), game.holdings[Companions.SYS]])
 	if comp_ui.get("seen", 0) != asig:
 		comp_ui["seen"] = asig
 		comp_ui["seen_ms"] = Time.get_ticks_msec()
@@ -4105,7 +4113,8 @@ func _refresh_comp() -> void:
 			_tile_state(b, "편성" if pt.has(id) else "", Companions.shards(game, id) >= Companions.star_need(game, id), float(Companions.shards(game, id)) / maxf(float(Companions.star_need(game, id)), 1.0))
 		else:
 			_stars(b, 0, Rect2(0, 97, 120, 24))
-			_tile_state(b, "", false, -1.0)
+			var have := Companions.shards(game, id)   # 해방까지 모은 조각
+			_tile_state(b, "%d/%d" % [have, Companions.unlock(id)] if have > 0 else "", false, float(have) / Companions.unlock(id) if have > 0 else -1.0)
 
 
 func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
@@ -4297,7 +4306,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		rsb.content_margin_top = 0
 		rsb.content_margin_bottom = 0
 		l_rar.add_theme_stylebox_override("normal", rsb)
-		l_star.text = _star_str(Companions.star(game, id)) if own else "미보유"
+		l_star.text = _star_str(Companions.star(game, id)) if own else "조각 %d/%d" % [Companions.shards(game, id), Companions.unlock(id)]
 		l_star.visible = l_star.text != ""
 		l_lv.text = "Lv %d / %d" % [Companions.lv(game, id), Companions.lv_cap(game, id)]
 		l_lv.visible = own
@@ -5882,7 +5891,7 @@ func _all_popup(rs: Array) -> void:   # 5종 소환 결과: 종류마다 한 줄
 			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			_rar_mark(b, rar.call(id))
-			_got_state(b, is_c, id, _n_tag(float(gain[id]), r.get("new_items", []).has(id)))
+			_got_state(b, is_c, id, "조각 %s" % _cnt(r["shard"][id]) if is_c and not r["new_items"].has(id) else _n_tag(float(gain[id]), r.get("new_items", []).has(id)))
 			cells.append([b, is_c, id])
 			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]
 			b.add_theme_color_override("font_color", Color.WHITE)
@@ -6006,6 +6015,8 @@ func _odds_popup(world := 0) -> void:
 	var fl := Label.new()   # 어디에도 없던 확률: 같은 등급끼리, 동료를 뽑을 때 함께 나오는 전용 장비
 	fl.text = "같은 등급은 같은 확률"
 	if comp:
+		fl.text += "\n바로 합류   " + "   ".join(range(Companions.UNLOCK.size()).map(func(r): return "%s %s%%" % [Codex.rarities[r]["name"], str(snappedf(100.0 / Companions.UNLOCK[r], 0.1)).trim_suffix(".0")]))
+		fl.text += "\n해방 조각   " + "   ".join(range(Companions.UNLOCK.size()).map(func(r): return "%s %d" % [Codex.rarities[r]["name"], Companions.UNLOCK[r]]))
 		fl.text += "\n전용 장비   " + "   ".join(range(Companions.GEAR_RATE.size()).filter(func(r): return Companions.GEAR_RATE[r] > 0.0).map(func(r): return "%s %d%%" % [Codex.rarities[r]["name"], roundi(Companions.GEAR_RATE[r] * 100.0)]))
 	fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(fl)
@@ -7120,6 +7131,8 @@ func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 �
 			out.append(["res://assets/art/face_comp_%s_cos.png" % cid, "코스튬", int(Companions.info(cid)["rarity"])])
 	if ex.has("hero"):
 		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"]), int(Companions.info(Packages.hero_of(game, id))["rarity"])])
+	if ex.has("shard"):
+		out.append([Companions.face(game, Packages.hero_of(game, id)), "조각 %d" % int(ex["shard"]), int(Companions.info(Packages.hero_of(game, id))["rarity"])])
 	return out
 
 
@@ -7329,8 +7342,10 @@ func _buy_package(id: String) -> void:   # 패키지 → 결제창 → 구매
 	_checkout(nm, Packages.price(game, id), _pkg_note(id), func():
 		var g0: float = game.gold
 		var s0: int = game.stones
-		var hero_new: String = Packages.hero_of(game, id) if Packages.EXTRA.get(id, {}).has("hero") and not Companions.owned(game, Packages.hero_of(game, id)) else ""
+		var hero_new: String = Packages.hero_of(game, id) if (Packages.EXTRA.get(id, {}).has("hero") or Packages.EXTRA.get(id, {}).has("shard")) and not Companions.owned(game, Packages.hero_of(game, id)) else ""
 		var got := Packages.purchase(game, id)
+		if hero_new != "" and not Companions.owned(game, hero_new):   # 조각이 아직 모자람
+			hero_new = ""
 		var gd := game.gold - g0
 		var sd := game.stones - s0
 		if Packages.LUCKY.has(id):   # 상자를 여는 연출, 대박이면 무지개까지 올라감

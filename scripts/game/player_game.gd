@@ -162,6 +162,8 @@ var item_tickets := []   # 안 쓴 종류 선택권·랜덤권 [시스템, 등�
 var codex_claimed := []   # 받은 도감 달성 보상 단계 (items.gd)
 var codex := {}   # 장비·유물 도감 {id: [장수, 강화, 쓴 조각]} (codex.gd)
 var comp := {}   # 동료 (companions.gd) id → [장수, 쓴 조각, 별, 레벨, 무기, 장신구, 코스튬, 착용]
+var comp_shard := {}   # 아직 없는 동료의 조각 {id: 개수}
+var comp_sure := {}   # 다음 Companions.sync 에서 완성된 동료로 나올 수 {등급: 수} (저장 안 함)
 var comp_party: Array = []   # 동료 편성 id (칸 수는 Companions.slots)
 var books: Array = [0.0, 0.0, 0.0, 0.0]   # 역할 훈련서 (Companions.ROLES 순서)
 var hero_floor := 0   # 동료의 탑 층
@@ -1088,6 +1090,10 @@ func summon(s: int, n: int) -> Dictionary:
 					got[k] -= 1
 					break
 			got[sr] += 1
+		for r in range(2, Codex.rarities.size()):   # 그 한 명은 조각이 아닌 완성된 동료
+			if range(got.size()).any(func(k): return got[k] > 0 and Codex.rarity_of_grade(k) == r):
+				comp_sure[r] = 1
+				break
 	if not batch_cheat:   # 짧은 천장: 채우면 가장 낮은 등급 한 장이 확정 등급으로 바뀜
 		for i in range(PITY.size()):
 			if pity_left(s, i) < 0:
@@ -1102,6 +1108,8 @@ func summon(s: int, n: int) -> Dictionary:
 						got[k] -= 1
 						break
 				got[mg] += 1
+				if s == Companions.SYS:
+					comp_sure[PITY[i][0]] = int(comp_sure.get(PITY[i][0], 0)) + 1
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
@@ -1115,6 +1123,8 @@ func summon(s: int, n: int) -> Dictionary:
 				wish_day[s] = day
 				holdings[s][wk] += 1
 				got[wk] += 1
+				if s == Companions.SYS:
+					comp_sure[Codex.rarity_of_grade(wk)] = int(comp_sure.get(Codex.rarity_of_grade(wk), 0)) + 1
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # 새로 발견한 도감 아이템·동료 (소환 결과 창용)
 	if n >= 10 and gems < 10 * PULL_GEMS:   # 다이아를 다 쓴 때
@@ -1125,7 +1135,7 @@ func summon(s: int, n: int) -> Dictionary:
 		pl.sort_custom(func(a, b): return a[1] > b[1] or a[1] == b[1] and a[2] > b[2])
 		pull_log[s].push_front([day, n, pl.slice(0, 6)])
 		pull_log[s].resize(mini(pull_log[s].size(), PULL_LOG))
-	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}
+	return {"system": s, "n": n, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate(), "full": {} if batch_cheat or s != Companions.SYS else Companions.last_full.duplicate(), "shard": {} if batch_cheat or s != Companions.SYS else Companions.last_shard.duplicate()}
 
 
 # 소환 레벨 — 월드가 열릴수록 상한이 늘고(월드당 +5), 비용은 그 시스템의 조각
@@ -1200,7 +1210,7 @@ func use_grade_ticket(s: int) -> bool:
 	got.fill(0)
 	got[maxi(pool_top() - 1, 0)] = 1
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)
-	last_ticket = {"ticket": true, "system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate()}
+	last_ticket = {"ticket": true, "system": s, "n": 1, "got": got, "new_items": fresh, "gain": {} if batch_cheat else (Companions.last_gain if s == Companions.SYS else Codex.last_gain).duplicate(), "gear": [] if batch_cheat or s != Companions.SYS else Companions.last_gear.duplicate(), "full": {} if batch_cheat or s != Companions.SYS else Companions.last_full.duplicate(), "shard": {} if batch_cheat or s != Companions.SYS else Companions.last_shard.duplicate()}
 	return true
 
 
@@ -1881,7 +1891,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
@@ -1942,6 +1952,10 @@ func from_dict(d: Dictionary) -> void:
 					if not got.has(int(x)):   # 이미 두 번 받은 저장의 중복도 정리
 						got.append(int(x))
 				set(f, got)
+			"comp_shard":
+				comp_shard.clear()
+				for k in v:
+					comp_shard[k] = int(v[k])
 			"rift":
 				rift = Rift.from_save(v)
 			"weekly":
@@ -1976,6 +1990,8 @@ func from_dict(d: Dictionary) -> void:
 	if not d.has("mon_kills"):   # 옛 저장: 지나온 스테이지만큼은 잡은 것으로
 		mon_kills.fill(0)
 		Codex.mon_pass(self, best)
+	if d.has("comp") and not d.has("comp_shard"):
+		Companions.scale_old(self)
 	if not d.has("books"):
 		Companions.merge_old(self)
 	if not d.has("ticket_ask"):   # 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔

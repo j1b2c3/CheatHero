@@ -369,7 +369,7 @@ func _test_player() -> void:
 		var enh := [0, 0, 0]   # 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
 		for e in pex.get("enh", []):
 			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
-		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
+		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)) * Companions.UNLOCK[3] + float(pex.get("shard", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
 	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id) and id != "pig")   # 저금통은 소환을 해야 차서 뺌
 	for pa in pids:
 		for pb in pids:
@@ -412,7 +412,7 @@ func _test_player() -> void:
 	Packages.trigger(lmp, "lim_hero", lmu)
 	var lm2: bool = Packages.left(lmp, "lim_hero") == 3 and Packages.hero_of(lmp, "lim_hero") == lmu
 	lmp.limits["lim_hero"][0] = Packages.now() - 1
-	_check("limited packages", lm0 and lm1.has("pkg_world") and lm1.has("lim_world") and lmb == 3 and lmn == 3 and lm2 and not Packages.can_buy(lmp, "lim_hero"), str([lm0, lm1, lmb, lmn, lm2]))
+	_check("limited packages", lm0 and lm1.has("pkg_world") and lm1.has("lim_world") and lmb == 3 and lmn == 0 and Companions.shards(lmp, lme) == 12 and lm2 and not Packages.can_buy(lmp, "lim_hero"), str([lm0, lm1, lmb, lmn, lm2]))
 	var bmp := PlayerGame.new(1)   # 단계 상품은 차례로 열리고, 신규 동료는 그 동료가, 각성 패키지는 적힌 횟수만큼 강화할 재료가 옴
 	bmp.batch_cheat = false
 	var bm1: bool = not Packages.can_buy(bmp, "comp_new_2") and Packages.can_buy(bmp, "comp_new_1")
@@ -1966,8 +1966,33 @@ func _test_player() -> void:
 	cm.holdings[2][0] = 30
 	var cm_new := Companions.sync(cm)
 	_check("comp sync", not cm_new.is_empty() and Companions.discovered(cm) == cm_new.size() and Companions.party(cm).size() == mini(3, cm_new.size()) and Companions.sync(cm).is_empty(), str(cm_new))
+	var shp := PlayerGame.new(5)   # 조각 해방: 모자라면 조각으로 남고, 채우면 합류, 있는 동료가 통째로 나오면 조각 UNLOCK 개
+	var sh_a := [Companions._add(shp, "c31", 0, 19), Companions.owned(shp, "c31"), Companions.shards(shp, "c31"), Companions.star_need(shp, "c31")]
+	var shl := PlayerGame.new()
+	shl.from_dict(JSON.parse_string(JSON.stringify(shp.to_dict())))
+	var sh_b := [Companions.shards(shl, "c31"), Companions._add(shl, "c31", 0, 3), Companions.shards(shl, "c31"), shl.comp_shard.is_empty(), Companions._add(shl, "c31", 1, 0), Companions.shards(shl, "c31")]
+	_check("comp unlock by shards", sh_a == [false, false, 19, 20] and sh_b == [19, true, 2, true, false, 22], str([sh_a, sh_b]))
+	var sho := shl.to_dict()   # 옛 저장: 조각과 별에 드는 조각이 함께 두 배
+	sho.erase("comp_shard")
+	shp.from_dict(JSON.parse_string(JSON.stringify(sho)))
+	_check("comp shard old save", Companions.shards(shp, "c31") == 44 and Companions.star_need(shp, "c31") == Codex.shard_need(0, 3) * 2, str(shp.comp))
+	var shf := 0   # 첫 10회와 확정은 완성된 동료, 나머지는 거의 조각
+	var shn := 0
+	for sd in range(40):
+		var sf := PlayerGame.new(sd)
+		sf.batch_cheat = false
+		sf.gems = 1e9
+		var sr := sf.summon(Companions.SYS, 10)
+		shf += int(sr["full"].keys().any(func(q): return Companions.info(q)["rarity"] >= 2) and Companions.discovered(sf) == sr["new_items"].size())
+		sf.pity["2_0"] = 99
+		for k in range(2, 6):
+			sf.comp_sure[k] = 0
+		var before: Dictionary = sf.pity.duplicate()
+		var s1 := sf.summon(Companions.SYS, 1)
+		shn += int(int(before["2_0"]) == 99 and s1["full"].size() == 1)
+	_check("comp sure full", shf == 40 and shn == 40, "%d %d" % [shf, shn])
 	var cmi: String = Companions.party(cm)[0]
-	cm.comp[cmi][0] = 10
+	cm.comp[cmi][0] = 19
 	var cm_p0 := Companions.passive(cm, cmi)
 	var cm_st := 0
 	while Companions.star_up(cm, cmi):
@@ -2156,11 +2181,11 @@ func _test_player() -> void:
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))
 	var cm_g := PlayerGame.new(9)
-	cm_g.holdings[2][0] = 10000   # 전용 장비는 SSR 부터 — N 1만 장 → 0개, EX 10장 → 10개
-	cm_g.holdings[2][Formulas.GRADE_COUNT - 1] = 10
+	cm_g.holdings[2][0] = 10000   # 전용 장비는 SSR 부터 — N 1만 장 → 0개, EX 2000장 → 2000개 (합류 전에 뽑은 몫까지)
+	cm_g.holdings[2][Formulas.GRADE_COUNT - 1] = 2000
 	Companions.sync(cm_g)
 	var cm_gn := func(r: int): return Companions.last_gear.reduce(func(a, x): return a + (x[2] if Companions.info(x[0])["rarity"] == r else 0), 0)
-	_check("comp gear drops", cm_gn.call(5) == 10 and cm_gn.call(0) == 0, str(Companions.last_gear))
+	_check("comp gear drops", cm_gn.call(5) == 2000 and cm_gn.call(0) == 0, str(Companions.last_gear))
 	var cm_c := Companions.buy_costume(cm, cmi)
 	_check("comp growth", cm_st == 5 and Companions.star(cm, cmi) == 5 and cm_lv and cm_w and cm_c and Companions.wearing(cm, cmi) and Companions.passive(cm, cmi) > cm_p0 * 2.0 and Companions.sprite(cm, cmi).contains("_cos"), "%d %s" % [cm_st, Companions.passive(cm, cmi)])
 	var cm_cp0 := cm.cp()
