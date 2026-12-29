@@ -233,6 +233,22 @@ func _process(_dt: float) -> bool:
 				print("FAIL 등장 장면 %s: %d" % [q[0], cuts.size()])
 			for x in cuts:
 				x.free()
+		_s.game.comp_shard["c26"] = 8   # 100회 결과: 통째로 나온 SR, 아직 없는 SR 의 남은 조각, 가진 SR 의 조각
+		var had: Dictionary = _s.game.comp.duplicate(true)
+		_s.game.comp.erase("c26")
+		for h in ["c20", "c21"]:
+			_s.game.comp[h] = [3, 0, 0, 0, 0, 0, 0, 0]
+		_s.summon_cut = false
+		_s._codex_summon_popup({"system": 2, "n": 100.0, "got": [90.0, 5.0, 4.0], "gain": {"c20": 1.0, "c21": 2.0, "c26": 1.0}, "shard": {"c20": 2.0, "c21": 12.0, "c26": 2.0}, "full": {"c21": 1}, "new_items": []})
+		var rd: Window = _s.get_children().filter(func(x): return x is AcceptDialog and x.title.contains("100")).back()
+		var rt: Array = rd.find_children("tag", "Label", true, false).map(func(x): return x.text)
+		if rt != ["영웅", "조각 2", "8/10"] and rt != ["영웅", "8/10", "조각 2"]:
+			_bad += 1
+			print("FAIL 소환 결과 딱지: ", rt)
+		rd.hide()
+		_s.summon_cut = true
+		_s.game.comp = had
+		_s.game.comp_shard.erase("c26")
 		var cid: String = Codex.list(0)[0]["id"]
 		var old: Dictionary = _s.game.codex.duplicate(true)
 		_s.game.codex[cid] = [4, 2, 0]   # 4장(조각 3), 2단계 → 다음 강화에 2조각

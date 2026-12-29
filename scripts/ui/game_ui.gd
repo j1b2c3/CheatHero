@@ -2912,7 +2912,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var ids: Array = gain.keys()
 		var is_cg: bool = si == Companions.SYS   # 영웅은 얼굴 그림 · 영웅 상세
 		var rar := func(id): return int(Companions.info(id)["rarity"]) if is_cg else int(Codex.item(id)["rarity"])
-		ids.sort_custom(func(a, b): return [rar.call(a), gain[a]] > [rar.call(b), gain[b]])
+		var rank := func(id): return [rar.call(id), int(r.get("new_items", []).has(id)), int(r.get("full", {}).get(id, 0)), gain[id]]   # 등급, 새로 얻음, 통째로 나옴, 장수
+		ids.sort_custom(func(a, b): return rank.call(a) > rank.call(b))
 		var grow := HFlowContainer.new()
 		grow.alignment = FlowContainer.ALIGNMENT_CENTER
 		grow.custom_minimum_size = Vector2(690, 0)
@@ -2930,13 +2931,13 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var rest := shown.filter(func(id): return rar.call(id) < top).size()
 		var geared: bool = not r.get("gear", []).is_empty()
 		var hero := 0
-		if not single and top >= 2 and shown.size() - rest <= 3 and rest >= 5:
-			hero = 150 if rest <= 10 and not geared else 110 if rest <= 15 or not geared else 0
+		if not single and top >= 2 and shown.size() - rest <= 4 and rest >= 5:
+			hero = 150 if rest <= 10 and not geared and shown.size() - rest <= 3 else 110 if rest <= 15 or not geared else 0
 		if hero > 0:   # 큰 카드 아래로 세 줄, 전용 장비 줄도 있으면 두 줄까지 (넘으면 창이 화면보다 길어짐)
 			shown = shown.slice(0, shown.size() - rest + (10 if geared else 15))
 		var trow := HBoxContainer.new()
 		trow.alignment = BoxContainer.ALIGNMENT_CENTER
-		trow.add_theme_constant_override("separation", 18)
+		trow.add_theme_constant_override("separation", 12)
 		trow.visible = hero > 0
 		vb.add_child(trow)
 		vb.move_child(trow, grow.get_index())
@@ -3004,10 +3005,15 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				var fulls := int(r["full"].get(id, 0))
 				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
 				nw = r["new_items"].has(id) and (not single or seen[id] == (1 if fulls > 0 else int(gain[id])))
-				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "영웅") if single else "조각 %s" % _cnt(r["shard"][id])
-				if part and not nw:
-					gb.add_theme_color_override("icon_normal_color", Color(0.62, 0.65, 0.8) if rar.call(id) == 0 else Color(0.42, 0.45, 0.6))
-			_got_state(gb, is_cg, id, tag, float(gain[id]) - seen[id] if single else 0.0)
+				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "영웅") if single else "영웅" if rar.call(id) >= 2 and fulls > 0 else "조각 %s" % _cnt(r["shard"][id])
+				if part and not nw:   # 조각은 한 걸음 어둡게, 좋은 것일수록 밝게
+					gb.add_theme_color_override("icon_normal_color", [Color(0.5, 0.52, 0.64), Color(0.62, 0.65, 0.8)][gr] if gr < 2 else Color(0.82, 0.84, 0.94))
+			var later: float = (float(gain[id]) - seen[id]) * (Companions.PULL_SHARDS if is_cg else 1) if single else 0.0
+			_got_state(gb, is_cg, id, tag, later)
+			if gr == 0:   # 흔한 N 에는 ▲를 달지 않음 ([별 강화 n]에 들어 있음)
+				gb.get_node("up").visible = false
+			if is_cg and r["new_items"].has(id):   # 이번에 합류한 영웅은 다 찬 막대
+				(gb.get_node("bar") as ProgressBar).value = 1.0
 			reveal.append([gb, rar.call(id)])
 			cells.append([gb, is_cg, id])
 		if not single and shown.size() < ids.size():
@@ -3094,7 +3100,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			dlg.hide()
 			_use_ticket(si))
 	dlg.popup(Rect2i(Vector2i(global_position), dlg.min_size))
-	_reveal(reveal)
+	if not _chain:   # 연속 소환은 창이 곧 넘어가서 한 번에 펼침
+		_reveal(reveal)
 	if top >= 3:
 		_sfx("enhance")
 	if _chain:
@@ -3545,7 +3552,7 @@ func _summon_burst(col: Color, top := 1, named := true) -> void:   # 등급이 �
 		var bang := smoothstep(total - 0.2, total, s)
 		c.draw_circle(m, bang * c.size.y, Color(col.lightened(0.6), bang)))
 	c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.016)
-	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: c.queue_free())
+	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > 250: c.queue_free())   # 소환 단추를 두 번 두드려도 남게
 	c.create_tween().tween_callback(c.queue_free).set_delay(total)
 	await c.tree_exited
 
@@ -3580,7 +3587,7 @@ func _comp_cut(id: String) -> void:   # 영웅 말고 도감 아이템도
 		var t := (Time.get_ticks_msec() - t0) / 1000.0
 		var a := clampf(t / 0.25, 0.0, 1.0)
 		var m := c.size * Vector2(0.5, 0.44)
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07, 0.94 * a))
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.02, 0.02, 0.07))   # 소환 화면이 비치지 않게
 		UiTheme.rays(c, m, 900.0 * a, Color(col.lightened(0.25), 0.75 * a), t * 1.4)
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(1, 1, 1, clampf(1.0 - t / 0.45, 0.0, 1.0) * 0.9)))
 	var pic := TextureRect.new()
@@ -3613,8 +3620,11 @@ func _comp_cut(id: String) -> void:   # 영웅 말고 도감 아이템도
 	tk.tween_callback(c.queue_redraw).set_delay(0.016)
 	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > 250: c.queue_free())
 	c.create_tween().tween_callback(c.queue_free).set_delay(2.5)
-	_sfx("rare" if int(inf["rarity"]) >= 3 else "tier")
+	_sfx("rare" if int(inf["rarity"]) >= 3 else "tier", RARE_PITCH[int(inf["rarity"])])
 	await c.tree_exited
+
+
+const RARE_PITCH := [1.0, 1.0, 1.0, 1.0, 1.12, 1.26]   # UR·EX 는 더 높은 소리
 
 
 func _reveal(cards: Array) -> void:   # 낮은 등급부터 한 장씩, SSR 이상은 멈칫한 뒤 번쩍. [카드, 등급]
@@ -3635,9 +3645,14 @@ func _reveal(cards: Array) -> void:   # 낮은 등급부터 한 장씩, SSR 이�
 					var t2 := b.create_tween().set_parallel()
 					t2.tween_property(b, "modulate", Color.WHITE, 0.4)
 					t2.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-					_sfx("rare" if cards[i][1] >= 3 else "tier"))
+					_sfx("rare" if cards[i][1] >= 3 else "tier", RARE_PITCH[cards[i][1]]))
 		else:
-			tw.tween_callback(func(): if is_instance_valid(b): b.create_tween().tween_property(b, "modulate:a", 1.0, 0.12))
+			var k := cards.size() - 1 - i
+			tw.tween_callback(func():
+				if is_instance_valid(b):
+					b.create_tween().tween_property(b, "modulate:a", 1.0, 0.12)
+					if k % 2 == 0:   # 카드 놓는 소리는 두 장에 한 번
+						_sfx("click", 1.0 + 0.03 * k))
 			tw.tween_interval(0.05)
 
 
@@ -5500,7 +5515,16 @@ const SUMMON_CONFIRM_N := 100   # 이 횟수 이상이면 최대 소환 전에 �
 func _got_state(b: Button, is_c: bool, id: String, tag: String, later := 0.0) -> void:   # 소환 결과 칸: 겹친 카드가 다음 강화를 얼마나 채웠는지 (later = 이 칸 뒤에 나온 같은 카드 수)
 	var have := maxf((Companions.shards(game, id) if is_c else Codex.shards(game, id)) - later, 0.0)
 	var need := maxf(Companions.star_need(game, id) if is_c else Codex.need(game, id), 1.0)
+	if is_c and not Companions.owned(game, id):   # 아직 없는 영웅은 합류까지
+		tag = "%d/%d" % [int(have), Companions.unlock(id)]
 	_tile_state(b, tag, have >= need, have / need)
+	if is_c and not Companions.owned(game, id) and have / need >= 0.8:   # 곧 합류
+		(b.get_node("bar") as ProgressBar).add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR_FULL, 4))
+	if is_c and not tag in ["NEW", "영웅"]:   # 금색 딱지는 완성된 영웅만
+		var tl: Label = b.get_node("tag")
+		var tsb: StyleBoxFlat = tl.get_theme_stylebox("normal").duplicate()
+		tsb.bg_color = Color("b9c4e0")
+		tl.add_theme_stylebox_override("normal", tsb)
 
 
 func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과에서 바로 별 강화. cells = [칸, 영웅인지, id]
@@ -5795,20 +5819,21 @@ func _pity_text(s: int, sep := "      ") -> String:   # "SR 확정까지 37회"
 
 func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 줄, 높은 등급부터 그림 다섯
 	Codex._ensure()
+	var best := 0
+	for r in rs:
+		for k in range(r["got"].size()):
+			if r["got"][k] > 0:
+				best = maxi(best, Codex.rarity_of_grade(k))
 	if summon_cut and _top_win() == self:   # 한 번에 뽑아도 등급이 올라가는 연출
-		var best := 0
-		for r in rs:
-			for k in range(r["got"].size()):
-				if r["got"][k] > 0:
-					best = maxi(best, Codex.rarity_of_grade(k))
 		await _summon_burst(Codex.rarities[best]["color"], best)
 		await _new_cuts(rs)
 	var dlg := AcceptDialog.new()
 	dlg.title = "소환 %s회" % _cnt(rs.reduce(func(a, r): return a + float(r["n"]), 0.0))
 	dlg.ok_button_text = "확인"
 	var v := VBoxContainer.new()
-	_stage_dlg(dlg, v, dlg.title, Color("ffd75e"))
+	_stage_dlg(dlg, v, dlg.title, Codex.rarities[best]["color"])
 	var cells: Array = []
+	var reveal: Array = []
 	var one: HFlowContainer = null
 	if rs.reduce(func(a, q): return a + mini(q.get("gain", {}).size(), 5), 0) <= 15:
 		one = HFlowContainer.new()
@@ -5839,12 +5864,15 @@ func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 �
 			_rar_mark(b, rar.call(id))
 			_got_state(b, is_c, id, "조각 %s" % _cnt(r["shard"][id]) if is_c and not r["new_items"].has(id) else _n_tag(float(gain[id]), r.get("new_items", []).has(id)))
 			cells.append([b, is_c, id])
+			reveal.append([b, rar.call(id)])
 			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]
 			b.add_theme_color_override("font_color", Color.WHITE)
 	_star_btn(v, rs.map(func(q): return int(q["system"])), cells)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup(Rect2i(Vector2i(global_position), dlg.min_size))
+	reveal.sort_custom(func(a, b): return a[1] > b[1])
+	_reveal(reveal)
 
 
 func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공통)
@@ -12000,7 +12028,7 @@ func _refresh() -> void:
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.pull_n(s, 1) < 1
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
-		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s)) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
+		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s) or gm.tk[s] >= 10) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
 		if pick_btns.has(s):
 			_hl(pick_btns[s], wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
 			_dot_on(pick_btns[s], wish_left.call(s))
@@ -12546,7 +12574,11 @@ func _refresh_shop_side(gm: PlayerGame) -> void:   # _refresh_shop 의 나머지
 	if not lo.is_empty():
 		lim_btn.text = _hms(Packages.secs(gm, lo[0]))
 	for pl in get_tree().get_nodes_in_group("pity"):
-		pl.text = _pity_text(pl.get_meta("s"), "\n")
+		var near: int = gm.pity_left(pl.get_meta("s"), 1)   # SSR 확정이 100회 안이면 그것만 크게
+		var hot := near > 0 and near <= 100
+		pl.text = "%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[1][0]]["name"], near] if hot else _pity_text(pl.get_meta("s"), "\n")
+		pl.add_theme_font_size_override("font_size", 26 if hot else 18)
+		pl.add_theme_color_override("font_color", Color.WHITE if hot else UiTheme.GOLD)
 		pl.self_modulate.a = 0.0 if pl.text == "" else 1.0   # 빈 딱지가 남지 않게
 	for gl in get_tree().get_nodes_in_group("pkg_pig"):
 		gl.text = NumFmt.korean(floorf(gm.pig))
