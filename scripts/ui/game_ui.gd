@@ -3073,7 +3073,7 @@ func _refresh_extras(gm) -> void:
 	mail_btn.text = "우편"
 	mail_dot.visible = not gm.inbox.is_empty()
 	var qc := Daily.qh_cost(gm)
-	qh_btn.text = "빠른 사냥"
+	qh_btn.text = "사냥" if page_area.visible else "빠른 사냥"   # 메뉴가 열리면 초상화와 AUTO 사이의 좁은 자리
 	qh_dot.visible = qc == 0.0
 	if dshop_lbl:   # 미션 화면과 같은 UTC 날짜 경계
 		var dsl_left := PlayerGame.day_left()   # 자정까지
@@ -11198,6 +11198,8 @@ func _layout_page(open: bool) -> void:
 		rc.offset_bottom = rc.offset_top
 		rc.add_theme_constant_override("separation", 0 if open else 4)
 		speed_btn.visible = not open
+		for rb in [mail_btn, qh_btn]:
+			rb.custom_minimum_size.x = 60 if open else 66
 	hint.visible = not open or page_title.text == HOME_PAGE
 	msg_box.visible = false
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL

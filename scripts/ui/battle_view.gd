@@ -204,6 +204,10 @@ func _toast_on() -> bool:   # 보스에 막힌 동안엔 알림 띠가 경고·�
 	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(maxf(_warn_t, _fail_t), _win_t)) <= 0.0
 
 
+func _toast_x() -> float:   # 알림 띠 왼쪽 끝: 가운데에 두되 버프 칩(오른쪽 끝 158)은 가리지 않음
+	return maxf((size.x - _toast_w) * 0.5, 166.0)
+
+
 func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
 	return (116.0 if size.y < 500.0 else 152.0) if info.get("wall", false) else 92.0
 
@@ -328,7 +332,7 @@ func _gui_input(ev: InputEvent) -> void:   # 전투 화면 탭 → 탭 공격 + 
 		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _toast_on():   # 알림 띠 위를 누르면 바로 가기
 		var ty := _toast_y()   # 그리기와 같은 위치
-		if Rect2(size.x * 0.5 - _toast_w / 2.0, ty, _toast_w, 40.0).has_point(ev.position):
+		if Rect2(_toast_x(), ty, _toast_w, 40.0).has_point(ev.position):
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
 			return
@@ -1464,13 +1468,14 @@ func _draw() -> void:
 		var ttx := str(_toasts[0][0])
 		var tw := minf(base.get_string_size(Lang.s(ttx), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 48.0, 460.0)
 		_toast_w = tw
+		var tx := _toast_x()
 		_bar.set_corner_radius_all(20)
 		_bar.bg_color = Color(1.0, 0.8, 0.3, slide)
-		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0 - 2.0, ty - 2.0, tw + 4.0, 44))
+		draw_style_box(_bar, Rect2(tx - 2.0, ty - 2.0, tw + 4.0, 44))
 		_bar.bg_color = Color(0.1, 0.12, 0.25, slide)
-		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0, ty, tw, 40))
+		draw_style_box(_bar, Rect2(tx, ty, tw, 40))
 
-		draw_string(base, Vector2(w * 0.5 - tw / 2.0, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(base, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
+		draw_string(base, Vector2(tx, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(base, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	if not _ct_over():
 		_draw_cfx(font, hx, ground, k)
 	_draw_floats(font, w, true)

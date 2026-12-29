@@ -94,6 +94,15 @@ func _process(_dt: float) -> bool:
 			_check_outside()
 		_s.game.event = {}
 		fails += _err.n
+		_s._open_page("성장")   # 메뉴를 열면 오른쪽 아이콘은 초상화와 AUTO 사이. 한정 상자까지 다 떠도 겹치지 않음
+		_s._refresh()
+		_s.lim_btn.visible = true
+		_s.lim_btn.text = "23:59:59"
+		var rcl: float = _s.battle_view.size.x + _s._side_cols[1].offset_right - _s._side_cols[1].get_combined_minimum_size().x
+		var skr: float = _s.comp_sk_btns[0].get_parent().position.x + Companions.SLOTS * 70.0 - 4.0
+		if rcl < skr - 2.0 or -_s._side_cols[1].offset_right < _s.skill_auto_btn.get_combined_minimum_size().x + 10.0:
+			fails += 1
+			print("FAIL battle icon row ", rcl, " ", skr)
 		if _s._find_page("치트") != null:   # 치트 화면은 메뉴에서 열릴 수 없어야 함
 			fails += 1
 			print("FAIL 치트 화면이 메뉴 화면 묶음에 있음")
