@@ -2118,6 +2118,24 @@ func _test_player() -> void:
 	_check("trait link and time", is_equal_approx(tr_one, 1.0 + tr_v * 0.7) and is_equal_approx(Companions.skill_mult(trp, 0), 1.0 + tr_v * 0.7 * 1.8) and is_equal_approx(trp.boss_limit(), tr_lim + 1.0), "%s %s" % [tr_one, trp.boss_limit() - tr_lim])
 	_check("trait shown", trp.comp_casts == [["c38", ""], ["c37", "  +1초"]], str(trp.comp_casts))
 	_check("trait burst", is_equal_approx(Companions.skill_dur(trp, "c32"), 4.0) and Companions.all.all(func(c): return c["trait"] == "" or Companions.TRAITS.has(c["trait"])) and Companions.all.all(func(c): return c["rarity"] < 3 or c["trait"] != ""), "")
+	var tup := PlayerGame.new()   # 전용 무기를 얻으면, 그리고 4등급에 특성이 커짐
+	tup.batch_cheat = false
+	tup.g = 50
+	tup.boss_g = 50
+	var tup_ok := true
+	for x in Companions.all.filter(func(c): return c["rarity"] >= 3):
+		var xi: String = x["id"]
+		tup.comp[xi] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+		var seen := []
+		for tup_t in [0, 1, 3, 4]:
+			Companions._s(tup, xi, Companions.WN, Companions._tier_sum(xi, tup_t))
+			seen.append([Companions.trait_lv(tup, xi), Companions.trait_v(tup, xi), Companions.trait_text(tup, xi)])
+		tup_ok = tup_ok and seen.map(func(s): return s[0]) == [0, 1, 1, 2] and seen[0][1] < seen[1][1] and seen[2][1] < seen[3][1] and not seen[3][2].contains("%s")
+	tup.boss_t = 12.0
+	tup_ok = tup_ok and Companions.trait_x(tup, "c34") == 2.3
+	Companions._s(tup, "c34", Companions.WN, 0)
+	tup.boss_dmg = 0.6
+	_check("trait grows with weapon", tup_ok and Companions.trait_x(tup, "c34") == 1.0 and Companions.trait_x(tup, "c31") == 3.0, "")
 	var tr_cd := Companions.skill_cd(trp, "c32")
 	Companions._s(trp, "c32", Companions.STAR, 4)
 	_check("star steps", is_equal_approx(Companions.skill_cd(trp, "c32"), tr_cd * 0.9) and Companions.second_rate(trp, "c32") == 0.5 and Companions.MILESTONE.has(6), "")

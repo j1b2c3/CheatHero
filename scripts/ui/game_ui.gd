@@ -4278,11 +4278,11 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var op := Companions.second_open(game, id)
 		_stat_put(s_p2, Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR])
 		s_p2[0].add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
-		l_sn.text = c["skill"] + (" · " + Companions.trait_i(id, 0) if c["trait"] != "" else "")
+		l_sn.text = c["skill"] + (" · " + Companions.trait_name(game, id) if c["trait"] != "" else "")
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		var scd := Companions.skill_cd(game, id)
 		var sdu := Companions.skill_dur(game, id)
-		l_sk.text = "%s\n%s%s" % [Companions.skill_text(game, id, false), Companions.trait_i(id, 4, "") + ("\n" if Companions.trait_i(id, 4, "") != "" else ""), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
+		l_sk.text = "%s\n%s%s" % [Companions.skill_text(game, id, false), Companions.trait_text(game, id) + ("\n" if Companions.trait_text(game, id) != "" else ""), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
 		_stat_put(s_own, "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0))
 		if bonds.get_meta("id", "") != id:
 			bonds.set_meta("id", id)
@@ -4332,10 +4332,11 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					var nx := Companions.gear_next(game, id, slot)
 					b.icon = UiTheme.icon(Companions.gear_icon(id, slot), 48)
 					var nm: String = c["weapon" if slot == 0 else "acc"]
+					var up := " · 특성 강화" if slot == 0 and Companions.TRAIT_TIER.has(tier + 1) else ""   # 다음 등급에 열리는 것
 					if tier == 0:
-						b.text = "%s\n미보유" % nm
+						b.text = "%s\n미보유" % nm + up
 					else:
-						b.text = "%s %d등급\n조각 %d/%d" % [nm, tier, nx[0], nx[1]]
+						b.text = "%s %d등급\n조각 %d/%d" % [nm, tier, nx[0], nx[1]] + up
 					b.add_theme_color_override("font_disabled_color", UiTheme.TEXT if tier > 0 else UiTheme.TEXT_DIM)
 					(b.get_node("gain") as Label).text = "+%s%%" % _short_pct((Companions.gear_x(game, id, slot) - 1.0) * 100.0) if tier > 0 else ""
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))

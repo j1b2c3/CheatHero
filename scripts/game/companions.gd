@@ -28,19 +28,16 @@ const SECOND_MAX_STAR := 12    # 두 번째 패시브가 첫 번째만큼 커지
 const POWER_STAR := 15         # 스킬이 세지는 별
 const POWER_STAR_X := 1.5
 const MILESTONE := {SECOND_STAR: "두 번째 패시브", CD_STAR: "스킬 대기 -10%", SECOND_UP_STAR: "두 번째 패시브 강화", DUR_STAR: "스킬 지속 +25%", SECOND_MAX_STAR: "두 번째 패시브 최대", POWER_STAR: "스킬 위력 +50%"}
-# 스킬 특성: [이름, 평소 세기, 조건이 맞으면 더 곱하는 값, 자동 편성이 셈하는 평균, 설명]. 보스전 평균이 특성 없는 스킬과 비슷하게
+# 스킬 특성: [이름, 평소 세기, 조건이 맞으면 더 곱하는 값, 자동 편성이 셈하는 평균, 설명, 전용 무기로 커지는 값(없음·얻음·4등급)]. 보스전 평균이 특성 없는 스킬과 비슷하고, 한 단계마다 10% 남짓 세지게
 const TRAITS := {
-	"open": ["선제", 0.7, 2.3, 1.0, "보스전 첫 10초 x2.3"],
-	"end": ["마무리", 0.6, 3.0, 0.95, "보스 체력 30% 아래 x3"],
-	"link": ["협공", 0.7, 1.8, 1.05, "다른 영웅 스킬과 겹치면 x1.8"],
-	"time": ["지연", 0.9, 1.0, 0.95, "보스 시간 +1초, 최대 3초"],
-	"burst": ["일격", 2.0, 1.0, 2.0, ""],   # 지속 시간이 절반
-	"luck": ["행운", 0.4, 7.0, 1.0, "1/4 확률로 x7"],
+	"open": ["선제", 0.7, 2.3, 1.0, "보스전 첫 %d초 x2.3", [10, 13, 16]],
+	"end": ["마무리", 0.6, 3.0, 0.95, "보스 체력 %d%% 아래 x3", [30, 37, 45]],
+	"link": ["협공", 0.7, 1.8, 1.05, "다른 영웅 스킬과 겹치면 x%s", [1.8, 2.0, 2.2]],
+	"time": ["지연", 0.9, 1.0, 0.95, "보스 시간 +1초, 최대 %d초", [3, 4, 5]],
+	"burst": ["일격", 2.0, 1.0, 2.0, "", [2.0, 2.2, 2.4]],   # 지속 시간이 절반
+	"luck": ["행운", 0.4, 7.0, 1.0, "%d%% 확률로 x7", [25, 29, 33]],
 }
-const OPEN_SEC := 10.0
-const END_HP := 0.3
-const LUCK := 0.25
-const TIME_MAX := 3.0
+const TRAIT_TIER := [1, 4]     # 특성이 커지는 전용 무기 등급
 const LV_X := 1.023            # 레벨 1당 패시브에 곱함
 const LV_SK_X := 1.017         # 레벨 1당 스킬 세기에 곱함
 const LV_BASE := 20            # N등급의 돌파 전 최대 레벨
@@ -367,13 +364,38 @@ static func trait_i(id: String, i: int, none = 1.0):
 	return TRAITS[info(id)["trait"]][i] if info(id)["trait"] != "" else none
 
 
+static func trait_lv(p, id: String) -> int:
+	return TRAIT_TIER.filter(func(t): return gear_tier(p, id, 0) >= t).size() if info(id)["trait"] != "" else 0
+
+
+static func trait_v(p, id: String) -> float:   # 전용 무기로 커지는 값
+	return trait_i(id, 5)[trait_lv(p, id)]
+
+
+static func trait_base(p, id: String) -> float:   # 평소 세기
+	return trait_v(p, id) if info(id)["trait"] == "burst" else trait_i(id, 1)
+
+
+static func trait_mult(p, id: String) -> float:   # 조건이 맞으면 더 곱하는 값
+	return trait_v(p, id) if info(id)["trait"] == "link" else trait_i(id, 2)
+
+
+static func trait_name(p, id: String) -> String:
+	return trait_i(id, 0) + (" +%d" % trait_lv(p, id) if trait_lv(p, id) > 0 else "")
+
+
+static func trait_text(p, id: String) -> String:
+	var t: String = trait_i(id, 4, "")
+	return t % (str(trait_v(p, id)).trim_suffix(".0") if t.contains("%s") else int(trait_v(p, id))) if t != "" else ""
+
+
 static func trait_x(p, id: String) -> float:   # 켜진 스킬에 지금 곱하는 값
 	var on := false
 	match info(id)["trait"]:
-		"open": on = p.is_boss() and (p.boss_g != p.g or p.boss_t < OPEN_SEC)
-		"end": on = p.is_boss() and p.boss_g == p.g and p.boss_dmg > 1.0 - END_HP
+		"open": on = p.is_boss() and (p.boss_g != p.g or p.boss_t < trait_v(p, id))
+		"end": on = p.is_boss() and p.boss_g == p.g and p.boss_dmg > 1.0 - trait_v(p, id) / 100.0
 		"link": on = p.comp_buffs.any(func(b): return b[4] != id)
-	return trait_i(id, 2) if on else 1.0
+	return trait_mult(p, id) if on else 1.0
 
 
 static func skill_value(p, id: String) -> float:
@@ -440,7 +462,7 @@ static func team_value(p, ids: Array) -> float:   # 자동 편성 기준: 실제
 static func _vec(p, id: String) -> Array:   # [공격력, 보스 피해, 체력, 회복력, 골드, 스킬 전투력·보스 피해·골드(켜져 있는 시간만큼), 역할]
 	var v: Array = [ATK, BOSS, HP, HEAL, GOLD].map(func(t): return passive_sum(p, [id], t))
 	var sk := [0.0, 0.0, 0.0]
-	sk[int(info(id)["skill_type"])] = skill_value(p, id) * trait_i(id, 3) * skill_dur(p, id) / (40.0 - 3.0 * info(id)["rarity"])
+	sk[int(info(id)["skill_type"])] = skill_value(p, id) * trait_i(id, 3) * (1.0 + 0.1 * trait_lv(p, id)) * skill_dur(p, id) / (40.0 - 3.0 * info(id)["rarity"])
 	return v + sk + [1 << role_i(id)]
 
 
@@ -687,17 +709,17 @@ static func cast(p, id: String) -> bool:   # 영웅 스킬 발동 (손으로·AU
 		for o in party(p):
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
-	var x: float = trait_i(id, 1)
+	var x := trait_base(p, id)
 	var hit := ""   # 특성이 터졌으면 스킬 이름 옆에 보일 글
-	if c["trait"] == "luck" and p._rng.randf() < LUCK:
+	if c["trait"] == "luck" and p._rng.randf() < trait_v(p, id) / 100.0:
 		x *= trait_i(id, 2)
 		hit = "  x%d" % trait_i(id, 2)
-	if c["trait"] == "time" and p.is_boss() and p.boss_plus < TIME_MAX:
+	if c["trait"] == "time" and p.is_boss() and p.boss_plus < trait_v(p, id):
 		p.boss_plus += 1.0
 		hit = "  +1초"
 	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id) * x, skill_dur(p, id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
 	if trait_x(p, id) > 1.0:
-		hit = "  x" + str(trait_i(id, 2)).trim_suffix(".0")
+		hit = "  x" + str(trait_mult(p, id)).trim_suffix(".0")
 	p.comp_casts.append([id, hit])
 	return true
 
@@ -910,7 +932,7 @@ static func passive_num(ty: int, v: float) -> String:
 
 static func skill_text(p, id: String, with_dur := true) -> String:
 	var c := info(id)
-	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % roundi(skill_dur(p, id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_base(p, id) * 100.0), "  %d초" % roundi(skill_dur(p, id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 
 
 static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 영웅 창)
