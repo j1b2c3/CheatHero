@@ -42,6 +42,15 @@ static func ad_target(p, s: int) -> int:
 	return -1
 
 
+static func hot(p) -> int:   # 오늘 보상이 두 배인 던전. 열린 던전이 하루씩 돌아감. 스탯 던전은 전투력이 끝없이 곱해져서 뺌
+	var open: Array = range(OPEN.size()).filter(func(i): return i != 2 and p.max_g >= OPEN[i])
+	return open[p.day % open.size()]
+
+
+static func hot_x(p, i: int) -> float:
+	return 2.0 if i == hot(p) else 1.0
+
+
 static func bonus(p) -> float:   # 특성의 던전 보상
 	return 1.0 + p.step_bonus(1)
 
@@ -62,27 +71,28 @@ static func run(p, i: int) -> bool:
 		p.gems += fresh(p, i) * LEVEL_GEMS
 	p.dg_lv[i] = maxi(int(p.dg_lv[i]), lv)
 	var y := lv * bonus(p)
+	var h := hot_x(p, i)
 	match i:
 		0:
-			p.gold += gold_reward(p)
+			p.gold += gold_reward(p) * h
 		1:
 			for s in PlayerGame.SYS:
-				p.frag[s] = float(p.frag[s]) + frag_run(p)
-				Options.add_mat(p, s, _up(y * 0.2))
-			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
+				p.frag[s] = float(p.frag[s]) + frag_run(p) * h
+				Options.add_mat(p, s, _up(y * 0.2) * h)
+			p.runes += h * _up(y * 0.1) * Codex.eff(p, 26)
 		3:   # 펫 둥지 — 펫 조각 + 펫 먹이
-			p.frag[3] = float(p.frag[3]) + 4.0 * frag_run(p)
-			Options.add_mat(p, 3, _up(y * 0.6))
+			p.frag[3] = float(p.frag[3]) + 4.0 * frag_run(p) * h
+			Options.add_mat(p, 3, _up(y * 0.6) * h)
 		4:   # 유물 지하묘지 — 유물 조각 + 유물 재료 + 룬
-			p.frag[4] = float(p.frag[4]) + 4.0 * frag_run(p)
-			Options.add_mat(p, 4, _up(y * 0.4))
-			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
+			p.frag[4] = float(p.frag[4]) + 4.0 * frag_run(p) * h
+			Options.add_mat(p, 4, _up(y * 0.4) * h)
+			p.runes += h * _up(y * 0.1) * Codex.eff(p, 26)
 		5:   # 영웅 수련장: 등급마다 영웅 한 명의 조각
-			for h in hero_shards(p):
-				Companions._add(p, h[0], 0, h[1])
+			for s in hero_shards(p):
+				Companions._add(p, s[0], 0, s[1] * int(h))
 			p._cp = -1.0
 		6:
-			p.runes += _up(y * RUNE_X) * Codex.eff(p, 26)
+			p.runes += h * _up(y * RUNE_X) * Codex.eff(p, 26)
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
@@ -140,7 +150,7 @@ static func mat_run(p) -> float:   # 강화 던전 한 번에 나오는 재료 �
 	return _up(max_level(p) * bonus(p) * 0.2) * Options.mat_gain(p)
 
 
-static func rewards(p, i: int) -> Array:   # 카드에 그림으로 보여 줄 1회 보상 [[그림들], 양 또는 글]
+static func rewards(p, i: int) -> Array:   # 1회 보상 [[그림들], 양 또는 글]. 오늘의 두 배(hot_x)는 넣지 않음: 상점·패스가 양의 기준으로 씀
 	var lv := max_level(p) * bonus(p)
 	var mg := Options.mat_gain(p)
 	match i:

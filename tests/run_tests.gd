@@ -861,6 +861,7 @@ func _test_player() -> void:
 	var rx_ok := Dungeons.mat_run(rx) == 76.0 and Dungeons.frag_run(rx) == 380.0
 	for s474 in range(5):
 		rx.enh[s474] = [80, 41, 41, 0]
+	rx.day = 2   # 강화 던전이 두 배가 아닌 날
 	Dungeons.run(rx, 1)
 	_check("dungeon keeps up with enhance cost", rx_ok and is_equal_approx(rx.mats[0], Enhance.cost(rx, 0, 2) * 0.02) and is_equal_approx(rx.frag[0], Enhance.cost(rx, 0, 1) * 0.02), "%s %s" % [rx.mats[0], rx.frag[0]])
 	var lx := PlayerGame.new(1)
@@ -2013,7 +2014,7 @@ func _test_player() -> void:
 	rwp.max_g = 20000
 	var rw_ok := true
 	for ri in [3, 4]:
-		var rq: Array = Dungeons.rewards(rwp, ri)
+		var rq: Array = Dungeons.rewards(rwp, ri).map(func(r): return [r[0], r[1] * Dungeons.hot_x(rwp, ri)])
 		var f0: float = rwp.frag[ri]
 		var m0: float = rwp.mats[ri]
 		Dungeons.run(rwp, ri)
@@ -2372,6 +2373,7 @@ func _test_player() -> void:
 	var dgw := PlayerGame.new(7)
 	dgw.best = 190
 	dgw.max_g = 190
+	dgw.day = 2
 	Dungeons.run(dgw, 1)
 	_check("dungeon whole rewards", dgw.runes == 1.0 and dgw.mats[0] >= 1.0 and Dungeons.rewards(dgw, 1)[1][1] == 1.0, "%s %s" % [dgw.runes, dgw.mats])
 	_check("offline capped at 12h", o1 > 0.0 and absf(o2 - o3) <= o3 * 1e-6 and olm.gold > og0, str([o1, o2, o3]))
@@ -2692,11 +2694,23 @@ func _test_player() -> void:
 	dlt.comp["c42"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	dlt.comp["c31"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	dlt.wish_hero = ["c42", "c51"]   # c51 은 아직 없는 영웅이라 조각을 주지 않음
+	dlt.day = 6   # 골드 던전이 두 배인 날
 	var dlt_h := Dungeons.hero_shards(dlt)
 	var dlt_s := dlt_h.map(func(h): return Companions.shards(dlt, h[0]))
 	var dlt_r: Array = [Dungeons.rewards(dlt, 6)[0][1], dlt.runes]
 	_check("late dungeons", Dungeons.fresh(dlt, 5) == 270 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.runes - dlt_r[1], dlt_r[0]) and Dungeons.left(dlt, 6) == 2, str(dlt_r))
 	_check("hero shard dungeon", dlt_h.map(func(h): return h[0]) == ["c42", "c31", Companions.HERO] and range(3).all(func(k): return Companions.shards(dlt, dlt_h[k][0]) - dlt_s[k] == [3, 5, 10][k]) and not Companions.owned(dlt, "c51"), str(dlt_h))
+	var hot_seen := []   # 날마다 열린 던전 하나가 두 배. 스탯 던전은 빼고, 안 열린 것은 고르지 않음
+	for hot_d in range(6, 12):
+		dlt.day = hot_d
+		hot_seen.append(Dungeons.hot(dlt))
+	var hot_r: Array = [1, 2].map(func(d):   # 홀수 날은 강화, 짝수 날은 골드
+		var hp := PlayerGame.new()
+		hp.best = 5000
+		hp.max_g = 5000
+		hp.day = d
+		return [Dungeons.hot(hp), _got(hp, "frag", func(): Dungeons.run(hp, 1)), _got(hp, "gold", func(): Dungeons.run(hp, 0)) / Dungeons.gold_reward(hp)])
+	_check("dungeon of the day", hot_seen == [0, 1, 3, 4, 5, 6] and hot_r[0][0] == 1 and hot_r[1][0] == 0 and is_equal_approx(hot_r[0][1], hot_r[1][1] * 2.0) and is_equal_approx(hot_r[0][2], 1.0) and is_equal_approx(hot_r[1][2], 2.0), str([hot_seen, hot_r]))
 	var hsd: Array = [18500, 18501, 30001, 40001].map(func(g):   # 월드가 오르면 더 높은 등급의 조각이 나옴
 		dlt.max_g = g
 		return [Dungeons.can_run(dlt, 5), Dungeons.hero_shards(dlt).map(func(h): return h[1])])

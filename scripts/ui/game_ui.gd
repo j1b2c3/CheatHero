@@ -9450,13 +9450,14 @@ func _refresh_dungeons() -> void:
 		any = any or can
 		var locked: bool = gm.max_g < Dungeons.OPEN[i]
 		b["root"].visible = not locked or i == next_dg[0]
+		b["title"].text = "%s   오늘 x2" % Dungeons.NAMES[i] if i == Dungeons.hot(gm) else Dungeons.NAMES[i]
 		b["sub"].visible = i == 2 or locked
 		if i == 2:
 			var dcm := Dungeons.cp_mult(gm)   # 200일차에 "누적 +12566595%" → "x12.6만"
 			b["sub"].text = "전투력 +%d%%   누적 %s" % [maxi(left, 1), "x" + NumFmt.korean(dcm) if dcm >= 100.0 else "+%d%%" % roundi((dcm - 1.0) * 100.0)]
 		var climb := Dungeons.fresh(gm, i) if can else 0
 		b["chips"].visible = ok and (i != 2 or climb > 0)
-		_chips(b["chips"], ([] if i == 2 else Dungeons.rewards(gm, i)).map(func(r): return [r[0], r[1] * maxi(left, 1) if r[1] is float else r[1]]) + ([[["cur_gem"], climb * Dungeons.LEVEL_GEMS]] if climb > 0 else []))
+		_chips(b["chips"], ([] if i == 2 else Dungeons.rewards(gm, i)).map(func(r): return [r[0], r[1] * maxi(left, 1) * Dungeons.hot_x(gm, i) if r[1] is float else r[1]]) + ([[["cur_gem"], climb * Dungeons.LEVEL_GEMS]] if climb > 0 else []))
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.daily(gm)])
 		b["cnt"].visible = not ad
