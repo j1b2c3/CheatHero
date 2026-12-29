@@ -106,6 +106,7 @@
 "영웅 공격력": "Hero ATK",
 "영웅 쿨타임": "Hero Cooldown",
 "보스전 시간": "Boss Time",
+"보스전 +%d%%": "Boss +%d%%",
 "레이드 피해": "Raid DMG",
 "탑 피해": "Tower DMG",
 "던전 조각": "Dungeon Shards",

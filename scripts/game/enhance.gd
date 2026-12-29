@@ -151,8 +151,8 @@ static func all(p, s: int) -> int:
 	return n
 
 
-static func mats_all(p) -> int:   # 모은 재료로 모든 종류를 강화 (골드는 쓰지 않음)
-	var n := 0
+static func mats_all(p) -> int:   # 모은 재료로 모든 종류를 강화 (골드는 쓰지 않음). 영혼석은 영웅 레벨에 먼저
+	var n := Companions.grow_all(p)
 	for s in PlayerGame.SYS:
 		for t in range(1, TRACKS.size()):
 			while buy(p, s, t):

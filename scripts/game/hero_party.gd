@@ -8,6 +8,7 @@ const TOWER_OPEN := 4001
 const TOWER_STEP := 1.08   # 한 층마다 필요한 힘
 const GEMS := 30.0
 const TEN_GEMS := 300.0   # 10층마다
+const MATS := 3.0   # 한 층의 영혼석과 네 훈련서
 const MIX_N := 2   # 네 역할을 모두 이만큼 넣으면
 const MIX_X := 2.0   # 탑에서 힘에 곱함
 const BOND_UP := 0.2   # 탑에서 인연 세 명이 함께면 그 셋이 올려 주는 층이 이만큼 늘어남. 배수로 두면 영웅이 클수록 묻힘
@@ -150,7 +151,7 @@ static func tower_can(p) -> bool:
 
 
 static func gain(from: int, to: int) -> Array:   # [다이아, 영혼석과 네 훈련서 각각]
-	return [(to - from) * GEMS + (to / 10 - from / 10) * TEN_GEMS, float(to - from)]
+	return [(to - from) * GEMS + (to / 10 - from / 10) * TEN_GEMS, MATS * (to - from)]
 
 
 static func climb(p) -> int:   # 닿는 층까지 한 번에. 오른 층 수를 돌려줌

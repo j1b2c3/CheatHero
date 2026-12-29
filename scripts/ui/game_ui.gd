@@ -3830,7 +3830,12 @@ func _build_comp(v: VBoxContainer) -> void:
 	# 역할 고르기 줄 오른쪽에 붙임)
 	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # 영웅 소환 탭으로
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
-	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
+	var cafb := _btn(acts, "자동 편성", func():
+		var was := [Companions.cp_mult(game), Companions.team_value(game, Companions.party(game))]
+		Companions.auto_form(game)
+		if Companions.cp_mult(game) < was[0]:   # 화면의 전투력은 떨어져도 보스전에서 세지는 편성
+			battle_view.flash("보스전 +%d%%" % roundi((Companions.team_value(game, Companions.party(game)) / was[1] - 1.0) * 100.0))
+		_refresh())
 	var cupb := _btn(acts, "모두 강화", func():
 		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x) + Companions.star(game, x))
 		var was: Array = lvs.call()
@@ -3992,7 +3997,7 @@ func _refresh_comp() -> void:
 	var sn := maxi(Companions._roles(pt), 3)
 	comp_ui["syn"].text = "역할 %d종 +%d%%" % [sn, roundi(Companions.SYNERGY[sn] * 100.0)]
 	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(pt) > 0.0 else UiTheme.TEXT_DIM)
-	var asig := hash([game.comp, game.comp_shard, Companions.party(game), game.holdings[Companions.SYS]])
+	var asig := hash([game.comp, game.comp_shard, Companions.party(game), game.holdings[Companions.SYS], game.blocked])
 	if comp_ui.get("seen", 0) != asig:
 		comp_ui["seen"] = asig
 		comp_ui["seen_ms"] = Time.get_ticks_msec()
@@ -4382,11 +4387,12 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					(b.get_node("gain") as Label).text = "+%s%%" % _short_pct((Companions.gear_x(game, id, slot) - 1.0) * 100.0) if tier > 0 else ""
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
 			b.disabled = not can
-			_hl(b, can)
+			var rest: bool = not Companions.party(game).has(id)   # 쉬는 영웅은 레벨을 올려도 전투력이 그대로 (탑과 레이드에서만 셈)
+			_hl(b, can and not (rest and key == "lv"))
 			if key in ["w", "a"]:   # 전용 장비는 모으면 저절로 오름
 				continue
 			var capped: bool = key == "lv" and Companions.lv(game, id) >= Companions.lv_cap(game, id)
-			(b.get_node("gain") as Label).text = "" if capped else "+%s%%" % _short_pct(Companions.gain(game, id, key) * 100.0)
+			(b.get_node("gain") as Label).text = "" if capped or rest else "+%s%%" % _short_pct(Companions.gain(game, id, key) * 100.0)
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_mid_icon(acts["cos"])
@@ -5075,16 +5081,21 @@ func _refresh_summon_faces(s: int) -> void:
 	var bh: float = box.get_meta("bh", 352.0 + _spare_h() * 0.8)
 	if box.is_visible_in_tree():
 		_fit_summon()
-	if box.get_meta("top", -1) == top and box.get_child_count() > 0 and (box.get_child(0) as Control).custom_minimum_size.y == bh:
+	var is_c := s == Companions.SYS
+	var want: Array = range(top, Companions.WISH_MIN - 1, -1).map(func(r): return Companions.wished(game, r, s)).filter(func(x): return x != "") if Companions.WISH_SYS.has(s) else []
+	var sig := str([top, want])
+	if box.get_meta("top", "") == sig and box.get_child_count() > 0 and (box.get_child(0) as Control).custom_minimum_size.y == bh:
 		return
-	box.set_meta("top", top)
+	box.set_meta("top", sig)
 	box.set_meta("bh", bh)
 	for ch in box.get_children():
 		box.remove_child(ch)   # 남는 높이를 잴 때 옛 그림이 섞이지 않게 바로 뺌
 		ch.queue_free()
-	var is_c := s == Companions.SYS
 	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top and x["id"] != Companions.HERO)   # 처음부터 가진 용사는 뺌
 	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
+	for q in picks.filter(func(x): return want.slice(0, 1).has(x["id"])):   # 찜한 가장 높은 등급을 가운데로
+		picks.erase(q)
+		picks.push_front(q)
 	_summon_banner(box, s, picks.slice(0, 5))
 
 
@@ -5888,6 +5899,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅이나 유물 하나
 	var dlg := AcceptDialog.new()
 	dlg.title = "찜"
+	pick_btns[s].set_meta("seen", true)
 	dlg.ok_button_text = "닫기"
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 600
@@ -5903,7 +5915,7 @@ func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅
 		for c in cells:
 			var on: bool = game.wish_hero.has(c[1])
 			_tile_look(c[0], Companions.color(c[1]) if comp else Codex.color(c[1]), on)
-			_tile_state(c[0], "찜" if on else "", false, -1.0)
+			_tile_state(c[0], "찜" if on else "", false, clampf(float(Companions.shards(game, c[1])) / Companions.star_need(game, c[1]), 0.0, 1.0) if comp else -1.0)
 			c[0].add_theme_color_override("icon_normal_color", Color.WHITE if on else Color(0.62, 0.62, 0.7))
 	for r in range(Codex.rarities.size() - 1, Companions.WISH_MIN - 1, -1):
 		if not Codex.rarity_open(game, r):
@@ -11531,7 +11543,7 @@ func _refresh() -> void:
 	_refresh_extras(gm)   # 우편함·빠른 사냥·일일 상점·길드
 	if _due(1):
 		_badge = Badges.menus(gm)
-		var tsig := hash([gm.comp, gm.comp_shard, Companions.party(gm), gm.holdings[Companions.SYS]])   # 편성이 바뀔 때만 계산
+		var tsig := hash([gm.comp, gm.comp_shard, Companions.party(gm), gm.holdings[Companions.SYS], gm.blocked])   # 편성이 바뀔 때만 계산
 		if tsig != _team_sig:
 			_team_sig = tsig
 			_team_dot = Companions.auto_better(gm, 1.2) and Companions.auto_shows(gm)
@@ -11963,6 +11975,9 @@ func _refresh() -> void:
 	for s in tk_lbls:
 		tk_lbls[s].text = "%s  %s" % [Lang.s(PlayerGame.TK_NAMES[s]), _cnt(gm.tk[s])]
 	# 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
+	var wish_new := func(s: int) -> bool: return pick_btns.has(s) and pick_btns[s].get_meta("hl", false)   # 찜부터 권하는 동안
+	var wish_left := func(s: int) -> bool:   # 고르지 않은 찜. 첫 환생 전에는 소환부터
+		return gm.loops > 0 and pick_btns.has(s) and range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == "")
 	for pb in pull_btns:
 		var can: int = gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
 		var pn := 100 if gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
@@ -11975,7 +11990,7 @@ func _refresh() -> void:
 		if pb[0].get_meta("all", "") == "최대\n" and gm.pull_n(pb[2], 10) < 10 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
-		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
+		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]) and not wish_new.call(pb[2]))
 	for s in ad_free_buttons:
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
 		ad_free_buttons[s].text = "무료\n%d회" % PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(gm, k)).size()
@@ -11986,8 +12001,9 @@ func _refresh() -> void:
 		ad_free_buttons[s].disabled = not fr0 and gm.pull_n(s, 1) < 1
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s)) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
-		if pick_btns.has(s):   # 고르지 않은 등급이 있음
-			_dot_on(pick_btns[s], range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == ""))
+		if pick_btns.has(s):
+			_hl(pick_btns[s], wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
+			_dot_on(pick_btns[s], wish_left.call(s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))

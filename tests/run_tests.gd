@@ -896,7 +896,7 @@ func _test_player() -> void:
 		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
 	_check("late wall matches late caps", Enhance.late_x(20000) == 1.0 and Enhance.late_x(30000) > Enhance.late_x(25000) and Enhance.cap(lx, 1) == 142 and lxr > 0.95 and lxr < 1.1, str(lxr))
-	_check("comp upgrade cost", Companions.cost_at("c54", 0) == 30.0 and Companions.cost_at("c54", 100) > 30.0 * 2000.0, str(Companions.cost_at("c54", 100)))
+	_check("comp upgrade cost", Companions.cost_at("c54", 0) == 12.0 and Companions.cost_at("c54", 100) > 30.0 * 2000.0, str(Companions.cost_at("c54", 100)))
 	var fnl := PlayerGame.new(1)   # 마지막 전투의 진행: 시작 0초, 막으면 10초씩, 끝 35초
 	fnl.g = Formulas.TOTAL
 	fnl.marks = 40000
@@ -1048,10 +1048,11 @@ func _test_player() -> void:
 	Companions.up(ihp, ih_id)
 	ih_books[ih_k] -= Companions.book_cost(ih_id, 0)
 	_check("comp role book", str(ihp.books) == str(ih_books) and ihp.gold == PlayerGame.new(12).gold, str(ihp.books))
-	ihp.comp_party = [ih_id]   # [모두 강화]: 재료 절반을 남기는 기준까지 다 쓰고 멈춤
+	ihp.comp_party = [ih_id]   # [모두 강화]: 살 수 있는 만큼 다 쓰고 멈춤
 	ihp.mats = [0.0, 0.0, 5000.0, 0.0, 0.0]
 	var ih_g := Companions.grow_all(ihp)
-	_check("grow all spends", ih_g > 20 and ihp.mats[2] > 0.0 and Companions.up_cost(ihp, ih_id) > ihp.mats[2] * 0.5, "%d %s" % [ih_g, ihp.mats])
+	_check("grow all spends", ih_g > 20 and ihp.mats[2] > 0.0 and Companions.up_cost(ihp, ih_id) > ihp.mats[2], "%d %s" % [ih_g, ihp.mats])
+	_check("early level cheap", Companions.cost_at("c20", 0) == 6.0 and Companions.book_cost("c20", 0) == 8.0 and Companions.cost_at("c20", 40) == Companions._cost("c20", 40) and range(60).all(func(k): return Companions.cost_at("c20", k) <= Companions.cost_at("c20", k + 1)), str(Companions.cost_at("c20", 0)))
 	var pmo := PlayerGame.new(13)   # 월간 누적 결제: 찬 칸만 한 번씩, 저장 뒤에도 다시 안 받고, 30일이 바뀌면 남은 칸을 주고 처음부터
 	var pmo_r := [Packages.pay_ready(pmo)]
 	pmo.spent_total = 3.5e4

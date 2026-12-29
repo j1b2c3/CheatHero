@@ -58,7 +58,7 @@ const GEAR_MIN := 3   # 전용 장비는 SSR 부터 (사용자 요청)
 const STAR_STEP := 0.2   # 돌파 1번당 +20% x 등급 효율
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
-const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 영웅을 뽑고 키워도 강해짐
+const OWN_PCT := 0.01   # 보유 효과: 1% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 영웅을 뽑고 키워도 강해짐
 const SYNERGY := {3: 0.1, 4: 0.2}   # 편성한 다섯 명의 역할 가짓수 → 전투력
 # 소환하면 조각 PULL_SHARDS 개. 조각을 UNLOCK 개 모으거나, 1/UNLOCK 확률로 바로 합류한다.
 # 해방에 드는 조각 = 이미 있는 영웅이 통째로 나왔을 때 받는 조각 = 첫 별에 드는 조각 (쿠키런: 킹덤의 영혼석과 같은 비율)
@@ -172,7 +172,7 @@ static func role_i(id: String) -> int:
 
 
 static func book_cost(id: String, n: int) -> float:
-	return ceilf(cost_at(id, n) * BOOK_COST)
+	return ceilf(_cost(id, n) * BOOK_COST)
 
 
 static func scale_old(p) -> void:   # 옛 저장: 한 장을 해방에 드는 조각 수로 (별에 드는 조각도 그만큼이라 진행은 그대로)
@@ -191,8 +191,12 @@ static func merge_old(p) -> void:   # 옛 저장: 골드 레벨·스킬 강화·
 		_s(p, id, PAS, 0)
 
 
-static func cost_at(id: String, n: int) -> float:
+static func _cost(id: String, n: int) -> float:
 	return ceilf(5.0 * (info(id)["rarity"] + 1) * pow(LV_COST_X, n))
+
+
+static func cost_at(id: String, n: int) -> float:   # 영혼석은 처음 40레벨까지 깎아 줌 (40%에서 100%로). 훈련서는 그대로
+	return ceilf(_cost(id, n) * minf(1.0, 0.4 + 0.6 * n / 40.0))
 
 
 static func up_cost(p, id: String) -> float:
@@ -202,10 +206,6 @@ static func up_cost(p, id: String) -> float:
 static func can_up(p, id: String) -> bool:
 	return owned(p, id) and lv(p, id) < lv_cap(p, id) and float(p.mats[MAT]) >= up_cost(p, id) \
 		and float(p.books[role_i(id)]) >= book_cost(id, lv(p, id))
-
-
-static func can_grow(p, id: String) -> bool:   # [모두 강화]와 빨간 점이 함께 쓰는 기준: 재료 절반은 초월 몫으로 남김
-	return can_up(p, id) and up_cost(p, id) <= float(p.mats[MAT]) * 0.5
 
 
 static func up(p, id: String) -> bool:
@@ -275,10 +275,10 @@ static func has_set(p, id: String) -> bool:
 	return gear_tier(p, id, 0) > 0 and gear_tier(p, id, 1) > 0
 
 
-# 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 영웅)을 싼 것부터. 재료는 절반까지: 초월과 나눠 씀. 반환 = 강화한 횟수
+# 한 번에 키우기: 모든 영웅의 돌파 → 고른 영웅(없으면 편성한 영웅)을 싼 것부터. 반환 = 강화한 횟수
 static func lack(p, team := []) -> String:   # [모두 강화]가 막힌 까닭: 영혼석은 되는데 모자란 훈련서, 아니면 ""
 	for id in party(p) if team.is_empty() else team:
-		if lv(p, id) < lv_cap(p, id) and up_cost(p, id) <= float(p.mats[MAT]) * 0.5 and not can_up(p, id):
+		if lv(p, id) < lv_cap(p, id) and up_cost(p, id) <= float(p.mats[MAT]) and not can_up(p, id):
 			return BOOK_NAMES[role_i(id)]
 	return ""
 
@@ -293,7 +293,7 @@ static func grow_all(p, team := []) -> int:
 	while true:
 		var best := ""
 		for id in pt:
-			if can_grow(p, id) and (best == "" or up_cost(p, id) < up_cost(p, best)):
+			if can_up(p, id) and (best == "" or up_cost(p, id) < up_cost(p, best)):
 				best = id
 		if best == "" or not up(p, best):
 			break
@@ -584,7 +584,9 @@ static func auto_better(p, x := 1.01) -> bool:   # [자동 편성]을 누르면 
 	return team_value(p, best) > team_value(p, party(p)) * x or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
 
 
-static func auto_shows(p) -> bool:   # [자동 편성]을 눌러도 화면의 전투력이 떨어지지 않는지 (고르는 기준에는 보스 피해와 스킬도 들어 있음)
+static func auto_shows(p) -> bool:   # [자동 편성]을 눌러도 화면의 전투력이 떨어지지 않는지 (고르는 기준에는 보스 피해와 스킬도 들어 있음). 보스에 막혔으면 보스를 넘는 힘이 먼저
+	if p.blocked:
+		return true
 	var mine: Array = p.comp_party
 	var was := cp_mult(p)
 	p.comp_party = best_team(p)
