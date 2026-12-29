@@ -2670,9 +2670,14 @@ func _test_player() -> void:
 	dlt_d["dg_lv"] = [1, 2, 3, 4, 5]
 	dlt_d["dg_runs"] = [0, 0, 0, 0, 0]
 	dlt.from_dict(JSON.parse_string(JSON.stringify(dlt_d)))
-	var dlt_w := [Dungeons.rewards(dlt, 5), Dungeons.rewards(dlt, 6)]
-	var dlt_b := [dlt.mats[2], dlt.books[0], dlt.books[3], dlt.runes]
-	_check("late dungeons", Dungeons.fresh(dlt, 5) == 55 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.mats[2] - dlt_b[0], dlt_w[0][0][1]) and is_equal_approx(dlt.books[0] - dlt_b[1], dlt_w[0][1][1]) and dlt.books[3] - dlt_b[2] == dlt.books[0] - dlt_b[1] and is_equal_approx(dlt.runes - dlt_b[3], dlt_w[1][0][1]) and Dungeons.left(dlt, 6) == 2, str([dlt_w, dlt_b]))
+	dlt.comp["c42"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	dlt.comp["c31"] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	dlt.wish_hero = ["c42", "c51"]   # c51 은 아직 없는 영웅이라 조각을 주지 않음
+	var dlt_h := Dungeons.hero_shards(dlt)
+	var dlt_s := dlt_h.map(func(h): return Companions.shards(dlt, h[0]))
+	var dlt_r: Array = [Dungeons.rewards(dlt, 6)[0][1], dlt.runes]
+	_check("late dungeons", Dungeons.fresh(dlt, 5) == 55 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.runes - dlt_r[1], dlt_r[0]) and Dungeons.left(dlt, 6) == 2, str(dlt_r))
+	_check("hero shard dungeon", dlt_h.map(func(h): return h[0]) == ["c42", "c31", Companions.HERO] and range(3).all(func(k): return Companions.shards(dlt, dlt_h[k][0]) - dlt_s[k] == [3, 5, 10][k]) and not Companions.owned(dlt, "c51"), str(dlt_h))
 	_check("dungeon level save", Dungeons.fresh(dlv_l, 3) == 0 and Dungeons.fresh(dlv_l, 0) == 105 and Dungeons.fresh(dlv_o, 0) == 0, str([dlv_l.dg_lv, dlv_o.dg_lv]))
 	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
 	var dgy := PlayerGame.new(5)

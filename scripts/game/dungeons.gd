@@ -77,15 +77,33 @@ static func run(p, i: int) -> bool:
 			p.frag[4] = float(p.frag[4]) + 4.0 * frag_run(p)
 			Options.add_mat(p, 4, _up(y * 0.4))
 			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
-		5:   # 영웅 수련장: 영혼석 + 네 역할 훈련서
-			Options.add_mat(p, 2, _up(y * 0.6))
-			p.add_books(_up(y * 0.2))
+		5:   # 영웅 수련장: 등급마다 영웅 한 명의 조각
+			for h in hero_shards(p):
+				Companions._add(p, h[0], 0, h[1])
+			p._cp = -1.0
 		6:
 			p.runes += _up(y * RUNE_X) * Codex.eff(p, 26)
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
 	return true
+
+
+const HERO_SHARDS := [0, 0, 10, 5, 3, 2]   # 영웅 수련장 1회에 나오는 조각 (N → EX)
+
+
+static func hero_shards(p) -> Array:   # [[영웅, 조각]] 등급마다 찜한 영웅, 없으면 가장 센 영웅. 가진 영웅만
+	var out: Array = []
+	for r in range(HERO_SHARDS.size() - 1, Companions.WISH_MIN - 1, -1):
+		var id := Companions.wished(p, r)
+		if id == "" or not Companions.owned(p, id):
+			id = ""
+			for c in Companions.all:
+				if c["rarity"] == r and Companions.owned(p, c["id"]) and (id == "" or HeroParty.power(p, c["id"]) > HeroParty.power(p, id)):
+					id = c["id"]
+		if id != "":
+			out.append([id, int(_up(HERO_SHARDS[r] * bonus(p)))])
+	return out
 
 
 const RUNE_X := 0.5   # 룬 제단 1회 = 레벨 x 0.5 (강화 던전의 5배)
@@ -123,7 +141,7 @@ static func rewards(p, i: int) -> Array:   # 카드에 그림으로 보여 줄 1
 		1: return [[["frag"], frag_run(p)], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)], [["mat_0", "mat_2", "mat_3", "mat_4"], _up(lv * 0.2) * mg]]
 		2: return [[["stat_0"], "+1%"]]
 		3: return [[["sys_3"], 4.0 * frag_run(p)], [["mat_3"], _up(lv * 0.6) * mg]]
-		5: return [[["mat_2"], _up(lv * 0.6) * mg], [["book_0", "book_1", "book_2", "book_3"], _up(lv * 0.2) * mg * Codex.eff(p, 8)]]
+		5: return hero_shards(p).map(func(h): return [[Companions.face(p, h[0]).get_file().get_basename()], float(h[1])])
 		6: return [[["rune"], _up(lv * RUNE_X) * Codex.eff(p, 26)]]
 	return [[["sys_4"], 4.0 * frag_run(p)], [["mat_4"], _up(lv * 0.4) * mg], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)]]
 
