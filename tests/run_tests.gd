@@ -369,7 +369,7 @@ func _test_player() -> void:
 		var enh := [0, 0, 0]   # 강화 재료, 신규 동료, 월정액이 매일 주는 몫까지
 		for e in pex.get("enh", []):
 			enh[e[1]] += e[2] * (5 if e[0] < 0 else 1)
-		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)) * Companions.UNLOCK[3] + float(pex.get("shard", 0)), float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
+		return enh + [float(pex.get("costume", 0)), float(pex.get("hero", 0)) , float(sfd.products[id]["diamonds"]) + Packages.SUB.get(id, 0.0) * Packages.SUB_DAYS, float(pex.get("gold_h", 0)), float(pex.get("stone_days", 0)), float(pex["pick"][1]) if pex.has("pick") else 0.0, -Packages.price(sfd, id)]
 	var pids: Array = Packages.CATALOG.keys().filter(func(id): return not Packages.CATALOG[id][0] in ["다이아", "영구", "한정"] and not Packages.LUCKY.has(id) and id != "pig")   # 저금통은 소환을 해야 차서 뺌
 	for pa in pids:
 		for pb in pids:
@@ -412,7 +412,7 @@ func _test_player() -> void:
 	Packages.trigger(lmp, "lim_hero", lmu)
 	var lm2: bool = Packages.left(lmp, "lim_hero") == 3 and Packages.hero_of(lmp, "lim_hero") == lmu
 	lmp.limits["lim_hero"][0] = Packages.now() - 1
-	_check("limited packages", lm0 and lm1.has("pkg_world") and lm1.has("lim_world") and lmb == 3 and lmn == 0 and Companions.shards(lmp, lme) == 12 and lm2 and not Packages.can_buy(lmp, "lim_hero"), str([lm0, lm1, lmb, lmn, lm2]))
+	_check("limited packages", lm0 and lm1.has("pkg_world") and lm1.has("lim_world") and lmb == 3 and lmn == 1 + 2 * Companions.unlock(lme) and lm2 and not Packages.can_buy(lmp, "lim_hero"), str([lm0, lm1, lmb, lmn, lm2]))
 	var bmp := PlayerGame.new(1)   # 단계 상품은 차례로 열리고, 신규 동료는 그 동료가, 각성 패키지는 적힌 횟수만큼 강화할 재료가 옴
 	bmp.batch_cheat = false
 	var bm1: bool = not Packages.can_buy(bmp, "comp_new_2") and Packages.can_buy(bmp, "comp_new_1")
@@ -1975,7 +1975,7 @@ func _test_player() -> void:
 	var sho := shl.to_dict()   # 옛 저장: 조각과 별에 드는 조각이 함께 두 배
 	sho.erase("comp_shard")
 	shp.from_dict(JSON.parse_string(JSON.stringify(sho)))
-	_check("comp shard old save", Companions.shards(shp, "c31") == 44 and Companions.star_need(shp, "c31") == Codex.shard_need(0, 3) * 2, str(shp.comp))
+	_check("comp shard old save", Companions.shards(shp, "c31") == 440 and Companions.star_need(shp, "c31") == Companions.unlock("c31"), str(shp.comp))
 	var shf := 0   # 첫 10회와 확정은 완성된 동료, 나머지는 거의 조각
 	var shn := 0
 	for sd in range(40):
@@ -1992,7 +1992,7 @@ func _test_player() -> void:
 		shn += int(int(before["2_0"]) == 99 and s1["full"].size() == 1)
 	_check("comp sure full", shf == 40 and shn == 40, "%d %d" % [shf, shn])
 	var cmi: String = Companions.party(cm)[0]
-	cm.comp[cmi][0] = 19
+	cm.comp[cmi][0] = 1 + 9 * Companions.unlock(cmi)
 	var cm_p0 := Companions.passive(cm, cmi)
 	var cm_st := 0
 	while Companions.star_up(cm, cmi):

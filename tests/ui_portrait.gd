@@ -959,8 +959,8 @@ func _check_contest() -> void:
 			continue
 		var said := {}
 		for it in _s._pkg_items(pid):
-			var k: String = "card" if str(it[1]).begins_with("확정") or str(it[1]).begins_with("조각") else "gem" if str(it[0]).begins_with("gem") or (it[0] == "cur_gem" and not str(it[1]).begins_with("매일")) else str(it[0])
-			said[k] = str(it[1]).trim_prefix("확정 ").trim_prefix("조각 ")
+			var k: String = "card" if str(it[1]).begins_with("확정") else "gem" if str(it[0]).begins_with("gem") or (it[0] == "cur_gem" and not str(it[1]).begins_with("매일")) else str(it[0])
+			said[k] = str(it[1]).trim_prefix("확정 ")
 		var cards := func() -> int: return pg.holdings.reduce(func(n, h): return n + h.reduce(func(x, y): return x + int(y), 0), 0)
 		var was := [pg.gems, pg.stones, cards.call()]
 		Packages.purchase(pg, pid)

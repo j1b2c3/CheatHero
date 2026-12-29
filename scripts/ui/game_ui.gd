@@ -3005,7 +3005,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				var fulls := int(r["full"].get(id, 0))
 				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
 				nw = r["new_items"].has(id) and (not single or seen[id] == (1 if fulls > 0 else int(gain[id])))
-				tag = "NEW" if nw else ("조각" if part else "동료") if single else "조각 %s" % _cnt(r["shard"][id])
+				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "동료") if single else "조각 %s" % _cnt(r["shard"][id])
 				if part and not nw:
 					gb.add_theme_color_override("icon_normal_color", Color(0.62, 0.65, 0.8) if rar.call(id) == 0 else Color(0.42, 0.45, 0.6))
 			_got_state(gb, is_cg, id, tag, float(gain[id]) - seen[id] if single else 0.0)
@@ -7131,8 +7131,6 @@ func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 �
 			out.append(["res://assets/art/face_comp_%s_cos.png" % cid, "코스튬", int(Companions.info(cid)["rarity"])])
 	if ex.has("hero"):
 		out.append([Companions.face(game, Packages.hero_of(game, id)), "확정 %d" % int(ex["hero"]), int(Companions.info(Packages.hero_of(game, id))["rarity"])])
-	if ex.has("shard"):
-		out.append([Companions.face(game, Packages.hero_of(game, id)), "조각 %d" % int(ex["shard"]), int(Companions.info(Packages.hero_of(game, id))["rarity"])])
 	return out
 
 
@@ -7342,10 +7340,8 @@ func _buy_package(id: String) -> void:   # 패키지 → 결제창 → 구매
 	_checkout(nm, Packages.price(game, id), _pkg_note(id), func():
 		var g0: float = game.gold
 		var s0: int = game.stones
-		var hero_new: String = Packages.hero_of(game, id) if (Packages.EXTRA.get(id, {}).has("hero") or Packages.EXTRA.get(id, {}).has("shard")) and not Companions.owned(game, Packages.hero_of(game, id)) else ""
+		var hero_new: String = Packages.hero_of(game, id) if Packages.EXTRA.get(id, {}).has("hero") and not Companions.owned(game, Packages.hero_of(game, id)) else ""
 		var got := Packages.purchase(game, id)
-		if hero_new != "" and not Companions.owned(game, hero_new):   # 조각이 아직 모자람
-			hero_new = ""
 		var gd := game.gold - g0
 		var sd := game.stones - s0
 		if Packages.LUCKY.has(id):   # 상자를 여는 연출, 대박이면 무지개까지 올라감

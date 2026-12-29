@@ -43,9 +43,10 @@ const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
 const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
 const SYNERGY_PCT := 0.1
-# 소환하면 조각 하나. 조각을 UNLOCK 개 모으거나, 1/UNLOCK 확률로 바로 합류한다. 이미 있는 동료가 통째로 나오면 조각 UNLOCK 개
+# 소환하면 조각 PULL_SHARDS 개. 조각을 UNLOCK 개 모으거나, 1/UNLOCK 확률로 바로 합류한다.
+# 해방에 드는 조각 = 이미 있는 동료가 통째로 나왔을 때 받는 조각 = 첫 별에 드는 조각 (쿠키런: 킹덤의 영혼석과 같은 비율)
 const UNLOCK := [5, 5, 10, 20, 30, 40]   # 해방에 드는 조각 (N → EX)
-const STAR_X := 2   # 한 번 뽑을 때 평균 조각이 둘쯤이라 별에 드는 조각도 도감의 두 배
+const PULL_SHARDS := 2
 # 상태 p.comp_shard[id] = 아직 없는 동료의 조각. 합류하면 지움
 # 상태 p.comp[id] = [1 + 얻은 조각, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]
 enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR, SK, PAS, WN, AN }   # 옛 스킬·패시브 강화(레벨로 합침)·얻은 전용 무기 수·장신구 수
@@ -139,7 +140,7 @@ static func unlock(id: String) -> int:
 
 
 static func star_need(p, id: String) -> int:   # 다음 별에 드는 조각 (구간제 곡선 Codex.shard_need), 없는 동료는 해방에 드는 조각
-	return Codex.shard_need(star(p, id), info(id)["rarity"]) * STAR_X if owned(p, id) else unlock(id)
+	return Codex.shard_need(star(p, id), info(id)["rarity"]) * unlock(id) if owned(p, id) else unlock(id)
 
 
 static func star_up(p, id: String) -> bool:
@@ -165,11 +166,11 @@ static func book_cost(id: String, n: int) -> float:
 	return ceilf(cost_at(id, "lv", n) * BOOK_RATE)
 
 
-static func scale_old(p) -> void:   # 옛 저장: 장수로 세던 조각을 두 배로 (별에 드는 조각도 두 배라 진행은 그대로)
+static func scale_old(p) -> void:   # 옛 저장: 한 장을 해방에 드는 조각 수로 (별에 드는 조각도 그만큼이라 진행은 그대로)
 	for id in p.comp:
 		if owned(p, id):
-			_s(p, id, N, 1 + (copies(p, id) - 1) * STAR_X)
-			_s(p, id, SPENT, _g(p, id, SPENT) * STAR_X)
+			_s(p, id, N, 1 + (copies(p, id) - 1) * unlock(id))
+			_s(p, id, SPENT, _g(p, id, SPENT) * unlock(id))
 
 
 static func merge_old(p) -> void:   # 옛 저장: 골드 레벨·스킬 강화·패시브 강화를 같은 세기의 레벨로 합침
@@ -670,8 +671,8 @@ static func sync(p) -> Array:
 				continue
 			last_gain[id] = int(last_gain.get(id, 0)) + f + n
 			last_full[id] = int(last_full.get(id, 0)) + f
-			last_shard[id] = int(last_shard.get(id, 0)) + n + f * UNLOCK[r]
-			if _add(p, id, f, n):
+			last_shard[id] = int(last_shard.get(id, 0)) + n * PULL_SHARDS + f * UNLOCK[r]
+			if _add(p, id, f, n * PULL_SHARDS):
 				fresh.append(id)
 	p.comp_sure.clear()
 	for id in fresh:   # 새 SSR 이상 동료
@@ -700,7 +701,7 @@ static func _add(p, id: String, full: int, n: int) -> bool:   # 완성된 동료
 	var got := n + full * unlock(id)
 	if owned(p, id):
 		p.comp[id][N] = int(p.comp[id][N]) + got
-		_drop_gear(p, id, full + n)
+		_drop_gear(p, id, full + n / PULL_SHARDS)
 		return false
 	var had := int(p.comp_shard.get(id, 0))
 	if had + got < unlock(id):
@@ -708,16 +709,16 @@ static func _add(p, id: String, full: int, n: int) -> bool:   # 완성된 동료
 		return false
 	p.comp_shard.erase(id)
 	p.comp[id] = [1 + had + got - unlock(id), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-	_drop_gear(p, id, had + full + n)   # 합류하기 전에 뽑은 몫의 전용 장비도 함께
+	_drop_gear(p, id, full + (had + n) / PULL_SHARDS)   # 합류하기 전에 뽑은 몫의 전용 장비도 함께
 	return true
 
 
-static func grant(p, id: String, n: int, sh := 0) -> void:   # 정해진 동료 n 명이나 조각 sh 개를 줌 (신규 동료 패키지)
+static func grant(p, id: String, n: int) -> void:   # 정해진 동료를 줌 (신규 동료 패키지)
 	sync(p)   # 밀린 장수를 먼저 나눠 줌
 	var k := int(Codex.rarities[info(id)["rarity"]]["min_grade"])
-	p.holdings[SYS][k] += n + sh
-	p.codex_conv[SYS][k] = int(p.codex_conv[SYS][k]) + n + sh
-	_add(p, id, n, sh)
+	p.holdings[SYS][k] += n
+	p.codex_conv[SYS][k] = int(p.codex_conv[SYS][k]) + n
+	_add(p, id, n, 0)
 	p._cp = -1.0
 	if party(p).size() < slots(p):
 		auto_form(p)

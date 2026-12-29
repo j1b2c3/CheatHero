@@ -137,10 +137,10 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [1, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
 		"world_aw": {"enh": [[-1, 1, 3]]}, "world_tr": {"enh": [[-1, 2, 3]]},
 		"comp_new_1": {"enh": [[2, 1, 1]]}, "comp_new_2": {"enh": [[2, 2, 1]]}, "comp_new_3": {"enh": [[2, 2, 2]]}, "comp_new_4": {"enh": [[2, 2, 3]]}, "comp_new_5": {"hero": 1},
-		"comp_star": {"shard": 4}, "comp_call": {"pick": [2, 2]}, "cos_week": {"costume": 1},
+		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2]}, "cos_week": {"costume": 1},
 		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_skill": {"enh": [[1, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
 		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_skill": {"enh": [[1, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
-		"lim_world": {"pick": [2, 2]}, "lim_hero": {"shard": 4}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
+		"lim_world": {"pick": [2, 2]}, "lim_hero": {"hero": 1}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
 # 한정 패키지가 열려 있는 시간. 뜨는 창도 이 순서
 const LIMITED := {"lim_hero": 6, "pkg_world": 24, "lim_world": 24, "lim_season": 72, "lim_return": 24, "lim_gear": 3, "lim_empty": 1, "lim_rebirth": 3, "pkg_tier": 12, "pkg_stage": 6, "wall_support": 3}
 const LIM_DAILY := ["lim_empty", "lim_rebirth", "wall_support"]   # 하루 한 번만 열림
@@ -391,8 +391,6 @@ static func contents(p, id: String) -> String:
 		parts.append("%s %s %d회분" % ["5종" if e[0] < 0 else PlayerGame.SYSTEM_NAMES[e[0]], Enhance.TRACKS[e[1]], e[2]])
 	if ex.has("hero"):
 		parts.append("%s %d명" % [Companions.info(hero_of(p, id))["name"], ex["hero"]])
-	if ex.has("shard"):
-		parts.append("%s 조각 %d" % [Companions.info(hero_of(p, id))["name"], ex["shard"]])
 	return " + ".join(parts)
 
 
@@ -470,8 +468,6 @@ static func purchase(p, id: String) -> float:
 			Companions.wear_new(p, last_cos)
 		if ex.has("hero"):
 			Companions.grant(p, hero_of(p, id), int(ex["hero"]))
-		if ex.has("shard"):
-			Companions.grant(p, hero_of(p, id), 0, int(ex["shard"]))
 		if ex.has("pick"):   # 종류 선택권 (풀 최고 등급 바로 아래)
 			for _i in range(int(ex["pick"][1])):
 				if Items.SYS.has(pick_sys(p, id)):
