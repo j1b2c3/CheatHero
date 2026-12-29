@@ -5,7 +5,7 @@ extends RefCounted
 
 const NAMES := ["골드 던전", "강화 던전", "스탯 던전", "펫 둥지", "유물 지하묘지", "영웅 수련장", "룬 제단"]
 # 2일차부터 18일차까지 새로 열리는 것이 없어서 앞당김 (12001)
-const OPEN := [0, 0, 0, 10001, 16001, 40001, 45001]   # 개방 전역 스테이지. 끝의 둘(9-1, 10-1)은 레이드 3 뒤로 새로 열리는 것이 없어서 넣음
+const OPEN := [0, 0, 0, 10001, 16001, 18501, 45001]   # 개방 전역 스테이지. 영웅 수련장은 무과금이 한 달 반쯤 닿는 곳, 룬 제단(10-1)은 레이드 3 뒤로 새로 열리는 것이 없어서 넣음
 const DAILY := 3
 const STAT_MULT := 1.01   # 스탯 던전 1회마다 전투력 x1.01, 한도 없음
 
@@ -89,12 +89,19 @@ static func run(p, i: int) -> bool:
 	return true
 
 
-const HERO_SHARDS := [0, 0, 10, 5, 3, 2]   # 영웅 수련장 1회에 나오는 조각 (N → EX)
+# 영웅 수련장 1회에 나오는 조각 (N → EX). 무과금의 SSR 조각은 소환에서 하루 1개쯤이라 처음에는 하루 3개만
+const HERO_SHARDS := {4: [0, 0, 3, 1, 0, 0], 7: [0, 0, 5, 3, 1, 0], 9: [0, 0, 10, 5, 3, 2]}   # 월드부터
 
 
 static func hero_shards(p) -> Array:   # [[영웅, 조각]] 등급마다 찜한 영웅, 없으면 가장 센 영웅. 가진 영웅만
 	var out: Array = []
-	for r in range(HERO_SHARDS.size() - 1, Companions.WISH_MIN - 1, -1):
+	var row: Array = HERO_SHARDS[4]
+	for w in HERO_SHARDS:
+		if Formulas.world_of(p.max_g) >= w:
+			row = HERO_SHARDS[w]
+	for r in range(row.size() - 1, Companions.WISH_MIN - 1, -1):
+		if row[r] == 0:
+			continue
 		var id := Companions.wished(p, r)
 		if id == "" or not Companions.owned(p, id):
 			id = ""
@@ -102,7 +109,7 @@ static func hero_shards(p) -> Array:   # [[영웅, 조각]] 등급마다 찜한 
 				if c["rarity"] == r and Companions.owned(p, c["id"]) and (id == "" or HeroParty.power(p, c["id"]) > HeroParty.power(p, id)):
 					id = c["id"]
 		if id != "":
-			out.append([id, int(_up(HERO_SHARDS[r] * bonus(p)))])
+			out.append([id, roundi(row[r] * bonus(p))])
 	return out
 
 

@@ -2682,7 +2682,7 @@ func _test_player() -> void:
 	dlv_d.erase("dg_lv")
 	var dlv_o := PlayerGame.new()
 	dlv_o.from_dict(JSON.parse_string(JSON.stringify(dlv_d)))
-	var dlt := PlayerGame.new()   # 9·10월드에 열리는 던전. 옛 저장(던전 다섯)에도 바로 열림
+	var dlt := PlayerGame.new()   # 늦게 열리는 던전. 옛 저장(던전 다섯)에도 바로 열림
 	dlt.best = 45500
 	dlt.max_g = 45500
 	var dlt_d := dlt.to_dict()
@@ -2695,8 +2695,12 @@ func _test_player() -> void:
 	var dlt_h := Dungeons.hero_shards(dlt)
 	var dlt_s := dlt_h.map(func(h): return Companions.shards(dlt, h[0]))
 	var dlt_r: Array = [Dungeons.rewards(dlt, 6)[0][1], dlt.runes]
-	_check("late dungeons", Dungeons.fresh(dlt, 5) == 55 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.runes - dlt_r[1], dlt_r[0]) and Dungeons.left(dlt, 6) == 2, str(dlt_r))
+	_check("late dungeons", Dungeons.fresh(dlt, 5) == 270 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.runes - dlt_r[1], dlt_r[0]) and Dungeons.left(dlt, 6) == 2, str(dlt_r))
 	_check("hero shard dungeon", dlt_h.map(func(h): return h[0]) == ["c42", "c31", Companions.HERO] and range(3).all(func(k): return Companions.shards(dlt, dlt_h[k][0]) - dlt_s[k] == [3, 5, 10][k]) and not Companions.owned(dlt, "c51"), str(dlt_h))
+	var hsd: Array = [18500, 18501, 30001, 40001].map(func(g):   # 월드가 오르면 더 높은 등급의 조각이 나옴
+		dlt.max_g = g
+		return [Dungeons.can_run(dlt, 5), Dungeons.hero_shards(dlt).map(func(h): return h[1])])
+	_check("hero dungeon by world", hsd == [[false, [1, 3]], [true, [1, 3]], [true, [1, 3, 5]], [true, [3, 5, 10]]], str(hsd))
 	_check("dungeon level save", Dungeons.fresh(dlv_l, 3) == 0 and Dungeons.fresh(dlv_l, 0) == 105 and Dungeons.fresh(dlv_o, 0) == 0, str([dlv_l.dg_lv, dlv_o.dg_lv]))
 	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
 	var dgy := PlayerGame.new(5)
