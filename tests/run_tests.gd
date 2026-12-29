@@ -96,7 +96,7 @@ func _test_player() -> void:
 	cg.books = [1e4, 1e4, 1e4, 1e4]
 	var cg_say := Companions.gain(cg, cg_id, "lv")
 	var cg_a := Companions.passive(cg, cg_id)
-	var cg_ok := Companions.lv(cg, cg_id) == 0 and Companions.up(cg, cg_id, "lv")
+	var cg_ok := Companions.lv(cg, cg_id) == 0 and Companions.up(cg, cg_id)
 	for tid in PlayerGame.TRAIT_ORDER:   # 특성 점: 안 고른 길, 남은 포인트
 		cg.traits[tid] = true
 	var cg_dot: bool = Badges.menus(cg).has("특성")
@@ -872,7 +872,7 @@ func _test_player() -> void:
 		lx.enh[s475] = [80, Enhance.cap(lx, 1), Enhance.cap(lx, 2), 0]
 	var lxr := log(Enhance.total_mult(lx) / lx0) / log(Enhance.late_x(Formulas.TOTAL))
 	_check("late wall matches late caps", Enhance.late_x(20000) == 1.0 and Enhance.late_x(30000) > Enhance.late_x(25000) and Enhance.cap(lx, 1) == 142 and lxr > 0.95 and lxr < 1.1, str(lxr))
-	_check("comp upgrade cost", Companions.cost_at("c54", "w", 1800) == 5.0 * 6.0 * 1801.0 and Companions.cost_at("c54", "w", 2800) > Companions.cost_at("c54", "w", 1800) * 400.0 and Companions.cost_at("c54", "lv", 0) == 30.0 and Companions.cost_at("c54", "lv", 100) > 30.0 * 2000.0, str(Companions.cost_at("c54", "lv", 100)))
+	_check("comp upgrade cost", Companions.cost_at("c54", 0) == 30.0 and Companions.cost_at("c54", 100) > 30.0 * 2000.0, str(Companions.cost_at("c54", 100)))
 	var fnl := PlayerGame.new(1)   # 마지막 전투의 진행: 시작 0초, 막으면 10초씩, 끝 35초
 	fnl.g = Formulas.TOTAL
 	fnl.marks = 40000
@@ -1015,19 +1015,19 @@ func _test_player() -> void:
 	ihp.gems = Companions.RESET_GEMS
 	ihp.mats = [0.0, 0.0, 1e9, 0.0, 0.0]
 	ihp.books = [1e9, 1e9, 1e9, 1e9]
-	while Companions.up(ihp, ih_id, "lv"):
+	while Companions.up(ihp, ih_id):
 		pass
 	var ih_top := Companions.lv(ihp, ih_id)   # 재료가 남아도 돌파한 만큼만
 	var ih_ok := Companions.reset(ihp, ih_id) and not Companions.reset(ihp, ih_id) and Companions.lv(ihp, ih_id) == 0 and Companions.star(ihp, ih_id) == 4 and ihp.gems == 0.0
 	_check("comp reset", ih_top == Companions.LV_BASE + Companions.LV_STAR * 8 and ih_ok and absf(ihp.mats[2] - 1e9) < 1.0 and absf(ihp.books[ih_k] - 1e9) < 1.0, str([ih_top, ihp.mats, ihp.books]))
 	var ih_books: Array = ihp.books.duplicate()   # 다른 역할의 훈련서는 쓰지 않음
-	Companions.up(ihp, ih_id, "lv")
+	Companions.up(ihp, ih_id)
 	ih_books[ih_k] -= Companions.book_cost(ih_id, 0)
 	_check("comp role book", str(ihp.books) == str(ih_books) and ihp.gold == PlayerGame.new(12).gold, str(ihp.books))
 	ihp.comp_party = [ih_id]   # [모두 강화]: 재료 절반을 남기는 기준까지 다 쓰고 멈춤
 	ihp.mats = [0.0, 0.0, 5000.0, 0.0, 0.0]
 	var ih_g := Companions.grow_all(ihp)
-	_check("grow all spends", ih_g > 20 and ihp.mats[2] > 0.0 and Companions.up_cost(ihp, ih_id, "lv") > ihp.mats[2] * 0.5, "%d %s" % [ih_g, ihp.mats])
+	_check("grow all spends", ih_g > 20 and ihp.mats[2] > 0.0 and Companions.up_cost(ihp, ih_id) > ihp.mats[2] * 0.5, "%d %s" % [ih_g, ihp.mats])
 	var pmo := PlayerGame.new(13)   # 월간 누적 결제: 찬 칸만 한 번씩, 저장 뒤에도 다시 안 받고, 30일이 바뀌면 남은 칸을 주고 처음부터
 	var pmo_r := [Packages.pay_ready(pmo)]
 	pmo.spent_total = 3.5e4
@@ -1953,17 +1953,18 @@ func _test_player() -> void:
 	cm.mats[2] = 1000.0
 	cm.books = [1e4, 1e4, 1e4, 1e4]
 	cm.gems = 1e6
-	var cm_lv := Companions.up(cm, cmi, "lv")
+	var cm_lv := Companions.up(cm, cmi)
 	cm.mats = [1000.0, 1000.0, 1000.0, 1000.0, 1000.0]
 	var cm_r := PlayerGame.new()   # SSR — 전용 장비 가능, cmi(N) 는 불가
 	cm_r.comp = {"c31": [1, 0, 0, 0, 0, 0, 0, 0]}
 	cm_r.mats = [1000.0, 1000.0, 1000.0, 1000.0, 1000.0]
-	var cm_nogear := not Companions.up(cm_r, "c31", "w") and not Companions.up(cm, cmi, "w")
+	var cm_nogear := Companions.gear_x(cm_r, "c31", 0) == 1.0 and Companions.gear_x(cm, cmi, 0) == 1.0
+	var cm_sv0 := Companions.skill_value(cm_r, "c31")
+	var cm_ps0 := Companions.passive(cm_r, "c31")
 	Companions._s(cm_r, "c31", Companions.WN, Companions._tier_sum("c31", 2))
 	Companions._s(cm_r, "c31", Companions.AN, 1)
-	var cm_sv0 := Companions.skill_value(cm_r, "c31")
-	var cm_w := cm_nogear and Companions.up(cm_r, "c31", "w") and Companions.up(cm_r, "c31", "a")
-	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and Companions.up_cap(cm_r, "c31", "w") == 20 and Companions.skill_value(cm_r, "c31") > cm_sv0, "")
+	var cm_w := cm_nogear and is_equal_approx(Companions.passive(cm_r, "c31") / cm_ps0, 1.6 * 1.1) and is_equal_approx(Companions.skill_value(cm_r, "c31") / cm_sv0, 1.3 * 1.05)
+	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and cm_w, "")
 	var eap := PlayerGame.new()   # 모두 강화: 재료가 모자랄 때까지, 골드는 절반까지
 	eap.best = 100
 	eap.gold = 1e9
@@ -2043,7 +2044,7 @@ func _test_player() -> void:
 	cm_old.comp = {"c31": [5, 0, 0, 0, 12, 0, 0, 0]}
 	cm_old.mats[2] = 1000.0
 	cm_old.books = [1e3, 1e3, 1e3, 1e3]
-	_check("comp old save", Companions.gear_tier(cm_old, "c31", 0) == 2 and Companions.up(cm_old, "c31", "lv") and Companions.lv(cm_old, "c31") == 1 and Companions.weapon(cm_old, "c31") == 12, "")
+	_check("comp old save", Companions.gear_tier(cm_old, "c31", 0) == 2 and Companions.up(cm_old, "c31") and Companions.lv(cm_old, "c31") == 1 and is_equal_approx(Companions.gear_x(cm_old, "c31", 0), 1.6 * 1.1), "")
 	var cm_roles := {}   # 모든 등급에 탱커·딜러·힐러·지원이 있음
 	var fx_no := []   # 영웅마다 날아가는 도트와 맞는 도트가 있어야 함 (없으면 python tools/gen_fx.py)
 	for fxc in Companions.all:

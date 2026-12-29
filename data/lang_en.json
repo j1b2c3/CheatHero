@@ -597,7 +597,7 @@
 "조각 %s / %s": "Shards %s / %s",
 "%s 강화 %d\n%s": "%s Up %d\n%s",
 "%s 강화 %d": "%s Up %d",
-"%s %d등급 +%d": "%s G%d +%d",
+"%s %d등급": "%s G%d",
 "평상복": "Default Outfit",
 "편성 해제": "Remove",
 "교체": "Swap",

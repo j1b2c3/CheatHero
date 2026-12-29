@@ -81,5 +81,5 @@ godot --headless --path . --script tests/ui_portrait.gd
 
 - 글꼴: [Noto Sans KR](assets/fonts/NotoSansKR_LICENSE.txt)
 - 전투 효과: [라이선스](assets/fx/PIXELFX_LICENSE.txt)
-- 던전 아이콘 두 개(`dg_5`, `dg_6`): [OpenVFX](https://openvfx.ai/assets/), CC0 1.0
+- 던전 아이콘 두 개(`dg_5`, `dg_6`)와 높은 등급 등장 소리(`rare`): [OpenVFX](https://openvfx.ai/assets/), CC0 1.0
 - 개발 도구: [Claude Code Game Studios](.claude/CCGS_LICENSE)

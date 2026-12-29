@@ -49,17 +49,15 @@ const LV_COST_X := 1.08        # 레벨 1당 재료
 const BOOK_RATE := 0.2         # 훈련서는 영혼석의 이만큼
 const BOOK_NAMES := ["수호 훈련서", "투지 훈련서", "치유 훈련서", "지휘 훈련서"]   # ROLES 순서
 const GEAR_RATE := [0.0, 0.0, 0.0, 0.3, 0.6, 1.0]   # 등급별: 그 영웅을 1장 뽑을 때 전용 장비가 함께 나올 확률
-const TIER_STEP := 0.05        # 전용 장비 1등급당 효과 +5%
-const TIER_LV := 10            # 전용 장비 1등급당 강화 한도 +10
+const TIER_STEP := [0.3, 0.05]   # 전용 장비 1등급당 +30% 와 +5% 를 곱함
+const OLD_TIER_LV := 10        # 옛 저장: 전용 장비 1등급당 강화 한도였던 값
 const SET_CD := 0.8            # 무기·장신구를 둘 다 가지면 쿨타임 x0.8
-const MAT := {"lv": 2, "w": 0, "a": 4}   # 강화 재료 (Enhance.MAT_NAMES: 영혼석·단조석·보석). 레벨은 역할 훈련서도 듦
+const MAT := 2   # 레벨 재료 (Enhance.MAT_NAMES: 영혼석). 역할 훈련서도 듦
 const PASSIVE_BASE := [0.02, 0.04, 0.08, 0.18, 0.4, 0.9]   # 등급별, 한 등급마다 2배 이상 (사용자 요청: 높은 등급의 기본값·강화 효율을 훨씬 높게)
 const POWER_BASE := [0.1, 0.2, 0.5, 1.2, 3.0, 8.0]   # 전투 패시브(공격력·체력·회복력·보스 피해)의 기본값. 골드·방치 시간·쿨타임과 스킬은 PASSIVE_BASE 그대로
 const GROW_R := [1.0, 1.25, 1.6, 2.0, 2.5, 3.0]   # 등급별 돌파 효율
 const GEAR_MIN := 3   # 전용 장비는 SSR 부터 (사용자 요청)
 const STAR_STEP := 0.2   # 돌파 1번당 +20% x 등급 효율
-const WEAPON_STEP := 0.03   # 전용 무기 1단계당 패시브 +3%
-const ACC_STEP := 0.03   # 전용 장신구 1단계당 스킬 +3%
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
 const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 영웅을 뽑고 키워도 강해짐
@@ -69,7 +67,7 @@ const SYNERGY := {3: 0.1, 4: 0.2}   # 편성한 다섯 명의 역할 가짓수 �
 const UNLOCK := [5, 5, 10, 20, 30, 40]   # 해방에 드는 조각 (N → EX)
 const PULL_SHARDS := 2
 # 상태 p.comp_shard[id] = 아직 없는 영웅의 조각. 합류하면 지움
-# 상태 p.comp[id] = [1 + 얻은 조각, 쓴 조각, 별, 레벨, 전용 무기, 전용 장신구, 코스튬 보유(0/1), 코스튬 착용(0/1)]
+# 상태 p.comp[id] = [1 + 얻은 조각, 쓴 조각, 별, 레벨, 옛 전용 무기 강화, 옛 전용 장신구 강화, 코스튬 보유(0/1), 코스튬 착용(0/1)]
 enum { N, SPENT, STAR, LV, WPN, ACC, COS, WEAR, SK, PAS, WN, AN }   # 옛 스킬·패시브 강화(레벨로 합침)·얻은 전용 무기 수·장신구 수
 
 static var all: Array = []
@@ -136,14 +134,6 @@ static func lv(p, id: String) -> int:
 	return _g(p, id, LV)
 
 
-static func weapon(p, id: String) -> int:
-	return _g(p, id, WPN) if has_gear(id) else 0
-
-
-static func acc(p, id: String) -> int:
-	return _g(p, id, ACC) if has_gear(id) else 0
-
-
 static func shards(p, id: String) -> int:   # 없는 영웅은 해방까지 모은 조각
 	if not owned(p, id):
 		return int(p.comp_shard.get(id, 0))
@@ -184,7 +174,7 @@ static func role_i(id: String) -> int:
 
 
 static func book_cost(id: String, n: int) -> float:
-	return ceilf(cost_at(id, "lv", n) * BOOK_RATE)
+	return ceilf(cost_at(id, n) * BOOK_RATE)
 
 
 static func scale_old(p) -> void:   # 옛 저장: 한 장을 해방에 드는 조각 수로 (별에 드는 조각도 그만큼이라 진행은 그대로)
@@ -203,67 +193,42 @@ static func merge_old(p) -> void:   # 옛 저장: 골드 레벨·스킬 강화·
 		_s(p, id, PAS, 0)
 
 
-# 재료 강화 세 갈래 (lv 레벨 / w 전용 무기 / a 전용 장신구)
-const _IDX := {"lv": LV, "w": WPN, "a": ACC}
+static func cost_at(id: String, n: int) -> float:
+	return ceilf(5.0 * (info(id)["rarity"] + 1) * pow(LV_COST_X, n))
 
 
-static func up_lv(p, id: String, key: String) -> int:
-	return _g(p, id, _IDX[key])
+static func up_cost(p, id: String) -> float:
+	return cost_at(id, lv(p, id))
 
 
-static func up_cost(p, id: String, key: String) -> float:
-	return cost_at(id, key, up_lv(p, id, key))
+static func can_up(p, id: String) -> bool:
+	return owned(p, id) and lv(p, id) < lv_cap(p, id) and float(p.mats[MAT]) >= up_cost(p, id) \
+		and float(p.books[role_i(id)]) >= book_cost(id, lv(p, id))
 
 
-static func cost_at(id: String, key: String, n: int) -> float:   # 전용 장비는 1,800단계부터 가파름
-	if key == "lv":
-		return ceilf(5.0 * (info(id)["rarity"] + 1) * pow(LV_COST_X, n))
-	return 5.0 * (info(id)["rarity"] + 1) * (n + 1) * pow(1.35, maxi(n - 1800, 0) / 50.0)
+static func can_grow(p, id: String) -> bool:   # [모두 강화]와 빨간 점이 함께 쓰는 기준: 재료 절반은 초월 몫으로 남김
+	return can_up(p, id) and up_cost(p, id) <= float(p.mats[MAT]) * 0.5
 
 
-static func up_cap(p, id: String, key: String) -> int:   # 레벨은 돌파한 만큼, 전용 장비는 등급만큼
-	return lv_cap(p, id) if key == "lv" else TIER_LV * gear_tier(p, id, 0 if key == "w" else 1)
-
-
-static func can_up(p, id: String, key: String) -> bool:
-	return owned(p, id) and up_lv(p, id, key) < up_cap(p, id, key) and float(p.mats[MAT[key]]) >= up_cost(p, id, key) \
-		and (key != "lv" or float(p.books[role_i(id)]) >= book_cost(id, lv(p, id)))
-
-
-static func can_grow(p, id: String, key: String) -> bool:   # [모두 강화]와 빨간 점이 함께 쓰는 기준: 재료 절반은 초월 몫으로 남김
-	return can_up(p, id, key) and up_cost(p, id, key) <= float(p.mats[MAT[key]]) * 0.5
-
-
-static func up(p, id: String, key: String) -> bool:
-	if not can_up(p, id, key):
+static func up(p, id: String) -> bool:
+	if not can_up(p, id):
 		return false
-	p.mats[MAT[key]] = float(p.mats[MAT[key]]) - up_cost(p, id, key)
-	if key == "lv":
-		p.books[role_i(id)] = float(p.books[role_i(id)]) - book_cost(id, lv(p, id))
-	_s(p, id, _IDX[key], up_lv(p, id, key) + 1)
+	p.mats[MAT] = float(p.mats[MAT]) - up_cost(p, id)
+	p.books[role_i(id)] = float(p.books[role_i(id)]) - book_cost(id, lv(p, id))
+	_s(p, id, LV, lv(p, id) + 1)
 	Tutorial.count(p, "grow")
 	return true
-
-
-static func _spent(id: String, key: String, n: int) -> float:   # 0단계부터 n단계까지 든 재료
-	var v := 0.0
-	for i in range(n):
-		v += cost_at(id, key, i)
-	return v
 
 
 const RESET_GEMS := 300.0   # 초기화 비용
 
 
-static func reset_gain(p, id: String) -> Array:   # 초기화하면 돌려받는 [재료, 양]. 돌파와 전용 장비 등급은 그대로
-	var out := []
-	for key in _IDX:
-		var n := up_lv(p, id, key)
-		if n > 0:
-			out.append(["mat_%d" % MAT[key], _spent(id, key, n)])
-			if key == "lv":
-				out.append(["book_%d" % role_i(id), range(n).reduce(func(a, i): return a + book_cost(id, i), 0.0)])
-	return out
+static func reset_gain(p, id: String) -> Array:   # 초기화하면 돌려받는 [재료, 양]. 돌파와 전용 장비는 그대로
+	var n := lv(p, id)
+	if n == 0:
+		return []
+	return [["mat_%d" % MAT, range(n).reduce(func(a, i): return a + cost_at(id, i), 0.0)],
+		["book_%d" % role_i(id), range(n).reduce(func(a, i): return a + book_cost(id, i), 0.0)]]
 
 
 static func reset(p, id: String) -> bool:
@@ -275,8 +240,7 @@ static func reset(p, id: String) -> bool:
 		var box: Array = p.books if g[0].begins_with("book") else p.mats
 		var k := int(g[0].get_slice("_", 1))
 		box[k] = float(box[k]) + g[1]
-	for key in _IDX:
-		_s(p, id, _IDX[key], 0)
+	_s(p, id, LV, 0)
 	return true
 
 
@@ -287,7 +251,7 @@ static func has_gear(id: String) -> bool:   # 전용 장비를 쓸 수 있는 �
 static func gear_n(p, id: String, slot: int) -> int:   # 얻은 전용 장비 수 — 소환 전에 강화해 둔 옛 저장은 그만큼 가진 것으로 침
 	if not has_gear(id):
 		return 0
-	var t := ceili((weapon(p, id) if slot == 0 else acc(p, id)) / float(TIER_LV))
+	var t := ceili(_g(p, id, WPN if slot == 0 else ACC) / float(OLD_TIER_LV))
 	return maxi(_g(p, id, WN if slot == 0 else AN), _tier_sum(id, t))
 
 
@@ -305,6 +269,10 @@ static func gear_next(p, id: String, slot: int) -> Array:   # [지금 등급에�
 	return [gear_n(p, id, slot) - _tier_sum(id, t), _tier_sum(id, t + 1) - _tier_sum(id, t)]
 
 
+static func gear_x(p, id: String, slot: int) -> float:   # 무기는 패시브에, 장신구는 스킬에 곱함
+	return TIER_STEP.reduce(func(m, s): return m * (1.0 + s * gear_tier(p, id, slot)), 1.0)
+
+
 static func has_set(p, id: String) -> bool:
 	return gear_tier(p, id, 0) > 0 and gear_tier(p, id, 1) > 0
 
@@ -317,15 +285,14 @@ static func grow_all(p, team := []) -> int:
 		while star_up(p, c["id"]):
 			n += 1
 	var pt: Array = party(p) if team.is_empty() else team
-	for key in _IDX:
-		while true:
-			var best := ""
-			for id in pt:
-				if can_grow(p, id, key) and (best == "" or up_cost(p, id, key) < up_cost(p, best, key)):
-					best = id
-			if best == "" or not up(p, best, key):
-				break
-			n += 1
+	while true:
+		var best := ""
+		for id in pt:
+			if can_grow(p, id) and (best == "" or up_cost(p, id) < up_cost(p, best)):
+				best = id
+		if best == "" or not up(p, best):
+			break
+		n += 1
 	return n
 
 
@@ -370,16 +337,16 @@ static func passive(p, id: String, second := false) -> float:   # 패시브 강�
 
 static func grown(p, id: String) -> float:   # 키운 만큼 패시브에 곱하는 값
 	return (1.0 + GROW_R[info(id)["rarity"]] * STAR_STEP * star(p, id)) * pow(LV_X, lv(p, id)) \
-		* (1.0 + WEAPON_STEP * weapon(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 0)) * (COSTUME_MULT if has_costume(p, id) else 1.0)
+		* gear_x(p, id, 0) * (COSTUME_MULT if has_costume(p, id) else 1.0)
 
 
-static func gain(p, id: String, key: String) -> float:   # 한 단계 올리면 패시브(스킬·장신구는 스킬)가 지금보다 몇 배로 커지는지 (화면 표시용)
-	var i: int = STAR if key == "star" else _IDX[key]
+static func gain(p, id: String, key: String) -> float:   # 한 단계 올리면 패시브가 지금보다 몇 배로 커지는지 (화면 표시용)
+	var i: int = STAR if key == "star" else LV
 	var ts: Array = [int(info(id)["passive_type"])]
 	if int(info(id)["passive2_type"]) in [ATK, HP, HEAL, BOSS] and not ts.has(int(info(id)["passive2_type"])):
 		ts.append(int(info(id)["passive2_type"]))
 	var ids: Array = party(p) if party(p).has(id) else [id]
-	var val := func() -> float: return skill_value(p, id) if key == "a" else ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t, party(p).has(id))), 1.0) - 1.0
+	var val := func() -> float: return ts.reduce(func(m, t): return m * (1.0 + passive_sum(p, ids, t, party(p).has(id))), 1.0) - 1.0
 	var old := _g(p, id, i)
 	var a: float = val.call()
 	_s(p, id, i, old + 1)
@@ -412,7 +379,7 @@ static func trait_x(p, id: String) -> float:   # 켜진 스킬에 지금 곱하�
 static func skill_value(p, id: String) -> float:
 	var r: int = info(id)["rarity"]
 	return Codex.eff(p, 7) * PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * pow(LV_SK_X, lv(p, id)) \
-		* (1.0 + ACC_STEP * acc(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 1)) * (POWER_STAR_X if star(p, id) >= POWER_STAR else 1.0)
+		* gear_x(p, id, 1) * (POWER_STAR_X if star(p, id) >= POWER_STAR else 1.0)
 
 
 static func skill_dur(p, id: String) -> float:
@@ -520,14 +487,10 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3
 	_ensure()
 	var real: Dictionary = p.comp
 	if equal:
-		var top := {WPN: 0, ACC: 0, LV: 0}
-		for id in party(p):
-			for i in top:
-				top[i] = maxi(top[i], _g(p, id, i))
+		var top: int = party(p).map(func(id): return lv(p, id)).max()
 		p.comp = real.duplicate(true)
 		for id in real:
-			for i in top:
-				_s(p, id, i, maxi(_g(p, id, i), mini(top[i], lv_cap(p, id)) if i == LV else mini(top[i], TIER_LV * gear_tier(p, id, 0 if i == WPN else 1))))
+			_s(p, id, LV, maxi(lv(p, id), mini(top, lv_cap(p, id))))
 	var pool: Array = []
 	for r in ROLES:
 		var c: Array = all.filter(func(x): return x["role"] == r and owned(p, x["id"])).map(func(x): return x["id"])

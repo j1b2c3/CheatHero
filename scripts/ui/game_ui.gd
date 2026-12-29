@@ -3794,7 +3794,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func(): Companions.auto_form(game); _refresh())
 	var cupb := _btn(acts, "모두 강화", func():
-		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.MAT.keys().reduce(func(a, k): return a + Companions.up_lv(game, x, k), Companions.star(game, x)))
+		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x) + Companions.star(game, x))
 		var was: Array = lvs.call()
 		var n := Companions.grow_all(game)
 		if n > 0:
@@ -4083,9 +4083,9 @@ func _refresh_comp() -> void:
 			_tile_state(b, "%d/%d" % [have, Companions.unlock(id)] if have > 0 else "", false, float(have) / Companions.unlock(id) if have > 0 else -1.0)
 
 
-func _mat_text(id: String, key: String) -> String:   # "비전서 255/45" (가진 것/드는 것)
-	var m: int = Companions.MAT[key]
-	return "%s %s/%s" % [Enhance.MAT_NAMES[m], NumFmt.korean(floorf(game.mats[m])), NumFmt.korean(Companions.up_cost(game, id, key))]
+func _mat_text(id: String) -> String:   # "영혼석 255/45" (가진 것/드는 것)
+	var m := Companions.MAT
+	return "%s %s/%s" % [Enhance.MAT_NAMES[m], NumFmt.korean(floorf(game.mats[m])), NumFmt.korean(Companions.up_cost(game, id))]
 
 
 func _stat_row(parent: Node) -> Array:   # 능력치 한 줄: 이름은 흐리게, 값은 크게
@@ -4193,11 +4193,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	for g in GROW:
 		var key: String = g[0]
 		var b := _btn(grid, "", func():
-			var ok := false
-			match key:
-				"star": ok = Companions.star_up(game, cur[0])
-				_: ok = Companions.up(game, cur[0], key)
-			if ok:
+			if Companions.star_up(game, cur[0]) if key == "star" else Companions.up(game, cur[0]):
 				_sfx("enhance")
 				_boost(acts[key], "+1")
 				top.set_meta("t0", Time.get_ticks_msec())
@@ -4317,10 +4313,10 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 			var can := false
 			match key:
 				"lv":
-					can = Companions.can_up(game, id, key)
+					can = Companions.can_up(game, id)
 					var ri := Companions.role_i(id)
 					var full := Companions.lv(game, id) >= Companions.lv_cap(game, id)
-					b.text = "레벨 %d\n%s" % [Companions.lv(game, id), "돌파하면 +%d" % Companions.LV_STAR if full else "%s\n%s %s/%s" % [_mat_text(id, key), Companions.BOOK_NAMES[ri], NumFmt.korean(floorf(game.books[ri])), NumFmt.korean(Companions.book_cost(id, Companions.lv(game, id)))]]
+					b.text = "레벨 %d\n%s" % [Companions.lv(game, id), "돌파하면 +%d" % Companions.LV_STAR if full else "%s\n%s %s/%s" % [_mat_text(id), Companions.BOOK_NAMES[ri], NumFmt.korean(floorf(game.books[ri])), NumFmt.korean(Companions.book_cost(id, Companions.lv(game, id)))]]
 				"star":
 					var have := Companions.shards(game, id)
 					var need := Companions.star_need(game, id)
@@ -4334,18 +4330,19 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					var slot := 0 if key == "w" else 1
 					var tier := Companions.gear_tier(game, id, slot)
 					var nx := Companions.gear_next(game, id, slot)
-					can = Companions.can_up(game, id, key)
 					b.icon = UiTheme.icon(Companions.gear_icon(id, slot), 48)
 					var nm: String = c["weapon" if slot == 0 else "acc"]
 					if tier == 0:
 						b.text = "%s\n미보유" % nm
-					elif Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key):
-						b.text = "%s %d등급 +%d\n조각 %d/%d" % [nm, tier, Companions.up_lv(game, id, key), nx[0], nx[1]]
 					else:
-						b.text = "%s %d등급 +%d\n%s" % [nm, tier, Companions.up_lv(game, id, key), _mat_text(id, key)]
+						b.text = "%s %d등급\n조각 %d/%d" % [nm, tier, nx[0], nx[1]]
+					b.add_theme_color_override("font_disabled_color", UiTheme.TEXT if tier > 0 else UiTheme.TEXT_DIM)
+					(b.get_node("gain") as Label).text = "+%s%%" % _short_pct((Companions.gear_x(game, id, slot) - 1.0) * 100.0) if tier > 0 else ""
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
 			b.disabled = not can
-			var capped: bool = key != "star" and Companions.up_lv(game, id, key) >= Companions.up_cap(game, id, key)
+			if key in ["w", "a"]:   # 전용 장비는 모으면 저절로 오름
+				continue
+			var capped: bool = key == "lv" and Companions.lv(game, id) >= Companions.lv_cap(game, id)
 			(b.get_node("gain") as Label).text = "" if capped else "+%s%%" % _short_pct(Companions.gain(game, id, key) * 100.0)
 		acts["cos"].text = ("평상복" if Companions.wearing(game, id) else c["costume"]) if Companions.has_costume(game, id) else "%s  %s" % [c["costume"], NumFmt.korean(Companions.costume_cost(id))]
 		acts["cos"].icon = null if Companions.has_costume(game, id) else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
