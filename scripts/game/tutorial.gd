@@ -24,7 +24,7 @@ static func next_step(p) -> String:
 # 다음 해금 콘텐츠 안내 (진행 공백 구간의 동기). 한 번도 못 가 본 가장 가까운 해금만 보여 줌
 const UNLOCKS := [[1000, "레이드 1", "도전"], [2000, "원정대 1팀", "도전"], [3000, "무한의 탑", "도전"], [HeroParty.TOWER_OPEN, "영웅의 탑", "도전"],
 	# 2일차부터 18일차까지 새로 열리는 것이 없어서 앞당김 (10001, 12001)
-	[5001, "원정대 2팀", "도전"], [Companions.SLOT_OPEN[3], "영웅 4번 칸", "영웅"], [10001, "펫 둥지(던전)", "던전"], [PlayerGame.SKILL_OPEN[3], "스킬 4번 칸", "스킬"], [16001, "유물 지하묘지(던전)", "던전"], [Companions.SLOT_OPEN[4], "영웅 5번 칸", "영웅"], [20001, "레이드 2", "도전"], [PlayerGame.SKILL_OPEN[4], "스킬 5번 칸", "스킬"], [25001, "원정대 펫 팀", "도전"], [35001, "원정대 3팀", "도전"], [37501, "레이드 3", "도전"]]
+	[5001, "원정대 2팀", "도전"], [Companions.SLOT_OPEN[3], "영웅 4번 칸", "영웅"], [10001, "펫 둥지(던전)", "던전"], [16001, "유물 지하묘지(던전)", "던전"], [Companions.SLOT_OPEN[4], "영웅 5번 칸", "영웅"], [20001, "레이드 2", "도전"], [25001, "원정대 펫 팀", "도전"], [35001, "원정대 3팀", "도전"], [37501, "레이드 3", "도전"]]
 
 
 # 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 끝없이 이어짐
@@ -37,7 +37,7 @@ const QUESTS := [
 	["pulls", "소환 %s회", 10, 0, 10, "소환"],
 	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
 	["kill", "몬스터 %s마리 처치", 15, 10, 300, "성장"],
-	["grow", "장비·스킬·영웅 강화 %s회", 3, 0, 3, "영웅"],
+	["grow", "장비·영웅 강화 %s회", 3, 0, 3, "영웅"],
 ]
 
 
@@ -57,7 +57,7 @@ static func quest_def(p) -> Array:
 		var c: Array = CONTENT[lap / 2 % CONTENT.size()]
 		return c if p.best >= c[6] else CONTENT[0]
 	if p.quest_idx % QUESTS.size() == 4 and lap > 0:   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물지 않게
-		return ["grow", "장비·스킬·영웅 강화 %s회", 1, 0, 1, "영웅"]
+		return ["grow", "장비·영웅 강화 %s회", 1, 0, 1, "영웅"]
 	return QUESTS[p.quest_idx % QUESTS.size()]
 
 
@@ -78,10 +78,9 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 static func grow_at(p) -> Array:   # 지금 강화할 수 있는 곳 [시스템, 안쪽 탭 (0 첫 탭, 1 강화)], 없으면 빈 배열
 	if Badges.comp_up(p):
 		return [Companions.SYS, 0]
-	for s in [0, 1]:
-		if Codex.list(s).any(func(it): return Codex.can_up(p, it["id"])):
-			return [s, 0]
-	for s in [Companions.SYS, 0, 1]:
+	if Codex.list(0).any(func(it): return Codex.can_up(p, it["id"])):
+		return [0, 0]
+	for s in [Companions.SYS, 0]:
 		if p.best >= 100 and Enhance.any(p, s):
 			return [s, 1]
 	return []

@@ -113,4 +113,4 @@ static func climb(p) -> int:   # 닿는 층까지 한 번에. 오른 층 수를 
 
 # ── 레이드 ──
 static func raid_books(p) -> float:   # 한 번에 받는 약점 역할의 훈련서
-	return Dungeons.mat_run(p)
+	return Dungeons.mat_run(p) * Codex.eff(p, 8)

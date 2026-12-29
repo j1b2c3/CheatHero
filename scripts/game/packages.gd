@@ -36,7 +36,6 @@ const CATALOG := {
 	"season_limited": ["시즌", 1, "season"],
 	"lucky_box": ["일간", 5, "day"],
 	"sys_equip": ["주간", 1, "week"],
-	"sys_skill": ["주간", 1, "week"],
 	"sys_comp": ["영웅", 1, "week"],
 	"sys_pet": ["주간", 1, "week"],
 	"sys_relic": ["주간", 1, "week"],
@@ -89,12 +88,10 @@ const CATALOG := {
 	"comp_call": ["영웅", 1, "week"],
 	"cos_week": ["영웅", 1, "week"],
 	"aw_equip": ["각성", 1, "week"],
-	"aw_skill": ["각성", 1, "week"],
 	"aw_comp": ["각성", 1, "week"],
 	"aw_pet": ["각성", 1, "week"],
 	"aw_relic": ["각성", 1, "week"],
 	"tr_equip": ["각성", 1, "week"],
-	"tr_skill": ["각성", 1, "week"],
 	"tr_comp": ["각성", 1, "week"],
 	"tr_pet": ["각성", 1, "week"],
 	"tr_relic": ["각성", 1, "week"],
@@ -127,21 +124,21 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"month_step_1": {"gold_h": 4.0}, "season_step_1": {"gold_h": 4.0}, "season_step_2": {"gold_h": 8.0}, "world_step_1": {"gold_h": 1.0}, "world_step_2": {"gold_h": 2.0}, "world_step_3": {"gold_h": 4.0},
 		"world_step_5": {"pick": [3, 1]}, "world_step_7": {"enh": [[-1, 2, 1]]},
 		"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
-		"sys_equip": {"pick": [0, 1], "tk": [0, 300]}, "sys_skill": {"pick": [1, 1], "tk": [1, 300]}, "sys_comp": {"pick": [2, 1], "tk": [2, 300]}, "sys_pet": {"pick": [3, 1], "tk": [3, 300]}, "sys_relic": {"pick": [4, 1], "tk": [4, 300]},
-		# tk: [종류(-1 은 다섯 종 모두), 소환 티켓 n장]. products.csv 의 다이아에서 그 값(한 장 100)만큼을 티켓으로 줌
-		"daily_ticket": {"tk": [-1, 7]}, "weekly_ticket": {"tk": [-1, 38]}, "monthly_ticket": {"tk": [-1, 290]}, "season_summon": {"tk": [-1, 152]},
-		# enh: [[종류(-1 은 다섯 종 모두), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 영웅 n명
+		"sys_equip": {"pick": [0, 1], "tk": [0, 300]}, "sys_comp": {"pick": [2, 1], "tk": [2, 300]}, "sys_pet": {"pick": [3, 1], "tk": [3, 300]}, "sys_relic": {"pick": [4, 1], "tk": [4, 300]},
+		# tk: [종류(-1 은 모든 종류), 소환 티켓 n장]. products.csv 의 다이아에서 그 값(한 장 100)만큼을 티켓으로 줌
+		"daily_ticket": {"tk": [-1, 8]}, "weekly_ticket": {"tk": [-1, 47]}, "monthly_ticket": {"tk": [-1, 362]}, "season_summon": {"tk": [-1, 190]},
+		# enh: [[종류(-1 은 모든 종류), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 영웅 n명
 		"day_step_1": {"gold_h": 1.0}, "day_step_2": {"gold_h": 2.0}, "day_step_3": {"gold_h": 3.0}, "day_step_4": {"gold_h": 4.0, "stone_days": 1}, "day_step_5": {"gold_h": 6.0, "stone_days": 2},
 		"week_step_1": {"gold_h": 2.0}, "week_step_2": {"gold_h": 4.0}, "week_step_3": {"gold_h": 6.0, "stone_days": 1}, "week_step_4": {"gold_h": 8.0, "stone_days": 2}, "week_step_5": {"gold_h": 12.0, "stone_days": 3}, "week_step_6": {"pick": [2, 1], "stone_days": 5},
-		"month_step_2": {"gold_h": 8.0}, "month_step_3": {"pick": [1, 1]}, "month_step_4": {"pick": [0, 1]}, "month_step_5": {"pick": [2, 1]}, "month_step_6": {"pick": [2, 2]},
+		"month_step_2": {"gold_h": 8.0}, "month_step_3": {"pick": [4, 1]}, "month_step_4": {"pick": [0, 1]}, "month_step_5": {"pick": [2, 1]}, "month_step_6": {"pick": [2, 2]},
 		"season_step_3": {"enh": [[-1, 1, 1]]}, "season_step_4": {"enh": [[-1, 2, 1]]}, "season_step_5": {"pick": [4, 1]}, "season_step_6": {"pick": [0, 2]}, "season_step_7": {"pick": [2, 2]},
 		"season_comp": {"pick": [2, 2], "tk": [2, 660]}, "season_aw": {"enh": [[-1, 1, 3], [-1, 2, 3]]},
-		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [1, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
+		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [3, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
 		"world_aw": {"enh": [[-1, 1, 3]]}, "world_tr": {"enh": [[-1, 2, 3]]},
 		"comp_new_1": {"enh": [[2, 1, 1]]}, "comp_new_2": {"enh": [[2, 2, 1]]}, "comp_new_3": {"enh": [[2, 2, 2]]}, "comp_new_4": {"enh": [[2, 2, 3]]}, "comp_new_5": {"hero": 1},
 		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2], "tk": [2, 660]}, "cos_week": {"costume": 1},
-		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_skill": {"enh": [[1, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
-		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_skill": {"enh": [[1, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
+		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
+		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
 		"lim_world": {"pick": [2, 2]}, "lim_hero": {"hero": 1}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
 # 한정 패키지가 열려 있는 시간. 뜨는 창도 이 순서
 const LIMITED := {"lim_hero": 6, "pkg_world": 24, "lim_world": 24, "lim_season": 72, "lim_return": 24, "lim_gear": 3, "lim_empty": 1, "lim_rebirth": 3, "pkg_tier": 12, "pkg_stage": 6, "wall_support": 3}
@@ -158,7 +155,7 @@ const SUB_PERK := {"monthly": ["tab_일일", "일일 완료"], "monthly_premium"
 const SUB_DAYS := 30
 # 메뉴(페이지) → 그 메뉴 성장에 맞는 패키지 (페이지 머리의 [패키지] 버튼)
 const MENU_PKG := {
-	"장비": ["sys_equip", "aw_equip", "tr_equip", "summon_up"], "스킬": ["sys_skill", "aw_skill", "tr_skill", "summon_up"],
+	"장비": ["sys_equip", "aw_equip", "tr_equip", "summon_up"],
 	"영웅": ["sys_comp", "aw_comp", "tr_comp", "summon_up"], "펫": ["sys_pet", "aw_pet", "tr_pet", "summon_up"],
 	"유물": ["sys_relic", "aw_relic", "tr_relic", "summon_up"], "소환": ["pig", "summon_up", "daily_ticket", "weekly_ticket", "lucky_box", "lucky_gold", "lucky_legend"],
 	"성장": ["gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
@@ -362,7 +359,7 @@ static func price(p, id: String) -> float:
 
 static func tk_sys(id: String) -> Array:   # 상품에 든 소환 티켓의 종류들
 	var t: Array = EXTRA.get(id, {}).get("tk", [])
-	return [] if t.is_empty() else range(Formulas.SYSTEM_COUNT) if t[0] < 0 else [t[0]]
+	return [] if t.is_empty() else PlayerGame.SYS if t[0] < 0 else [t[0]]
 
 
 static func gems_in(p, id: String) -> float:   # 상품에 든 다이아 (티켓으로 주는 몫은 뺌)
@@ -401,7 +398,7 @@ static func contents(p, id: String) -> String:
 	if ex.has("pick"):
 		parts.append(("%s 종류 선택권 %d장" if Items.SYS.has(pick_sys(p, id)) else "%s 상위 등급 확정 %d장") % [PlayerGame.SYSTEM_NAMES[pick_sys(p, id)], ex["pick"][1]])
 	for e in ex.get("enh", []):
-		parts.append("%s %s %d회분" % ["5종" if e[0] < 0 else PlayerGame.SYSTEM_NAMES[e[0]], Enhance.TRACKS[e[1]], e[2]])
+		parts.append("%s %s %d회분" % ["4종" if e[0] < 0 else PlayerGame.SYSTEM_NAMES[e[0]], Enhance.TRACKS[e[1]], e[2]])
 	if ex.has("hero"):
 		parts.append("%s %d명" % [Companions.info(hero_of(p, id))["name"], ex["hero"]])
 	return " + ".join(parts)
@@ -476,7 +473,7 @@ static func purchase(p, id: String) -> float:
 		if ex.has("stone_days"):
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 		for e in ex.get("enh", []):   # 강화 재료
-			for s in (range(Formulas.SYSTEM_COUNT) if e[0] < 0 else [e[0]]):
+			for s in (PlayerGame.SYS if e[0] < 0 else [e[0]]):
 				Enhance.give(p, s, e[1], Enhance.next_cost(p, s, e[1], e[2]))
 		if ex.has("costume"):
 			last_cos = costume_of(p)

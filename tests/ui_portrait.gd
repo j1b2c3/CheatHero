@@ -236,7 +236,7 @@ func _check_mon() -> void:   # 세 대 맞으면 쓰러지고 다음 몬스터�
 
 
 func _check_doll() -> void:
-	for t in [["장비", _s.eq_slots, _s._doll_place], ["스킬", _s.sk_slots, _s._skill_place]]:
+	for t in [["장비", _s.eq_slots, _s._doll_place]]:
 		_s._open_page(t[0])
 		_s._refresh()   # 그림과 글이 채워진 실제 칸 높이로
 		var box: Control = t[1][0].get_parent()
@@ -367,7 +367,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	ssc.scroll_vertical = 40
 	_s._shop_go("일간")
 	var pin: bool = sbar.is_visible_in_tree() and not ssc.is_ancestor_of(sbar) and ssc.scroll_vertical == 0
-	_s._open_page("스킬")
+	_s._open_page("유물")
 	if not pin or sbar.visible:
 		fails += 1
 		print("FAIL shop tabs ", pin, " ", sbar.visible)
@@ -405,14 +405,6 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	if sc[0][0].get_node("stars").text != "":
 		fails += 1
 		print("FAIL stale stars ", sc[0][1])
-	_s.game.gems = 1e6   # 5종 균등 소환은 묻고 나서 다이아를 씀
-	_s._ask_summon_five()
-	var ask: Array = _s.get_children().filter(func(q): return q is ConfirmationDialog and q.visible and q.title == "5종 균등 소환")   # 창 제목이 바뀜
-	if _s.game.gems != 1e6 or ask.size() != 1:
-		fails += 1
-		print("FAIL ask five ", _s.game.gems, " ", ask.size())
-	for q in ask:
-		q.hide()
 	_s.game.unlock_got = Tutorial.UNLOCKS.size()   # 개방 보상 줄이 퀘스트 줄을 가리지 않게
 	_s.game.quest_idx = 7
 	_s.game.g = 150
@@ -551,13 +543,13 @@ func _check_contest() -> void:
 	for apb in _s.pull_btns:
 		if apb[0].has_meta("all"):
 			amx.append(apb[0].text)
-	if amx.size() != 6 or amx.count("최대\n17회") != 5 or not amx.has("5종 균등 소환  17회"):
+	if amx.size() != 4 or amx.count("최대\n17회") != 4:
 		fails += 1
 		print("FAIL pull all label ", amx)
 	_s.game.tk = [12, 0, 0, 0, 0]   # 티켓이 있으면 그 종류의 값은 티켓, [최대]는 티켓과 다이아를 합친 횟수
 	_s._refresh()
 	for apb in _s.pull_btns:
-		if apb[2] == 0 and (apb[0].text == "10회\n1,000" or apb[0].text.begins_with("최대") and apb[0].text != "최대\n29회" or apb[0].text.begins_with("5종") and not apb[0].text.ends_with("29회")):
+		if apb[2] == 0 and (apb[0].text == "10회\n1,000" or apb[0].text.begins_with("최대") and apb[0].text != "최대\n29회"):
 			fails += 1
 			print("FAIL ticket label ", apb[0].text)
 	_s.game.tk = atk

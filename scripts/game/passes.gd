@@ -125,7 +125,7 @@ static func shop_buy(p, id: String) -> bool:
 	match id:
 		"cos": Companions.wear_new(p, Packages.costume_of(p))
 		"mat":
-			for k in range(p.mats.size()):
+			for k in PlayerGame.SYS:
 				p.mats[k] = float(p.mats[k]) + it[1]
 		"rune": p.runes += it[1]
 		_: _give(p, [it[0][0], it[1]])
@@ -174,7 +174,7 @@ static func item(p, level: int, key: String, bs := []) -> Array:
 		return ["tk_%d" % [2, 4, 0][level / 10 % 3], float(rows("시즌")[level - 1]["free"]) / PlayerGame.PULL_GEMS]
 	var n := float({"f": 1, "n": 2, "s": 4}[key])
 	if level % 5 == {"f": 3, "n": 2, "s": 4}[key]:
-		return ["mat_%d" % ((level / 5 + level) % 5), n * float((base(p) if bs.is_empty() else bs)[1])]
+		return ["mat_%d" % PlayerGame.SYS[(level / 5 + level % 5) % 4], n * float((base(p) if bs.is_empty() else bs)[1])]
 	if level % 5 == {"f": 4, "n": 4, "s": 2}[key]:
 		return ["cur_gold", n * float((base(p) if bs.is_empty() else bs)[0])]
 	return ["cur_gem", float(rows("시즌")[level - 1][{"f": "free", "n": "normal", "s": "super"}[key]])]
@@ -187,7 +187,7 @@ static func _give(p, it: Array) -> void:
 		"cur_stone": p.stones += int(it[1])
 		"rune": p.runes += it[1]
 		"tab_패스": p.bonus_tickets += int(it[1])
-		"tk_0", "tk_1", "tk_2", "tk_3", "tk_4": p.give_tk(int(str(it[0]).trim_prefix("tk_")), int(it[1]))
+		"tk_0", "tk_2", "tk_3", "tk_4": p.give_tk(int(str(it[0]).trim_prefix("tk_")), int(it[1]))
 		_:
 			var k := int(str(it[0]).trim_prefix("mat_"))
 			p.mats[k] = float(p.mats[k]) + it[1]

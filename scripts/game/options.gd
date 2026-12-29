@@ -64,7 +64,7 @@ static func reroll_many(p, s: int, i: int, n: int) -> bool:   # 종류는 그대
 
 static func _sum(p, kind: int) -> float:
 	var v := 0.0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		for i in range(3):
 			var o: Array = p.opts[s][i]
 			if o.size() == 2 and int(o[0]) == kind and slot_open(p, s, i):
@@ -74,7 +74,7 @@ static func _sum(p, kind: int) -> float:
 
 static func atk_mult(p) -> float:   # 전투력 옵션은 칸끼리 곱함
 	var m := 1.0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		for i in range(3):
 			var o: Array = p.opts[s][i]
 			if o.size() == 2 and int(o[0]) == 0 and slot_open(p, s, i):
@@ -108,7 +108,7 @@ static func cp_mult(p) -> float:
 
 # 일괄 처리용: 전용 장비를 만들고 올리고, 빈 칸을 채운 뒤 영웅 미만 칸은 룬이 있는 만큼 재설정, 영웅 이상은 잠금
 static func auto(p) -> void:
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		for i in range(3):
 			var n := 0
 			while slot_open(p, s, i) and not p.opt_locks[s][i] and n < 50:
@@ -121,7 +121,7 @@ static func auto(p) -> void:
 				n += 1
 	while p.runes >= REROLL_RUNES * 110.0:
 		var low := [RANK_UP.size(), 0, 0]
-		for s in range(Formulas.SYSTEM_COUNT):
+		for s in PlayerGame.SYS:
 			for i in range(3):
 				if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < low[0]:
 					low = [int(p.opts[s][i][1]), s, i]

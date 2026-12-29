@@ -187,8 +187,6 @@ func flash(txt: String) -> void:
 		_sparks.append([Vector2(size.x * (0.39 if size.y >= 700.0 else 0.25), size.y * 0.6), Vector2(randf_range(-260, 260), randf_range(-320, -60)), 0.9])
 
 
-# 스킬 발동 연출 — 큰 스킬 이름 + 스킬마다 다른 화면 효과 (0: 대각 베기, 1: 여러 줄 베기, 2: 용사 둘레 결계)
-var _skill_t := 0.0
 var _world_t := 0.0   # 월드 이동 암전 남은 시간 (2.2초)
 var _world_txt := ""
 var _world_n := 0   # 알림에 적은 월드 (0 이면 지금 월드)
@@ -369,28 +367,6 @@ var _fail_new := true   # 이 보스에게 처음 짐: 화면을 어둡게 하�
 var _fail_t := 0.0   # 보스 도전 실패 띠 남은 시간
 var _chest: Array = []   # 보스 보물상자 [위치, y속도, 나이] — 떨어져 튕긴 뒤 0.7초에 열림
 var _cp_shown := -1.0   # 화면에 보이는 전투력 (목표값까지 굴러감)
-var _skill_i := 0
-var _skill_name := ""
-var _skill_ic := ""   # 이름 옆 그림
-
-
-# 용사 스킬 이펙트의 색: 등급 순서 (N R SR SSR UR EX), 도감 그림과 같은 색
-const SKILL_PAL := ["moon", "water", "fire", "leaf", "ice", "time"]
-const SKILL_PAL_COL := [Color("c0b8ff"), Color("5cc4f8"), Color("ff9a2a"), Color("9be84a"), Color("9be8ff"), Color("d080ff")]
-var _skill_r := 0
-
-
-func skill_fx(i: int, nm: String, ic := "", rar := 0) -> void:   # i = 갈래, ic = 스킬 그림
-	_skill_r = rar
-	_skill_ic = ic
-	_skill_t = 0.8
-	_skill_i = i
-	_skill_name = nm
-	_shake_t = 0.25   # 스킬 발동 흔들림
-	_skill_snd(PlayerGame.SKILL_SHAPES[clampi(i, 0, PlayerGame.SKILL_SHAPES.size() - 1)])
-	_atk_t = 0.3
-
-
 # 상단 알림 띠 — 위에서 내려와 2.2초 머문 뒤 올라감 (미션·업적 완료)
 var _toast_w := 460.0   # 지금 알림의 폭 (누르는 범위도 같게)
 var _toasts: Array = []   # [글, 남은 시간]
@@ -563,7 +539,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
 
 
-func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽 단추 옆에 나타나는 스킬 이름 띠 (용사·영웅). cp: 진행 0~1
+func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽 단추 옆에 나타나는 스킬 이름 띠. cp: 진행 0~1
 	var ca := minf(clampf((1.0 - cp) * 4.0, 0.0, 1.0), cp * 9.0)
 	var cw := 96.0 + font.get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var x := maxf(104.0, minf(174.0, size.x - cw - 24.0)) if _narrow() else 20.0   # 버프 칸 오른쪽
@@ -850,7 +826,6 @@ func _process(dt: float) -> void:
 			if str(ck).begins_with("idle_"):
 				_cache.erase(ck)
 		_idle_n = 0
-	_skill_t = maxf(_skill_t - dt, 0.0)
 	_pw_t = maxf(_pw_t - dt, 0.0)
 	_bdie = maxf(_bdie - dt, 0.0)
 	_bin = minf(_bin + dt * (7.0 if in_contest() else 3.0), 1.0)
@@ -1049,7 +1024,7 @@ func _draw_floats(font: Font, w: float, dmg: bool) -> void:
 			continue
 		if (ct_over or not opt["dmg"]) and f.size() > 5:
 			continue
-		if (_toast_on() or in_contest() or maxf(maxf(_warn_t, _fail_t), maxf(_banner_t, _win_t)) > 0.0 or _skill_t > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):
+		if (_toast_on() or in_contest() or maxf(maxf(_warn_t, _fail_t), maxf(_banner_t, _win_t)) > 0.0 or not _cfx.is_empty()) and (f[0].ends_with("처치!") or f[0].ends_with("격파!")):
 			continue
 		var p: Vector2 = f[2]
 		var c: Color = f[3]
@@ -1452,7 +1427,7 @@ func _draw() -> void:
 	for fh: Array in _foe_hits:
 		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1))
 	_draw_floats(font, w, false)
-	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_skill_t, maxf(_warn_t, _fail_t)) <= 0.0 and not info.get("ended", false):
+	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
 		if _hint_ms == 0:
 			_hint_ms = Time.get_ticks_msec()
 		# 탭 안내 — 풀밭 위 가운데, 깜빡임 / 엔딩 뒤(탭해도 진행 없음)엔 숨김
@@ -1498,42 +1473,6 @@ func _draw() -> void:
 		draw_string(base, Vector2(w * 0.5 - tw / 2.0, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(base, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	if not _ct_over():
 		_draw_cfx(font, hx, ground, k)
-	if _skill_t > 0.0 and lose <= 0.0:   # 스킬 발동 연출
-		var sa := clampf(_skill_t / 0.8, 0.0, 1.0)
-		var spal: String = SKILL_PAL[_skill_r]
-		if _skill_i == 4 and not spal in ["leaf", "ice"]:   # 폭발은 도감 그림도 불색 (SSR · UR 만 풀빛 · 얼음빛)
-			spal = "fire"
-		var scol: Color = SKILL_PAL_COL[SKILL_PAL.find(spal)]
-		var prog := 1.0 - sa
-		var stg := Vector2(w * 0.66, ground - 45.0 * k)
-		if _skill_i == 2:   # 회전: 용사 둘레를 도는 칼날 넷
-			var hc := Vector2(hx, ground - 45.0 * k)
-			_fx("whirl_" + spal, prog, hc)
-		elif _skill_i == 1:   # 낙뢰: 적 셋에게 떨어지는 번개
-			for li in range(3):
-				var lp0 := clampf(prog * 3.0 - li * 0.5, 0.0, 1.0)
-				if lp0 <= 0.0 or lp0 >= 1.0:
-					continue
-				var end := Vector2(stg.x + (li - 1) * 60.0 * k, ground)
-				_glow(end, 60.0 * k, Color(scol, 0.5 * (1.0 - lp0)))
-				_fx("bolt_" + spal, lp0, end)
-		elif _skill_i == 3:   # 찌르기: 용사 앞에서 뻗는 창끝 셋
-			for li in range(3):
-				var lp1 := clampf(prog * 3.0 - li * 0.6, 0.0, 1.0)
-				if lp1 <= 0.0 or lp1 >= 1.0:
-					continue
-				var p0 := Vector2(hx + 30.0 * k, ground - (50.0 + (li - 1) * 26.0) * k)
-				_fx("pierce_" + spal, lp1, p0 + Vector2(85.0 * _dot, 0.0))
-		elif _skill_i == 4:   # 폭발: 적 가운데서 터지는 불덩이와 고리
-			_glow(stg, 130.0 * k, Color(scol, 0.45 * sa))
-			_fx("px_boom" + ("" if spal == "fire" else spal), prog, Vector2(stg.x, ground + 6.0))
-		else:   # 베기: 적을 크게 한 번
-			_glow(stg, 90.0 * k, Color(scol, 0.4 * sa))
-			_fx("bigcut_" + spal, prog, stg)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(scol, 0.12 * sa))
-		if _cfx.is_empty() and not _toast_on() and maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) <= 0.0:
-			_cut_in(font, ground, k, UiTheme.icon(_skill_ic if _skill_ic != "" else "res://assets/icons/skill_%d.png" % _skill_i), _skill_name, scol, prog)
-		draw_set_transform(Vector2.ZERO)
 	_draw_floats(font, w, true)
 	if _fail_t > 0.0:   # 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)

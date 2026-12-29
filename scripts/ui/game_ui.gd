@@ -23,11 +23,9 @@ var grow_mult_btns: Array = []
 var grow_all_btn: Button   # [일괄 강화]
 const EQ_SLOTS := [["무기", ["sword", "axe", "bow", "spear", "staff"]], ["투구", ["helmet"]], ["갑옷", ["armor"]], ["장갑", ["gloves"]], ["신발", ["boots"]], ["방패", ["shield"]]]   # G-14 — 장비 착용 칸 (칸마다 가진 것 중 가장 좋은 것)
 var eq_slots: Array = []   # G-14 — [아이콘, 글]
-var sk_slots: Array = []   # G-13 — 스킬 화면 맨 위 장착 스킬 3칸 [아이콘, 글]
 var side_btns := {}   # G-6 — 왼쪽 빠른 아이콘 (탭이 숨겨지면 같이 숨김)
 var boss_btn: Button   # G-3 — [보스 도전] (막혔을 때)
 var boss_auto_btn: CheckButton   # G-3 — 자동 도전
-var _skill_on := {}
 var _open_n := -1   # 지난번에 열려 있던 콘텐츠 수 (개방 알림용)
 var _last_ach_seen: Array = []   # 알림 띠용 이전 상태
 var _mission_ready := true   # 스킬 발동 상태 (연출 감지용)
@@ -44,7 +42,6 @@ var stat_brks: Array = []   # 공격력·체력 줄의 돌파 막대 [상자, �
 var quest_num: Label
 var quest_gem: HBoxContainer
 var quest_prog: ProgressBar   # 퀘스트 진행 막대
-var skill_btns: Array = []   # 액티브 스킬 버튼 3칸 (전투 화면 오른쪽 아래)
 var skill_auto_btn: CheckButton
 var comp_sk_btns: Array = []   # 편성 영웅 스킬 버튼 3칸 (전투 화면 왼쪽 아래)
 var qh_dot: Panel
@@ -53,8 +50,8 @@ var speed_btn: Button
 var btn_prestige: Button
 var btn_promote: Button
 var tabs: TabContainer
-var summon_rows: Array = []
-var ad_free_buttons: Array = []   # 무료 1연·광고 버튼
+var summon_rows := {}
+var ad_free_buttons := {}   # 무료 1연·광고 버튼
 var ad_buttons := {}
 var gift_btn: Button   # 접속 선물 칩
 var side_extra: Array = []   # 전투 화면 칩 [절전, 골드 버프, 공격 버프]
@@ -540,7 +537,7 @@ func _ready() -> void:
 	_build_summon()
 	_build_growth()
 	_build_dungeons()   # 던전 탭 (재화 던전 3종)
-	_build_enhance()   # 강화 탭 (시스템 5종 × 레벨·각성·초월)
+	_build_enhance()   # 강화 탭 (종류 × 레벨·각성·초월)
 	_build_options()   # 옵션 탭 (전용 장비·옵션 3칸)
 	_build_shop()
 	_build_traits()
@@ -1564,7 +1561,7 @@ func _first_prestige_tick(dt: float) -> void:
 func _weak_system() -> int:   # 공짜 소환이 남은 종류, 없으면 가장 적게 뽑은 종류
 	if Companions.discovered(game) <= 1:   # 용사뿐이면 영웅부터
 		return Companions.SYS
-	var o := range(Formulas.SYSTEM_COUNT)
+	var o := PlayerGame.SYS.duplicate()
 	for s in o:
 		if Ads.free_pull_ready(game, s):
 			return s
@@ -1600,7 +1597,6 @@ func _grow_guide() -> void:
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
 		[mb.has("장비"), "장비 강화", "장비"],
 		[mb.has("영웅"), "영웅 강화", "영웅"],
-		[mb.has("스킬"), "스킬 강화", "스킬"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # 공짜 골드
 		[true, "패키지", "상점"],
@@ -1648,7 +1644,7 @@ func _grow_guide() -> void:
 		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)
 		if not r[0] and page != "상점":   # 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "스킬": "sys_1", "영웅": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
+		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "영웅": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic) or ResourceLoader.exists(gic.replace("/icons/", "/art/")):
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)
 		b.expand_icon = false
@@ -1751,7 +1747,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
 
 
-const GROUPS := {"성장·특성": ["성장", "특성"], "영웅·펫": ["영웅", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
+const GROUPS := {"성장·특성": ["성장", "특성"], "영웅·펫": ["영웅", "펫", "도감"], "장비·유물": ["장비", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}
 const PAGE_TINT := {"성장·특성": Color(0.6, 1.5, 1.0), "장비·유물": Color(0.7, 1.4, 1.35), "영웅·펫": Color(1.0, 1.0, 1.2), "소환": Color(1.7, 0.85, 1.4), "모험": Color(2.0, 0.9, 0.95), "상점": Color(2.2, 1.2, 0.6), "미션": Color(1.7, 1.25, 0.75)}
 const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "영웅·펫": "영웅", "모험": "던전", "미션": "일일", "일괄": "강화"}
@@ -2230,33 +2226,16 @@ func _build_battle(root: Node) -> void:
 	grow_btn.position = Vector2.ZERO
 	bbox.add_child(grow_btn)
 	bbox.visible = false
-	var sk := HBoxContainer.new()   # 액티브 스킬 슬롯 (전투 화면 위 겹침, 오른쪽 아래)
-	sk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	sk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	sk.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	sk.position += Vector2(-10, -10)
-	battle_view.add_child(sk)
 	skill_auto_btn = CheckButton.new()
 	skill_auto_btn.text = "AUTO"
 	skill_auto_btn.custom_minimum_size.y = BTN_MIN_H
 	skill_auto_btn.toggled.connect(func(on): game.skill_auto = on)
-	sk.add_child(skill_auto_btn)
-	skill_auto_btn.size_flags_vertical = Control.SIZE_SHRINK_END   # 화면에서 가장 크고 밝던 금색 단추 → 옆 칩과 같은 모양
+	battle_view.add_child(skill_auto_btn)
+	skill_auto_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	skill_auto_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	skill_auto_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skill_auto_btn.position += Vector2(-10, -10)
 	_toggle_chip(skill_auto_btn)
-	for i in range(PlayerGame.SKILLS.size()):
-		var sb := _btn(sk, "", func():
-			game.cast_skill(i)
-			_refresh())
-		_skill_slot(sb)
-		for ick in HUG:
-			sb.add_theme_color_override(ick, Color(1.45, 1.45, 1.45))
-		sb.add_theme_font_size_override("font_size", 18)   # "회오리"가 잘리지 않게
-		sb.clip_text = true   # 긴 도감 스킬 이름("밀림 대족장의 회오리")이 버튼을 밀어 넓히지 않게
-		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		sb.tooltip_text = "단축키 %d" % (i + 1)   # 키보드 단축키 안내
-		sb.icon = UiTheme.icon(_base_skill(i), 50)
-		skill_btns.append(sb)
-	sk.move_child(skill_auto_btn, -1)   # 스킬 칸이 끊기지 않게 끝에
 	var csk := HBoxContainer.new()   # 편성 영웅 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -2455,10 +2434,10 @@ func _build_battle(root: Node) -> void:
 
 
 # ── 시스템 페이지 (장비·스킬·영웅·펫·유물): 소환 · 강화 · 전용 장비·옵션을 한곳에 ──
-var sys_info: Array = []
-var sys_hold: Array = []
-var enh_titles: Array = []
-var opt_titles: Array = []
+var sys_info := {}
+var sys_hold := {}
+var enh_titles := {}
+var opt_titles := {}
 
 
 # 카드 — 둥근 패널 안에 세로 상자. 반환값에 자식을 붙인다
@@ -2555,15 +2534,15 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나
 	return [bs, vs]
 
 
-var sys_stage: Array = []   # [배너 자리, 첫 상자] 종류별
+var sys_stage := {}   # [배너 자리, 첫 상자] 종류별
 
 
 func _refresh_stage() -> void:
-	for si in range(sys_stage.size()):
+	for si: int in sys_stage:
 		var box: HBoxContainer = sys_stage[si][0]
 		var low: bool = not page_big
 		var on: bool = (page_big or not enh_spare[si].any(func(sb): return sb.visible)) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
-		if si < enh_btns.size():
+		if enh_btns.has(si):
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
 				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 186 if si == Companions.SYS else 112
@@ -2579,10 +2558,10 @@ func _refresh_stage() -> void:
 					tb.add_theme_constant_override("icon_max_width", 76 if page_big else 96 if si == Companions.SYS else 64)
 					tb.add_theme_font_size_override("font_size", 24 if page_big else 22)
 					(tb.get_node("gain") as Label).add_theme_font_size_override("font_size", 22 if page_big else 18)
-		if si < opt_rows.size():
+		if opt_rows.has(si):
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
 			for sl in opt_slots[si]:
-				sl[3].custom_minimum_size.y = (128 if si == 1 else 112) if page_big else 40
+				sl[3].custom_minimum_size.y = 112 if page_big else 40
 				if sl[3].get_meta("wide", false) != page_big:
 					sl[3].set_meta("wide", page_big)
 					sl[3].add_theme_font_size_override("font_size", 21 if page_big else 18)
@@ -2615,7 +2594,7 @@ func _refresh_stage() -> void:
 
 
 func _build_system_pages() -> void:
-	for si in range(Formulas.SYSTEM_COUNT):
+	for si: int in PlayerGame.SYS:
 		var pg := VBoxContainer.new()
 		pg.name = PlayerGame.SYSTEM_NAMES[si]
 		tabs.add_child(pg)
@@ -2623,7 +2602,7 @@ func _build_system_pages() -> void:
 		var stg := HBoxContainer.new()
 		pg.add_child(stg)
 		pg.move_child(stg, 1)
-		sys_stage.append([stg, seg[1][0]])
+		sys_stage[si] = [stg, seg[1][0]]
 		for sb in seg[0]:
 			sb.pressed.connect(_refresh_stage)
 		var v: VBoxContainer = seg[1][0]
@@ -2637,13 +2616,13 @@ func _build_system_pages() -> void:
 		var il := Label.new()
 		il.add_theme_font_size_override("font_size", 18)
 		head.add_child(il)
-		sys_info.append(il)
+		sys_info[si] = il
 		head.visible = false
 		var hl := Label.new()   # 등급별 보유 장수 (비어 있는 초반에도 페이지에 내용이 있게)
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hl.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		v.add_child(hl)
-		sys_hold.append(hl)
+		sys_hold[si] = hl
 		hl.visible = false
 		if si == 0:   # G-14 — 장르 공통: 장비 화면 맨 위에 착용 칸 6개
 			var eqr := Control.new()   # 크게 볼 때는 가운데 용사, 양옆에 세 칸씩 (장르 공통 착용 화면)
@@ -2660,21 +2639,6 @@ func _build_system_pages() -> void:
 				_tile(eb, Vector2(0, 112), 74)
 				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				eq_slots.append(eb)
-		if PlayerGame.SYSTEM_NAMES[si] == "스킬":   # G-13 — 장르 공통: 스킬 화면 맨 위에 장착 중인 스킬 칸
-			var skr := Control.new()   # 크게 볼 때는 왼쪽에 용사, 오른쪽에 장착 스킬 칸
-			skr.custom_minimum_size.y = 156
-			skr.set_meta("big", 250)
-			skr.set_meta("small", 156)
-			banner_pics.append(skr)
-			skr.clip_contents = true
-			skr.draw.connect(func(): if skr.size.y > 200.0: _stage_draw(skr, skr.size, 76.0, 1.35))
-			skr.resized.connect(func(): _skill_place(skr))
-			v.add_child(skr)
-			for k in range(PlayerGame.SKILLS.size()):
-				var kb := _btn(skr, "", func(): if _eq_id(1, k) != "": _codex_detail(_eq_id(1, k)))
-				_tile(kb, Vector2(0, 132), 74)
-				kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				sk_slots.append(kb)
 		if Items.SYS.has(si):
 			_build_items(v, si)
 		elif Codex.SYS.has(si):   # 장비·유물 — 등급 도감 (codex.gd)
@@ -2682,8 +2646,8 @@ func _build_system_pages() -> void:
 		elif si == Companions.SYS:   # 영웅 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
 			_build_bonds(seg[1][3], seg[0][3])
-		enh_titles.append(seg[0][1])
-		opt_titles.append(seg[0][2])
+		enh_titles[si] = seg[0][1]
+		opt_titles[si] = seg[0][2]
 		var card: Control = enh_cards[si]
 		card.get_parent().remove_child(card)
 		card.size_flags_horizontal = Control.SIZE_FILL
@@ -4318,7 +4282,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		l_sn.text = c["skill"] + (" · " + Companions.trait_i(id, 0) if c["trait"] != "" else "")
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		var scd := Companions.skill_cd(game, id)
-		var sdu := Companions.skill_dur(id)
+		var sdu := Companions.skill_dur(game, id)
 		l_sk.text = "%s\n%s%s" % [Companions.skill_text(game, id, false), Companions.trait_i(id, 4, "") + ("\n" if Companions.trait_i(id, 4, "") != "" else ""), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
 		_stat_put(s_own, "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0))
 		if bonds.get_meta("id", "") != id:
@@ -4535,15 +4499,13 @@ var codex_ui := {}   # 시스템 → {"head": Label, "own": CheckButton, "rows":
 
 
 func _eq_id(si: int, k: int) -> String:   # k번째 칸에 장착된 도감 아이템 (가진 것 중 등급·별이 가장 높은 것)
-	if si == 1:
-		return game.active_skill(k)
 	return Codex.worn(game, k)
 
 
 func _eq_ids(si: int) -> Array:   # 장착 중인 것 모두 (유물·펫은 칸이 없음)
 	if si == 3:
 		return [Codex.pet(game)]
-	return range(EQ_SLOTS.size() if si == 0 else game.skill_slots() if si == 1 else 0).map(func(k): return _eq_id(si, k))
+	return range(EQ_SLOTS.size() if si == 0 else 0).map(func(k): return _eq_id(si, k))
 
 
 func _ghost(b: Button, path: String, h: int) -> void:   # 빈 칸의 어두운 실루엣
@@ -4551,19 +4513,6 @@ func _ghost(b: Button, path: String, h: int) -> void:   # 빈 칸의 어두운 �
 	b.add_theme_color_override("icon_normal_color", Color(0.1, 0.12, 0.24, 0.85))
 	for st in ["hover", "pressed"]:
 		b.add_theme_color_override("icon_%s_color" % st, Color(0.16, 0.19, 0.36, 0.9))
-
-
-func _base_skill(k: int) -> String:   # 아직 끼운 스킬이 없는 칸의 그림
-	return "res://assets/icons/skill_%d.png" % k if k < 3 else Codex.icon(Codex.list(1).filter(func(x): return x["shape"] == PlayerGame.SKILL_SHAPES[k])[0]["id"])
-
-
-func _base_skill_tile(b: Button, k: int) -> void:
-	var ic := UiTheme.icon(_base_skill(k), 74)
-	if b.icon == ic:
-		return
-	b.icon = ic
-	_tile_look(b, Color("5f74c8"), true)
-	b.add_theme_color_override("font_color", Color.WHITE)
 
 
 func _eq_tile(b: Button, id: String, t: String) -> void:
@@ -4651,14 +4600,6 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	own_only.text = "보유만"
 	own_only.toggled.connect(func(_on): _refresh())
 	hb.add_child(own_only)
-	var autob: Button = null
-	if si == 1:
-		autob = _btn(hb, "자동 장착", func():
-			var best := game.skill_best()
-			if not best.is_empty():
-				game.skill_pick = best
-				_sfx("enhance")
-			_refresh())
 	var upb := _btn(hb, "별 강화", func():   # 강화 가능한 종 수 표시용으로 버튼 보관
 		var near: Array = codex_ui[si]["cells"].filter(func(x): return x[0].is_visible_in_tree() and tabs.get_global_rect().encloses(x[0].get_global_rect()))   # 화면에 보이는 칸
 		var lvs := func() -> Array: return near.map(func(x): return Codex.lv(game, x[1]))
@@ -4692,7 +4633,7 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 			var b := _btn(flow, "", func(): _codex_detail(id))
 			_tile(b, Vector2(cw, 160), 86)
 			cells.append([b, id])
-	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob, "auto": autob}
+	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob}
 
 
 func _fit_flow(flow: HFlowContainer, most := 6) -> void:
@@ -4730,13 +4671,7 @@ func _refresh_codex(si: int) -> void:
 			ups += 1
 	ui["up"].text = "별 강화 %d" % ups if ups > 0 else "별 강화"
 	ui["up"].visible = found > 0   # 아직 하나도 없으면 숨김
-	var eqb := si == 1 and not game.skill_best().is_empty()
-	if si == 1:
-		ui["auto"].text = "자동 장착" if eqb else "최적 장착"
-		ui["auto"].disabled = not eqb
-		ui["auto"].visible = found > 0
-		_hl(ui["auto"], eqb)
-	_hl(ui["up"], ups > 0 and not eqb)
+	_hl(ui["up"], ups > 0)
 	ui["up"].disabled = ups == 0
 	_hl(ui["go"], found == 0)   # 영웅 화면처럼 하나도 없으면 [소환]을 금색으로
 	ui["go"].custom_minimum_size = Vector2(420, 48) if found == 0 else Vector2.ZERO
@@ -4799,39 +4734,6 @@ func _top_win() -> Node:   # 지금 맨 위에 열린 창 (없으면 이 화면)
 	return r
 
 
-func _skill_equip(id: String) -> void:   # 고른 스킬을 끼울 칸
-	var dlg := AcceptDialog.new()
-	dlg.title = str(Codex.item(id)["name"])
-	dlg.ok_button_text = "닫기"
-	var row := GridContainer.new()
-	row.columns = 3
-	var hold := VBoxContainer.new()   # 새로 끼울 스킬을 위에 크게
-	hold.add_theme_constant_override("separation", 8)
-	dlg.add_child(hold)
-	_pop_scene(hold, Vector2(544, 220), func(ci, sz): _item_draw(ci, sz, id, 272.0, 0.0))
-	hold.add_child(row)
-	for k in range(game.skill_slots()):
-		var b := _btn(row, "", func():
-			game.skill_put(k, id)
-			_sfx("click")
-			dlg.hide()
-			_refresh())
-		_tile(b, Vector2(176, 150), 76)
-		var gain := game.skill_put_gain(k, id)
-		var gtx := "%+.1f%%" % (gain * 100.0)
-		var same := gtx in ["+0.0%", "-0.0%"]
-		_eq_tile(b, game.active_skill(k), "%s\n%d초마다 %d초" % ["변화 없음" if same else "공격 " + gtx, game.skill_wait(k), roundi(game.skill_dur(k))])
-		if game.active_skill(k) == "":
-			_base_skill_tile(b, k)
-		b.add_theme_color_override("font_color", Color.WHITE if same else Color("8dff9a") if gain > 0.0 else Color("ff9a8a"))
-		if game.active_skill(k) == id:   # 지금 있는 칸
-			b.text = "장착 중\n%d초마다 %d초" % [game.skill_wait(k), roundi(game.skill_dur(k))]
-			b.disabled = true
-	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
-	_top_win().add_child(dlg)
-	dlg.popup_centered()
-
-
 func _codex_detail(id: String) -> void:
 	var it := Codex.item(id)
 	var dlg := AcceptDialog.new()
@@ -4869,12 +4771,6 @@ func _codex_detail(id: String) -> void:
 		(rr if z == 18 else vb).add_child(l)
 		ls.append(l)
 	ls[0].text = ("동행 중" if it["system"] == 3 and Codex.pet(game) == id else "장착 중" if _eq_ids(it["system"]).has(id) or (it["system"] == 3 and Codex.pet(game) == id) else "" if Codex.copies(game, id) > 0 else "미보유")
-	var ski := _eq_ids(1).find(id) if it["system"] == 1 else -1   # 끼운 칸의 효과
-	var skl := Label.new()
-	skl.add_theme_font_size_override("font_size", 20)
-	skl.add_theme_color_override("font_color", Color("8fd0ff"))
-	skl.visible = it["system"] == 1
-	vb.add_child(skl)
 	var s_eq := _stat_row(vb)
 	s_eq[0].get_parent().get_parent().visible = it["system"] == 0
 	var s_eff := _stat_row(vb)
@@ -4898,12 +4794,8 @@ func _codex_detail(id: String) -> void:
 	if clk != "":
 		cgo.text = clk
 		cgo.disabled = true
-	if ski >= 0:
-		dlg.add_button("칸 변경", false, "pet").set_meta("plain", true)
-	if Codex.copies(game, id) > 0 and ((it["system"] == 3 and Codex.pet(game) != id) or (it["system"] == 1 and ski < 0)):
-		var eqb := dlg.add_button("동행" if it["system"] == 3 else "장착", false, "pet")   # 펫은 동행
-		if it["system"] == 3 or not game.skill_better(id):
-			eqb.set_meta("plain", true)
+	if Codex.copies(game, id) > 0 and it["system"] == 3 and Codex.pet(game) != id:
+		dlg.add_button("동행", false, "pet").set_meta("plain", true)
 	var upd := func():
 		var own := Codex.copies(game, id) > 0
 		var sl := Codex.lv(game, id)
@@ -4920,12 +4812,6 @@ func _codex_detail(id: String) -> void:
 				eqt += "  ▶  +%.1f%%" % (Codex.equip_value(game, id, sl + 1) * 100.0)
 			_stat_put(s_eq, eqt)
 		_stat_put(s_eff, eft)
-		if it["system"] == 1:
-			var sbi := ski
-			for k in (range(game.skill_slots()) if ski < 0 else []):
-				if sbi < 0 or game.skill_power(k, id) > game.skill_power(sbi, id):
-					sbi = k
-			skl.text = "공격 %sx%.2f\n%d초마다 %d초 동안" % ["최대 " if ski < 0 else "", game.skill_power(sbi, id), game.skill_wait(sbi), roundi(game.skill_dur(sbi))]
 		bar.visible = own
 		bar.value = float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0)
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
@@ -4938,10 +4824,6 @@ func _codex_detail(id: String) -> void:
 		if a == "go":
 			dlg.hide()
 			_open_summon(it["system"])
-			return
-		if a == "pet" and it["system"] == 1:
-			dlg.hide()
-			_skill_equip(id)
 			return
 		if a == "pet":
 			game.pet_pick = id
@@ -5102,19 +4984,19 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # 아이템 상세 — �
 
 
 # ── 소환 탭 ──
-var wish_btns: Array = []
-var sumlv_btns: Array = []
-var sumlv_ex: Array = []   # 소환 레벨 아래 추가 소환 글
+var wish_btns := {}
+var sumlv_btns := {}
+var sumlv_ex := {}   # 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # [버튼, 횟수]
 # 광고 칸 [이름, 그림]
 const AD_LOOK := {"gold": ["골드 x2 · 1시간", "cur_gold"], "atk": ["공격 x1.5 · 1시간", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
 
 
-var summon_faces: Array = [null, null, null, null, null]   # 종류마다 대표 그림 띠
-var tk_lbls: Array = []   # 종류마다 가진 티켓
-var summon_bars: Array = []   # [소환 레벨 막대, 글, 확정 막대, 글, 레벨 글, 확정 글, 빨간 점]
+var summon_faces := {}   # 종류마다 대표 그림 띠
+var tk_lbls := {}   # 종류마다 가진 티켓
+var summon_bars := {}   # [소환 레벨 막대, 글, 확정 막대, 글, 레벨 글, 확정 글, 빨간 점]
 var summon_tabs: Array = []   # 위쪽 종류 버튼 (SUMMON_ORDER 순)
-const SUMMON_ORDER := [2, 0, 1, 3, 4]   # 핵심 뽑기인 영웅 먼저
+const SUMMON_ORDER := [2, 0, 3, 4]   # 핵심 뽑기인 영웅 먼저
 
 
 func _open_summon(s: int) -> void:   # 그 종류가 골라진 소환 화면
@@ -5172,7 +5054,7 @@ func _fit_summon() -> void:   # 소환 화면에 남는 높이만큼 그림을 �
 	await get_tree().process_frame   # 화면 크기가 정해진 뒤에 한 번만 잼
 	_fitting = false
 	var pg: Control = tabs.get_node("소환")   # 스크롤 상자
-	for s in range(summon_faces.size()):
+	for s in summon_faces:
 		var box: HBoxContainer = summon_faces[s]
 		if not box.is_visible_in_tree() or box.get_child_count() == 0:
 			continue
@@ -5364,7 +5246,7 @@ func _build_summon() -> void:
 	Companions._ensure()
 	var seg := _segments(cards, SUMMON_ORDER.map(func(k): return PlayerGame.SYSTEM_NAMES[k]))
 	summon_tabs = seg[0]
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s: int in PlayerGame.SYS:
 		var tb: Button = summon_tabs[SUMMON_ORDER.find(s)]
 		tb.icon = UiTheme.icon("res://assets/icons/sys_%d.png" % s, 28)
 		tb.pressed.connect(func(): ad_system = s)
@@ -5387,7 +5269,7 @@ func _build_summon() -> void:
 		var l := Label.new()
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
-		summon_rows.append(l)
+		summon_rows[s] = l
 		l.visible = false
 		var parts: Array = []
 		for k in range(2):   # 소환 레벨 줄, 확정 줄
@@ -5407,7 +5289,7 @@ func _build_summon() -> void:
 				ex.add_theme_font_size_override("font_size", 18)
 				ex.add_theme_color_override("font_color", Color("7dff8a"))
 				tv.add_child(ex)
-				sumlv_ex.append(ex)
+				sumlv_ex[s] = ex
 			parts.append_array(_bar(hb) + [t])
 			if k == 0:   # 다음 다이아 보상이 몇 레벨인지 막대 오른쪽 끝에
 				var nr := HBoxContainer.new()
@@ -5441,8 +5323,8 @@ func _build_summon() -> void:
 					_gain_popup("소환 Lv%d" % int(game.sumlv[s]), [[["sys_%d" % s], "선택권" if game.item_tickets[-1][2] else "랜덤권", Codex.rarity_of_grade(int(game.item_tickets[-1][1]))]])
 				_refresh()) if k == 0 else (func(): game.wish_cycle(s); _refresh()))
 			b.custom_minimum_size = Vector2(120, 48)
-			(sumlv_btns if k == 0 else wish_btns).append(b)
-		summon_bars.append(parts + [dot])
+			(sumlv_btns if k == 0 else wish_btns)[s] = b
+		summon_bars[s] = parts + [dot]
 		var tkh := HBoxContainer.new()   # 가진 티켓
 		tkh.alignment = BoxContainer.ALIGNMENT_CENTER
 		tkh.add_theme_constant_override("separation", 8)
@@ -5450,16 +5332,16 @@ func _build_summon() -> void:
 		_pic(tkh, UiTheme.icon("res://assets/icons/tk_%d.png" % s, 34), 34)
 		var tkn := Label.new()
 		tkh.add_child(tkn)
-		tk_lbls.append(tkn)
+		tk_lbls[s] = tkn
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
-		ad_free_buttons.append(_btn(pr, "", func():   # 무료가 있으면 무료 1회, 다 쓰면 다이아 1회
-			var fs := range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(game, k))   # 매일 다섯 탭을 돌며 하나씩 받던 무료 소환 → 한 번에
+		ad_free_buttons[s] = _btn(pr, "", func():   # 무료가 있으면 무료 1회, 다 쓰면 다이아 1회
+			var fs := PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(game, k))   # 매일 탭마다 돌며 하나씩 받던 무료 소환 → 한 번에
 			if fs.size() > 1 and fs.has(s):
 				_show_summon_all(SUMMON_ORDER.filter(func(k): return fs.has(k)).map(func(k): return Ads.free_pull(game, k)))
 				return
-			_show_summon(Ads.free_pull(game, s) if fs.has(s) else game.summon(s, 1))))
+			_show_summon(Ads.free_pull(game, s) if fs.has(s) else game.summon(s, 1)))
 		for n in [10, 100]:
 			pull_btns.append([_btn(pr, "", func(): _show_summon(game.summon(s, n))), n, s])
 		pull_btns.append([_btn(pr, "최대", func(): _show_summon_all_one(s)), 1, s])
@@ -5506,9 +5388,6 @@ func _build_summon() -> void:
 	ticket_btn.custom_minimum_size = Vector2(120, 48)
 	var allrow := HBoxContainer.new()
 	v.add_child(allrow)
-	pull_btns.append([_btn(allrow, "5종 균등 소환", _ask_summon_five), 1, 0])
-	pull_btns[-1][0].set_meta("all", "5종 균등 소환  ")   # 다이아를 모두 쓰는 단추에는 횟수를 보여 줌
-	pull_btns[-1][0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_result = Label.new()
 	summon_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(summon_result)
@@ -5526,17 +5405,6 @@ func _show_summon_all_one(s: int) -> void:   # 카드의 최대 버튼
 		_show_summon(game.summon_max(s))
 		return
 	_ask_spend("%s 소환" % PlayerGame.SYSTEM_NAMES[s], n, func(): _show_summon(game.summon_max(s)), [[["cur_gem"], (n - int(game.tk[s])) * PlayerGame.PULL_GEMS], [["tk_%d" % s], game.tk[s]]])
-
-
-func _ask_summon_five() -> void:
-	var gn := int(game.gems / PlayerGame.PULL_GEMS)
-	var n: int = game.tk.reduce(func(a, b): return a + b, gn)
-	if n < 1:
-		battle_view.flash("다이아가 부족합니다")
-	elif n < SUMMON_CONFIRM_N:
-		_show_summon_all(game.summon_all_max())
-	else:
-		_ask_spend("5종 균등 소환", n, func(): _show_summon_all(game.summon_all_max()), [[["cur_gem"], gn * PlayerGame.PULL_GEMS]] + SUMMON_ORDER.map(func(k): return [["tk_%d" % k], game.tk[k]]))
 
 
 func _pull_face(b: Button, s: int, n: int, t: String) -> void:   # 소환 단추에 값: 티켓으로 할 수 있으면 티켓, 아니면 다이아
@@ -5629,7 +5497,7 @@ const GRADE_COLORS := [Color("9aa0a6"), Color("6ccf6c"), Color("4aa3ff"), Color(
 		Color("5ef0ff"), Color("00d0ff"), Color("ffe14d"), Color("fff07a"), Color("ffffff"), Color("e0e0ff"), Color("c8a2ff")]
 
 
-# 월드 개방 신규 캐릭터 공개 — 이번 월드에서 새로 열린 등급의 시스템별 이름 5종을 카드로, [소환하러 가기]
+# 월드 개방 신규 캐릭터 공개 — 이번 월드에서 새로 열린 등급의 종류별 이름을 카드로, [소환하러 가기]
 func _world_view(world: int) -> void:   # 도감에서 누른 월드
 	var dlg := AcceptDialog.new()
 	dlg.title = "월드 %d  %s" % [world, WorldData.world_name(world)]
@@ -5734,7 +5602,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 	rvb.add_child(row)
 	for x in Companions.all.filter(func(q): return q["rarity"] == cr).slice(0, 5):
 		_face_tile(row, Companions.SYS, x)
-	for s in [0, 1, 3, 4]:
+	for s in Codex.SYS:
 		var xs: Array = Codex.list(s).filter(func(q): return q["rarity"] == cr)
 		if not xs.is_empty():
 			_face_tile(row, s, xs[0])
@@ -5867,7 +5735,7 @@ func _pity_text(s: int, sep := "      ") -> String:   # "SR 확정까지 37회"
 	return sep.join(out)
 
 
-func _all_popup(rs: Array) -> void:   # 5종 소환 결과: 종류마다 한 줄, 높은 등급부터 그림 다섯
+func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 줄, 높은 등급부터 그림 다섯
 	Codex._ensure()
 	if summon_cut and _top_win() == self:   # 한 번에 뽑아도 등급이 올라가는 연출
 		var best := 0
@@ -6920,7 +6788,7 @@ func _hand_target() -> Button:
 	if quest_btn.visible and not (k == "upg" and page_area.visible):
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
-		for sys in range(ad_free_buttons.size()):
+		for sys in ad_free_buttons:
 			if ad_free_buttons[sys].is_visible_in_tree() and Ads.free_pull_ready(game, sys):
 				return ad_free_buttons[sys]
 		for pb in pull_btns:
@@ -6940,10 +6808,10 @@ func _wall_pull(go: Button) -> Button:   # 막혔을 때 소환 화면이면 지
 		return grow_dg_btn
 	if dg_all.is_visible_in_tree() and not dg_all.disabled:
 		return dg_all
-	for lb in sumlv_btns:   # 소환 확률이 오르는 레벨 업부터
+	for lb in sumlv_btns.values():   # 소환 확률이 오르는 레벨 업부터
 		if lb.is_visible_in_tree() and not lb.disabled:
 			return lb
-	for sys in range(ad_free_buttons.size()):
+	for sys in ad_free_buttons:
 		if ad_free_buttons[sys].is_visible_in_tree() and (game.gems >= 1000.0 or game.tk[sys] >= 10):
 			if Ads.free_pull_ready(game, sys):
 				return ad_free_buttons[sys]
@@ -8843,13 +8711,13 @@ func _event_press(i: int) -> void:   # 돌발 이벤트: 고블린은 알림만,
 func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 것
 	var a := [[["cur_stone"], game.stones], [["cur_gem"], game.gems], [["cur_gold"], game.gold], [["rune"], game.runes], [["stat_0"], float(game.dg_stat) + (Passes.HERO_MULT - 1.0) * 100.0 * game.hero_count]]   # 길드 뺌, 시즌 보너스 +50% / 길드 레벨 전투력도
 	a.push_front([["tab_패스"], float(game.grade_tickets())])
-	for i in range(Formulas.SYSTEM_COUNT):
+	for i in PlayerGame.SYS:
 		a.append([["mat_%d" % i], float(game.mats[i])])
 	for i in range(game.books.size()):
 		a.append([["book_%d" % i], float(game.books[i])])
 	for i in range(game.tk.size()):
 		a.append([["tk_%d" % i], float(game.tk[i])])
-	for i in range(Formulas.SYSTEM_COUNT):
+	for i in PlayerGame.SYS:
 		a.append([["sys_%d" % i], float(game.frag[i])])
 	return a
 
@@ -9010,7 +8878,7 @@ func _gain_popup(title: String, items: Array, win := true) -> void:
 	for n in area.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mb: Button = null   # 받은 재료로 바로 강화
-	if items.any(func(q): return str(q[0][0]).begins_with("mat_") or str(q[0][0]).begins_with("sys_")) and range(Formulas.SYSTEM_COUNT).any(func(s): return Enhance.mat_ready(game, s)):
+	if items.any(func(q): return str(q[0][0]).begins_with("mat_") or str(q[0][0]).begins_with("sys_")) and PlayerGame.SYS.any(func(s): return Enhance.mat_ready(game, s)):
 		mb = _btn(v, "재료로 강화", func(): pass)
 		v.move_child(mb, hint.get_index())
 		mb.custom_minimum_size = Vector2(270, 64)
@@ -9264,7 +9132,7 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			hl.add_theme_color_override("font_color", UiTheme.GOLD if HeroParty.mixed(ids) else UiTheme.TEXT_DIM)
 			var g := HeroParty.gain(f, maxi(to, f + 1))
 			var mg := Options.mat_gain(game)
-			_chips(chips, [[["cur_gem"], g[0]], [["mat_2", "book_0", "book_1", "book_2", "book_3"], g[1] * mg]], 30)
+			_chips(chips, [[["cur_gem"], g[0]], [["mat_2"], g[1] * mg], [["book_0", "book_1", "book_2", "book_3"], g[1] * mg * Codex.eff(game, 8)]], 30)
 		for i in range(tiles.size()):
 			var id: String = ids[i] if i < ids.size() else ""
 			_hero_tile(tiles[i], id, "%d팀" % (i / HeroParty.RAID_TEAM + 1) if raid and i % HeroParty.RAID_TEAM == 0 else "")
@@ -9537,11 +9405,11 @@ func _refresh_dungeons() -> void:
 var opt_box: VBoxContainer
 var opt_info: Label
 var opt_head: Label   # G-23 — 룬 보유 큰 글
-var opt_runes: Array = []
+var opt_runes := {}
 var opt_many := false   # 재설정을 한 번에 100회
-var opt_many_btns: Array = []
-var opt_xlbl: Array = []   # 전용 장비 이름과 효과
-var opt_slots: Array = []   # [시스템][칸] = [버튼, 체크박스]
+var opt_many_btns := {}
+var opt_xlbl := {}   # 전용 장비 이름과 효과
+var opt_slots := {}   # [시스템][칸] = [버튼, 체크박스]
 
 
 func _build_options() -> void:
@@ -9556,7 +9424,7 @@ func _build_options() -> void:
 	opt_head.add_theme_color_override("font_color", UiTheme.GOLD)
 	ohc.add_child(opt_head)
 	ohc.add_child(opt_info)
-	for si in range(Formulas.SYSTEM_COUNT):
+	for si: int in PlayerGame.SYS:
 		var row0 := HBoxContainer.new()   # 전용 장비 한 줄 + 옵션 칸마다 한 줄
 		row0.add_theme_constant_override("separation", 14)
 		var xw := VBoxContainer.new()
@@ -9570,15 +9438,15 @@ func _build_options() -> void:
 		xl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		xl.add_theme_font_size_override("font_size", 18)
 		row0.add_child(xl)
-		opt_xlbl.append(xl)
+		opt_xlbl[si] = xl
 		var mb := _btn(row0, "100회", func():
 			opt_many = not opt_many
 			_refresh())
 		mb.custom_minimum_size.x = 84
-		opt_many_btns.append(mb)
+		opt_many_btns[si] = mb
 		var rc := HBoxContainer.new()
 		row0.add_child(rc)
-		opt_runes.append(rc)
+		opt_runes[si] = rc
 		var rows := VBoxContainer.new()
 		opt_box.add_child(rows)
 		var sl: Array = []
@@ -9614,8 +9482,8 @@ func _build_options() -> void:
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			rb.custom_minimum_size.x = 210
 			sl.append([rb, cb, null, ol, oic, otl])
-		opt_slots.append(sl)
-		opt_rows.append([xw, rows])
+		opt_slots[si] = sl
+		opt_rows[si] = [xw, rows]
 	_refresh_options()
 
 
@@ -9626,7 +9494,7 @@ func _refresh_options() -> void:
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	var TIER_COL := Options.TIER_RARITY.map(func(r): return Codex.rarities[r]["color"])   # 도감과 같은 색
-	for si in range(Formulas.SYSTEM_COUNT):
+	for si: int in PlayerGame.SYS:
 		_hl(opt_many_btns[si], opt_many)
 		opt_many_btns[si].visible = (gm.runes >= 200.0 or opt_many) and range(3).any(func(i): return Options.slot_open(gm, si, i) and not gm.opt_locks[si][i] and (gm.opts[si][i].size() < 2 or int(gm.opts[si][i][1]) < Options.RANK_UP.size()))   # 등급을 올릴 칸이 있을 때만
 		if not opt_xlbl[si].is_visible_in_tree() and opt_xlbl[si].text != "":
@@ -9686,14 +9554,14 @@ func _refresh_options() -> void:
 
 # ── 강화 탭 (enhance.gd) ──
 var enh_box: VBoxContainer
-var enh_labels: Array = []
-var enh_cards: Array = []   # 시스템별 강화 카드 (시스템 페이지로 이동)
-var opt_rows: Array = []   # 시스템별 옵션 줄 [전용장비 줄, 옵션 줄]
-var enh_btns: Array = []
-var enh_chips: Array = []
-var enh_all: Array = []
+var enh_labels := {}
+var enh_cards := {}   # 시스템별 강화 카드 (시스템 페이지로 이동)
+var opt_rows := {}   # 시스템별 옵션 줄 [전용장비 줄, 옵션 줄]
+var enh_btns := {}
+var enh_chips := {}
+var enh_all := {}
 var enh_info: Label
-var enh_spare: Array = []   # [합성, 분해]
+var enh_spare := {}   # [합성, 분해]
 
 
 func _build_enhance() -> void:
@@ -9711,12 +9579,12 @@ func _build_enhance() -> void:
 	var ecards := HBoxContainer.new()
 	ecards.add_theme_constant_override("separation", 8)
 	enh_box.add_child(ecards)
-	for si in range(Formulas.SYSTEM_COUNT):
+	for si: int in PlayerGame.SYS:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 12, 8))
 		ecards.add_child(card)
-		enh_cards.append(card)
+		enh_cards[si] = card
 		var cv := VBoxContainer.new()
 		card.add_child(cv)
 		_card_head(cv, false)
@@ -9732,13 +9600,13 @@ func _build_enhance() -> void:
 		l.add_theme_font_override("font", UiTheme.disp())
 		l.add_theme_color_override("font_color", UiTheme.GOLD)
 		head.add_child(l)
-		enh_labels.append(l)
+		enh_labels[si] = l
 		var chips := HBoxContainer.new()
 		chips.add_theme_constant_override("separation", 14)
 		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chips.alignment = BoxContainer.ALIGNMENT_END
 		head.add_child(chips)
-		enh_chips.append(chips)
+		enh_chips[si] = chips
 		var tg := GridContainer.new()
 		tg.columns = 2
 		cv.add_child(tg)
@@ -9781,10 +9649,10 @@ func _build_enhance() -> void:
 			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tb.add_child(sl)
 			bl.append(tb)
-		enh_btns.append(bl)
+		enh_btns[si] = bl
 		var mrow := HBoxContainer.new()   # 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
-		enh_all.append(_btn(cv if si == 2 else tg, "모두 강화", func():
+		enh_all[si] = _btn(cv if si == 2 else tg, "모두 강화", func():
 			if not Enhance.any(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
 				_claim("재료 교환", func(): Enhance.swap(game))
 				return
@@ -9795,8 +9663,8 @@ func _build_enhance() -> void:
 			if Enhance.all(game, si) > 0:
 				_sfx("enhance")
 				_boost_diff(bl, e0, range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t)))
-			_refresh()))
-		enh_all[-1].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 돌파가 있던 넷째 칸으로
+			_refresh())
+		enh_all[si].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 돌파가 있던 넷째 칸으로
 		cv.add_child(mrow)
 		var syb := _btn(mrow, "합성", func():
 			var sm := Enhance.synth(game, si)
@@ -9810,7 +9678,7 @@ func _build_enhance() -> void:
 		for mb in mrow.get_children():
 			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			mb.custom_minimum_size.y = 56
-		enh_spare.append([syb, mlb])
+		enh_spare[si] = [syb, mlb]
 	_refresh_enhance()   # 첫 화면부터 글자가 보이게
 
 
@@ -9818,8 +9686,8 @@ func _enh_icon(si: int, t: int) -> String:   # 강화 종류마다 드는 재료
 	return ["cur_gold", "sys_%d" % si, "mat_%d" % si][t]
 
 
-func _seg_dot(titles: Array, si: int, on: bool) -> void:   # 위 버튼에 ▲ (할 수 있는 강화가 있음)
-	if si < titles.size():
+func _seg_dot(titles: Dictionary, si: int, on: bool) -> void:   # 위 버튼에 ▲ (할 수 있는 강화가 있음)
+	if titles.has(si):
 		var b: Button = titles[si]
 		_dot_on(b, on)
 
@@ -9827,7 +9695,7 @@ func _seg_dot(titles: Array, si: int, on: bool) -> void:   # 위 버튼에 ▲ (
 func _refresh_enhance() -> void:
 	var gm := game
 	enh_info.text = "강화 전투력 x%s" % NumFmt.korean(Enhance.total_mult(gm))
-	for si in range(Formulas.SYSTEM_COUNT):
+	for si: int in PlayerGame.SYS:
 		if enh_labels[si].is_visible_in_tree() or enh_labels[si].text == "":
 			var esm := Enhance.shown_mult(gm, si)
 			enh_labels[si].text = "전투력 " + ("x%s" % NumFmt.korean(esm) if esm >= 100.0 else "x%.2f" % esm)
@@ -10201,16 +10069,6 @@ func _stage_draw(ci: CanvasItem, sz: Vector2, x: float, k: float, world := 0) ->
 	_disc(ci, foot, Vector2(52.0, 13.0) * k, Color(1.0, 0.85, 0.4, 0.22), Color(1.0, 0.85, 0.4, 0.8))
 	battle_view.draw_hero(ci, foot, k, game.owned)
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
-
-
-func _skill_place(box: Control) -> void:   # 장착 스킬 칸 자리
-	var x0 := 146.0 if box.size.y > 200.0 else 0.0
-	var n := sk_slots.size()
-	var w := (box.size.x - x0 - (12.0 if x0 > 0.0 else 0.0) - 6.0 * (n - 1)) / maxi(n, 1)
-	for k in range(n):
-		sk_slots[k].size = Vector2(w, 154.0)
-		sk_slots[k].position = Vector2(x0 + k * (w + 6.0), (box.size.y - 154.0) / 2.0)
-	box.queue_redraw()
 
 
 func _relic_draw(ci: CanvasItem, sz: Vector2) -> void:
@@ -10722,7 +10580,7 @@ func _process(delta: float) -> void:
 
 
 # 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
-# 장르 공통 점진 해금: 처음엔 성장·장비·스킬·영웅·소환·상점만, 펫·유물·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
+# 장르 공통 점진 해금: 처음엔 성장·장비·영웅·소환·상점만, 펫·유물·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
 const TAB_LOOP := {"특성": 1, "이벤트": 2, "업적": 3, "패스": 3}
 const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # 기록 화면은 엔딩을 본 뒤에만
 
@@ -11002,10 +10860,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		sleep_layer.visible = false
 	elif kc == KEY_ESCAPE:
 		_go_back()
-	elif kc >= KEY_1 and kc < KEY_1 + skill_btns.size() and skill_btns[kc - KEY_1].visible and not skill_btns[kc - KEY_1].disabled:
-		skill_btns[kc - KEY_1].pressed.emit()
-	elif kc >= KEY_6 and kc < KEY_6 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_6].is_visible_in_tree() and not comp_sk_btns[kc - KEY_6].disabled:   # 영웅 스킬
-		comp_sk_btns[kc - KEY_6].pressed.emit()
+	elif kc >= KEY_1 and kc < KEY_1 + comp_sk_btns.size() and comp_sk_btns[kc - KEY_1].is_visible_in_tree() and not comp_sk_btns[kc - KEY_1].disabled:   # 영웅 스킬
+		comp_sk_btns[kc - KEY_1].pressed.emit()
 	elif MENU_KEYS.has(kc) and not _modal_open():   # 아래 메뉴 여섯 칸
 		menu_btns[MENU_ORDER[MENU_KEYS.find(kc)]].pressed.emit()
 	else:
@@ -11099,7 +10955,7 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	var dlg := AcceptDialog.new()
 	dlg.title = "캐릭터 정보"
 	dlg.ok_button_text = "닫기"
-	# 가운데 용사(산 외형 그대로), 양옆에 장착한 장비·유물·스킬·펫 그림, 아래에 파티 영웅. 전투력 구성 막대는 뺌
+	# 가운데 용사(산 외형 그대로), 양옆에 장착한 장비와 펫 그림, 아래에 파티 영웅. 전투력 구성 막대는 뺌
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	dlg.add_child(vb)
@@ -11157,13 +11013,6 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	prow.alignment = BoxContainer.ALIGNMENT_CENTER
 	prow.add_theme_constant_override("separation", 6)
 	vb.add_child(prow)
-	for ski in range(game.skill_slots()):
-		_char_slot(dlg, prow, 1, game.active_skill(ski), ski)
-	if game.skill_slots() > 3:   # 한 줄에 다 안 들어가면 영웅과 펫은 아랫줄로
-		prow = HBoxContainer.new()
-		prow.alignment = BoxContainer.ALIGNMENT_CENTER
-		prow.add_theme_constant_override("separation", 6)
-		vb.add_child(prow)
 	var pty := Companions.party(game)
 	for pi in range(Companions.slots(game)):
 		var pid: String = pty[pi] if pi < pty.size() else ""
@@ -11204,11 +11053,9 @@ func _char_slot(dlg: Window, parent: Node, sys: int, id: String, k := 0) -> void
 	_stars(sb, 0 if id == "" else Companions.star(game, id) if comp else Codex.lv(game, id), Rect2(0, sz.y - 27.0, sz.x, 22))
 	if sys != 0:
 		(sb.get_node("stars") as Label).add_theme_font_size_override("font_size", 13)   # 별 다섯 개가 칸 밖으로 나가지 않게
-	if id == "":   # 빈 칸: 장비는 부위 그림자, 스킬은 기본 스킬, 나머지는 메뉴 그림
+	if id == "":   # 빈 칸: 장비는 부위 그림자, 나머지는 메뉴 그림
 		if sys == 0:
 			_ghost(sb, Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
-		elif sys == 1:
-			_base_skill_tile(sb, k)
 		else:
 			_ghost(sb, "res://assets/icons/sys_%d.png" % sys, 48)
 	sb.pressed.connect(func():
@@ -11315,11 +11162,11 @@ func _apply_tab_open(gm) -> void:
 		if hide and not was and page_area.visible and page_title.text == t[0]:   # 보던 메뉴가 잠기면(새 게임·불러오기) 닫음
 			_close_page.call_deferred()
 		if t[0] == "강화":
-			for si in range(enh_cards.size()):
+			for si in enh_cards:
 				enh_cards[si].visible = not hide
 				enh_titles[si].visible = not hide
 		if t[0] == "옵션":
-			for si in range(opt_rows.size()):
+			for si in opt_rows:
 				opt_titles[si].visible = not hide
 				for r in opt_rows[si]:
 					r.visible = not hide
@@ -11333,7 +11180,7 @@ func _apply_tab_open(gm) -> void:
 				if not gc.is_tab_hidden(i):
 					open_n += 1
 			_menu_lock(g, 0 if open_n > 0 else TAB_OPEN.filter(func(x): return x[0] == GROUPS[g][0])[0][1])
-	for si in range(enh_titles.size()):   # [도감] 하나만 남은 나누기 줄도 숨김
+	for si in enh_titles:   # [도감] 하나만 남은 나누기 줄도 숨김
 		enh_titles[si].get_parent().visible = enh_titles[si].visible or opt_titles[si].visible
 		for tb: Button in [enh_titles[si], opt_titles[si]]:
 			if not tb.visible and tb.get_meta("on_seg", false):
@@ -11479,7 +11326,7 @@ func _refresh() -> void:
 	_refresh_extras(gm)   # 우편함·빠른 사냥·일일 상점·길드
 	if _due(1):
 		_badge = Badges.menus(gm)
-		for bi in range(enh_titles.size()):   # 첫 탭(도감·편성)의 점
+		for bi in enh_titles:   # 첫 탭(도감·편성)의 점
 			_dot_on(enh_titles[bi].get_parent().get_child(0), _badge.has(PlayerGame.SYSTEM_NAMES[bi] + "_0"))
 	var badge := _badge   # 받을 보상이 있는 메뉴에 빨간 점
 	for nm in menu_dots:
@@ -11488,7 +11335,7 @@ func _refresh() -> void:
 			if badge.has(sub) and not _tab_hidden.get(sub, false):
 				menu_dots[nm].visible = true
 	var any_free := false   # FREE 딱지 — 시스템별 무료 소환, [소환]은 하나라도 있으면
-	for si in range(PlayerGame.SYSTEM_NAMES.size()):
+	for si: int in PlayerGame.SYS:
 		var fr: bool = Ads.free_pull_ready(gm, si)
 		any_free = any_free or fr
 		if menu_free.has(PlayerGame.SYSTEM_NAMES[si]):
@@ -11589,7 +11436,7 @@ func _refresh() -> void:
 					ib.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					ib.custom_minimum_size.x = 600
 					ic.add_child(ib)
-	for si in range(Formulas.SYSTEM_COUNT):   # 시스템 페이지 갱신
+	for si: int in PlayerGame.SYS:   # 시스템 페이지 갱신
 		if _cur() == _find_page(PlayerGame.SYSTEM_NAMES[si]):   # (래핑 후 탭 노드는 스크롤 컨테이너)
 			_refresh_enhance()
 			_refresh_options()
@@ -11731,7 +11578,7 @@ func _refresh() -> void:
 			"ts": time_scale,   # 시간 배율 표시용
 			"ended": gm.ended and not gm.cutscene_seen,   # 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # 구역/월드 보스 구분 연출용
-			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * gm.skill_mult() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
+			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
 	bar.max_value = gap
 	bar.value = gm.g % gap
 	var sp := Passes.season_points(gm)
@@ -11882,7 +11729,7 @@ func _refresh() -> void:
 			ad_buttons[k].text = "다이아 %d" % (100 * an) if k == "gem" else "%d회 소환" % (10 * an)
 		ad_buttons[k].disabled = Ads.full(gm, k)
 		ad_buttons[k].visible = an > 0
-	var dry: bool = not range(5).any(func(s): return gm.pull_n(s, 1) > 0 or Ads.free_pull_ready(gm, s))
+	var dry: bool = not PlayerGame.SYS.any(func(s): return gm.pull_n(s, 1) > 0 or Ads.free_pull_ready(gm, s))
 	for k in ["summon", "gem"]:
 		_hl(ad_buttons[k], dry and ad_buttons[k].visible)
 		dry = dry and not ad_buttons[k].visible
@@ -11899,13 +11746,11 @@ func _refresh() -> void:
 		buff_btns[bk].text = (("%d분" % int(left_s / 60.0)) if left_s >= 600.0 else "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()
 		_chip_lit(buff_btns[bk], left_s > 0.0 or (bk == "atk" and Ads.skip(gm)))
 		buff_btns[bk].visible = left_s > 0.0 or (Ads.left(gm, bk) > 0 and not Ads.full(gm, bk))   # 지금 켤 수 없거나 늘 켜져 있으면 숨김
-	for s in range(tk_lbls.size()):
+	for s in tk_lbls:
 		tk_lbls[s].text = "%s  %s" % [Lang.s(PlayerGame.TK_NAMES[s]), _cnt(gm.tk[s])]
-	var all_n: int = gm.tk.reduce(func(a, b): return a + b, int(gm.gems / PlayerGame.PULL_GEMS))
 	# 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
-		var five: bool = pb[0].get_meta("all", "").begins_with("5종")
-		var can: int = all_n if five else gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
+		var can: int = gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
 		var pn := 100 if gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
 		pb[0].disabled = can < pb[1]
 		if not pb[0].has_meta("all"):
@@ -11917,9 +11762,9 @@ func _refresh() -> void:
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
 		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
-	for s in range(ad_free_buttons.size()):
+	for s in ad_free_buttons:
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
-		ad_free_buttons[s].text = "무료\n%d회" % range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(gm, k)).size()
+		ad_free_buttons[s].text = "무료\n%d회" % PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(gm, k)).size()
 		ad_free_buttons[s].icon = null
 		if not fr0:
 			_pull_face(ad_free_buttons[s], s, 1, "1회\n")
@@ -12097,7 +11942,7 @@ func _refresh() -> void:
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
 	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
-	for sb: Button in skill_btns + comp_sk_btns:
+	for sb: Button in comp_sk_btns:
 		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(66, 66)
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
@@ -12105,50 +11950,19 @@ func _refresh() -> void:
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
 		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))
-	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)   # 스킬 버튼 쿨다운 표시
+	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)
 	if _ready_done:   # 새 콘텐츠가 열리는 순간 (켜거나 불러온 직후는 빼고). 던전은 자기 알림이 따로 있음
 		var opened: Array = Tutorial.UNLOCKS.filter(func(u): return gm.best >= u[0])
 		if _open_n >= 0 and opened.size() > _open_n and opened[-1][2] != "던전":
 			battle_view.banner("%s 개방" % opened[-1][1])
 			_sfx("enhance")
 		_open_n = opened.size()
-	for i in range(skill_btns.size()):
-		var sid := gm.active_skill(i)   # 도감 스킬 아이콘·설명
-		if i == 0 and eq_slots[0].is_visible_in_tree():
-			for k in range(EQ_SLOTS.size()):
-				var eqid := _eq_id(0, k)   # 장착 효과를 칸에
-				_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
-				if _eq_id(0, k) == "":   # 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
-					_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
-		if sk_slots[i].is_visible_in_tree():
-			if i == 0:
-				sk_slots[0].get_parent().queue_redraw()
-			var sop: bool = i < gm.skill_slots()
-			sk_slots[i].disabled = not sop
-			_eq_tile(sk_slots[i], sid if sop else "", "%s\nx%.2f · %d초" % [gm.skill_name(i), gm.skill_power(i), gm.skill_wait(i)] if sop else Formulas.label(PlayerGame.SKILL_OPEN[i]))
-			if not sop:
-				_ghost(sk_slots[i], _base_skill(i), 74)
-			elif sid == "":
-				_base_skill_tile(sk_slots[i], i)
-				for st in ["normal", "hover", "pressed"]:   # _eq_tile 처럼 막대 자리를 비우지 않음 (칸이 상자 밖으로 넘침)
-					sk_slots[i].get_theme_stylebox(st).content_margin_bottom = 6
-		skill_btns[i].visible = i < gm.skill_slots()
-		if not skill_btns[i].visible:
-			continue
-		if skill_btns[i].get_meta("sid", "-") != sid:
-			skill_btns[i].set_meta("sid", sid)
-			if sid != "":
-				_tint(skill_btns[i], "font_color", Codex.rarities[int(Codex.item(gm.active_skill(i))["rarity"])]["color"].lightened(0.3))
-			skill_btns[i].icon = UiTheme.icon(Codex.icon(sid), 56) if sid != "" else UiTheme.icon(_base_skill(i), 50)
-			_skill_slot_col(skill_btns[i], Codex.rarities[int(Codex.item(sid)["rarity"])]["color"] if sid != "" else Color("5f74c8"))
-			skill_btns[i].expand_icon = false   # 도감 아이콘은 32px 그대로 (확대하면 글자에 밀려 사라짐)
-		if _due(1): skill_btns[i].tooltip_text = "%s   %d초간 전투력 x%.2f (쿨타임 %d초)" % [gm.skill_name(i), int(PlayerGame.SKILLS[i][2]), gm.skill_power(i), gm.skill_wait(i)]
-		var on: bool = gm.skill_left[i] > 0.0   # 발동 순간 감지 → 스킬 연출 (손으로·자동 모두)
-		if on and not _skill_on.get(i, false):
-			battle_view.skill_fx(PlayerGame.SKILL_SHAPES.find(Codex.item(sid)["shape"]) if sid != "" else i, gm.skill_name(i), Codex.icon(sid) if sid != "" else "", int(Codex.item(sid)["rarity"]) if sid != "" else 0)
-			_sfx("summon")
-		_skill_on[i] = on
-		_skill_slot_set(skill_btns[i], gm.skill_left[i], gm.skill_cd[i], gm.skill_wait(i))
+	if eq_slots[0].is_visible_in_tree():
+		for k in range(EQ_SLOTS.size()):
+			var eqid := _eq_id(0, k)   # 장착 효과를 칸에
+			_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
+			if _eq_id(0, k) == "":   # 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
+				_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
 	var cpid: Array = Companions.main(gm)   # 편성 영웅 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
@@ -12211,7 +12025,7 @@ func _refresh() -> void:
 	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home
 	_hl(btn_promote, true)
 	_hl(btn_prestige, gm.marks_preview() > 0 and _at_wall())
-	for s in range(Formulas.SYSTEM_COUNT if _due(3) else 0):
+	for s in (PlayerGame.SYS if _due(3) else []):
 		var best_k := -1
 		for k in range(Formulas.GRADE_COUNT):
 			if gm.holdings[s][k] > 0:

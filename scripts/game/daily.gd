@@ -258,7 +258,7 @@ static func claim_chest(p, i: int) -> bool:
 	p.gems += CHEST_GEMS[i]
 	var mn := maxf(5.0, floorf(Dungeons.mat_run(p) / Options.mat_gain(p) / 4.0))
 	Options.add_mat(p, 3, mn)   # 펫 먹이 (펫 초월)
-	Options.add_mat(p, i, mn)   # 길드 상점의 재료를 옮김 (상자마다 한 종류)
+	Options.add_mat(p, 0 if i == 1 else i, mn)   # 상자마다 한 종류
 	p.runes += 3.0
 	if i == CHEST_POINTS.size() - 1:
 		p.weekly["boxdays"] = int(p.weekly.get("boxdays", 0)) + 1   # 100점 상자를 연 날
@@ -360,14 +360,14 @@ static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)
 
 
 # 일일 상점 (방치형 공통 — 매일 초기화되는 무료 상자 + 다이아 특가). [이름, 다이아, 종류(gems = 다이아 받기 / mats 번호), 수량]
-const SHOP := [["무료 다이아 상자", 0.0, "gems", 50.0], ["단조석 20", 150.0, 0, 20.0], ["비전서 20", 150.0, 1, 20.0], ["영혼석 15", 250.0, 2, 15.0], ["펫 먹이 20", 150.0, 3, 20.0], ["보석 20", 150.0, 4, 20.0]]
+const SHOP := [["무료 다이아 상자", 0.0, "gems", 50.0], ["단조석 20", 150.0, 0, 20.0], ["영혼석 15", 250.0, 2, 15.0], ["펫 먹이 20", 150.0, 3, 20.0], ["보석 20", 150.0, 4, 20.0]]
 
 
 static func shop_bought(p, i: int) -> bool:
 	return int(p.daily.get("ds%d" % i, 0)) > 0
 
 
-# 단조석·비전서·보석은 전용 장비 제작(1회)에만 쓰여, 만든 뒤엔 골드 주머니로 바꿔 팖
+# 단조석·보석은 전용 장비 제작(1회)에만 쓰여, 만든 뒤엔 골드 주머니로 바꿔 팖
 static func shop_item(p, i: int) -> Array:
 	var it: Array = SHOP[i]
 	# 재료는 이제 영웅 강화에 계속 쓰임

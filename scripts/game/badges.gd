@@ -18,12 +18,12 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if Unlocks.raid_ready(p) or Unlocks.tower_can(p) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		out["모험"] = true
 		out["도전"] = true
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		if Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10:
 			out["소환"] = true
 	if p.grade_tickets() > 0:   # 안 쓴 등급 선택권
 		out["소환"] = true
-	for es in range(Formulas.SYSTEM_COUNT):   # 강화 탭의 점과 같은 기준
+	for es in PlayerGame.SYS:   # 강화 탭의 점과 같은 기준
 		if Enhance.mat_ready(p, es):
 			out[PlayerGame.SYSTEM_NAMES[es]] = true
 	for id in PlayerGame.TRAIT_ORDER:
@@ -48,8 +48,6 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if comp_up(p):
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
-	if not p.skill_best().is_empty():   # [자동 장착] 단추와 같은 기준
-		t0[PlayerGame.SYSTEM_NAMES[1]] = true
 	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 영웅 — 빈 편성 칸이나 별 강화 가능
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	else:

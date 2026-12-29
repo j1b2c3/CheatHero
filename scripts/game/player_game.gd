@@ -4,8 +4,9 @@
 class_name PlayerGame
 extends RefCounted
 
-const SYSTEM_NAMES := ["장비", "스킬", "영웅", "펫", "유물"]
-const TK_NAMES := ["장비 의뢰서", "스킬 전수서", "동료 모집권", "펫 소환권", "유물 소환권"]   # 소환 티켓. 한 장이 그 종류 소환 1회 (그림 tk_0~4)
+const SYSTEM_NAMES := ["장비", "", "영웅", "펫", "유물"]
+const SYS := [0, 2, 3, 4]   # 쓰는 종류. 1 은 없앤 모험단 스킬 자리 (옛 저장과 시뮬레이션 대조 때문에 번호를 당기지 않음)
+const TK_NAMES := ["장비 의뢰서", "", "동료 모집권", "펫 소환권", "유물 소환권"]   # 소환 티켓. 한 장이 그 종류 소환 1회 (그림 tk_0~4)
 const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "SSR", "UR", "UR+", "LR", "LR+", "MR", "MR+", "EX", "EX+", "EX++"]   # 월드가 열릴 때마다 한 단계 높은 신규 등급(UR, UR+...)이 소환 풀에 추가됨
 const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
 const BASE_CP := 6.9
@@ -275,12 +276,6 @@ var weekly_chests: Array = []
 var daily := {"login": 1}
 var daily_chests: Array = []
 var attend_count := 0
-# 액티브 스킬 다섯 칸 (방치형 공통: 전투 화면 버튼 + 쿨다운 + AUTO). [이름, 전투력 배율, 지속 초, 쿨다운 초]
-# 기본은 AUTO 꺼짐 → 봇·측정 경로는 기준선 그대로. AUTO 상시 가동 시 평균 약 x1.28
-const SKILLS := [["강타", 1.3, 5.0, 20.0], ["폭풍 베기", 2.0, 3.0, 30.0], ["수호 결계", 1.5, 10.0, 60.0], ["관통 일격", 1.4, 6.0, 25.0], ["폭발 일격", 1.8, 5.0, 45.0]]
-const SKILL_OPEN := [0, 0, 0, 12501, 22501]   # 칸이 열리는 최고 기록
-var skill_cd: Array = [0.0, 0.0, 0.0, 0.0, 0.0]     # 남은 쿨다운 (저장 안 함)
-var skill_left: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   # 남은 지속 (저장 안 함)
 var boss_auto := true   # G-3 — 장르 공통 [자동 도전]. 끄면 보스에 진 뒤 [보스 도전]을 누를 때까지 반복 사냥 (봇·새 게임은 켜짐)
 var farming := false   # G-3 — 보스에 져서 반복 사냥 중 (저장 안 함)
 var boss_g := -1   # 지금 싸우는 보스 (아래 넷은 저장 안 함)
@@ -290,7 +285,7 @@ var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
 var boss_plus := 0.0     # 이번 도전에서 영웅 스킬이 늘린 제한 시간
 var boss_gem := 0.0   # 방금 쓰러뜨린 보스의 첫 승리 다이아 (화면 표시용, 이미 이겼던 보스는 0)
 var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
-var skill_auto := true   # 영웅 스킬 직접 사용 — AUTO 하나가 용사·영웅 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
+var skill_auto := true   # 영웅 스킬 직접 사용 — 방치형 공통으로 새 게임은 켜진 채 시작
 var speed_on := true   # 2배속(구매 시) 켜짐 여부
 var stat_auto := false   # 능력치 자동 강화 (장르 공통 "자동 성장" 토글)
 var _stat_auto_t := 0.0
@@ -302,7 +297,6 @@ var attend_day := 0
 # 해금 콘텐츠 상태 (26 문서, 규칙은 unlocks.gd)
 var raid_runs := 0
 var raid_best: Array = [0, 0, 0]  # 보스별 최고 단계
-var skill_pick: Array = ["", "", "", "", ""]   # 칸마다 직접 고른 스킬 (빈 글 = 그 갈래에서 가장 좋은 것)
 var pet_pick := ""   # 직접 고른 함께 다니는 펫 (빈 글 = 가장 좋은 펫)
 var raid_peak: Array = [0, 0]   # [보스, 도달한 최고 단계] (아직 안 깼어도 내려가지 않게)
 var raid_total := 0
@@ -506,113 +500,11 @@ func req() -> float:
 
 
 func ratio() -> float:
-	return cp() * ad_buff() * event_cp_mult() * skill_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) * (1.0 + step_bonus(0)) if is_boss() else 1.0) / req()
+	return cp() * ad_buff() * event_cp_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) * (1.0 + step_bonus(0)) if is_boss() else 1.0) / req()
 
 
 func _buff_gain(base: float) -> float:
 	return 1.0 + (base - 1.0)
-
-
-func skill_slots() -> int:   # 열린 스킬 칸 수 (치트 경로는 시뮬레이션 대조라 늘 세 칸)
-	return 3 if batch_cheat else 3 + int(max_g >= SKILL_OPEN[3]) + int(max_g >= SKILL_OPEN[4])
-
-
-func cast_skill(i: int) -> bool:
-	if i < 0 or i >= skill_slots() or skill_cd[i] > 0.0:
-		return false
-	skill_cd[i] = skill_wait(i)
-	skill_left[i] = skill_dur(i)
-	return true
-
-
-func skill_wait(i: int) -> float:   # 유물이 줄인 대기 시간
-	return SKILLS[i][3] * Codex.eff(self, 8)
-
-
-func skill_dur(i: int) -> float:
-	return SKILLS[i][2] * Codex.eff(self, 29)
-
-
-# 전투 스킬 칸 = 스킬 도감에서 가장 좋은 그 갈래 (장르 공통: 뽑은 스킬을 장착해 자동 사용)
-const SKILL_SHAPES := ["sk_slash", "sk_bolt", "sk_whirl", "sk_pierce", "sk_blast"]   # 칸의 기본 갈래
-
-
-const SKILL_GRADE := [1.0, 1.5, 2.0, 2.5, 3.0, 5.0]   # 등급 위력
-
-
-func active_skill(i: int) -> String:   # 그 칸의 도감 스킬 id (없으면 "")
-	if Codex.copies(self, skill_pick[i]) > 0:
-		return skill_pick[i]
-	var best := ""
-	for it in Codex.list(1):
-		if it["shape"] == SKILL_SHAPES[i] and not skill_pick.has(it["id"]) and Codex.copies(self, it["id"]) > 0 and (best == "" or [it["rarity"], Codex.lv(self, it["id"])] > [Codex.item(best)["rarity"], Codex.lv(self, best)]):
-			best = it["id"]
-	return best
-
-
-func skill_name(i: int) -> String:
-	var id := active_skill(i)
-	return SKILLS[i][0] if id == "" else str(Codex.item(id)["name"])
-
-
-func skill_power(i: int, of := "") -> float:   # of: 그 도감 스킬을 쓸 때의 배율 / 발동 배율 — 등급마다 +50%, 색 별 단계마다 +10% (기본 스킬 대비 증가분에 곱)
-	var base: float = SKILLS[i][1]
-	var id := "" if batch_cheat else of if of != "" else active_skill(i)
-	if id == "":
-		return base
-	var r := int(Codex.item(id)["rarity"])
-	return 1.0 + (base - 1.0) * SKILL_GRADE[r] * (1.0 + 0.02 * (r + 1) * Codex.lv(self, id)) * Codex.eff(self, 7)
-
-
-func skill_put(k: int, id: String) -> void:   # k 칸에 끼움. 다른 칸에 있던 스킬이면 두 칸을 맞바꿈
-	var j := range(skill_slots()).map(func(i): return active_skill(i)).find(id)
-	var old := active_skill(k)
-	skill_pick[k] = id
-	if j >= 0 and j != k:
-		skill_pick[j] = old
-
-
-func skill_put_gain(k: int, id: String) -> float:   # k 칸에 끼우면(서로 바뀌는 칸까지) 평균 공격이 얼마나 달라지는지 (0.02 = +2%)
-	var avg := func() -> float:   # ponytail: 두 스킬이 겹쳐 켜지는 시간은 따로 곱하지 않음 (skill_best 와 같은 기준)
-		return range(skill_slots()).reduce(func(m, i): return m + (skill_power(i) - 1.0) * skill_dur(i) / skill_wait(i), 1.0)
-	var keep := skill_pick.duplicate()
-	var was: float = avg.call()
-	skill_put(k, id)
-	var now: float = avg.call()
-	skill_pick = keep
-	return now / was - 1.0
-
-
-func skill_best() -> Array:   # [자동 장착]: 가진 스킬 중 센 것을 효과가 큰 칸부터. 지금이 가장 좋으면 []
-	var w := range(skill_slots()).map(func(i): return (SKILLS[i][1] - 1.0) * SKILLS[i][2] / SKILLS[i][3])   # 칸의 몫: 배율 x 켜진 시간 비율
-	var own: Array = Codex.list(1).map(func(it): return it["id"]).filter(func(id): return Codex.copies(self, id) > 0)
-	var pw := {}
-	for id in own:
-		pw[id] = skill_power(0, id)
-	own.sort_custom(func(x, y): return pw[x] > pw[y])
-	var ord := range(skill_slots())
-	ord.sort_custom(func(x, y): return w[x] > w[y])
-	var out: Array = SKILLS.map(func(_x): return "")
-	for k in range(mini(ord.size(), own.size())):
-		out[ord[k]] = own[k]
-	var sum := func(ids: Array) -> float:
-		var s := 0.0
-		for i in range(w.size()):
-			s += w[i] * ((skill_power(i, ids[i]) if ids[i] != "" else SKILLS[i][1]) - 1.0) / (SKILLS[i][1] - 1.0)
-		return s
-	return out if sum.call(out) > sum.call(range(skill_slots()).map(func(i): return active_skill(i))) + 0.000001 else []
-
-
-func skill_better(id: String) -> bool:   # 어느 칸이든 끼우면 지금보다 세지는 스킬인지
-	return range(skill_slots()).any(func(i): return skill_power(i, id) > skill_power(i))
-
-
-func skill_mult() -> float:   # 지금 켜진 스킬 배율의 곱
-	var m := 1.0
-	for i in range(skill_slots()):
-		if skill_left[i] > 0.0:
-			m *= skill_power(i)
-	return m
 
 
 func event_cp_mult() -> float:
@@ -627,11 +519,6 @@ func event_dash_mult() -> float:
 func _tick_events(dt: float) -> void:
 	play_sec += dt
 	buff_cp_left = maxf(0.0, buff_cp_left - dt)
-	for i in range(skill_slots()):   # 스킬 쿨다운·지속, AUTO 면 준비되는 대로 발동
-		skill_cd[i] = maxf(0.0, skill_cd[i] - dt)
-		skill_left[i] = maxf(0.0, skill_left[i] - dt)
-		if skill_auto:
-			cast_skill(i)
 	ad_atk_left = maxf(0.0, ad_atk_left - dt)
 	ad_gold_left = maxf(0.0, ad_gold_left - dt)
 	buff_dash_left = maxf(0.0, buff_dash_left - dt)
@@ -1193,7 +1080,7 @@ func sumlv_cost(s: int) -> float:
 
 
 func sumlv_auto() -> void:   # 자동 플레이 — 조각이 비용의 2배 이상일 때만 (강화 몫을 남김)
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in SYS:
 		while sumlv_up(s):
 			pass
 
@@ -1241,7 +1128,7 @@ func grade_tickets() -> int:
 
 
 func use_grade_ticket(s: int) -> bool:
-	if grade_tickets() <= 0 or s < 0 or s >= Formulas.SYSTEM_COUNT:
+	if grade_tickets() <= 0 or not SYS.has(s):
 		return false
 	tickets_used += 1
 	holdings[s][maxi(pool_top() - 1, 0)] += 1
@@ -1262,13 +1149,13 @@ func summon_max(s: int) -> Dictionary:
 	return summon(s, pull_max(s), "mix")
 
 
-# 티켓을 모두 쓰고, 다이아는 5종에 균등하게 (나머지는 앞 시스템부터)
+# 티켓을 모두 쓰고, 다이아는 네 종류에 균등하게 (나머지는 앞 시스템부터)
 func summon_all_max() -> Array:
 	var total := int(gems / PULL_GEMS)
 	var out: Array = []
-	for s in range(Formulas.SYSTEM_COUNT):
-		var share := total / Formulas.SYSTEM_COUNT + (1 if s < total % Formulas.SYSTEM_COUNT else 0)
-		out.append(summon(s, share + int(tk[s]), "mix"))
+	for i in range(SYS.size()):
+		var share := total / SYS.size() + (1 if i < total % SYS.size() else 0)
+		out.append(summon(SYS[i], share + int(tk[SYS[i]]), "mix"))
 	return out
 
 
@@ -1523,7 +1410,7 @@ func _give_online() -> void:
 
 
 func give_idle(it: Array) -> void:
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in SYS:
 		frag[s] = float(frag[s]) + it[0]
 		Options.add_mat(self, s, it[1])
 	add_books(it[1] * Companions.BOOK_RATE)
@@ -1532,11 +1419,11 @@ func give_idle(it: Array) -> void:
 
 func add_books(n: float) -> void:   # 네 역할 훈련서를 고르게
 	for r in range(books.size()):
-		books[r] = float(books[r]) + n * Options.mat_gain(self)
+		books[r] = float(books[r]) + n * Options.mat_gain(self) * Codex.eff(self, 8)
 
 
 func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만)
-	return [[["frag"], it[0] * k], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], it[1] * k * Options.mat_gain(self)], [["rune"], it[2] * k]].filter(func(x): return x[1] >= 1.0)
+	return [[["frag"], it[0] * k], [["mat_0", "mat_2", "mat_3", "mat_4"], it[1] * k * Options.mat_gain(self)], [["rune"], it[2] * k]].filter(func(x): return x[1] >= 1.0)
 
 
 func offline_reward(sec: float) -> float:
@@ -1839,8 +1726,8 @@ func run_batch(pulls := true) -> void:
 		if pulls:
 			summon_all_max()
 			var rr := 0
-			while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 5종에 돌려가며 사용
-				use_grade_ticket(rr % Formulas.SYSTEM_COUNT)
+			while grade_tickets() > 0:   # 일괄 처리: 등급 선택권을 종류마다 돌려가며 사용
+				use_grade_ticket(SYS[rr % SYS.size()])
 				rr += 1
 		sumlv_auto()   # 소환 레벨 자동 상승
 		Enhance.auto(self)   # 분해·강화 (치트 경로는 쓰지 않음)
@@ -1932,7 +1819,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
@@ -2029,8 +1916,16 @@ func from_dict(d: Dictionary) -> void:
 				set(f, int(v))
 			_:
 				set(f, v)
-	while skill_pick.size() < SKILLS.size():   # 세 칸이던 옛 저장
-		skill_pick.append("")
+	if d.has("skill_pick"):   # 옛 저장: 모험단 스킬을 없애기 전. 스킬 전수서는 동료 모집권으로 바꿔 줌
+		tk[2] += tk[1]
+		tk[1] = 0
+		unlock_got -= int(unlock_got > 7) + int(unlock_got > 11)
+		for k in codex.keys():
+			if Codex.item(k).is_empty():
+				codex.erase(k)
+		if not batch_cheat:
+			holdings[1].fill(0)
+			codex_conv[1].fill(0)
 	if not d.has("mon_kills"):   # 옛 저장: 지나온 스테이지만큼은 잡은 것으로
 		mon_kills.fill(0)
 		Codex.mon_pass(self, best)

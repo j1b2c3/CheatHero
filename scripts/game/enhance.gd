@@ -1,11 +1,11 @@
 # 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월). 영웅은 골드를 쓰지 않아 각성·초월만. 재화 3종류:
 #   레벨 = 골드(전 시스템 공통, 진행도에 비례해 오름) / 각성 = 그 시스템의 조각(16장 초과 잉여 장수를 분해) / 초월 = 시스템별 희귀 재화(콘텐츠 보상)
-# 비중 W: 장비·영웅(영웅)·유물은 효과가 크고, 스킬·펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
+# 비중 W: 장비·영웅·유물은 효과가 크고, 펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
 class_name Enhance
 extends RefCounted
 
-const W := [1.0, 0.6, 1.0, 0.6, 1.0]
-const MAT_NAMES := ["단조석", "비전서", "영혼석", "펫 먹이", "보석"]
+const W := [1.0, 0.0, 1.0, 0.6, 1.0]
+const MAT_NAMES := ["단조석", "", "영혼석", "펫 먹이", "보석"]
 const TRACKS := ["레벨", "각성", "초월"]   # 4번째 트랙 돌파(콘텐츠 코인) 추가
 const CAP := [30, 20, 20, 10]
 const LV_PCT := 0.02
@@ -49,7 +49,7 @@ static func wait_tier(p, s: int, t: int) -> bool:   # 승급해야 더 오름
 
 
 static func off(s: int, t: int) -> bool:   # 영웅 레벨은 영웅마다 영혼석과 훈련서로 올림 (Companions)
-	return s == 2 and t == 0
+	return s == 1 or s == 2 and t == 0
 
 
 static func lvl(p, s: int, t: int) -> int:
@@ -62,7 +62,7 @@ static func mult(p, s: int) -> float:
 
 static func total_mult(p) -> float:
 	var m := 1.0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		m *= shown_mult(p, s)
 	return m
 
@@ -76,9 +76,9 @@ const RUN_SHARE := 0.02
 
 static func run_x(p, t: int, per_run: float) -> float:
 	var n := 0.0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		n += lvl(p, s, t)
-	return maxf(1.0, [0.0, 100.0, 20.0][t] * pow(1.35, n / Formulas.SYSTEM_COUNT) * RUN_SHARE / maxf(per_run, 1.0))
+	return maxf(1.0, [0.0, 100.0, 20.0][t] * pow(1.35, n / PlayerGame.SYS.size()) * RUN_SHARE / maxf(per_run, 1.0))
 
 
 # 이 트랙의 다음 단계 비용. 단위: 0 골드 / 1 조각 / 2 시스템 재화
@@ -151,9 +151,9 @@ static func all(p, s: int) -> int:
 	return n
 
 
-static func mats_all(p) -> int:   # 모은 재료로 다섯 종류를 모두 강화 (골드는 쓰지 않음)
+static func mats_all(p) -> int:   # 모은 재료로 모든 종류를 강화 (골드는 쓰지 않음)
 	var n := 0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		for t in range(1, TRACKS.size()):
 			while buy(p, s, t):
 				n += 1
@@ -163,7 +163,7 @@ static func mats_all(p) -> int:   # 모은 재료로 다섯 종류를 모두 강
 const SWAP_RATE := 20.0
 
 
-# 재료 교환: 초월이 상한에 닿은 장비·스킬·펫·유물의 재료에서 다음 세 단계 몫을 뺀 나머지.
+# 재료 교환: 초월이 상한에 닿은 장비·펫·유물의 재료에서 다음 세 단계 몫을 뺀 나머지.
 #   패키지를 사면 30일차부터 늘 상한이라 수십억 개씩 쌓이고, 영웅 레벨에 드는 영혼석만 모자람
 static func surplus(p, s: int) -> float:
 	if s == 2 or lvl(p, s, 2) < cap(p, 2):
@@ -172,14 +172,14 @@ static func surplus(p, s: int) -> float:
 
 
 static func swap_gain(p) -> float:   # 교환하면 영혼석을 이만큼 받음
-	return floorf(range(Formulas.SYSTEM_COUNT).reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE)
+	return floorf(PlayerGame.SYS.reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE)
 
 
 static func swap(p) -> float:
 	var got := swap_gain(p)
 	if got < 1.0:
 		return 0.0
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		p.mats[s] = float(p.mats[s]) - surplus(p, s)
 	p.mats[2] = float(p.mats[2]) + got
 	return got
@@ -231,12 +231,12 @@ static func auto(p) -> int:
 	var n := 0
 	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
 	synth(p, 4)   # 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해
-	for s in range(Formulas.SYSTEM_COUNT):
+	for s in PlayerGame.SYS:
 		melt(p, s)
 	var again := true
 	while again:
 		again = false
-		for s in range(Formulas.SYSTEM_COUNT):
+		for s in PlayerGame.SYS:
 			for t in range(TRACKS.size()):
 				if t == 0 and p.gold - cost(p, s, 0) < gold_floor:
 					continue

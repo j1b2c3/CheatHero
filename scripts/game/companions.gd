@@ -406,12 +406,12 @@ static func trait_x(p, id: String) -> float:   # 켜진 스킬에 지금 곱하�
 
 static func skill_value(p, id: String) -> float:
 	var r: int = info(id)["rarity"]
-	return PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * pow(LV_SK_X, lv(p, id)) \
+	return Codex.eff(p, 7) * PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * pow(LV_SK_X, lv(p, id)) \
 		* (1.0 + ACC_STEP * acc(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 1))
 
 
-static func skill_dur(id: String) -> float:
-	return ROLE_SKILL[info(id)["role"]][0] * (0.5 if info(id)["trait"] == "burst" else 1.0)
+static func skill_dur(p, id: String) -> float:
+	return Codex.eff(p, 29) * ROLE_SKILL[info(id)["role"]][0] * (0.5 if info(id)["trait"] == "burst" else 1.0)
 
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
@@ -466,7 +466,7 @@ static func _side(p, ids: Array, own: float) -> float:   # 4·5번 칸의 보유
 static func _front(p, ids: Array) -> float:   # 앞 세 명의 패시브와 스킬
 	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)
 	for id in ids:
-		var up: float = 1.0 + skill_value(p, id) * trait_i(id, 3) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])
+		var up: float = 1.0 + skill_value(p, id) * trait_i(id, 3) * skill_dur(p, id) / (40.0 - 3.0 * info(id)["rarity"])
 		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
 	return m
 
@@ -704,7 +704,7 @@ static func cast(p, id: String) -> bool:   # 영웅 스킬 발동 (손으로·AU
 	if c["trait"] == "time" and p.is_boss() and p.boss_plus < TIME_MAX:
 		p.boss_plus += 1.0
 		hit = "  +1초"
-	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id) * x, skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
+	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id) * x, skill_dur(p, id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
 	if trait_x(p, id) > 1.0:
 		hit = "  x" + str(trait_i(id, 2)).trim_suffix(".0")
 	p.comp_casts.append([id, hit])
@@ -893,7 +893,7 @@ static func passive_num(ty: int, v: float) -> String:
 
 static func skill_text(p, id: String, with_dur := true) -> String:
 	var c := info(id)
-	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % roundi(skill_dur(p, id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 
 
 static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 영웅 창)

@@ -51,7 +51,7 @@ static func run(p, i: int) -> bool:
 		0:
 			p.gold += gold_reward(p)
 		1:
-			for s in range(Formulas.SYSTEM_COUNT):
+			for s in PlayerGame.SYS:
 				p.frag[s] = float(p.frag[s]) + frag_run(p)
 				Options.add_mat(p, s, _up(lv * 0.2))
 			p.runes += _up(lv * 0.1) * Codex.eff(p, 26)
@@ -99,7 +99,7 @@ static func rewards(p, i: int) -> Array:   # 카드에 그림으로 보여 줄 1
 	var mg := Options.mat_gain(p)
 	match i:
 		0: return [[["cur_gold"], gold_reward(p)]]
-		1: return [[["frag"], frag_run(p)], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)], [["mat_0", "mat_1", "mat_2", "mat_3", "mat_4"], _up(lv * 0.2) * mg]]
+		1: return [[["frag"], frag_run(p)], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)], [["mat_0", "mat_2", "mat_3", "mat_4"], _up(lv * 0.2) * mg]]
 		2: return [[["stat_0"], "+1%"]]
 		3: return [[["sys_3"], 4.0 * frag_run(p)], [["mat_3"], _up(lv * 0.6) * mg]]
 	return [[["sys_4"], 4.0 * frag_run(p)], [["mat_4"], _up(lv * 0.4) * mg], [["rune"], _up(lv * 0.1) * Codex.eff(p, 26)]]

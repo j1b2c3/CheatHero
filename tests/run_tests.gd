@@ -161,11 +161,6 @@ func _test_player() -> void:
 	for k in range(Daily.bingo_left(evd)):
 		Daily.open_bingo(evd, k)
 	_check("event badge until tries used", evd_on and evd_mid and not Badges.menus(evd).has("이벤트"), "%s %s" % [evd_on, evd_mid])
-	# 액티브 스킬 — 발동하면 비율이 배율만큼, 쿨다운 중엔 재발동 불가, 지속이 끝나면 원래대로
-	var r0 := bd.ratio()
-	_check("skill cast", bd.cast_skill(1) and not bd.cast_skill(1) and absf(bd.ratio() / r0 - 2.0) < 1e-6, "%s" % (bd.ratio() / r0))
-	bd.skill_left[1] = 0.0
-	_check("skill ends", absf(bd.ratio() / r0 - 1.0) < 1e-6, "")
 	# 가이드 퀘스트 — 목표 전엔 못 받고, 달성하면 다이아 100 + 다음 퀘스트
 	_check("quest not ready", not Tutorial.claim_quest(bd), str(Tutorial.quest(bd)))
 	Daily.add(bd, "upg", 10)
@@ -219,7 +214,7 @@ func _test_player() -> void:
 	_check("quest counts today", not qu0 and qu1 and Tutorial.quest_def(qnb)[0] == "pulls" and Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
 	var mat_g := PlayerGame.new(3)   # 재료로 강화: 살 수 있는 것이 남지 않고 골드는 그대로
 	mat_g.gold = 1e9
-	for mat_s in range(Formulas.SYSTEM_COUNT):
+	for mat_s in PlayerGame.SYS:
 		mat_g.frag[mat_s] = 1000.0
 		mat_g.mats[mat_s] = 300.0
 	var mat_n := Enhance.mats_all(mat_g)
@@ -450,9 +445,9 @@ func _test_player() -> void:
 	for k in range(Formulas.SYSTEM_COUNT):
 		slb.daily["free1_%d" % k] = 1
 	var slb_off: bool = not Badges.menus(slb).has("소환")
-	slb.sum_exp[1] = slb.sumlv_cost(1)
+	slb.sum_exp[0] = slb.sumlv_cost(0)
 	var slb_on: bool = Badges.menus(slb).has("소환")
-	slb.sumlv_up(1)
+	slb.sumlv_up(0)
 	var slb_mid: bool = Badges.menus(slb).has("소환")
 	slb.bonus_tickets += 1
 	_check("summon badge on level up and ticket", slb_off and slb_on and not slb_mid and Badges.menus(slb).has("소환"), "%s %s %s" % [slb_off, slb_on, slb_mid])
@@ -639,7 +634,7 @@ func _test_player() -> void:
 	var rel_fx := {
 		0: func(rq): return rq.cp(), 1: func(rq): return rq.cp(), 2: func(rq): return rq.cp(), 6: func(rq): return rq.cp(), 9: func(rq): return rq.cp(), 24: func(rq): return rq.cp(), 25: func(rq): return rq.cp(),
 		3: func(rq): return rq.gold_mult(), 4: func(rq): return Codex.boss_mult(rq), 5: func(rq): return Codex.offline_mult(rq),
-		7: func(rq): return rq.skill_power(0, "s01"), 8: func(rq): return -rq.skill_wait(0), 10: func(rq): return -Companions.skill_cd(rq, "c01"), 11: func(rq): return rq.boss_limit(),
+		7: func(rq): return Companions.skill_value(rq, "c01"), 8: func(rq): return HeroParty.raid_books(rq), 10: func(rq): return -Companions.skill_cd(rq, "c01"), 11: func(rq): return rq.boss_limit(),
 		12: func(rq): return Unlocks.raid_damage_mult(rq), 13: func(rq): return Unlocks.tower_reach(rq), 15: func(rq): return Options.mat_gain(rq),
 		14: func(rq): return _got(rq, "frag", func(): Dungeons.run(rq, 3)), 26: func(rq): return _got(rq, "runes", func(): Dungeons.run(rq, 4)),
 		16: func(rq): return _got(rq, "hero_exp", func(): rq._clear()), 31: func(rq): return _got(rq, "gems", func(): rq._clear()),
@@ -647,7 +642,7 @@ func _test_player() -> void:
 		19: func(rq): return rq.offline_reward(36000.0), 30: func(rq): return _got(rq, "gems", func(): rq.offline_reward(360000.0)),
 		20: func(rq): return Dungeons.gold_reward(rq), 21: func(rq): return Daily.quick_hunt(rq),
 		22: func(rq): return -rq.stat_cost_n(0, 10)[0], 23: func(rq): return -Enhance.cost(rq, 0, 0),
-		27: func(rq): return Unlocks.exp_reward(rq, Unlocks.TEAMS.keys()[0], Unlocks.HOUR_MULT.keys()[0]), 28: func(rq): return rq.climb_speed(), 29: func(rq): return rq.skill_dur(0)}
+		27: func(rq): return Unlocks.exp_reward(rq, Unlocks.TEAMS.keys()[0], Unlocks.HOUR_MULT.keys()[0]), 28: func(rq): return rq.climb_speed(), 29: func(rq): return Companions.skill_dur(rq, "c01")}
 	var rel_seen := {}
 	var rel_dead := []
 	for ri in Codex.list(4):
@@ -741,7 +736,7 @@ func _test_player() -> void:
 			amx_ok = amx_ok and is_equal_approx(now[ak] - had[ak], ait[1] if ak == at_k else 0.0) and ait[1] > 0.0
 	_check("attend mixed gifts", amx_ok and amx.gems == amx_g and amx.tk == [6, 0, 42, 0, 8], str(amx.tk))
 	var snd_miss := []   # 스킬마다 소리가 있음
-	for snd_k in PlayerGame.SKILL_SHAPES + ["guard", "heal", "buff", "cut", "fire", "ice", "bolt", "shadow", "moon", "sun", "blood", "poison", "steel"]:
+	for snd_k in ["guard", "heal", "buff", "cut", "fire", "ice", "bolt", "shadow", "moon", "sun", "blood", "poison", "steel"]:
 		if load("res://assets/sfx/s_%s.wav" % snd_k) == null:
 			snd_miss.append(snd_k)
 	_check("skill sounds exist", snd_miss.is_empty(), str(snd_miss))
@@ -776,7 +771,7 @@ func _test_player() -> void:
 	svx.batch_cheat = false
 	svx.auto_cheat_days = false
 	svx.gems = 1e6
-	for svx_i in range(5):
+	for svx_i in PlayerGame.SYS:
 		svx.summon(svx_i, 200)
 	for svx_i in range(2400):
 		svx.step(0.25)
@@ -801,7 +796,7 @@ func _test_player() -> void:
 	_check("move code settles time away", cod_o.day == 2 and cod_o.offline_gold > 0.0, "%d일 %s" % [cod_o.day, cod_o.offline_gold])
 	var cod_bad: Array = ["", "안녕", "CH1.", "CH1.abcd", cod.left(cod.length() / 8 * 4), cod.substr(4)].filter(func(q): return not PlayerGame.from_code(q).is_empty())
 	_check("move code round trip", is_equal_approx(cod_p.cp(), svx.cp()) and cod_p.day == svx.day and cod_bad.is_empty(), "%d자 %s" % [cod.length(), cod_bad])
-	var svx_tmp := ["blocked", "farming", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "skill_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
+	var svx_tmp := ["blocked", "farming", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
 	var svx_bad := []
 	for svx_q in svx.get_property_list():
 		var svx_k: String = svx_q["name"]
@@ -1454,7 +1449,7 @@ func _test_player() -> void:
 	tm.stats[0] = 1
 	tm.blocked = true
 	tm.stones = 0
-	_check("no cheat words in tutorial/report/skills", not Tutorial.next_step(tm).contains("치트") and not "\n".join(tm.report_lines()).contains("치트") and not "\n".join(tm.report_lines()).contains("V₩") and not str(PlayerGame.SKILLS).contains("치트"), "")   # 치트는 게임 밖 요소
+	_check("no cheat words in tutorial/report/skills", not Tutorial.next_step(tm).contains("치트") and not "\n".join(tm.report_lines()).contains("치트") and not "\n".join(tm.report_lines()).contains("V₩"), "")   # 치트는 게임 밖 요소
 	var hx := PlayerGame.new()   # 용사 레벨 곡선 (Lv1=0, Lv2=20, Lv3=60 누적)
 	var hl0: Array = hx.hero_level()
 	hx.hero_exp = 20.0
@@ -1669,45 +1664,6 @@ func _test_player() -> void:
 	for cni in Codex.items:
 		cnm[cni["name"]] = true
 	_check("codex names unique", cnm.size() == Codex.items.size(), "%d/%d" % [cnm.size(), Codex.items.size()])
-	# 전투 스킬 칸 = 도감 스킬 (가장 좋은 것), 위력은 등급·강화로
-	var sks := PlayerGame.new()
-	var sks_b := sks.skill_power(0)
-	sks.codex["s01"] = [1, 0, 0]   # N 베기
-	sks.codex["s16"] = [1, 2, 0]   # SSR 베기 +2
-	var sks_n := sks.skill_name(0)
-	sks.batch_cheat = true
-	var sks_cheat := sks.skill_power(0)
-	sks.batch_cheat = false
-	_check("skill slots from codex", sks_b == PlayerGame.SKILLS[0][1] and sks.active_skill(0) == "s16" and sks_n == Codex.item("s16")["name"] and sks.skill_power(0) > sks_b + 0.5 and sks_cheat == sks_b and sks.active_skill(1) == "", "%s %s" % [sks.active_skill(0), sks.skill_power(0)])
-	var skg := PlayerGame.new()   # 높은 등급이 별을 많이 쌓은 낮은 등급보다 셈
-	var skg_p := []
-	for skr in [[0, 24], [1, 15], [2, 9], [3, 5], [4, 6], [5, 0]]:
-		var skr_id: String = Codex.list(1).filter(func(it): return int(it["rarity"]) == skr[0])[0]["id"]
-		skg.codex[skr_id] = [1, skr[1], 0]
-		skg_p.append(skg.skill_power(1, skr_id))
-	_check("skill grade order", range(5).all(func(k): return skg_p[k] < skg_p[k + 1]), str(skg_p))
-	_check("skill better", sks.skill_better("s16") and not sks.skill_better("s01"), "%.2f / %.2f" % [sks.skill_power(1, "s16"), sks.skill_power(1, "s01")])   # 더 센 스킬만 [장착] 을 권함
-	sks.codex["s17"] = [1, 0, 0]   # 다른 갈래를 골라 끼우기, 같은 스킬이 두 칸에 안 들어감, 저장
-	sks.skill_pick[1] = "s16"
-	var sks2 := PlayerGame.new()
-	sks2.from_dict(JSON.parse_string(JSON.stringify(sks.to_dict())))
-	var skw := PlayerGame.new()   # 칸 바꾸기: 두 칸이 맞바뀌고, 빈 칸으로 옮기면 원래 칸은 기본으로
-	skw.codex["s16"] = [1, 2, 0]
-	skw.skill_put(1, "s16")
-	var skw_a: bool = skw.active_skill(1) == "s16" and skw.active_skill(0) == ""
-	skw.codex["s17"] = [1, 0, 0]
-	skw.skill_put(0, "s17")
-	skw.skill_put(0, "s16")
-	var skb := PlayerGame.new()   # [자동 장착]: 다른 갈래의 센 스킬도 찾아 끼우고, 끼운 뒤에는 더 권하지 않음
-	var skb0 := skb.skill_best().is_empty()
-	for sid in Codex.list(1).map(func(it): return it["id"]):
-		skb.codex[sid] = [1, 0, 0]
-	var skb_own: Array = Codex.list(1).map(func(it): return int(it["rarity"]))
-	skb.skill_pick = [Codex.list(1)[0]["id"], Codex.list(1)[1]["id"], Codex.list(1)[2]["id"]]
-	var skb1 := skb.skill_best()
-	skb.skill_pick = skb1
-	_check("skill best", skb0 and skb1.size() == 5 and skb1.slice(0, 3).all(func(x): return int(Codex.item(x)["rarity"]) == skb_own.max()) and skb.skill_best().is_empty(), str(skb1))
-	_check("skill swap", skw_a and skw.active_skill(0) == "s16" and skw.active_skill(1) == "s17", str(skw.skill_pick))
 	var bw3 := PlayerGame.new(8)   # 보스 피해는 30초 동안 쌓임: 모자라면 시간 초과, 중간의 강한 구간은 버려지지 않음
 	bw3.g = 50
 	var b3s := 0.99 / bw3.ratio()   # 비율을 원하는 값으로 맞추는 배수
@@ -1740,28 +1696,6 @@ func _test_player() -> void:
 	for bi in range(60):
 		bw3.step(0.1)
 	_check("boss burst kept", bw3.g > 50, str(bw3.g))
-	_check("skill pick", sks2.active_skill(1) == "s16" and sks2.active_skill(0) == "s01" and is_equal_approx(sks2.skill_power(1), 1.0 + (PlayerGame.SKILLS[1][1] - 1.0) * PlayerGame.SKILL_GRADE[int(Codex.item("s16")["rarity"])] * (1.0 + 0.04 * (int(Codex.item("s16")["rarity"]) + 1))), "%s %s %s" % [sks2.active_skill(0), sks2.active_skill(1), sks2.skill_power(1)])
-	var skh := PlayerGame.new()   # 끼울 때 적히는 값: 가장 좋은 배치에서는 어디에 끼워도 오르지 않고, 재 본 뒤 편성은 그대로
-	skh.holdings[1] = skh.holdings[1].map(func(_x): return 40.0)
-	Codex.sync(skh)
-	var skh_up: float = range(3).map(func(skh_q): return skh.skill_put_gain(skh_q, "s16")).max()
-	var skh_b := skh.skill_best()
-	if not skh_b.is_empty():
-		skh.skill_pick = skh_b.duplicate()
-	var skh_pk := skh.skill_pick.duplicate()
-	var skh_mx := -1.0
-	for skh_it in Codex.list(1):
-		if Codex.copies(skh, skh_it["id"]) > 0:
-			for skh_q in range(3):
-				skh_mx = maxf(skh_mx, skh.skill_put_gain(skh_q, skh_it["id"]))
-	var sk5 := PlayerGame.new()   # 스킬 칸은 최고 기록에 따라 넷째·다섯째가 열리고, 세 칸이던 저장도 그대로 이어짐
-	var sk5_n: Array = [1, PlayerGame.SKILL_OPEN[3], PlayerGame.SKILL_OPEN[4]].map(func(m): sk5.max_g = m; return sk5.skill_slots())
-	for sk5_id in Codex.list(1):
-		sk5.codex[sk5_id["id"]] = [1, 0, 0]
-	var sk5_d: Dictionary = JSON.parse_string(JSON.stringify(sk5.to_dict()))
-	sk5_d["skill_pick"] = sk5.skill_pick.slice(0, 3)
-	var sk5_o := PlayerGame.new()
-	sk5_o.from_dict(sk5_d)
 	var ulk := PlayerGame.new()   # 새 콘텐츠가 열릴 때마다 한 번씩 받고, 저장해도 다시 받지 않음
 	var ulk_0 := Tutorial.claim_unlock(ulk)
 	ulk.best = Tutorial.UNLOCKS[1][0]
@@ -1772,8 +1706,6 @@ func _test_player() -> void:
 	var ulk_l := PlayerGame.new()
 	ulk_l.from_dict(JSON.parse_string(JSON.stringify(ulk.to_dict())))
 	_check("unlock reward", not ulk_0 and ulk_n == 2 and ulk.gems == ulk_g + 600.0 and not Tutorial.claim_unlock(ulk_l) and range(Tutorial.UNLOCKS.size() - 1).all(func(i): return Tutorial.UNLOCKS[i][0] < Tutorial.UNLOCKS[i + 1][0]), "%d %s" % [ulk_n, ulk.gems - ulk_g])
-	_check("skill slots open", sk5_n == [3, 4, 5] and sk5.cast_skill(4) and sk5.skill_mult() > 1.0 and sk5_o.skill_pick.size() == 5 and sk5_o.active_skill(4) != "" and not PlayerGame.new().cast_skill(3), str(sk5_n))
-	_check("skill put gain", skh_mx < 0.000001 and skh_mx > -1.0 and skh.skill_pick == skh_pk and skh.skill_best().is_empty(), "%.4f %.4f %s" % [skh_up, skh_mx, skh_pk])
 	# 소환 레벨 5단계 보상 = 다이아
 	var slg := PlayerGame.new()
 	slg.gems = 0.0
@@ -1956,7 +1888,7 @@ func _test_player() -> void:
 	var qh_paid := Daily.quick_hunt(qh)
 	_check("quick hunt", qh_g[0] > 0.0 and qh_g[1] > 0.0 and qh_c == 100.0 and qh_paid > 0.0 and qh.gems == 900.0 and Daily.qh_cost(qh) == 200.0, "%s %s %s" % [qh_g, qh_c, qh.gems])
 	var ds_m0 := float(qh.mats[2])
-	var ds_ok := Daily.shop_buy(qh, 0) and Daily.shop_buy(qh, 3) and not Daily.shop_buy(qh, 3)
+	var ds_ok := Daily.shop_buy(qh, 0) and Daily.shop_buy(qh, 2) and not Daily.shop_buy(qh, 2)
 	_check("daily shop", ds_ok and qh.gems == 900.0 + 50.0 - 250.0 and float(qh.mats[2]) == ds_m0 + 15.0, str(qh.gems))
 	qh._day_pass(false)
 	_check("daily reset", Daily.qh_cost(qh) == 0.0 and not Daily.shop_bought(qh, 3), "")
@@ -2039,7 +1971,7 @@ func _test_player() -> void:
 	gqp.trait_points_earned = 1
 	var mg := PlayerGame.new(77)   # 분해·합성 뒤에도 새로 뽑은 만큼 도감·영웅이 들어옴
 	mg.gems = 1e7
-	for ms in range(Formulas.SYSTEM_COUNT):
+	for ms in PlayerGame.SYS:
 		mg.summon(ms, 3000)
 		Enhance.synth(mg, ms)
 		Enhance.melt(mg, ms)
@@ -2085,9 +2017,9 @@ func _test_player() -> void:
 	c231_twp.best = Unlocks.TOWER_UNLOCK[0]; c231_twp.stats = [20000, 20000, 3000, 1000]; c231_twp.tier = 60
 	var c231_tw0: Array = Unlocks.rewards(c231_twp, "tower")
 	var c231_twg: float = c231_twp.gems
-	var c231_twm: float = c231_twp.mats[1]
+	var c231_twm: float = c231_twp.mats[0]
 	var c231_twr := Unlocks.run_tower(c231_twp)
-	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and c231_tw0[1][0] == ["tk_1"] and c231_twp.tk[1] == c231_tw0[1][1] and absf(c231_twp.mats[1] - c231_twm - c231_tw0[2][1]) < 0.01
+	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and c231_tw0[1][0] == ["tk_0"] and c231_twp.tk[0] == c231_tw0[1][1] and absf(c231_twp.mats[0] - c231_twm - c231_tw0[2][1]) < 0.01
 	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1", "t2"], str([rrr, c231_twr, c231_tw0]))
 	var rlp := PlayerGame.new()   # 잠긴 등급에 적힌 월드가 실제로 나오는 첫 월드인지
 	var rl_ok := true
@@ -2171,7 +2103,7 @@ func _test_player() -> void:
 	Companions.cast(trp, "c37")
 	_check("trait link and time", is_equal_approx(tr_one, 1.0 + tr_v * 0.7) and is_equal_approx(Companions.skill_mult(trp, 0), 1.0 + tr_v * 0.7 * 1.8) and is_equal_approx(trp.boss_limit(), tr_lim + 1.0), "%s %s" % [tr_one, trp.boss_limit() - tr_lim])
 	_check("trait shown", trp.comp_casts == [["c38", ""], ["c37", "  +1초"]], str(trp.comp_casts))
-	_check("trait burst", is_equal_approx(Companions.skill_dur("c32"), 4.0) and Companions.all.all(func(c): return c["trait"] == "" or Companions.TRAITS.has(c["trait"])) and Companions.all.all(func(c): return c["rarity"] < 3 or c["trait"] != ""), "")
+	_check("trait burst", is_equal_approx(Companions.skill_dur(trp, "c32"), 4.0) and Companions.all.all(func(c): return c["trait"] == "" or Companions.TRAITS.has(c["trait"])) and Companions.all.all(func(c): return c["rarity"] < 3 or c["trait"] != ""), "")
 	var tr_cd := Companions.skill_cd(trp, "c32")
 	Companions._s(trp, "c32", Companions.STAR, 4)
 	_check("star steps", is_equal_approx(Companions.skill_cd(trp, "c32"), tr_cd * 0.9) and Companions.second_rate(trp, "c32") == 0.5 and Companions.MILESTONE.has(6), "")
@@ -2420,7 +2352,7 @@ func _test_player() -> void:
 	_check("ad remove batch", adr_g == 500.0 and adr.gems == 500.0 and adr.total_pulls == 30 and Ads.left(adr, "gem_box") == 0 and Ads.left(adr, "summon") == 0, str([adr_g, adr.gems, adr.total_pulls]))
 	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
-	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
+	_check("free pull once per system", not Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
 	# 소환 티켓: 먼저 쓰이고, 모자라면 다이아로, 다이아도 없으면 남은 만큼. 저장과 우편을 거쳐도 그대로
 	var tkp := PlayerGame.new(3)
 	tkp.gems = 1000.0
@@ -2502,16 +2434,16 @@ func _test_player() -> void:
 	_check("ad buff saved", is_equal_approx(gb1, 7190.0) and gbs.ad_gold_left == 0.0 and Ads.full(gbm, "gold") and not Ads.full(gbs, "gold"), str([gb1, gbs.ad_gold_left]))
 	var pkx := PlayerGame.new(1)   # 성장 패키지 다섯은 모두 확정 1, 다이아만 주는 상품은 다른 것을 준다고 적지 않음
 	var pkb := []
-	for pid in ["sys_equip", "sys_skill", "sys_comp", "sys_pet", "sys_relic"]:
+	for pid in ["sys_equip", "sys_comp", "sys_pet", "sys_relic"]:
 		if Packages.EXTRA.get(pid, {}).get("pick", [0, 0])[1] != 1:
 			pkb.append(pid)
 	for pid in Packages.CATALOG:
 		if not Packages.EXTRA.has(pid) and ["소환권", "확률업", "고등급", "이벤트 영웅"].any(func(w): return String(pkx.products[pid]["name"]).contains(w)):
 			pkb.append(pid)
-	var pkh: int = pkx.holdings[1][maxi(pkx.pool_top() - 1, 0)]
-	Packages.purchase(pkx, "sys_skill")
-	if pkx.holdings[1][maxi(pkx.pool_top() - 1, 0)] != pkh + 1:
-		pkb.append("sys_skill holdings")
+	var pkh: int = pkx.holdings[0][maxi(pkx.pool_top() - 1, 0)]
+	Packages.purchase(pkx, "sys_equip")
+	if pkx.holdings[0][maxi(pkx.pool_top() - 1, 0)] != pkh + 1:
+		pkb.append("sys_equip holdings")
 	_check("package names match contents", pkb.is_empty(), str(pkb))
 	var hmx := PlayerGame.new(1)   # 5번을 다 받아 더 오를 것이 없으면 받기·빨간 점도 없음
 	hmx.season_banked = 600
@@ -2561,7 +2493,7 @@ func _test_player() -> void:
 	ql.quest_got = 1000
 	var ql0 := ql.gems
 	_check("quest tenth gems", Tutorial.claim_quest(ql) and ql.gems == ql0 + 1000.0 and Tutorial.quest_gems(ql) == 100.0, "%s" % (ql.gems - ql0))
-	_check("shop mats at start", Daily.shop_item(ql, 1)[0] == "단조석 20" and Daily.shop_item(ql, 3)[3] == 15.0, str(Daily.shop_item(ql, 1)))
+	_check("shop mats at start", Daily.shop_item(ql, 1)[0] == "단조석 20" and Daily.shop_item(ql, 2)[3] == 15.0, str(Daily.shop_item(ql, 1)))
 	ql.best = 40000
 	ql.max_g = 40000
 	var qr := floorf(Dungeons.mat_run(ql))
@@ -2648,8 +2580,9 @@ func _test_player() -> void:
 			oau.opt_locks[oau_s][oau_i] = true
 	oau.runes = 20000.0
 	Options.auto(oau)
+	oau.opts.remove_at(1)   # 없앤 스킬 자리는 쓰지 않음
 	var oau_t: Array = oau.opts.reduce(func(a, q): return a + q.map(func(o): return int(o[1])), [])
-	_check("opt auto lowest first", oau_t[0] == 5 and int(oau.opt_pity[0][0]) == 0 and oau_t.min() == 3 and oau.runes < 1100.0 and oau.opt_locks.all(func(q): return not q.has(false)), "%s %.0f" % [oau_t, oau.runes])
+	_check("opt auto lowest first", oau_t[0] == 5 and int(oau.opt_pity[0][0]) == 0 and oau_t.min() >= 3 and oau.runes < 1100.0 and oau.opt_locks.all(func(q): return not q.has(false)), "%s %.0f" % [oau_t, oau.runes])
 	olk.runes = 55.0
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))
@@ -2724,12 +2657,6 @@ func _test_player() -> void:
 	var sly := PlayerGame.new(5)
 	sly.from_dict(JSON.parse_string(JSON.stringify(slx.to_dict())))
 	_check("summon level save roundtrip", sly.sumlv[0] == 1 and sly.sum_exp == slx.sum_exp, "")
-	var sfx_miss := []   # 스킬 이펙트가 등급마다 다 있는지
-	for sfx_p in BattleView.SKILL_PAL:
-		for sfx_k in ["bigcut", "bolt", "whirl", "pierce"]:
-			if not ResourceLoader.exists("res://assets/fx/%s_%s.png" % [sfx_k, sfx_p]):
-				sfx_miss.append("%s_%s" % [sfx_k, sfx_p])
-	_check("skill fx per rarity", sfx_miss.is_empty() and BattleView.SKILL_PAL.size() == Codex.rarities.size(), str(sfx_miss))
 	var wsx := PlayerGame.new(5)
 	wsx.gems = 1e9
 	var ws_k: int = wsx.wish_grade(0)

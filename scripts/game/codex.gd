@@ -8,14 +8,14 @@
 class_name Codex
 extends RefCounted
 
-const SYS := [0, 1, 3, 4]   # 장비 · 스킬 · 펫 · 유물 (루프 2회차 — 스킬도 N~EX 도감: 베기·찌르기·폭발·낙뢰·회오리 x 6등급)
+const SYS := [0, 3, 4]   # 장비 · 펫 · 유물
 # 6번부터는 유물 하나씩만 갖는 고유 효과 (사용자 지시: 모으면 유물에 따라 고유한 효과)
 const EFFECT_NAMES := ["공격력", "체력", "치명 피해", "골드 획득", "보스 피해", "방치 시간",
-	"치명 확률", "스킬 피해", "스킬 쿨타임", "영웅 공격력", "영웅 쿨타임", "보스전 시간", "레이드 피해", "탑 피해", "던전 조각", "강화 재료",
+	"치명 확률", "스킬 피해", "훈련서 획득", "영웅 공격력", "영웅 쿨타임", "보스전 시간", "레이드 피해", "탑 피해", "던전 조각", "강화 재료",
 	"경험치", "소환 경험치", "추가 소환", "방치 골드", "골드 던전", "빠른 사냥", "능력치 비용", "강화 비용", "장비 공격력", "펫 공격력",
 	"룬 획득", "원정 보상", "환생 등반", "스킬 지속", "방치 다이아", "보스 다이아"]
 const CP_EFFECTS := [0, 1, 2, 6, 9, 24, 25]
-const CUT_EFFECTS := [8, 10, 22, 23]   # 줄어드는 효과 (1 / (1 + 값) 이라 0 이 되지 않음)
+const CUT_EFFECTS := [10, 22, 23]   # 줄어드는 효과 (1 / (1 + 값) 이라 0 이 되지 않음)
 const ONE_EFFECTS := [0, 1, 2, 5, 6, 9, 11, 18, 24, 25]   # 배수 1, 나머지는 2
 const RELIC_X := 1.5
 const LV_STEP := 0.25   # 강화 1단계당 기본 효과 +25%
@@ -229,7 +229,7 @@ static func sync(p) -> Array:
 					fresh.append(id)
 				p.codex[id][0] = int(p.codex[id][0]) + int(add[id])
 				last_gain[id] = int(last_gain.get(id, 0)) + int(add[id])
-	for id in fresh:   # 새 SSR 이상 장비·스킬·펫·유물
+	for id in fresh:   # 새 SSR 이상 장비·펫·유물
 		if item(id)["rarity"] >= 3:
 			Packages.trigger(p, "lim_gear", str(item(id)["system"]))
 	if not fresh.is_empty():

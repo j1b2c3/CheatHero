@@ -5,7 +5,7 @@ SRC = ROOT / "수치원본" / "용사키우기_v3_기획서" / "data"
 OUT = ROOT / "문서" / "CheatHero_밸런스데이터.xlsx"
 wb = openpyxl.Workbook()
 wb.remove(wb.active)
-for name in ["grades", "stars", "tiers", "roster_equip", "roster_skill", "roster_companion", "roster_pet", "roster_relic"]:
+for name in ["grades", "stars", "tiers", "roster_equip", "roster_companion", "roster_pet", "roster_relic"]:
     ws = wb.create_sheet(name)
     with open(f"{SRC}\\{name}.csv", encoding="utf-8-sig", newline="") as f:
         for row in csv.reader(f):

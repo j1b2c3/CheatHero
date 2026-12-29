@@ -81,17 +81,17 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			Daily.claim_attend(p)
 			Passes._give(p, r)
 		"summon":
-			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10 * n, "free")
+			last_pull = p.summon(s, 10 * n, "free")
 	return true
 
 
 static func free_pull_ready(p, s: int) -> bool:
-	return int(p.daily.get("free1_%d" % s, 0)) == 0
+	return PlayerGame.SYS.has(s) and int(p.daily.get("free1_%d" % s, 0)) == 0
 
 
 # 시스템별 하루 1회 무료 1연 (10연이 아니라 1회 소환)
 static func free_pull(p, s: int) -> Dictionary:   # 소환 결과 (실패하면 빈 값)
-	if s < 0 or s >= Formulas.SYSTEM_COUNT or not free_pull_ready(p, s):
+	if not free_pull_ready(p, s):
 		return {}
 	p.daily["free1_%d" % s] = 1
 	return p.summon(s, 1, "free")
