@@ -62,6 +62,29 @@ def smooth(name, top, bottom, rim, outline=(10, 12, 30), lip=0, gloss=0.0, r=11,
     im.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
 
 
+def card(name, top, bottom, lit, edge, shadow=3, r=8, size=48, spec=1.0):   # 안쪽 칸: 네 변을 두르는 테 대신 윗선의 빛과 아래 그림자로 떠 보이게
+    n = size * SS
+
+    def mask(x0, y0, x1, y1, rr):
+        m = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(m).rounded_rectangle([x0 * SS, y0 * SS, n - 1 - x1 * SS, n - 1 - y1 * SS], rr * SS, fill=255)
+        return m
+
+    im = Image.new("RGBA", (n, n), (6, 7, 20, 0))
+    if shadow:
+        im.paste(Image.new("RGBA", (n, n), (6, 7, 20, 150)), (0, 0), mask(0, shadow, 0, 0, r))
+    im.paste(Image.new("RGB", (n, n), edge), (0, 0), mask(0, 0, 0, shadow, r))
+    body = mask(1, 1, 1, shadow + 1, r - 1)
+    g = Image.new("RGB", (1, n))
+    for y in range(n):
+        g.putpixel((0, y), mix(top, bottom, y / (n - 1)))
+    im.paste(g.resize((n, n)), (0, 0), body)
+    line = ImageChops.subtract(body, ImageChops.offset(body, 0, round(1.5 * SS)))
+    ImageDraw.Draw(line).rectangle([0, n // 2, n, n], fill=0)
+    im.paste(Image.new("RGB", (n, n), lit), (0, 0), line.point(lambda v: round(v * spec)))
+    im.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
+
+
 def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0, corner=None, r=11, size=48, rim_w=2.0, shine=0.55):
     n = size * SS
 
@@ -118,14 +141,26 @@ def rich(name, top, bottom, rim, outline=(8, 9, 24), lip=0, gloss=0.0, glow=0.0,
 METAL = (226, 178, 92)
 rich("panel", (31, 38, 80), (22, 27, 60), METAL, corner=METAL, rim_w=2.4, shine=0.25)
 rich("panel_bar", (36, 44, 92), (20, 24, 54), (96, 110, 178), rim_w=1.2)   # 아래 메뉴 판 (금테는 본문 판에만)
-rich("panel_light", (62, 71, 118), (47, 54, 94), (108, 120, 178), rim_w=1.2, lip=2)
+rich("panel_in", (33, 40, 84), (22, 27, 60), (33, 40, 84), rim_w=1.0, shine=0.0)   # 본문 판의 안쪽 (메뉴마다 색조를 곱함)
+_p = Image.open(os.path.join(OUT, "panel.png"))   # 금테만 남긴 틀 (색조를 곱하지 않음)
+_m = Image.new("L", (48 * SS, 48 * SS), 255)
+ImageDraw.Draw(_m).rounded_rectangle([5 * SS, 5 * SS, 43 * SS - 1, 43 * SS - 1], 6 * SS, fill=0)
+_d = ImageDraw.Draw(_m)
+for _x in (0, 1):   # 모서리 덧쇠는 남김
+    for _y in (0, 1):
+        for _w, _h in ((15, 6), (10.5, 10.5), (6, 15)):
+            _d.rectangle([(48 - _w if _x else 0) * SS, (48 - _h if _y else 0) * SS, (48 if _x else _w) * SS, (48 if _y else _h) * SS], fill=255)
+_p.putalpha(ImageChops.multiply(_p.getchannel("A"), _m.resize((48, 48), Image.LANCZOS)))
+_p.save(os.path.join(OUT, "panel_rim.png"))
+card("panel_light", (66, 75, 126), (46, 53, 94), (143, 155, 216), (30, 35, 68))
 rich("btn", (74, 124, 236), (30, 56, 156), (156, 190, 250), lip=3, gloss=0.3, glow=0.35)
 rich("btn_hover", (98, 146, 250), (44, 74, 180), (255, 220, 120), lip=3, gloss=0.32, glow=0.35)
 rich("btn_pressed", (240, 164, 40), (214, 124, 20), (255, 232, 150), outline=(60, 30, 6), lip=1, gloss=0.12)
 rich("btn_gold", (255, 196, 66), (196, 92, 8), (255, 238, 176), outline=(60, 30, 6), lip=3, gloss=0.4, glow=0.15)
 rich("btn_pay", (88, 206, 104), (30, 124, 58), (196, 246, 190), outline=(8, 40, 20), lip=3, gloss=0.3, glow=0.25)   # 원화 결제
 rich("btn_sub", (92, 104, 166), (62, 72, 128), (160, 172, 222), lip=3, gloss=0.12)
-smooth("btn_disabled", (46, 53, 92), (39, 45, 80), (78, 88, 134), rim_w=1.2)   # 두께도 광택도 없이 꺼진 모양
+card("btn_disabled", (32, 38, 74), (36, 42, 80), (20, 24, 50), (26, 31, 62), shadow=0, r=9)   # 조건 때문에 막힘: 얕게 파인 자리
+card("btn_poor", (56, 66, 120), (48, 57, 106), (86, 97, 158), (86, 97, 158), shadow=0, r=9)   # 재화가 모자람: 두께도 광택도 없음
 rich("chip", (12, 14, 34), (28, 33, 68), (150, 132, 96), r=14, rim_w=1.2)
 rich("tab_on", (94, 108, 224), (42, 48, 136), METAL, gloss=0.25, glow=0.35)
 rich("tab_off", (40, 47, 96), (25, 30, 66), (78, 90, 148))

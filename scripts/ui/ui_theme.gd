@@ -44,6 +44,20 @@ static func ribbon(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color, 
 		ci.draw_rect(Rect2(l, y, w, 2), Color(1.0, 0.88, 0.5, 0.85 * a))
 
 
+static var _soft: GradientTexture2D
+
+
+static func soft(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:   # 그림 뒤의 둥근 빛
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.gradient = Gradient.new()
+		_soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	ci.draw_texture_rect(_soft, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+
+
 static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 6, bw: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -209,7 +223,7 @@ static func make() -> Theme:
 	t.set_constant("line_spacing", "Button", -4)   # 두 줄 단추가 너무 높아지지 않게
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color("a4acd0"))
+	t.set_color("font_disabled_color", "Button", Color("aab3dc"))
 	t.set_type_variation("SubButton", "Button")   # 보조 단추 (패키지, 이동, 확률, 기록처럼 주 행동이 아닌 것)
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "SubButton", tex({"pressed": "btn_pressed", "disabled": "btn_disabled"}.get(st, "btn_sub")))
@@ -273,7 +287,8 @@ static func make() -> Theme:
 	t.set_constant("title_outline_size", "Window", 4)
 	t.set_constant("title_height", "Window", 48)
 	for wt in ["Window", "AcceptDialog", "ConfirmationDialog"]:
-		t.set_font_size("title_font_size", wt, 24)
+		t.set_font_size("title_font_size", wt, 26)
+		t.set_font("title_font", wt, disp())
 	var xi := Image.new()
 	xi.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M11 11L29 29M29 11L11 29" stroke="#080a18" stroke-width="9" stroke-linecap="round"/><path d="M11 11L29 29M29 11L11 29" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/></svg>', 2.0)
 	xi.generate_mipmaps()

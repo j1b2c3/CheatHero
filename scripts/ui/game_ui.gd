@@ -561,6 +561,16 @@ func _ready() -> void:
 	smp.resized.connect(func(): if smp.is_visible_in_tree(): _fit_summon())
 	_build_groups()   # 비슷한 페이지를 한 메뉴로 묶음 (모험·미션·기록·일괄)
 	page_area.add_child(tabs)
+	var rim := UiTheme.tex("panel_rim")
+	var coin := UiTheme.icon("res://assets/icons/cur_gold.png", 26)
+	tabs.draw.connect(func():
+		rim.draw(tabs.get_canvas_item(), Rect2(Vector2.ZERO, tabs.size))
+		var c := Vector2(tabs.size.x / 2.0, 3.0)   # 위쪽 가운데 금화 장식
+		for sd: float in [-1.0, 1.0]:
+			for w: Array in [[70.0, 5.0, Color("5a3a10")], [66.0, 3.0, Color("ffd98a")]]:
+				tabs.draw_colored_polygon(PackedVector2Array([c + Vector2(sd * 8.0, -w[1]), c + Vector2(sd * w[0], 0), c + Vector2(sd * 8.0, w[1])]), w[2])
+		tabs.draw_circle(c, 15.0, Color("5a3a10"))
+		tabs.draw_texture_rect(coin, Rect2(c - Vector2(13, 13), Vector2(26, 26)), false))
 	_fit_portrait(tabs)   # 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # 메인 화면 메뉴 버튼 격자
 	_open_page.call_deferred(_reopen if _reopen != "" else HOME_PAGE)   # 시작하면 아래 패널에 기본 탭(성장)
@@ -769,8 +779,8 @@ func _maxed(b: Button, on: bool) -> void:   # 끝까지 올린 칸은 금테 (�
 		return
 	b.set_meta("mx", on)
 	if on:
-		b.add_theme_stylebox_override("disabled", UiTheme.box(Color("3a2a5c"), UiTheme.GOLD, 12, 2))
-		b.add_theme_color_override("font_disabled_color", UiTheme.GOLD)
+		b.add_theme_stylebox_override("disabled", UiTheme.box(Color("2a3058"), Color("a8843e"), 10, 1))
+		b.add_theme_color_override("font_disabled_color", Color("ffe2a0"))
 		b.add_theme_color_override("icon_disabled_color", Color.WHITE)
 	else:
 		for q in ["font_disabled_color", "icon_disabled_color"]:
@@ -1745,7 +1755,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 
 const GROUPS := {"성장·특성": ["성장", "특성"], "동료·펫": ["동료", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}
-const PAGE_TINT := {"성장·특성": Color(0.72, 1.3, 1.0), "장비·유물": Color(0.85, 1.2, 1.25), "동료·펫": Color(1.0, 1.0, 1.15), "소환": Color(1.5, 0.92, 1.35), "모험": Color(1.6, 1.0, 1.0), "상점": Color(1.75, 1.15, 0.72), "미션": Color(1.4, 1.15, 0.85)}
+const PAGE_TINT := {"성장·특성": Color(0.6, 1.5, 1.0), "장비·유물": Color(0.7, 1.4, 1.35), "동료·펫": Color(1.0, 1.0, 1.2), "소환": Color(1.7, 0.85, 1.4), "모험": Color(2.0, 0.9, 0.95), "상점": Color(2.2, 1.2, 0.6), "미션": Color(1.7, 1.25, 0.75)}
 const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
@@ -2542,15 +2552,15 @@ func _refresh_stage() -> void:
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 150 if si == Companions.SYS else 96
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 150 if si == Companions.SYS else 112
 				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2
 				enh_all[si].custom_minimum_size.y = 72 if page_big else 0
 				enh_all[si].add_theme_font_size_override("font_size", 24 if page_big else 17)
 				if tb.get_meta("wide", false) != page_big:
 					tb.set_meta("wide", page_big)
-					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 46)
-					tb.add_theme_constant_override("icon_max_width", 76 if page_big else 52)
-					tb.add_theme_font_size_override("font_size", 21 if page_big else 17)
+					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 64)
+					tb.add_theme_constant_override("icon_max_width", 76 if page_big else 64)
+					tb.add_theme_font_size_override("font_size", 21 if page_big else 19)
 					(tb.get_node("gain") as Label).add_theme_font_size_override("font_size", 22 if page_big else 18)
 		if si < opt_rows.size():
 			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
@@ -2936,6 +2946,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				big = hero if rar.call(id) == top else 112 if rest <= 10 else 84
 			var bw: int = {220: 260, 150: 190, 110: 160}.get(big, 134)
 			_tile(gb, Vector2(134, 142) if big < 100 else Vector2(bw, big + 62), big)
+			if rar.call(id) == 0 and top > 0:   # 흔한 카드는 한 걸음 물러나 보이게
+				gb.self_modulate = Color(0.72, 0.72, 0.78)
 			if big >= 100:
 				gb.icon = _comp_face(game, id) if is_cg else UiTheme.icon(Codex.icon(id), big)
 				gb.add_theme_font_size_override("font_size", 18)
@@ -3081,10 +3093,11 @@ func _refresh_extras(gm) -> void:
 		var b: Button = dshop_btns[di]
 		var bought := Daily.shop_bought(gm, di)
 		if it[2] is int:   # 늘어난 양
-			dshop_names[di].text = it[0]
+			_dshop_name(dshop_names[di], it[0])
 		b.text = "내일 다시" if bought else "무료" if float(it[1]) == 0.0 else str(int(it[1]))
 		(b.get_meta("pic") as Control).modulate = Color(0.5, 0.5, 0.55) if bought else Color.WHITE
 		b.disabled = bought or gm.gems < float(it[1])
+		_poor(b, b.disabled and not bought)
 		_hl(b, float(it[1]) == 0.0 and not bought)
 		b.icon = null if bought or float(it[1]) == 0.0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 
@@ -4089,7 +4102,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	var info := VBoxContainer.new()
 	info.position = Vector2(306, 12)
 	info.size = Vector2(318, 496)
-	info.add_theme_constant_override("separation", 4)
+	info.add_theme_constant_override("separation", 6)
 	top.add_child(info)
 	var line := func(fs: int) -> Label:
 		var l := Label.new()
@@ -4100,23 +4113,62 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		l.add_theme_font_size_override("font_size", fs)
 		info.add_child(l)
 		return l
-	var l_name: Label = line.call(26)
+	var l_name: Label = line.call(28)
+	l_name.add_theme_font_override("font", UiTheme.disp())
 	var rr := HBoxContainer.new()
 	info.add_child(rr)
+	rr.add_theme_constant_override("separation", 8)
+	var l_rar := Label.new()   # 등급 딱지
+	l_rar.add_theme_font_size_override("font_size", 20)
+	l_rar.add_theme_font_override("font", UiTheme.disp())
+	l_rar.add_theme_color_override("font_color", Color.WHITE)
+	rr.add_child(l_rar)
 	var r_ic := _pic(rr, null, 30)
 	var l_role := Label.new()
 	rr.add_child(l_role)
 	var l_star: Label = line.call(20)
-	var l_p1: Label = line.call(18)
-	var l_p2: Label = line.call(18)
+	var l_lv: Label = line.call(26)
+	l_lv.add_theme_font_override("font", UiTheme.disp())
+	var stat := func() -> Array:   # 이름은 흐리게, 값은 크게
+		var pc := PanelContainer.new()
+		var sb := UiTheme.box(Color(0.35, 0.42, 0.78, 0.28), Color(0, 0, 0, 0), 6)
+		sb.content_margin_top = 1
+		sb.content_margin_bottom = 1
+		pc.add_theme_stylebox_override("panel", sb)
+		info.add_child(pc)
+		var h := HBoxContainer.new()
+		pc.add_child(h)
+		var a := Label.new()
+		a.add_theme_color_override("font_color", Color("c9d1f5"))
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a.clip_text = true
+		h.add_child(a)
+		var b := Label.new()
+		b.add_theme_font_size_override("font_size", 22)
+		b.add_theme_font_override("font", UiTheme.disp())
+		h.add_child(b)
+		return [a, b]
+	var s_p1: Array = stat.call()
+	var s_p2: Array = stat.call()
+	var s_own: Array = stat.call()
+	var put := func(s: Array, t: String) -> void:   # "체력 +39만%" → 이름과 값
+		var cut := t.rfind(" +")
+		s[0].text = t.left(cut) if cut > 0 else t
+		s[1].text = t.substr(cut + 1) if cut > 0 else ""
+	var skc := PanelContainer.new()   # 스킬은 한 칸에
+	skc.add_theme_stylebox_override("panel", UiTheme.tex("panel_light", 10, 6))
+	info.add_child(skc)
+	var skv := VBoxContainer.new()
+	skv.add_theme_constant_override("separation", 0)
+	skc.add_child(skv)
 	var l_sn: Label = line.call(20)   # 스킬 이름은 역할 색으로
 	var l_sk: Label = line.call(18)
-	var l_own: Label = line.call(18)
+	for l in [l_sn, l_sk]:
+		l.custom_minimum_size.x = 290
+		l.reparent(skv)
 	var bonds := VBoxContainer.new()   # 이 동료가 들어 있는 인연
+	bonds.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(bonds)
-	var nav := HBoxContainer.new()
-	nav.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	info.add_child(nav)
 	var grid := GridContainer.new()   # 강화 네 가지 2열
 	grid.columns = 2
 	vb.add_child(grid)
@@ -4180,13 +4232,15 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	for b in foot.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for d in [-1, 1]:
-		var b := _btn(nav, "◀" if d < 0 else "▶", func():
+		var b := _btn(top, "◀" if d < 0 else "▶", func():   # 그림 양옆
 			var own: bool = Companions.owned(game, cur[0])
 			var ids: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return Companions.owned(game, x) == own)   # 목록에 보이는 순서대로
 			cur[0] = ids[posmod(ids.find(cur[0]) + d, ids.size())]
 			dlg.get_meta("upd").call())
-		b.theme_type_variation = "SubButton"
-		b.custom_minimum_size.x = 80
+		UiTheme.overlay(b, false)
+		b.custom_minimum_size = Vector2(44, 72)
+		b.size = Vector2(44, 72)
+		b.position = Vector2(8 if d < 0 else 250, 224)
 	var upd := func():
 		var id: String = cur[0]
 		var c := Companions.info(id)
@@ -4203,19 +4257,27 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		l_name.text = c["name"]
 		l_name.add_theme_color_override("font_color", col.lightened(0.4))
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
-		l_role.text = "%s  %s" % [Companions.rarity_name(id), c["role"]]
-		l_star.text = ("%s  Lv%d / %d" % [_star_str(Companions.star(game, id)), Companions.lv(game, id), Companions.lv_cap(game, id)]).strip_edges() if own else "미보유"
+		l_role.text = c["role"]
+		l_rar.text = Companions.rarity_name(id)
+		var rsb := UiTheme.box(Color.from_hsv(col.h, col.s, col.v * 0.72), col, 6, 1)
+		rsb.content_margin_top = 0
+		rsb.content_margin_bottom = 0
+		l_rar.add_theme_stylebox_override("normal", rsb)
+		l_star.text = _star_str(Companions.star(game, id)) if own else "미보유"
+		l_star.visible = l_star.text != ""
+		l_lv.text = "Lv %d / %d" % [Companions.lv(game, id), Companions.lv_cap(game, id)]
+		l_lv.visible = own
 		l_star.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(Companions.star(game, id))[0]] if own else UiTheme.TEXT_DIM)
-		l_p1.text = Companions.passive_text(game, id)
+		put.call(s_p1, Companions.passive_text(game, id))
 		var op := Companions.second_open(game, id)
-		l_p2.text = Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR]
-		l_p2.add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
+		put.call(s_p2, Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR])
+		s_p2[0].add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
 		l_sn.text = c["skill"]
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		var scd := Companions.skill_cd(game, id)
 		var sdu := Companions.skill_dur(id)
 		l_sk.text = "%s\n%s" % [Companions.skill_text(game, id, false), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
-		l_own.text = "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0)
+		put.call(s_own, "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0))
 		if bonds.get_meta("id", "") != id:
 			bonds.set_meta("id", id)
 			for ch in bonds.get_children():
@@ -4234,8 +4296,8 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					var mb := _btn(br, "", func():
 						cur[0] = m
 						dlg.get_meta("upd").call())
-					mb.custom_minimum_size = Vector2(60, 60)
-					mb.icon = UiTheme.icon(Companions.face(game, m), 48)
+					mb.custom_minimum_size = Vector2(68, 68)
+					mb.icon = UiTheme.icon(Companions.face(game, m), 56)
 					mb.modulate = Color.WHITE if Companions.owned(game, m) else Color(0.4, 0.4, 0.5)
 		if not own:
 			return
@@ -5155,7 +5217,12 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		nm.visible = not top or k == 0
 		if top:
 			nm.add_theme_font_override("font", UiTheme.disp())
-			nm.add_theme_stylebox_override("normal", UiTheme.box(Color(col.darkened(0.55), 0.8), Color(col, 0.0), 8, 0))
+			var rib := Control.new()   # 결과 화면 제목과 같은 리본
+			rib.show_behind_parent = true
+			rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nm.add_child(rib)
+			rib.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			rib.draw.connect(func(): UiTheme.ribbon(rib, rib.size / 2.0, rib.size.x, 42.0, Color.from_hsv(col.h, minf(col.s, 0.75), 0.62)))
 		if top and k > 0:
 			tb.modulate = Color(0.62, 0.62, 0.74)
 		var bottom := (334.0 if k == 0 else 322.0) if is_c else (272.0 if k == 0 else 249.0)
@@ -5334,8 +5401,6 @@ func _build_summon() -> void:
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
-			b.add_theme_stylebox_override("disabled", UiTheme.tex("btn_sub"))   # 다이아가 모자라도 구멍처럼 어둡지 않게, 값만 빨강
-			b.add_theme_color_override("font_disabled_color", Color("ff9a9a"))
 		pull_btns[-2][0].size_flags_stretch_ratio = 1.6   # 100회
 	v.move_child(nwc.get_parent(), cards.get_index())
 	var adt := Label.new()
@@ -5945,6 +6010,37 @@ func _charge(b: Button, frac: float) -> void:   # 골드가 모자란 단추 아
 	b.queue_redraw()
 
 
+func _poor(b: Button, on: bool) -> void:   # 재화가 모자란 단추: 납작한 바탕에 값(둘째 줄)만 빨갛게
+	if b.get_meta("poor", false) == on:
+		return
+	if not b.has_meta("poor"):
+		b.draw.connect(func():
+			if not b.get_meta("poor") or not b.disabled:
+				return
+			var f := b.get_theme_font("font")
+			var fs := b.get_theme_font_size("font_size")
+			var ls := Lang.s(b.text).split("\n")
+			var tw := 0.0
+			for l in ls:
+				tw = maxf(tw, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			var iw := b.icon.get_width() + 4.0 if b.icon else 0.0
+			var lh := f.get_height(fs) - 4.0
+			var x := (b.size.x - tw - iw) / 2.0 + iw
+			var y := (b.size.y - lh * ls.size() - 4.0) / 2.0 + f.get_ascent(fs)
+			for i in range(ls.size()):
+				b.draw_string(f, Vector2(x, y + lh * i), ls[i], HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color("c9d1f5") if i == 0 and ls.size() > 1 else Color("ff8f8f")))
+	b.set_meta("poor", on)
+	if on:
+		b.add_theme_stylebox_override("disabled", UiTheme.tex("btn_poor"))
+		b.add_theme_color_override("font_disabled_color", Color.TRANSPARENT)
+		b.add_theme_constant_override("outline_size", 0)
+	else:
+		b.remove_theme_stylebox_override("disabled")
+		b.remove_theme_color_override("font_disabled_color")
+		b.remove_theme_constant_override("outline_size")
+	b.queue_redraw()
+
+
 func _fit_stats() -> void:   # 긴 휴대폰: 능력치 줄이 높아지는 만큼 그림·글·단추도 키움
 	var k := _spare_h() / 400.0
 	for i in range(stat_btns.size()):
@@ -6062,8 +6158,6 @@ func _build_growth() -> void:
 			_flash_if(l, game.upgrade_stat(i, grow_mult))
 			_boost_diff(grow_cards, st0, Array(game.stats))
 			_refresh()))
-		stat_btns[i].add_theme_stylebox_override("disabled", UiTheme.tex("btn_sub"))   # 골드가 모자라도 구멍처럼 어둡지 않게
-		stat_btns[i].add_theme_color_override("font_disabled_color", Color("ff9a9a"))
 		_hold_repeat(stat_btns[i])   # G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
@@ -6174,6 +6268,12 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
 
+func _dshop_name(l: Label, t: String) -> void:   # "단조석 20" → 이름과 수량
+	var cut := t.rfind(" ")
+	l.text = t.left(cut) if cut > 0 else t
+	(l.get_meta("q") as Label).text = t.substr(cut + 1) if cut > 0 else ""
+
+
 func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
@@ -6233,11 +6333,22 @@ func _build_shop() -> void:
 		banner_pics.append(ic)
 		cv.add_child(ic)
 		var nl := Label.new()
-		nl.text = "다이아 %d" % int(it[3]) if free else str(it[0])
 		dshop_names.append(nl)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.add_theme_font_size_override("font_size", 18)
+		nl.add_theme_color_override("font_color", Color("c9d1f5"))
 		cv.add_child(nl)
+		var ql := Label.new()   # 수량은 크게
+		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ql.add_theme_font_size_override("font_size", 24)
+		ql.add_theme_font_override("font", UiTheme.disp())
+		cv.add_child(ql)
+		cv.add_theme_constant_override("separation", 0)
+		nl.set_meta("q", ql)
+		_dshop_name(nl, "다이아 %d" % int(it[3]) if free else str(it[0]))
+		var gcol: Color = Color("4aa8e8") if free else [Color("e0803a"), Color("8a5be0"), Color("b45be0"), Color("d9c08a"), Color("e0487a")][int(it[2]) % 5]
+		var gpc: Control = cv.get_parent()
+		gpc.draw.connect(func(): UiTheme.soft(gpc, Vector2(gpc.size.x / 2.0, 50.0), 74.0, Color(gcol, 0.55)))
 		var db := _btn(cv, "", func():
 			_sfx("click")
 			_claim("일일 상점", func(): Daily.shop_buy(game, di)))
@@ -7731,6 +7842,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 			n += 1
 	var v := _card(ach_box)
 	(v.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if n > 0:
+		_card_tint(v.get_parent(), [Color("c98a52"), Color("cfd8e6"), UiTheme.GOLD][mini(n, 3) - 1])
 	_ach_medal(v, "ending" if a[0] == "stage_4" else str(a[0]) if fam == "world" else fam, n, 68)
 	if ACH_GO.has(fam):   # 눌러도 아무 일이 없던 칸
 		var gb := Button.new()
@@ -9472,13 +9585,13 @@ func _build_enhance() -> void:
 		for t in range(Enhance.TRACKS.size()):
 			var tb := _btn(tg, "", func(): _enhance_buy(si, t))
 			tb.visible = not Enhance.off(si, t)
-			_tile(tb, Vector2(290, 84), 52)
+			_tile(tb, Vector2(290, 84), 64)
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.add_theme_font_size_override("font_size", 18)
 			tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			tb.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			tb.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-			tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, t), 46)
+			tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, t), 64)
 			tb.add_theme_color_override("icon_normal_color", Color.WHITE)
 			tb.add_theme_color_override("font_disabled_color", UiTheme.TEXT_DIM)   # 못 사도 드는 양은 읽히게
 			tb.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.8))
@@ -9560,9 +9673,9 @@ func _refresh_enhance() -> void:
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(ceilf(Enhance.cost(gm, si, t)))]
 				b.disabled = not can and not wtier
 				b.theme_type_variation = "SubButton" if wtier else ""
-				_maxed(b, done and more == "")
+				_maxed(b, done and not wtier)   # 스테이지에 막힌 만렙도 다 찬 칸으로
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)
-				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
+				_tile_state(b, "", can, 1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(1, Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
 			var swp574: bool = si == 2 and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
 			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 얻기" if get_mat else "모두 강화"
@@ -10575,7 +10688,7 @@ func _open_page(nm: String) -> void:
 	page_title.text = nm
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
-	var psb := UiTheme.tex("panel", 12, 10)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
+	var psb := UiTheme.tex("panel_in", 12, 12)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
 	for m in PAGE_TINT:
 		if m == nm or GROUPS.get(m, []).has(nm):
 			psb.modulate_color = PAGE_TINT[m]
@@ -10770,6 +10883,8 @@ func _title_popup() -> void:   # 칭호 목록: 가진 것부터, 누르면 바�
 		hb.add_theme_constant_override("separation", 10)
 		var tcv := _card(v)
 		tcv.add_child(hb)
+		if has:
+			_card_tint(tcv.get_parent(), Codex.rarities[t[2]]["color"])
 		if id == worn:
 			var wsb := UiTheme.box(Color("3d4a94"), UiTheme.GOLD, 10, 3)
 			wsb.set_content_margin_all(8)
@@ -11609,6 +11724,7 @@ func _refresh() -> void:
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS and (gm.quest_idx > 1 or gm.loops > 0) else 10   # 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
+		_poor(pb[0], pb[0].disabled and pb[0].text.contains("\n"))
 		if pb[0].has_meta("all"):
 			pb[0].text = pb[0].get_meta("all") + NumFmt.count(floorf(gm.gems / PlayerGame.PULL_GEMS)) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
 		if pb[0].get_meta("all", "") == "최대\n" and gm.gems < 1000.0 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
@@ -11621,6 +11737,7 @@ func _refresh() -> void:
 		ad_free_buttons[s].icon = null if fr0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
+		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = fr0 or gm.sumlv_ready(s)
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
@@ -12002,6 +12119,7 @@ func _refresh() -> void:
 		if gm.stat_wait_tier(i):
 			stat_btns[i].text = "승급 필요"
 			stat_btns[i].icon = null
+		_poor(stat_btns[i], stat_btns[i].disabled and stat_btns[i].text.contains("\n"))
 		_charge(stat_btns[i], 0.0 if smax or gm.stat_wait_tier(i) else clampf(gm.gold / gm.stat_cost(i), 0.0, 1.0))
 	var spare := gm.stones_spare()
 	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)

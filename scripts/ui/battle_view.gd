@@ -450,8 +450,11 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> 
 	var px := nm.begins_with("px_")   # pixelfx 시트 (tools/gen_pixelfx.py): 가로 20칸, 아래에서 12줄 위가 바닥
 	var fn := 20.0 if px else 8.0
 	var f := Vector2(t.get_width() / fn, t.get_height())
+	var thin := nm.begins_with("bolt") or nm.begins_with("pillar") or px   # 번개와 빛기둥이 적과 글을 지우지 않게 가늘고 비치게
+	if thin:
+		flip.x *= 0.7
 	draw_set_transform(_shk + at, ang, flip)
-	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f), Color(1, 1, 1, minf((1.0 - p) * 5.0, 1.0) if px else 1.0))
+	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f), Color(1, 1, 1, (0.82 if thin else 1.0) * (minf((1.0 - p) * 5.0, 1.0) if px else 1.0)))
 	draw_set_transform(_shk)
 
 
@@ -738,6 +741,7 @@ func _draw_win() -> void:
 	var cx := _sx0() + _sw() / 2.0
 	var y := size.y * 0.30 + 24.0 if size.y >= 600.0 else 80.0
 	var gy := y + (62.0 if _win_big else 42.0)
+	var row := size.y < 500.0 and not _win_big and _world_t <= 0.0   # 낮은 화면: 용사 칭호를 가리지 않게 글과 보상을 한 줄로
 	if _world_t > 0.0:   # 새 월드 장막 위: 월드 이름 위쪽과 몬스터 줄 아래쪽
 		cx = size.x / 2.0
 		y = size.y * 0.42 - 66.0
@@ -745,6 +749,15 @@ func _draw_win() -> void:
 	var fs := int((30 if _win_big else 34) * pop)
 	if _win_big:
 		UiTheme.ribbon(self, Vector2(cx, y), 300.0 * pop, 62.0 * pop, Color("b8322c"), a)
+	var pcx := cx
+	if row:
+		fs = int(26 * pop)
+		var ww := font.get_string_size(Lang.s(_win_txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var pw := font.get_string_size("+%s" % NumFmt.korean(_win_gem), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 66.0 if _win_gem > 0.0 else 0.0
+		y = 84.0
+		gy = y
+		pcx = cx + (ww + 12.0) / 2.0
+		cx -= (pw + 12.0) / 2.0 if pw > 0.0 else 0.0
 	for o in [true, false]:
 		if o:
 			draw_string_outline(font, Vector2(cx - 200.0, y + fs * 0.36), Lang.s(_win_txt), HORIZONTAL_ALIGNMENT_CENTER, 400.0, fs, 8, Color(0.03, 0.03, 0.08, a))
@@ -754,7 +767,7 @@ func _draw_win() -> void:
 		return
 	var t := "+%s" % NumFmt.korean(_win_gem)
 	var tw := font.get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	var r := Rect2(cx - (tw + 66.0) / 2.0, gy - 21.0, tw + 66.0, 42.0)
+	var r := Rect2((pcx if row else cx) - (tw + 66.0) / 2.0, gy - 21.0, tw + 66.0, 42.0)
 	var bx := UiTheme.box(Color(0.06, 0.07, 0.18, 0.92 * a), Color(UiTheme.GOLD, a), 21, 2)
 	draw_style_box(bx, r)
 	var ic := _tex("cur_gem")
@@ -1401,6 +1414,7 @@ func _draw() -> void:
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0] - Vector2(_dot, _dot), Vector2(_dot, _dot) * 2.0), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
 	var font := UiTheme.disp()
+	var base := get_theme_default_font()   # 24 아래의 작은 글은 기울이지 않음
 	if blocked and _fail_t <= 0.0 and _warn_t <= 0.0:
 		if _narrow():   # 세로 화면 — 땅 기준 높이는 보스 이름·체력 막대와 겹침, 위쪽 알림 띠(y 92~132) 바로 아래로 (왼쪽 버튼 열 피함)
 			pass
@@ -1413,7 +1427,7 @@ func _draw() -> void:
 		var wy := ground - (190.0 - fmod(wi * 73.0, 230.0)) * k
 		draw_line(Vector2(wx, wy), Vector2(wx + wl, wy), Color(1, 1, 1, 0.35 * _run), 2.0)
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):
-		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot, 4.0 * k), 0.0, Vector2(1, -1) if _slash_up else Vector2.ONE)
+		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot + 24.0, 4.0 * k), 0.0, Vector2(0.85, -0.85) if _slash_up else Vector2(0.85, 0.85))
 	for fh: Array in _foe_hits:
 		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1))
 	_draw_floats(font, w, false)
@@ -1452,7 +1466,7 @@ func _draw() -> void:
 		var slide := clampf(minf(2.4 - tl, tl) / 0.25, 0.0, 1.0)
 		var ty := _toast_y()
 		var ttx := str(_toasts[0][0])
-		var tw := minf(font.get_string_size(Lang.s(ttx), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 48.0, 460.0)
+		var tw := minf(base.get_string_size(Lang.s(ttx), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 48.0, 460.0)
 		_toast_w = tw
 		_bar.set_corner_radius_all(20)
 		_bar.bg_color = Color(1.0, 0.8, 0.3, slide)
@@ -1460,7 +1474,7 @@ func _draw() -> void:
 		_bar.bg_color = Color(0.1, 0.12, 0.25, slide)
 		draw_style_box(_bar, Rect2(w * 0.5 - tw / 2.0, ty, tw, 40))
 
-		draw_string(font, Vector2(w * 0.5 - tw / 2.0, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(font, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
+		draw_string(base, Vector2(w * 0.5 - tw / 2.0, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(base, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
 	if not _ct_over():
 		_draw_cfx(font, hx, ground, k)
 	if _skill_t > 0.0 and lose <= 0.0:   # 스킬 발동 연출
@@ -1534,7 +1548,7 @@ func _draw() -> void:
 					var qx := _sx0() + 80.0 + hi * 32.0 + hz
 					draw_colored_polygon(PackedVector2Array([Vector2(qx + 10, hy), Vector2(qx + 26, hy), Vector2(qx + 16, hy + 10), Vector2(qx, hy + 10)]), Color(0.95, 0.25, 0.2, 0.9 * wa))
 		if wbig:
-			draw_string(font, Vector2(wlx, wy + 40), Lang.s(str(info.get("boss_kind", ""))), HORIZONTAL_ALIGNMENT_CENTER, _sw(), 20, Color(1, 0.85, 0.3, wa))
+			draw_string(base, Vector2(wlx, wy + 40), Lang.s(str(info.get("boss_kind", ""))), HORIZONTAL_ALIGNMENT_CENTER, _sw(), 20, Color(1, 0.85, 0.3, wa))
 		var wtxt := _boss_label(info)   # 이름만 크게
 		var wfs := _fit_fs(font, wtxt, 36 if wbig else 26, _sw() - 40)
 		draw_string_outline(font, Vector2(wlx, wy + (77 if wbig else 33)), Lang.s(wtxt), HORIZONTAL_ALIGNMENT_CENTER, _sw(), wfs, 8, Color(0.03, 0.0, 0.02, wa))
@@ -1564,11 +1578,11 @@ func _draw() -> void:
 	if tsv > 1.0:
 		tag = (tag + "  " if tag != "" else "") + "▶▶ x%d" % int(tsv)
 	if tag != "":
-		var tsx := 14.0 + font.get_string_size(Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
-		draw_string_outline(font, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
-		draw_string(font, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
+		var tsx := 14.0 + base.get_string_size(Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
+		draw_string_outline(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
+		draw_string(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
 	if not in_contest():   # 레이드·탑에서 사냥터 이름은 숨김
-		draw_string(font, Vector2(14, 58), Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
+		draw_string(base, Vector2(14, 58), Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
 	var nar := _narrow()   # 세로 화면(폭 720) — 게이지를 스테이지 글 오른쪽~전투력 왼쪽 사이로, 전투력·마왕성 %는 오른쪽 끝 정렬
@@ -1604,14 +1618,14 @@ func _draw() -> void:
 		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
 		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:
 			var bsz := 21
-			while bs[1] == HORIZONTAL_ALIGNMENT_LEFT and bsz > 14 and font.get_string_size(Lang.s(bs[0]), bs[1], -1, bsz).x > hw - 75.0:   # 긴 이름이 남은 초와 붙지 않게
+			while bs[1] == HORIZONTAL_ALIGNMENT_LEFT and bsz > 14 and base.get_string_size(Lang.s(bs[0]), bs[1], -1, bsz).x > hw - 75.0:   # 긴 이름이 남은 초와 붙지 않게
 				bsz -= 1
-			draw_string_outline(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, 7, Color(0.03, 0.03, 0.08))
-			draw_string(font, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, bs[2])
+			draw_string_outline(base, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, 7, Color(0.03, 0.03, 0.08))
+			draw_string(base, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, bs[2])
 	else:
 		var ptx := "원정 완료" if ended else "보스  %d / %d" % [int(info.get("g", 0)) % int(info.get("gap", 50)), int(info.get("gap", 50))]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
-		draw_string_outline(font, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
-		draw_string(font, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
+		draw_string_outline(base, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
+		draw_string(base, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # 굴러가는 중엔 초록·조금 크게
 	if nar:   # 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
 		draw_string(font, Vector2(0, 34), Lang.s("전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", "")))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
