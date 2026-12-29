@@ -68,7 +68,9 @@ static func quest(p) -> Array:   # [설명, 현재, 목표]
 		return [q[1] % Formulas.label(t), t if p.best >= t else clampi(p.g - 1, 0, t), t]
 	var n := mini(int(q[4]), int(q[2]) + int(q[3]) * lap)
 	var cur := maxi(int(p.quest_got), int(p.total_pulls)) if p.quest_idx == 1 else int(p.quest_got)   # 첫 소환 퀘스트는 미리 한 소환도 인정 (다이아를 다 쓴 새 플레이어가 막히지 않게)
-	if q[0] in ["upg", "pulls", "dungeon", "qh", "raid", "grow"]:
+	# 오늘 이미 한 것도 셈. 강화와 던전은 할 것이 남아 있으면 새로 해야 함
+	var todo: bool = cur < n and (q[0] == "grow" and not grow_at(p).is_empty() or q[0] == "dungeon" and range(Dungeons.OPEN.size()).any(func(i): return Dungeons.can_run(p, i)))
+	if q[0] in ["upg", "pulls", "dungeon", "qh", "raid", "grow"] and not todo:
 		cur = maxi(cur, Daily.count(p, q[0]))
 	return [q[1] % NumFmt.korean(n), mini(cur, n), n]
 

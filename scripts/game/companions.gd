@@ -579,9 +579,9 @@ static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세�
 	return out
 
 
-static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지
+static func auto_better(p, x := 1.01) -> bool:   # [자동 편성]을 누르면 영웅 전투력이 x배 넘게 되는지
 	var best := best_team(p)
-	return team_value(p, best) > team_value(p, party(p)) * 1.01 or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
+	return team_value(p, best) > team_value(p, party(p)) * x or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
 
 
 static func fill(p) -> void:   # 새로 열린 칸만 채움

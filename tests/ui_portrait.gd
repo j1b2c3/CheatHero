@@ -454,6 +454,8 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.g = 1600
 	_s.game.gems = 100.0
 	_s.game.gold = 0.0
+	_s.game.stones = 0.0   # 오늘 승급은 마침 (남아 있으면 무엇보다 먼저 가리킴)
+	_s.game.dungeon_runs = 9
 	for w in _s.get_children():
 		if w is Window and w.visible:
 			w.hide()
@@ -507,7 +509,11 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	var h8: Button = _s._hand_target()
 	_s.game.dungeon_runs = 9
 	var h9: Button = _s._hand_target()
-	if h7 != _s.quest_btn or h8 != _s.grow_dg_btn or h9 == _s.grow_dg_btn:
+	_s.game.blocked = false   # 막히지 않아도 승급은 바로
+	_s.game.dungeon_runs = 0
+	var h10: Button = _s._hand_target()
+	_s.game.dungeon_runs = 9
+	if h7 != _s.quest_btn or h8 != _s.grow_dg_btn or h9 == _s.grow_dg_btn or h10 != _s.grow_dg_btn:
 		fails += 1
 		print("FAIL promote hand ", h7, " ", h8, " ", h9)
 	_s._close_page()
@@ -519,7 +525,10 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.buy_trait("batch")
 	var h6b: Button = _s._hand_target()   # 남은 포인트로 다음 특성까지
 	_s.game.buy_trait("start1")
-	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() != null:
+	_s.game.loops = 2   # 두 번째 환생 뒤에는 손 안내 없음
+	var h11: Button = _s._hand_target()
+	_s.game.loops = 1
+	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() in _s.trait_buttons.values() or h11 != null:
 		fails += 1
 		print("FAIL rebirth hand ", h4, " ", h5)
 	_s.game = keep

@@ -1527,7 +1527,8 @@ func _prestige_popup() -> void:
 	if gain > 0:   # "x1.00" 줄은 뺌
 		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", _rebirth_x(), UiTheme.TEXT])
 	_rows(vb, ptr + [
-		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT]] + (
+		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT],
+		[UiTheme.icon("res://assets/art/perk_speed.png", 36), "%s까지 전투 속도" % Formulas.label(game.best), "x%d" % PlayerGame.CLIMB_SPEED, UiTheme.GOLD]] + (
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
 	dlg.confirmed.connect(func():
 		if game.prestige():
@@ -1547,6 +1548,14 @@ var _wall_t := 0.0
 
 func _rebirth_first() -> bool:   # 소환보다 환생이 먼저인지 (강해지는 방법 창의 추천·손·첫 환생 안내가 같은 기준)
 	return game.marks_preview() >= 3 and pow(Formulas.MARK_MULT, game.marks_preview()) >= 1.15
+
+
+var _cooled := false   # 돌파가 한 번 식었는지 (보스마다 오르내려 단추가 깜빡이지 않게 기억)
+
+func _rebirth_due() -> bool:   # 첫 환생: 지지는 않아도 돌파가 식었고 100회 소환할 다이아도 없음
+	var can: bool = game.loops == 0 and game.gems < 100 * PlayerGame.PULL_GEMS and _rebirth_first()
+	_cooled = can and (_cooled or game.ratio() < 1.2)
+	return _cooled
 
 
 func _first_prestige_tick(dt: float) -> void:
@@ -6826,7 +6835,9 @@ func _hand_target() -> Button:
 		for tid in PlayerGame.TRAIT_ORDER:
 			if game.can_buy_trait(tid):
 				return trait_buttons[tid]
-	if game.loops > 0 or battle_view.in_contest() or _modal_open():
+		if btn_repeat.is_visible_in_tree() and game.repeat_available():
+			return btn_repeat
+	if game.loops > 1 or battle_view.in_contest() or _modal_open():
 		return null
 	if event_card.visible:   # 돌발 이벤트가 퀘스트 줄을 덮은 동안
 		return event_box.find_children("*", "Button", false, false)[0]
@@ -6836,7 +6847,9 @@ func _hand_target() -> Button:
 				if db.is_visible_in_tree() and not db.disabled:
 					return db
 		return quest_btn
-	if _at_wall() and game.quest_idx >= 5:
+	if game.quest_idx >= 5 and _promo_now():   # 승급은 막히기 전이라도 바로
+		return grow_dg_btn if grow_dg_btn.is_visible_in_tree() else menu_btns[MENU_ORDER[0]]
+	if (_at_wall() or _rebirth_due()) and game.quest_idx >= 5:
 		if btn_prestige.is_visible_in_tree() and _rebirth_first() and not _gold_rich():
 			return btn_prestige
 		if game.gems < 1000.0 and not _gold_rich():
@@ -6845,7 +6858,13 @@ func _hand_target() -> Button:
 		return _wall_pull(grow_btn if grow_btn.is_visible_in_tree() or Tutorial.quest_page(game) != "성장" else quest_btn)
 	if Tutorial.quest_ready(game):
 		return quest_btn
+	if btn_raid.is_visible_in_tree() and Unlocks.raid_cost(game) == 0.0:   # 도전 화면을 열었으면 무료 레이드와 쉬는 원정대까지
+		return btn_raid
+	if ct["exp"]["hrow"].is_visible_in_tree():
+		return ct["exp"]["hrow"].get_child(0)
 	var k: String = Tutorial.quest_def(game)[0]
+	if k == "dungeon" and dg_all.is_visible_in_tree():   # 칸마다의 단추는 다 돌면 광고로 바뀜
+		return dg_all
 	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
 		if not _at_wall() and _gold_rich():
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
@@ -6856,6 +6875,8 @@ func _hand_target() -> Button:
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
 				return gb[0]
+	if k == "grow" and comp_ui["auto"].is_visible_in_tree() and not comp_ui["auto"].disabled:   # 더 센 편성부터
+		return comp_ui["auto"]
 	if quest_btn.visible and not (k == "upg" and page_area.visible):
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
@@ -6865,8 +6886,17 @@ func _hand_target() -> Button:
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
-	var to: Button = {"upg": grow_all_btn, "raid": btn_raid, "grow": comp_ui.get("up" if Companions.discovered(game) > 1 else "go")}.get(k)   # 용사뿐이면 소환부터
+	var to: Button = {"upg": grow_all_btn, "raid": btn_raid, "grow": _grow_hand() if Companions.discovered(game) > 1 else comp_ui.get("go")}.get(k)   # 용사뿐이면 소환부터
 	return null if to != null and (to.disabled or not to.visible) else to
+
+
+func _grow_hand() -> Button:   # 강화 퀘스트가 데려간 화면에서 누를 [모두 강화], 다른 탭이면 그 탭
+	var at := Tutorial.grow_at(game)
+	if at.is_empty():
+		return null
+	var tab: Button = enh_titles[at[0]] if at[1] == 1 else enh_titles[at[0]].get_parent().get_child(0)
+	var b: Button = enh_all[at[0]] if at[1] == 1 else comp_ui["up"] if at[0] == Companions.SYS else codex_ui[at[0]]["up"]
+	return tab if not b.is_visible_in_tree() and tab.is_visible_in_tree() else b
 
 
 func _gold_rich() -> bool:   # 능력치를 여덟 번쯤 올릴 골드 (한 번 값마다 손이 깜빡이지 않게)
@@ -6874,8 +6904,12 @@ func _gold_rich() -> bool:   # 능력치를 여덟 번쯤 올릴 골드 (한 번
 	return i >= 0 and game.gold >= 8.0 * game.stat_cost(i)
 
 
+func _promo_now() -> bool:   # 승급하거나 승급 던전에 갈 수 있음
+	return game.can_promote() or (game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE)
+
+
 func _wall_pull(go: Button) -> Button:   # 막혔을 때 소환 화면이면 지금 살 수 있는 가장 큰 소환, 아니면 go
-	if grow_dg_btn.is_visible_in_tree() and (game.can_promote() or (game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE)):
+	if grow_dg_btn.is_visible_in_tree() and _promo_now():
 		return grow_dg_btn
 	if dg_all.is_visible_in_tree() and not dg_all.disabled:
 		return dg_all
@@ -7422,6 +7456,8 @@ func _build_traits() -> void:
 			if game.buy_trait(id):
 				if id == "batch":
 					game.stat_auto = true
+					if not game.batch_cheat:
+						game.run_batch(false)   # 배운 자리에서 쌓인 강화부터 (다이아와 티켓은 쓰지 않음)
 				_sfx("enhance")
 				_boost(tcv.get_parent(), "")
 			_refresh())
@@ -8765,7 +8801,7 @@ func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # 층층이 쌓인 탑:
 			ci.draw_texture_rect(m, Rect2(x0 + w * (0.76 if one else 0.62) - mw / 2.0, base - 5.0 - mh, -mw, mh), false, Color.WHITE if f < Unlocks.tower_max_floor(game) else Color(0.12, 0.08, 0.18))   # 아직 못 가는 층은 그림자만
 		elif i == 0:
 			battle_view.draw_hero(ci, Vector2(x0 + w * 0.6, base - 5.0), fh * 0.95 / 105.0, {})
-		if i < 2:
+		if i < 2 and ct["tower"].get("open", false):
 			_pic_text(ci, Vector2(x0 + 14.0, base - fh * (0.78 if one else 0.5) + 6.0), "%d층" % (f + i), 18, UiTheme.GOLD if i == 0 else Color.WHITE)
 
 
@@ -11366,6 +11402,9 @@ var _tick_n := 0
 var _badge := {}
 
 
+var _team_sig := 0
+var _team_dot := false
+
 func _due(k: int) -> bool:   # 무거운 묶음은 자동 갱신 다섯 번에 한 번씩 번갈아 (누른 때는 늘 전부)
 	return not _ticking or _tick_n % 5 == k
 
@@ -11470,6 +11509,13 @@ func _refresh() -> void:
 	_refresh_extras(gm)   # 우편함·빠른 사냥·일일 상점·길드
 	if _due(1):
 		_badge = Badges.menus(gm)
+		var tsig := hash([gm.comp, gm.comp_shard, Companions.party(gm), gm.holdings[Companions.SYS]])   # 편성이 바뀔 때만 계산
+		if tsig != _team_sig:
+			_team_sig = tsig
+			_team_dot = Companions.auto_better(gm, 1.2)
+		if _team_dot:   # 훨씬 센 편성이 있을 때만 (조금 약한 조합은 취향으로 둠)
+			_badge["영웅"] = true
+			_badge["영웅_0"] = true
 		for bi in enh_titles:   # 첫 탭(도감·편성)의 점
 			_dot_on(enh_titles[bi].get_parent().get_child(0), _badge.has(PlayerGame.SYSTEM_NAMES[bi] + "_0"))
 	var badge := _badge   # 받을 보상이 있는 메뉴에 빨간 점
@@ -12170,7 +12216,7 @@ func _refresh() -> void:
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home
 	promo_row.visible = false
-	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or gm.loops > 0 or gm.best >= 3000) and on_home
+	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or _rebirth_due() or gm.loops > 0 or gm.best >= 3000) and on_home
 	_hl(btn_promote, true)
 	_hl(btn_prestige, gm.marks_preview() > 0 and _at_wall())
 	for s in (PlayerGame.SYS if _due(3) else []):

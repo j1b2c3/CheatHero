@@ -542,6 +542,7 @@
 "NEW %d종": "%d NEW",
 "멈춤": "Stop",
 "%s까지 연속": "Until %s",
+"%s까지 전투 속도": "Battle Speed to %s",
 "다시 소환": "Again",
 "다시 소환 (%s회)": "Again (x%s)",
 "%s회 소환": "Summon x%s",

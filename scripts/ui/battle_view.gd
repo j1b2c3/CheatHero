@@ -1276,7 +1276,7 @@ func _draw() -> void:
 	hp = maxf(hp - _dip, minf(hp, 0.08))
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC.get(hpic, PIC)[3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
-	if str(info.get("title", "")) != "" and not (_toast_on() and size.y < 500.0):   # 낮은 화면에서는 알림 띠와 자리가 겹침
+	if str(info.get("title", "")) != "" and not ((_toast_on() or not _cfx.is_empty()) and size.y < 500.0):   # 낮은 화면에서는 알림 띠, 스킬 띠와 자리가 겹침
 		var tf := get_theme_default_font()
 		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0.03, 0.03, 0.08))
@@ -1431,12 +1431,12 @@ func _draw() -> void:
 	for fh: Array in _foe_hits:
 		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1))
 	_draw_floats(font, w, false)
-	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
+	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and size.y >= 500.0 and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
 		if _hint_ms == 0:
 			_hint_ms = Time.get_ticks_msec()
 		# 탭 안내 — 풀밭 위 가운데, 깜빡임 / 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 250.0)
-		var thp := Vector2(0, 132.0 if size.y < 500.0 else size.y * 0.42)   # 낮은 화면에서는 영웅 머리 위
+		var thp := Vector2(0, size.y * 0.42)
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
 	if h >= 700.0 and info.get("next", "") != "" and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것

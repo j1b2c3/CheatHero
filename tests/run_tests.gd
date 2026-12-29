@@ -223,7 +223,13 @@ func _test_player() -> void:
 	Tutorial.count(qnb, "grow")
 	qnb.quest_idx = 9
 	qnb.quest_got = 0
-	_check("quest grow counts today", Tutorial.quest_def(qnb)[0] == "grow" and Tutorial.quest_ready(qnb), str(qnb.daily))
+	var qg1 := Tutorial.quest_ready(qnb)
+	qnb.best = 1000
+	qnb.frag[0] = 1e6
+	qnb.mats[0] = 1e6
+	qnb.gold = 1e9   # 강화할 것이 남아 있으면 오늘 했어도 새로 해야 함
+	_check("quest grow counts today", Tutorial.quest_def(qnb)[0] == "grow" and qg1 and not Tutorial.grow_at(qnb).is_empty() and not Tutorial.quest_ready(qnb), str([qg1, Tutorial.grow_at(qnb), qnb.best, qnb.daily]))
+	qnb.best = 38
 	qnb.quest_idx = 6
 	var qk0: String = Tutorial.quest_def(qnb)[0]
 	qnb.best = 100
@@ -269,7 +275,9 @@ func _test_player() -> void:
 	bd.dg_runs = [0, 0, 0, 0, 0]
 	_check("sweep counts for mission", Dungeons.run(bd, 0) and Daily.count(bd, "dungeon") == 1 and bd.quest_got == 1, str(bd.daily))
 	bd.quest_got = 0
-	_check("quest dungeon lap", qd0[0].begins_with("던전") and Tutorial.quest_ready(bd) and Tutorial.quest_page(bd) == "던전", str(qd0))
+	var qd1 := Tutorial.quest_ready(bd)   # 돌 던전이 남아 있으면 새로 해야 함
+	bd.dg_runs = bd.dg_runs.map(func(_n): return 99)
+	_check("quest dungeon lap", not qd1 and qd0[0].begins_with("던전") and Tutorial.quest_ready(bd) and Tutorial.quest_page(bd) == "던전", str(qd0))
 	bd.best = 2470
 	_check("quest stage goal ahead", Tutorial.claim_quest(bd) and Tutorial.quest(bd)[2] == 2500 and not Tutorial.quest_ready(bd), str(Tutorial.quest(bd)))
 	# 1) 보유량이 기대 장수일 때 전투력이 시뮬레이션 공식과 같다 (치명 배율 6.9 x 1.45 = 10.005 vs 10 → 0.05% 허용)
