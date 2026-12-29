@@ -6273,9 +6273,13 @@ func _build_growth() -> void:
 	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	win.draw.connect(func():
 		var rs := Vector2(win.size.x, win.size.y) * 2.6
-		win.draw_texture_rect_region(sky, Rect2(Vector2.ZERO, win.size), Rect2(Vector2(560, 20), rs), Color(1.15, 1.15, 1.15))
-		battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 1.75), 0.95)
-		win.draw_rect(Rect2(Vector2.ONE, win.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0))
+		for q: Array in [[0.0, 0.4, 0.0, 1.0], [0.4, 0.75, 1.0, 1.0], [0.75, 1.0, 1.0, 0.0]]:   # 양옆은 카드 색으로 스며듦
+			var pts := PackedVector2Array([Vector2(q[0], 0), Vector2(q[1], 0), Vector2(q[1], 1), Vector2(q[0], 1)])
+			var uvs := PackedVector2Array(Array(pts).map(func(p): return (Vector2(560, 20) + p * rs) / sky.get_size()))
+			var ca := Color(1.15, 1.15, 1.15, q[2])
+			var cb := Color(1.15, 1.15, 1.15, q[3])
+			win.draw_polygon(PackedVector2Array(Array(pts).map(func(p): return p * win.size)), PackedColorArray([ca, cb, cb, ca]), uvs, sky)
+		battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 2.35), 1.35))
 	row2.add_child(win)
 	row2.move_child(win, grow_dg_btn.get_index())
 
@@ -8098,8 +8102,12 @@ func _it_icon(it: Array, px: int) -> Texture2D:   # [그림, 양] → 그림 (�
 
 
 func _rw_icon(n: float, px: int) -> Texture2D:   # 보상 다이아가 많을수록 큰 더미 그림
-	if n >= 10000.0 and px == 40:   # 상자는 다이아보다 키가 커서 수량에 닿음
-		px = 34
+	if n >= 10000.0 and px == 40:   # 상자는 다이아보다 키가 커서 수량에 닿음: 자리는 40 그대로 두고 그림만 작게
+		var at := AtlasTexture.new()
+		at.atlas = _rw_icon(n, 34)
+		at.region = Rect2(Vector2.ZERO, at.atlas.get_size())   # 비워 두면 여백이 크기에 들어가지 않음
+		at.margin = Rect2(3, 1, 6, 6)
+		return at
 	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3" if n < 10000.0 else "gem_pack_4" if n < 100000.0 else "gem_pack_5"), px)
 
 
