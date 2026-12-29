@@ -655,12 +655,17 @@ static func cast(p, id: String) -> bool:   # 동료 스킬 발동 (손으로·AU
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
 	var x: float = trait_i(id, 1)
+	var hit := ""   # 특성이 터졌으면 스킬 이름 옆에 보일 글
 	if c["trait"] == "luck" and p._rng.randf() < LUCK:
 		x *= trait_i(id, 2)
-	if c["trait"] == "time" and p.is_boss():
-		p.boss_plus = minf(p.boss_plus + 1.0, TIME_MAX)
+		hit = "  x%d" % trait_i(id, 2)
+	if c["trait"] == "time" and p.is_boss() and p.boss_plus < TIME_MAX:
+		p.boss_plus += 1.0
+		hit = "  +1초"
 	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id) * x, skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
-	p.comp_casts.append(id)
+	if trait_x(p, id) > 1.0:
+		hit = "  x" + str(trait_i(id, 2)).trim_suffix(".0")
+	p.comp_casts.append([id, hit])
 	return true
 
 

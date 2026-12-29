@@ -11674,7 +11674,7 @@ func _refresh() -> void:
 			if want.has(Companions.role_name(cid)):
 				team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])
 	for cc in gm.comp_casts:   # 동료 스킬 발동 알림
-		battle_view.comp_fx(Companions.role_name(cc), _comp_face(gm, cc), str(Companions.info(cc)["skill"]), str(Companions.info(cc)["fx"]).get_slice(" ", 0))
+		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), str(Companions.info(cc[0])["fx"]).get_slice(" ", 0))
 	gm.comp_casts.clear()
 	# 펫 — 도감에서 가장 좋은 펫이 용사를 따라다님
 	var pbest := Codex.pet(gm)   # 고른 펫

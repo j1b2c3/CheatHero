@@ -570,6 +570,7 @@
 "돌파   두 번째 패시브\n조각 %s/%s": "Limit Break   2nd Passive\nShards %s/%s",
 "돌파   스킬 대기 -10%%\n조각 %s/%s": "Limit Break   Cooldown -10%%\nShards %s/%s",
 "돌파   두 번째 패시브 강화\n조각 %s/%s": "Limit Break   2nd Passive Up\nShards %s/%s",
+"  +1초": "  +1s",
 "%s · 선제": "%s · Opener",
 "%s · 마무리": "%s · Finisher",
 "%s · 협공": "%s · Combo",

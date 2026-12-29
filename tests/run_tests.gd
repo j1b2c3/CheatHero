@@ -2156,6 +2156,7 @@ func _test_player() -> void:
 	var tr_one := Companions.skill_mult(trp, 0)
 	Companions.cast(trp, "c37")
 	_check("trait link and time", is_equal_approx(tr_one, 1.0 + tr_v * 0.7) and is_equal_approx(Companions.skill_mult(trp, 0), 1.0 + tr_v * 0.7 * 1.8) and is_equal_approx(trp.boss_limit(), tr_lim + 1.0), "%s %s" % [tr_one, trp.boss_limit() - tr_lim])
+	_check("trait shown", trp.comp_casts == [["c38", ""], ["c37", "  +1초"]], str(trp.comp_casts))
 	_check("trait burst", is_equal_approx(Companions.skill_dur("c32"), 4.0) and Companions.all.all(func(c): return c["trait"] == "" or Companions.TRAITS.has(c["trait"])) and Companions.all.all(func(c): return c["rarity"] < 3 or c["trait"] != ""), "")
 	var tr_cd := Companions.skill_cd(trp, "c32")
 	Companions._s(trp, "c32", Companions.STAR, 4)
