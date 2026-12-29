@@ -5,7 +5,7 @@
 <table>
 <tr>
 <td><img src="docs/images/battle.jpg" width="240" alt="화산 요새에서 용사와 동료들이 자동으로 싸우는 전투 화면"></td>
-<td><img src="docs/images/summon.jpg" width="240" alt="UR 동료 다섯이 보이는 소환 화면"></td>
+<td><img src="docs/images/summon.jpg" width="240" alt="UR 동료가 가운데 선 소환 화면"></td>
 <td><img src="docs/images/companions.jpg" width="240" alt="동료 다섯을 편성하는 화면"></td>
 </tr>
 <tr>
@@ -15,12 +15,12 @@
 </tr>
 <tr>
 <td><img src="docs/images/dungeon.jpg" width="240" alt="골드, 강화, 스탯 던전 목록"></td>
-<td><img src="docs/images/event.jpg" width="240" alt="균열 토벌 154단계 화면"></td>
-<td><img src="docs/images/shop.jpg" width="240" alt="월간 패키지 상점"></td>
+<td><img src="docs/images/event.jpg" width="240" alt="시즌 이벤트 미션 화면"></td>
+<td><img src="docs/images/shop.jpg" width="240" alt="여우 상인이 있는 일간 패키지 상점"></td>
 </tr>
 <tr>
 <td align="center">던전</td>
-<td align="center">균열 토벌</td>
+<td align="center">시즌 이벤트</td>
 <td align="center">상점</td>
 </tr>
 </table>
