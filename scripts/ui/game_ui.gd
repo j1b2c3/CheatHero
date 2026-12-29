@@ -1665,10 +1665,7 @@ func _grow_guide() -> void:
 			elif page == "소환":
 				_open_summon(_weak_system())
 			else:
-				_open_page(page)
-				var gsi := PlayerGame.SYSTEM_NAMES.find(page)
-				if gsi >= 0:
-					(enh_titles[gsi] if Enhance.mat_ready(game, gsi) else enh_titles[gsi].get_parent().get_child(0)).pressed.emit())
+				_open_page(page))
 		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)
 		b.add_theme_font_size_override("font_size", 18)
 		_hl(b, r[0] and b.get_index() == 0)
@@ -3000,7 +2997,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			_rar_mark(gb, rar.call(id))
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)
 			seen[id] = int(seen.get(id, 0)) + 1
-			var tag := _n_tag(1.0 if single else float(gain[id]), nw)
+			var tag := _n_tag(1.0 if single else float(gain[id]), nw, id)
 			if is_cg:   # 영웅: 완성된 영웅이 먼저, 나머지는 조각. 조각을 채워 합류했으면 마지막 카드에 NEW
 				var fulls := int(r["full"].get(id, 0))
 				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
@@ -3455,7 +3452,7 @@ func _boost(c: Control, txt: String) -> void:   # 강화한 칸: 금빛이 훑�
 		var o := ov
 		o.draw.connect(func():
 			var t: float = (Time.get_ticks_msec() - int(o.get_meta("t0"))) / 800.0
-			if t >= 1.0 or not is_instance_valid(c) or not c.is_visible_in_tree():
+			if t >= 1.0 or not is_instance_valid(c) or not c.is_visible_in_tree() or (tabs.is_ancestor_of(c) and not tabs.get_global_rect().has_point(c.get_global_rect().get_center())):   # 밀려서 가려진 칸은 아래 메뉴 위에 그리지 않게
 				return
 			var sz := o.size
 			var fade := 1.0 - t * t
@@ -3745,8 +3742,8 @@ func _rar_mark(host: Control, r: int) -> void:   # 등급 색 바탕과 굵은 �
 	chip.visible = true
 
 
-func _n_tag(n: float, fresh: bool) -> String:   # 소환 결과 딱지: 한 장이면 "x1" 은 뺌
-	return " ".join((["NEW"] if fresh else []) + (["x%s" % _cnt(n)] if n > 1.0 else []))
+func _n_tag(n: float, fresh: bool, id := "") -> String:   # 소환 결과 딱지: 한 장이면 "x1" 은 뺌. 바로 끼운 새 장비는 "장착"
+	return " ".join((["장착" if _eq_ids(0).has(id) else "NEW"] if fresh else []) + (["x%s" % _cnt(n)] if n > 1.0 else []))
 
 
 func _tile_state(b: Button, tag: String, up: bool, frac: float) -> void:   # frac < 0 이면 막대 숨김
@@ -4726,11 +4723,8 @@ func _refresh_codex(si: int) -> void:
 			pet_pn.set_meta("sig", psig)
 			(pet_pn.get_meta("cv") as Control).queue_redraw()
 	var found := Codex.discovered(game, si)
-	var sums := {}   # 효과별 합 배율
 	var ups := 0   # 지금 별 강화 가능한 종 수
 	for it in Codex.list(si):
-		if Codex.copies(game, it["id"]) > 0:
-			sums[it["effect"]] = float(sums.get(it["effect"], 1.0)) * (1.0 + Codex.value(game, it["id"]))
 		if Codex.can_up(game, it["id"]):
 			ups += 1
 	ui["up"].text = "별 강화 %d" % ups if ups > 0 else "별 강화"
@@ -4739,9 +4733,6 @@ func _refresh_codex(si: int) -> void:
 	ui["up"].disabled = ups == 0
 	_hl(ui["go"], found == 0)   # 영웅 화면처럼 하나도 없으면 [소환]을 금색으로
 	ui["go"].custom_minimum_size = Vector2(420, 48) if found == 0 else Vector2.ZERO
-	var parts: Array = []
-	for e in sums:
-		parts.append("%s +%.1f%%" % [Codex.EFFECT_NAMES[e], (float(sums[e]) - 1.0) * 100.0])
 	# "(무제\n한)" 처럼 끊기던 첫 줄을 한 줄에 맞게 줄임
 	# "중복은 조각이 되어 강화 (무제한)" 설명 제거 (카드의 막대와 ▲ 가 보여 줌)
 	ui["head"].text = "보유 %d/%d" % [found, Codex.list(si).size()]
@@ -4780,10 +4771,10 @@ func _refresh_codex(si: int) -> void:
 		b.set_meta("sig", sig)
 		_tile_look(b, Codex.color(id), own)
 		var nm: String = Codex.item(id)["name"]
-		if si != 4 or Lang.now != "ko":   # 옮긴 뒤에 나눔 (나눈 글은 옮기지 못함). 유물은 아랫줄에 효과가 있어 한국어는 한 줄로
+		if si == 0 or Lang.now != "ko":   # 옮긴 뒤에 나눔 (나눈 글은 옮기지 못함). 펫과 유물은 아랫줄에 효과가 있어 한국어는 한 줄로
 			nm = _two_line(Lang.t(nm))
-		_bust(b, id, own, nm, Codex.EFFECT_NAMES[Codex.item(id)["effect"]] if si == 4 else "")
-		_stars(b, Codex.lv(game, id) if own else 0, Rect2(0, 97 - 20 * (int(si == 4) + nm.count("\n")), b.custom_minimum_size.x, 24))
+		_bust(b, id, own, nm, Codex.EFFECT_NAMES[Codex.item(id)["effect"]] if si != 0 else "")
+		_stars(b, Codex.lv(game, id) if own else 0, Rect2(0, 97 - 20 * (int(si != 0) + nm.count("\n")), b.custom_minimum_size.x, 24))
 		if own:
 			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 		else:
@@ -5862,7 +5853,7 @@ func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 �
 			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)
 			_tile_look(b, Codex.rarities[rar.call(id)]["color"], true)
 			_rar_mark(b, rar.call(id))
-			_got_state(b, is_c, id, "조각 %s" % _cnt(r["shard"][id]) if is_c and not r["new_items"].has(id) else _n_tag(float(gain[id]), r.get("new_items", []).has(id)))
+			_got_state(b, is_c, id, "조각 %s" % _cnt(r["shard"][id]) if is_c and not r["new_items"].has(id) else _n_tag(float(gain[id]), r.get("new_items", []).has(id), id))
 			cells.append([b, is_c, id])
 			reveal.append([b, rar.call(id)])
 			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]
@@ -9762,11 +9753,17 @@ func _build_options() -> void:
 			cb.custom_minimum_size.x = 48
 			cb.draw.connect(func(): _draw_lock(cb, cb.size / 2.0 + Vector2(0, 2), 1.3, cb.button_pressed))
 			var rb := _btn(h, "", func():
+				var was0: bool = game.opts[si][i].is_empty()
 				var ot0: int = int(game.opts[si][i][1]) if game.opts[si][i].size() == 2 else 0   # 등급이 오를 때마다
 				if (Options.reroll_many(game, si, i, Options.batch_n(game)) if opt_many else Options.reroll(game, si, i)) and int(game.opts[si][i][1]) > ot0:
 					_sfx("enhance")
 					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
+				elif was0:
+					_boost(h.get_parent(), "N")
 				_refresh())
+			rb.draw.connect(func():   # 확정까지 찬 만큼
+				if rb.get_meta("pity", 0.0) > 0.0:
+					rb.draw_rect(Rect2(12, rb.size.y - 8, (rb.size.x - 24) * minf(rb.get_meta("pity"), 1.0), 3), UiTheme.GOLD))
 			rb.icon = UiTheme.icon("res://assets/icons/rune.png", 24)
 			rb.custom_minimum_size.x = 210
 			sl.append([rb, cb, null, ol, oic, otl])
@@ -9796,7 +9793,7 @@ func _refresh_options() -> void:
 			var ol: Label = opt_slots[si][i][3]
 			for w in [rb, opt_slots[si][i][1]]:
 				w.visible = open
-			opt_slots[si][i][1].visible = open and o.size() == 2
+			opt_slots[si][i][1].visible = open and o.size() == 2 and i == Options.PICK   # 전투력 칸은 돌려도 잃을 것이 없음
 			opt_slots[si][i][1].set_pressed_no_signal(gm.opt_locks[si][i])
 			if not open:
 				ol.text = "초월 %d 개방" % Options.SLOT_NEED[i]
@@ -9830,6 +9827,8 @@ func _refresh_options() -> void:
 			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (Options.batch_n(gm) if opt_many and o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si) or Options.maxed(gm, si, i)
 			rb.custom_minimum_size.x = 150 if page_big else 252
+			rb.set_meta("pity", 0.0 if rup == "" else float(gm.opt_pity[si][i]) / ceilf(2.0 / Options.RANK_UP[int(o[1])]))
+			rb.queue_redraw()
 			if not rb.has_meta("ic"):
 				rb.set_meta("ic", rb.icon)
 			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
@@ -10024,6 +10023,7 @@ func _refresh_enhance() -> void:
 				enh_spare[si][q].visible = spare[q] > 0
 			_hl(enh_all[si], Enhance.any(gm, si))
 		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si))
+		_seg_dot(opt_titles, si, Options.empty(gm, si))
 
 
 # ── 보유 탭 (장비·유물 등 이름 목록) ──
@@ -11010,6 +11010,14 @@ func _open_page(nm: String) -> void:
 	if _ready_done and (page_title.text != nm or not page_area.visible):
 		_slide_in(tabs)
 	page_title.text = nm
+	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
+	if _ready_done and enh_titles.has(esi):
+		if _badge.has(nm + "_0"):
+			enh_titles[esi].get_parent().get_child(0).pressed.emit()
+		elif Enhance.mat_ready(game, esi):
+			enh_titles[esi].pressed.emit()
+		elif Options.empty(game, esi):
+			opt_titles[esi].pressed.emit()
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
 	var psb := UiTheme.tex("panel_in", 12, 12)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
@@ -12292,6 +12300,9 @@ func _refresh() -> void:
 		for k in range(EQ_SLOTS.size()):
 			var eqid := _eq_id(0, k)   # 장착 효과를 칸에
 			_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
+			if eq_slots[k].get_meta("eq", "") != "" and eq_slots[k].get_meta("eq") != eqid:   # 지난번에 본 뒤로 더 좋은 장비로 바뀐 칸
+				_boost(eq_slots[k], "▲")
+			eq_slots[k].set_meta("eq", eqid)
 			if _eq_id(0, k) == "":   # 빈 칸은 무엇을 끼우는 자리인지 실루엣으로
 				_ghost(eq_slots[k], Codex.icon(Codex.items.filter(func(x): return int(x["system"]) == 0 and EQ_SLOTS[k][1].has(x["shape"]))[0]["id"]), 74)
 	var cpid: Array = Companions.party(gm)   # 편성 영웅 스킬 버튼 갱신

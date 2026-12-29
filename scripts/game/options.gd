@@ -9,6 +9,7 @@ const TIER_RARITY := [0, 1, 2, 2, 3, 4, 4, 5]   # 단계마다 도감 등급 (�
 const TIER_NAMES := ["N", "R", "SR", "SR+", "SSR", "UR", "UR+", "EX"]
 const VALUE := [[0.08, 0.15, 0.30, 0.65, 1.00, 1.40, 1.80, 2.25], [0.05, 0.10, 0.18, 0.30, 0.45, 0.60, 0.80, 1.00], [0.05, 0.10, 0.18, 0.30, 0.45, 0.60, 0.80, 1.00], [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]]   # 전투력·조각·재료는 비율, 오프라인은 시간
 const SLOT_NEED := [1, 5, 10]       # 칸이 열리는 초월 단계
+const OPEN := 2000   # 옵션 탭이 열리는 스테이지
 const REROLL_RUNES := 10.0
 const RANK_UP := [0.25, 0.06, 0.025, 0.006, 0.0015, 0.0004, 0.0002]   # 재설정할 때 다음 등급으로 오를 확률. 등급은 내려가지 않음
 
@@ -33,7 +34,7 @@ static func reroll(p, s: int, i: int) -> bool:
 	if o.size() == 2:
 		p.opt_pity[s][i] = 0 if up or was >= RANK_UP.size() else int(p.opt_pity[s][i]) + 1
 	p.opts[s][i] = [1 + p._rng.randi() % 3 if i == PICK else 0, was + int(up)]
-	if up and was >= 2:   # 전설은 저절로 잠금
+	if up and was >= 2 and i == PICK:   # 셋째 칸은 종류가 바뀌므로 저절로 잠금. 전투력 칸은 돌려도 잃을 것이 없음
 		p.opt_locks[s][i] = true
 	p._cp = -1.0
 	return true
@@ -49,6 +50,8 @@ static func fix_old(p) -> void:   # 옛 저장: 칸마다 정해진 종류로. �
 			var o: Array = p.opts[s][i]
 			if o.size() == 2:
 				p.opts[s][i] = [(int(o[0]) if int(o[0]) > 0 else 2) if i == PICK else 0, int(o[1])]
+			if i != PICK:
+				p.opt_locks[s][i] = false
 
 
 static func up_left(p, s: int, i: int) -> int:
@@ -73,7 +76,7 @@ static func reroll_many(p, s: int, i: int, n: int) -> bool:   # 종류는 그대
 			break
 		k += 1
 	var up := int(p.opts[s][i][1]) > was
-	p.opt_locks[s][i] = up and int(p.opts[s][i][1]) >= 3
+	p.opt_locks[s][i] = up and i == PICK and int(p.opts[s][i][1]) >= 3
 	return up
 
 
@@ -121,27 +124,33 @@ static func cp_mult(p) -> float:
 	return m
 
 
-# 일괄 처리용: 전용 장비를 만들고 올리고, 빈 칸을 채운 뒤 영웅 미만 칸은 룬이 있는 만큼 재설정, 영웅 이상은 잠금
-static func auto(p) -> void:
+static func empty(p, s: int) -> bool:   # 룬으로 바로 채울 수 있는 빈 칸 (점)
+	return p.best >= OPEN and p.runes >= REROLL_RUNES and range(3).any(func(i): return slot_open(p, s, i) and p.opts[s][i].is_empty())
+
+
+static func _low(p, locked: bool) -> Array:   # 등급이 가장 낮은 열린 칸 [등급(빈 칸은 -1), 시스템, 칸]. locked: 잠긴 칸도
+	var low := [RANK_UP.size(), 0, 0]
 	for s in PlayerGame.SYS:
 		for i in range(3):
-			var n := 0
-			while slot_open(p, s, i) and not p.opt_locks[s][i] and n < 50:
-				var o: Array = p.opts[s][i]
-				if o.size() == 2 and int(o[1]) >= 2:
-					p.opt_locks[s][i] = true
-					break
-				if not reroll(p, s, i):
-					break
-				n += 1
+			var t: int = int(p.opts[s][i][1]) if p.opts[s][i].size() == 2 else -1
+			if slot_open(p, s, i) and (locked or not p.opt_locks[s][i]) and t < low[0]:
+				low = [t, s, i]
+	return low
+
+
+# 일괄 처리용: 낮은 칸부터 SR 까지 채우고, 그 뒤로는 룬이 넉넉할 때만. SR 이 된 셋째 칸은 잠금
+static func auto(p) -> void:
+	for n in range(600):
+		var low := _low(p, false)
+		if low[0] >= 2 or not reroll(p, low[1], low[2]):
+			break
+	for s in PlayerGame.SYS:
+		if p.opts[s][PICK].size() == 2 and int(p.opts[s][PICK][1]) >= 2:
+			p.opt_locks[s][PICK] = true
 	while p.runes >= REROLL_RUNES * 110.0:
-		var low := [RANK_UP.size(), 0, 0]
-		for s in PlayerGame.SYS:
-			for i in range(3):
-				if slot_open(p, s, i) and p.opt_locks[s][i] and int(p.opts[s][i][1]) < low[0]:
-					low = [int(p.opts[s][i][1]), s, i]
+		var low := _low(p, true)
 		if low[0] >= RANK_UP.size():
 			break
 		p.opt_locks[low[1]][low[2]] = false
 		reroll_many(p, low[1], low[2], 100)
-		p.opt_locks[low[1]][low[2]] = true
+		p.opt_locks[low[1]][low[2]] = low[2] == PICK

@@ -141,12 +141,12 @@ static func buy(p, s: int, t: int) -> bool:
 	return true
 
 
-# 한 시스템의 강화를 살 수 있는 만큼 모두 (골드는 절반까지)
+# 한 시스템의 강화를 살 수 있는 만큼 모두 (골드는 절반까지, 첫 한 단계는 늘)
 static func all(p, s: int) -> int:
 	var n := 0
 	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
 	for t in range(TRACKS.size()):
-		while can_buy(p, s, t) and (t > 0 or p.gold - cost(p, s, 0) >= gold_floor) and buy(p, s, t):
+		while can_buy(p, s, t) and (t > 0 or n == 0 or p.gold - cost(p, s, 0) >= gold_floor) and buy(p, s, t):
 			n += 1
 	return n
 
@@ -186,7 +186,7 @@ static func swap(p) -> float:
 
 
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
-	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t) and (t > 0 or cost(p, s, 0) <= p.gold * GOLD_SHARE))
+	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t))
 
 
 static func mat_ready(p, s: int) -> bool:   # 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)

@@ -24,7 +24,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS:   # 안 쓴 등급 선택권, 100회 소환할 다이아
 		out["소환"] = true
 	for es in PlayerGame.SYS:   # 강화 탭의 점과 같은 기준
-		if Enhance.mat_ready(p, es):
+		if Enhance.mat_ready(p, es) or Options.empty(p, es):
 			out[PlayerGame.SYSTEM_NAMES[es]] = true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):

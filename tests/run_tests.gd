@@ -199,7 +199,7 @@ func _test_player() -> void:
 	qcl.mats = qcl.mats.map(func(_x): return 0.0)
 	Companions.grow_all(qcl)   # 별 강화할 조각은 먼저 씀
 	var qcl_p := [Tutorial.quest_page(qcl)]
-	qcl.gold = Enhance.cost(qcl, 0, 0) * 1.5   # 절반까지만 쓰므로 모자람
+	qcl.gold = Enhance.cost(qcl, 0, 0) * 0.9   # 모자람
 	qcl_p.append(Tutorial.quest_page(qcl))
 	var qcl_n := Enhance.all(qcl, 0)
 	qcl.gold = Enhance.cost(qcl, 0, 0) * 2.5
@@ -2647,7 +2647,18 @@ func _test_player() -> void:
 		olk_t = int(olk.opts[0][0][1])
 		if not olk_r or olk_t == 3:
 			break
-	_check("opt legendary locks on reroll", olk_ok and int(olk.opts[0][0][1]) == 3 and olk.opt_locks[0][0], str(olk.opts[0][0]))
+	_check("opt power never locks", olk_ok and int(olk.opts[0][0][1]) == 3 and not olk.opt_locks[0][0], str(olk.opts[0][0]))
+	var oqa := PlayerGame.new(5)   # 일괄 처리: 빈 칸부터 고르게 채우고, 셋째 칸만 잠금
+	oqa.best = 3000
+	for s in PlayerGame.SYS:
+		oqa.enh[s][2] = 10
+	oqa.runes = 120.0
+	var oqa_e: bool = Options.empty(oqa, 4)
+	Options.auto(oqa)
+	var oqa_f: bool = PlayerGame.SYS.all(func(s): return oqa.opts[s].all(func(o): return o.size() == 2)) and oqa.runes < 10.0
+	oqa.runes = 5000.0
+	Options.auto(oqa)
+	_check("opt auto fills empty first", oqa_e and oqa_f and not Options.empty(oqa, 4) and PlayerGame.SYS.all(func(s): return range(3).all(func(i): return int(oqa.opts[s][i][1]) >= 2 and oqa.opt_locks[s][i] == (i == Options.PICK))), "%s %s" % [oqa.opts, oqa.opt_locks])
 	olk.opt_locks[0][0] = false
 	olk.opts[0][0] = [0, 3]
 	var olk_b := true
@@ -2655,7 +2666,7 @@ func _test_player() -> void:
 		var olk_w := int(olk.opts[0][0][1])
 		olk.opt_locks[0][0] = false
 		var olk_u := Options.reroll_many(olk, 0, 0, 100)
-		olk_b = olk_b and int(olk.opts[0][0][0]) == 0 and olk_u == (int(olk.opts[0][0][1]) > olk_w) and olk.opt_locks[0][0] == olk_u
+		olk_b = olk_b and int(olk.opts[0][0][0]) == 0 and olk_u == (int(olk.opts[0][0][1]) > olk_w) and not olk.opt_locks[0][0]
 		if int(olk.opts[0][0][1]) == Options.RANK_UP.size():
 			break
 	olk.opt_locks[0][0] = false
@@ -2706,7 +2717,7 @@ func _test_player() -> void:
 	Options.auto(oau)
 	oau.opts.remove_at(1)   # 없앤 스킬 자리는 쓰지 않음
 	var oau_t: Array = oau.opts.reduce(func(a, q): return a + q.map(func(o): return int(o[1])), [])
-	_check("opt auto lowest first", oau_t[0] == 5 and int(oau.opt_pity[0][0]) == 0 and oau_t.min() >= 3 and oau.runes < 1100.0 and oau.opt_locks.all(func(q): return not q.has(false)), "%s %.0f" % [oau_t, oau.runes])
+	_check("opt auto lowest first", oau_t[0] == 5 and int(oau.opt_pity[0][0]) == 0 and oau_t.min() >= 3 and oau.runes < 1100.0 and oau.opt_locks.all(func(q): return q[Options.PICK]), "%s %.0f" % [oau_t, oau.runes])
 	olk.runes = 55.0
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))
@@ -2718,7 +2729,7 @@ func _test_player() -> void:
 	_check("opt frag gain", is_equal_approx(Dungeons.frag_run(opx) / opx_f, 1.6), str(Dungeons.frag_run(opx) / opx_f))
 	var opy := PlayerGame.new(7)
 	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
-	_check("opt save roundtrip", opy.opts[0] == [[0, 3], [0, 3], [1, 3]] and opy.opt_locks[0][0], str(opy.opts[0]))
+	_check("opt save roundtrip", opy.opts[0] == [[0, 3], [0, 3], [1, 3]] and not opy.opt_locks[0][0], str(opy.opts[0]))
 	opx.opts[0][0] = [0, 0]
 	var trx := PlayerGame.new(5)
 	trx.best = 1000

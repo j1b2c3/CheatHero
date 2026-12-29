@@ -45,6 +45,7 @@ func _process(_dt: float) -> bool:
 		_s._offer_ms = 1 << 40
 		if _f == 10:
 			_s._open_page("장비")
+			_s.enh_titles[0].get_parent().get_child(0).pressed.emit()   # 할 일이 있으면 [강화]가 열리므로 [목록]으로
 		elif _f == 28:
 			_check_drag()
 			_s._close_page()
