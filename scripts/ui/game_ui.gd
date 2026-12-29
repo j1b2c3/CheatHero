@@ -9085,6 +9085,7 @@ func _gain_popup(title: String, items: Array, win := true) -> void:
 	_top_win().add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
+	dlg.tree_exiting.connect(_ct_scroll)
 	dlg.popup(Rect2i(Vector2i.ZERO, full))   # 위아래 끝까지 덮어 어디를 눌러도 닫힘
 	v.size = Vector2(716, v.get_combined_minimum_size().y)
 	v.position = Vector2(0, full.y / 2.0 - 55.0 - v.size.y / 2.0)
@@ -9155,7 +9156,11 @@ func _build_contents() -> void:
 	ht["pic"].hide()
 	((ht["root"].get_child(1) as TextureRect).texture as GradientTexture2D).gradient.set_color(0, Color(0.05, 0.06, 0.14, 0.8))   # 그림이 없어 글이 왼쪽 끝에서 시작함
 	ct["hero"] = ht
-	ht["go"] = _btn(ht["side"], "도전", _hero_climb)
+	ht["go"] = _btn(ht["side"], "도전", func():
+		if HeroParty.tower_can(game):
+			_hero_climb()
+		else:
+			_hero_popup("tower"))
 	ht["row"] = HBoxContainer.new()
 	ht["body"].add_child(ht["row"])
 	for i in range(HeroParty.SIZE["tower"]):   # 편성한 여덟 명
@@ -9214,9 +9219,10 @@ func _build_contents() -> void:
 func _hero_climb() -> void:   # 닿는 층까지 한 번에
 	var f0: int = game.hero_floor
 	ct_cast = ["영웅의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
-	_claim("영웅의 탑", func(): HeroParty.climb(game), func():
+	var tr := {}
+	_claim("영웅의 탑", func(): HeroParty.climb(game); tr["title"] = "영웅의 탑 %d층" % game.hero_floor, func():
 		var tw := (f0 / 10) % 10 + 1
-		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor))
+		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor), 0.0, tr)
 
 
 func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
@@ -9238,12 +9244,11 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 	fl.add_theme_font_size_override("font_size", 28)
 	fl.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(fl)
-	var pb := _pbar()   # 다음 층까지
+	var pb := _pbar()   # 다음 층, 다음 단계까지
 	pb.show_percentage = false
 	pb.max_value = 1.0
 	pb.step = 0.001
 	pb.custom_minimum_size.y = 12
-	pb.visible = not raid
 	v.add_child(pb)
 	var hint := HBoxContainer.new()   # 레이드는 약점 역할, 탑은 역할 균형
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -9256,6 +9261,8 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 	var bl := Label.new()   # 탑의 인연
 	bl.visible = not raid
 	hint.add_child(bl)
+	var faces := HBoxContainer.new()
+	hint.add_child(faces)
 	var chips := HFlowContainer.new()
 	chips.alignment = FlowContainer.ALIGNMENT_CENTER
 	chips.add_theme_constant_override("h_separation", 16)
@@ -9323,10 +9330,12 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		var can := false
 		if raid:
 			can = not btn_raid.disabled
-			fl.text = "레이드 %d단계" % Unlocks.raid_level(Unlocks.raid_damage_mult(game))
+			_raid_btn(go)   # 다이아가 드는 입장은 여기에도 값을 적음
+			fl.text = "레이드 %d단계" % maxi(Unlocks.raid_lv(game), 1)
+			pb.value = Unlocks.raid_near(game)
 			var bt := HeroParty.traits(game).map(func(t): return Companions.TRAITS[t][0])
-			hl.text = "약점 %s x%d   %s·%s x%s" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X), bt[0], bt[1], HeroParty.TRAIT_X[0]]
-			_chips(chips, Unlocks.rewards(game, "raid"), 30)
+			hl.text = "약점 %s x%d   %s·%s x%s" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X), bt[0], bt[1], ids.filter(func(id): return HeroParty.fits(game, id)).reduce(func(a, id): return maxf(a, HeroParty.TRAIT_X[Companions.trait_lv(game, id)]), HeroParty.TRAIT_X[0])]
+			_chips(chips, Unlocks.rewards(game, "raid", Unlocks.raid_n(game)), 30)
 		else:
 			var f: int = game.hero_floor
 			var to := HeroParty.reach(game)
@@ -9335,23 +9344,57 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			pb.value = 1.0 if can else HeroParty.near(game)
 			hl.text = "네 역할 %d명씩 +%d층" % [HeroParty.MIX_N, roundi(log(HeroParty.MIX_X) / log(HeroParty.TOWER_STEP))]
 			bl.text = "인연 %d개 +%d층" % [bd.size(), roundi(HeroParty.bond_log(game, ids) / log(HeroParty.TOWER_STEP))]
-			bl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if bd.is_empty() else UiTheme.GOLD)
+			bl.visible = not bd.is_empty()
+			bl.add_theme_color_override("font_color", UiTheme.GOLD)
+			for q in faces.get_children():
+				q.free()
+			if bd.is_empty():   # 한 명만 더 얻으면 되는 인연: 없는 영웅은 어둡게
+				for x in Companions.BONDS:
+					if x[1].filter(func(id): return Companions.owned(game, id)).size() == 2:
+						for id in x[1]:
+							_pic(faces, _comp_face(game, id), 44).modulate = Color.WHITE if Companions.owned(game, id) else Color(0.3, 0.3, 0.4)
+						break
 			hl.add_theme_color_override("font_color", UiTheme.GOLD if HeroParty.mixed(ids) else UiTheme.TEXT_DIM)
 			var g := HeroParty.gain(f, maxi(to, f + 1))
 			var mg := Options.mat_gain(game)
 			_chips(chips, [[["cur_gem"], g[0]], [["mat_2"], g[1] * mg], [["book_0", "book_1", "book_2", "book_3"], g[1] * mg * Codex.eff(game, 8)]], 30)
 		for i in range(tiles.size()):
 			var id: String = ids[i] if i < ids.size() else ""
-			_hero_tile(tiles[i], id, Companions.trait_i(id, 0) if raid and id != "" and HeroParty.fits(game, id) else "인연" if bd.any(func(x): return x.has(id)) else "")   # 레이드: 보스에 통하는 특성만. 한 줄이 한 팀
+			_hero_tile(tiles[i], id, "약점" if raid and id != "" and Companions.role_i(id) == HeroParty.weak(game) else Companions.trait_i(id, 0) if raid and id != "" and HeroParty.fits(game, id) else "인연" if bd.any(func(x): return x.has(id)) else "")   # 레이드: 약점 역할과 보스에 통하는 특성. 한 줄이 한 팀
 			tiles[i].disabled = id == ""
 		for i in range(cells.size()):
 			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else Companions.trait_i(own[i], 0) if raid and HeroParty.fits(game, own[i]) else "")
 		go.disabled = not can
-		_hl(go, can))
+		_hl(go, can)
+		_hl(up, not can and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
+
+
+func _hero_fight() -> bool:   # 레이드나 영웅의 탑 전투 중
+	return battle_view.in_contest() and battle_view.contest_title() == ct_cast[0]
+
+
+func _raid_btn(b: Button) -> void:   # 카드와 편성 창의 입장 단추: 횟수와 드는 다이아
+	var cost := Unlocks.raid_cost(game)
+	var rn := Unlocks.raid_batch(game)
+	var go := "입장" if rn < 2 else "%d회 입장" % rn
+	b.text = go if cost == 0.0 else ("%s   %d" % [go, int(cost) * rn] if cost > 0.0 else "내일 다시")
+	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null
+	_mid_icon(b)
+	b.disabled = cost < 0.0 or game.gems < cost
+
+
+func _ct_todo() -> bool:   # 원정대 위쪽에 할 일이 남았는지
+	return Unlocks.raid_ready(game) or Unlocks.tower_can(game) or HeroParty.tower_can(game)
+
+
+func _ct_scroll() -> void:   # 남은 일이 원정뿐이면 원정대까지 내림 (메뉴를 열 때와 보상 창을 닫을 때만)
+	if is_inside_tree() and page_title.text == "도전" and page_area.visible and ct["exp"]["open"] and not _ct_todo() and not Unlocks.idle_teams(game).is_empty():
+		await get_tree().process_frame
+		(_find_page("도전") as ScrollContainer).ensure_control_visible(ct["exp"]["root"])
 
 
 func _refresh_contents() -> void:
@@ -9367,7 +9410,7 @@ func _refresh_contents() -> void:
 			b["chips"].visible = true
 			b["side"].visible = true
 			if k != "hero":
-				_chips(b["chips"], Unlocks.rewards(gm, k, (Unlocks.RAID_FREE if Unlocks.raid_cost(gm) < 0.0 else Unlocks.raid_batch(gm)) if k == "raid" else 1))
+				_chips(b["chips"], Unlocks.rewards(gm, k, Unlocks.raid_n(gm) if k == "raid" else 1))
 		else:
 			locked_seen = true
 			_lock(b, kinds[k])
@@ -9387,28 +9430,22 @@ func _refresh_contents() -> void:
 	ct["tower"]["pic"].queue_redraw()
 	if ct["raid"]["open"]:
 		var rlv := Unlocks.raid_lv(gm)
-		ct["raid"]["sub"].text = "레이드 %d단계" % maxi(rlv, 1)
-		var cost := Unlocks.raid_cost(gm)
+		ct["raid"]["sub"].text = "레이드 %d단계 · 약점 %s" % [maxi(rlv, 1), Companions.ROLES[HeroParty.weak(gm)]]
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
-		var rn := Unlocks.raid_batch(gm)
-		var go := "입장" if rn < 2 else "%d회 입장" % rn
-		btn_raid.text = go if cost == 0.0 else ("%s   %d" % [go, int(cost) * rn] if cost > 0.0 else "내일 다시")
-		btn_raid.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null   # 3회째부터 다이아가 드는 것이 버튼에 안 보였음
-		_mid_icon(btn_raid)
-		btn_raid.disabled = cost < 0.0 or gm.gems < cost
+		_raid_btn(btn_raid)
 		_hl(btn_raid, Unlocks.raid_ready(gm))
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
-		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
+		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_need(gm))
 		btn_tower.disabled = not can
 		_hl(btn_tower, can and not Unlocks.raid_ready(gm))   # 금색은 위에서부터 할 수 있는 것 하나만
 	ct["hero"]["row"].visible = ct["hero"]["open"]
 	if ct["hero"]["open"]:
 		var can_up := HeroParty.tower_can(gm)
 		ct["hero"]["sub"].text = "%d층" % gm.hero_floor
-		ct["hero"]["go"].disabled = not can_up
+		ct["hero"]["go"].text = "도전" if can_up else "%d층 %d%%" % [gm.hero_floor + 1, int(HeroParty.near(gm) * 100.0)]   # 막혔으면 얼마나 찼는지. 누르면 편성 창
 		_hl(ct["hero"]["go"], can_up and not Unlocks.raid_ready(gm) and not (ct["tower"]["open"] and Unlocks.tower_can(gm)))
 		var hids := HeroParty.team(gm, "tower")
 		for i in range(HeroParty.SIZE["tower"]):
@@ -9424,7 +9461,7 @@ func _refresh_contents() -> void:
 		for hb in e["hrow"].get_children():
 			hb.disabled = idle.is_empty()
 			var hrs: int = Unlocks.HOUR_OPTIONS[hb.get_index()]
-			_hl(hb, hrs == 8 and not hb.disabled)
+			_hl(hb, hrs == (8 if Daily.count(gm, "exp") == 0 else 360) and not hb.disabled and not _ct_todo())   # 오늘 미션을 채운 뒤로는 길게
 			var hsum := 0.0
 			for tid in idle:
 				hsum += Unlocks.exp_reward(gm, tid, hrs) * Unlocks.TICKET_GEMS
@@ -10962,6 +10999,7 @@ func _open_page(nm: String) -> void:
 	_layout_page(true)
 	_refresh()
 	_fit_portrait(c)   # 새로 만든 글도 세로 화면 폭에 맞춤
+	_ct_scroll()
 
 
 # PC 키보드 단축키 — Esc: 열린 메뉴 닫기 (팝업은 창이 스스로 Esc 처리), 1·2·3: 스킬 (상용 PC 방치형 공통)
@@ -11793,14 +11831,14 @@ func _refresh() -> void:
 	var team := []   # 편성한 영웅·펫 [그림 경로, 등급 색, 펫인지]
 	# 편성한 영웅 — 일러스트 기반 도트로 함께 싸움
 	var line_up: Array = Companions.party(gm)
-	if battle_view.in_contest() and battle_view.contest_title() == ct_cast[0]:   # 여러 팀이 차례로 싸움
+	if _hero_fight():   # 여러 팀이 차례로 싸움
 		var per: int = ct_cast[2]
 		var wave := int(battle_view.contest_part() * ceilf(float(ct_cast[1].size()) / per))
 		line_up = ct_cast[1].slice(wave * per, (wave + 1) * per)
 	line_up.reverse()   # 첫 칸이 맨 앞
 	for cid in line_up:
 		team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])
-	for cc in gm.comp_casts:   # 영웅 스킬 발동 알림
+	for cc in gm.comp_casts if not _hero_fight() else []:   # 영웅 스킬 발동 알림. 다른 팀이 싸우는 동안은 숨김
 		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), str(Companions.info(cc[0])["fx"]).get_slice(" ", 0))
 	gm.comp_casts.clear()
 	# 펫 — 도감에서 가장 좋은 펫이 용사를 따라다님
@@ -12226,7 +12264,7 @@ func _refresh() -> void:
 	var cpid: Array = Companions.party(gm)   # 편성 영웅 스킬 버튼 갱신
 	for ci in range(comp_sk_btns.size()):
 		var cb: Button = comp_sk_btns[ci]
-		cb.visible = ci < cpid.size()
+		cb.visible = ci < cpid.size() and not _hero_fight()   # 레이드와 영웅의 탑은 다른 팀이 싸움
 		if not cb.visible:
 			continue
 		var cid: String = cpid[ci]

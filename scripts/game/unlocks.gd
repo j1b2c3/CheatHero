@@ -67,6 +67,14 @@ static func raid_lv(p) -> int:
 	return p.raid_peak[1]
 
 
+static func raid_near(p) -> float:   # 지금 편성이 다음 단계에 얼마나 가까운지. 약점이 안 맞는 날에도 키우면 움직임
+	return clampf((log(maxf(raid_damage_mult(p), 0.1) * 10.0) / log(RAID_STEP) + 1.0) / (raid_lv(p) + 1.0), 0.0, 1.0)
+
+
+static func raid_n(p) -> int:   # 카드와 편성 창에 보여 줄 횟수: 다 썼으면 내일의 무료 몫
+	return RAID_FREE if raid_cost(p) < 0.0 else raid_batch(p)
+
+
 static func raid_runes(level: int) -> float:
 	return maxf(1.0, ceilf(level * 0.2))
 
@@ -155,6 +163,10 @@ static func run_tower(p) -> Dictionary:
 # 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전. 횟수 제한 없음 (영웅의 탑과 같음)
 static func tower_can(p) -> bool:
 	return tower_sections(p) > 0 and (tower_sweep(p) > 0.0 or tower_reach(p) > p.tower_floor)
+
+
+static func tower_need(p) -> float:   # 다음 층에 필요한 전투력. 화면의 전투력에 없는 이벤트와 유물 몫은 미리 나눔
+	return tower_floor_req(p.tower_floor + 1) / (p.event_cp_mult() * Codex.eff(p, 13))
 
 
 static func tower_reach(p) -> int:   # 지금 도전하면 닿는 층

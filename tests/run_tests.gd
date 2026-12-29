@@ -635,6 +635,15 @@ func _test_player() -> void:
 	var rk_was: int = up.best
 	up.best = rk_was + 3000
 	_check("raid level keeps", Unlocks.raid_level(Unlocks.raid_damage_mult(up)) == rk_best and Unlocks.raid_unlocked(up)[-1] >= 0 and (Unlocks.raid_unlocked(up)[-1] != 0 or Unlocks.raid_lv(up) == rk_best), str([rk_best, Unlocks.raid_lv(up), Unlocks.raid_unlocked(up)]))
+	var nr0: float = Unlocks.raid_near(up)   # 편성 막대: 영웅을 키우면 움직이고 1을 넘지 않음
+	var nrid: String = HeroParty.team(up, "raid")[0]
+	var nr_was: Array = up.comp[nrid].duplicate()
+	up.comp[nrid][Companions.LV] += 5
+	up._cp = -1.0
+	var nr1: float = Unlocks.raid_near(up)
+	up.comp[nrid] = nr_was
+	up._cp = -1.0
+	_check("raid near", nr0 > 0.0 and nr1 > nr0 and nr1 <= 1.0, str([nr0, nr1]))
 	up.best = rk_was   # 깨기 전에 도달만 한 단계도 유지
 	up.raid_best = [0, 0, 0]
 	up.raid_peak = [0, 0]
