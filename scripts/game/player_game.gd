@@ -151,6 +151,7 @@ func tap() -> bool:
 	_tap_ms = now
 	_carry += 0.15
 	return true
+var dg_lv: Array = [0, 0, 0, 0, 0]   # 던전마다 깬 레벨
 var dg_runs: Array = [0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]   # 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
 var wish_hero: Array = []   # 찜한 영웅, 등급마다 한 명 (Companions.wished)
@@ -1821,7 +1822,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
-		"pity", "limits", "wish_hero",
+		"pity", "limits", "wish_hero", "dg_lv",
 		"shop_seen",
 		"season_buys",
 		"rift",
@@ -1936,6 +1937,8 @@ func from_dict(d: Dictionary) -> void:
 		Companions.merge_old(self)
 	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
 		Companions.give_hero(self)
+	if not d.has("dg_lv"):   # 옛 저장: 지금 레벨까지는 깬 것으로
+		dg_lv.fill(Dungeons.max_level(self))
 	if not d.has("ticket_ask"):   # 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔
 		auto_tickets = false
 	if not d.has("sum_exp") and d.has("frag"):   # 옛 저장: 조각으로 올릴 수 있던 만큼은 그대로 이어 줌

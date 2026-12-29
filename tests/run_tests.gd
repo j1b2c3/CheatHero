@@ -2624,6 +2624,21 @@ func _test_player() -> void:
 	_check("dungeon gold run", Dungeons.run(dgx, 0) and dgx.gold > 0.0 and Dungeons.left(dgx, 0) == 2, str(dgx.gold))
 	var dg_cp0 := dgx.cp()
 	_check("stat dungeon raises cp", Dungeons.run(dgx, 2) and absf(dgx.cp() / dg_cp0 - 1.01) < 1e-9, str(dgx.cp() / dg_cp0))
+	var dlv := PlayerGame.new()   # 던전마다 새 레벨을 처음 깨면 다이아, 한 번만. 늦게 열린 던전은 열린 레벨부터
+	dlv.best = 10500
+	dlv.max_g = 10500
+	var dlv_n: Array = [0, 3].map(func(i): return Dungeons.fresh(dlv, i))
+	var dlv_g := dlv.gems
+	Dungeons.run(dlv, 3)
+	Dungeons.run(dlv, 3)
+	_check("dungeon first clear", dlv_n == [105, 5] and dlv.gems - dlv_g == 100.0 and Dungeons.fresh(dlv, 3) == 0 and Dungeons.fresh(dlv, 0) == 105, str([dlv_n, dlv.gems - dlv_g]))
+	var dlv_d := dlv.to_dict()
+	var dlv_l := PlayerGame.new()
+	dlv_l.from_dict(JSON.parse_string(JSON.stringify(dlv_d)))
+	dlv_d.erase("dg_lv")
+	var dlv_o := PlayerGame.new()
+	dlv_o.from_dict(JSON.parse_string(JSON.stringify(dlv_d)))
+	_check("dungeon level save", Dungeons.fresh(dlv_l, 3) == 0 and Dungeons.fresh(dlv_l, 0) == 105 and Dungeons.fresh(dlv_o, 0) == 0, str([dlv_l.dg_lv, dlv_o.dg_lv]))
 	_check("dungeon daily limit", Dungeons.run(dgx, 0) and Dungeons.run(dgx, 0) and not Dungeons.run(dgx, 0), "")
 	var dgy := PlayerGame.new(5)
 	dgy.from_dict(JSON.parse_string(JSON.stringify(dgx.to_dict())))

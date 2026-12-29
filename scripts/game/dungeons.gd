@@ -14,6 +14,13 @@ static func max_level(p) -> int:
 	return maxi(p.best, 0) / 100
 
 
+const LEVEL_GEMS := 20.0   # 던전마다 처음 깬 레벨 하나
+
+
+static func fresh(p, i: int) -> int:   # 이 던전에서 아직 깨지 않은 레벨 수. 늦게 열리는 던전은 열린 레벨부터 셈
+	return maxi(max_level(p) - maxi(int(p.dg_lv[i]), OPEN[i] / 100), 0)
+
+
 static func daily(p) -> int:   # 프리미엄 월정액은 던전마다 하루 1회 더
 	return DAILY + int(Packages.subbed(p, "monthly_premium")) + int(p.vip_sum("dungeon"))
 
@@ -47,6 +54,9 @@ static func run(p, i: int) -> bool:
 		p.dg_runs.append(0)
 	p.dg_runs[i] = int(p.dg_runs[i]) + 1
 	Daily.add(p, "dungeon")
+	if not p.batch_cheat:   # 새 레벨은 첫 판에 깨며 오름
+		p.gems += fresh(p, i) * LEVEL_GEMS
+	p.dg_lv[i] = maxi(int(p.dg_lv[i]), lv)
 	match i:
 		0:
 			p.gold += gold_reward(p)

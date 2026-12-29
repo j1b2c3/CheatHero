@@ -9409,9 +9409,12 @@ func _build_dungeons() -> void:   # 배경 그림 배너 카드
 		dg_ui.append(b)
 		dg_btns.append(_btn(b["side"], "", func():
 			if Dungeons.left(game, i) > 0:
+				var n := Dungeons.fresh(game, i)
+				var lv := Dungeons.max_level(game)
+				var show := func(): battle_view.contest(DG_BG[i], BattleView.world_mons(DG_BG[i]).map(func(m): return "mon_%s_%d" % [m, DG_BG[i]]) + ["boss_%d" % DG_BG[i]], Dungeons.NAMES[i], lv - n, lv, "단계", "%d단계" % lv)
 				_claim(Dungeons.NAMES[i], func():
 					while Dungeons.run(game, i):
-						pass)
+						pass, show if n > 0 else Callable())   # 새 레벨이 있을 때만 싸우는 장면
 			else:
 				_ad(func(): _claim(Dungeons.NAMES[i], func(): Ads.watch(game, "dungeon", i)))))
 	_refresh_dungeons()
@@ -9435,12 +9438,13 @@ func _refresh_dungeons() -> void:
 		if i == 2:
 			var dcm := Dungeons.cp_mult(gm)   # 200일차에 "누적 +12566595%" → "x12.6만"
 			b["sub"].text = "전투력 +%d%%   누적 %s" % [maxi(left, 1), "x" + NumFmt.korean(dcm) if dcm >= 100.0 else "+%d%%" % roundi((dcm - 1.0) * 100.0)]
-		b["chips"].visible = ok and i != 2
-		_chips(b["chips"], Dungeons.rewards(gm, i).map(func(r): return [r[0], r[1] * maxi(left, 1) if r[1] is float else r[1]]))
+		var climb := Dungeons.fresh(gm, i) if can else 0
+		b["chips"].visible = ok and (i != 2 or climb > 0)
+		_chips(b["chips"], ([] if i == 2 else Dungeons.rewards(gm, i)).map(func(r): return [r[0], r[1] * maxi(left, 1) if r[1] is float else r[1]]) + ([[["cur_gem"], climb * Dungeons.LEVEL_GEMS]] if climb > 0 else []))
 		var ad := Dungeons.ad_target(gm, i) == i and Ads.left(gm, "dungeon") > 0
 		b["cnt"].text = "%d / %d" % ([Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if ad else [left, Dungeons.daily(gm)])
 		b["cnt"].visible = not ad
-		dg_btns[i].text = ("소탕" if Ads.skip(gm) else "광고 ▶") if ad else "내일 다시" if left <= 0 else "소탕"
+		dg_btns[i].text = ("소탕" if Ads.skip(gm) else "광고 ▶") if ad else "내일 다시" if left <= 0 else "도전" if climb > 0 else "소탕"
 		dg_btns[i].disabled = not (can or ad)
 		_hl(dg_btns[i], false)
 		b["root"].modulate = Color.WHITE if can or ad or locked else Color(0.55, 0.55, 0.62)
