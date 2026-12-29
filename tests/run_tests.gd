@@ -219,6 +219,17 @@ func _test_player() -> void:
 		mat_g.mats[mat_s] = 300.0
 	var mat_n := Enhance.mats_all(mat_g)
 	_check("enhance with materials only", mat_n > 0 and mat_g.gold == 1e9 and range(Formulas.SYSTEM_COUNT).all(func(q): return not Enhance.can_buy(mat_g, q, 1) and not Enhance.can_buy(mat_g, q, 2) and Enhance.lvl(mat_g, q, 0) == 0), str(mat_n))
+	qnb.quest_got = 0
+	qnb.real_days_passed(1)
+	_check("done quest survives day", Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
+	var as_p: Array = qnb.comp_party.duplicate()   # 보기만 하고 편성은 그대로
+	Companions.auto_shows(qnb)
+	qnb.gems = 9999.0
+	qnb.daily["free1_%d" % 0] = 1
+	var bs0: bool = Badges.menus(qnb).has("소환")
+	qnb.gems = 10000.0
+	_check("summon dot at 100 pulls", Badges.menus(qnb).has("소환") and qnb.comp_party == as_p, str(bs0))
+	qnb.daily = {"upg": 10, "pulls": 5}
 	qnb.quest_idx = 8   # 처치 퀘스트 중에 미리 한 강화도 다음 "강화 1회"로 셈
 	Tutorial.count(qnb, "grow")
 	qnb.quest_idx = 9
@@ -452,6 +463,7 @@ func _test_player() -> void:
 	var slb := PlayerGame.new(1)   # 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점
 	for k in range(Formulas.SYSTEM_COUNT):
 		slb.daily["free1_%d" % k] = 1
+	slb.gems = 5000.0   # 100회 소환할 다이아도 점
 	var slb_off: bool = not Badges.menus(slb).has("소환")
 	slb.sum_exp[0] = slb.sumlv_cost(0)
 	var slb_on: bool = Badges.menus(slb).has("소환")
@@ -1763,8 +1775,8 @@ func _test_player() -> void:
 	ch7.marks = 1500   # 탑을 오를 만큼
 	ch7._cp = -1.0
 	Badges.chores(ch7)
-	ch7.tower_floor = 0   # 하루 한 번 오른 뒤 더 오를 수 있게 되어도 할 일로 다시 세지 않음 (점은 켜짐)
-	_check("tower chore once a day", ch7.tower_runs == 1 and Unlocks.tower_can(ch7) and Badges.menus(ch7).has("도전") and not Badges.chores_left(ch7), str(ch7.tower_runs))
+	ch7.tower_floor = 0   # 하루 한 번 오른 뒤 더 오를 수 있게 되어도 할 일로도 점으로도 다시 세지 않음
+	_check("tower chore once a day", ch7.tower_runs == 1 and Unlocks.tower_can(ch7) and not Badges.menus(ch7).has("도전") and not Badges.chores_left(ch7), str(ch7.tower_runs))
 	Packages.purchase(ch7, "monthly_premium")
 	_check("premium dungeon", Packages.subbed(ch7, "monthly_premium") and Dungeons.left(ch7, 0) == 1 and not Packages.subbed(ch7, "monthly"), "")
 	# 방치 재료: 6시간 = 강화 던전 1회, 2배 받기는 한 번만

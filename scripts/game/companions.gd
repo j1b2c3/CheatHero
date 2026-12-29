@@ -584,6 +584,15 @@ static func auto_better(p, x := 1.01) -> bool:   # [자동 편성]을 누르면 
 	return team_value(p, best) > team_value(p, party(p)) * x or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
 
 
+static func auto_shows(p) -> bool:   # [자동 편성]을 눌러도 화면의 전투력이 떨어지지 않는지 (고르는 기준에는 보스 피해와 스킬도 들어 있음)
+	var mine: Array = p.comp_party
+	var was := cp_mult(p)
+	p.comp_party = best_team(p)
+	var now := cp_mult(p)
+	p.comp_party = mine
+	return now >= was
+
+
 static func fill(p) -> void:   # 새로 열린 칸만 채움
 	p.comp_party = _fill(p, party(p))
 	p._cp = -1.0

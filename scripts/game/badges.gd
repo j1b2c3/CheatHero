@@ -15,13 +15,13 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Dungeons.can_run(p, i):
 			out["모험"] = true
 			out["던전"] = true   # 안쪽 탭 점
-	if Unlocks.raid_ready(p) or Unlocks.tower_can(p) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
+	if Unlocks.raid_ready(p) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀. 무한의 탑은 하루 한 번만 (강화할 때마다 한 층씩 다시 켜지지 않게)
 		out["모험"] = true
 		out["도전"] = true
 	for s in PlayerGame.SYS:
 		if Ads.sys_open(p, s) and (Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10):
 			out["소환"] = true
-	if p.grade_tickets() > 0:   # 안 쓴 등급 선택권
+	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS:   # 안 쓴 등급 선택권, 100회 소환할 다이아
 		out["소환"] = true
 	for es in PlayerGame.SYS:   # 강화 탭의 점과 같은 기준
 		if Enhance.mat_ready(p, es):

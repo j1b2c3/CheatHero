@@ -756,7 +756,7 @@ func step(dt: float) -> void:
 	Rift.advance(self, dt)
 	var climb := climb_speed()
 	_carry += dt * climb
-	if stat_auto:   # 1초마다 일괄 강화
+	if stat_auto and not auto_hold:   # 1초마다 일괄 강화. 방치 보상 창을 닫은 뒤에 오르는 것이 보이게
 		_stat_auto_t += dt
 		if _stat_auto_t >= 1.0:
 			_stat_auto_t = 0.0
@@ -1505,6 +1505,7 @@ func _day_pass(auto: bool) -> void:
 	_sweep_left(auto)
 	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
 	Mailbox.on_new_day(self)   # 접속 선물 우편
+	Tutorial.keep_done(self)
 	Daily.new_day(self, auto)   # 새 날 — (치트면 출석·상자 자동 수령) 후 미션 초기화
 	day += 1
 	if not batch_cheat:   # 30일이 바뀌면 안 받은 누적 결제 보상을 주고 새로 시작

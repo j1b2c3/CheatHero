@@ -122,6 +122,11 @@ static func claim_quest(p) -> bool:
 	return true
 
 
+static func keep_done(p) -> void:   # 다 하고 안 받은 퀘스트가 날이 바뀌어도 풀리지 않게 (오늘 한 횟수로 센 몫)
+	if quest_def(p)[0] != "stage" and quest_ready(p):
+		p.quest_got = quest(p)[2]
+
+
 static func skip_stuck(p) -> void:
 	if quest_def(p)[0] == "stage" and not quest_ready(p):
 		p.quest_idx += 1

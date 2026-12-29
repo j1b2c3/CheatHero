@@ -596,7 +596,7 @@ func _swept(was: Array) -> Array:   # 지난 날 소탕으로 늘어난 것 (방
 	var now := _purse()
 	for i in range(mini(was.size(), now.size())):
 		var k: String = now[i][0][0]
-		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems if k == "cur_gem" else game.offline_items[2] if k == "rune" else 0.0)
+		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems + game.exp_news if k == "cur_gem" else game.offline_items[2] if k == "rune" else 0.0)
 		if d >= 1.0 and k in ["cur_stone", "cur_gem", "cur_gold", "rune"]:   # 재료 열 가지까지 다 적지 않음
 			out.append([now[i][0], d])
 	return out
@@ -648,6 +648,14 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 			swl.add_theme_color_override("font_color", UiTheme.GOLD)
 			ovb.add_child(swl)
 			_gain_cards(ovb, swept, 40)
+		if game.exp_news >= 1.0:   # 비운 동안 돌아온 원정대
+			var exl := Label.new()
+			exl.text = "원정"
+			exl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			exl.add_theme_color_override("font_color", UiTheme.GOLD)
+			ovb.add_child(exl)
+			_gain_cards(ovb, [[["cur_gem"], game.exp_news]], 40)
+			game.exp_news = 0.0
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "받기" if own else "광고 보고 2배 ▶"
 		dlg.get_cancel_button().visible = not own
@@ -1073,7 +1081,6 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 	res.add_theme_font_size_override("font_size", 30)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(res)
-	res.visible = false
 	var arc := TAU / n
 	var rot := [-arc / 2.0]   # 바늘이 칸 경계가 아니라 칸 가운데를 가리키며 시작
 	wh.draw.connect(func():
@@ -1147,7 +1154,11 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			_gem_hold = false
 			paint.call()
 			_refresh()
-			_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])))
+			if box > 0.0:   # 완주 상자만 창으로
+				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
+			else:
+				res.text = "+" + _amt(gifts[got][1])
+				_sfx("reward")))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -1226,6 +1237,11 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 				die.draw_circle(Vector2(42 + q[1] * 21, 42 + q[2] * 21), 8.0, Color("d8372c") if n == 1 else Color("2a2a3a")))
 	var go := _btn(low, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
 	go.custom_minimum_size = Vector2(190, 70)
+	var res := Label.new()   # 받은 양
+	res.custom_minimum_size = Vector2(110, 0)
+	res.add_theme_font_size_override("font_size", 30)
+	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	low.add_child(res)
 	var paint := func():
 		var left := Daily.dice_left(game)
 		go.text = _left_text("굴리기\n%d회 남음", left)
@@ -1234,6 +1250,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 	paint.call()
 	go.pressed.connect(func():
 		var w0 := Daily.wcount(game, "dicepos")
+		res.text = ""
 		var n := Daily.roll_dice(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
 		if n <= 0:
 			return
@@ -1253,7 +1270,11 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			bd.queue_redraw(), at[0], to, 0.01 + 0.16 * (to - at[0]))
 		tw.tween_callback(func():
 			_gem_hold = false
-			_box_popup("주사위", got[1] + box, box, got[0])
+			if box > 0.0:   # 완주 상자만 창으로
+				_box_popup("주사위", got[1] + box, box, got[0])
+			else:
+				res.text = "+" + _amt(got[1])
+				_sfx("reward")
 			paint.call()
 			_refresh()))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())
@@ -3979,10 +4000,11 @@ func _refresh_comp() -> void:
 		comp_ui["asig"] = asig
 		comp_ui["bpt"] = pt.duplicate()
 		comp_ui["better"] = Companions.auto_better(game)
+		comp_ui["shows"] = comp_ui["better"] and Companions.auto_shows(game)
 	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "최적 편성"
 	comp_ui["auto"].disabled = not comp_ui["better"]
-	_hl(comp_ui["auto"], comp_ui["better"])
-	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["better"])
+	_hl(comp_ui["auto"], comp_ui["shows"])   # 보이는 전투력이 떨어지는 편성은 누를 수만 있고 권하지 않음
+	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["shows"])
 	comp_ui["up"].visible = Companions.discovered(game) > 1   # 용사뿐이면 [소환] 하나만
 	comp_ui["auto"].visible = comp_ui["up"].visible
 	_hl(comp_ui["go"], true)
@@ -6875,7 +6897,7 @@ func _hand_target() -> Button:
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
 				return gb[0]
-	if k == "grow" and comp_ui["auto"].is_visible_in_tree() and not comp_ui["auto"].disabled:   # 더 센 편성부터
+	if k == "grow" and comp_ui["auto"].is_visible_in_tree() and comp_ui.get("shows", false):   # 더 센 편성부터
 		return comp_ui["auto"]
 	if quest_btn.visible and not (k == "upg" and page_area.visible):
 		return quest_btn
@@ -11512,7 +11534,7 @@ func _refresh() -> void:
 		var tsig := hash([gm.comp, gm.comp_shard, Companions.party(gm), gm.holdings[Companions.SYS]])   # 편성이 바뀔 때만 계산
 		if tsig != _team_sig:
 			_team_sig = tsig
-			_team_dot = Companions.auto_better(gm, 1.2)
+			_team_dot = Companions.auto_better(gm, 1.2) and Companions.auto_shows(gm)
 		if _team_dot:   # 훨씬 센 편성이 있을 때만 (조금 약한 조합은 취향으로 둠)
 			_badge["영웅"] = true
 			_badge["영웅_0"] = true

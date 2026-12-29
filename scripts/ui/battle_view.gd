@@ -1439,10 +1439,11 @@ func _draw() -> void:
 		var thp := Vector2(0, size.y * 0.42)
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
-	if h >= 700.0 and info.get("next", "") != "" and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+	if (h >= 700.0 or size.y < 500.0 and _flash_t <= 0.0 and _cfx.is_empty()) and info.get("next", "") != "" and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+		var ny := 140.0 if h >= 700.0 else 76.0
 		var nt := Lang.s(info["next"])
-		draw_string_outline(font, Vector2(0, 140), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
-		draw_string(font, Vector2(0, 140), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
+		draw_string_outline(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
+		draw_string(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
 	if _flash_t > 0.0 and not (_toast_on() and size.y < 500.0):
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.12 * fa))
