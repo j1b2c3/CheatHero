@@ -388,7 +388,7 @@ static func contents(p, id: String) -> String:
 		parts.append("다이아 %s" % NumFmt.korean(gems_in(p, id)))
 	var ex: Dictionary = EXTRA.get(id, {})
 	if ex.has("tk"):
-		parts.append("소환 티켓 5종 %d장씩" % ex["tk"][1] if ex["tk"][0] < 0 else "%s %d장" % [PlayerGame.TK_NAMES[ex["tk"][0]], ex["tk"][1]])
+		parts.append("소환 티켓 4종 %d장씩" % ex["tk"][1] if ex["tk"][0] < 0 else "%s %d장" % [PlayerGame.TK_NAMES[ex["tk"][0]], ex["tk"][1]])
 	if SUB.has(id):
 		parts.append("%d일 동안 매일 %s" % [SUB_DAYS, NumFmt.korean(SUB[id])])
 	if ex.has("gold_h"):

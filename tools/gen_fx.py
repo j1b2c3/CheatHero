@@ -351,42 +351,6 @@ def bigcut(f):   # 베기 스킬·딜러 스킬: 비스듬히 크게
     return c
 
 
-def whirl(f):   # 회전: 용사 둘레를 도는 칼바람 (납작한 타원)
-    p = f / 7; c = C(150, 84, 53)
-    e = 0.42; r = np.hypot(c.x - 75, (c.y - 42) / e); an = np.arctan2((c.y - 42) / e, c.x - 75)
-    R = 42 + 28 * p; z = 1 - 0.75 * p
-    for j, (dr, w) in enumerate(((0, 9), (-15, 5))):
-        q = ((an - p * 7.5 - j) % 2.0944) / 2.0944   # 세 갈래
-        c.add((1.05 - abs(r - R - dr) / (w * z * q ** 0.8 + 0.3)) * (0.35 + 0.7 * q) * (1 - 0.25 * p))
-    for i in range(8):
-        a = i * 0.785 + p * 6
-        c.star(75 + np.cos(a) * (R + 4), 42 + np.sin(a) * (R + 4) * e - 8 * p, 6 * z, 1.2, 0.9)
-    return c
-
-
-def pierce(f):   # 찌르기: 앞으로 뻗는 창빛
-    p = f / 7; c = C(170, 40, 59)
-    q = min(1, p * 2.6 + 0.3); z = 1 - max(0, p - 0.35) / 0.7
-    x = 6 + 158 * q
-    c.seg(6 + 60 * p, 20, x - 20, 20, 0.6, 9 * z, 1.05); c.seg(x - 20, 20, x, 20, 13 * z, 0.2, 1.1)
-    for i, y in enumerate((7, 33, 12, 28)):   # 곁을 따르는 바람 줄기
-        c.blade(x - 90 - 9 * i, y, x - 24 - 7 * i, y, 1.9 * z, 0.62)
-    c.chips(x - 12, 20, 8, p, 26, 4)
-    return c
-
-
-def blast(f):   # 폭발
-    p = f / 7; c = C(136, 136, 61)
-    n = c.noise(13, 13, 0, p * 1.4, 21) * 0.6 + c.noise(6, 6, 0, p * 2, 22) * 0.4
-    r = np.hypot(c.x - 68, c.y - 68); R = 20 + 42 * p ** 0.5
-    c.add((1.25 - r / R) * (0.45 + 1.0 * n) * (1.25 - 0.5 * p) - 0.75 * p * (1.15 - n) * (r < R * 1.3))
-    c.ring(68, 68, 16 + 48 * p ** 0.6, 6 * (1 - p) + 0.4, 0.9 - 0.3 * p)
-    c.chips(68, 68, 18, p, 66, 9)
-    if f < 3:
-        c.ball(68, 68, 26 - 5 * f, 1.2)
-    return c
-
-
 def guard(f):   # 탱커 스킬: 일행 앞의 방패막
     p = f / 7; c = C(120, 128, 67)
     g = min(1, p * 4 + 0.3) * (1 - max(0, p - 0.7) / 0.32)
@@ -433,9 +397,9 @@ def paint(c, col):
 
 
 def jobs():
-    out = {("slash", "hero"), ("bigcut", "sun"), ("bolt", "ice"), ("whirl", "gold"), ("pierce", "time"), ("blast", "fire"), ("guard", "guard"), ("heal", "heal"), ("buff", "gold"),
-           ("star", "wind"), ("spark", "wind")}   # 용사, 스킬 다섯 갈래, 역할 스킬, 펫
-    out |= {(k, c) for k in ("bigcut", "bolt", "whirl", "pierce") for c in ("moon", "water", "fire", "leaf", "ice", "time")}   # 용사 스킬은 등급마다 도감 그림과 같은 색
+    out = {("slash", "hero"), ("bigcut", "sun"), ("guard", "guard"), ("heal", "heal"), ("buff", "gold"),
+           ("star", "wind"), ("spark", "wind")}   # 용사, 역할 스킬, 펫
+    out |= {("bigcut", c) for c in ("leaf", "poison", "sun", "ice", "water", "fire", "bolt", "shadow", "blood", "time")}   # 월드별 보스 일격
     for r in csv.DictReader(open(os.path.join(ROOT, "data", "companions.csv"), encoding="utf-8-sig")):
         col, shot, hit = r["fx"].split()
         out |= {(shot, col), (hit, col)} | ({("bigcut", col)} if r["role"] == "딜러" else set())

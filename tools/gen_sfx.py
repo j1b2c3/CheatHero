@@ -2,7 +2,7 @@
 import numpy as np, wave, os
 R = 22050
 # 휴대폰 스피커는 350Hz 아래를 거의 못 냄. 낮은 소리에 배음(350~1600Hz)을 얹어 그 위에서 들리는 크기(dB)를 맞춤
-PHONE = {"hit": -27, "hit_2": -28, "hit_3": -28, "fail": -21, "s_shadow": -25, "s_blood": -25, "s_sk_blast": -23}
+PHONE = {"hit": -27, "hit_2": -28, "hit_3": -28, "fail": -21, "s_shadow": -25, "s_blood": -25}
 def band(x, lo, hi):   # 경계가 부드러운 거르개
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / R) + 1e-3
     return np.fft.irfft(X / (1 + (lo / f) ** 4) / (1 + (f / hi) ** 6), len(x))
@@ -92,10 +92,6 @@ save("s_cut", mix(CUTS + [(0.34, whoosh(0.26, 1200, 3000, 6), 0.8)], 0.22))
 save("s_guard", mix([(0, ring([392, 622, 1010], 0.6, 6), 1), (0, dec(noise(0.1, 1800, 900), 30), 0.5)], 0.22))
 save("s_heal", bell([(0, 659, 1), (.09, 880, .8), (.18, 1319, .5)], 0.8, 0.14, 5))
 save("s_buff", bell([(0, 392, 1), (.08, 523, .9), (.16, 784, .7)], 0.7, 0.15, 6))
-save("s_sk_slash", mix([(0, whoosh(0.28, 700, 2600), 1), (0.12, dec(noise(0.2, 1500, 500), 14), 0.7)], 0.26))   # 용사 스킬: 바로 터짐
-save("s_sk_whirl", mix([(i * 0.13, whoosh(0.2, 700, 1900, 7 + i), 1) for i in range(4)], 0.22))
-save("s_sk_pierce", mix([(i * 0.13, whoosh(0.13, 1800, 4000, 11 + i), 1) for i in range(3)], 0.22))
-save("s_sk_blast", mix([(0, dec(noise(0.7, 600, 140, 0.8), 5), 1), (0, fall(0.5, 140, 42, 6), 1)], 0.3))
 # 환생: 화면이 어두워지는 0.4초 동안 바람이 차오르고, 용사가 나타날 때 화음이 울림 (연출 2.2초)
 save("rebirth", mix([(0, noise(0.55, 300, 2400, 0.6, 8) * np.linspace(0, 1, int(R * 0.55)) ** 2 * np.minimum(1, np.linspace(0.55, 0, int(R * 0.55)) / 0.12), 1.6),
     (0.42, bell([(0, 294, .8), (0, 440, .7), (0, 587, 1), (0, 740, .7), (0, 880, .7), (.22, 1175, .4), (.36, 1480, .35), (.5, 1760, .3)], 1.7, 1, 2.3), 0.3)], 0.6))

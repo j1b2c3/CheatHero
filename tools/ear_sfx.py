@@ -51,6 +51,5 @@ HITS = {"bolt": ("lightning", "thunder/crack", 1, .01, .75, .7), "fire": ("a fir
 if __name__ == "__main__":
     save("click", take("a soft key press", "keyboard/mechanical", 8, .006, .09, .7), -29)
     save("boss_kill", take("explosion", "explosion/big", 1, .01, 1.1, .8), -20)
-    save("s_sk_bolt", take("lightning", "thunder/crack", 8, .01, .7, .7), -24)
     for k, h in HITS.items():
         save("s_" + k, after_cuts(take(*h)), -25)

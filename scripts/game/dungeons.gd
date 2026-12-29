@@ -79,7 +79,7 @@ static func reward_text(p, i: int) -> String:   # 카드에 보여 줄 1회 보�
 	var lv := max_level(p)
 	match i:
 		0: return "골드 %s" % NumFmt.korean(gold_reward(p))
-		1: return "5종 조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(frag_run(p)), NumFmt.korean(_up(lv * 0.2)), NumFmt.korean(_up(lv * 0.1) * Codex.eff(p, 26))]
+		1: return "조각 각 %s · 희귀 재화 각 %s · 룬 %s" % [NumFmt.korean(frag_run(p)), NumFmt.korean(_up(lv * 0.2)), NumFmt.korean(_up(lv * 0.1) * Codex.eff(p, 26))]
 		2: return "영구 전투력 +1%% (누적 +%d%%)" % roundi((cp_mult(p) - 1.0) * 100.0)
 		3: return "펫 조각 %s · 펫 먹이 %s" % [NumFmt.korean(4.0 * frag_run(p)), NumFmt.korean(_up(lv * 0.6))]
 		4: return "유물 조각 %s · 보석 %s · 룬 %s" % [NumFmt.korean(4.0 * frag_run(p)), NumFmt.korean(_up(lv * 0.4)), NumFmt.korean(_up(lv * 0.1) * Codex.eff(p, 26))]

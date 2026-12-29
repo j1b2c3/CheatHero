@@ -6302,9 +6302,10 @@ func _build_shop() -> void:
 		var it: Array = Daily.SHOP[di]
 		var cv := _card(dsf)
 		(cv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var free: bool = it[2] is String
+		var free: bool = float(it[1]) == 0.0
+		var gold: bool = str(it[2]) == "gold"
 		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % (_gem_art(float(it[3])) if free else "mat_%d" % it[2]), 110)
+		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % (_gem_art(float(it[3])) if free else "cur_gold" if gold else "mat_%d" % it[2]), 110)
 		ic.custom_minimum_size.y = 78
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -6329,7 +6330,7 @@ func _build_shop() -> void:
 		cv.add_theme_constant_override("separation", 0)
 		nl.set_meta("q", ql)
 		_dshop_name(nl, "다이아 %d" % int(it[3]) if free else str(it[0]))
-		var gcol: Color = Color("4aa8e8") if free else [Color("e0803a"), Color("8a5be0"), Color("b45be0"), Color("d9c08a"), Color("e0487a")][int(it[2]) % 5]
+		var gcol: Color = Color("4aa8e8") if free else Color("e8b84a") if gold else [Color("e0803a"), Color("8a5be0"), Color("b45be0"), Color("d9c08a"), Color("e0487a")][int(it[2]) % 5]
 		var gpc: Control = cv.get_parent()
 		gpc.draw.connect(func(): UiTheme.soft(gpc, Vector2(gpc.size.x / 2.0, 50.0), 74.0, Color(gcol, 0.55)))
 		var db := _btn(cv, "", func():
@@ -8715,7 +8716,7 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 		a.append([["mat_%d" % i], float(game.mats[i])])
 	for i in range(game.books.size()):
 		a.append([["book_%d" % i], float(game.books[i])])
-	for i in range(game.tk.size()):
+	for i in PlayerGame.SYS:
 		a.append([["tk_%d" % i], float(game.tk[i])])
 	for i in PlayerGame.SYS:
 		a.append([["sys_%d" % i], float(game.frag[i])])
