@@ -1,4 +1,4 @@
-# 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월) = 15개 소모처, 재화 3종류:
+# 시스템별 3트랙 강화 (뽑기 보유 장수와 별개). 5종 × (레벨·각성·초월). 동료는 골드를 쓰지 않아 각성·초월만. 재화 3종류:
 #   레벨 = 골드(전 시스템 공통, 진행도에 비례해 오름) / 각성 = 그 시스템의 조각(16장 초과 잉여 장수를 분해) / 초월 = 시스템별 희귀 재화(콘텐츠 보상)
 # 비중 W: 장비·동료(영웅)·유물은 효과가 크고, 스킬·펫은 절반 근처. 봇(치트 경로)은 쓰지 않아 기존 기준선(엔딩 약 284분)은 그대로.
 class_name Enhance
@@ -48,8 +48,12 @@ static func wait_tier(p, s: int, t: int) -> bool:   # 승급해야 더 오름
 	return t == 0 and lvl(p, s, 0) >= cap(p, 0) and cap(p, 0) < LV_CAP_MAX
 
 
+static func off(s: int, t: int) -> bool:   # 동료 레벨은 동료마다 영혼석과 훈련서로 올림 (Companions)
+	return s == 2 and t == 0
+
+
 static func lvl(p, s: int, t: int) -> int:
-	return int(p.enh[s][t]) if p.enh[s].size() > t else 0
+	return int(p.enh[s][t]) if p.enh[s].size() > t and not off(s, t) else 0
 
 
 static func mult(p, s: int) -> float:
@@ -118,7 +122,7 @@ static func gain(p, s: int, t: int) -> float:   # 다음 한 단계로 오르는
 
 
 static func can_buy(p, s: int, t: int) -> bool:
-	return lvl(p, s, t) < cap(p, t) and have(p, s, t) >= cost(p, s, t)
+	return not off(s, t) and lvl(p, s, t) < cap(p, t) and have(p, s, t) >= cost(p, s, t)
 
 
 static func buy(p, s: int, t: int) -> bool:

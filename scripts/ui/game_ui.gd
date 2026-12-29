@@ -2148,7 +2148,11 @@ func _build_battle(root: Node) -> void:
 		eb.visible = false
 		_chip_lit(eb, true)
 		_ev_chips.append(eb)
-	gift_btn = _btn(side, "", func():   # 접속 선물 칩 — 남은 시간 / 받기
+	var chips := VBoxContainer.new()   # 접속 선물·버프 칩: 아래로 이으면 뒷줄 동료를 가려서 아이콘 열 옆 하늘에 둠
+	chips.position = Vector2(84, 76)
+	chips.add_theme_constant_override("separation", 6)
+	battle_view.add_child(chips)
+	gift_btn = _btn(chips, "", func():   # 접속 선물 칩 — 남은 시간 / 받기
 		_claim("접속 선물", func(): Daily.claim_gift(game)))
 	gift_btn.custom_minimum_size = Vector2(64, 48)
 	gift_btn.add_theme_font_size_override("font_size", 18)
@@ -2156,7 +2160,7 @@ func _build_battle(root: Node) -> void:
 	gift_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 20)   # 무엇의 시간인지 그림으로
 	for bk in ["gold", "atk"]:   # 버프 칩 — 켜져 있으면 남은 시간, 꺼져 있으면 누르면 광고 보고 켜기 (상용 공통)
 		var key: String = bk
-		var bb := _btn(side, "", func():   # 꽉 찼을 때 눌러 광고 횟수를 버리지 않게
+		var bb := _btn(chips, "", func():   # 꽉 찼을 때 눌러 광고 횟수를 버리지 않게
 			if Ads.full(game, key):
 				battle_view.flash("적용 중" if key == "atk" and Ads.skip(game) else "최대 2시간")
 			else:
@@ -6609,7 +6613,7 @@ func _hand_target() -> Button:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
 	var to: Button = {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 0 else "go")}.get(k)   # 동료가 없으면 소환부터
-	return null if to != null and to.disabled else to
+	return null if to != null and (to.disabled or not to.visible) else to
 
 
 func _gold_rich() -> bool:   # 능력치를 여덟 번쯤 올릴 골드 (한 번 값마다 손이 깜빡이지 않게)
@@ -9372,6 +9376,7 @@ func _build_enhance() -> void:
 		var bl: Array = []
 		for t in range(Enhance.TRACKS.size()):
 			var tb := _btn(tg, "", func(): _enhance_buy(si, t))
+			tb.visible = not Enhance.off(si, t)
 			_tile(tb, Vector2(290, 84), 52)
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.add_theme_font_size_override("font_size", 18)
@@ -9398,7 +9403,7 @@ func _build_enhance() -> void:
 		enh_btns.append(bl)
 		var mrow := HBoxContainer.new()   # 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
-		enh_all.append(_btn(tg, "모두 강화", func():
+		enh_all.append(_btn(cv if si == 2 else tg, "모두 강화", func():
 			if not Enhance.any(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
 				_claim("재료 교환", func(): Enhance.swap(game))
 				return
@@ -9462,7 +9467,7 @@ func _refresh_enhance() -> void:
 				_maxed(b, done and more == "")
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
-			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
+			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(1, Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
 			var swp574: bool = si == 2 and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
 			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 얻기" if get_mat else "모두 강화"
 			enh_all[si].disabled = not get_mat and not swp574 and not Enhance.any(gm, si)
@@ -11490,8 +11495,7 @@ func _refresh() -> void:
 		var nm: String = "골드x2" if bk == "gold" else "공격x1.5"
 		buff_btns[bk].text = (("%d분" % int(left_s / 60.0)) if left_s >= 600.0 else "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()
 		_chip_lit(buff_btns[bk], left_s > 0.0 or (bk == "atk" and Ads.skip(gm)))
-		buff_btns[bk].modulate.a = 0.5 if left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk) else 1.0
-		buff_btns[bk].disabled = left_s <= 0.0 and Ads.left(gm, bk) <= 0 and not Ads.full(gm, bk)
+		buff_btns[bk].visible = left_s > 0.0 or (Ads.left(gm, bk) > 0 and not Ads.full(gm, bk))   # 지금 켤 수 없거나 늘 켜져 있으면 숨김
 	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS and (gm.quest_idx > 1 or gm.loops > 0) else 10   # 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
 		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
@@ -11853,6 +11857,7 @@ func _refresh() -> void:
 		if Codex.SYS.has(s) or s == Companions.SYS:   # 도감 시스템은 N~EX 이름으로 (옛 15등급 "영웅·전설" 표기 정리)
 			wish_btns[s].text = "등급 변경"
 	var sbest := gm.best_stat()   # [일괄 강화]와 같은 기준, 살 수 있는 것만 추천
+	grow_all_btn.visible = not gm.stat_auto   # 자동 강화 중에는 누를 일이 없어 숨기고 승급을 올려 보임
 	grow_all_btn.disabled = sbest < 0
 	grow_all_btn.text = "일괄 강화" if sbest >= 0 else "승급 필요" if gm.stat_wait_tier(0) and gm.stat_wait_tier(1) else "골드 부족"   # 왜 꺼졌는지 단추에 바로
 	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))

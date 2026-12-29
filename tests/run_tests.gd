@@ -209,7 +209,7 @@ func _test_player() -> void:
 	var qcl_n := Enhance.all(qcl, 0)
 	qcl.gold = Enhance.cost(qcl, 0, 0) * 2.5
 	qcl_p.append(Tutorial.quest_page(qcl))
-	_check("grow quest page", qcl_p[0] == "소환" and qcl_p[1] == "소환" and qcl_n == 0 and qcl_p[2] == "동료" and Tutorial.grow_at(qcl)[1] == 1 and Enhance.all(qcl, Companions.SYS) > 0, "%s %d" % [qcl_p, qcl_n])
+	_check("grow quest page", qcl_p[0] == "소환" and qcl_p[1] == "소환" and qcl_n == 0 and qcl_p[2] == "장비" and Tutorial.grow_at(qcl)[1] == 1 and Enhance.all(qcl, 0) > 0, "%s %d" % [qcl_p, qcl_n])
 	qnb.quest_idx = 5   # 퀘스트를 받기 전 오늘 한 골드 강화·소환도 셈
 	qnb.quest_got = 0
 	qnb.daily = {"upg": 9, "pulls": 5}
@@ -824,6 +824,8 @@ func _test_player() -> void:
 	_check("monster codex", Codex.mon_lv(mdx, 1) == 1 and Codex.mon_lv(mdx, 7) == 1 and is_equal_approx(mdx.cp() / mdx_c, 1.01) and mdx_b.mon_kills == mdx.mon_kills and mdx_o.mon_kills.slice(0, 9) == [1666, 1666, 1666, 100, 833, 833, 833, 50, 0], "%s %s" % [mdx.cp() / mdx_c, mdx_o.mon_kills])
 	var smt := PlayerGame.new(3)   # 재료 교환: 상한에 닿은 종류의 남는 재료만, 다음 세 단계 몫은 남김
 	smt.mats = [1e9, 5.0, 7.0, 1e9, 0.0]
+	smt.gold = 1e30
+	_check("companions take no gold", not Enhance.can_buy(smt, Companions.SYS, 0) and Enhance.can_buy(smt, 0, 0), "")
 	var smt_0 := Enhance.swap(smt)   # 아직 상한이 아니면 교환 없음
 	for smt_s in range(5):
 		smt.enh[smt_s] = [0, 0, Enhance.cap(smt, 2)]
