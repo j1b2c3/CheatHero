@@ -60,10 +60,12 @@ const TRAITS := {
 	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "기록 50%부터"},
 }
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2"]
-const REPEAT_STEP := 10   # 특성 강화 10번마다 보스 피해, 골드, 방치 시간이 번갈아 한 단계
-const STEP_PCT := [0.10, 0.20, 0.10]   # 한 단계에 오르는 비율 (보스 피해, 골드 획득, 방치 시간)
+const REPEAT_STEP := 10   # 특성 강화 10번마다 한 단계. 셋 가운데 하나를 골라 올림
+const STEP_PCT := [0.10, 0.10, 0.10]   # 한 단계에 오르는 비율 (보스 피해, 던전 보상, 방치 시간)
+const STEP_RESET := 300.0   # 고른 것을 되돌리는 다이아 (영웅 초기화와 같음)
 const REPEAT_MULT := 1.05   # 특성을 다 배운 뒤 1포인트마다 전투력 배수 (끝없음)
 var traits := {}                 # 구매한 노드 id → true
+var step_pick: Array = [0, 0, 0]   # 고른 단계 수 (STEP_PCT 순서)
 var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
 var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
@@ -454,7 +456,7 @@ func cp() -> float:
 
 
 func gold_mult() -> float:   # 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 + step_bonus(1)) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
 
 
 func ad_buff() -> float:
@@ -1635,8 +1637,27 @@ func buy_trait(id: String) -> bool:
 	return true
 
 
-func step_bonus(k: int) -> float:   # 특성 강화 단계 보상 (k: 0 보스 피해, 1 골드, 2 방치 시간)
-	return STEP_PCT[k] * int((int(repeat_count) / REPEAT_STEP + 2 - k) / 3)
+func step_bonus(k: int) -> float:   # 특성 강화 단계 보상 (k: 0 보스 피해, 1 던전 보상, 2 방치 시간)
+	return STEP_PCT[k] * step_pick[k]
+
+
+func step_left() -> int:   # 아직 고르지 않은 단계
+	return int(repeat_count) / REPEAT_STEP - int(step_pick[0] + step_pick[1] + step_pick[2])
+
+
+func pick_step(k: int) -> bool:
+	if step_left() <= 0:
+		return false
+	step_pick[k] += 1
+	return true
+
+
+func reset_steps() -> bool:
+	if gems < STEP_RESET or step_pick == [0, 0, 0]:
+		return false
+	gems -= STEP_RESET
+	step_pick = [0, 0, 0]
+	return true
 
 
 func repeat_available() -> bool:
@@ -1660,6 +1681,7 @@ func respec() -> bool:
 		return false
 	traits.clear()
 	repeat_count = 0
+	step_pick = [0, 0, 0]
 	_cp = -1.0
 	respec_free = false
 	return true
@@ -1822,7 +1844,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
-		"pity", "limits", "wish_hero", "dg_lv",
+		"pity", "limits", "wish_hero", "dg_lv", "step_pick",
 		"shop_seen",
 		"season_buys",
 		"rift",
@@ -1896,6 +1918,8 @@ func from_dict(d: Dictionary) -> void:
 						if not cells.has(int(x)):
 							cells.append(int(x))
 					weekly["bingocells"] = cells
+			"step_pick":
+				step_pick = v.map(func(x): return int(x))
 			"tk":
 				for i in range(mini(v.size(), tk.size())):
 					tk[i] = int(v[i])
@@ -1937,6 +1961,8 @@ func from_dict(d: Dictionary) -> void:
 		Companions.merge_old(self)
 	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
 		Companions.give_hero(self)
+	if not d.has("step_pick"):   # 옛 저장: 차례로 오르던 대로
+		step_pick = [0, 1, 2].map(func(k): return (int(repeat_count) / REPEAT_STEP + 2 - k) / 3)
 	if not d.has("dg_lv"):   # 옛 저장: 지금 레벨까지는 깬 것으로
 		dg_lv.fill(Dungeons.max_level(self))
 	if not d.has("ticket_ask"):   # 옛 저장은 고르지 않았는데도 켜져 있으므로 한 번 끔

@@ -97,6 +97,8 @@ func _chores(p: PlayerGame) -> void:
 	for id in Passes.SHOP:
 		while Passes.shop_buy(p, id):
 			pass
+	while p.pick_step((p.step_pick[0] + p.step_pick[1] + p.step_pick[2]) % 3):   # 골고루
+		pass
 	while p.buy_repeat():
 		pass
 	p.swap_stones()

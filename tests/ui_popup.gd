@@ -56,7 +56,7 @@ func _build() -> void:
 		["보상", func(): _s._gain_popup("소탕 완료", _s._purse())], ["환생", func(): g.record_start = 0; _s._prestige_popup()],
 		["전투 뒤 보상", func(): _s._claim("레이드 보상", func(): g.gems += 100.0, func(): _s.battle_view.contest(9, ["raid_boss_0"], "레이드", 0, 3, "단계", "3단계")); _s.battle_view._ct["t"] = 99.0],
 		["소환 모두", func(): _s._show_summon_all(PlayerGame.SYS.map(func(y): return g.summon(y, 100)))], ["소환 기록", func(): _s._pull_log_popup()], ["소환 확인", func(): _s._ask_spend("영웅 소환", 1000, func(): pass, [[["cur_gem"], 90000.0]] + [2, 0, 3, 4].map(func(k): return [["tk_%d" % k], 1234]))], ["칭호", func(): _s._title_popup()], ["라이선스", func(): _s._license_popup()],   # 한 번도 열어 보지 않던 창들
-		["특성 재배치", func(): _s._respec_popup()], ["기기 이전", func(): _s._move_in(g.to_code())], ["게임 종료", func(): _s._open_page("상점"); range(3).map(func(_k): _s._go_back())], ["시즌 패스 결제", func(): _s._pass_checkout(true)], ["성장 패스 결제", func(): g.tier = maxi(g.tier, 5); g.growth_bought = {}; _s._buy_all_growth()], ["골드 상자 결제", func(): _s._buy_gold_box()]]   # 전투 장면이 끝나면 보상 창이 뜨는지
+		["특성 재배치", func(): _s._respec_popup()], ["특성 초기화", func(): _s._step_reset_popup()], ["기기 이전", func(): _s._move_in(g.to_code())], ["게임 종료", func(): _s._open_page("상점"); range(3).map(func(_k): _s._go_back())], ["시즌 패스 결제", func(): _s._pass_checkout(true)], ["성장 패스 결제", func(): g.tier = maxi(g.tier, 5); g.growth_bought = {}; _s._buy_all_growth()], ["골드 상자 결제", func(): _s._buy_gold_box()]]   # 전투 장면이 끝나면 보상 창이 뜨는지
 
 
 var _late := 0

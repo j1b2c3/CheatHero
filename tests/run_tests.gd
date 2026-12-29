@@ -706,13 +706,22 @@ func _test_player() -> void:
 	pgg.summon(0, 50000)
 	_check("diamond piggy bank", pg1 == [5000.0, false] and pg2 == 6000.0 and pg3 == [6000.0, 6000.0, 0.0] and pgg.pig == Packages.PIG_CAP and not Packages.can_buy(pgg, "pig"), str([pg1, pg2, pg3, pgg.pig]))
 	_check("package contents fit name", pkg_thin.is_empty(), str(pkg_thin))
-	var stg := PlayerGame.new(1)   # 10·20·30강에서 보스 피해, 골드, 방치 시간 차례로, 40강에서 다시 보스 피해
-	var stv := []
-	var stg0 := stg.gold_mult()
-	for sn in [9, 10, 20, 30, 40]:
-		stg.repeat_count = sn
-		stv.append([0, 1, 2].map(func(k): return roundi(stg.step_bonus(k) * 100.0)))
-	_check("trait step bonus", stv == [[0, 0, 0], [10, 0, 0], [10, 20, 0], [10, 20, 10], [20, 20, 10]] and is_equal_approx(stg.gold_mult() / stg0, 1.2), str(stv))
+	var stg := PlayerGame.new(1)   # 10강마다 보스 피해·던전 보상·방치 시간 가운데 하나를 고름. 되돌리면 다이아 300
+	stg.best = 20000
+	stg.max_g = 20000
+	stg.repeat_count = 39
+	var stv := [stg.step_left(), Dungeons.frag_run(stg)]
+	var st_ok := [0, 1, 1, 2].map(func(k): return stg.pick_step(k))
+	var stl := PlayerGame.new(1)
+	stl.from_dict(JSON.parse_string(JSON.stringify(stg.to_dict())))
+	_check("trait step pick", stv[0] == 3 and st_ok == [true, true, true, false] and stg.step_pick == [1, 2, 0] and stl.step_pick == [1, 2, 0] and is_equal_approx(Dungeons.frag_run(stg) / stv[1], 1.2) and is_equal_approx(stg.step_bonus(0), 0.1), str([stv, st_ok, stg.step_pick]))
+	stg.gems = 300.0
+	_check("trait step reset", stg.reset_steps() and stg.gems == 0.0 and stg.step_left() == 3 and not stg.reset_steps(), str(stg.step_pick))
+	var stold := stl.to_dict()
+	stold.erase("step_pick")
+	stold["repeat_count"] = 40
+	stl.from_dict(JSON.parse_string(JSON.stringify(stold)))
+	_check("trait step old save", stl.step_pick == [2, 1, 1] and stl.step_left() == 0, str(stl.step_pick))
 	# 전투 도트마다 숨쉬기 장면이 있고 크기가 맞는지 (새 그림을 넣고 tools/gen_breathe.py 를 안 돌리면 걸림)
 	var idle_bad: Array = []
 	for idf in DirAccess.get_files_at("res://assets/pixel"):

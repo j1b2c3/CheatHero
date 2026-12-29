@@ -42,6 +42,10 @@ static func ad_target(p, s: int) -> int:
 	return -1
 
 
+static func bonus(p) -> float:   # 특성의 던전 보상
+	return 1.0 + p.step_bonus(1)
+
+
 static func _up(x: float) -> float:
 	return ceilf(x - 1e-6)
 
@@ -57,21 +61,22 @@ static func run(p, i: int) -> bool:
 	if not p.batch_cheat:   # 새 레벨은 첫 판에 깨며 오름
 		p.gems += fresh(p, i) * LEVEL_GEMS
 	p.dg_lv[i] = maxi(int(p.dg_lv[i]), lv)
+	var y := lv * bonus(p)
 	match i:
 		0:
 			p.gold += gold_reward(p)
 		1:
 			for s in PlayerGame.SYS:
 				p.frag[s] = float(p.frag[s]) + frag_run(p)
-				Options.add_mat(p, s, _up(lv * 0.2))
-			p.runes += _up(lv * 0.1) * Codex.eff(p, 26)
+				Options.add_mat(p, s, _up(y * 0.2))
+			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
 		3:   # 펫 둥지 — 펫 조각 + 펫 먹이
 			p.frag[3] = float(p.frag[3]) + 4.0 * frag_run(p)
-			Options.add_mat(p, 3, _up(lv * 0.6))
+			Options.add_mat(p, 3, _up(y * 0.6))
 		4:   # 유물 지하묘지 — 유물 조각 + 유물 재료 + 룬
 			p.frag[4] = float(p.frag[4]) + 4.0 * frag_run(p)
-			Options.add_mat(p, 4, _up(lv * 0.4))
-			p.runes += _up(lv * 0.1) * Codex.eff(p, 26)
+			Options.add_mat(p, 4, _up(y * 0.4))
+			p.runes += _up(y * 0.1) * Codex.eff(p, 26)
 		_:
 			p.dg_stat = int(p.dg_stat) + 1
 			p._cp = -1.0
@@ -82,7 +87,7 @@ const GOLD_STAGES := 1200.0   # 골드 던전 1회 = 소탕 레벨 스테이지 
 
 
 static func gold_reward(p) -> float:
-	return maxf(Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult(), p.gold_per_min() * 30.0) * Codex.eff(p, 20) * minf(1.0, p.best / 1000.0)
+	return maxf(Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult(), p.gold_per_min() * 30.0) * Codex.eff(p, 20) * minf(1.0, p.best / 1000.0) * bonus(p)
 
 
 static func reward_text(p, i: int) -> String:   # 카드에 보여 줄 1회 보상
@@ -97,15 +102,15 @@ static func reward_text(p, i: int) -> String:   # 카드에 보여 줄 1회 보�
 
 
 static func frag_run(p) -> float:   # 강화 던전 한 번에 나오는 조각 한 종류의 양
-	return max_level(p) * Codex.eff(p, 14) * Enhance.run_x(p, 1, max_level(p))
+	return max_level(p) * bonus(p) * Codex.eff(p, 14) * Enhance.run_x(p, 1, max_level(p))
 
 
 static func mat_run(p) -> float:   # 강화 던전 한 번에 나오는 재료 한 종류의 양
-	return _up(max_level(p) * 0.2) * Options.mat_gain(p)
+	return _up(max_level(p) * bonus(p) * 0.2) * Options.mat_gain(p)
 
 
 static func rewards(p, i: int) -> Array:   # 카드에 그림으로 보여 줄 1회 보상 [[그림들], 양 또는 글]
-	var lv := float(max_level(p))
+	var lv := max_level(p) * bonus(p)
 	var mg := Options.mat_gain(p)
 	match i:
 		0: return [[["cur_gold"], gold_reward(p)]]

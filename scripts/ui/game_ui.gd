@@ -98,6 +98,7 @@ var btn_repeat: Button
 var step_cards: Array = []   # 특성 강화 단계 보상 [[칸, 지금 값, 다음 단계]]
 var repeat_bar: Array = []   # [막대, 글, 이름]
 var btn_respec: Button
+var step_reset: Button   # 고른 단계 되돌리기
 var ratio_btns := {}
 var chk_auto: CheckButton
 var chk_batch_cheat: CheckBox
@@ -7432,22 +7433,20 @@ func _build_traits() -> void:
 		while game.buy_repeat():
 			rn += 1
 		if rn > 0:
-			var st1 := int(game.repeat_count) / PlayerGame.REPEAT_STEP   # 단계를 넘으면 오른 칸도 번쩍
-			for si in range((int(game.repeat_count) - rn) / PlayerGame.REPEAT_STEP, st1):
-				_boost(step_cards[si % 3][0], "+%d%%" % roundi(PlayerGame.STEP_PCT[si % 3] * 100.0))
 			_sfx("enhance")
 			_boost(rrow, "")
 		_refresh())
 	btn_repeat.custom_minimum_size.x = 120
 	_hold_repeat(btn_repeat)
+	step_reset = _btn(rrow, "초기화", _step_reset_popup)
 	btn_respec = _btn(rrow, "특성 재배치", _respec_popup)
 	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sgr := GridContainer.new()   # 다 배운 뒤 단추 하나뿐이던 화면에 10강마다 받는 보상
+	var sgr := GridContainer.new()   # 10강마다 셋 가운데 하나를 골라 올림
 	sgr.columns = 3
 	sgr.add_theme_constant_override("h_separation", 8)
 	v.add_child(sgr)
 	step_cards = []
-	for st in [["보스 피해", "ct_raid", "d8483c"], ["골드 획득", "cur_gold", "e2a83c"], ["방치 시간", "../art/chest", "2fb39a"]]:
+	for st in [["보스 피해", "ct_raid", "d8483c"], ["던전 보상", "dg_1", "e2a83c"], ["방치 시간", "../art/chest", "2fb39a"]]:
 		var scv := _card(sgr)
 		_card_tint(scv.get_parent(), Color(st[2]))
 		scv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -7460,7 +7459,7 @@ func _build_traits() -> void:
 		sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		scv.add_child(sic)
 		var sls: Array = [scv.get_parent()]
-		for sl in [[st[0], 18, UiTheme.TEXT], ["", 28, Color("7dff8a")], ["", 16, UiTheme.TEXT_DIM]]:
+		for sl in [[st[0], 18, UiTheme.TEXT], ["", 28, Color("7dff8a")]]:
 			var slb := Label.new()
 			slb.text = sl[0]
 			slb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -7468,6 +7467,12 @@ func _build_traits() -> void:
 			slb.add_theme_color_override("font_color", sl[2])
 			scv.add_child(slb)
 			sls.append(slb)
+		var sk := step_cards.size()
+		sls.append(_btn(scv, "+%d%%" % roundi(PlayerGame.STEP_PCT[sk] * 100.0), func():
+			if game.pick_step(sk):
+				_sfx("enhance")
+				_boost(sls[0], "+%d%%" % roundi(PlayerGame.STEP_PCT[sk] * 100.0))
+			_refresh()))
 		step_cards.append(sls)
 	var autoc := _card(v)   # 자동 설정 두 줄은 카드 하나에
 	autoc.add_theme_constant_override("separation", 10)
@@ -7745,6 +7750,19 @@ func _claim_all_season() -> void:
 		Passes.claim_season(game, lv)
 	Passes.claim_hero(game)
 	_refresh()
+
+
+func _step_reset_popup() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "특성 초기화"
+	dlg.dialog_text = "보스 피해, 던전 보상, 방치 시간을 다시 고릅니다."
+	dlg.ok_button_text = "초기화  %s" % NumFmt.korean(PlayerGame.STEP_RESET)
+	dlg.cancel_button_text = "취소"
+	dlg.get_ok_button().disabled = game.gems < PlayerGame.STEP_RESET
+	dlg.confirmed.connect(func(): game.reset_steps(); _refresh())
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 func _respec_popup() -> void:
@@ -12396,7 +12414,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	tgr.visible = not fold
 	trait_ban.visible = page_big or _spare_h() > 160.0 or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))
 	if not page_big:
-		trait_ban.custom_minimum_size.y = 150.0 + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
+		trait_ban.custom_minimum_size.y = (112.0 if tall and gm.step_left() > 0 else 150.0) + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
 	trait_ban.queue_redraw()
 	trait_go.text = "환생   특성 포인트 +%d" % gm.rebirth_points()
 	trait_go.visible = not tall and gm.rebirth_points() > 0 and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
@@ -12441,15 +12459,15 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 				tcd.add_theme_stylebox_override("panel", lsb)
 			(tb.get_meta("grid") as Control).queue_redraw()
 		tcd.modulate.a = 1.0 if gm.traits.has(id) or PlayerGame.TRAITS[id]["req"].all(func(q): return gm.traits.has(q)) else 0.55
-	var stp := int(gm.repeat_count) / PlayerGame.REPEAT_STEP   # 막대는 다음 단계까지
+	# 막대는 다음 단계까지
 	repeat_bar[0].value = float(int(gm.repeat_count) % PlayerGame.REPEAT_STEP) / PlayerGame.REPEAT_STEP
 	repeat_bar[2].text = "강화 Lv %d" % gm.repeat_count
 	(step_cards[0][0].get_parent() as Control).visible = tall
 	for si in range(3):
-		var snx := (stp + 1 + posmod(si - stp, 3)) * PlayerGame.REPEAT_STEP
 		step_cards[si][2].text = "+%d%%" % roundi(gm.step_bonus(si) * 100.0)
-		step_cards[si][3].text = "Lv %d  +%d%%" % [snx, roundi(PlayerGame.STEP_PCT[si] * 100.0)]
-		step_cards[si][3].add_theme_color_override("font_color", UiTheme.GOLD if stp % 3 == si else UiTheme.TEXT_DIM)
+		step_cards[si][3].visible = gm.step_left() > 0
+		_hl(step_cards[si][3], gm.step_left() > 0)
+	step_reset.visible = tall and gm.step_pick != [0, 0, 0]
 	# 끝이 없음
 	var rmx := pow(PlayerGame.REPEAT_MULT, gm.repeat_count)
 	repeat_bar[1].text = "x%.2f" % rmx if rmx < 100.0 else "x" + NumFmt.korean(rmx)
