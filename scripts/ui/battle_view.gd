@@ -77,6 +77,10 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
 	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
 		return
+	if fs >= 24 and size.y < 500.0:   # 낮은 화면에서는 큰 숫자도 둘까지: 오래된 것부터 바로 사라짐
+		var bigs := _floats.filter(func(f): return f.size() > 5 and f[4] >= 24)
+		if bigs.size() >= 2:
+			bigs[0][1] = minf(bigs[0][1], 0.1)
 	at.x = maxf(at.x, size.x * 0.58 + _dmg_rect(txt, fs, at).size.x / 2.0)   # 용사 이름을 덮지 않게 (긴 숫자도 왼쪽 끝을 맞춤)
 	at.y = maxf(at.y, _dmg_top() + fs + 70.0)   # 메뉴를 연 낮은 화면에서도 읽을 틈이 있게
 	for _i in range(4):
@@ -555,10 +559,10 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
 
 
-func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽에서 미끄러져 나오는 스킬 이름 띠 (용사·동료). cp: 진행 0~1
-	var ca := clampf((1.0 - cp) * 4.0, 0.0, 1.0)
+func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, cc: Color, cp: float) -> void:   # 왼쪽 단추 옆에 나타나는 스킬 이름 띠 (용사·동료). cp: 진행 0~1
+	var ca := minf(clampf((1.0 - cp) * 4.0, 0.0, 1.0), cp * 9.0)
 	var cw := 96.0 + font.get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	var x := lerpf(-cw, 80.0 if _narrow() else 20.0, 1.0 - pow(1.0 - minf(1.0, cp * 6.0), 3.0))
+	var x := 104.0 if _narrow() else 20.0
 	var y := maxf(96.0, ground - 180.0 * k - (90.0 if size.y >= 700.0 else 40.0))   # 용사 체력 막대 위
 	draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + cw + 14.0, y), Vector2(x + cw - 8.0, y + 58.0), Vector2(x, y + 58.0)]), Color(0.04, 0.05, 0.14, 0.88 * ca))
 	draw_line(Vector2(x, y + 58.0), Vector2(x + cw - 8.0, y + 58.0), Color(cc, ca), 4.0)

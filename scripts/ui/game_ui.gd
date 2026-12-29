@@ -6239,14 +6239,7 @@ func _build_growth() -> void:
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
 	var pcv := _card(v)
-	var pcc: PanelContainer = pcv.get_parent()
-	var sky: Texture2D = load("res://assets/art/season_1.jpg")   # 그리는 함수 안에서 불러오면 바로 해제되어 흰색으로 나옴
-	pcc.draw.connect(func():   # 가장 오래 보는 화면의 승급 카드 뒤에 우주
-		var rc := Rect2(Vector2(3, 3), pcc.size - Vector2(6, 9))
-		var rs := rc.size * minf(sky.get_width() / rc.size.x, sky.get_height() / rc.size.y)
-		pcc.draw_texture_rect_region(sky, rc, Rect2((sky.get_size() - rs) * Vector2(0.5, 0.16), rs), Color(1, 1, 1, 0.85))
-		pcc.draw_polygon(PackedVector2Array([rc.position, Vector2(rc.end.x, rc.position.y), rc.end, Vector2(rc.position.x, rc.end.y)]), PackedColorArray([Color(0.07, 0.06, 0.2, 0.75), Color(0.07, 0.06, 0.2, 0.1), Color(0.07, 0.06, 0.2, 0.1), Color(0.07, 0.06, 0.2, 0.75)])))
-	_card_head(pcv, false).add_child(row2)
+	_card_head(pcv).add_child(row2)
 	var spic := TextureRect.new()
 	spic.texture = UiTheme.icon("res://assets/icons/cur_stone.png")
 	spic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -6273,6 +6266,18 @@ func _build_growth() -> void:
 		else:
 			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "", func(): game.buy_ticket(); _gain_popup("승급 던전 입장권", [[["tab_던전"], "입장권 1"]]), "", [["tab_던전", "입장권 1"]]))
 	grow_dg_btn.custom_minimum_size = Vector2(160, 54)
+	var sky: Texture2D = load("res://assets/art/season_1.jpg")   # 그리는 함수 안에서 불러오면 바로 해제되어 흰색으로 나옴
+	var win := Control.new()   # 막대와 단추 사이의 창: 우주를 배경으로 선 용사
+	win.custom_minimum_size = Vector2(150, 62)
+	win.clip_contents = true
+	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.draw.connect(func():
+		var rs := Vector2(win.size.x, win.size.y) * 2.6
+		win.draw_texture_rect_region(sky, Rect2(Vector2.ZERO, win.size), Rect2(Vector2(560, 20), rs), Color(1.15, 1.15, 1.15))
+		battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 1.75), 0.95)
+		win.draw_rect(Rect2(Vector2.ONE, win.size - Vector2(2, 2)), UiTheme.GOLD, false, 2.0))
+	row2.add_child(win)
+	row2.move_child(win, grow_dg_btn.get_index())
 
 
 # ── 상점 탭 ──
@@ -7006,7 +7011,7 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	var world := 1 + Packages.ids(Packages.CATALOG[id][0]).find(id) % 10
 	var pics := HBoxContainer.new()
 	pics.alignment = BoxContainer.ALIGNMENT_CENTER if (big and _pkg_items(id).size() < 2) or Packages.value(game, id) < 150 else BoxContainer.ALIGNMENT_BEGIN
-	pics.custom_minimum_size.y = 104
+	pics.custom_minimum_size.y = 92
 	cv.add_child(pics)
 	box.set_meta("pics", pics)
 	if id in PlayerGame.ONE_TIME:
@@ -8093,6 +8098,8 @@ func _it_icon(it: Array, px: int) -> Texture2D:   # [그림, 양] → 그림 (�
 
 
 func _rw_icon(n: float, px: int) -> Texture2D:   # 보상 다이아가 많을수록 큰 더미 그림
+	if n >= 10000.0 and px == 40:   # 상자는 다이아보다 키가 커서 수량에 닿음
+		px = 34
 	return UiTheme.icon("res://assets/icons/%s.png" % ("cur_gem" if n < 500.0 else "gem_pack_2" if n < 2000.0 else "gem_pack_3" if n < 10000.0 else "gem_pack_4" if n < 100000.0 else "gem_pack_5"), px)
 
 
@@ -12344,7 +12351,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # _refresh_shop 의 상품 줄
 		var cat: Array = Packages.CATALOG[id]
 		var row: Array = pkg_rows[id]
 		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and pkg_cat[id] in SHOP_TABS[shop_tab]
-		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] == "월드" or id == "cos_week" else _pkg_text(id)
+		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] in ["월드", "일간", "주간", "월간"] or id == "cos_week" else _pkg_text(id)   # 한 줄이라야 둘째 줄의 단추가 보임
 		if pkg_cat[id] == "다이아":
 			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
