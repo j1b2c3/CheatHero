@@ -207,6 +207,8 @@ func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도
 
 
 func _dmg_top() -> float:   # 피해 숫자가 올라갈 수 있는 높이 — 알림 띠, [보스 도전] 줄, 보스 막대 아래까지
+	if _win_t > 0.0 and size.y < 500.0 and not in_contest():   # 한 줄 승리 글 아래까지
+		return 108.0
 	return _toast_y() + 44.0 if _toast_on() else (112.0 if size.y < 500.0 else 148.0) if info.get("wall", false) and not in_contest() else 60.0
 
 

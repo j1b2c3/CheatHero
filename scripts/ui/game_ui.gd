@@ -564,10 +564,6 @@ func _ready() -> void:
 	var rim := UiTheme.tex("panel_rim")
 	var coin := UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 	tabs.draw.connect(func():
-		var em := page_icon.texture   # 위쪽에 메뉴 그림을 크게, 아래로 갈수록 옅게
-		if em != null:
-			var ex := tabs.size.x / 2.0
-			tabs.draw_polygon(PackedVector2Array([Vector2(ex - 170, 6), Vector2(ex + 170, 6), Vector2(ex + 170, 346), Vector2(ex - 170, 346)]), PackedColorArray([Color(1, 1, 1, 0.11), Color(1, 1, 1, 0.11), Color(1, 1, 1, 0.03), Color(1, 1, 1, 0.03)]), PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]), em)
 		rim.draw(tabs.get_canvas_item(), Rect2(Vector2.ZERO, tabs.size))
 		var c := Vector2(tabs.size.x / 2.0, 3.0)   # 위쪽 가운데 금화 장식
 		for sd: float in [-1.0, 1.0]:
@@ -2964,10 +2960,10 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			gb.text = gnm.get_slice(" ", gnm.count(" ")) if is_cg else _two_line(gnm)
 			if not is_cg:
 				gb.icon = UiTheme.icon(Codex.icon(id), 60)
-			var big := 220 if shown.size() == 1 else 112 if shown.size() <= (10 if geared else 15) else 84
+			var big := 220 if shown.size() == 1 else 128 if is_cg and single and not geared and shown.size() in [11, 12] else 112 if shown.size() <= (10 if geared else 15) else 84   # 11·12장은 한 줄에 넷씩 크게
 			if hero > 0:
 				big = hero if rar.call(id) == top else 112 if rest <= 10 else 84
-			var bw: int = {220: 260, 150: 190, 110: 160}.get(big, 134)
+			var bw: int = {220: 260, 150: 190, 128: 154, 110: 160}.get(big, 134)
 			_tile(gb, Vector2(134, 142) if big < 100 else Vector2(bw, big + 62), big)
 			if rar.call(id) == 0 and top > 0:   # 흔한 카드는 한 걸음 물러나 보이게
 				gb.self_modulate = Color(0.72, 0.72, 0.78)
@@ -3043,7 +3039,9 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			if pl >= 0:
 				var pb: Array = _bar(srow)
 				pb[0].custom_minimum_size = Vector2(200, 28)
-				pb[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				pb[0].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				pb[0].add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR_FULL, 4))
+				pb[1].add_theme_color_override("font_outline_color", Color("1a1230"))
 				pb[0].value = 1.0 - float(pl) / PlayerGame.PITY[i][1]
 				pb[1].text = "%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[i][0]]["name"], pl]
 	_star_btn(srow, [si], cells)
@@ -6301,22 +6299,23 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:
 	var nw := nh * npc.get_width() / npc.get_height()
 	ci.draw_texture_rect(npc, Rect2(26.0, sz.y - nh, nw, nh), false)
 	var lv := game.vip_level()
-	var r := Rect2(sz.x * 0.42, sz.y - 98.0, sz.x * 0.55, 84)
+	var d := 9.0 if sz.y < 130.0 else 0.0   # 낮은 띠에서는 차양을 덮지 않게 납작하게
+	var r := Rect2(sz.x * 0.42, sz.y - 98.0 + d * 2.6, sz.x * 0.55, 84.0 - d * 2.0)
 	ci.draw_style_box(UiTheme.box(Color(0.07, 0.07, 0.18, 0.85), UiTheme.GOLD, 12, 2), r)
-	_pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv, 28 if lv < 15 else 34, UiTheme.GOLD)
+	_pic_text(ci, r.position + Vector2(16, (36.0 if lv < 15 else 54.0) - d), "VIP %d" % lv, 28 if lv < 15 else 34, UiTheme.GOLD)
 	if lv < 15:
 		var a := PlayerGame.vip_threshold(lv) if lv > 0 else 0.0
 		var b := PlayerGame.vip_threshold(lv + 1)
-		var bar := Rect2(r.position + Vector2(16, 50), Vector2(r.size.x - 32, 18))
+		var bar := Rect2(r.position + Vector2(16, 50.0 - d * 1.3), Vector2(r.size.x - 32, 18))
 		_draw_bar_box(ci, bar, (game.spent_total - a) / (b - a))
 		var t := "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(b - game.spent_total)]
-		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34), t, 17, Color.WHITE)
+		_pic_text(ci, Vector2(r.end.x - 16 - get_theme_default_font().get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, r.position.y + 34.0 - d), t, 17, Color.WHITE)
 	else:
 		var vx := r.position.x + 142.0
 		var vw := (r.end.x - vx - 8.0) / 3.0
 		for q in [["cur_gold", "+%d%%" % roundi(game.vip_sum("gold") * 100.0)], ["tab_소환", "+%d%%" % roundi(game.vip_sum("summon") * 100.0)], ["../art/chest", "+%d시간" % int(game.vip_sum("idle"))]]:
-			ci.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % q[0]), Rect2(vx + vw / 2.0 - 20.0, r.position.y + 9.0, 40, 40), false)
-			_pic_text(ci, Vector2(vx + (vw - get_theme_default_font().get_string_size(Lang.s(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, r.position.y + 70.0), q[1], 17, Color.WHITE)
+			ci.draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % q[0]), Rect2(vx + vw / 2.0 - 20.0, r.position.y + 9.0 - d * 0.7, 40, 40), false)
+			_pic_text(ci, Vector2(vx + (vw - get_theme_default_font().get_string_size(Lang.s(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) / 2.0, r.position.y + 70.0 - d * 1.3), q[1], 17, Color.WHITE)
 			vx += vw
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 
@@ -6331,11 +6330,11 @@ func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
 	tabs.add_child(v)
-	var sban := Control.new()   # 상점 주인과 VIP 진행도 (크게 볼 때만)
+	var sban := Control.new()   # 상점 주인과 VIP 진행도
 	sban.name = "ShopBanner"
 	sban.clip_contents = true
 	sban.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sban.set_meta("small", 0)
+	sban.set_meta("small", 112)
 	sban.set_meta("big", 140)
 	sban.draw.connect(func(): _shop_draw(sban, sban.size))
 	banner_pics.append(sban)
@@ -7481,10 +7480,13 @@ func _build_traits() -> void:
 			scv.add_child(slb)
 			sls.append(slb)
 		step_cards.append(sls)
+	var autoc := _card(v)   # 자동 설정 두 줄은 카드 하나에
+	autoc.add_theme_constant_override("separation", 10)
 	var hrow := func() -> HBoxContainer:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
-		v.add_child(r)
+		autoc.add_child(r)
+		r.visibility_changed.connect(func(): autoc.get_parent().visible = autoc.get_children().any(func(q): return q.visible))
 		return r
 	var pick := func(r: Node, t: String, cb: Callable) -> Button:
 		var pb := _btn(r, t, cb)
@@ -8079,7 +8081,7 @@ func _reward_row(row: Array) -> void:   # 보상 한 줄: 아직 안 받은 첫 
 			b.queue_redraw()
 		if b.get_meta("done", false) != left.is_empty():
 			b.set_meta("done", left.is_empty())
-			b.custom_minimum_size.y = 74 if left.is_empty() else b.get_meta("h")
+			b.custom_minimum_size.y = 84 if left.is_empty() else b.get_meta("h")
 			(b.get_node("amt") as Label).offset_bottom = -8.0 if left.is_empty() else -36.0
 
 
@@ -8319,7 +8321,7 @@ func _build_daily() -> void:
 	_season_shop(v)
 	_rift_card(v)
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
-		_reward_tile(cb, 100)
+		_reward_tile(cb, 108)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
