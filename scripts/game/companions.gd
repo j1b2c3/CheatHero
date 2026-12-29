@@ -781,8 +781,8 @@ static func sync(p) -> Array:
 		var sure := mini(int(p.comp_sure.get(r, 0)), d)   # 확정으로 나온 완성된 영웅
 		p.comp_sure[r] = int(p.comp_sure.get(r, 0)) - sure
 		var full := sure + PullSampler.binomial(p._rng, d - sure, 1.0 / UNLOCK[r])
-		var fa := _spread(p, pool, full)
-		var sa := _spread(p, pool, d - full)
+		var fa := _spread(p, pool, full, wished(p, r))
+		var sa := _spread(p, pool, d - full, wished(p, r))
 		for c in pool:
 			var id: String = c["id"]
 			var f := int(fa.get(id, 0))
@@ -805,8 +805,32 @@ static func sync(p) -> Array:
 	return fresh
 
 
-static func _spread(p, pool: Array, d: int) -> Dictionary:   # d 장을 그 등급 영웅에게 무작위로
+const WISH_MIN := 2      # 찜은 SR 부터, 등급마다 한 명
+const WISH_RATE := 0.4   # 그 등급이 나올 때 찜한 영웅일 확률. 나머지는 모두 같은 확률
+# 상태 p.wish_hero = 찜한 영웅들
+
+
+static func wished(p, r: int) -> String:   # 그 등급에서 찜한 영웅 (없으면 "")
+	for id in p.wish_hero:
+		if int(info(id)["rarity"]) == r:
+			return id
+	return ""
+
+
+static func wish_toggle(p, id: String) -> void:
+	var r: int = info(id)["rarity"]
+	var was := wished(p, r)
+	p.wish_hero.erase(was)
+	if was != id and r >= WISH_MIN:
+		p.wish_hero.append(id)
+
+
+static func _spread(p, pool: Array, d: int, want := "") -> Dictionary:   # d 장을 그 등급 영웅에게 무작위로. want: 찜한 영웅
 	var add := {}
+	var w := PullSampler.binomial(p._rng, d, WISH_RATE) if want != "" else 0
+	d -= w
+	if want != "":
+		pool = pool.filter(func(c): return c["id"] != want)
 	if d > 200:   # ponytail: 대량은 고르게 나누고 나머지만 무작위
 		for c in pool:
 			add[c["id"]] = d / pool.size()
@@ -814,6 +838,8 @@ static func _spread(p, pool: Array, d: int) -> Dictionary:   # d 장을 그 등�
 	for _i in range(d):
 		var id: String = pool[p._rng.randi() % pool.size()]["id"]
 		add[id] = int(add.get(id, 0)) + 1
+	if w > 0:
+		add[want] = int(add.get(want, 0)) + w
 	return add
 
 

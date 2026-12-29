@@ -2675,6 +2675,21 @@ func _test_player() -> void:
 	wsx.wish_gauge[0] = wsx.wish_need(0) - 1
 	var ws_r := wsx.summon(0, 1)
 	_check("wish guarantees chosen grade at gauge", ws_r["got"][ws_k] >= 1 and int(wsx.wish_gauge[0]) < wsx.wish_need(0), str(wsx.wish_gauge))
+	var wh := PlayerGame.new(4)   # 찜: 그 등급의 40%, 등급마다 한 명, 저장됨
+	wh.max_g = 20001
+	wh.best = 20000
+	for whq in ["c41", "c42", "c31"]:
+		Companions.wish_toggle(wh, whq)
+	var wh_n: Dictionary = Companions._spread(wh, Companions.all.filter(func(c): return c["rarity"] == 4), 7000, Companions.wished(wh, 4))
+	var wh_l := PlayerGame.new()
+	wh_l.from_dict(JSON.parse_string(JSON.stringify(wh.to_dict())))
+	_check("hero wishlist", wh.wish_hero == ["c42", "c31"] and wh_l.wish_hero == ["c42", "c31"] and absi(int(wh_n["c42"]) - 2800) < 200 and wh_n.values().reduce(func(m, n): return m + n, 0) == 7000, str([wh.wish_hero, wh_n]))
+	Companions.wish_toggle(wh, "c42")
+	_check("hero wishlist off", Companions.wished(wh, 4) == "", "")
+	wh.wish_gauge[2] = wh.wish_need(2) - 5   # 영웅은 조각이 나와도 확정 횟수가 줄지 않음
+	wh.gems = 1e9
+	wh.summon(2, 10)
+	_check("hero wish keeps count", int(wh.wish_gauge[2]) == 5, str(wh.wish_gauge))
 	wsx.wish_gauge[0] = 50
 	_check("wish hidden while pity is faster", wsx.wish_covered(0), "")
 	wsx.max_g = 30001; wsx.best = 30000

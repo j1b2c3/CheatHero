@@ -4987,6 +4987,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # 아이템 상세 — �
 
 # ── 소환 탭 ──
 var wish_btns := {}
+var wish_btn: Button   # 영웅 소환의 [찜]
 var sumlv_btns := {}
 var sumlv_ex := {}   # 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # [버튼, 횟수]
@@ -5335,6 +5336,9 @@ func _build_summon() -> void:
 		var tkn := Label.new()
 		tkh.add_child(tkn)
 		tk_lbls[s] = tkn
+		if s == Companions.SYS:
+			wish_btn = _btn(tkh, "찜", _wish_popup)
+			wish_btn.custom_minimum_size = Vector2(120, 48)
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
@@ -5840,6 +5844,54 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 	dlg.popup_centered()
 
 
+func _wish_popup() -> void:   # 등급마다 원하는 영웅 한 명
+	var dlg := AcceptDialog.new()
+	dlg.title = "찜"
+	dlg.ok_button_text = "닫기"
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 600
+	v.add_theme_constant_override("separation", 6)
+	dlg.add_child(v)
+	var hl := Label.new()
+	hl.text = "그 등급이 나올 때 %d%%" % roundi(Companions.WISH_RATE * 100.0)
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hl)
+	var cells: Array = []
+	var show := func():
+		for c in cells:
+			var on: bool = game.wish_hero.has(c[1])
+			_tile_look(c[0], Companions.color(c[1]), on)
+			_tile_state(c[0], "찜" if on else "", false, -1.0)
+			c[0].add_theme_color_override("icon_normal_color", Color.WHITE if on else Color(0.62, 0.62, 0.7))
+	for r in range(Codex.rarities.size() - 1, Companions.WISH_MIN - 1, -1):
+		if not Codex.rarity_open(game, r):
+			continue
+		var gl := Label.new()
+		gl.text = Codex.rarities[r]["name"]
+		gl.add_theme_font_size_override("font_size", 22)
+		gl.add_theme_color_override("font_color", Codex.rarities[r]["color"])
+		v.add_child(gl)
+		var g := GridContainer.new()
+		g.columns = 5
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
+		v.add_child(g)
+		for x in Companions.all.filter(func(q): return int(q["rarity"]) == r):
+			var id: String = x["id"]
+			var b := _btn(g, _comp_short(id), func():
+				Companions.wish_toggle(game, id)
+				show.call()
+				_refresh())
+			_tile(b, Vector2(115, 96), 60)
+			b.icon = UiTheme.icon(Companions.face(game, id), 60)
+			b.add_theme_font_size_override("font_size", 18)
+			cells.append([b, id])
+	show.call()
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	_top_win().add_child(dlg)
+	dlg.popup_centered()
+
+
 func _odds_popup(world := 0) -> void:
 	var at := [world if world > 0 else game.pool_world(), int(game.sumlv[ad_system])]   # 월드, 소환 레벨
 	var dlg := AcceptDialog.new()
@@ -5905,6 +5957,7 @@ func _odds_popup(world := 0) -> void:
 	var fl := Label.new()   # 어디에도 없던 확률: 같은 등급끼리, 영웅을 뽑을 때 함께 나오는 전용 장비
 	fl.text = "같은 등급은 같은 확률"
 	if comp:
+		fl.text += "\n찜한 영웅   그 등급의 %d%%" % roundi(Companions.WISH_RATE * 100.0)
 		fl.text += "\n바로 합류   " + "   ".join(range(Companions.UNLOCK.size()).map(func(r): return "%s %s%%" % [Codex.rarities[r]["name"], str(snappedf(100.0 / Companions.UNLOCK[r], 0.1)).trim_suffix(".0")]))
 		fl.text += "\n해방 조각   " + "   ".join(range(Companions.UNLOCK.size()).map(func(r): return "%s %d" % [Codex.rarities[r]["name"], Companions.UNLOCK[r]]))
 		fl.text += "\n전용 장비   " + "   ".join(range(Companions.GEAR_RATE.size()).filter(func(r): return Companions.GEAR_RATE[r] > 0.0).map(func(r): return "%s %d%%" % [Codex.rarities[r]["name"], roundi(Companions.GEAR_RATE[r] * 100.0)]))

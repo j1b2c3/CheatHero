@@ -153,6 +153,7 @@ func tap() -> bool:
 	return true
 var dg_runs: Array = [0, 0, 0, 0, 0]   # 재화 던전 오늘 소탕 수 (dungeons.gd)
 var wish: Array = [0, 0, 0, 0, 0]   # 소원 목록 — 시스템별로 고른 등급 (풀 최고 등급 아래 0~2칸)
+var wish_hero: Array = []   # 찜한 영웅, 등급마다 한 명 (Companions.wished)
 var wish_gauge: Array = [0, 0, 0, 0, 0]   # 소원 게이지 (소환 횟수)
 var wish_day: Array = [-1, -1, -1, -1, -1]   # 소원 확정을 마지막으로 받은 일차
 var sumlv: Array = [0, 0, 0, 0, 0]   # 소환 레벨
@@ -1040,14 +1041,14 @@ func summon(s: int, n: int, mode := "") -> Dictionary:   # mode: free 는 값을
 					comp_sure[PITY[i][0]] = int(comp_sure.get(PITY[i][0], 0)) + 1
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
-	if not batch_cheat:   # 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, WISH_N 회 못 만나면 1장 확정 (치트 경로 제외)
+	if not batch_cheat:   # 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, 채우면 1장 확정. 영웅은 조각이 나와도 그대로 쌓임 (치트 경로 제외)
 		var wk := wish_grade(s)
-		if got.slice(wk).any(func(x): return x > 0):
+		if s != Companions.SYS and got.slice(wk).any(func(x): return x > 0):
 			wish_gauge[s] = 0
 		else:
 			wish_gauge[s] = int(wish_gauge[s]) + n
 			if int(wish_gauge[s]) >= wish_need(s):
-				wish_gauge[s] = 0
+				wish_gauge[s] = mini(int(wish_gauge[s]) - wish_need(s), wish_need(s) - 1) if s == Companions.SYS else 0
 				wish_day[s] = day
 				holdings[s][wk] += 1
 				got[wk] += 1
@@ -1820,7 +1821,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
-		"pity", "limits",
+		"pity", "limits", "wish_hero",
 		"shop_seen",
 		"season_buys",
 		"rift",
