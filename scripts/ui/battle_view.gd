@@ -21,6 +21,9 @@ var _mon_top := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2
 var _boss_hp := 1.0
 var _bg_key := ""   # 지금 풍경 (월드 + 구간)
 var _bg_tex: Texture2D
+var _bg_ci: Control   # 배경만 그리는 뒤쪽 층
+var _bg_at := {}   # 그 층이 그릴 것 {tex, old, a, off, w, h}
+var _pix_c := {}
 var _bg_old: Texture2D   # 사라지는 중인 앞 풍경
 var _bg_t := 0.0
 var _cache := {}
@@ -30,12 +33,51 @@ const MON_NAMES := {"slime": "슬라임", "bat": "박쥐", "goblin": "고블린"
 const MON_SHAPES := ["slime", "bat", "goblin", "mush", "skull", "snake"]   # 일반 몬스터 6종 (월드마다 3종 순환) — 도감과 같이 씀
 
 
+const BG_LAP := 0.14   # 이어 그리는 배경끼리 겹쳐 섞는 폭 (그림 폭 대비)
+
+
+func _pix(t: Texture2D, h: float) -> Texture2D:   # 배경을 캐릭터 도트와 같은 칸 크기로
+	var rows: int = maxi(snappedi(roundi(h / _dot), 20), 120)
+	var key := "%d@%d" % [t.get_instance_id(), rows]
+	if not _pix_c.has(key):
+		if _pix_c.size() > 5:
+			_pix_c.clear()
+		var img := t.get_image()
+		img.resize(roundi(float(rows) * img.get_width() / img.get_height()), rows, Image.INTERPOLATE_LANCZOS)
+		_pix_c[key] = ImageTexture.create_from_image(img)
+	return _pix_c[key]
+
+
+func _draw_bg() -> void:
+	if _bg_at.is_empty():
+		return
+	var h: float = _bg_at["h"]
+	for q in [[_bg_at["tex"], 1.0], [_bg_at["old"], _bg_at["a"]]]:   # 지금 풍경, 옅어지는 앞 풍경
+		if q[0] == null or q[1] <= 0.0:
+			continue
+		var t := _pix(q[0], h)
+		var bw := t.get_width() * h / t.get_height()
+		var step := bw * (1.0 - BG_LAP)
+		var x := -fmod(_bg_at["off"], step)
+		var col := Color(1, 1, 1, q[1])
+		_bg_ci.draw_texture_rect(t, Rect2(x, 0, bw, h), false, col)
+		while x + step < float(_bg_at["w"]) :   # 다음 그림의 왼쪽 끝을 서서히 나타나게 해 이음매를 없앰
+			x += step
+			var lap := bw * BG_LAP
+			_bg_ci.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + lap, 0), Vector2(x + lap, h), Vector2(x, h)]), PackedColorArray([Color(col, 0.0), col, col, Color(col, 0.0)]),
+				PackedVector2Array([Vector2.ZERO, Vector2(BG_LAP, 0), Vector2(BG_LAP, 1), Vector2(0, 1)]), t)
+			_bg_ci.draw_texture_rect_region(t, Rect2(x + lap, 0, step, h), Rect2(t.get_width() * BG_LAP, 0, t.get_width() * (1.0 - BG_LAP), t.get_height()), col)
+
+
 func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가 차지하는 자리 (at 은 글자 아래 가운데)
 	var fw := get_theme_default_font().get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	return Rect2(minf(at.x - fw / 2.0, size.x - 84.0 - fw), at.y - fs * 0.8, fw, fs * 0.85)
 
 
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
+	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= 4:   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
+		return
+	at.x = maxf(at.x, size.x * 0.6)   # 용사 이름을 덮지 않게
 	at.y = maxf(at.y, _dmg_top() + fs + 70.0)   # 메뉴를 연 낮은 화면에서도 읽을 틈이 있게
 	for _i in range(4):
 		var r := _dmg_rect(txt, fs, at)
@@ -105,6 +147,23 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
 	texture_filter = UiTheme.FILTER   # 픽셀 아트가 뭉개지지 않게
+	_bg_ci = Control.new()
+	_bg_ci.show_behind_parent = true
+	_bg_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var bsm := ShaderMaterial.new()   # 색 수를 줄이고(점 섞기) 채도와 밝기를 낮춰 캐릭터가 앞으로 나오게
+	bsm.shader = Shader.new()
+	bsm.shader.code = """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	ivec2 p = ivec2(UV / TEXTURE_PIXEL_SIZE);
+	float d = float(((p.x & 1) * 2 + (p.y & 1) * 3) & 3) / 4.0 - 0.375;
+	vec3 q = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.88) * 0.86;
+	COLOR = vec4(floor(q * 16.0 + 0.5 + d * 0.45) / 16.0, 1.0) * vec4(1.0, 1.0, 1.0, COLOR.a);
+}"""
+	_bg_ci.material = bsm
+	_bg_ci.draw.connect(_draw_bg)
+	add_child(_bg_ci)
 
 
 # 강화 성공 연출 (화면 번쩍임 + 큰 글자 + 파편)
@@ -1016,15 +1075,10 @@ func _draw() -> void:
 		_bg_tex = UiTheme.backdrop(wd, bgk.trim_prefix(str(wd)))
 	var bgt := _bg_tex
 	var bgw := bgt.get_width() * h / bgt.get_height()
-	var bgo := fmod(_scroll, bgw * 2.0)
-	if in_contest():
-		bgo = maxf((bgw - w) / 2.0, 0.0)
-	for bi in range(ceili((w + bgo) / bgw)):
-		var bgx := bi * bgw - bgo
-		if bgx > -bgw:
-			draw_texture_rect(bgt, Rect2(bgx, 0, -bgw if bi % 2 == 1 else bgw, h), false)
-			if _bg_old != null and _t - _bg_t < 1.0:   # 앞 풍경이 1초 동안 옅어짐
-				draw_texture_rect(_bg_old, Rect2(bgx, 0, -bgw if bi % 2 == 1 else bgw, h), false, Color(1, 1, 1, 1.0 - (_t - _bg_t)))
+	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h}
+	_bg_ci.position = shk
+	_bg_ci.queue_redraw()
+	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.45)]))   # 발밑부터 어둡게
 	for layer in []:
 		var tx := _tex("%s_%d" % [layer[0], wd])
 		var tw: float = tx.get_width() * layer[1] * k
@@ -1206,9 +1260,9 @@ func _draw() -> void:
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
 	if str(info.get("title", "")) != "":
 		var tf := get_theme_default_font()
-		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 9, Color(0.03, 0.03, 0.08))
-		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, (info["title_col"] as Color).lightened(0.4))
+		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0.03, 0.03, 0.08))
+		draw_string(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, (info["title_col"] as Color).lightened(0.4))
 	# 머리 위 이름은 너무 작아 읽히지 않고 왼쪽 위에 이미 있음
 	var boss: bool = info.get("boss", false)
 	if in_contest():
@@ -1216,7 +1270,7 @@ func _draw() -> void:
 	elif boss:
 		var b_nm := boss_pic(int(info.get("g", 0)))
 		var bt := _tex(boss_pic(int(info.get("g", 0))))   # 구역 보스는 제 그림
-		var bx := w * 0.74
+		var bx := w * 0.71
 		var bkind: String = str(info.get("boss_kind", ""))   # 구역 보스(500마다)·월드 보스 — 빛 테두리, 월드 보스는 1.2배
 		var bsc := 7.6 if bkind == "월드 보스" else 7.0
 		if bkind == "":   # 일반 보스는 그 월드 몬스터를 크게 — 월드 전용 그림은 구역·월드 보스만
@@ -1224,8 +1278,7 @@ func _draw() -> void:
 			b_nm = "mon_%s_%d_big" % wbm
 			bt = _tex(b_nm)
 			bsc = 9.0
-		if h >= 700.0:   # 옆으로 넓은 보스(개구리 등)가 화면 밖으로 잘리지 않게
-			bsc = minf(bsc, w * 0.5 / (k * bt.get_width()))
+		bsc = minf(bsc, w * (0.5 if h >= 700.0 else 0.42) / (k * bt.get_width()))   # 옆으로 넓은 보스(개구리 등)가 화면 밖이나 오른쪽 아이콘에 걸리지 않게
 		var bw := bsc * k * bt.get_width()
 		var bh := bsc * k * bt.get_height()
 		draw_ellipse_shadow(Vector2(bx, ground + 8), 56.0 * k)

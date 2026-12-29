@@ -272,6 +272,7 @@ func _win_mark() -> void:   # 지금 창과 같은 크기의 단추를 켬
 		_set_tab_on(b, absi(window_rect(ur, win_btns[b]).size.y - get_window().size.y) <= 4)
 
 
+var back_bg: TextureRect
 var side_bg: TextureRect   # 가로로 넓은 창·전체 화면의 양옆
 
 
@@ -390,8 +391,11 @@ func _ready() -> void:
 	get_window().size_changed.connect(_wide_fit)
 	_wide_fit()
 	get_window().title = "돈무한 용사 키우기"
-	var bgp := ColorRect.new()   # 전체 배경색
-	bgp.color = UiTheme.BG
+	var bgp := TextureRect.new()   # 지금 월드 배경을 흐리고 어둡게
+	bgp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bgp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bgp.modulate = Color(0.3, 0.3, 0.38)
+	back_bg = bgp
 	bgp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bgp)
 	move_child(bgp, 0)
@@ -438,7 +442,7 @@ func _ready() -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_rename())
 	pv.add_child(profile_name)
-	exp_bar = ProgressBar.new()   # 경험치 막대 (이름 아래 얇게)
+	exp_bar = _pbar()   # 경험치 막대 (이름 아래 얇게)
 	exp_bar.custom_minimum_size = Vector2(170, 6)
 	exp_bar.show_percentage = false
 	exp_bar.max_value = 1.0
@@ -616,7 +620,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 		if own:
 			game.double_offline()
 		_gain_cards(ovb, oit, 84)
-		var obar := ProgressBar.new()   # 네모 글자 게이지 → 막대
+		var obar := _pbar()   # 네모 글자 게이지 → 막대
 		obar.max_value = 1.0
 		obar.step = 0.001
 		obar.value = float(sp[0]) / maxf(float(sp[1]), 1.0)
@@ -741,6 +745,8 @@ func _hl(b: Button, on: bool) -> void:
 	if b.get_meta("hl", false) == on:
 		return
 	b.set_meta("hl", on)
+	if b.theme_type_variation == "PayButton":
+		return
 	if on:   # 금색 위의 금색 글자는 안 읽힘
 		b.add_theme_color_override("font_color", Color.WHITE)
 		b.add_theme_color_override("font_outline_color", Color("6b3208"))
@@ -1273,7 +1279,7 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 	var top := HBoxContainer.new()   # 완성한 줄 5개까지의 막대와 상자
 	top.add_theme_constant_override("separation", 10)
 	vb.add_child(top)
-	var bar5 := ProgressBar.new()
+	var bar5 := _pbar()
 	bar5.max_value = 5
 	bar5.show_percentage = false
 	bar5.custom_minimum_size = Vector2(0, 26)
@@ -1953,7 +1959,7 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 	b.clip_contents = true
 	var sh := ColorRect.new()
 	sh.name = "cd"
-	sh.color = Color(0.02, 0.03, 0.08, 0.55)
+	sh.color = Color(0.02, 0.03, 0.08, 0.68)
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(sh)
@@ -1962,14 +1968,14 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 	on.visible = false
 	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	on.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color("7dff9a"), 10, 4))
+	on.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color("ffe08a"), 10, 3))
 	b.add_child(on)
 	var l := Label.new()
 	l.name = "sec"
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_font_size_override("font_size", 24)
 	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))
 	b.add_child(l)
@@ -2022,6 +2028,7 @@ func _build_battle(root: Node) -> void:
 	battle.visible = false
 	root.add_child(battle)
 	battle_view = BattleView.new()   # 임시 도형 전투 화면
+	battle_view.theme = UiTheme.on_art()
 	battle_view.contest_start.connect(_contest_open)
 	battle_view.contest_done.connect(_contest_close)
 	battle_view.on_hidden_flash = func(txt: String):
@@ -2233,6 +2240,7 @@ func _build_battle(root: Node) -> void:
 		sb.tooltip_text = "단축키 %d" % (i + 1)   # 키보드 단축키 안내
 		sb.icon = UiTheme.icon(_base_skill(i), 50)
 		skill_btns.append(sb)
+	sk.move_child(skill_auto_btn, -1)   # 스킬 칸이 끊기지 않게 끝에
 	var csk := HBoxContainer.new()   # 편성 동료 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -2251,7 +2259,7 @@ func _build_battle(root: Node) -> void:
 		cb.add_theme_font_size_override("font_size", 18)
 		cb.visible = false
 		comp_sk_btns.append(cb)
-	bar = ProgressBar.new()
+	bar = _pbar()
 	bar.custom_minimum_size = Vector2(0, 22)
 	bar.visible = false
 	root.add_child(bar)
@@ -2276,7 +2284,6 @@ func _build_battle(root: Node) -> void:
 	event_card.add_theme_stylebox_override("panel", esb)
 	event_card.visible = false
 	quest_label = Label.new()
-	quest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quest_label.add_theme_font_size_override("font_size", 18)
 	var qcol := VBoxContainer.new()   # 퀘스트 글 아래 얇은 진행 막대 (장르 표준)
 	qcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2298,14 +2305,18 @@ func _build_battle(root: Node) -> void:
 		var gt := UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 		quest_pips.draw_texture_rect(gt, Rect2(127, -2, 22, 22), false, Color.WHITE if done == Tutorial.QUEST_LAP - 1 else Color(0.75, 0.75, 0.85)))
 	qtop.add_child(quest_pips)
-	quest_prog = ProgressBar.new()
+	quest_prog = _pbar()
 	quest_prog.show_percentage = false
 	quest_prog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quest_prog.custom_minimum_size.y = 20
+	quest_prog.custom_minimum_size.y = 8
 	qcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	quest_prog.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR, 4))
 	qcol.add_child(quest_prog)
-	quest_num = _bar_text(quest_prog)
+	quest_num = Label.new()
+	quest_num.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	quest_num.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qtop.add_theme_constant_override("separation", 14)
+	qtop.add_child(quest_num)
+	qtop.move_child(quest_num, 1)
 	quest_gem = HBoxContainer.new()   # 끝내기 전에도 보상이 보이게
 	quest_gem.add_theme_constant_override("separation", 3)
 	qrow.add_child(quest_gem)
@@ -2435,6 +2446,21 @@ var opt_titles: Array = []
 
 
 # 카드 — 둥근 패널 안에 세로 상자. 반환값에 자식을 붙인다
+func _pbar() -> ProgressBar:   # 다 차면 금색이 되는 막대
+	var b := ProgressBar.new()
+	var tint := func(_v = 0.0):
+		var full: bool = b.max_value > 0.0 and b.value >= b.max_value
+		if b.get_meta("full", false) != full:
+			b.set_meta("full", full)
+			if full:
+				b.add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR_FULL, 4))
+			else:
+				b.remove_theme_stylebox_override("fill")
+	b.value_changed.connect(tint)
+	b.changed.connect(tint)
+	return b
+
+
 func _bar_text(b: ProgressBar) -> Label:   # 막대 가운데 글
 	var l := Label.new()
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2481,6 +2507,8 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나
 			if up != null:
 				(up as ScrollContainer).scroll_vertical = 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = BTN_MIN_H
+		b.set_meta("line", true)
 		bs.append(b)
 	for bx in vs:
 		parent.add_child(bx)
@@ -2500,7 +2528,7 @@ func _refresh_stage() -> void:
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 84
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 96
 				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2
 				enh_all[si].custom_minimum_size.y = 72 if page_big else 0
 				enh_all[si].add_theme_font_size_override("font_size", 24 if page_big else 17)
@@ -3276,7 +3304,7 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.add_theme_constant_override("icon_max_width", icon_w)
 	b.add_theme_font_size_override("font_size", 18)
-	var bar := ProgressBar.new()
+	var bar := _pbar()
 	bar.name = "bar"
 	bar.show_percentage = false
 	bar.max_value = 1.0
@@ -4716,7 +4744,7 @@ func _codex_detail(id: String) -> void:
 	vb.add_child(skl)
 	vb.move_child(skl, 2)
 	ls[0].add_theme_color_override("font_color", Codex.color(id).lightened(0.2))
-	var bar := ProgressBar.new()
+	var bar := _pbar()
 	bar.custom_minimum_size.y = 28
 	bar.show_percentage = false
 	bar.max_value = 1.0
@@ -4959,7 +4987,7 @@ func _open_summon(s: int) -> void:   # 그 종류가 골라진 소환 화면
 
 
 func _bar(parent: Node) -> Array:   # 가운데 글이 있는 막대 [막대, 글]
-	var bar := ProgressBar.new()
+	var bar := _pbar()
 	bar.custom_minimum_size.y = 30
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -5023,7 +5051,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 	var is_c := s == Companions.SYS
 	var pn := Panel.new()
 	pn.add_theme_stylebox_override("panel", UiTheme.box(Color("141a3c"), UiTheme.GOLD, 10, 2))
-	var bh: float = box.get_meta("bh", (84.0 if box.get_meta("low", false) else 344.0) + _spare_h() * 0.7)
+	var bh: float = box.get_meta("bh", (140.0 if box.get_meta("low", false) else 344.0) + _spare_h() * 0.7)
 	var low: bool = bh < 200.0   # 낮은 그림 줄: 이름 없이 그림만
 	pn.custom_minimum_size = Vector2(0, bh)
 	pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5047,6 +5075,20 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		pn.add_child(t)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top: bool = box.has_meta("top") and not low   # 소환 화면: 가운데 한 명이 주인공
+	if top:
+		var lit: Color = Codex.rarities[picks[0]["rarity"]]["color"]
+		var fxl := Control.new()
+		fxl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pn.add_child(fxl)
+		fxl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		fxl.draw.connect(func():
+			UiTheme.rays(fxl, Vector2(fxl.size.x / 2.0, fxl.size.y * 0.46), fxl.size.y * 0.55, Color(lit, 0.5), Time.get_ticks_msec() / 1000.0))
+		var ftm := Timer.new()
+		ftm.wait_time = 0.05
+		ftm.autostart = true
+		ftm.timeout.connect(func(): if fxl.is_visible_in_tree(): fxl.queue_redraw())
+		fxl.add_child(ftm)
 	var pt := Label.new()   # 짧은 천장까지 남은 횟수
 	pt.add_to_group("pity")
 	pt.text = _pity_text(s, "\n")
@@ -5070,6 +5112,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		h *= minf(bh / 344.0, 1.5 if is_c else 1.4)
 		if low:
 			h = minf(bh - 8.0, 130.0) * (1.0 if k == 0 else 0.87)
+		elif top:
+			h = minf(h * (1.32 if k == 0 else 0.92), bh - 50.0)
 		var col: Color = Codex.rarities[x["rarity"]]["color"]
 		var glow := TextureRect.new()
 		var gg := Gradient.new()
@@ -5091,14 +5135,17 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		nm.text = _comp_short(id) if is_c else _two_line(x["name"])
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nm.add_theme_font_size_override("font_size", 18)
-		nm.add_theme_constant_override("outline_size", 6)
+		nm.add_theme_font_size_override("font_size", 26 if top else 18)
+		nm.add_theme_constant_override("outline_size", 8 if top else 6)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm.visible = not top or k == 0
+		if top and k > 0:
+			tb.modulate = Color(0.62, 0.62, 0.74)
 		var bottom := (334.0 if k == 0 else 322.0) if is_c else (272.0 if k == 0 else 249.0)
 		if low:
 			bottom = 344.0 - (bh - h) / 2.0
 			nm.visible = false
-		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 150.0 if top and k == 0 else 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
 			pn.add_child(q[0])
 			q[0].anchor_left = 0.03 + at * 0.188
 			q[0].anchor_right = 0.03 + (at + 1) * 0.188
@@ -5260,6 +5307,7 @@ func _build_summon() -> void:
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
+		pull_btns[-2][0].size_flags_stretch_ratio = 1.6   # 100회
 	v.move_child(nwc.get_parent(), cards.get_index())
 	var adt := Label.new()
 	adt.text = "광고 보상"
@@ -5875,7 +5923,7 @@ func _fit_stats() -> void:   # 긴 휴대폰: 능력치 줄이 높아지는 만�
 		b.custom_minimum_size = Vector2(160, 54) + Vector2(14, 32) * k
 		b.add_theme_font_size_override("font_size", roundi(16 + 4 * k))
 		(b.get_parent().get_child(0).get_child(0) as Control).custom_minimum_size = Vector2(46, 44) * (1.0 + 0.6 * k)
-		stat_rows[i].add_theme_font_size_override("font_size", roundi(18 + 3 * k))
+		stat_rows[i].add_theme_font_size_override("font_size", roundi(20 + 3 * k))
 		stat_gains[i].add_theme_font_size_override("font_size", roundi(17 + 4 * k))
 		if i < 2:
 			stat_brks[i][1].custom_minimum_size.y = 16 + 8 * k
@@ -5958,7 +6006,7 @@ func _build_growth() -> void:
 			var bb := HBoxContainer.new()
 			bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lgr.add_child(bb)
-			var bp := ProgressBar.new()
+			var bp := _pbar()
 			bp.show_percentage = false
 			bp.custom_minimum_size.y = 16
 			bp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6256,6 +6304,7 @@ func _build_shop() -> void:
 			var bdg := _pkg_value(prow, id)
 			prow.add_theme_constant_override("separation", 12)
 			var pb := _btn(prow, "₩" + _won(Packages.price(game, id)), func(): _buy_package(id))
+			pb.theme_type_variation = "PayButton"
 			pb.custom_minimum_size = Vector2(150, 48)
 			if cat == "추천":
 				pb.custom_minimum_size = Vector2(160, 64)
@@ -6768,6 +6817,7 @@ func _pkg_tile(parent: Node, id: String, big: bool, buy: Callable) -> Array:   #
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cv.add_child(l)
 	var pb := _btn(cv, "", buy)
+	pb.theme_type_variation = "PayButton"
 	pb.custom_minimum_size.y = 48
 	var bdg := _pkg_value(box, id)
 	if bdg != null:
@@ -7307,7 +7357,7 @@ func _build_pass() -> void:
 	pp.set_meta("big", 180)
 	pp.set_meta("small", 104)
 	banner_pics.append(pp)
-	pass_bar = ProgressBar.new()
+	pass_bar = _pbar()
 	pass_bar.custom_minimum_size = Vector2(0, 26)
 	pass_bar.show_percentage = false
 	pass_bar.max_value = 2700
@@ -7664,7 +7714,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 	nl.add_theme_font_size_override("font_size", 18)
 	nl.clip_text = true
 	v.add_child(nl)
-	var pb := ProgressBar.new()
+	var pb := _pbar()
 	pb.show_percentage = false
 	pb.max_value = 1.0
 	pb.step = 0.001
@@ -7725,7 +7775,7 @@ func _build_ach() -> void:
 	ahr.add_child(amv)
 	ach_label.add_theme_font_size_override("font_size", 24)
 	amv.add_child(ach_label)
-	ach_bar = ProgressBar.new()
+	ach_bar = _pbar()
 	ach_bar.show_percentage = false
 	ach_bar.custom_minimum_size.y = 18
 	amv.add_child(ach_bar)
@@ -7754,12 +7804,11 @@ func _cell_labels(b: Button, low := 4.0) -> void:   # 보상 칸 공통: 오른�
 	var ok := TextureRect.new()
 	ok.name = "ok"
 	ok.visible = false
-	ok.texture = UiTheme.icon("res://assets/art/ui_ok.png", 44)
-	ok.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ok.texture = UiTheme.icon("res://assets/art/ui_ok.png", 26)
 	ok.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(ok)
-	ok.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ok.offset_bottom = 4.0 - low
+	ok.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)   # 받은 그림과 수량을 덮지 않게 모서리에
+	ok.position += Vector2(-30, 4)
 
 
 func _reward_tile(b: Button, h: int) -> void:   # 다이아 그림 + 양 + 조건 칸
@@ -7798,6 +7847,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	b.text = cond
 	(b.get_node("amt") as Label).text = _amt(amount)
 	(b.get_node("ok") as TextureRect).visible = got
+	b.self_modulate.a = 0.6 if got else 1.0
 	if b.get_meta("amt", -1.0) != amount:
 		b.set_meta("amt", amount)
 		b.icon = _it_icon([pic, amount], 46)
@@ -7907,7 +7957,7 @@ func _build_daily() -> void:
 	var row := HBoxContainer.new()
 	dcard.add_child(row)
 	dcard.move_child(row, 1)   # G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
-	var rowp := ProgressBar.new()   # G-17 — 포인트 막대
+	var rowp := _pbar()   # G-17 — 포인트 막대
 	rowp.show_percentage = false
 	rowp.custom_minimum_size = Vector2(0, 10)
 	rowp.max_value = Daily.CHEST_POINTS[-1]
@@ -7925,7 +7975,7 @@ func _build_daily() -> void:
 	var wrow := HBoxContainer.new()
 	wcard.add_child(wrow)
 	wcard.move_child(wrow, 1)   # G-17 — 장르 공통: 포인트 상자 줄은 미션 목록 위 (제목 바로 아래)
-	var wrowp := ProgressBar.new()   # G-17 — 포인트 막대
+	var wrowp := _pbar()   # G-17 — 포인트 막대
 	wrowp.show_percentage = false
 	wrowp.custom_minimum_size = Vector2(0, 10)
 	wrowp.max_value = Daily.WCHEST_POINTS[-1]
@@ -8230,6 +8280,7 @@ func _banner(parent: Node, bg: int, pic: Texture2D, title: String) -> Dictionary
 	pc.add_theme_stylebox_override("panel", sb)
 	pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW   # 배경 그림도 둥근 모서리로
 	parent.add_child(pc)
+	pc.theme = UiTheme.on_art()
 	var im := TextureRect.new()
 	_late_bg(im, bg)
 	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -8754,7 +8805,7 @@ func _build_contents() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
 		team_labels[id] = l
-		var pb := ProgressBar.new()
+		var pb := _pbar()
 		pb.show_percentage = false
 		pb.custom_minimum_size.y = 10
 		pb.max_value = 1.0
@@ -8800,7 +8851,7 @@ func _hero_popup(kind: String) -> void:   # 여러 동료 편성: 위는 편성 
 	fl.add_theme_font_size_override("font_size", 28)
 	fl.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(fl)
-	var pb := ProgressBar.new()   # 다음 층까지
+	var pb := _pbar()   # 다음 층까지
 	pb.show_percentage = false
 	pb.max_value = 1.0
 	pb.step = 0.001
@@ -9465,6 +9516,7 @@ func _refresh_enhance() -> void:
 					more = Formulas.label(Enhance.cap_stage(gm)) + " 돌파"
 				b.text = "%s %d/%d\n%s" % [Enhance.TRACKS[t], n, Enhance.cap(gm, t), more if more != "" else "최대" if done else NumFmt.korean(ceilf(Enhance.cost(gm, si, t)))]
 				b.disabled = not can and not wtier
+				b.theme_type_variation = "SubButton" if wtier else ""
 				_maxed(b, done and more == "")
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)
 				_tile_state(b, "", can, -1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
@@ -9586,7 +9638,7 @@ func _build_codex() -> void:
 			wmt.set_meta("mon", mn)   # 잠김 여부에 따라 툴팁을 다시 쓰려고 몬스터 키 보관
 			wmt.mouse_filter = Control.MOUSE_FILTER_PASS   # 툴팁이 뜨게 (칸 툴팁은 그 밖 영역에서)
 			wmr.add_child(wmt)
-		var wmb := ProgressBar.new()   # 몬스터 도감이 얼마나 찼는지
+		var wmb := _pbar()   # 몬스터 도감이 얼마나 찼는지
 		wmb.show_percentage = false
 		wmb.max_value = 4 * Codex.MON_STEPS.size()
 		wmb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -10366,7 +10418,8 @@ func _build_menu() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	main_area.get_parent().add_child(grid)
-	grid.draw.connect(func(): grid.draw_style_box(UiTheme.tex("panel"), Rect2(Vector2.ZERO, grid.size)))   # 칸마다 상자 대신 한 줄로 이어진 판
+	var gsb := UiTheme.tex("panel_bar")
+	grid.draw.connect(func(): grid.draw_style_box(gsb, Rect2(Vector2.ZERO, grid.size)))   # 칸마다 상자 대신 한 줄로 이어진 판
 	for nm in MENU_ORDER:
 		if _find_page(nm) == null:
 			continue
@@ -10396,9 +10449,11 @@ func _build_menu() -> void:
 		var dot := Panel.new()   # 빨간 점 (오른쪽 위)
 		var sb := UiTheme.dot_box()
 		dot.add_theme_stylebox_override("panel", sb)
-		dot.size = Vector2(14, 14)
-		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		dot.position = Vector2(-20, 6)
+		dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)   # 칸 모서리가 아니라 그림 어깨에
+		dot.offset_left = 20.0
+		dot.offset_right = 36.0
+		dot.offset_top = 8.0
+		dot.offset_bottom = 24.0
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dot.visible = false
 		b.add_child(dot)
@@ -10639,7 +10694,7 @@ static func battle_h(h: float) -> float:
 	return clampf(BATTLE_H_PORTRAIT + (h - 1280.0) * 0.3, BATTLE_H_PORTRAIT, 598.0)
 
 
-const BATTLE_H_PORTRAIT := 470.0   # 세로 화면(720x1280) 전투 화면 높이 — 화면의 약 37%
+const BATTLE_H_PORTRAIT := 410.0   # 세로 화면(720x1280)에서 메뉴를 열었을 때의 전투 화면 높이 — 화면의 약 32%
 
 
 func _title_popup() -> void:   # 칭호 목록: 가진 것부터, 누르면 바꿔 닮
@@ -10874,6 +10929,11 @@ func _set_tab_on(b: Button, on: bool) -> void:   # 선택된 탭 강조 — 금�
 	b.set_meta("tab_on", int(on))
 	for st in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(st, UiTheme.tex("tab_on" if on else "tab_off"))
+	if b.has_meta("line"):   # 화면 안 탭은 위 제목 탭과 층이 구별되게 밑줄만
+		for st in ["normal", "hover", "pressed"]:
+			var ls := UiTheme.box(Color(1, 1, 1, 0.06 if on else 0.0), UiTheme.GOLD if on else UiTheme.BORDER, 0)
+			ls.border_width_bottom = 4 if on else 2
+			b.add_theme_stylebox_override(st, ls)
 	if b.has_meta("bar"):   # 아래 탭: 고른 칸만 판 위로 솟고 그림이 커짐
 		b.icon = UiTheme.icon(b.get_meta("bar"), 66 if on else 54)
 		b.z_index = int(on)
@@ -11057,6 +11117,7 @@ func _refresh() -> void:
 		_apply_tab_open(gm)
 	if not _ticking or _tick_n % 2 == 1:   # 0.1초마다 몰리던 일을 두 번에 나눔
 		_refresh_stage()
+	back_bg.texture = UiTheme.blur(gm.pool_world())
 	if side_bg.visible:
 		side_bg.texture = UiTheme.backdrop(gm.pool_world())
 	var cpn := gm.cp()   # 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
@@ -11562,7 +11623,7 @@ func _refresh() -> void:
 			evc.add_theme_constant_override("separation", 2)
 			event_box.add_child(evc)
 			evc.add_child(pl)
-			var evp := ProgressBar.new()
+			var evp := _pbar()
 			evp.show_percentage = false
 			evp.custom_minimum_size.y = 20
 			evp.add_theme_stylebox_override("fill", UiTheme.bar_fill(Color("d2662e"), 6))
@@ -11901,6 +11962,7 @@ func _refresh() -> void:
 	stone_bar[1].text = ("%s / %s" % [Formulas.label(gm.best), Formulas.label(gst)]) if gfar and gm.stones >= gm.stone_need() else "%s / %s" % [NumFmt.korean(gm.stones), NumFmt.korean(gm.stone_need())]
 	var gdg: bool = gm.dungeon_available()
 	var gtk: bool = not gdg and gm.ticket_runs < PlayerGame.TICKETS_PER_DAY
+	grow_dg_btn.theme_type_variation = "PayButton" if gtk and not gdg else ""
 	grow_dg_btn.text = "승급 던전" if gdg else "입장권\n₩" + _won(PlayerGame.STONE_TICKET_WON) if gtk else "내일 다시"
 	grow_dg_btn.disabled = not gdg and not gtk
 	if gfar and gm.stones >= gm.stone_need() and not gdg:

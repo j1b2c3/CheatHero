@@ -149,7 +149,7 @@ func _check_badges() -> void:   # 효율 딱지가 구성품 칸을 가리지 �
 	_s._layout_page(true)
 	var seen := 0
 	var bhs: Array = [1000.0, 1280.0, 1480.0, 1600.0, 1700.0].map(func(bh): return snappedf(_s.battle_h(bh), 1.0))
-	if bhs != [470.0, 470.0, 530.0, 566.0, 596.0]:
+	if bhs != [410.0, 410.0, 470.0, 506.0, 536.0]:
 		fails += 1
 		print("FAIL 전투 높이 ", bhs)
 	for k in _s.SHOP_TABS:

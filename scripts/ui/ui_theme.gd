@@ -2,13 +2,14 @@
 class_name UiTheme
 extends RefCounted
 
-const BG := Color("14172a")
+const BG := Color("0f1220")
 const PANEL := Color("1e2340")
 const BORDER := Color("4a548f")
-const BAR := Color("dd9420")   # 흰 글자가 얹히는 막대의 금색
+const BAR := Color("3f9fee")   # 차는 중인 막대
+const BAR_FULL := Color("dd9420")   # 다 찬 막대. 금색은 받을 수 있다는 뜻으로만
 const GOLD := Color("ffc83d")
 const TEXT := Color("e8ecff")
-const TEXT_DIM := Color("9aa3d0")
+const TEXT_DIM := Color("b3bce6")
 
 
 const RAYS := preload("res://assets/ui/rays.png")
@@ -145,6 +146,28 @@ static func backdrop(world: int, mood := "") -> Texture2D:   # mood "b" · "c" �
 	return load(path if ResourceLoader.exists(path) else "res://assets/pixel/sky_%d.png" % world)
 
 
+static var _art: Theme
+
+
+static func on_art() -> Theme:   # 그림 위에 놓인 글: 외곽선
+	if _art == null:
+		_art = Theme.new()
+		_art.set_constant("outline_size", "Label", 5)
+		_art.set_color("font_outline_color", "Label", Color(0.03, 0.03, 0.08))
+		_art.set_color("font_shadow_color", "Label", Color.TRANSPARENT)
+	return _art
+
+
+static func blur(world: int) -> Texture2D:   # 메뉴 뒤에 까는 흐린 월드 배경
+	var key := "blur%d" % world
+	if not _icons.has(key):
+		var img := backdrop(world).get_image()
+		img.resize(24, 14, Image.INTERPOLATE_LANCZOS)
+		img.resize(192, 112, Image.INTERPOLATE_CUBIC)
+		_icons[key] = ImageTexture.create_from_image(img)
+	return _icons[key]
+
+
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 18
@@ -161,6 +184,10 @@ static func make() -> Theme:
 	for ty in ["Label", "Button", "CheckButton", "CheckBox", "TabContainer"]:
 		t.set_constant("outline_size", ty, 4)
 		t.set_color("font_outline_color", ty, Color(0.03, 0.03, 0.08))
+	t.set_constant("outline_size", "Label", 0)   # 판 위의 글은 외곽선이 획을 메우지 않게 그림자만. 그림 위의 글은 on_art
+	t.set_color("font_shadow_color", "Label", Color(0.02, 0.03, 0.08, 0.7))
+	t.set_constant("shadow_offset_x", "Label", 0)
+	t.set_constant("shadow_offset_y", "Label", 2)
 	# 버튼
 	t.set_stylebox("normal", "Button", tex("btn"))
 	t.set_stylebox("hover", "Button", tex("btn_hover"))
@@ -175,6 +202,11 @@ static func make() -> Theme:
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "SubButton", tex({"pressed": "btn_pressed", "disabled": "btn_disabled"}.get(st, "btn_sub")))
 	(t.get_stylebox("hover", "SubButton") as StyleBoxTexture).modulate_color = Color(1.2, 1.2, 1.2)
+	t.set_type_variation("PayButton", "Button")   # 원화 결제
+	for st in ["normal", "hover"]:
+		t.set_stylebox(st, "PayButton", tex("btn_pay"))
+	t.set_color("font_color", "PayButton", Color.WHITE)
+	t.set_color("font_outline_color", "PayButton", Color("0c3a1c"))
 	for st in ["normal", "hover"]:   # 켜고 끄는 스위치도 보조 단추 색
 		t.set_stylebox(st, "CheckButton", t.get_stylebox(st, "SubButton"))
 	# 탭 (아래쪽 메뉴)
