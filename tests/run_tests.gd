@@ -1588,9 +1588,9 @@ func _test_player() -> void:
 	for cid in ["c01", "c14", "c25", "c02", "c03"]:
 		isy.comp[cid] = [1, 0, 0, 0, 0, 0, 0, 0]
 	isy.comp_party = ["c01", "c14", "c25"]
-	var isy_dup := Companions.synergy(isy)
+	var isy_dup := Companions.synergy(isy.comp_party) > 0.0
 	isy.comp_party = ["c01", "c02", "c03"]
-	_check("items party synergy", not isy_dup and Companions.synergy(isy), "%s" % isy_dup)
+	_check("items party synergy", not isy_dup and Companions.synergy(isy.comp_party) == 0.1 and Companions.synergy(isy.comp_party + ["c05", "c14"]) == 0.2, "%s" % isy_dup)
 	var iof := PlayerGame.new()
 	var iof0 := Codex.offline_mult(iof)
 	iof.codex = {"r33": [1, 0, 0]}
@@ -2103,7 +2103,7 @@ func _test_player() -> void:
 	for x in ["c41", "c42", "c43", "c44"]:
 		cm_t.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0]
 	Companions.auto_form(cm_t)
-	_check("comp auto roles", Companions.synergy(cm_t) and Companions.passive_mult(cm_t, Companions.HP) > 1.3 and Companions.passive_mult(cm_t, Companions.HEAL) > 1.3, str(cm_t.comp_party))
+	_check("comp auto roles", Companions.synergy(cm_t.comp_party) > 0.0 and Companions.passive_mult(cm_t, Companions.HP) > 1.3 and Companions.passive_mult(cm_t, Companions.HEAL) > 1.3, str(cm_t.comp_party))
 	var adk := PlayerGame.new()   # 광고 제거를 사면 공격 버프 칸이 꺼짐 (눌러도 횟수만 버림)
 	var adk0 := Ads.full(adk, "atk")
 	adk.owned["ad_remove"] = true

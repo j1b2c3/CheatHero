@@ -3987,8 +3987,9 @@ func _refresh_comp() -> void:
 	if Companions.own_mult(game) > 1.0:
 		comp_ui["head"].text += "   보유 효과 +%.1f%%" % ((Companions.own_mult(game) - 1.0) * 100.0)
 	comp_ui["syn"].visible = not pt.is_empty()
-	comp_ui["syn"].text = "역할 3종 +%d%%" % int(Companions.SYNERGY_PCT * 100.0)
-	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(game) else UiTheme.TEXT_DIM)
+	var sn := maxi(Companions._roles(pt), 3)
+	comp_ui["syn"].text = "역할 %d종 +%d%%" % [sn, roundi(Companions.SYNERGY[sn] * 100.0)]
+	comp_ui["syn"].add_theme_color_override("font_color", Color("6fe06f") if Companions.synergy(pt) > 0.0 else UiTheme.TEXT_DIM)
 	var asig := hash([game.comp, game.comp_shard, Companions.party(game), game.holdings[Companions.SYS]])
 	if comp_ui.get("seen", 0) != asig:
 		comp_ui["seen"] = asig
@@ -4517,10 +4518,10 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 동료 고르
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
 		_tile_state(b, "", false, -1.0)
-		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 3종 효과가 남는지
+		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 효과가 남는지
 		var np2 := pt.duplicate()
 		np2[i] = id
-		_tile_state(b, "역할 3종" if Companions._roles(np2.slice(0, Companions.MAIN)) >= Companions.SYN_ROLES and i < Companions.MAIN else "보유 x%d" % int(Companions.BACK_X) if i >= Companions.MAIN else "", false, -1.0)
+		_tile_state(b, "역할 %d종" % Companions._roles(np2) if Companions._roles(np2) >= (3 if i < Companions.MAIN else 4) else "보유 x%d" % int(Companions.BACK_X) if i >= Companions.MAIN else "", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)

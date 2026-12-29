@@ -11,7 +11,6 @@ const SLOTS := 5
 const SLOT_OPEN := [0, 0, 0, 7501, 17501]   # 편성 칸이 열리는 최고 기록
 const MAIN := 3   # 앞의 세 칸은 패시브와 스킬이 적용됨. 서로 곱해져서 칸이 늘면 높은 등급만 천만 배 세지므로
 const BACK_X := 10.0   # 4·5번 칸은 함께 싸우며 그 동료의 보유 효과가 10배
-const SYN_ROLES := 3   # 역할이 이만큼 섞이면 시너지
 const SKILL_NAMES := ["전투력", "보스 피해", "골드 획득"]
 const PASSIVE_NAMES := ["공격력", "골드 획득", "보스 피해", "방치 시간", "스킬 쿨타임", "체력", "회복력"]   # 방치 보상 창과 같은 말로
 enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
@@ -58,7 +57,7 @@ const ACC_STEP := 0.03   # 전용 장신구 1단계당 스킬 +3%
 const COSTUME_MULT := 1.1
 const COSTUME_GEMS := 1000.0   # x (등급 번호 + 1)
 const OWN_PCT := 0.01   # 보유 효과: 0.3% x (등급+1) x (1 + 0.1 x 별). 편성하지 않은 동료를 뽑고 키워도 강해짐
-const SYNERGY_PCT := 0.1
+const SYNERGY := {3: 0.1, 4: 0.2}   # 편성한 다섯 명의 역할 가짓수 → 전투력
 # 소환하면 조각 PULL_SHARDS 개. 조각을 UNLOCK 개 모으거나, 1/UNLOCK 확률로 바로 합류한다.
 # 해방에 드는 조각 = 이미 있는 동료가 통째로 나왔을 때 받는 조각 = 첫 별에 드는 조각 (쿠키런: 킹덤의 영혼석과 같은 비율)
 const UNLOCK := [5, 5, 10, 20, 30, 40]   # 해방에 드는 조각 (N → EX)
@@ -453,15 +452,20 @@ static func toggle(p, id: String) -> bool:
 const GOLD_W := 0.01   # 자동 편성에서 골드의 무게. 후반에는 골드가 10배여도 전투력이 1% 남짓만 오름 (잰 값 0.002~0.09제곱)
 
 
-static func team_value(p, all_ids: Array) -> float:   # 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
-	var ids := all_ids.slice(0, MAIN)
+static func team_value(p, ids: Array) -> float:   # 자동 편성 기준: 실제 곱셈 그대로 (보스를 넘는 힘 위주, 골드는 조금)
+	return _front(p, ids.slice(0, MAIN)) * _side(p, ids, _own_sum(p))
+
+
+static func _side(p, ids: Array, own: float) -> float:   # 4·5번 칸의 보유 효과와 역할
+	return (1.0 + _back(p, ids) / own) * (1.0 + synergy(ids))
+
+
+static func _front(p, ids: Array) -> float:   # 앞 세 명의 패시브와 스킬
 	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)
 	for id in ids:
 		var up: float = 1.0 + skill_value(p, id) * trait_i(id, 3) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])
 		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
-	if all_ids.size() > MAIN:
-		m *= 1.0 + _back(p, all_ids) / _own_sum(p)
-	return m * (1.0 + SYNERGY_PCT if _roles(ids) >= SYN_ROLES else 1.0)
+	return m
 
 
 static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째를 id 로 바꾸면 달라지는 비율
@@ -491,20 +495,42 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3
 			w[id] = [ATK, HP, HEAL, BOSS].reduce(func(m, t): return m + passive_sum(p, [id], t), 0.01) * (1.0 + skill_value(p, id))
 		c.sort_custom(func(a, b): return w[a] > w[b])
 		pool.append_array(c.slice(0, 3))
-	var best: Array = pool.slice(0, MAIN)
-	var bv := 0.0
+	var fronts := {0: pool.slice(0, MAIN)}   # 역할 조합마다 가장 센 세 명. 뒤 칸까지 채운 뒤 비교
 	if pool.size() > MAIN:
+		var fv := {}
+		fronts = {}
+		var bit := pool.map(func(id): return 1 << ROLES.find(info(id)["role"]))
 		for i in range(pool.size()):
 			for j in range(i + 1, pool.size()):
 				for k in range(j + 1, pool.size()):
-					var v := team_value(p, [pool[i], pool[j], pool[k]])
-					if v > bv:
-						bv = v
-						best = [pool[i], pool[j], pool[k]]
+					var v := _front(p, [pool[i], pool[j], pool[k]])
+					var key: int = bit[i] | bit[j] | bit[k]
+					if v > fv.get(key, 0.0):
+						fv[key] = v
+						fronts[key] = [pool[i], pool[j], pool[k]]
+	var best: Array = []
+	for f in fronts.values():
+		var t := _fill(p, f)
+		if best.is_empty() or team_value(p, t) > team_value(p, best):
+			best = t
 	p.comp = real
-	var rest: Array = all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not best.has(x))   # 4·5번 칸은 보유 효과가 큰 순서
+	return best
+
+
+static func _fill(p, ids: Array) -> Array:   # 빈 칸을 하나씩 가장 세지는 동료로 (보유 효과와 역할)
+	var out := ids.duplicate()
+	var own := _own_sum(p)
+	var rest: Array = all.map(func(x): return x["id"]).filter(func(x): return owned(p, x) and not out.has(x))
 	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
-	return best + rest.slice(0, slots(p) - best.size())
+	while out.size() < slots(p) and not rest.is_empty():
+		var top := {}   # 역할마다 보유 효과가 가장 큰 한 명씩만 비교
+		for id in rest:
+			if not top.has(info(id)["role"]):
+				top[info(id)["role"]] = id
+		var pick: String = top.values().reduce(func(a, b): return b if _side(p, out + [b], own) > _side(p, out + [a], own) else a)
+		out.append(pick)
+		rest.erase(pick)
+	return out
 
 
 static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지
@@ -512,10 +538,8 @@ static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력�
 	return team_value(p, best) > team_value(p, party(p)) * 1.01 or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
 
 
-static func fill(p) -> void:   # 새로 열린 칸을 보유 효과가 큰 동료로 채움
-	var rest: Array = p.comp.keys().filter(func(x): return owned(p, x) and not p.comp_party.has(x))
-	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
-	p.comp_party = party(p) + rest.slice(0, maxi(slots(p) - party(p).size(), 0))
+static func fill(p) -> void:   # 새로 열린 칸만 채움
+	p.comp_party = _fill(p, party(p))
 	p._cp = -1.0
 
 
@@ -531,8 +555,8 @@ static func _roles(ids: Array) -> int:
 	return r.size()
 
 
-static func synergy(p) -> bool:
-	return _roles(main(p)) >= SYN_ROLES
+static func synergy(ids: Array) -> float:
+	return SYNERGY.get(_roles(ids), 0.0)
 
 
 static var sim_off := false   # 밸런스 원인 분리 실험용 (tests/alpha_playthrough.gd "nocomp") — 게임에서는 늘 false
@@ -551,7 +575,7 @@ static func passive_mult(p, t: int) -> float:
 static func cp_mult(p) -> float:
 	if _off(p):
 		return 1.0
-	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * bond_mult(p) * (1.0 + SYNERGY_PCT if synergy(p) else 1.0)
+	return passive_mult(p, ATK) * passive_mult(p, HP) * passive_mult(p, HEAL) * own_mult(p) * bond_mult(p) * (1.0 + synergy(party(p)))
 
 
 # 인연: 정해진 세 명을 모두 모으면 켜고, 셋의 별이 함께 오를 때마다 한 단계. 40명 모두 한 곳 이상에 들어 있음. p.bonds[이름] = 켠 단계
