@@ -87,8 +87,15 @@ static func watch(p, key: String, s: int = 0) -> bool:
 	return true
 
 
+const SYS_OPEN := {3: 150, 4: 250}   # 펫, 유물: 메뉴와 소환이 함께 열리는 최고 기록. 첫날 막히는 보스마다 새 종류가 하나씩
+
+
+static func sys_open(p, s: int) -> bool:
+	return p.best >= SYS_OPEN.get(s, 0) or p.ended
+
+
 static func free_pull_ready(p, s: int) -> bool:
-	return PlayerGame.SYS.has(s) and int(p.daily.get("free1_%d" % s, 0)) == 0
+	return PlayerGame.SYS.has(s) and sys_open(p, s) and int(p.daily.get("free1_%d" % s, 0)) == 0
 
 
 # 시스템별 하루 1회 무료 1연 (10연이 아니라 1회 소환)

@@ -1436,9 +1436,13 @@ func _draw() -> void:
 			_hint_ms = Time.get_ticks_msec()
 		# 탭 안내 — 풀밭 위 가운데, 깜빡임 / 엔딩 뒤(탭해도 진행 없음)엔 숨김
 		var ha := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 250.0)
-		var thp := Vector2(0, maxf(150.0, size.y * 0.42))
+		var thp := Vector2(0, 132.0 if size.y < 500.0 else size.y * 0.42)   # 낮은 화면에서는 영웅 머리 위
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
+	if h >= 700.0 and info.get("next", "") != "" and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+		var nt := Lang.s(info["next"])
+		draw_string_outline(font, Vector2(0, 140), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
+		draw_string(font, Vector2(0, 140), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
 	if _flash_t > 0.0 and not (_toast_on() and size.y < 500.0):
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.12 * fa))

@@ -1562,7 +1562,7 @@ func _first_prestige_tick(dt: float) -> void:
 func _weak_system() -> int:   # 공짜 소환이 남은 종류, 없으면 가장 적게 뽑은 종류
 	if Companions.discovered(game) <= 1:   # 용사뿐이면 영웅부터
 		return Companions.SYS
-	var o := PlayerGame.SYS.duplicate()
+	var o := PlayerGame.SYS.filter(func(s): return Ads.sys_open(game, s))
 	for s in o:
 		if Ads.free_pull_ready(game, s):
 			return s
@@ -5052,7 +5052,7 @@ func _refresh_summon_faces(s: int) -> void:
 		box.remove_child(ch)   # 남는 높이를 잴 때 옛 그림이 섞이지 않게 바로 뺌
 		ch.queue_free()
 	var is_c := s == Companions.SYS
-	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top)
+	var picks: Array = (Companions.all if is_c else Codex.list(s)).filter(func(x): return x["rarity"] <= top and x["id"] != Companions.HERO)   # 처음부터 가진 용사는 뺌
 	picks.sort_custom(func(a, b): return [b["rarity"], a["id"]] < [a["rarity"], b["id"]])
 	_summon_banner(box, s, picks.slice(0, 5))
 
@@ -5742,6 +5742,8 @@ func _show_summon_all(rs: Array) -> void:
 
 
 func _pity_text(s: int, sep := "      ") -> String:   # "SR 확정까지 37회"
+	if game.first_ten(s):   # 아래에 [첫 10회 SR 1명 확정]이 있음
+		return ""
 	var out := []
 	for i in range(PlayerGame.PITY.size()):
 		if game.pity_left(s, i) >= 0:
@@ -6826,6 +6828,8 @@ func _hand_target() -> Button:
 				return trait_buttons[tid]
 	if game.loops > 0 or battle_view.in_contest() or _modal_open():
 		return null
+	if event_card.visible:   # 돌발 이벤트가 퀘스트 줄을 덮은 동안
+		return event_box.find_children("*", "Button", false, false)[0]
 	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
 		if not Tutorial.quest_ready(game):
 			for db in dg_btns:
@@ -6845,7 +6849,7 @@ func _hand_target() -> Button:
 	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
 		if not _at_wall() and _gold_rich():
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
-		if not _at_wall() and game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS:
+		if game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:   # 몰아치던 돌파가 식었을 때
 			return _wall_pull(menu_btns["소환"])
 		return _wall_pull(quest_btn) if _at_wall() else null
 	if k == "grow" and (Companions.discovered(game) <= 1 or Tutorial.quest_page(game) == "소환"):
@@ -6861,7 +6865,7 @@ func _hand_target() -> Button:
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
 				return pb[0]
-	var to: Button = {"upg": grow_all_btn, "grow": comp_ui.get("up" if Companions.discovered(game) > 1 else "go")}.get(k)   # 용사뿐이면 소환부터
+	var to: Button = {"upg": grow_all_btn, "raid": btn_raid, "grow": comp_ui.get("up" if Companions.discovered(game) > 1 else "go")}.get(k)   # 용사뿐이면 소환부터
 	return null if to != null and (to.disabled or not to.visible) else to
 
 
@@ -10654,6 +10658,8 @@ func _process(delta: float) -> void:
 	game.auto_hold = seeing and _hold_t < 60.0   # 창 뒤에서 환생하지 않게. 띄워 둔 채 자리를 비우면 1분 뒤 다시 진행
 	var left := delta * time_scale
 	var n := 0
+	if game.loops == 0 and dim.visible and _hold_t < 60.0:   # 첫 환생 전에는 소환 창 뒤에서 보스를 지나치지 않게 멈춤. 닫으면 세진 만큼 눈앞에서 돌파
+		left = 0.0
 	while left > 0.0 and n < 4000:
 		var d := minf(left, GameLoop.DT_MAX)
 		game.step(d)
@@ -10701,7 +10707,7 @@ func _process(delta: float) -> void:
 # 탭 점진 공개 — 초반엔 핵심 탭만 보이고 진행하며 열림 (조건: [탭 이름, 최고 스테이지, 일차])
 # 장르 공통 점진 해금: 처음엔 성장·장비·영웅·소환·상점만, 펫·유물·이벤트·특성은 진행에 따라 (환생하면 모두 열림)
 const TAB_LOOP := {"특성": 1, "이벤트": 2, "업적": 3, "패스": 3}
-const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", 200, 0], ["유물", 500, 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # 기록 화면은 엔딩을 본 뒤에만
+const TAB_OPEN := [["던전", 100, 0], ["강화", 100, 0], ["도감", 50, 0], ["펫", Ads.SYS_OPEN[3], 0], ["유물", Ads.SYS_OPEN[4], 0], ["도전", 1000, 0], ["옵션", 2000, 0], ["특성", 3000, 0], ["이벤트", 0, 2], ["패스", 0, 3], ["업적", 0, 2], ["리포트", 1 << 30, 0]]   # 기록 화면은 엔딩을 본 뒤에만
 
 
 # 탭 아이콘 (assets/icons/tab_<이름>.png, tools/gen_icons.py 로 생성)
@@ -11305,6 +11311,11 @@ func _apply_tab_open(gm) -> void:
 					r.visible = not hide
 		if menu_btns.has(t[0]):
 			_menu_lock(t[0], t[1] if hide else 0)
+	for s in Ads.SYS_OPEN:   # 소환 탭은 그 메뉴와 함께 열림
+		var stb: Button = summon_tabs[SUMMON_ORDER.find(s)]
+		stb.visible = Ads.sys_open(gm, s)
+		if not stb.visible and stb.get_meta("on_seg", false):
+			summon_tabs[0].pressed.emit()
 	for g in GROUPS:   # 묶음 버튼은 안의 페이지가 하나라도 열리면 보임
 		var gc := tabs.get_node_or_null(g) as TabContainer
 		if gc != null and menu_btns.has(g):
@@ -11706,7 +11717,7 @@ func _refresh() -> void:
 	var ttl := Achievements.title(gm)
 	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "",
-			"goblin": gm.event.get("id", "") == "goblin",
+			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff(),
@@ -12452,6 +12463,7 @@ func _refresh_shop_side(gm: PlayerGame) -> void:   # _refresh_shop 의 나머지
 		lim_btn.text = _hms(Packages.secs(gm, lo[0]))
 	for pl in get_tree().get_nodes_in_group("pity"):
 		pl.text = _pity_text(pl.get_meta("s"), "\n")
+		pl.self_modulate.a = 0.0 if pl.text == "" else 1.0   # 빈 딱지가 남지 않게
 	for gl in get_tree().get_nodes_in_group("pkg_pig"):
 		gl.text = NumFmt.korean(floorf(gm.pig))
 	for sl in get_tree().get_nodes_in_group("pkg_stone"):

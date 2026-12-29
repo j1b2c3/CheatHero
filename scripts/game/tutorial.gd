@@ -37,7 +37,7 @@ const QUESTS := [
 	["pulls", "소환 %s회", 10, 0, 10, "소환"],
 	["stage", "%s 돌파", 0, 0, 0, "성장"],   # 받은 때 최고 기록의 바로 다음 보스까지
 	["kill", "몬스터 %s마리 처치", 15, 10, 300, "성장"],
-	["grow", "장비·영웅 강화 %s회", 3, 0, 3, "영웅"],
+	["grow", "장비·영웅 강화 %s회", 1, 0, 1, "영웅"],   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물지 않게
 ]
 
 
@@ -56,8 +56,6 @@ static func quest_def(p) -> Array:
 			return ["pulls", "소환 %s회", 5, 0, 5, "소환"]
 		var c: Array = CONTENT[lap / 2 % CONTENT.size()]
 		return c if p.best >= c[6] else CONTENT[0]
-	if p.quest_idx % QUESTS.size() == 4 and lap > 0:   # 재료가 모자라 첫날 30분 넘게 1/3 에 머물지 않게
-		return ["grow", "장비·영웅 강화 %s회", 1, 0, 1, "영웅"]
 	return QUESTS[p.quest_idx % QUESTS.size()]
 
 
@@ -128,8 +126,8 @@ static func skip_stuck(p) -> void:
 		p.quest_got = 0
 
 
-static func next_unlock(p) -> String:
-	for u in UNLOCKS:
+static func next_unlock(p) -> String:   # 첫날 열리는 메뉴부터
+	for u in [[100, "던전"], [Ads.SYS_OPEN[3], "펫"], [Ads.SYS_OPEN[4], "유물"]] + UNLOCKS:
 		if p.max_g < u[0]:
 			return "%s   %s" % [u[1], Formulas.label(u[0])]
 	return ""

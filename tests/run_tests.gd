@@ -2429,6 +2429,11 @@ func _test_player() -> void:
 	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
+	var nu := PlayerGame.new(3)   # 펫·유물 소환은 그 메뉴와 함께 열리고, 다음에 열리는 것이 차례로 보임
+	var nu0: bool = Ads.free_pull(nu, 3).is_empty() and Tutorial.next_unlock(nu).begins_with("던전")
+	nu.best = 150
+	nu.max_g = 150
+	_check("pet summon opens with menu", nu0 and not Ads.free_pull(nu, 3).is_empty() and Ads.free_pull(nu, 4).is_empty() and Tutorial.next_unlock(nu).begins_with("유물"), Tutorial.next_unlock(nu))
 	# 소환 티켓: 먼저 쓰이고, 모자라면 다이아로, 다이아도 없으면 남은 만큼. 저장과 우편을 거쳐도 그대로
 	var tkp := PlayerGame.new(3)
 	tkp.gems = 1000.0

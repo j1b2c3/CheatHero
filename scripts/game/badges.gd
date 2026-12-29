@@ -19,7 +19,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		out["모험"] = true
 		out["도전"] = true
 	for s in PlayerGame.SYS:
-		if Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10:
+		if Ads.sys_open(p, s) and (Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10):
 			out["소환"] = true
 	if p.grade_tickets() > 0:   # 안 쓴 등급 선택권
 		out["소환"] = true
