@@ -151,15 +151,13 @@ func _init() -> void:
 	_bg_ci.show_behind_parent = true
 	_bg_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg_ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var bsm := ShaderMaterial.new()   # 색 수를 줄이고(점 섞기) 채도와 밝기를 낮춰 캐릭터가 앞으로 나오게
+	var bsm := ShaderMaterial.new()   # 색 수를 줄이고 채도와 밝기를 낮춰 캐릭터가 앞으로 나오게
 	bsm.shader = Shader.new()
 	bsm.shader.code = """shader_type canvas_item;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	ivec2 p = ivec2(UV / TEXTURE_PIXEL_SIZE);
-	float d = float(((p.x & 1) * 2 + (p.y & 1) * 3) & 3) / 4.0 - 0.375;
 	vec3 q = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.88) * 0.86;
-	COLOR = vec4(floor(q * 16.0 + 0.5 + d * 0.45) / 16.0, 1.0) * vec4(1.0, 1.0, 1.0, COLOR.a);
+	COLOR = vec4(floor(q * 24.0 + 0.5) / 24.0, 1.0) * vec4(1.0, 1.0, 1.0, COLOR.a);
 }"""
 	_bg_ci.material = bsm
 	_bg_ci.draw.connect(_draw_bg)
@@ -205,11 +203,11 @@ func _toast_on() -> bool:   # 보스에 막힌 동안엔 알림 띠가 경고·�
 
 
 func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
-	return 152.0 if info.get("wall", false) else 92.0
+	return (116.0 if size.y < 500.0 else 152.0) if info.get("wall", false) else 92.0
 
 
 func _dmg_top() -> float:   # 피해 숫자가 올라갈 수 있는 높이 — 알림 띠, [보스 도전] 줄, 보스 막대 아래까지
-	return _toast_y() + 44.0 if _toast_on() else 148.0 if info.get("wall", false) and not in_contest() else 60.0
+	return _toast_y() + 44.0 if _toast_on() else (112.0 if size.y < 500.0 else 148.0) if info.get("wall", false) and not in_contest() else 60.0
 
 
 # 레이드·탑·승급 던전 전투 장면. 누르면 건너뜀
@@ -734,7 +732,7 @@ func _win(txt: String, big: bool, gem: float) -> void:   # 보스 승리 띠와 
 func _draw_win() -> void:
 	if _win_t <= 0.0 or in_contest():
 		return
-	var font := get_theme_default_font()
+	var font := UiTheme.disp()
 	var a := clampf(_win_t * 2.0, 0.0, 1.0)
 	var pop := 1.0 + 0.25 * clampf(1.0 - (2.2 - _win_t) / 0.15, 0.0, 1.0)   # 처음에 톡 커짐
 	var cx := _sx0() + _sw() / 2.0
@@ -1003,7 +1001,7 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 
 
 func _ground() -> float:   # 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
-	return size.y - maxf(90.0, 64.0 + (size.y - 600.0) * 0.52)
+	return size.y - maxf(100.0 if size.y < 500.0 else 90.0, 64.0 + (size.y - 600.0) * 0.52)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
 
 
 func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블린이 앞쪽을 뛰어다님 (누르면 on_goblin)
@@ -1060,7 +1058,7 @@ func _draw() -> void:
 	var wd: int = clampi(int(info.get("world", 1)), 1, 10) if not in_contest() else int(_ct["bg"])
 	var dash: bool = info.get("dash", false) and not in_contest()
 	var ground := _ground()   # 상자·연기도 같은 바닥을 쓰게 함수로
-	var k := clampf(h / 300.0, 1.0, 1.9)   # 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
+	var k := clampf(h / 300.0, 1.0, 1.9) * (0.94 if h < 500.0 else 1.0)   # 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한
 		k = clampf(w / 356.0, 1.0, 1.95) if h >= 700.0 else clampf(minf(k, w / 600.0), 1.0, 1.9)
 	var pxs := maxf(get_screen_transform().get_scale().x, 0.01)   # 도트 한 칸이 화면 픽셀에 딱 맞게
@@ -1152,6 +1150,8 @@ func _draw() -> void:
 		if many:
 			tpos = [[-58.0, -30.0], [-110.0, -14.0], [-128.0, 24.0], [-88.0, 58.0], [-50.0, 24.0], [2.0, 62.0]]
 	var last := tpos.size() - 1
+	if h < 500.0:   # 낮은 화면: 펫이 스킬 칸 뒤로 숨지 않게
+		tpos[last][1] = 12.0
 	var order := range(team.size())   # 뒤에 선 동료부터 그림
 	var slot_of := func(i: int) -> int: return last if team[i][2] else mini(i, last - 1)
 	order.sort_custom(func(a, b): return tpos[slot_of.call(a)][1] < tpos[slot_of.call(b)][1])
@@ -1400,7 +1400,7 @@ func _draw() -> void:
 			_fx("%s_%s" % [sfx_n[2], sfx_n[0]], (ph - 0.8) / 0.2, tgt + Vector2(0, 26.0 * k if on_ground else 0.0))
 	for sp in _sparks:
 		draw_rect(Rect2(sp[0] - Vector2(_dot, _dot), Vector2(_dot, _dot) * 2.0), Color(1, 0.85, 0.3, clampf(sp[2] * 2.0, 0.0, 1.0)))
-	var font := get_theme_default_font()
+	var font := UiTheme.disp()
 	if blocked and _fail_t <= 0.0 and _warn_t <= 0.0:
 		if _narrow():   # 세로 화면 — 땅 기준 높이는 보스 이름·체력 막대와 겹침, 위쪽 알림 띠(y 92~132) 바로 아래로 (왼쪽 버튼 열 피함)
 			pass
@@ -1518,7 +1518,7 @@ func _draw() -> void:
 		var ftx := "남은 체력 %d%%" % ceili(fl * 100.0)
 		draw_string_outline(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, 5, Color(0, 0, 0, fa2))
 		draw_string(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
-	if _warn_t > 0.0 and _banner_t <= 0.0:   # 보스 등장 경고 띠 (깜빡임)
+	if _warn_t > 0.0 and _banner_t <= 0.0 and (size.y >= 500.0 or str(info.get("boss_kind", "")) != ""):   # 낮은 화면의 보통 보스는 위쪽 막대에 이름이 있음 / 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)
 		var wy := maxf(size.y * 0.3, 156.0)   # 메뉴를 연 낮은 화면에서 [강해지기] 줄 아래로
 		var wlx := _sx0()   # 양옆 아이콘 줄 사이

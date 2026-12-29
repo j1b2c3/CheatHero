@@ -64,6 +64,7 @@ var ad_system := 2   # 고르기 칸 대신 위에서 보고 있는 종류를 �
 var ticket_btn: Button
 var summon_result: Label
 var stat_rows: Array = []
+var stat_lvs: Array = []   # 능력치 레벨 (이름보다 크게)
 var stat_btns: Array = []   # 능력치 강화 버튼 (비용 표시)
 var growth_info: Label
 var stat_tags: Array = []   # 능력치 줄의 "추천" 딱지
@@ -481,7 +482,8 @@ func _ready() -> void:
 	page_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(page_icon)
 	page_title = Label.new()
-	page_title.add_theme_font_size_override("font_size", 22)
+	page_title.add_theme_font_size_override("font_size", 24)
+	page_title.add_theme_font_override("font", UiTheme.disp())
 	page_title.add_theme_color_override("font_color", UiTheme.GOLD)
 	head.add_child(page_title)
 	head_tabs = HBoxContainer.new()
@@ -1743,6 +1745,7 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 
 const GROUPS := {"성장·특성": ["성장", "특성"], "동료·펫": ["동료", "펫", "도감"], "장비·유물": ["장비", "스킬", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
 	 "일괄": ["강화", "옵션", "정보"]}
+const PAGE_TINT := {"성장·특성": Color(0.72, 1.3, 1.0), "장비·유물": Color(0.85, 1.2, 1.25), "동료·펫": Color(1.0, 1.0, 1.15), "소환": Color(1.5, 0.92, 1.35), "모험": Color(1.6, 1.0, 1.0), "상점": Color(1.75, 1.15, 0.72), "미션": Color(1.4, 1.15, 0.85)}
 const GROUP_ICON := {"성장·특성": "성장", "장비·유물": "장비", "동료·펫": "동료", "모험": "던전", "미션": "일일", "일괄": "강화"}
 
 
@@ -1963,12 +1966,16 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(sh)
-	var on := Panel.new()   # 효과가 도는 동안 빛나는 테두리
+	var on := ColorRect.new()   # 효과가 도는 동안 아래에 켜지는 줄
 	on.name = "on"
 	on.visible = false
 	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	on.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color("ffe08a"), 10, 3))
+	on.color = Color("ffe08a")
+	on.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	on.offset_left = 6.0
+	on.offset_right = -6.0
+	on.offset_top = -9.0
+	on.offset_bottom = -5.0
 	b.add_child(on)
 	var l := Label.new()
 	l.name = "sec"
@@ -1983,7 +1990,8 @@ func _skill_slot(b: Button) -> void:   # 네모 스킬 칸 (장르 공통: 그�
 
 func _skill_slot_col(b: Button, col: Color) -> void:   # 등급 색 바탕
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := _grade_box(col, 5, 0.15 if st == "hover" else 0.0)
+		var sb := UiTheme.tex("tile", 5, 5)   # 여덟 칸이 한꺼번에 번쩍이지 않게 장식 틀 없이 옅은 색
+		sb.modulate_color = Color.from_hsv(col.h, col.s * 0.6, col.v).lightened(0.15 if st == "hover" else 0.0)
 		b.add_theme_stylebox_override(st, sb)
 
 
@@ -1997,9 +2005,9 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 	sh.visible = cd > 0.0 and left <= 0.0
 	sh.anchor_top = 1.0 - clampf(cd / maxf(cd_max, 0.1), 0.0, 1.0)
 	var l: Label = b.get_node("sec")
-	l.text = "%.0f" % ceilf(cd) if cd > 0.0 and left <= 0.0 else ""   # 효과가 도는 동안은 초록 테두리만
+	l.text = "%.0f" % ceilf(cd) if cd > 0.0 and left <= 0.0 else ""   # 효과가 도는 동안은 아래 줄만
 	b.disabled = cd > 0.0
-	(b.get_node("on") as Panel).visible = left > 0.0
+	(b.get_node("on") as ColorRect).visible = left > 0.0
 
 
 var _side_cols: Array[Control] = []   # 전투 화면 양옆 버튼 열
@@ -2484,6 +2492,12 @@ func _card(parent: Node) -> VBoxContainer:
 	return cv
 
 
+func _card_tint(pc: Control, col: Color) -> void:   # 카드 왼쪽에 종류 색을 옅게 (모두 같은 파란 상자로 보이지 않게)
+	pc.draw.connect(func():
+		var s := pc.size
+		pc.draw_polygon(PackedVector2Array([Vector2(4, 4), Vector2(s.x * 0.55, 4), Vector2(s.x * 0.55, s.y - 5), Vector2(4, s.y - 5)]), PackedColorArray([Color(col, 0.42), Color(col, 0.0), Color(col, 0.0), Color(col, 0.42)])))
+
+
 func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나누기 [[버튼들], [상자들]]
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -2528,7 +2542,7 @@ func _refresh_stage() -> void:
 		if si < enh_btns.size():
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 96
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 150 if si == Companions.SYS else 96
 				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2
 				enh_all[si].custom_minimum_size.y = 72 if page_big else 0
 				enh_all[si].add_theme_font_size_override("font_size", 24 if page_big else 17)
@@ -5139,6 +5153,9 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		nm.add_theme_constant_override("outline_size", 8 if top else 6)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nm.visible = not top or k == 0
+		if top:
+			nm.add_theme_font_override("font", UiTheme.disp())
+			nm.add_theme_stylebox_override("normal", UiTheme.box(Color(col.darkened(0.55), 0.8), Color(col, 0.0), 8, 0))
 		if top and k > 0:
 			tb.modulate = Color(0.62, 0.62, 0.74)
 		var bottom := (334.0 if k == 0 else 322.0) if is_c else (272.0 if k == 0 else 249.0)
@@ -5153,6 +5170,16 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 			q[0].offset_right = q[3]
 			q[0].offset_top = q[1] + bh - 344.0
 			q[0].offset_bottom = q[2] + bh - 344.0
+			if top and k > 0:   # 뒤의 넷은 바깥으로 벌리고 안쪽 둘은 한 걸음 뒤로
+				q[0].offset_left += [0.0, -26.0, 0.0, 26.0, 0.0][at]
+				q[0].offset_right += [0.0, -26.0, 0.0, 26.0, 0.0][at]
+				q[0].offset_top -= 40.0 if at == 1 or at == 3 else 0.0
+				q[0].offset_bottom -= 40.0 if at == 1 or at == 3 else 0.0
+			elif top and q[0] == nm:
+				nm.offset_top -= 26.0
+				nm.offset_bottom -= 14.0
+				nm.offset_left = -60.0
+				nm.offset_right = 60.0
 		if at == 0 or at == 4:
 			# ponytail: 액자 폭 640 고정 (화면 폭 720 고정이라), 폭이 바뀌면 resized 때 다시 계산
 			var over := maxf(0.0, h * tb.texture_normal.get_width() / tb.texture_normal.get_height() / 2.0 + 6.0 - 640.0 * 0.124)
@@ -5307,6 +5334,8 @@ func _build_summon() -> void:
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
+			b.add_theme_stylebox_override("disabled", UiTheme.tex("btn_sub"))   # 다이아가 모자라도 구멍처럼 어둡지 않게, 값만 빨강
+			b.add_theme_color_override("font_disabled_color", Color("ff9a9a"))
 		pull_btns[-2][0].size_flags_stretch_ratio = 1.6   # 100회
 	v.move_child(nwc.get_parent(), cards.get_index())
 	var adt := Label.new()
@@ -5923,7 +5952,8 @@ func _fit_stats() -> void:   # 긴 휴대폰: 능력치 줄이 높아지는 만�
 		b.custom_minimum_size = Vector2(160, 54) + Vector2(14, 32) * k
 		b.add_theme_font_size_override("font_size", roundi(16 + 4 * k))
 		(b.get_parent().get_child(0).get_child(0) as Control).custom_minimum_size = Vector2(46, 44) * (1.0 + 0.6 * k)
-		stat_rows[i].add_theme_font_size_override("font_size", roundi(20 + 3 * k))
+		stat_rows[i].add_theme_font_size_override("font_size", roundi(18 + 3 * k))
+		stat_lvs[i].add_theme_font_size_override("font_size", roundi(24 + 4 * k))
 		stat_gains[i].add_theme_font_size_override("font_size", roundi(17 + 4 * k))
 		if i < 2:
 			stat_brks[i][1].custom_minimum_size.y = 16 + 8 * k
@@ -5952,6 +5982,7 @@ func _build_growth() -> void:
 	for i in range(4):
 		var row := HBoxContainer.new()
 		var gc := _card(v)   # 능력치 줄을 카드로
+		_card_tint(gc.get_parent(), [Color("d9643a"), Color("d8445f"), Color("d9a53a"), Color("b45be0")][i])
 		gc.add_child(row)
 		gc.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL   # 승급 줄이 없는 초반에 아래가 비지 않게 나눠 채움
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -5981,6 +6012,11 @@ func _build_growth() -> void:
 		lh.add_theme_constant_override("separation", 6)
 		lv.add_child(lh)
 		lh.add_child(l)
+		l.add_theme_color_override("font_color", Color("c9d1f5"))
+		var ll := Label.new()
+		lh.add_child(ll)
+		stat_lvs.append(ll)
+		ll.add_theme_font_override("font", UiTheme.disp())
 		var lt := Label.new()
 		lt.text = "추천"
 		lt.visible = false
@@ -6026,6 +6062,8 @@ func _build_growth() -> void:
 			_flash_if(l, game.upgrade_stat(i, grow_mult))
 			_boost_diff(grow_cards, st0, Array(game.stats))
 			_refresh()))
+		stat_btns[i].add_theme_stylebox_override("disabled", UiTheme.tex("btn_sub"))   # 골드가 모자라도 구멍처럼 어둡지 않게
+		stat_btns[i].add_theme_color_override("font_disabled_color", Color("ff9a9a"))
 		_hold_repeat(stat_btns[i])   # G-10 — 위쪽 배수만큼, 꾹 누르면 연속
 		for gb in row.get_children():   # 강화 버튼을 넓고 크게 (누르기 쉽게)
 			if gb is Button:
@@ -7804,11 +7842,11 @@ func _cell_labels(b: Button, low := 4.0) -> void:   # 보상 칸 공통: 오른�
 	var ok := TextureRect.new()
 	ok.name = "ok"
 	ok.visible = false
-	ok.texture = UiTheme.icon("res://assets/art/ui_ok.png", 26)
+	ok.texture = UiTheme.icon("res://assets/art/ui_ok.png", 22)
 	ok.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(ok)
 	ok.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)   # 받은 그림과 수량을 덮지 않게 모서리에
-	ok.position += Vector2(-30, 4)
+	ok.position += Vector2(-20, -4)
 
 
 func _reward_tile(b: Button, h: int) -> void:   # 다이아 그림 + 양 + 조건 칸
@@ -7848,12 +7886,16 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	(b.get_node("amt") as Label).text = _amt(amount)
 	(b.get_node("ok") as TextureRect).visible = got
 	b.self_modulate.a = 0.6 if got else 1.0
+	(b.get_node("amt") as Label).modulate.a = 0.55 if got else 1.0
 	if b.get_meta("amt", -1.0) != amount:
 		b.set_meta("amt", amount)
 		b.icon = _it_icon([pic, amount], 46)
 	b.disabled = not can
 	_hl(b, can)
 	_wait_look(b, not got and not can)
+	if got:   # 조건 글도 수량과 같은 세기로, 금테는 끔
+		b.remove_theme_stylebox_override("disabled")
+		_tint(b, "font_disabled_color", Color("e4e8ff"))
 	_tile_state(b, "", false, -1.0 if got else frac)
 
 
@@ -9412,7 +9454,8 @@ func _build_enhance() -> void:
 		hic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		head.add_child(hic)
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 20)
+		l.add_theme_font_size_override("font_size", 28)
+		l.add_theme_font_override("font", UiTheme.disp())
 		l.add_theme_color_override("font_color", UiTheme.GOLD)
 		head.add_child(l)
 		enh_labels.append(l)
@@ -10532,6 +10575,11 @@ func _open_page(nm: String) -> void:
 	page_title.text = nm
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
+	var psb := UiTheme.tex("panel", 12, 10)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
+	for m in PAGE_TINT:
+		if m == nm or GROUPS.get(m, []).has(nm):
+			psb.modulate_color = PAGE_TINT[m]
+	tabs.add_theme_stylebox_override("panel", psb)
 	page_icon.texture = null   # 열린 메뉴(또는 그 페이지를 품은 묶음) 버튼의 아이콘
 	for m in menu_btns:
 		if m == nm or GROUPS.get(m, []).has(nm):
@@ -11449,7 +11497,7 @@ func _refresh() -> void:
 		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)
 		attend_tiles[-1].set_meta("amt", -1.0)
 		(attend_tiles[-1].get_node("amt") as Label).text = ""
-	_rar_mark(attend_tiles[-1], int(Companions.info(Daily.ATTEND_HERO)["rarity"]) if hero7 else -1)
+	_rar_mark(attend_tiles[-1], int(Companions.info(Daily.ATTEND_HERO)["rarity"]) if hero7 and a_in < 7 else -1)
 	var any_r: bool = _badge.has("미션")   # 위에서 이미 계산함
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
@@ -11740,7 +11788,9 @@ func _refresh() -> void:
 	grow_btn.visible = _at_wall()   # 막혔을 때만
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
-	bb.offset_top = minf(98.0, battle_view.size.y - 86.0 - BTN_MIN_H)   # 페이지가 열려 전투 띠가 낮아지면 예전처럼 바닥 기준
+	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
+	for sb: Button in skill_btns + comp_sk_btns:
+		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(66, 66)
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.visible = not gm.boss_auto
@@ -11942,7 +11992,9 @@ func _refresh() -> void:
 			stat_brks[i][0].visible = bon
 			stat_brks[i][1].value = maxi(0, gm.stats[i] - brk + 100)
 			stat_brks[i][2].text = "%d / 100" % maxi(0, gm.stats[i] - brk + 100)
-		stat_rows[i].text = stat_rows[i].text.get_slice("\n", 0)
+		var nl2: PackedStringArray = stat_rows[i].text.get_slice("\n", 0).split("  ", true, 1)
+		stat_rows[i].text = nl2[0]
+		stat_lvs[i].text = nl2[1]
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)

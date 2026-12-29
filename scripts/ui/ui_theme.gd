@@ -80,6 +80,18 @@ static func bar_fill(bg: Color, _radius: int) -> StyleBox:
 
 
 # 픽셀아트 9-슬라이스 틀. 테두리 8px 은 늘지 않고 안쪽만 늘어남
+static var _disp: FontVariation
+
+
+static func disp() -> Font:   # 제목과 큰 숫자: 같은 글꼴을 굵게 기울여 본문과 다르게
+	if _disp == null:
+		_disp = FontVariation.new()
+		_disp.base_font = load("res://assets/fonts/NotoSansKR-ExtraBold.ttf")
+		_disp.variation_embolden = 0.5
+		_disp.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.16, 1), Vector2.ZERO)
+	return _disp
+
+
 static func tex(name: String, pad_x: int = 10, pad_y: int = 6) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("res://assets/ui/%s.png" % name)
@@ -197,7 +209,7 @@ static func make() -> Theme:
 	t.set_constant("line_spacing", "Button", -4)   # 두 줄 단추가 너무 높아지지 않게
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color("8f98c0"))
+	t.set_color("font_disabled_color", "Button", Color("a4acd0"))
 	t.set_type_variation("SubButton", "Button")   # 보조 단추 (패키지, 이동, 확률, 기록처럼 주 행동이 아닌 것)
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "SubButton", tex({"pressed": "btn_pressed", "disabled": "btn_disabled"}.get(st, "btn_sub")))
