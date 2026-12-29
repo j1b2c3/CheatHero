@@ -1,4 +1,4 @@
-# 영웅 — 핵심 뽑기 콘텐츠 (사용자 설계 2026-12-20, 문서/지난기록/CheatHero_영웅_뽑기_설계.md)
+# 영웅 — 핵심 뽑기 콘텐츠 (사용자 설계 2026-12-20, 문서/지난기록/CheatHero_동료_뽑기_설계.md)
 # 영웅마다 이름·직업·일러스트·액티브 스킬·패시브·돌파(중복 조각)·레벨(영혼석과 역할 훈련서)·전용 무기·전용 장신구·코스튬.
 # 데이터: data/companions.csv (등급은 codex_rarity.csv 공용). 영웅을 추가하려면 CSV 한 줄 + tools/gen_comp_illust.py 실행.
 # 획득: 영웅 소환 — 늘어난 holdings[2] 를 sync() 가 같은 등급 묶음(Codex.rarity_of_grade)의 영웅으로 바꿈.
