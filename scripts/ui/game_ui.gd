@@ -8687,15 +8687,12 @@ func _raid_draw(ci: CanvasItem, sz: Vector2) -> void:
 	ci.draw_texture_rect(t, Rect2((sz.x - w) / 2.0, sz.y - h, -w, h), false)
 
 
-func _team_cast(id: String) -> Array:   # 원정 팀에 나올 그림: 전투에 안 나간 영웅을 높은 등급부터 셋씩, 펫 팀은 데리고 다니지 않는 펫 둘
+func _team_cast(id: String) -> Array:   # 원정 팀에 나올 그림: 고른 역할의 영웅 셋, 펫 팀은 데리고 다니지 않는 펫 둘
 	if id == "pet":
 		var ps: Array = Codex.list(3).map(func(q): return q["id"]).filter(func(q): return Codex.copies(game, q) > 0 and q != Codex.pet(game))
 		ps.reverse()   # 등급이 높은 순
 		return ps.slice(0, 2).map(func(q): return UiTheme.icon(Codex.icon(q), 60))
-	var ids: Array = Companions.all.map(func(q): return q["id"]).filter(func(q): return Companions.owned(game, q) and not Companions.party(game).has(q))
-	ids.sort_custom(func(a, b): return [Companions.info(a)["rarity"], a] > [Companions.info(b)["rarity"], b])
-	var k: int = ["t1", "t2", "t3"].find(id)
-	return ids.slice(k * 3, k * 3 + 3).map(func(q): return UiTheme.icon(Companions.illust(game, q), 66))
+	return Unlocks.exp_heroes(game, id).map(func(q): return UiTheme.icon(Companions.illust(game, q), 66))
 
 
 func _team_scene(ci: Control, sz: Vector2, id: String) -> void:   # 파견 중이면 배경이 흐르고 걸음, 쉬는 중이면 제자리, 잠긴 팀은 그림자
@@ -9073,6 +9070,13 @@ func _build_contents() -> void:
 		pb.max_value = 1.0
 		cv.add_child(pb)
 		e[id] = pb
+		if game.exp_roles.has(id):   # 누르면 보낼 역할이 바뀜
+			var rb := _btn(cv, "", func():
+				Unlocks.exp_turn(game, id)
+				tp.remove_meta("cast")
+				_refresh())
+			rb.custom_minimum_size.y = 48
+			e["role_" + id] = rb
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 6)
 	e["body"].add_child(hrow)
@@ -9322,6 +9326,12 @@ func _refresh_contents() -> void:
 				e[id].value = 0.0
 				team_labels[id].text = "%s  대기" % nm if op else Formulas.label(t[1]) + " 개방"
 			team_labels[id].modulate.a = 1.0 if op else 0.5
+			if e.has("role_" + id):
+				var rb: Button = e["role_" + id]
+				rb.visible = op
+				rb.disabled = gm.exp_teams.has(id)
+				rb.icon = UiTheme.icon("res://assets/icons/book_%d.png" % Unlocks.exp_role(gm, id), 28)
+				rb.text = "%s +%s" % [Companions.ROLES[Unlocks.exp_role(gm, id)], NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8))]
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
 

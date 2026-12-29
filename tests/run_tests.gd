@@ -2210,6 +2210,19 @@ func _test_player() -> void:
 	var lk_n := Companions.lack(lk, [Companions.HERO])
 	lk.books = [1e6, 1e6, 1e6, 1e6]
 	_check("book lack", lk_n == Companions.BOOK_NAMES[Companions.role_i(Companions.HERO)] and Companions.lack(lk, [Companions.HERO]) == "" and Companions.BOOK_COST > Companions.BOOK_RATE and Companions.BOOK_COST / Companions.ROLES.size() < Companions.BOOK_RATE, lk_n)
+	var xr := PlayerGame.new()   # 원정: 보낼 역할을 고르면 그 역할의 훈련서. 나간 뒤에는 못 바꾸고, 같은 역할 두 팀은 서로 다른 영웅
+	xr.best = 30000
+	xr.max_g = 30000
+	for x in Companions.all:
+		xr.comp[x["id"]] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var xr_turn := Unlocks.exp_turn(xr, "t1") and not Unlocks.exp_turn(xr, "pet") and Unlocks.exp_role(xr, "t1") == 2 and Unlocks.exp_role(xr, "t3") == 2
+	var xr_h: Array = Unlocks.exp_heroes(xr, "t1") + Unlocks.exp_heroes(xr, "t3")
+	var xr_n := Unlocks.exp_books(xr, "t1", 60)
+	Unlocks.dispatch(xr, "t1", 60)
+	xr.from_dict(JSON.parse_string(JSON.stringify(xr.to_dict())))
+	var xr_lock := not Unlocks.exp_turn(xr, "t1")
+	Unlocks.advance(xr, 61.0)
+	_check("expedition role", xr_turn and xr_lock and xr_h.size() == 6 and xr_h.all(func(id): return Companions.role_i(id) == 2 and xr_h.count(id) == 1) and xr_n > 0.0 and is_equal_approx(xr.books[2], xr_n) and xr.books[0] == 0.0, str([xr_turn, xr_lock, xr_h, xr_n, xr.books]))
 	var rt_load := PlayerGame.new()
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))
