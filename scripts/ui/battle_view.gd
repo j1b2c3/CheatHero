@@ -75,7 +75,7 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 
 
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
-	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= 4:   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
+	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 동료 숫자부터 줄임
 		return
 	at.x = maxf(at.x, size.x * 0.6)   # 용사 이름을 덮지 않게
 	at.y = maxf(at.y, _dmg_top() + fs + 70.0)   # 메뉴를 연 낮은 화면에서도 읽을 틈이 있게
@@ -437,7 +437,7 @@ var _dot := 2.0   # 도트 한 칸 크기 (화면 픽셀에 맞춘 값)
 var _shk := Vector2.ZERO   # 지금 화면 흔들림
 
 
-func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> void:
+func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE, a := 1.0) -> void:
 	if p < 0.0 or p >= 1.0 or not opt["fx"]:
 		return
 	var key := "fx_" + nm
@@ -454,7 +454,7 @@ func _fx(nm: String, p: float, at: Vector2, ang := 0.0, flip := Vector2.ONE) -> 
 	if thin:
 		flip.x *= 0.7
 	draw_set_transform(_shk + at, ang, flip)
-	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f), Color(1, 1, 1, (0.82 if thin else 1.0) * (minf((1.0 - p) * 5.0, 1.0) if px else 1.0)))
+	draw_texture_rect_region(t, Rect2(-Vector2(f.x / 2.0, f.y - 12.0 if px else FX_BASE.get(nm.get_slice("_", 0), f.y / 2.0)) * _dot, f * _dot), Rect2(Vector2(int(p * fn) * f.x, 0), f), Color(1, 1, 1, a * (0.82 if thin else 1.0) * (minf((1.0 - p) * 5.0, 1.0) if px else 1.0)))
 	draw_set_transform(_shk)
 
 
@@ -1407,7 +1407,7 @@ func _draw() -> void:
 			var sway := 24.0 if ["wave", "arrow", "spear"].has(sfx_n[1]) else 60.0
 			var arc := func(u: float) -> Vector2: return sp0.lerp(tgt, u) + Vector2(0, -sin(u * PI) * sway * k)
 			var pos: Vector2 = arc.call(q)
-			_fx("%s_%s" % [sfx_n[1], sfx_n[0]], fmod(_t * 1.6, 1.0), pos, (arc.call(q + 0.02) - pos).angle() if sway < 60.0 else 0.0)
+			_fx("%s_%s" % [sfx_n[1], sfx_n[0]], fmod(_t * 1.6, 1.0), pos, (arc.call(q + 0.02) - pos).angle() if sway < 60.0 else 0.0, Vector2.ONE, 0.35 if hr.grow(30.0).has_point(pos) else 1.0)   # 용사 위를 지날 때는 비치게
 		else:
 			var on_ground: bool = ["bolt", "pillar"].has(sfx_n[2])
 			_fx("%s_%s" % [sfx_n[2], sfx_n[0]], (ph - 0.8) / 0.2, tgt + Vector2(0, 26.0 * k if on_ground else 0.0))
