@@ -76,13 +76,12 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			Dungeons.run(p, t)
 		"exp":   # 파견 중인 팀 즉시 귀환 (보상은 정상 완료와 같음)
 			Unlocks._collect(p, Unlocks.ad_finish_target(p, s))
-		"attend":   # 오늘 출석 보상을 두 번 (소환권 1장 = 다이아 100, claim_attend 와 같은 환산)
+		"attend":   # 오늘 출석 보상을 두 번 (claim_attend 와 같은 환산)
 			var r: Array = Daily.attend_reward(p)
 			Daily.claim_attend(p)
 			Passes._give(p, r)
 		"summon":
-			p.gems += 10.0 * n * PlayerGame.PULL_GEMS   # 10연 값을 채워 소환하면 다이아는 그대로, 소환만 공짜
-			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10 * n)
+			last_pull = p.summon(clampi(s, 0, Formulas.SYSTEM_COUNT - 1), 10 * n, "free")
 	return true
 
 
@@ -95,5 +94,4 @@ static func free_pull(p, s: int) -> Dictionary:   # 소환 결과 (실패하면 
 	if s < 0 or s >= Formulas.SYSTEM_COUNT or not free_pull_ready(p, s):
 		return {}
 	p.daily["free1_%d" % s] = 1
-	p.gems += PlayerGame.PULL_GEMS
-	return p.summon(s, 1)
+	return p.summon(s, 1, "free")

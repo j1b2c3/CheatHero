@@ -18,7 +18,7 @@ const SLOTS := [
 ]
 const CHEST_POINTS := [20, 40, 60, 80, 100]
 const CHEST_GEMS := [450.0, 550.0, 650.0, 750.0, 900.0]   # 길드 상점의 하루 다이아 300을 옮김 / 광고에서 줄인 다이아의 일부를 미션으로
-const ATTEND_CYCLE := [["cur_gem", 200.0], ["cur_gold", 4.0], ["cur_gem", 600.0], ["cur_stone", 1.0], ["cur_gem", 800.0], ["mat_2", 4.0], ["cur_gem", 4000.0]]
+const ATTEND_CYCLE := [["tk_2", 2.0], ["cur_gold", 4.0], ["tk_0", 6.0], ["cur_stone", 1.0], ["tk_4", 8.0], ["mat_2", 4.0], ["tk_2", 40.0]]
 const ATTEND_BATCH := [200.0, 300.0, 400.0, 500.0, 500.0, 700.0, 3000.0]   # 압축 시뮬레이션은 옛 값 (파이썬 모델과 같게)
 
 
@@ -143,7 +143,7 @@ static func gift(p, it: Array) -> Array:   # [그림, 다이아·시간·일·�
 	match it[0]:
 		"cur_gold": return [it[0], gold_hours(p, it[1])]
 		"cur_stone": return [it[0], ceilf(CheatModel.stone_per_day(p.tier) * it[1])]
-		"cur_gem": return it
+		"cur_gem", "tk_0", "tk_2", "tk_4": return it
 	return [it[0], maxf(Dungeons.rewards(p, 1)[2][1], 15.0) * it[1]]
 
 
@@ -201,9 +201,9 @@ static func roll_dice(p) -> int:
 	return n
 
 
-# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 소환권 6(다이아 600), 줄 5개 완성 시 완주 상자(다이아 1,000 대체). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
+# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 펫 소환권 6, 줄 5개 완성 시 완주 상자(다이아 1,000 대체). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
 const BINGO_DAILY := 3
-const BINGO_LINE_GEMS := 600.0
+const BINGO_LINE_TK := 6
 const BINGO_BOX := 1000.0
 
 
@@ -236,7 +236,7 @@ static func open_bingo(p, i: int) -> bool:
 	p.weekly["bingocells"] = cells
 	add(p, "bingo")
 	var after := bingo_lines(cells)
-	p.gems += (after - before) * BINGO_LINE_GEMS
+	p.give_tk(3, (after - before) * BINGO_LINE_TK)
 	if before < 5 and after >= 5:
 		p.gems += BINGO_BOX
 	return true
@@ -280,7 +280,7 @@ static func attend_item(p, i: int) -> Array:
 	return [r[0], r[1] * (2.0 if x2 else 1.0)]
 
 
-# 출석: 하루 한 번, 누적 출석 (빠져도 초기화 없음). 소환권 1장 = 다이아 100
+# 출석: 하루 한 번, 누적 출석 (빠져도 초기화 없음)
 static func claim_attend(p) -> bool:
 	if not attend_ready(p):
 		return false

@@ -5,6 +5,7 @@ class_name PlayerGame
 extends RefCounted
 
 const SYSTEM_NAMES := ["장비", "스킬", "영웅", "펫", "유물"]
+const TK_NAMES := ["장비 의뢰서", "스킬 전수서", "동료 모집권", "펫 소환권", "유물 소환권"]   # 소환 티켓. 한 장이 그 종류 소환 1회 (그림 tk_0~4)
 const GRADE_NAMES := ["일반", "고급", "희귀", "영웅", "전설", "SSR", "UR", "UR+", "LR", "LR+", "MR", "MR+", "EX", "EX+", "EX++"]   # 월드가 열릴 때마다 한 단계 높은 신규 등급(UR, UR+...)이 소환 풀에 추가됨
 const STAT_NAMES := ["공격력", "체력", "치명 확률", "치명 피해"]
 const BASE_CP := 6.9
@@ -129,6 +130,7 @@ var mileage := 0   # 소환 마일리지 (10 문서 4장): 소환 1회당 1, 1,0
 var tickets_used := 0
 var pull_log: Array = [[], [], [], [], []]   # 소환 기록: 종류마다 최근 PULL_LOG 번 [날, 횟수, [[아이템, 등급, 장수], …]]
 var pay_mon: Array = []   # 월간 누적 결제 [기간, 시작 때 누적, 받은 칸 수]
+var tk := [0, 0, 0, 0, 0]   # 소환 티켓 (TK_NAMES)
 var bonus_tickets := 0   # 마일리지 외 등급 선택권 (월드 오픈 1일차, 출석 28일차)
 var hero_count := 0   # 받은 시즌 이벤트 영웅 수 (수확형, passes.gd)
 var hero_season := -1
@@ -1075,14 +1077,41 @@ func _sample(s: int, n: int) -> Array:
 	return got
 
 
-func summon(s: int, n: int) -> Dictionary:
-	n = mini(n, int(gems / PULL_GEMS))
+func give_tk(s: int, n: int) -> void:
+	if batch_cheat:   # 치트 경로는 시뮬레이션 대조라 다이아로
+		gems += n * PULL_GEMS
+	else:
+		tk[s] = int(tk[s]) + n
+
+
+func pull_tk(s: int, n: int) -> int:   # n회 소환에 쓸 티켓. 모자라면 다이아로 하고, 다이아도 없으면 남은 티켓만큼
+	return n if tk[s] >= n else int(tk[s]) if gems < PULL_GEMS else 0
+
+
+func pull_n(s: int, n: int) -> int:   # 지금 할 수 있는 횟수 (n 까지)
+	return maxi(pull_tk(s, n), mini(n, int(gems / PULL_GEMS)))
+
+
+func pull_max(s: int) -> int:   # [최대]: 티켓을 모두 쓰고 다이아를 모두
+	return int(tk[s]) + int(gems / PULL_GEMS)
+
+
+func summon(s: int, n: int, mode := "") -> Dictionary:   # mode: free 는 값을 받지 않음, mix 는 티켓을 모두 쓰고 나머지를 다이아로
+	var used := 0
+	if mode == "mix":
+		used = mini(n, int(tk[s]))
+		n = mini(n, used + int(gems / PULL_GEMS))
+	elif mode != "free":
+		used = pull_tk(s, n)
+		n = pull_n(s, n)
 	if n <= 0:
 		return {}
-	gems -= n * PULL_GEMS
+	var paid: float = 0.0 if mode == "free" else (n - used) * PULL_GEMS
+	tk[s] = int(tk[s]) - used
+	gems -= paid
 	total_pulls += n
 	mileage += n   # 마일리지 적립
-	pig = minf(Packages.PIG_CAP, pig + n * PULL_GEMS * Packages.PIG_RATE)
+	pig = minf(Packages.PIG_CAP, pig + paid * Packages.PIG_RATE)
 	sum_exp[s] = float(sum_exp[s]) + n * Codex.eff(self, 17)   # 소환할수록 소환 레벨이 오름
 	Daily.add(self, "pulls", n)   # 일일 미션 집계
 	var got := _sample(s, n)
@@ -1139,7 +1168,7 @@ func summon(s: int, n: int) -> Dictionary:
 					comp_sure[Codex.rarity_of_grade(wk)] = int(comp_sure.get(Codex.rarity_of_grade(wk), 0)) + 1
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # 새로 발견한 도감 아이템·영웅 (소환 결과 창용)
-	if n >= 10 and gems < 10 * PULL_GEMS:   # 다이아를 다 쓴 때
+	if n >= 10 and paid > 0.0 and gems < 10 * PULL_GEMS:   # 다이아를 다 쓴 때
 		Packages.trigger(self, "lim_empty")
 	if not batch_cheat:   # 높은 등급부터 여섯 가지만 남김
 		var pg: Dictionary = Companions.last_gain if s == Companions.SYS else Codex.last_gain
@@ -1230,16 +1259,16 @@ var last_ticket := {}   # 마지막 등급 선택권 결과 (결과 창용, 저�
 
 
 func summon_max(s: int) -> Dictionary:
-	return summon(s, int(gems / PULL_GEMS))
+	return summon(s, pull_max(s), "mix")
 
 
-# 다이아를 5종에 균등하게 (나머지는 앞 시스템부터)
+# 티켓을 모두 쓰고, 다이아는 5종에 균등하게 (나머지는 앞 시스템부터)
 func summon_all_max() -> Array:
 	var total := int(gems / PULL_GEMS)
 	var out: Array = []
 	for s in range(Formulas.SYSTEM_COUNT):
 		var share := total / Formulas.SYSTEM_COUNT + (1 if s < total % Formulas.SYSTEM_COUNT else 0)
-		out.append(summon(s, share))
+		out.append(summon(s, share + int(tk[s]), "mix"))
 	return out
 
 
@@ -1903,7 +1932,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "skill_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits",
 		"shop_seen",
 		"season_buys",
@@ -1978,6 +2007,9 @@ func from_dict(d: Dictionary) -> void:
 						if not cells.has(int(x)):
 							cells.append(int(x))
 					weekly["bingocells"] = cells
+			"tk":
+				for i in range(mini(v.size(), tk.size())):
+					tk[i] = int(v[i])
 			"stats":
 				for i in range(mini(v.size(), 4)):
 					stats[i] = int(v[i])

@@ -727,19 +727,19 @@ func _test_player() -> void:
 			if not ResourceLoader.exists(idp) or (load(idp) as Texture2D).get_width() != (idw + 12) * 6:
 				idle_bad.append(idf)
 	_check("battle sprites breathe", idle_bad.is_empty(), str(idle_bad))
-	var amx := PlayerGame.new()   # 출석 이레: 골드·승급석·재료 칸이 그 자원으로, 적힌 만큼 들어오고 다이아 합은 5600
+	var amx := PlayerGame.new()   # 출석 이레: 골드·승급석·재료 칸이 그 자원으로, 적힌 만큼 들어오고 티켓 합은 56장
 	var amx_ok := true
 	var amx_g := amx.gems
 	for ad in range(7):
 		var ait := Daily.attend_item(amx, ad)
-		var had := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2])]
+		var had := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2]), float(amx.tk[0]), float(amx.tk[2]), float(amx.tk[4])]
 		amx.attend_day = -1
 		amx_ok = amx_ok and Daily.claim_attend(amx)
-		var now := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2])]
-		var at_k: int = ["cur_gem", "cur_gold", "cur_stone", "mat_2"].find(ait[0])
-		for ak in range(4):
+		var now := [amx.gems, amx.gold, float(amx.stones), float(amx.mats[2]), float(amx.tk[0]), float(amx.tk[2]), float(amx.tk[4])]
+		var at_k: int = ["cur_gem", "cur_gold", "cur_stone", "mat_2", "tk_0", "tk_2", "tk_4"].find(ait[0])
+		for ak in range(7):
 			amx_ok = amx_ok and is_equal_approx(now[ak] - had[ak], ait[1] if ak == at_k else 0.0) and ait[1] > 0.0
-	_check("attend mixed gifts", amx_ok and amx.gems - amx_g == 5600.0, str(amx.gems - amx_g))
+	_check("attend mixed gifts", amx_ok and amx.gems == amx_g and amx.tk == [6, 0, 42, 0, 8], str(amx.tk))
 	var snd_miss := []   # 스킬마다 소리가 있음
 	for snd_k in PlayerGame.SKILL_SHAPES + ["guard", "heal", "buff", "cut", "fire", "ice", "bolt", "shadow", "moon", "sun", "blood", "poison", "steel"]:
 		if load("res://assets/sfx/s_%s.wav" % snd_k) == null:
@@ -1255,7 +1255,7 @@ func _test_player() -> void:
 	twn.tower_floor = 200
 	_check("tower never shuts", Unlocks.tower_max_floor(twn) > 5000 and Unlocks.tower_floor_req(1) == Formulas.boss_hp(3000) / Formulas.T_BOSS and Unlocks.tower_floor_req(21) == Formulas.boss_hp(4000) / Formulas.T_BOSS, "")
 	_check("tower climbs", tw["floors"] > 0 and up.tower_floor == tw["floors"], str(tw))
-	_check("tower floor-10 reward", up.tower_floor < 10 or up.gems > ugems0, "")
+	_check("tower floor-10 reward", up.tower_floor < 10 or up.gems > ugems0, "")   # 치트 경로는 티켓 대신 다이아
 	_check("dispatch", Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 8) and not Unlocks.dispatch(up, "t1", 5), "")
 	var gems1 := up.gems
 	Unlocks.advance(up, 7.9)
@@ -1438,7 +1438,7 @@ func _test_player() -> void:
 	var bm := PlayerGame.new()
 	bm.gems = 0.0
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
-	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 600.0 and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
+	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 0.0 and bm.tk[3] == Daily.BINGO_LINE_TK and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
 	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
 	var bml := PlayerGame.new(1)   # 껐다 켜도 연 칸은 연 채로 (저장하면 정수가 실수로 바뀌어 같은 칸을 다시 열고 줄 보상을 또 받았음)
 	var bmd: Dictionary = JSON.parse_string(JSON.stringify(bm.to_dict()))
@@ -1495,12 +1495,12 @@ func _test_player() -> void:
 	_check("online gift", gf_early == 0.0 and gf1 == 150.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 900.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
 	var atg := PlayerGame.new()   # 광고 출석 2배 — 오늘 출석 전에만 1회, 보상 두 배, 받은 뒤 left 0
 	atg.day = 5
-	var at0 := atg.gems
+	var at0: int = atg.tk[2]
 	var at_r: Array = Daily.attend_reward(atg)
 	var at_left0 := Ads.left(atg, "attend")
 	var at_ok := Ads.watch(atg, "attend")
-	var at_gain := atg.gems - at0
-	var at_bonus: float = at_r[1] * (100.0 if at_r[0] == "소환권" else 1.0)
+	var at_gain := float(atg.tk[2] - at0)
+	var at_bonus: float = at_r[1] if at_r[0] == "tk_2" else 0.0
 	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
 	var adq := PlayerGame.new()   # 다이아 광고 한 칸: 다이아 100을 5회, 광고 소환은 결과가 남음
 	var adq0: float = adq.gems
@@ -1859,13 +1859,13 @@ func _test_player() -> void:
 	for own in [false, true]:
 		at389.owned["ad_remove"] = own
 		at389.attend_day = -1
-		at389.attend_count = 2   # 다이아 칸으로 고정 (다른 보상은 아래 "attend mixed gifts")
+		at389.attend_count = 2   # 장비 의뢰서 칸으로 고정 (다른 보상은 아래 "attend mixed gifts")
 		var i389: int = at389.attend_count % Daily.ATTEND_CYCLE.size()
 		var say389: float = Daily.attend_item(at389, i389)[1]
-		var g389: float = at389.gems
+		var g389: int = at389.tk[0]
 		Daily.claim_attend(at389)
-		ok389 = ok389 and at389.gems - g389 == say389 and Daily.attend_item(at389, i389)[1] == say389
-	_check("attend shown = got", ok389, str(at389.gems))
+		ok389 = ok389 and at389.tk[0] - g389 == say389 and Daily.attend_item(at389, i389)[1] == say389
+	_check("attend shown = got", ok389, str(at389.tk))
 	var ds387 := PlayerGame.new()   # [모두 구매]에 적은 값 = 실제로 든 다이아 (무료 칸 몫 제외)
 	ds387.gems = Daily.shop_cost(ds387)
 	Daily.shop_buy(ds387, 3)
@@ -2087,7 +2087,7 @@ func _test_player() -> void:
 	var c231_twg: float = c231_twp.gems
 	var c231_twm: float = c231_twp.mats[1]
 	var c231_twr := Unlocks.run_tower(c231_twp)
-	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and absf(c231_twp.mats[1] - c231_twm - c231_tw0[1][1]) < 0.01
+	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and c231_tw0[1][0] == ["tk_1"] and c231_twp.tk[1] == c231_tw0[1][1] and absf(c231_twp.mats[1] - c231_twm - c231_tw0[2][1]) < 0.01
 	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1", "t2"], str([rrr, c231_twr, c231_tw0]))
 	var rlp := PlayerGame.new()   # 잠긴 등급에 적힌 월드가 실제로 나오는 첫 월드인지
 	var rl_ok := true
@@ -2122,9 +2122,9 @@ func _test_player() -> void:
 	var adk0 := Ads.full(adk, "atk")
 	adk.owned["ad_remove"] = true
 	_check("ad remove atk full", not adk0 and Ads.full(adk, "atk") and not Ads.full(adk, "gold") and adk.ad_buff() > 1.0, str(adk.ad_buff()))
-	var adk_g: float = adk.gems
+	var adk_g: int = adk.tk[2]
 	var adk_r: Array = Daily.attend_reward(adk)
-	_check("ad remove attend x2", Daily.claim_attend(adk) and is_equal_approx(adk.gems - adk_g, 2.0 * adk_r[1] * (100.0 if adk_r[0] == "소환권" else 1.0)) and adk.attend_count == 1 and not Daily.claim_attend(adk), str(adk.gems - adk_g))
+	_check("ad remove attend x2", Daily.claim_attend(adk) and adk_r[0] == "tk_2" and adk.tk[2] - adk_g == 2 * int(adk_r[1]) and adk.attend_count == 1 and not Daily.claim_attend(adk), str(adk.tk[2] - adk_g))
 	var atc := PlayerGame.new()   # 많이 키운 뒤에도 골드 지원보다 보스를 빨리 잡는 팀, EX 가 있으면 EX
 	for x in ["c41", "c42", "c45", "c46", "c47"]:
 		atc.comp[x] = [40, 0, 8, 150, 30, 30, 0, 0, 2400, 2400, 12, 12]
@@ -2421,6 +2421,41 @@ func _test_player() -> void:
 	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 1).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
+	# 소환 티켓: 먼저 쓰이고, 모자라면 다이아로, 다이아도 없으면 남은 만큼. 저장과 우편을 거쳐도 그대로
+	var tkp := PlayerGame.new(3)
+	tkp.gems = 1000.0
+	tkp.tk = [0, 0, 12, 0, 0]
+	var tk1 := int(tkp.summon(2, 10)["n"])
+	_check("ticket first", tk1 == 10 and tkp.tk[2] == 2 and tkp.gems == 1000.0 and tkp.pig == 0.0, str([tkp.tk, tkp.gems]))
+	tkp.summon(2, 10)
+	_check("gems when tickets short", tkp.tk[2] == 2 and tkp.gems == 0.0, str([tkp.tk, tkp.gems]))
+	_check("leftover tickets", tkp.pull_n(2, 10) == 2 and tkp.summon(2, 10)["n"] == 2 and tkp.tk[2] == 0 and tkp.summon(2, 10).is_empty(), str(tkp.tk))
+	tkp.gems = 500.0
+	tkp.tk[2] = 4
+	_check("max spends both", tkp.summon_max(2)["n"] == 9 and tkp.tk[2] == 0 and tkp.gems == 0.0, str([tkp.tk, tkp.gems]))
+	tkp.gems = 1000.0
+	tkp.tk = [3, 0, 7, 0, 0]
+	var tk_n0: int = tkp.total_pulls
+	Ads.free_pull(tkp, 2)
+	_check("free pull keeps tickets", tkp.tk[2] == 7 and tkp.gems == 1000.0, str(tkp.tk))
+	tkp.summon_all_max()
+	_check("five types spend all", tkp.total_pulls - tk_n0 == 21 and tkp.tk == [0, 0, 0, 0, 0] and tkp.gems == 0.0, str([tkp.total_pulls - tk_n0, tkp.tk]))
+	Mailbox.keep(tkp, "티켓", func(): tkp.give_tk(4, 5))
+	var tk_mail: int = tkp.tk[4]
+	Mailbox.claim_all(tkp)
+	var tkl := PlayerGame.new(4)
+	tkl.from_dict(JSON.parse_string(JSON.stringify(tkp.to_dict())))
+	_check("tickets by mail and save", tk_mail == 0 and tkp.tk[4] == 5 and tkl.tk == tkp.tk and typeof(tkl.tk[4]) == TYPE_INT, str(tkl.tk))
+	var tk_bad := []   # 상품에 적힌 티켓과 다이아가 그대로 들어옴
+	for tid in Packages.EXTRA:
+		if Packages.tk_sys(tid).is_empty():
+			continue
+		var tb := PlayerGame.new(5)
+		var tb_g: float = tb.gems
+		var tb_n: float = Packages.gems_in(tb, tid)
+		if tb_n < 0.0 or not Packages.can_buy(tb, tid) or Packages.purchase(tb, tid) != tb_n or tb.gems - tb_g != tb_n or Packages.tk_sys(tid).any(func(x): return tb.tk[x] != Packages.EXTRA[tid]["tk"][1]):
+			tk_bad.append(tid)
+	_check("package tickets", tk_bad.is_empty(), str(tk_bad))
 	# 마일리지·등급 선택권
 	var mm := PlayerGame.new()
 	mm.gems = 1e6
@@ -2830,8 +2865,7 @@ func _test_player() -> void:
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)
 	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))
-	var g0 := dm.gems
-	_check("attend once per day", Daily.claim_attend(dm) and dm.gems == g0 + 200.0 and not Daily.claim_attend(dm), "")
+	_check("attend once per day", Daily.claim_attend(dm) and dm.tk[2] == 2 and not Daily.claim_attend(dm), "")
 	dm.gold = 1e12
 	dm.upgrade_stat(0, 30)
 	dm.summon(0, 60)

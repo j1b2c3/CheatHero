@@ -20,17 +20,20 @@ static func send(p, title: String, body: String, gems := 0.0, gold := 0.0) -> vo
 
 # 못 받은 보상을 우편으로: fn 이 받는 것을 가로채 한 통에 담음
 static func keep(p, title: String, fn: Callable) -> void:
-	var had := [p.gems, p.gold, p.stones, p.runes, p.bonus_tickets, p.mats.duplicate()]
+	var had := [p.gems, p.gold, p.stones, p.runes, p.bonus_tickets, p.mats.duplicate(), p.tk]
 	p.gems = 0.0
 	p.gold = 0.0
 	p.stones = 0
 	p.runes = 0.0
 	p.bonus_tickets = 0
 	p.mats.fill(0.0)
+	p.tk = [0, 0, 0, 0, 0]
 	fn.call()
 	var its := [["tab_패스", p.bonus_tickets], ["cur_stone", p.stones], ["rune", p.runes]]
 	for k in range(p.mats.size()):
 		its.append(["mat_%d" % k, p.mats[k]])
+	for k in range(p.tk.size()):
+		its.append(["tk_%d" % k, p.tk[k]])
 	its = its.filter(func(x): return x[1] > 0)
 	var g: float = p.gems
 	var o: float = p.gold
@@ -40,6 +43,7 @@ static func keep(p, title: String, fn: Callable) -> void:
 	p.runes = had[3]
 	p.bonus_tickets = had[4]
 	p.mats = had[5]
+	p.tk = had[6]
 	if g > 0.0 or o > 0.0 or not its.is_empty():
 		send(p, title, "", g, o)
 		p.inbox[-1].append(its)

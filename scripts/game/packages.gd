@@ -127,17 +127,19 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"month_step_1": {"gold_h": 4.0}, "season_step_1": {"gold_h": 4.0}, "season_step_2": {"gold_h": 8.0}, "world_step_1": {"gold_h": 1.0}, "world_step_2": {"gold_h": 2.0}, "world_step_3": {"gold_h": 4.0},
 		"world_step_5": {"pick": [3, 1]}, "world_step_7": {"enh": [[-1, 2, 1]]},
 		"gold_boost": {"gold_h": 2.0}, "gold_vault": {"gold_h": 8.0}, "stone_pkg": {"stone_days": 1}, "adventure_pkg": {"gold_h": 4.0, "stone_days": 1},
-		"sys_equip": {"pick": [0, 1]}, "sys_skill": {"pick": [1, 1]}, "sys_comp": {"pick": [2, 1]}, "sys_pet": {"pick": [3, 1]}, "sys_relic": {"pick": [4, 1]},
+		"sys_equip": {"pick": [0, 1], "tk": [0, 300]}, "sys_skill": {"pick": [1, 1], "tk": [1, 300]}, "sys_comp": {"pick": [2, 1], "tk": [2, 300]}, "sys_pet": {"pick": [3, 1], "tk": [3, 300]}, "sys_relic": {"pick": [4, 1], "tk": [4, 300]},
+		# tk: [종류(-1 은 다섯 종 모두), 소환 티켓 n장]. products.csv 의 다이아에서 그 값(한 장 100)만큼을 티켓으로 줌
+		"daily_ticket": {"tk": [-1, 7]}, "weekly_ticket": {"tk": [-1, 38]}, "monthly_ticket": {"tk": [-1, 290]}, "season_summon": {"tk": [-1, 152]},
 		# enh: [[종류(-1 은 다섯 종 모두), 강화 트랙, n회분 재료]], hero: 이번 월드 신규 영웅 n명
 		"day_step_1": {"gold_h": 1.0}, "day_step_2": {"gold_h": 2.0}, "day_step_3": {"gold_h": 3.0}, "day_step_4": {"gold_h": 4.0, "stone_days": 1}, "day_step_5": {"gold_h": 6.0, "stone_days": 2},
 		"week_step_1": {"gold_h": 2.0}, "week_step_2": {"gold_h": 4.0}, "week_step_3": {"gold_h": 6.0, "stone_days": 1}, "week_step_4": {"gold_h": 8.0, "stone_days": 2}, "week_step_5": {"gold_h": 12.0, "stone_days": 3}, "week_step_6": {"pick": [2, 1], "stone_days": 5},
 		"month_step_2": {"gold_h": 8.0}, "month_step_3": {"pick": [1, 1]}, "month_step_4": {"pick": [0, 1]}, "month_step_5": {"pick": [2, 1]}, "month_step_6": {"pick": [2, 2]},
 		"season_step_3": {"enh": [[-1, 1, 1]]}, "season_step_4": {"enh": [[-1, 2, 1]]}, "season_step_5": {"pick": [4, 1]}, "season_step_6": {"pick": [0, 2]}, "season_step_7": {"pick": [2, 2]},
-		"season_comp": {"pick": [2, 2]}, "season_aw": {"enh": [[-1, 1, 3], [-1, 2, 3]]},
+		"season_comp": {"pick": [2, 2], "tk": [2, 660]}, "season_aw": {"enh": [[-1, 1, 3], [-1, 2, 3]]},
 		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [1, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
 		"world_aw": {"enh": [[-1, 1, 3]]}, "world_tr": {"enh": [[-1, 2, 3]]},
 		"comp_new_1": {"enh": [[2, 1, 1]]}, "comp_new_2": {"enh": [[2, 2, 1]]}, "comp_new_3": {"enh": [[2, 2, 2]]}, "comp_new_4": {"enh": [[2, 2, 3]]}, "comp_new_5": {"hero": 1},
-		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2]}, "cos_week": {"costume": 1},
+		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2], "tk": [2, 660]}, "cos_week": {"costume": 1},
 		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_skill": {"enh": [[1, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
 		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_skill": {"enh": [[1, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
 		"lim_world": {"pick": [2, 2]}, "lim_hero": {"hero": 1}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
@@ -358,6 +360,15 @@ static func price(p, id: String) -> float:
 	return float(p.products[id]["price"])
 
 
+static func tk_sys(id: String) -> Array:   # 상품에 든 소환 티켓의 종류들
+	var t: Array = EXTRA.get(id, {}).get("tk", [])
+	return [] if t.is_empty() else range(Formulas.SYSTEM_COUNT) if t[0] < 0 else [t[0]]
+
+
+static func gems_in(p, id: String) -> float:   # 상품에 든 다이아 (티켓으로 주는 몫은 뺌)
+	return p.products[id]["diamonds"] * GEM_MULT - (tk_sys(id).size() * EXTRA[id]["tk"][1] * PlayerGame.PULL_GEMS if not tk_sys(id).is_empty() else 0.0)
+
+
 static func value(p, id: String) -> int:   # 가장 싼 다이아 상품 대비 다이아 효율 % (10 단위)
 	var pr := price(p, id)
 	var base: float = p.products["diamond_1"]["diamonds"] / price(p, "diamond_1")
@@ -376,9 +387,11 @@ static func contents(p, id: String) -> String:
 	var parts := []
 	if p.is_diamond_product(id) and not p.pkg_buys.has(id):   # 첫 구매 2배 표시
 		return "다이아 %s (첫 구매 2배!)" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT * 2.0)
-	if p.products[id]["diamonds"] > 0.0:
-		parts.append("다이아 %s" % NumFmt.korean(p.products[id]["diamonds"] * GEM_MULT))
+	if gems_in(p, id) > 0.0:
+		parts.append("다이아 %s" % NumFmt.korean(gems_in(p, id)))
 	var ex: Dictionary = EXTRA.get(id, {})
+	if ex.has("tk"):
+		parts.append("소환 티켓 5종 %d장씩" % ex["tk"][1] if ex["tk"][0] < 0 else "%s %d장" % [PlayerGame.TK_NAMES[ex["tk"][0]], ex["tk"][1]])
 	if SUB.has(id):
 		parts.append("%d일 동안 매일 %s" % [SUB_DAYS, NumFmt.korean(SUB[id])])
 	if ex.has("gold_h"):
@@ -446,7 +459,7 @@ static func purchase(p, id: String) -> float:
 	else:
 		p.won -= pr
 		p.spent_total += pr
-		got = float(p.products[id]["diamonds"]) * GEM_MULT
+		got = gems_in(p, id)
 		if LUCKY.has(id):
 			got *= LUCKY[id][1] if p._rng.randf() < LUCKY[id][0] else p._rng.randf_range(LUCKY[id][2], LUCKY[id][3])
 		if id == "pig":
@@ -456,6 +469,8 @@ static func purchase(p, id: String) -> float:
 		if SUB.has(id):   # 남은 날에 이어 붙음
 			p.subs[id] = int(p.subs.get(id, 0)) + SUB_DAYS
 		var ex: Dictionary = EXTRA.get(id, {})   # 골드·승급석 지급
+		for s in tk_sys(id):
+			p.give_tk(s, int(ex["tk"][1]))
 		if ex.has("gold_h"):
 			p._farm_gold(ex["gold_h"] * 3600.0)
 		if ex.has("stone_days"):

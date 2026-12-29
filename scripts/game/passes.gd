@@ -170,6 +170,8 @@ static func base(p) -> Array:   # [골드 1시간, 강화 던전 1회 재료]
 static func item(p, level: int, key: String, bs := []) -> Array:
 	if key != "f" and level % 10 == 0:
 		return ["tab_패스", 1.0]
+	if level % 10 == 0:   # 무료 칸: 단계마다 다른 소환 티켓
+		return ["tk_%d" % [2, 4, 0][level / 10 % 3], float(rows("시즌")[level - 1]["free"]) / PlayerGame.PULL_GEMS]
 	var n := float({"f": 1, "n": 2, "s": 4}[key])
 	if level % 5 == {"f": 3, "n": 2, "s": 4}[key]:
 		return ["mat_%d" % ((level / 5 + level) % 5), n * float((base(p) if bs.is_empty() else bs)[1])]
@@ -185,6 +187,7 @@ static func _give(p, it: Array) -> void:
 		"cur_stone": p.stones += int(it[1])
 		"rune": p.runes += it[1]
 		"tab_패스": p.bonus_tickets += int(it[1])
+		"tk_0", "tk_1", "tk_2", "tk_3", "tk_4": p.give_tk(int(str(it[0]).trim_prefix("tk_")), int(it[1]))
 		_:
 			var k := int(str(it[0]).trim_prefix("mat_"))
 			p.mats[k] = float(p.mats[k]) + it[1]

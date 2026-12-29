@@ -543,6 +543,8 @@ func _check_contest() -> void:
 	_s.game.tier = pt
 	_s.game.growth_claimed = gc
 	var agm: float = _s.game.gems   # 다이아를 모두 쓰는 단추의 횟수
+	var atk: Array = _s.game.tk
+	_s.game.tk = [0, 0, 0, 0, 0]
 	_s.game.gems = 1766.2
 	_s._refresh()
 	var amx := []
@@ -552,6 +554,13 @@ func _check_contest() -> void:
 	if amx.size() != 6 or amx.count("최대\n17회") != 5 or not amx.has("5종 균등 소환  17회"):
 		fails += 1
 		print("FAIL pull all label ", amx)
+	_s.game.tk = [12, 0, 0, 0, 0]   # 티켓이 있으면 그 종류의 값은 티켓, [최대]는 티켓과 다이아를 합친 횟수
+	_s._refresh()
+	for apb in _s.pull_btns:
+		if apb[2] == 0 and (apb[0].text == "10회\n1,000" or apb[0].text.begins_with("최대") and apb[0].text != "최대\n29회" or apb[0].text.begins_with("5종") and not apb[0].text.ends_with("29회")):
+			fails += 1
+			print("FAIL ticket label ", apb[0].text)
+	_s.game.tk = atk
 	_s.game.gems = agm
 	_s._refresh()
 	var sbx := HBoxContainer.new()   # 소환 배너의 양끝 그림이 액자 안에 들어오는지 (가장 넓은 그림으로)

@@ -1327,7 +1327,7 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 	brow.add_child(bl)
 	var bg := HBoxContainer.new()   # _chips 는 받은 상자를 비우고 채움
 	brow.add_child(bg)
-	_chips(bg, [[["cur_gem"], Daily.BINGO_LINE_GEMS]], 34)
+	_chips(bg, [[["tk_3"], Daily.BINGO_LINE_TK]], 34)
 	var nums := range(25)   # 번호 자리는 주마다 섞임
 	var wk := Daily.week_of(game, game.day)
 	nums.sort_custom(func(x, y): return hash([wk, x]) < hash([wk, y]))
@@ -1380,15 +1380,16 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 		over.queue_redraw()
 	for i in range(25):
 		var cb := _btn(grid, "", func():
-			var g0 := game.gems
 			var was := Daily.bingo_lines(Daily.bingo_cells(game))
 			if not Daily.open_bingo(game, i):
 				return
-			_sfx("enhance" if game.gems > g0 else "click")
+			var made := Daily.bingo_lines(Daily.bingo_cells(game)) - was
+			_sfx("enhance" if made > 0 else "click")
 			res.text = _left_text("%d회 남음", Daily.bingo_left(game))
 			paint.call()
-			if game.gems > g0:
-				_box_popup("빙고", game.gems - g0, Daily.BINGO_BOX if was < 5 and Daily.bingo_lines(Daily.bingo_cells(game)) >= 5 else 0.0)
+			if made > 0:
+				var full: bool = was < 5 and was + made >= 5
+				_box_popup("빙고", made * Daily.BINGO_LINE_TK + (Daily.BINGO_BOX if full else 0.0), Daily.BINGO_BOX if full else 0.0, "tk_3")
 			cells[i].pivot_offset = cells[i].size / 2.0
 			cells[i].scale = Vector2(0.6, 0.6)
 			cells[i].create_tween().tween_property(cells[i], "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2869,7 +2870,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			by_r[cr] = float(by_r.get(cr, 0.0)) + float(r["got"][k])
 			top = maxi(top, cr)
 	var goal := mini(3, Codex.rarity_of_grade(game.pool_top()))   # 연속 소환이 멈추는 등급: SSR (아직 안 나오는 월드면 SR)
-	_chain = _chain and not r.has("ticket") and top < goal and game.gems >= PlayerGame.PULL_GEMS
+	_chain = _chain and not r.has("ticket") and top < goal and game.pull_n(int(r["system"]), 1) > 0
 	if summon_cut and not r.has("ticket") and _top_win() == self and not _chain:
 		await _summon_burst(Codex.rarities[top]["color"], top)
 	await _new_cuts([r])
@@ -3073,13 +3074,13 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		dlg.ok_button_text = "멈춤"
 		for sg in [dlg.confirmed, dlg.canceled]:
 			sg.connect(func(): _chain = false)
-	elif game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # 다시 소환 (같은 횟수)
-		if game.gems >= float(r["n"]) * PlayerGame.PULL_GEMS * 2.0:
+	elif game.pull_n(si, 1) > 0 and not r.has("ticket"):   # 다시 소환 (같은 횟수)
+		if game.pull_n(si, int(r["n"]) * 2) >= int(r["n"]) * 2:
 			dlg.add_button("%s까지 연속" % Codex.rarities[goal]["name"], true, "chain").set_meta("plain", true)
 			dlg.add_theme_constant_override("buttons_min_width", 190)   # 단추 셋이 화면 폭 안에
-		var an := minf(float(r["n"]), floorf(game.gems / PlayerGame.PULL_GEMS))
-		var again := dlg.add_button("%s  %s" % ["다시 소환" if an >= float(r["n"]) else "%s회 소환" % _cnt(an), NumFmt.korean(an * PlayerGame.PULL_GEMS)], true, "again")
-		again.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		var an := game.pull_n(si, int(r["n"]))
+		var again := dlg.add_button("", true, "again")
+		_pull_face(again, si, an, "다시 소환  " if an >= int(r["n"]) else "%s회 소환  " % _cnt(an))
 		_mid_icon(again)
 		again.add_theme_font_size_override("font_size", 23)
 		dlg.custom_action.connect(func(a):
@@ -5110,6 +5111,7 @@ const AD_LOOK := {"gold": ["골드 x2 · 1시간", "cur_gold"], "atk": ["공격 
 
 
 var summon_faces: Array = [null, null, null, null, null]   # 종류마다 대표 그림 띠
+var tk_lbls: Array = []   # 종류마다 가진 티켓
 var summon_bars: Array = []   # [소환 레벨 막대, 글, 확정 막대, 글, 레벨 글, 확정 글, 빨간 점]
 var summon_tabs: Array = []   # 위쪽 종류 버튼 (SUMMON_ORDER 순)
 const SUMMON_ORDER := [2, 0, 1, 3, 4]   # 핵심 뽑기인 영웅 먼저
@@ -5441,6 +5443,14 @@ func _build_summon() -> void:
 			b.custom_minimum_size = Vector2(120, 48)
 			(sumlv_btns if k == 0 else wish_btns).append(b)
 		summon_bars.append(parts + [dot])
+		var tkh := HBoxContainer.new()   # 가진 티켓
+		tkh.alignment = BoxContainer.ALIGNMENT_CENTER
+		tkh.add_theme_constant_override("separation", 8)
+		cv.add_child(tkh)
+		_pic(tkh, UiTheme.icon("res://assets/icons/tk_%d.png" % s, 34), 34)
+		var tkn := Label.new()
+		tkh.add_child(tkn)
+		tk_lbls.append(tkn)
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
@@ -5451,9 +5461,7 @@ func _build_summon() -> void:
 				return
 			_show_summon(Ads.free_pull(game, s) if fs.has(s) else game.summon(s, 1))))
 		for n in [10, 100]:
-			var gb := _btn(pr, "%d회\n%s" % [n, NumFmt.korean(float(n * PlayerGame.PULL_GEMS))], func(): _show_summon(game.summon(s, n)))   # 값은 글 대신 다이아 그림
-			gb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-			pull_btns.append([gb, n, s])
+			pull_btns.append([_btn(pr, "", func(): _show_summon(game.summon(s, n))), n, s])
 		pull_btns.append([_btn(pr, "최대", func(): _show_summon_all_one(s)), 1, s])
 		pull_btns[-1][0].set_meta("all", "최대\n")
 		for b in pr.get_children():
@@ -5513,24 +5521,31 @@ func _build_summon() -> void:
 
 
 func _show_summon_all_one(s: int) -> void:   # 카드의 최대 버튼
-	var n := int(game.gems / PlayerGame.PULL_GEMS)
+	var n := game.pull_max(s)
 	if n < SUMMON_CONFIRM_N:   # 장르 공통: 큰 소비는 확인 창 (실수로 다이아 전부 소모 방지)
 		_show_summon(game.summon_max(s))
 		return
-	_ask_spend("%s 소환" % PlayerGame.SYSTEM_NAMES[s], n, func(): _show_summon(game.summon_max(s)))
+	_ask_spend("%s 소환" % PlayerGame.SYSTEM_NAMES[s], n, func(): _show_summon(game.summon_max(s)), [[["cur_gem"], (n - int(game.tk[s])) * PlayerGame.PULL_GEMS], [["tk_%d" % s], game.tk[s]]])
 
 
 func _ask_summon_five() -> void:
-	var n := int(game.gems / PlayerGame.PULL_GEMS)
+	var gn := int(game.gems / PlayerGame.PULL_GEMS)
+	var n: int = game.tk.reduce(func(a, b): return a + b, gn)
 	if n < 1:
 		battle_view.flash("다이아가 부족합니다")
 	elif n < SUMMON_CONFIRM_N:
 		_show_summon_all(game.summon_all_max())
 	else:
-		_ask_spend("5종 균등 소환", n, func(): _show_summon_all(game.summon_all_max()))
+		_ask_spend("5종 균등 소환", n, func(): _show_summon_all(game.summon_all_max()), [[["cur_gem"], gn * PlayerGame.PULL_GEMS]] + SUMMON_ORDER.map(func(k): return [["tk_%d" % k], game.tk[k]]))
 
 
-func _ask_spend(what: String, n: int, go: Callable) -> void:   # 다이아를 모두 쓰기 전에 확인
+func _pull_face(b: Button, s: int, n: int, t: String) -> void:   # 소환 단추에 값: 티켓으로 할 수 있으면 티켓, 아니면 다이아
+	var own := game.pull_tk(s, n) >= n
+	b.text = t + (_cnt(n) if own else NumFmt.korean(n * PlayerGame.PULL_GEMS))
+	b.icon = UiTheme.icon("res://assets/icons/%s.png" % ("tk_%d" % s if own else "cur_gem"), 30 if own else 26)
+
+
+func _ask_spend(what: String, n: int, go: Callable, cost: Array) -> void:   # 다이아나 티켓을 모두 쓰기 전에 확인. cost: [[그림], 양] 목록
 	var dlg := ConfirmationDialog.new()
 	dlg.title = what
 	var l := Label.new()
@@ -5539,10 +5554,15 @@ func _ask_spend(what: String, n: int, go: Callable) -> void:   # 다이아를 �
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 40)
-	dlg.add_child(l)
-	dlg.ok_button_text = "소환  %s" % NumFmt.korean(n * PlayerGame.PULL_GEMS)
-	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-	_mid_icon(dlg.get_ok_button())
+	var bx := VBoxContainer.new()
+	dlg.add_child(bx)
+	bx.add_child(l)
+	var ch := HFlowContainer.new()
+	ch.alignment = FlowContainer.ALIGNMENT_CENTER
+	ch.add_theme_constant_override("h_separation", 18)
+	bx.add_child(ch)
+	_chips(ch, cost.filter(func(c): return c[1] > 0), 34)
+	dlg.ok_button_text = "소환"
 	dlg.cancel_button_text = "취소"
 	dlg.confirmed.connect(go)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -5798,7 +5818,7 @@ func _summon_popup(r: Dictionary) -> void:
 	add_child(dlg)
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
-	if game.gems >= PlayerGame.PULL_GEMS and not r.has("ticket"):   # [다시 소환] — 같은 시스템·같은 횟수로 바로 한 번 더 (다이아가 모자라면 되는 만큼, 상용 공통)
+	if game.pull_n(int(r["system"]), 1) > 0 and not r.has("ticket"):   # [다시 소환] — 같은 시스템·같은 횟수로 바로 한 번 더 (다이아가 모자라면 되는 만큼, 상용 공통)
 		dlg.add_button("다시 소환 (%s회)" % _cnt(r["n"]), true, "again")
 		dlg.custom_action.connect(func(_a):
 			dlg.queue_free()
@@ -6924,14 +6944,14 @@ func _wall_pull(go: Button) -> Button:   # 막혔을 때 소환 화면이면 지
 		if lb.is_visible_in_tree() and not lb.disabled:
 			return lb
 	for sys in range(ad_free_buttons.size()):
-		if ad_free_buttons[sys].is_visible_in_tree() and game.gems >= 1000.0:
+		if ad_free_buttons[sys].is_visible_in_tree() and (game.gems >= 1000.0 or game.tk[sys] >= 10):
 			if Ads.free_pull_ready(game, sys):
 				return ad_free_buttons[sys]
-			if _weak_system() != sys:
+			if game.tk[sys] < 10 and _weak_system() != sys:
 				return summon_tabs[SUMMON_ORDER.find(_weak_system())]
 	for n in [100, 1, 10]:   # 100회가 안 되면 [최대](1). 막힐 때마다 10회씩 되풀이하지 않게
 		for pb in pull_btns:
-			if pb[1] == n and pb[0].is_visible_in_tree() and game.gems >= (20 if n == 1 else n) * PlayerGame.PULL_GEMS and (n > 1 or pb[0].has_meta("all")):
+			if pb[1] == n and pb[0].is_visible_in_tree() and (game.pull_max(pb[2]) >= 20 if n == 1 else game.pull_n(pb[2], n) >= n) and (n > 1 or pb[0].has_meta("all")):
 				return pb[0]
 	if game.gems < 1000.0 and grow_all_btn.is_visible_in_tree() and _gold_rich():   # 다이아를 다 썼으면 모인 골드
 		return grow_all_btn
@@ -7121,6 +7141,8 @@ func _cos_id() -> String:   # 코스튬 패키지의 영웅 (이번 주에 샀�
 func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 영웅 [[그림, 글]]
 	var ex: Dictionary = Packages.EXTRA.get(id, {})
 	var out := []
+	if ex.has("tk"):
+		out.append(["tk_all", "각 %d" % ex["tk"][1]] if ex["tk"][0] < 0 else ["tk_%d" % ex["tk"][0], "%d장" % ex["tk"][1]])
 	if ex.has("pick"):
 		out.append(["sys_%d" % Packages.pick_sys(game, id), "확정 %d" % int(ex["pick"][1]), Codex.rarity_of_grade(maxi(game.pool_top() - 1, 0))])
 	for e in ex.get("enh", []):
@@ -7136,7 +7158,7 @@ func _pkg_extra(id: String) -> Array:   # 확정 카드, 강화 재료, 신규 �
 
 func _pkg_items(id: String, big := false) -> Array:   # _pkg_slots 에서 떼어 냄 [[그림, 글]]
 	var items := []
-	var dia: float = game.products[id]["diamonds"] * Packages.GEM_MULT
+	var dia := Packages.gems_in(game, id)
 	if game.is_diamond_product(id) and not game.pkg_buys.has(id):
 		dia *= 2.0
 	if id in PlayerGame.ONE_TIME:
@@ -8825,6 +8847,8 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 		a.append([["mat_%d" % i], float(game.mats[i])])
 	for i in range(game.books.size()):
 		a.append([["book_%d" % i], float(game.books[i])])
+	for i in range(game.tk.size()):
+		a.append([["tk_%d" % i], float(game.tk[i])])
 	for i in range(Formulas.SYSTEM_COUNT):
 		a.append([["sys_%d" % i], float(game.frag[i])])
 	return a
@@ -11858,7 +11882,7 @@ func _refresh() -> void:
 			ad_buttons[k].text = "다이아 %d" % (100 * an) if k == "gem" else "%d회 소환" % (10 * an)
 		ad_buttons[k].disabled = Ads.full(gm, k)
 		ad_buttons[k].visible = an > 0
-	var dry: bool = gm.gems < PlayerGame.PULL_GEMS and not range(5).any(func(s): return Ads.free_pull_ready(gm, s))
+	var dry: bool = not range(5).any(func(s): return gm.pull_n(s, 1) > 0 or Ads.free_pull_ready(gm, s))
 	for k in ["summon", "gem"]:
 		_hl(ad_buttons[k], dry and ad_buttons[k].visible)
 		dry = dry and not ad_buttons[k].visible
@@ -11875,22 +11899,32 @@ func _refresh() -> void:
 		buff_btns[bk].text = (("%d분" % int(left_s / 60.0)) if left_s >= 600.0 else "%d:%02d" % [int(left_s / 60.0), int(left_s) % 60]) if left_s > 0.0 else nm.trim_prefix("골드").trim_prefix("공격").strip_edges()
 		_chip_lit(buff_btns[bk], left_s > 0.0 or (bk == "atk" and Ads.skip(gm)))
 		buff_btns[bk].visible = left_s > 0.0 or (Ads.left(gm, bk) > 0 and not Ads.full(gm, bk))   # 지금 켤 수 없거나 늘 켜져 있으면 숨김
-	var pn := 100 if gm.gems >= 100.0 * PlayerGame.PULL_GEMS and (gm.quest_idx > 1 or gm.loops > 0) else 10   # 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
+	for s in range(tk_lbls.size()):
+		tk_lbls[s].text = "%s  %s" % [Lang.s(PlayerGame.TK_NAMES[s]), _cnt(gm.tk[s])]
+	var all_n: int = gm.tk.reduce(func(a, b): return a + b, int(gm.gems / PlayerGame.PULL_GEMS))
+	# 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
 	for pb in pull_btns:
-		pb[0].disabled = gm.gems < pb[1] * PlayerGame.PULL_GEMS
+		var five: bool = pb[0].get_meta("all", "").begins_with("5종")
+		var can: int = all_n if five else gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
+		var pn := 100 if gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
+		pb[0].disabled = can < pb[1]
+		if not pb[0].has_meta("all"):
+			_pull_face(pb[0], pb[2], pb[1], "%d회\n" % pb[1])
 		_poor(pb[0], pb[0].disabled and pb[0].text.contains("\n"))
 		if pb[0].has_meta("all"):
-			pb[0].text = pb[0].get_meta("all") + NumFmt.count(floorf(gm.gems / PlayerGame.PULL_GEMS)) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
-		if pb[0].get_meta("all", "") == "최대\n" and gm.gems < 1000.0 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
+			pb[0].text = pb[0].get_meta("all") + NumFmt.count(can) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
+		if pb[0].get_meta("all", "") == "최대\n" and gm.pull_n(pb[2], 10) < 10 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
 		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 	for s in range(ad_free_buttons.size()):
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
-		ad_free_buttons[s].text = "무료\n%d회" % range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(gm, k)).size() if fr0 else "1회\n%d" % int(PlayerGame.PULL_GEMS)
-		ad_free_buttons[s].icon = null if fr0 else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+		ad_free_buttons[s].text = "무료\n%d회" % range(Formulas.SYSTEM_COUNT).filter(func(k): return Ads.free_pull_ready(gm, k)).size()
+		ad_free_buttons[s].icon = null
+		if not fr0:
+			_pull_face(ad_free_buttons[s], s, 1, "1회\n")
 		_hl(ad_free_buttons[s], fr0)
-		ad_free_buttons[s].disabled = not fr0 and gm.gems < PlayerGame.PULL_GEMS
+		ad_free_buttons[s].disabled = not fr0 and gm.pull_n(s, 1) < 1
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = fr0 or gm.sumlv_ready(s)
 	if sx_pic.is_visible_in_tree() or not _ticking:

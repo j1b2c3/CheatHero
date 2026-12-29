@@ -127,7 +127,7 @@ static func tower_sweep(p) -> float:   # 하루 첫 도전에 오른 층마다 �
 	return float(p.tower_floor) if p.tower_runs == 0 and not p.batch_cheat else 0.0
 
 
-# 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 소환권 10
+# 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 스킬 전수서 10
 static func run_tower(p) -> Dictionary:
 	if not tower_can(p):
 		return {}
@@ -143,7 +143,7 @@ static func run_tower(p) -> Dictionary:
 		gained += 1
 		p.gems += 30.0
 		if f % 10 == 0:
-			p.gems += 10.0 * TICKET_GEMS
+			p.give_tk(1, 10)
 	p.tower_floor = f
 	Options.add_mat(p, 1, gained * 1.5)   # 비전서 (스킬 초월)
 	p.tower_total += gained
@@ -201,7 +201,9 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 			var top := maxi(tower_reach(p), int(p.tower_floor) + (0 if day_gem > 0.0 else 1))
 			var tens: int = top / 10 - int(p.tower_floor) / 10
 			var ups: int = top - int(p.tower_floor)
-			var out := [[["cur_gem"], day_gem + ups * 30.0 + tens * 10.0 * TICKET_GEMS]]
+			var out := [[["cur_gem"], day_gem + ups * 30.0]]
+			if tens > 0:
+				out.append([["tk_1"], tens * 10.0])
 			return out + [[["mat_1"], ups * 1.5 * mg]] if ups > 0 else out
 	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
 	var gem := 0.0
