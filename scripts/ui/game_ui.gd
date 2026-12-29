@@ -9121,11 +9121,15 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 	v.add_child(pb)
 	var hint := HBoxContainer.new()   # 레이드는 약점 역할, 탑은 역할 균형
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	hint.add_theme_constant_override("separation", 4 if raid else 20)
 	v.add_child(hint)
 	if raid:
 		_pic(hint, _role_icon(HeroParty.weak(game), 30), 30)
 	var hl := Label.new()
 	hint.add_child(hl)
+	var bl := Label.new()   # 탑의 인연
+	bl.visible = not raid
+	hint.add_child(bl)
 	var chips := HFlowContainer.new()
 	chips.alignment = FlowContainer.ALIGNMENT_CENTER
 	chips.add_theme_constant_override("h_separation", 16)
@@ -9188,6 +9192,7 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		b.custom_minimum_size.y = 60
 	dlg.set_meta("upd", func():
 		var ids := HeroParty.team(game, kind)
+		var bd := [] if raid else HeroParty.bonds(ids)
 		var can := false
 		if raid:
 			can = not btn_raid.disabled
@@ -9201,14 +9206,16 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			can = to > f
 			fl.text = "%d층  ▶  %d층" % [f, to] if can else "%d층" % f
 			pb.value = 1.0 if can else HeroParty.near(game)
-			hl.text = "네 역할 %d명씩   힘 x%d" % [HeroParty.MIX_N, int(HeroParty.MIX_X)]
+			hl.text = "네 역할 %d명씩 +%d층" % [HeroParty.MIX_N, roundi(log(HeroParty.MIX_X) / log(HeroParty.TOWER_STEP))]
+			bl.text = "인연 %d개 +%d층" % [bd.size(), roundi(HeroParty.bond_log(game, ids) / log(HeroParty.TOWER_STEP))]
+			bl.add_theme_color_override("font_color", UiTheme.TEXT_DIM if bd.is_empty() else UiTheme.GOLD)
 			hl.add_theme_color_override("font_color", UiTheme.GOLD if HeroParty.mixed(ids) else UiTheme.TEXT_DIM)
 			var g := HeroParty.gain(f, maxi(to, f + 1))
 			var mg := Options.mat_gain(game)
 			_chips(chips, [[["cur_gem"], g[0]], [["mat_2"], g[1] * mg], [["book_0", "book_1", "book_2", "book_3"], g[1] * mg * Codex.eff(game, 8)]], 30)
 		for i in range(tiles.size()):
 			var id: String = ids[i] if i < ids.size() else ""
-			_hero_tile(tiles[i], id, Companions.trait_i(id, 0) if raid and id != "" and HeroParty.fits(game, id) else "")   # 레이드: 보스에 통하는 특성만. 한 줄이 한 팀
+			_hero_tile(tiles[i], id, Companions.trait_i(id, 0) if raid and id != "" and HeroParty.fits(game, id) else "인연" if bd.any(func(x): return x.has(id)) else "")   # 레이드: 보스에 통하는 특성만. 한 줄이 한 팀
 			tiles[i].disabled = id == ""
 		for i in range(cells.size()):
 			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else Companions.trait_i(own[i], 0) if raid and HeroParty.fits(game, own[i]) else "")

@@ -10,6 +10,7 @@ const GEMS := 30.0
 const TEN_GEMS := 300.0   # 10층마다
 const MIX_N := 2   # 네 역할을 모두 이만큼 넣으면
 const MIX_X := 2.0   # 탑에서 힘에 곱함
+const BOND_UP := 0.2   # 탑에서 인연 세 명이 함께면 그 셋이 올려 주는 층이 이만큼 늘어남. 배수로 두면 영웅이 클수록 묻힘
 const WEAK_X := 2.0   # 레이드 보스의 약점 역할은 한 명마다 힘 2배
 const BOSS_TRAITS := [["burst", "end"], ["link", "luck"], ["open", "time"]]   # 보스마다 잘 통하는 스킬 특성 (Unlocks.RAID_NAMES 순서)
 const TRAIT_X := [1.5, 1.75, 2.0]   # 그 특성의 영웅 힘에 곱함. 전용 무기로 특성이 커지면 더 큼
@@ -42,26 +43,66 @@ static func mixed(ids: Array) -> bool:
 	return range(Companions.ROLES.size()).all(func(r): return ids.filter(func(id): return Companions.role_i(id) == r).size() >= MIX_N)
 
 
-static func total(p, kind: String, ids: Array) -> float:   # 힘을 곱한 값의 로그. 곱하므로 고르게 키우는 쪽이 유리
-	return ids.reduce(func(a, id): return a + _score(p, kind, id), 0.0) + (log(MIX_X) if kind == "tower" and mixed(ids) else 0.0)
+static func bonds(ids: Array) -> Array:   # 셋이 다 들어간 인연의 영웅들
+	return Companions.BONDS.map(func(x): return x[1]).filter(func(x): return x.all(func(id): return ids.has(id)))
+
+
+static func bond_log(p, ids: Array, w := {}) -> float:   # w: 미리 셈한 힘의 로그
+	return BOND_UP * bonds(ids).reduce(func(a, x): return a + x.reduce(func(b, id): return b + (w[id] if w.has(id) else log(power(p, id))), 0.0), 0.0)
+
+
+static func total(p, kind: String, ids: Array, w := {}) -> float:   # 힘을 곱한 값의 로그. 곱하므로 고르게 키우는 쪽이 유리
+	return ids.reduce(func(a, id): return a + (w[id] if w.has(id) else _score(p, kind, id)), 0.0) + ((log(MIX_X) if mixed(ids) else 0.0) + bond_log(p, ids, w) if kind == "tower" else 0.0)
 
 
 static func best(p, kind: String) -> Array:
 	Companions._ensure()
+	var key := [p.comp.hash(), Codex.eff(p, 7)]   # 갱신마다 여러 번 불려서 영웅이 바뀔 때만 다시 고름
+	if kind == "tower" and _memo[0] == key:
+		return _memo[1].duplicate()
 	var w := {}
 	for c in Companions.all:
 		if Companions.owned(p, c["id"]):
 			w[c["id"]] = _score(p, kind, c["id"])
 	var ids: Array = w.keys()
 	ids.sort_custom(func(a, b): return w[a] > w[b])
-	var top := ids.slice(0, SIZE[kind])
 	if kind != "tower":
-		return top
-	var mix: Array = []   # 역할마다 둘씩 센 순서로 뽑은 편성이 더 세면 그쪽
-	for r in range(Companions.ROLES.size()):
-		mix.append_array(ids.filter(func(id): return Companions.role_i(id) == r).slice(0, MIX_N))
-	mix.sort_custom(func(a, b): return w[a] > w[b])
-	return mix if mixed(mix) and total(p, kind, mix) > total(p, kind, top) else top
+		return ids.slice(0, SIZE[kind])
+	var out: Array = []
+	var top := -1.0
+	var base: Array = []
+	var sets: Array = [[]] + Companions.BONDS.map(func(x): return x[1]).filter(func(x): return x.all(func(id): return w.has(id)))
+	for _i in range(2):   # 인연을 하나씩 더 넣어 보며 가장 센 편성. 여덟 칸이라 둘까지
+		var from := base
+		for x in sets:
+			var want: Array = from + x.filter(func(id): return not from.has(id))
+			for mix in [false, true]:
+				var t := _fill(want, ids, mix)
+				var v := total(p, kind, t, w)
+				if t.size() <= SIZE[kind] and v > top + 1e-9:
+					top = v
+					out = t
+					base = want
+	out.sort_custom(func(a, b): return w[a] > w[b])
+	_memo = [key, out]
+	return out.duplicate()
+
+
+static var _memo: Array = [null, []]
+
+
+static func _fill(want: Array, ids: Array, mix: bool) -> Array:   # 꼭 넣을 영웅에 (역할마다 둘씩 채우고) 센 순서로 더함
+	var t := want.duplicate()
+	if mix:
+		for r in range(Companions.ROLES.size()):
+			var of_r := func(id): return Companions.role_i(id) == r
+			t.append_array(ids.filter(func(id): return of_r.call(id) and not t.has(id)).slice(0, maxi(0, MIX_N - t.filter(of_r).size())))
+	for id in ids:
+		if t.size() >= SIZE["tower"]:
+			break
+		if not t.has(id):
+			t.append(id)
+	return t
 
 
 static func team(p, kind: String) -> Array:

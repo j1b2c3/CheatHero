@@ -2182,7 +2182,7 @@ func _test_player() -> void:
 	HeroParty.toggle(rtp, "tower", rt_team[0])   # 직접 고르면 자동이 멈추고, 가득 차면 더 못 넣음. 역할마다 둘씩이면 힘 2배
 	var rt_hand := HeroParty.team(rtp, "tower") == rt_team.slice(1) and HeroParty.toggle(rtp, "tower", rt_team[0]) and not HeroParty.toggle(rtp, "tower", "c01" if not rt_team.has("c01") else "c02")
 	var rt_mix: Array = range(4).reduce(func(a, r): return a + Companions.all.map(func(c): return c["id"]).filter(func(id): return Companions.role_i(id) == r).slice(0, 2), [])
-	_check("hero party pick", rt_hand and HeroParty.mixed(rt_mix) and not HeroParty.mixed(rt_mix.slice(1)) and is_equal_approx(HeroParty.total(rtp, "tower", rt_mix) - rt_mix.reduce(func(a, id): return a + log(HeroParty.power(rtp, id)), 0.0), log(HeroParty.MIX_X)), str(rt_team))
+	_check("hero party pick", rt_hand and HeroParty.mixed(rt_mix) and not HeroParty.mixed(rt_mix.slice(1)) and is_equal_approx(HeroParty.total(rtp, "tower", rt_mix) - HeroParty.bond_log(rtp, rt_mix) - rt_mix.reduce(func(a, id): return a + log(HeroParty.power(rtp, id)), 0.0), log(HeroParty.MIX_X)), str(rt_team))
 	var rt_rd := HeroParty.team(rtp, "raid")   # 레이드: 열다섯 명, 약점 역할이 날마다 바뀌고 그 역할의 훈련서가 나옴
 	var rt_b: Array = rtp.books.duplicate()
 	var rt_w := HeroParty.weak(rtp)
@@ -2196,6 +2196,15 @@ func _test_player() -> void:
 		rtp.best = bt_g
 		bt_x.append(["c21", "c22", "c23"].map(func(id): return snappedf(exp(HeroParty._score(rtp, "raid", id) - HeroParty._score(rtp, "tower", id)) / (HeroParty.WEAK_X if Companions.role_i(id) == HeroParty.weak(rtp) else 1.0), 0.01)))
 	_check("raid boss traits", bt_x == [[1.5, 1.0, 1.0], [1.0, 1.5, 1.0], [1.0, 1.0, 1.5]] and HeroParty.TRAIT_X.size() == Companions.TRAIT_TIER.size() + 1 and HeroParty.BOSS_TRAITS.reduce(func(a, b): return a + b, []).all(func(t): return Companions.TRAITS.has(t)), str(bt_x))
+	var bo_p := PlayerGame.new()   # 탑: 인연 셋이 함께면 그 셋의 층이 1.2배, 자동 편성이 셈하고 레이드에는 없음
+	for x in Companions.all:
+		bo_p.comp[x["id"]] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var bo_ids: Array = Companions.BONDS[0][1]
+	var bo_sum: float = bo_ids.reduce(func(a, id): return a + log(HeroParty.power(bo_p, id)), 0.0)
+	var bo_team := HeroParty.team(bo_p, "tower")
+	var bo_top: Array = Companions.all.map(func(c): return c["id"])
+	bo_top.sort_custom(func(a, b): return HeroParty.power(bo_p, a) > HeroParty.power(bo_p, b))
+	_check("tower bonds", is_equal_approx(HeroParty.total(bo_p, "tower", bo_ids) - bo_sum, bo_sum * HeroParty.BOND_UP) and bo_team.size() == 8 and not HeroParty.bonds(bo_team).is_empty() and HeroParty.total(bo_p, "tower", bo_team) >= HeroParty.total(bo_p, "tower", bo_top.slice(0, 8)), str(bo_team))
 	var rt_load := PlayerGame.new()
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))
