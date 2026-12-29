@@ -2441,7 +2441,8 @@ func _bar_text(b: ProgressBar) -> Label:   # 막대 가운데 글
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 18)
-	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.08))
 	l.grow_vertical = Control.GROW_DIRECTION_BOTH
 	b.add_child(l)

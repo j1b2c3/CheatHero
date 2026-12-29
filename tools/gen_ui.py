@@ -167,7 +167,7 @@ def pill(name, stops, inset=0):   # 16x16 막대 조각. stops = 16줄의 색
 
 
 def bar():   # 진행 막대. 채움은 흰색이라 화면에서 색을 곱하고, 둘레 1px 을 비워 홈 안에 들어감
-    v = [round(228 - 55 * max(0, (y / 15 - 0.38) / 0.62)) for y in range(16)]
+    v = [round(240 - y) if y < 8 else round(196 - 5 * (y - 8)) for y in range(16)]   # 위 절반은 밝은 유리면, 아래는 어둡게
     v[1] = v[2] = 255
     pill("bar_fill", [(q, q, q) for q in v], 1)
     pill("bar_bg", [(3, 4, 10), (4, 5, 13), (6, 8, 18)] + [(10, 12, 26)] * 12 + [(52, 60, 104)])   # 위는 그림자, 아래 끝은 빛 받는 턱
