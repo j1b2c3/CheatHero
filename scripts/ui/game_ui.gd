@@ -3050,7 +3050,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				pb[0].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				pb[0].add_theme_stylebox_override("fill", UiTheme.bar_fill(UiTheme.BAR_FULL, 4))
 				pb[1].add_theme_color_override("font_outline_color", Color("1a1230"))
-				pb[0].value = 1.0 - float(pl) / PlayerGame.PITY[i][1]
+				pb[0].value = 1.0 - float(pl) / game.pity_need(si, i)
 				pb[1].text = "%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[i][0]]["name"], pl]
 	_star_btn(srow, [si], cells)
 	var irow := HFlowContainer.new()

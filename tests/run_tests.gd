@@ -389,6 +389,18 @@ func _test_player() -> void:
 		if pty.summon(0, 1)["got"].slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0):
 			pmax = maxi(pmax, pgap)
 			pgap = 0
+	var ptc := PlayerGame.new(3)   # 동료: SSR 조각이 나와도 확정까지 남은 횟수가 줄어듦
+	ptc.batch_cheat = false
+	ptc.best = 6000
+	ptc.max_g = 6000
+	ptc.gems = 1e9
+	var ptc_ok := true
+	for _i in range(99):
+		var was: int = ptc.pity_left(Companions.SYS, 1)
+		ptc.summon(Companions.SYS, 10)
+		ptc_ok = ptc_ok and ptc.pity_left(Companions.SYS, 1) == was - 10
+	ptc.summon(Companions.SYS, 10)
+	_check("companion pity keeps count", ptc_ok and Companions.all.any(func(c): return c["rarity"] == 3 and Companions.owned(ptc, c["id"])), str(ptc.pity))
 	_check("sr pity 100", pmax <= 100 and pmax >= 95 and pty.pity_left(0, 1) == -1 and pty.total_pulls == 3000, "%d %d" % [pmax, pty.pity_left(0, 1)])
 	var lmp := PlayerGame.new(1)   # 한정 패키지: 조건이 되면 열리고, 시간이 지나면 닫히고, 다시 조건이 되면 새로 살 수 있음
 	lmp.batch_cheat = false

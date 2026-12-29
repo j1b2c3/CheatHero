@@ -1046,12 +1046,17 @@ func first_ten(s: int) -> bool:   # 아직 동료 10회 소환을 안 한 새 �
 
 
 const PITY := [[2, 100], [3, 1000]]   # 짧은 천장: SR 100회, SSR 1000회 안에 1장 (열린 등급만)
+const COMP_SR_PITY := 200   # 동료는 조각이 나와도 다시 세지 않으므로 SR 을 두 배로
+
+
+func pity_need(s: int, i: int) -> int:
+	return COMP_SR_PITY if s == Companions.SYS and i == 0 else PITY[i][1]
 
 
 func pity_left(s: int, i: int) -> int:   # 확정까지 남은 횟수, 아직 안 열린 등급이면 -1
 	if not Codex.rarity_open(self, PITY[i][0]):
 		return -1
-	return PITY[i][1] - int(pity.get("%d_%d" % [s, i], 0))
+	return maxi(pity_need(s, i) - int(pity.get("%d_%d" % [s, i], 0)), 1)
 
 
 static func sum_lift(lv: int) -> Array:   # 소환 레벨이 오를수록 [N → R, R → SR] 로 바뀌는 비율. SSR 부터는 그대로
@@ -1106,9 +1111,10 @@ func summon(s: int, n: int) -> Dictionary:
 				continue
 			var pk := "%d_%d" % [s, i]
 			var mg := int(Codex.rarities[PITY[i][0]]["min_grade"])
-			pity[pk] = 0 if got.slice(mg).any(func(x): return x > 0) else int(pity.get(pk, 0)) + n
-			if int(pity[pk]) >= PITY[i][1]:
-				pity[pk] = 0
+			var whole := s == Companions.SYS   # 동료는 조각이 나와도 횟수가 그대로 쌓임
+			pity[pk] = 0 if not whole and got.slice(mg).any(func(x): return x > 0) else int(pity.get(pk, 0)) + n
+			while int(pity[pk]) >= pity_need(s, i):
+				pity[pk] = int(pity[pk]) - pity_need(s, i) if whole else 0
 				for k in range(mg):
 					if got[k] > 0:
 						got[k] -= 1
