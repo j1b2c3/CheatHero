@@ -4,7 +4,7 @@ extends SceneTree
 
 const CHECKS := [   # [이름, 조건 Callable 대신 id]
 	["승급 1단", "tier1"], ["승급 3단", "tier3"], ["승급 5단", "tier5"], ["레이드 1", "raid0"], ["원정대 1팀(1-2000)", "t1"],
-	["무한의 탑 1(1-3000)", "tw0"], ["레이드 2(5-1)", "raid1"], ["첫 환생", "loop1"], ["탑 2구간(2-2500)", "tw1"], ["원정대 2팀(3-1)", "t2"], ["펫 둥지 던전(3-2001)", "pdg"], ["유물 지하묘지 던전(4-1001)", "rdg"], ["펫 팀(6-1)", "pet"], ["탑 3구간(7-1)", "tw2"], ["원정대 3팀(8-1)", "t3"], ["레이드 3(8-2501)", "raid2"], ["월드 5 도달", "w5"], ["월드 7 도달", "w7"],
+	["무한의 탑 1(1-3000)", "tw0"], ["레이드 2(5-1)", "raid1"], ["첫 환생", "loop1"], ["탑 2구간(2-2500)", "tw1"], ["원정대 2팀(3-1)", "t2"], ["펫 둥지 던전(3-2001)", "pdg"], ["유물 지하묘지 던전(4-1001)", "rdg"], ["펫 팀(5-2501)", "pet"], ["탑 3구간(7-1)", "tw2"], ["원정대 3팀(6-2501)", "t3"], ["레이드 3(8-2501)", "raid2"], ["월드 5 도달", "w5"], ["월드 7 도달", "w7"],
 	["월드 10 도달", "w10"], ["엔딩", "end"],
 ]
 
@@ -29,11 +29,11 @@ func _hit(p, id: String) -> bool:
 		"tw0": return p.max_g >= 3000
 		"tw1": return p.max_g >= 7500
 		"t2": return p.max_g >= 5001
-		"pet": return p.max_g >= 25001
+		"pet": return p.max_g >= 22501
 		"pdg": return p.max_g >= 10001   # 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
 		"rdg": return p.max_g >= 16001
 		"tw2": return p.max_g >= 30001
-		"t3": return p.max_g >= 35001
+		"t3": return p.max_g >= 27501
 		"raid2": return Unlocks.raid_unlocked(p).has(2)
 		"raid1": return Unlocks.raid_unlocked(p).has(1)
 		"loop1": return p.loops >= 1

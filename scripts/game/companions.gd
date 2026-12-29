@@ -22,7 +22,12 @@ const SECOND_STAR := 2         # 두 번째 패시브가 열리는 별
 const CD_STAR := 4             # 스킬 대기가 줄어드는 별
 const CD_STAR_X := 0.9
 const SECOND_UP_STAR := 6      # 두 번째 패시브가 커지는 별
-const MILESTONE := {SECOND_STAR: "두 번째 패시브", CD_STAR: "스킬 대기 -10%", SECOND_UP_STAR: "두 번째 패시브 강화"}
+const DUR_STAR := 9            # 스킬이 오래 가는 별
+const DUR_STAR_X := 1.25
+const SECOND_MAX_STAR := 12    # 두 번째 패시브가 첫 번째만큼 커지는 별
+const POWER_STAR := 15         # 스킬이 세지는 별
+const POWER_STAR_X := 1.5
+const MILESTONE := {SECOND_STAR: "두 번째 패시브", CD_STAR: "스킬 대기 -10%", SECOND_UP_STAR: "두 번째 패시브 강화", DUR_STAR: "스킬 지속 +25%", SECOND_MAX_STAR: "두 번째 패시브 최대", POWER_STAR: "스킬 위력 +50%"}
 # 스킬 특성: [이름, 평소 세기, 조건이 맞으면 더 곱하는 값, 자동 편성이 셈하는 평균, 설명]. 보스전 평균이 특성 없는 스킬과 비슷하게
 const TRAITS := {
 	"open": ["선제", 0.7, 2.3, 1.0, "보스전 첫 10초 x2.3"],
@@ -387,8 +392,8 @@ static func second_open(p, id: String) -> bool:
 	return star(p, id) >= SECOND_STAR
 
 
-static func second_rate(p, id: String) -> float:   # 두 번째 패시브는 첫 번째의 절반, 별 6부터 0.7
-	return 0.7 if star(p, id) >= SECOND_UP_STAR else 0.5
+static func second_rate(p, id: String) -> float:   # 두 번째 패시브는 첫 번째의 절반, 별 6부터 0.7, 별 12부터 같음
+	return 1.0 if star(p, id) >= SECOND_MAX_STAR else 0.7 if star(p, id) >= SECOND_UP_STAR else 0.5
 
 
 static func trait_i(id: String, i: int, none = 1.0):
@@ -407,11 +412,11 @@ static func trait_x(p, id: String) -> float:   # 켜진 스킬에 지금 곱하�
 static func skill_value(p, id: String) -> float:
 	var r: int = info(id)["rarity"]
 	return Codex.eff(p, 7) * PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * pow(LV_SK_X, lv(p, id)) \
-		* (1.0 + ACC_STEP * acc(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 1))
+		* (1.0 + ACC_STEP * acc(p, id)) * (1.0 + TIER_STEP * gear_tier(p, id, 1)) * (POWER_STAR_X if star(p, id) >= POWER_STAR else 1.0)
 
 
 static func skill_dur(p, id: String) -> float:
-	return Codex.eff(p, 29) * ROLE_SKILL[info(id)["role"]][0] * (0.5 if info(id)["trait"] == "burst" else 1.0)
+	return Codex.eff(p, 29) * ROLE_SKILL[info(id)["role"]][0] * (0.5 if info(id)["trait"] == "burst" else 1.0) * (DUR_STAR_X if star(p, id) >= DUR_STAR else 1.0)
 
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지

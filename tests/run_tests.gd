@@ -2113,6 +2113,13 @@ func _test_player() -> void:
 	_check("star steps", is_equal_approx(Companions.skill_cd(trp, "c32"), tr_cd * 0.9) and Companions.second_rate(trp, "c32") == 0.5 and Companions.MILESTONE.has(6), "")
 	Companions._s(trp, "c32", Companions.STAR, 6)
 	_check("second passive grows", Companions.second_rate(trp, "c32") == 0.7, "")
+	var late: Array = [9, 12, 15].map(func(n):   # 별 9·12·15 는 그 별에서만 새로 커짐
+		Companions._s(trp, "c32", Companions.STAR, n - 1)
+		var a := [Companions.skill_dur(trp, "c32"), Companions.second_rate(trp, "c32"), Companions.skill_value(trp, "c32")]
+		Companions._s(trp, "c32", Companions.STAR, n)
+		return [Companions.skill_dur(trp, "c32") / a[0], Companions.second_rate(trp, "c32") / a[1], Companions.skill_value(trp, "c32") / a[2] > 1.4])
+	_check("late star steps", is_equal_approx(late[0][0], 1.25) and is_equal_approx(late[1][1], 1.0 / 0.7) and late[2][2] and not late[0][2] and late[2][0] == 1.0, str(late))
+	Companions._s(trp, "c32", Companions.STAR, 6)
 	trp.g = Companions.SLOT_OPEN[3] - 1
 	trp.max_g = trp.g
 	trp.best = trp.g
