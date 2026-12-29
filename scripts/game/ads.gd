@@ -3,7 +3,7 @@
 class_name Ads
 extends RefCounted
 
-const DAILY_TOTAL := 20
+const DAILY_TOTAL := 19
 const BUFF_SEC := 3600.0   # 한 번 보면 1시간
 const SURFACES := {
 	"gold": ["골드 버프 (1시간 x2, 최대 2시간 누적)", 4],
@@ -12,7 +12,6 @@ const SURFACES := {
 	"summon": ["광고 소환 (선택 시스템 10연)", 3],
 	"attend": ["출석 보상 2배 (오늘 출석 전)", 1],   # 광고 보고 출석 2배 (상용 공통)
 	"dungeon": ["던전 추가 소탕 (오늘 횟수를 다 쓴 던전 1회)", 2],   # 광고 보고 던전 1회 더 (상용 공통)
-	"tower": ["무한의 탑 추가 도전 (오늘 횟수를 다 쓴 뒤)", 1],   # 광고 보고 탑 1회 더
 	"exp": ["원정 즉시 완료 (파견 중인 팀 1개)", 1],   # 광고 보고 원정 즉시 완료
 }
 
@@ -34,8 +33,6 @@ static func left(p, key: String) -> int:
 	if key == "dungeon" and Dungeons.ad_target(p, 0) < 0:   # 횟수를 다 쓴 던전이 없으면 0
 		return 0
 	if key == "exp" and p.exp_teams.is_empty():   # 파견 중인 팀이 없으면 0
-		return 0
-	if key == "tower" and (Unlocks.tower_sections(p) == 0 or p.tower_runs < Unlocks.TOWER_RUNS):   # 탑 횟수가 남았거나 미개방이면 0
 		return 0
 	return mini(int(SURFACES[key][1]) - used(p, key), DAILY_TOTAL - total_used(p))
 
@@ -79,8 +76,6 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			Dungeons.run(p, t)
 		"exp":   # 파견 중인 팀 즉시 귀환 (보상은 정상 완료와 같음)
 			Unlocks._collect(p, Unlocks.ad_finish_target(p, s))
-		"tower":   # 오늘 탑 횟수 1회 돌려줌 (도전은 UI 가 바로 이어서)
-			p.tower_runs -= 1
 		"attend":   # 오늘 출석 보상을 두 번 (소환권 1장 = 다이아 100, claim_attend 와 같은 환산)
 			var r: Array = Daily.attend_reward(p)
 			Daily.claim_attend(p)

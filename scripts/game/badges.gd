@@ -15,7 +15,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 		if Dungeons.can_run(p, i):
 			out["모험"] = true
 			out["던전"] = true   # 안쪽 탭 점
-	if Unlocks.raid_ready(p) or (p.tower_runs < Unlocks.TOWER_RUNS and Unlocks.tower_can(p)) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
+	if Unlocks.raid_ready(p) or Unlocks.tower_can(p) or not Unlocks.idle_teams(p).is_empty() or HeroParty.tower_can(p):   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		out["모험"] = true
 		out["도전"] = true
 	for s in range(Formulas.SYSTEM_COUNT):
@@ -118,7 +118,7 @@ static func chores(p) -> void:
 		Unlocks.run_tower(p)
 	HeroParty.climb(p)
 	for id in Unlocks.idle_teams(p):
-		Unlocks.dispatch(p, id, 12)
+		Unlocks.dispatch(p, id, Unlocks.HOUR_OPTIONS[-1])
 	while Daily.qh_cost(p) == 0.0:
 		Daily.quick_hunt(p)
 	Daily.shop_buy(p, 0)

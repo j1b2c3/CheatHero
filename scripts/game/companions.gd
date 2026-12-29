@@ -18,8 +18,24 @@ enum { ATK, GOLD, BOSS, OFFLINE, CDR, HP, HEAL }
 const ROLES := ["탱커", "딜러", "힐러", "지원"]
 const ROLE_SKILL := {"탱커": [16.0, 0.6], "딜러": [8.0, 1.0], "힐러": [8.0, 0.6], "지원": [12.0, 0.7]}   # [스킬 지속 초, 스킬 세기]
 const HEAL_CD_CUT := 5.0       # 힐러 스킬: 다른 동료의 남은 쿨타임 -5초
-const SECOND_STAR := 3         # 두 번째 패시브가 열리는 별
-const SECOND_RATE := 0.5       # 두 번째 패시브 = 첫 번째의 절반
+const SECOND_STAR := 2         # 두 번째 패시브가 열리는 별
+const CD_STAR := 4             # 스킬 대기가 줄어드는 별
+const CD_STAR_X := 0.9
+const SECOND_UP_STAR := 6      # 두 번째 패시브가 커지는 별
+const MILESTONE := {SECOND_STAR: "두 번째 패시브", CD_STAR: "스킬 대기 -10%", SECOND_UP_STAR: "두 번째 패시브 강화"}
+# 스킬 특성: [이름, 평소 세기, 조건이 맞으면 더 곱하는 값, 자동 편성이 셈하는 평균, 설명]. 보스전 평균이 특성 없는 스킬과 비슷하게
+const TRAITS := {
+	"open": ["선제", 0.7, 2.3, 1.0, "보스전 첫 10초 x2.3"],
+	"end": ["마무리", 0.6, 3.0, 0.95, "보스 체력 30% 아래 x3"],
+	"link": ["협공", 0.7, 1.8, 1.05, "다른 동료 스킬과 겹치면 x1.8"],
+	"time": ["지연", 0.9, 1.0, 0.95, "보스 시간 +1초, 최대 3초"],
+	"burst": ["일격", 2.0, 1.0, 2.0, ""],   # 지속 시간이 절반
+	"luck": ["행운", 0.4, 7.0, 1.0, "1/4 확률로 x7"],
+}
+const OPEN_SEC := 10.0
+const END_HP := 0.3
+const LUCK := 0.25
+const TIME_MAX := 3.0
 const LV_X := 1.023            # 레벨 1당 패시브에 곱함
 const LV_SK_X := 1.017         # 레벨 1당 스킬 세기에 곱함
 const LV_BASE := 20            # N등급의 돌파 전 최대 레벨
@@ -371,6 +387,23 @@ static func second_open(p, id: String) -> bool:
 	return star(p, id) >= SECOND_STAR
 
 
+static func second_rate(p, id: String) -> float:   # 두 번째 패시브는 첫 번째의 절반, 별 6부터 0.7
+	return 0.7 if star(p, id) >= SECOND_UP_STAR else 0.5
+
+
+static func trait_i(id: String, i: int, none = 1.0):
+	return TRAITS[info(id)["trait"]][i] if info(id)["trait"] != "" else none
+
+
+static func trait_x(p, id: String) -> float:   # 켜진 스킬에 지금 곱하는 값
+	var on := false
+	match info(id)["trait"]:
+		"open": on = p.is_boss() and (p.boss_g != p.g or p.boss_t < OPEN_SEC)
+		"end": on = p.is_boss() and p.boss_g == p.g and p.boss_dmg > 1.0 - END_HP
+		"link": on = p.comp_buffs.any(func(b): return b[4] != id)
+	return trait_i(id, 2) if on else 1.0
+
+
 static func skill_value(p, id: String) -> float:
 	var r: int = info(id)["rarity"]
 	return PASSIVE_BASE[r] * ROLE_SKILL[info(id)["role"]][1] * (1.0 + GROW_R[r] * STAR_STEP * star(p, id)) * pow(LV_SK_X, lv(p, id)) \
@@ -378,12 +411,12 @@ static func skill_value(p, id: String) -> float:
 
 
 static func skill_dur(id: String) -> float:
-	return ROLE_SKILL[info(id)["role"]][0]
+	return ROLE_SKILL[info(id)["role"]][0] * (0.5 if info(id)["trait"] == "burst" else 1.0)
 
 
 static func skill_cd(p, id: String) -> float:   # 파티의 "스킬 쿨타임" 패시브는 합쳐서 최대 절반까지
 	var v := passive_sum(p, main(p), CDR)
-	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * Codex.eff(p, 10)
+	return (40.0 - 3.0 * info(id)["rarity"]) * (SET_CD if has_set(p, id) else 1.0) * (CD_STAR_X if star(p, id) >= CD_STAR else 1.0) * (1.0 - 0.5 * v / (1.0 + v)) * Codex.eff(p, 10)
 
 
 static func passive_sum(p, ids: Array, t: int) -> float:
@@ -393,7 +426,7 @@ static func passive_sum(p, ids: Array, t: int) -> float:
 		if c["passive_type"] == t:
 			v += passive(p, id)
 		if c["passive2_type"] == t and second_open(p, id):
-			v += SECOND_RATE * passive(p, id, true)
+			v += second_rate(p, id) * passive(p, id, true)
 	return v
 
 
@@ -424,7 +457,7 @@ static func team_value(p, all_ids: Array) -> float:   # 자동 편성 기준: �
 	var ids := all_ids.slice(0, MAIN)
 	var m := (1.0 + passive_sum(p, ids, ATK)) * (1.0 + passive_sum(p, ids, HP)) * (1.0 + passive_sum(p, ids, HEAL)) * (1.0 + passive_sum(p, ids, BOSS)) * pow(1.0 + passive_sum(p, ids, GOLD), GOLD_W)
 	for id in ids:
-		var up: float = 1.0 + skill_value(p, id) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])
+		var up: float = 1.0 + skill_value(p, id) * trait_i(id, 3) * skill_dur(id) / (40.0 - 3.0 * info(id)["rarity"])
 		m *= up if info(id)["skill_type"] != 2 else pow(up, GOLD_W)
 	if all_ids.size() > MAIN:
 		m *= 1.0 + _back(p, all_ids) / _own_sum(p)
@@ -477,6 +510,13 @@ static func best_team(p, equal := false) -> Array:   # 역할마다 센 동료 3
 static func auto_better(p) -> bool:   # [자동 편성]을 누르면 전투력이 1% 넘게 오르는지
 	var best := best_team(p)
 	return team_value(p, best) > team_value(p, party(p)) * 1.01 or best.size() > party(p).size()   # 빈자리가 채워지면 늘 이득
+
+
+static func fill(p) -> void:   # 새로 열린 칸을 보유 효과가 큰 동료로 채움
+	var rest: Array = p.comp.keys().filter(func(x): return owned(p, x) and not p.comp_party.has(x))
+	rest.sort_custom(func(a, b): return own_pct(p, a) > own_pct(p, b))
+	p.comp_party = party(p) + rest.slice(0, maxi(slots(p) - party(p).size(), 0))
+	p._cp = -1.0
 
 
 static func auto_form(p) -> void:
@@ -614,7 +654,12 @@ static func cast(p, id: String) -> bool:   # 동료 스킬 발동 (손으로·AU
 		for o in main(p):
 			if o != id:
 				p.comp_cd[o] = maxf(0.0, float(p.comp_cd.get(o, 3.0)) - HEAL_CD_CUT)
-	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id), skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
+	var x: float = trait_i(id, 1)
+	if c["trait"] == "luck" and p._rng.randf() < LUCK:
+		x *= trait_i(id, 2)
+	if c["trait"] == "time" and p.is_boss():
+		p.boss_plus = minf(p.boss_plus + 1.0, TIME_MAX)
+	p.comp_buffs.append([c["skill_type"], 1.0 + skill_value(p, id) * x, skill_dur(id), "%s · %s" % [c["name"], c["skill"]], id])   # 5번째 = 누가 쓴 버프인지 (버튼 "발동" 표시용)
 	p.comp_casts.append(id)
 	return true
 
@@ -631,7 +676,7 @@ static func skill_mult(p, t: int) -> float:
 	var m := 1.0
 	for b in p.comp_buffs:
 		if b[0] == t:
-			m *= b[1]
+			m *= 1.0 + (b[1] - 1.0) * trait_x(p, b[4])
 	return m
 
 
@@ -785,7 +830,7 @@ static func role_name(id: String) -> String:
 static func passive_text(p, id: String, second := false) -> String:
 	var c := info(id)
 	var ty: int = c["passive2_type"] if second else c["passive_type"]
-	return "%s %s" % [PASSIVE_NAMES[ty], passive_num(ty, passive(p, id, second) * (SECOND_RATE if second else 1.0))]
+	return "%s %s" % [PASSIVE_NAMES[ty], passive_num(ty, passive(p, id, second) * (second_rate(p, id) if second else 1.0))]
 
 
 static func passive_num(ty: int, v: float) -> String:
@@ -794,7 +839,7 @@ static func passive_num(ty: int, v: float) -> String:
 
 static func skill_text(p, id: String, with_dur := true) -> String:
 	var c := info(id)
-	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_i(id, 1) * 100.0), "  %d초" % int(skill_dur(id)) if with_dur else "", "  · 동료 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 
 
 static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 동료 창)

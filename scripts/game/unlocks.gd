@@ -7,7 +7,6 @@ const TICKET_GEMS := 100.0        # 소환권 1장 = 소환 1회 = 다이아 100
 const RAID_FREE := 2
 const RAID_PAID := 2
 const RAID_PAID_GEMS := 500.0
-const TOWER_RUNS := 5
 const TOWER_UNLOCK := [3000]
 const TOWER_CAP := [100000]
 const TOWER_STEP := 50
@@ -19,8 +18,8 @@ const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 �
 	"pet": ["원정대 펫 팀", 25001, 2, 3],
 	"t3": ["원정대 3팀", 35001, 3, 2],
 }
-const HOUR_OPTIONS := [4, 8, 12]
-const HOUR_MULT := {4: 0.55, 8: 1.0, 12: 1.4}
+const HOUR_OPTIONS := [8, 60, 360]   # 게임 시계 1시간 = 실제 1분. 켜 둔 동안은 짧게, 끌 때는 길게
+const HOUR_MULT := {8: 1.0, 60: 1.5, 360: 2.0}
 
 
 static func raid_unlocked(p) -> Array:
@@ -130,7 +129,7 @@ static func tower_sweep(p) -> float:   # 하루 첫 도전에 오른 층마다 �
 
 # 탑 도전 1회: 이긴 층까지 한 번에 올라감 (지고 나면 끝), 새 층마다 다이아 30, 10층마다 소환권 10
 static func run_tower(p) -> Dictionary:
-	if tower_sections(p) == 0 or p.tower_runs >= TOWER_RUNS:
+	if not tower_can(p):
 		return {}
 	p.gems += tower_sweep(p)
 	p.tower_runs += 1
@@ -153,7 +152,7 @@ static func run_tower(p) -> Dictionary:
 	return {"floors": gained, "floor": f}
 
 
-# 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전 (못 이길 도전으로 횟수만 쓰지 않게)
+# 다음 층을 이길 수 있거나 오늘 소탕이 남았을 때만 도전. 횟수 제한 없음 (동료의 탑과 같음)
 static func tower_can(p) -> bool:
 	return tower_sections(p) > 0 and (tower_sweep(p) > 0.0 or tower_reach(p) > p.tower_floor)
 
@@ -210,7 +209,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 	for id in ids:
 		var hrs: int = p.exp_teams[id]["hours"] if p.exp_teams.has(id) else 8
 		gem += exp_reward(p, id, hrs) * TICKET_GEMS
-		mul += HOUR_MULT[hrs]
+		mul += HOUR_MULT.get(hrs, 1.0)
 	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg]]
 
 
@@ -234,7 +233,7 @@ static func team_grade(p, id: String) -> float:
 
 
 static func exp_reward(p, id: String, hours: int) -> float:
-	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT[hours] * Codex.eff(p, 27)
+	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT.get(hours, 1.0) * Codex.eff(p, 27)   # 옛 저장의 4·12분은 8분과 같게
 
 
 static func dispatch(p, id: String, hours: int) -> bool:
@@ -258,7 +257,7 @@ static func _collect(p, id: String) -> float:
 	p.gems += tk * TICKET_GEMS
 	p.exp_news += tk * TICKET_GEMS
 	p.exp_total += 1
-	Options.add_mat(p, 2, 3.0 * HOUR_MULT[hrs])   # 영혼석 (동료 초월)
+	Options.add_mat(p, 2, 3.0 * HOUR_MULT.get(hrs, 1.0))   # 영혼석 (동료 초월)
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)

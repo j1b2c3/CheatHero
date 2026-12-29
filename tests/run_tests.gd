@@ -120,7 +120,7 @@ func _test_player() -> void:
 		if pbc["rarity"] == 3:
 			pbt.comp[pbc["id"]] = [1, 0, 0, 0, 0, 0, 0, 0]
 			pbx[pbc["passive_type"]] = Companions.passive(pbt, pbc["id"])
-	_check("companion power passive", is_equal_approx(pbx[Companions.ATK], 1.2) and is_equal_approx(pbx[Companions.HP], 1.2) and is_equal_approx(pbx[Companions.GOLD], 0.18), str(pbx))
+	_check("companion power passive", is_equal_approx(pbx[Companions.ATK], 1.2) and is_equal_approx(pbx[Companions.HP], 1.2) and is_equal_approx(Companions.passive(pbt, "c35", true), 0.18), str(pbx))
 	var wlp := PlayerGame.new(1)   # 전투력이 모자라도 일반 몬스터는 지나가고 다음 보스 앞에서 막힘
 	wlp.batch_cheat = false
 	wlp.best = 2020; wlp.max_g = 2021; wlp.g = 2021
@@ -189,7 +189,7 @@ func _test_player() -> void:
 	qnb.quest_idx = 2
 	qnb.quest_got = 38
 	_check("quest next boss", Tutorial.quest(qnb)[2] == 50, str(Tutorial.quest(qnb)))
-	var qcl := PlayerGame.new()   # 환생 뒤 돌파 막대는 지금 오르는 자리, 강화 퀘스트는 할 수 있는 곳으로 (없으면 소환)
+	var qcl := PlayerGame.new(1)   # 시드 고정: 조각만 나와 동료가 없는 판이 있음. 환생 뒤 돌파 막대는 지금 오르는 자리, 강화 퀘스트는 할 수 있는 곳으로 (없으면 소환)
 	qcl.best = 1649
 	qcl.quest_idx = 7
 	qcl.quest_got = 1649
@@ -1250,9 +1250,9 @@ func _test_player() -> void:
 	_check("expedition done at 8h", not up.exp_teams.has("t1") and up.gems > gems1 and up.exp_total == 1, "")
 	var days0 := up.raid_total
 	up.raid_runs = 1
-	Unlocks.dispatch(up, "t1", 12)   # 날이 바뀌어도 나간 팀은 그대로, 안 보낸 몫은 없음
+	Unlocks.dispatch(up, "t1", 60)   # 날이 바뀌어도 나간 팀은 그대로, 안 보낸 몫은 없음
 	up.cheat_end_day(1)
-	_check("expedition only when sent", up.exp_total == 1 and up.exp_teams["t1"]["left"] == 12.0, "%d %s" % [up.exp_total, up.exp_teams])
+	_check("expedition only when sent", up.exp_total == 1 and up.exp_teams["t1"]["left"] == 60.0, "%d %s" % [up.exp_total, up.exp_teams])
 	_check("end day auto sweep", up.raid_total == days0 + 1 and up.raid_runs == 0 and up.tower_runs == 0 and up.dungeon_runs == 0, "%d %d" % [up.raid_total, up.exp_total])
 	_check("report mentions contents", "\n".join(up.report_lines()).contains("레이드"), "")
 	var up2 := PlayerGame.new(1)
@@ -1504,15 +1504,6 @@ func _test_player() -> void:
 	var da_g0 := dag.gold
 	var da_ok := Ads.watch(dag, "dungeon", 0)
 	_check("ad dungeon extra", da_before == 0 and da_ok and dag.gold > da_g0 and Dungeons.left(dag, 0) == 0 and Ads.left(dag, "dungeon") == 1, "%s %s %s" % [da_before, da_ok, Ads.left(dag, "dungeon")])
-	var twg := PlayerGame.new()   # 광고 탑 추가 도전 — 횟수 남으면 0, 다 쓴 뒤 1회 돌려줌, 하루 3번
-	twg.best = 5000
-	twg.max_g = 5000
-	var tw_before := Ads.left(twg, "tower")
-	for _i in range(Unlocks.TOWER_RUNS):
-		Unlocks.run_tower(twg)
-	var tw_full := twg.tower_runs
-	var tw_ok := Ads.watch(twg, "tower")
-	_check("ad tower extra", tw_before == 0 and tw_full == Unlocks.TOWER_RUNS and tw_ok and twg.tower_runs == Unlocks.TOWER_RUNS - 1 and Ads.left(twg, "tower") == 0 and not Unlocks.run_tower(twg).is_empty() and Ads.left(twg, "tower") == 0, "%s %s %s %s" % [tw_before, tw_full, tw_ok, twg.tower_runs])
 	var tws := PlayerGame.new()   # 탑 소탕: 못 올라도 하루 첫 도전은 오른 층마다 다이아 1, 두 번째부터는 없음
 	tws.batch_cheat = false
 	tws.best = 5000
@@ -1522,6 +1513,12 @@ func _test_player() -> void:
 	var tws_r: Array = Unlocks.rewards(tws, "tower")
 	var tws_c := Unlocks.tower_can(tws)
 	Unlocks.run_tower(tws)
+	var twf := PlayerGame.new()   # 오를 힘이 있으면 하루 몇 번이든, 없으면 안 들어가짐
+	twf.best = 5000
+	twf.stats = [20000, 20000, 3000, 1000]
+	twf.tier = 60
+	twf.tower_runs = 9
+	_check("tower no daily limit", not Unlocks.run_tower(twf).is_empty() and Unlocks.run_tower(twf).is_empty(), str(twf.tower_floor))
 	_check("tower daily sweep", tws_c and tws_r == [[["cur_gem"], 3000.0]] and tws.gems - tws_g == 3000.0 and tws.tower_floor == 3000 and not Unlocks.tower_can(tws) and Unlocks.rewards(tws, "tower").size() == 2, str([tws_c, tws_r, tws.gems - tws_g]))
 	var exg := PlayerGame.new()   # 광고 원정 즉시 완료 — 파견 없으면 0, 파견 팀 즉시 귀환·보상
 	exg.best = 100000
@@ -2140,6 +2137,36 @@ func _test_player() -> void:
 	c5.comp_party = c5_all.slice(0, 3)
 	var c5_add: float = 9.0 * (Companions.own_pct(c5, c5_all[3]) + Companions.own_pct(c5, c5_all[4]))
 	_check("comp back slots", not c5_cast and is_equal_approx(c5_own - Companions.own_mult(c5), c5_add) and is_equal_approx(Companions.passive_mult(c5, 0) - 1.0, c5_p), "%s %s" % [c5_own, c5_add])
+	var trp := PlayerGame.new()   # 스킬 특성: 조건이 맞을 때만 세지고, 별 2·4·6 에서 새로 열림
+	trp.batch_cheat = false
+	trp.g = 50
+	trp.boss_g = 50
+	for x in ["c34", "c31", "c38", "c37", "c32"]:
+		trp.comp[x] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var tx := func(id: String, t: float, dmg: float) -> float:
+		trp.boss_t = t
+		trp.boss_dmg = dmg
+		return Companions.trait_x(trp, id)
+	_check("trait when", [tx.call("c34", 0.0, 0.0), tx.call("c34", 11.0, 0.0), tx.call("c31", 5.0, 0.5), tx.call("c31", 5.0, 0.8)] == [2.3, 1.0, 1.0, 3.0], "")
+	trp.comp_party = ["c38", "c37", "c32"]
+	trp.comp_cd = {"c38": 0.0, "c37": 0.0, "c32": 0.0}
+	var tr_v := Companions.skill_value(trp, "c38")
+	var tr_lim := trp.boss_limit()
+	Companions.cast(trp, "c38")
+	var tr_one := Companions.skill_mult(trp, 0)
+	Companions.cast(trp, "c37")
+	_check("trait link and time", is_equal_approx(tr_one, 1.0 + tr_v * 0.7) and is_equal_approx(Companions.skill_mult(trp, 0), 1.0 + tr_v * 0.7 * 1.8) and is_equal_approx(trp.boss_limit(), tr_lim + 1.0), "%s %s" % [tr_one, trp.boss_limit() - tr_lim])
+	_check("trait burst", is_equal_approx(Companions.skill_dur("c32"), 4.0) and Companions.all.all(func(c): return c["trait"] == "" or Companions.TRAITS.has(c["trait"])) and Companions.all.all(func(c): return c["rarity"] < 3 or c["trait"] != ""), "")
+	var tr_cd := Companions.skill_cd(trp, "c32")
+	Companions._s(trp, "c32", Companions.STAR, 4)
+	_check("star steps", is_equal_approx(Companions.skill_cd(trp, "c32"), tr_cd * 0.9) and Companions.second_rate(trp, "c32") == 0.5 and Companions.MILESTONE.has(6), "")
+	Companions._s(trp, "c32", Companions.STAR, 6)
+	_check("second passive grows", Companions.second_rate(trp, "c32") == 0.7, "")
+	trp.g = Companions.SLOT_OPEN[3] - 1
+	trp.max_g = trp.g
+	trp.best = trp.g
+	trp._clear()
+	_check("new slot fills", trp.comp_party.size() == 4, str(trp.comp_party))
 	var cm_i := PlayerGame.new()   # 자동 편성은 지금 가장 센 셋. 바꿔도 키운 것은 옮겨지지 않음
 	for x in ["c21", "c23", "c24"]:
 		cm_i.comp[x] = [1, 0, 0, 20, 0, 0, 0, 0, 10, 10, 0, 0]
@@ -2337,24 +2364,24 @@ func _test_player() -> void:
 	_check("claimed lists unique", rcl.daily_chests == [0, 1], str(rcl.daily_chests))
 	var exn := PlayerGame.new(7)
 	exn.best = 2000
-	Unlocks.dispatch(exn, "t1", 4)
+	Unlocks.dispatch(exn, "t1", 8)
 	var exn0: float = exn.gems
-	Unlocks.advance(exn, 5.0)
-	Unlocks.dispatch(exn, "t1", 12)   # 게임을 끈 동안에도 흐름
+	Unlocks.advance(exn, 9.0)
+	Unlocks.dispatch(exn, "t1", 60)   # 게임을 끈 동안에도 흐름
 	var exw: float = Unlocks.rewards(exn, "exp")[0][1]
 	var exo: float = exn.gems
 	exn.from_dict(JSON.parse_string(JSON.stringify(exn.to_dict())))   # 저장했다 불러온 상태로 (숫자가 실수가 됨)
 	exn.offline_reward(300.0)
-	var exl: bool = exn.exp_teams.has("t1") and is_equal_approx(exn.exp_teams["t1"]["left"], 7.0)
+	var exl: bool = exn.exp_teams.has("t1") and is_equal_approx(exn.exp_teams["t1"]["left"], 55.0)
 	exn.offline_gems = 0.0
 	var exo2: float = exn.gems
-	exn.offline_reward(480.0)
+	exn.offline_reward(3600.0)
 	_check("expedition offline", exl and exn.exp_teams.is_empty() and exn.gems - exn.offline_gems > exo2, "%s %s %s" % [exl, exo, exn.gems])
 	_check("expedition card", is_equal_approx(exw, exn.gems - exn.offline_gems - exo2) and exw > 0.0, "%s %s" % [exw, exn.exp_news])
 	exn.exp_news = 0.0
 	exn.gems = exn0
-	Unlocks.dispatch(exn, "t1", 4)
-	Unlocks.advance(exn, 5.0)
+	Unlocks.dispatch(exn, "t1", 8)
+	Unlocks.advance(exn, 9.0)
 	_check("expedition news", exn.exp_news > 0.0 and is_equal_approx(exn.exp_news, exn.gems - exn0) and exn.exp_teams.is_empty(), str(exn.exp_news))
 	var dgw := PlayerGame.new(7)
 	dgw.best = 190

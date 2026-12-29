@@ -45,8 +45,8 @@ func _initialize() -> void:
 	_table("2. 월드별 소환 확률", ["월드"] + R, range(1, 11).map(func(w): return [w] + Info.rarity_rates(w).map(func(x): return "%.4f%%" % (x * 100.0) if x > 0.0 else "없음")))
 	_table("3. 등급별 값", ["등급", "도감 기본 효과", "동료 전투 패시브 기본", "동료 보조 패시브 기본", "동료 돌파 효율", "전용 장비 확률", "용사 스킬 위력", "여는 월드"], range(6).map(func(r):
 		return [R[r], "%.1f%%" % (Codex.rarities[r]["base"] * 100.0), "%d%%" % roundi(Companions.POWER_BASE[r] * 100.0), "%d%%" % roundi(Companions.PASSIVE_BASE[r] * 100.0), "x%s" % Companions.GROW_R[r], "%d%%" % roundi(Companions.GEAR_RATE[r] * 100.0), "x%s" % PlayerGame.SKILL_GRADE[r], maxi(1, int(Codex.rarities[r]["min_grade"]) - 4)]))
-	_table("4. 동료 명단", ["등급", "이름", "직업", "역할", "스킬", "스킬 효과", "패시브", "별 3 패시브"], Companions.all.map(func(c):
-		return [R[c["rarity"]], c["name"], c["class"], c["role"], c["skill"], Companions.SKILL_NAMES[c["skill_type"]], Companions.PASSIVE_NAMES[c["passive_type"]], Companions.PASSIVE_NAMES[c["passive2_type"]]]))
+	_table("4. 동료 명단", ["등급", "이름", "직업", "역할", "스킬", "스킬 효과", "특성", "패시브", "별 2 패시브"], Companions.all.map(func(c):
+		return [R[c["rarity"]], c["name"], c["class"], c["role"], c["skill"], Companions.SKILL_NAMES[c["skill_type"]], Companions.trait_i(c["id"], 0, "-"), Companions.PASSIVE_NAMES[c["passive_type"]], Companions.PASSIVE_NAMES[c["passive2_type"]]]))
 	_table("5. 상품", ["분류", "상품", "정가", "다이아", "1,000원당 다이아", "한도"], Packages.CATALOG.keys().map(func(id):
 		var c: Array = Packages.CATALOG[id]
 		var pr: float = p.products[id]["price"]
@@ -82,7 +82,7 @@ func _facts(p) -> Array:
 		["05", "1회 다이아 %d" % PlayerGame.PULL_GEMS], ["05", "확률이 %s배" % Formulas.GRADE_RATE], ["05", "유물 %d종" % Codex.items.size()], ["05", "기본 효과의 %d%%가" % (Codex.LV_STEP * 100)], ["05", "%d번째에 %d개" % [Codex.SHARD_STEPS.size(), Codex.SHARD_STEPS[-1]]],
 		["06", "%d명이 있고" % Companions.all.size()], ["06", "전투력 +%d%%" % roundi(Companions.SYNERGY_PCT * 100)], ["06", "다이아 %s × 등급 순서" % _n(Companions.COSTUME_GEMS)], ["06", "재사용 시간이 %s배" % Companions.SET_CD], ["06", "시간 %d초 감소" % Companions.HEAL_CD_CUT],
 		["07", "+%d%%, %d레벨마다 %s배" % [Enhance.LV_PCT * 100, Enhance.MILE_EVERY, Enhance.MILE_MULT]], ["07", "룬 %d개" % Options.REROLL_RUNES], ["07", "같은 등급 %d장" % Enhance.SYNTH_N],
-		["08", "종류마다 하루 %d회" % Dungeons.DAILY], ["08", "하루 무료 %d회, 다이아 %d으로 %d회 더" % [Unlocks.RAID_FREE, Unlocks.RAID_PAID_GEMS, Unlocks.RAID_PAID]], ["08", "하루 %d회. 한 번 도전하면" % Unlocks.TOWER_RUNS], ["08", "정가 %s원" % _n(PlayerGame.STONE_TICKET_WON)],
+		["08", "종류마다 하루 %d회" % Dungeons.DAILY], ["08", "하루 무료 %d회, 다이아 %d으로 %d회 더" % [Unlocks.RAID_FREE, Unlocks.RAID_PAID_GEMS, Unlocks.RAID_PAID]], ["08", "%d분, %d시간, %d시간 가운데" % [Unlocks.HOUR_OPTIONS[0], Unlocks.HOUR_OPTIONS[1] / 60, Unlocks.HOUR_OPTIONS[2] / 60]], ["08", "정가 %s원" % _n(PlayerGame.STONE_TICKET_WON)],
 		["09", "합계 다이아 %s" % _n(Daily.CHEST_GEMS.reduce(func(x, y): return x + y))], ["09", "합계 %s" % _n(Daily.RACE_GEMS.reduce(func(x, y): return x + y))], ["09", "한 줄에 %d" % Daily.BINGO_LINE_GEMS], ["09", "정가 %s원) 다이아 %s" % [_n(Passes.GROWTH_WON), _n(Passes.rows("성장")[0]["normal"])]], ["09", "무료 다이아 %s" % _n(Passes.rows("성장")[0]["free"])], ["09", "시즌 점수 %d을" % Passes.HERO_POINTS],
 		["11", "하루 %d회까지. 광고 제거" % Ads.DAILY_TOTAL], ["11", "하루 무료 %d회, 모두 %d회까지" % [Daily.QH_FREE, Daily.QH_MAX]], ["11", "| 골드 2배 1시간 | %d |" % Ads.SURFACES["gold"][1]], ["11", "| 다이아 100 | %d |" % Ads.SURFACES["gem_box"][1]], ["11", "10%%로 3배 | 하루 %d회 |" % Packages.CATALOG["lucky_box"][1]],
 	]

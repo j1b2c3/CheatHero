@@ -285,6 +285,7 @@ var boss_g := -1   # 지금 싸우는 보스 (아래 넷은 저장 안 함)
 var boss_dmg := 0.0      # 이번 도전에서 깎은 비율
 var boss_last := [0, 0.0]   # 마지막으로 진 보스 [스테이지, 남은 체력 비율] (강해지는 방법 창)
 var boss_t := 0.0        # 이번 도전에서 지난 전투 시간
+var boss_plus := 0.0     # 이번 도전에서 동료 스킬이 늘린 제한 시간
 var boss_gem := 0.0   # 방금 쓰러뜨린 보스의 첫 승리 다이아 (화면 표시용, 이미 이겼던 보스는 0)
 var boss_fails := 0      # 시간 초과 횟수 (화면의 실패 연출용)
 var skill_auto := true   # 동료 스킬 직접 사용 — AUTO 하나가 용사·동료 스킬을 모두 맡음, 방치형 공통으로 새 게임은 켜진 채 시작
@@ -921,6 +922,7 @@ func step(dt: float) -> void:
 				boss_g = g
 				boss_dmg = 0.0
 				boss_t = 0.0
+				boss_plus = 0.0
 			var lim := boss_limit()
 			var per := r * speed() / Formulas.T_BOSS   # 1초에 깎는 비율
 			var use := maxf(0.0, minf(_carry, minf((1.0 - boss_dmg) / per, (lim - boss_t) / speed())))
@@ -935,6 +937,7 @@ func step(dt: float) -> void:
 					boss_last = [g, 1.0 - boss_dmg]
 					boss_dmg = 0.0
 					boss_t = 0.0
+					boss_plus = 0.0
 					boss_fails += 1
 					Packages.trigger(self, "wall_support")
 					farming = true
@@ -948,7 +951,7 @@ func step(dt: float) -> void:
 
 
 func boss_limit() -> float:   # 보스 제한 시간
-	return Formulas.T_BOSS * Codex.eff(self, 11)
+	return Formulas.T_BOSS * Codex.eff(self, 11) + boss_plus
 
 
 # G-3 — [보스 도전]: 반복 사냥을 멈추고 다음 틱에 보스에 다시 도전 (전투력이 모자라면 다시 짐)
@@ -988,7 +991,10 @@ func _clear() -> void:
 	g += 1
 	_win_stages += 1
 	var w0 := pool_world()
-	max_g = maxi(max_g, g)
+	if g > max_g:
+		max_g = g
+		if Companions.SLOT_OPEN.has(g):
+			Companions.fill(self)
 	if pool_world() > w0:
 		respec_free = true   # 새 월드 진입 시 특성 무료 재배치
 		say("world_%d" % pool_world(), true)

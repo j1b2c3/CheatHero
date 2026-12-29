@@ -4315,11 +4315,11 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var op := Companions.second_open(game, id)
 		_stat_put(s_p2, Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR])
 		s_p2[0].add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
-		l_sn.text = c["skill"]
+		l_sn.text = c["skill"] + (" · " + Companions.trait_i(id, 0) if c["trait"] != "" else "")
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		var scd := Companions.skill_cd(game, id)
 		var sdu := Companions.skill_dur(id)
-		l_sk.text = "%s\n%s" % [Companions.skill_text(game, id, false), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
+		l_sk.text = "%s\n%s%s" % [Companions.skill_text(game, id, false), Companions.trait_i(id, 4, "") + ("\n" if Companions.trait_i(id, 4, "") != "" else ""), "항상 유지" if roundf(scd) <= sdu else "%.0f초마다 %.0f초 동안" % [scd, sdu]]
 		_stat_put(s_own, "보유 효과 +%.1f%%" % (Companions.own_pct(game, id) * 100.0))
 		if bonds.get_meta("id", "") != id:
 			bonds.set_meta("id", id)
@@ -4358,7 +4358,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					var have := Companions.shards(game, id)
 					var need := Companions.star_need(game, id)
 					can = have >= need
-					b.text = "돌파   최대 레벨 +%d\n조각 %s/%s" % [Companions.LV_STAR, NumFmt.korean(float(have)), NumFmt.korean(float(need))]
+					b.text = "돌파   %s\n조각 %s/%s" % [Companions.MILESTONE.get(Companions.star(game, id) + 1, "최대 레벨 +%d" % Companions.LV_STAR), NumFmt.korean(float(have)), NumFmt.korean(float(need))]
 					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
 				_:
 					b.visible = Companions.has_gear(id)   # SSR 부터
@@ -9068,12 +9068,7 @@ func _build_contents() -> void:
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr)
 	btn_tower = _btn(ct["tower"]["side"], "", func():
-		if game.tower_runs < Unlocks.TOWER_RUNS:
-			climb.call()
-		elif Ads.left(game, "tower") > 0:
-			_ad(func():
-				if Ads.watch(game, "tower"):
-					climb.call()))
+		climb.call())
 	var ht := _banner(v, 7, null, "동료의 탑")
 	ht["pic"].hide()
 	ct["hero"] = ht
@@ -9119,7 +9114,7 @@ func _build_contents() -> void:
 	e["body"].move_child(hrow, slots.get_index())
 	e["hrow"] = hrow
 	for h in Unlocks.HOUR_OPTIONS:   # 게임 시계 1시간 = 실제 1분
-		var hb := _btn(hrow, "%d분 파견" % h, func():
+		var hb := _btn(hrow, "", func():
 			for id in Unlocks.idle_teams(game):
 				Unlocks.dispatch(game, id, h)
 			_refresh())
@@ -9305,17 +9300,11 @@ func _refresh_contents() -> void:
 		_hl(btn_raid, Unlocks.raid_ready(gm))
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
-		var ad: bool = Ads.left(gm, "tower") > 0
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
-		ct["tower"]["cnt"].text = "%d / %d" % ([Ads.left(gm, "tower"), Ads.SURFACES["tower"][1]] if ad else [maxi(Unlocks.TOWER_RUNS - gm.tower_runs, 0), Unlocks.TOWER_RUNS])
-		if gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3:
-			ct["tower"]["cnt"].text = ""
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
-		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "광고 ▶" if ad and can and not Ads.skip(gm) else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
-		if can and gm.tower_runs >= Unlocks.TOWER_RUNS and not ad:
-			btn_tower.text = "내일 다시"
-		btn_tower.disabled = not can or (gm.tower_runs >= Unlocks.TOWER_RUNS and not ad)
-		_hl(btn_tower, can and gm.tower_runs < Unlocks.TOWER_RUNS)
+		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
+		btn_tower.disabled = not can
+		_hl(btn_tower, can)
 	ct["hero"]["row"].visible = ct["hero"]["open"]
 	if ct["hero"]["open"]:
 		var can_up := HeroParty.tower_can(gm)
@@ -9340,7 +9329,7 @@ func _refresh_contents() -> void:
 			var hsum := 0.0
 			for tid in idle:
 				hsum += Unlocks.exp_reward(gm, tid, hrs) * Unlocks.TICKET_GEMS
-			hb.text = "%d분 파견  +%s" % [hrs, NumFmt.korean(roundf(hsum))]
+			hb.text = ("%d분  +%s" if hrs < 60 else "%d시간  +%s") % [hrs if hrs < 60 else hrs / 60, NumFmt.korean(roundf(hsum))]
 			hb.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 			_mid_icon(hb)
 		var next_seen := false
@@ -9354,7 +9343,7 @@ func _refresh_contents() -> void:
 			if gm.exp_teams.has(id):
 				left = gm.exp_teams[id]["left"]
 				e[id].value = 1.0 - left / float(gm.exp_teams[id]["hours"])
-				team_labels[id].text = "%s  %d분" % [nm, ceili(left)]
+				team_labels[id].text = "%s  %d분" % [nm, ceili(left)] if left <= 60.0 else "%s  %d시간" % [nm, ceili(left / 60.0)]
 			else:
 				e[id].value = 0.0
 				team_labels[id].text = "%s  대기" % nm if op else Formulas.label(t[1]) + " 개방"
