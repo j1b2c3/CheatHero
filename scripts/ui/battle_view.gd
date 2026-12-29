@@ -571,7 +571,7 @@ func power_up() -> void:   # 강화한 순간 용사 발밑에서 솟는 빛
 
 func cp_up(pct: float) -> void:
 	_floats = _floats.filter(func(f): return not f[0].begins_with("▲"))
-	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x, 92), Color(0.4, 1.0, 0.5), 20])
+	_floats.append(["▲ x%s" % NumFmt.korean(1.0 + pct / 100.0) if pct >= 1000.0 else "▲ +%.1f%%" % pct, 1.6, Vector2(size.x - 470, 70) if not _narrow() else Vector2(size.x, 92), Color("7cff8e"), 20])
 
 
 # 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
@@ -1079,6 +1079,11 @@ func _draw() -> void:
 	_bg_ci.position = shk
 	_bg_ci.queue_redraw()
 	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.45)]))   # 발밑부터 어둡게
+	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄: 영웅 뒤에, 양끝은 흐리게
+		var wl := (60.0 + 26.0 * (wi % 5)) * k
+		var wx := w - fmod(_scroll * (3.0 + 0.5 * (wi % 3)) + wi * 211.0, w + wl)
+		var wy := ground - (190.0 - fmod(wi * 73.0, 230.0)) * k
+		draw_polyline_colors(PackedVector2Array([Vector2(wx, wy), Vector2(wx + wl * 0.5, wy), Vector2(wx + wl, wy)]), PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.22 * _run), Color(1, 1, 1, 0.0)]), 2.0)
 	for layer in []:
 		var tx := _tex("%s_%d" % [layer[0], wd])
 		var tw: float = tx.get_width() * layer[1] * k
@@ -1271,7 +1276,7 @@ func _draw() -> void:
 	hp = maxf(hp - _dip, minf(hp, 0.08))
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC.get(hpic, PIC)[3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
-	if str(info.get("title", "")) != "":
+	if str(info.get("title", "")) != "" and not (_toast_on() and size.y < 500.0):   # 낮은 화면에서는 알림 띠와 자리가 겹침
 		var tf := get_theme_default_font()
 		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0.03, 0.03, 0.08))
@@ -1421,11 +1426,6 @@ func _draw() -> void:
 		else:
 			draw_string(font, Vector2(0, ground - 150), Lang.s("반복 사냥 중"), HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))
 	_draw_goblin(w, ground, k)
-	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄
-		var wl := (60.0 + 26.0 * (wi % 5)) * k
-		var wx := w - fmod(_scroll * (3.0 + 0.5 * (wi % 3)) + wi * 211.0, w + wl)
-		var wy := ground - (190.0 - fmod(wi * 73.0, 230.0)) * k
-		draw_line(Vector2(wx, wy), Vector2(wx + wl, wy), Color(1, 1, 1, 0.35 * _run), 2.0)
 	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):
 		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot + 24.0, 4.0 * k), 0.0, Vector2(0.85, -0.85) if _slash_up else Vector2(0.85, 0.85))
 	for fh: Array in _foe_hits:
@@ -1439,7 +1439,7 @@ func _draw() -> void:
 		var thp := Vector2(0, maxf(150.0, size.y * 0.42))
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
-	if _flash_t > 0.0:
+	if _flash_t > 0.0 and not (_toast_on() and size.y < 500.0):
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.12 * fa))
 		var fy := 164.0 if _narrow() else size.y * 0.30

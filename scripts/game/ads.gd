@@ -61,11 +61,13 @@ static func watch(p, key: String, s: int = 0) -> bool:
 	if not SURFACES.has(key) or left(p, key) <= 0:
 		return false
 	var n := left(p, key) if skip(p) and key in ["gem_box", "summon"] else 1   # 광고 제거를 샀으면 남은 횟수를 한 번에
+	if skip(p) and key == "gold":   # 골드 버프도 쌓을 수 있는 만큼 한 번에
+		n = clampi(int((7200.0 - p.ad_gold_left) / BUFF_SEC), 1, left(p, key))
 	p.daily["ad_" + key] = used(p, key) + n
 	p.ads_watched += n
 	match key:
 		"gold":
-			p.ad_gold_left = minf(p.ad_gold_left + BUFF_SEC, 7200.0)
+			p.ad_gold_left = minf(p.ad_gold_left + BUFF_SEC * n, 7200.0)
 		"atk":
 			p.ad_atk_left = minf(p.ad_atk_left + BUFF_SEC, 7200.0)
 		"gem_box":

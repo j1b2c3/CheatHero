@@ -83,6 +83,7 @@ func _run(seed_v: int) -> void:
 			Passes.claim_hero(p)
 			p._day_pass(false)
 			p.run_batch()
+			Companions.auto_form(p)   # 봇이 [자동 편성]을 누름
 			for c in CHECKS:
 				if not got.has(c[1]) and _hit(p, c[1]):
 					got[c[1]] = p.day

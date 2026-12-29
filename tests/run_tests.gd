@@ -786,7 +786,10 @@ func _test_player() -> void:
 		svx.step(0.25)
 	for svx_id in Packages.CATALOG:
 		Packages.purchase(svx, svx_id)
+	var svx_t: Array = [Companions.HERO]   # 직접 세운 편성은 일괄 강화가 바꾸지 않고 빈칸만 채움
+	svx.comp_party = svx_t.duplicate()
 	svx.grow_collections()
+	_check("batch keeps chosen team", svx.comp_party[0] == Companions.HERO and Companions.party(svx).size() == mini(Companions.slots(svx), svx.comp.keys().filter(func(x): return Companions.owned(svx, x)).size()), str(svx.comp_party))
 	svx._day_pass(false)
 	var svx_l := PlayerGame.new(9)
 	svx_l.from_dict(JSON.parse_string(JSON.stringify(svx.to_dict())))
@@ -2965,10 +2968,7 @@ func _test_player() -> void:
 	var em := PlayerGame.new(40)
 	em.event = em._new_event("goblin")
 	em.event_act(0)
-	em.event_act(0)
-	_check("goblin needs three hits", not em.event.is_empty() and em.ev_done == 0, "")
-	em.event_act(0)
-	_check("goblin caught", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
+	_check("goblin caught in one", em.event.is_empty() and em.ev_done == 1 and em.buff_cp_left > 0.0, "")
 	em.event = em._new_event("rift")
 	var seq: Array = em.event["seq"]
 	for s in seq:

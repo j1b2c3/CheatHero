@@ -989,7 +989,7 @@ func _sleep_on() -> void:
 		sbox.add_child(sleep_gain)
 		sleep_layer.visible = false
 		sleep_layer.visibility_changed.connect(func():
-			(battle_view.get_parent() as Control).visible = not _sleeping()
+			main_area.visible = not _sleeping()
 			side_bg.self_modulate = Color.BLACK if _sleeping() else Color.WHITE   # 양옆도 끔
 			_sleep_got()
 			_fps())
@@ -1763,7 +1763,7 @@ func _head_tabs(badge: Dictionary) -> void:   # 묶음 화면은 제목 자리�
 		if b.visible:
 			shown += 1
 			_set_tab_on(b, gc.get_current_tab_control() == c)
-			_dot_on(b, badge.has(String(c.name)))
+			_dot_on(b, badge.has(String(c.name)) and gc.get_current_tab_control() != c)   # 이미 보고 있는 탭에는 점을 달지 않음
 	head_tabs.visible = shown > 1
 	page_title.visible = shown < 2
 	page_icon.visible = shown < 4
@@ -2015,6 +2015,7 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 	(b.get_node("on") as ColorRect).visible = left > 0.0
 
 
+var battle_box: MarginContainer
 var _side_cols: Array[Control] = []   # 전투 화면 양옆 버튼 열
 var _ct_page := false   # 싸움이 끝나면 보던 메뉴로 돌아갈지
 
@@ -2072,10 +2073,14 @@ func _build_battle(root: Node) -> void:
 	page_big = bool(tcfg.get_value("view", "page_big", false)) and get_tree().get_script() == null
 	battle_view.opt = view_opt
 	battle_view.sfx = _battle_sfx   # 타격음·보스 처치음 연결
-	root.add_child(battle_view)
-	battle_view.size_flags_vertical = Control.SIZE_EXPAND_FILL   # 메인 화면에서 남는 세로 공간을 전투 화면이 차지
+	battle_box = MarginContainer.new()   # 양옆 여백 12를 되돌려 전투만 화면 끝까지
+	battle_box.add_theme_constant_override("margin_left", -12)
+	battle_box.add_theme_constant_override("margin_right", -12)
+	root.add_child(battle_box)
+	battle_box.add_child(battle_view)
+	battle_box.size_flags_vertical = Control.SIZE_EXPAND_FILL   # 메인 화면에서 남는 세로 공간을 전투 화면이 차지
 	var side := VBoxContainer.new()   # 전투 화면 왼쪽 빠른 아이콘 열 (보편적인 방치형의 이벤트 사이드바)
-	side.position = Vector2(10, 72)
+	side.position = Vector2(14, 72)
 	side.add_theme_constant_override("separation", 3)
 	battle_view.add_child(side)
 	for it in [["일일", "미션"], ["이벤트", "이벤트"], ["패스", "패스"]]:
@@ -2103,8 +2108,8 @@ func _build_battle(root: Node) -> void:
 	rside.vertical = true
 	_side_cols = [side, rside]
 	rside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	rside.offset_left = -76
-	rside.offset_right = -4
+	rside.offset_left = -84
+	rside.offset_right = -12
 	rside.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rside.offset_top = 70
 	rside.add_theme_constant_override("separation", 4)
@@ -2236,12 +2241,12 @@ func _build_battle(root: Node) -> void:
 	skill_auto_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	skill_auto_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	skill_auto_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	skill_auto_btn.position += Vector2(-10, -10)
+	skill_auto_btn.position += Vector2(-14, -10)
 	_toggle_chip(skill_auto_btn)
 	var csk := HBoxContainer.new()   # 편성 영웅 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	csk.position += Vector2(8, -10)
+	csk.position += Vector2(14, -10)
 	csk.add_theme_constant_override("separation", 4)
 	battle_view.add_child(csk)
 	for ci in range(Companions.SLOTS):
@@ -3345,6 +3350,7 @@ func _tile(b: Button, size: Vector2, icon_w: int) -> void:
 		tl.add_theme_font_size_override("font_size", 18)
 		tl.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
 		tl.add_theme_constant_override("outline_size", 0)
+		tl.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)   # 어두운 글자에 그림자가 겹치면 획이 메워짐
 		var sb := UiTheme.box(t[2], Color(0, 0, 0, 0), 5, 0)
 		sb.set_content_margin_all(1)
 		sb.content_margin_left = 5
@@ -3665,6 +3671,7 @@ func _rar_mark(host: Control, r: int) -> void:   # 등급 색 바탕과 굵은 �
 		chip.add_theme_font_size_override("font_size", 18)
 		chip.add_theme_color_override("font_color", Color(0.06, 0.05, 0.1))
 		chip.add_theme_constant_override("outline_size", 0)
+		chip.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		host.add_child(chip)
 		if host is Container:
@@ -4239,6 +4246,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	acts["reset"] = _btn(foot, "초기화", func(): _ask_reset(cur[0], dlg.get_meta("upd")))
 	for b in foot.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.theme_type_variation = "SubButton"
 	for d in [-1, 1]:
 		var b := _btn(top, "◀" if d < 0 else "▶", func():   # 그림 양옆
 			var own: bool = Companions.owned(game, cur[0])
@@ -4343,6 +4351,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					(b.get_node("gain") as Label).text = "+%s%%" % _short_pct((Companions.gear_x(game, id, slot) - 1.0) * 100.0) if tier > 0 else ""
 					_tile_state(b, "", false, float(nx[0]) / float(nx[1]))
 			b.disabled = not can
+			_hl(b, can)
 			if key in ["w", "a"]:   # 전용 장비는 모으면 저절로 오름
 				continue
 			var capped: bool = key == "lv" and Companions.lv(game, id) >= Companions.lv_cap(game, id)
@@ -4988,6 +4997,7 @@ func _item_detail(si: int, k: int, iv: int) -> void:   # 아이템 상세 — �
 
 # ── 소환 탭 ──
 var wish_btns := {}
+var pick_btns := {}   # [찜]
 var sumlv_btns := {}
 var sumlv_ex := {}   # 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # [버튼, 횟수]
@@ -5342,6 +5352,8 @@ func _build_summon() -> void:
 			var smb := _btn(tkh, sm[0], sm[1])
 			smb.custom_minimum_size = Vector2(100, 48)
 			smb.theme_type_variation = "SubButton"
+			if sm[0] == "찜":
+				pick_btns[s] = smb
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 8)
 		cv.add_child(pr)
@@ -5358,7 +5370,6 @@ func _build_summon() -> void:
 		for b in pr.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size.y = 68
-		pull_btns[-2][0].size_flags_stretch_ratio = 1.6   # 100회
 	v.move_child(nwc.get_parent(), cards.get_index())
 	var adt := Label.new()
 	adt.text = "광고 보상"
@@ -6123,6 +6134,7 @@ func _build_growth() -> void:
 		lt.add_theme_font_size_override("font_size", 18)
 		lt.add_theme_color_override("font_color", Color(0.1, 0.07, 0.02))
 		lt.add_theme_constant_override("outline_size", 0)
+		lt.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		var lsb := UiTheme.box(UiTheme.GOLD, Color(0, 0, 0, 0), 5, 0)
 		lsb.set_content_margin_all(1)
 		lsb.content_margin_left = 5
@@ -7500,7 +7512,7 @@ func _build_traits() -> void:
 	var brow: HBoxContainer = hrow.call()
 	chk_batch = _switch(brow, "환생 때 자동 소환", game.batch_on, func(on: bool): game.batch_on = on)
 	chk_batch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn(brow, "모두 소환·강화", _batch_now).custom_minimum_size = Vector2(170, 50)
+	_btn(brow, "모두 강화", _batch_now).custom_minimum_size = Vector2(170, 50)
 	trait_rows["batch"] = [brow]
 	trait_rows["auto"] = [chk_auto, arow]
 
@@ -7776,19 +7788,16 @@ func _respec_popup() -> void:
 
 
 func _batch_now() -> void:
-	var n0 := game.total_pulls
 	var c0 := game.cp()
-	game.run_batch()
+	game.run_batch(false)   # 다이아와 티켓은 쓰지 않음
 	var items := []
-	if game.total_pulls > n0:
-		items.append([["tab_소환"], "소환 %s회" % NumFmt.korean(game.total_pulls - n0)])
 	if game.cp() > c0 * 1.0001:
 		var up := game.cp() / c0
 		items.append([["stat_0"], "전투력 x%s" % NumFmt.korean(roundf(up)) if up >= 10.0 else "전투력 +%s%%" % _short_pct((up - 1.0) * 100.0)])
 	if items.is_empty():
 		battle_view.flash("더 할 것이 없습니다")
 	else:
-		_gain_popup("소환·강화", items)
+		_gain_popup("모두 강화", items)
 	_refresh()
 
 
@@ -8192,7 +8201,7 @@ func _build_daily() -> void:
 	_card(v).add_child(arow)
 	for i in range(Daily.ATTEND_CYCLE.size()):
 		var at := _btn(arow, "", func(): _claim("출석 보상", func(): Daily.claim_attend(game)))
-		_reward_tile(at, 108)
+		_reward_tile(at, 116)
 		if i == Daily.ATTEND_CYCLE.size() - 1:   # 마지막 날은 보라 테 (금테는 다음에 받을 칸)
 			at.set_meta("big", true)
 			at.set_meta("edge", Color("b070f0"))
@@ -8335,7 +8344,7 @@ func _build_daily() -> void:
 	_season_shop(v)
 	_rift_card(v)
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
-		_reward_tile(cb, 108)
+		_reward_tile(cb, 116)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -8854,7 +8863,17 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
 			pk.draw.connect(func(): _perk_draw(pk, it[0][1], Vector2(110, 186), 1.2))
 			cv.add_child(pk)
 			continue
+		if it[0].size() > 1:   # 그림 여럿은 한 자리에 두 줄로
+			var mg := GridContainer.new()
+			mg.columns = 2
+			mg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			for sep in ["h_separation", "v_separation"]:
+				mg.add_theme_constant_override(sep, 0)
+			for q in it[0]:
+				_pic(mg, UiTheme.icon(_art_path(q), h / 2), h / 2)
+			cv.add_child(mg)
 		var ic := TextureRect.new()
+		ic.visible = it[0].size() == 1
 		var art: String = _gem_art(float(it[1])) if it[0][0] == "cur_gem" and not it[1] is String else it[0][0]
 		ic.texture = UiTheme.icon(_art_path(art), h)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -9282,13 +9301,13 @@ func _refresh_contents() -> void:
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
 		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_floor_req(gm.tower_floor + 1))
 		btn_tower.disabled = not can
-		_hl(btn_tower, can)
+		_hl(btn_tower, can and not Unlocks.raid_ready(gm))   # 금색은 위에서부터 할 수 있는 것 하나만
 	ct["hero"]["row"].visible = ct["hero"]["open"]
 	if ct["hero"]["open"]:
 		var can_up := HeroParty.tower_can(gm)
 		ct["hero"]["sub"].text = "%d층" % gm.hero_floor
 		ct["hero"]["go"].disabled = not can_up
-		_hl(ct["hero"]["go"], can_up)
+		_hl(ct["hero"]["go"], can_up and not Unlocks.raid_ready(gm) and not (ct["tower"]["open"] and Unlocks.tower_can(gm)))
 		var hids := HeroParty.team(gm, "tower")
 		for i in range(HeroParty.SIZE["tower"]):
 			_hero_tile(ct["hero"]["row"].get_child(i), hids[i] if i < hids.size() else "", "")
@@ -10220,11 +10239,12 @@ func _dot_on(b: Control, on: bool) -> void:   # 단추 오른쪽 위 빨간 점 
 	d.anchor_right = 1.0
 	d.anchor_top = 0.0
 	d.anchor_bottom = 0.0
-	d.offset_left = -13.0
-	d.offset_right = ds.x - 13.0
+	var dx := 30.0 if b.has_meta("line") else 13.0   # 밑줄 탭은 칸 모서리와 스크롤 막대에서 떨어뜨림
+	d.offset_left = -dx
+	d.offset_right = ds.x - dx
 	d.offset_top = 1.0
 	d.offset_bottom = 1.0 + ds.y
-	d.visible = on
+	d.visible = on and not (b.has_meta("line") and b.get_meta("tab_on", 0) == 1)
 
 
 func _team_draw(ci: CanvasItem, sz: Vector2) -> void:   # 배경 앞에 선 영웅·펫 (리포트, 공유 이미지)
@@ -10748,6 +10768,7 @@ func _build_menu() -> void:
 			ft.text = "FREE"
 			ft.add_theme_font_size_override("font_size", 18)
 			ft.add_theme_color_override("font_color", Color(0.15, 0.08, 0.0))
+			ft.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 			ft.add_theme_constant_override("outline_size", 0)   # 테마 글자 외곽선이 작은 글자를 뭉개서 끔
 			var fsb := StyleBoxFlat.new()
 			fsb.bg_color = Color(1.0, 0.85, 0.2)
@@ -11186,13 +11207,13 @@ func _layout_page(open: bool) -> void:
 	page_big_btn.text = ""
 	page_big_btn.icon = UiTheme.icon("res://assets/art/%s.png" % ("ui_down" if page_big else "ui_up"), 24)
 	page_big_btn.tooltip_text = "작게" if page_big else "크게"
-	battle_view.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	battle_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	if _side_cols.size() > 1:
 		var rc := _side_cols[1] as BoxContainer
 		rc.vertical = not open
 		rc.grow_vertical = Control.GROW_DIRECTION_BEGIN if open else Control.GROW_DIRECTION_END
 		rc.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if open else Control.PRESET_TOP_RIGHT)
-		rc.offset_right = -136.0 if open else -4.0
+		rc.offset_right = -140.0 if open else -12.0
 		rc.offset_left = rc.offset_right - 72.0
 		rc.offset_top = -4.0 if open else 70.0
 		rc.offset_bottom = rc.offset_top
@@ -11446,6 +11467,8 @@ func _refresh() -> void:
 		for sub in GROUPS.get(nm, []):   # G-1 — 묶음 안 메뉴에 점이 있으면 묶음 버튼에도
 			if badge.has(sub) and not _tab_hidden.get(sub, false):
 				menu_dots[nm].visible = true
+		if page_area.visible and _in_menu(nm):   # 이미 들어와 있는 메뉴. 안쪽 탭의 점이 대신 알림
+			menu_dots[nm].visible = false
 	var any_free := false   # FREE 딱지 — 시스템별 무료 소환, [소환]은 하나라도 있으면
 	for si: int in PlayerGame.SYS:
 		var fr: bool = Ads.free_pull_ready(gm, si)
@@ -11883,7 +11906,9 @@ func _refresh() -> void:
 		_hl(ad_free_buttons[s], fr0)
 		ad_free_buttons[s].disabled = not fr0 and gm.pull_n(s, 1) < 1
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
-		summon_bars[s][6].visible = fr0 or gm.sumlv_ready(s)
+		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s)) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
+		if pick_btns.has(s):   # 고르지 않은 등급이 있음
+			_dot_on(pick_btns[s], range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == ""))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))

@@ -644,15 +644,12 @@ func cutscene_lines() -> Array:
 # 이벤트 조작 (24 문서 3장). 제한 시간 안에 1~5번 클릭. 옵션은 event_options() 순서의 번호로 event_act(i)
 const EVENT_TIME := {"goblin": 40.0, "intruder": 60.0, "rift": 10.0, "merchant": 60.0, "fairy": 60.0}   # 설정의 "시간 2배"를 모두에게
 const EVENT_SPAWN := ["goblin", "intruder", "merchant"]   # 글이 시키는 단추를 누르는 균열·요정은 나오지 않음
-const GOBLIN_HITS := 3
 const FAIRY_PRICES := ["₩1,100", "₩3,300", "₩5,500"]
 
 
 func _new_event(id: String) -> Dictionary:
 	var e := {"id": id, "left": EVENT_TIME[id]}
 	match id:
-		"goblin":   # 약점 5곳 중 무작위 3곳을 모두 클릭
-			e["hit"] = 0
 		"merchant":
 			e["gold"] = maxf(gold_per_min() * 30.0, 1.0)
 		"rift":   # 좌/우 회피 3번
@@ -685,7 +682,7 @@ func event_prompt() -> String:
 		return ""
 	match event["id"]:
 		"goblin":
-			return "보물 고블린   %d/%d" % [event["hit"], GOBLIN_HITS]
+			return "보물 고블린"
 		"intruder":
 			return "보스 난입!"
 		"rift":
@@ -701,11 +698,7 @@ func event_act(i: int) -> bool:
 	if event.is_empty() or i < 0 or i >= event_options().size():
 		return false
 	match event["id"]:
-		"goblin":
-			event["hit"] += 1
-			if event["hit"] >= GOBLIN_HITS:
-				return claim_event()
-		"intruder":
+		"goblin", "intruder":
 			return claim_event()
 		"rift":
 			if i == event["seq"][event["idx"]]:
@@ -1427,8 +1420,9 @@ func add_books(n: float) -> void:   # 네 역할 훈련서를 고르게
 		books[r] = float(books[r]) + n * Options.mat_gain(self) * Codex.eff(self, 8)
 
 
-func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만)
-	return [[["frag"], it[0] * k], [["mat_0", "mat_2", "mat_3", "mat_4"], it[1] * k * Options.mat_gain(self)], [["rune"], it[2] * k]].filter(func(x): return x[1] >= 1.0)
+func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만). 한 칸의 그림 여럿은 그림마다 그 양
+	var m: float = it[1] * k * Options.mat_gain(self)
+	return [[["frag"], it[0] * k], [["mat_0", "mat_2", "mat_3", "mat_4"], m], [["book_0", "book_1", "book_2", "book_3"], m * Companions.BOOK_RATE * Codex.eff(self, 8)], [["rune"], it[2] * k]].filter(func(x): return x[1] >= 1.0)
 
 
 func offline_reward(sec: float) -> float:
@@ -1761,13 +1755,12 @@ func run_batch(pulls := true) -> void:
 	upgrade_all()
 
 
-# 도감 일괄 강화 + 영웅 일괄 별 강화 + 자동 편성 (일괄 버튼과 같은 일; 자동 진행·시뮬레이션용)
+# 도감 일괄 강화 + 영웅 일괄 별 강화. 편성은 빈칸만 채우고 직접 세운 영웅은 바꾸지 않음
 func grow_collections() -> void:
 	Codex.upgrade_all(self)
-	Companions.auto_form(self)
+	Companions.fill(self)
 	Companions.grow_all(self)
 	Companions.bond_all(self)
-	Companions.auto_form(self)
 
 
 func _cheat_used() -> bool:

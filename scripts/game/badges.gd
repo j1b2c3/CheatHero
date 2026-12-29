@@ -151,6 +151,8 @@ static func claim_all(p) -> int:
 			n += 1
 	if Passes.claim_hero(p):
 		n += 1
+	if Items.codex_claim(p) > 0.0:
+		n += 1
 	return n + Rift.claim_all(p)
 
 

@@ -50,6 +50,7 @@ func _run() -> void:
 		_chores(p)
 		_buy(p)
 		p.run_batch()
+		Companions.auto_form(p)   # 게임은 직접 세운 편성을 바꾸지 않으므로 봇이 [자동 편성]을 누름
 		_team_up(p)
 		if Formulas.world_of(p.max_g) > world:
 			world = Formulas.world_of(p.max_g)
