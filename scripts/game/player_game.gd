@@ -456,7 +456,7 @@ func cp() -> float:
 
 
 func gold_mult() -> float:   # 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Options.gold_mult(self) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
 
 
 func ad_buff() -> float:
@@ -1393,7 +1393,7 @@ var offline_items: Array = [0.0, 0.0, 0.0]
 
 func idle_items(hours: float) -> Array:
 	var u := Dungeons.max_level(self) * hours / 6.0
-	return [floorf(u * Enhance.run_x(self, 1, Dungeons.max_level(self))), floorf(u * 0.2), floorf(u * 0.1)]
+	return [floorf(u * Options.frag_gain(self) * Enhance.run_x(self, 1, Dungeons.max_level(self))), floorf(u * 0.2), floorf(u * 0.1)]
 
 
 func _idle_due() -> Array:
@@ -1961,6 +1961,7 @@ func from_dict(d: Dictionary) -> void:
 		Companions.merge_old(self)
 	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
 		Companions.give_hero(self)
+	Options.fix_old(self)
 	if not d.has("step_pick"):   # 옛 저장: 차례로 오르던 대로
 		step_pick = [0, 1, 2].map(func(k): return (int(repeat_count) / REPEAT_STEP + 2 - k) / 3)
 	if not d.has("dg_lv"):   # 옛 저장: 지금 레벨까지는 깬 것으로

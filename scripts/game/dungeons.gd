@@ -102,7 +102,7 @@ static func reward_text(p, i: int) -> String:   # 카드에 보여 줄 1회 보�
 
 
 static func frag_run(p) -> float:   # 강화 던전 한 번에 나오는 조각 한 종류의 양
-	return max_level(p) * bonus(p) * Codex.eff(p, 14) * Enhance.run_x(p, 1, max_level(p))
+	return max_level(p) * bonus(p) * Options.frag_gain(p) * Codex.eff(p, 14) * Enhance.run_x(p, 1, max_level(p))
 
 
 static func mat_run(p) -> float:   # 강화 던전 한 번에 나오는 재료 한 종류의 양

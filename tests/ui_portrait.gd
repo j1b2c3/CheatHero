@@ -1073,7 +1073,7 @@ func _check_opts() -> void:
 	g.runes = 5000.0
 	for big in [false, true]:
 		for tier in [0, 2]:
-			g.opts[0] = [[3, tier], [2, tier], [3, tier]]
+			g.opts[0] = [[0, tier], [0, tier], [3, tier]]
 			_s.page_big = big
 			_s.opt_xlbl[0].text = ""   # 안 보이는 탭도 다시 그리게
 			_s._refresh_options()

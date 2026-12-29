@@ -2572,7 +2572,20 @@ func _test_player() -> void:
 	var olk_c: float = olk.runes
 	olk.opt_locks[0][0] = false
 	Options.reroll_many(olk, 0, 0, 100)
-	_check("opt batch single at top", olk_c - olk.runes == 10.0, str(olk_c - olk.runes))
+	var olk_d: float = olk_c - olk.runes   # 전투력 칸은 끝 등급이면 룬을 쓰지 않음
+	olk.enh[0][2] = 10
+	olk.opts[0][2] = [2, 7]
+	Options.reroll_many(olk, 0, 2, 100)
+	_check("opt batch single at top", olk_d == 0.0 and olk_c - olk.runes == 10.0, str(olk_c - olk.runes))
+	var olk_k := {}   # 칸마다 붙는 종류
+	for k in range(200):
+		olk.opts[0][1] = [0, 0]
+		olk.opt_locks[0] = [false, false, false]
+		Options.reroll(olk, 0, 1)
+		Options.reroll(olk, 0, 2)
+		olk_k[[1, int(olk.opts[0][1][0])]] = true
+		olk_k[[2, int(olk.opts[0][2][0])]] = true
+	_check("opt kinds by slot", olk_k.size() == 4 and olk_k.has([1, 0]) and not olk_k.has([2, 0]), str(olk_k))
 	var olp := PlayerGame.new(3)   # 등급업 천장: 아무리 운이 없어도 평균의 두 배 안에 오르고, 오르면 다시 0부터. 저장해도 남음
 	olp.enh[0][2] = 1
 	olp.runes = 1e9
@@ -2596,7 +2609,7 @@ func _test_player() -> void:
 	for oau_s in range(5):
 		oau.enh[oau_s][2] = 10
 		for oau_i in range(3):
-			oau.opts[oau_s][oau_i] = [0, 5 if oau_s + oau_i == 0 else 2]
+			oau.opts[oau_s][oau_i] = [2 if oau_i == Options.PICK else 0, 5 if oau_s + oau_i == 0 else 2]
 			oau.opt_locks[oau_s][oau_i] = true
 	oau.runes = 20000.0
 	Options.auto(oau)
@@ -2607,11 +2620,14 @@ func _test_player() -> void:
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))
 	_check("opt batch never overspends", olk.runes >= 0.0 and Options.batch_n(olk) == 1, str(olk.runes))
-	opx.opts[0][0] = [1, 3]
-	_check("opt gold mult", absf(Options.gold_mult(opx) - 1.30) < 1e-9, str(Options.gold_mult(opx)))
+	opx.enh[0][2] = 10
+	opx.best = 1000
+	var opx_f := Dungeons.frag_run(opx)
+	opx.opts[0] = [[1, 3], [0, 3], [1, 3]]   # 첫 칸은 옛 저장의 골드
+	_check("opt frag gain", is_equal_approx(Dungeons.frag_run(opx) / opx_f, 1.6), str(Dungeons.frag_run(opx) / opx_f))
 	var opy := PlayerGame.new(7)
 	opy.from_dict(JSON.parse_string(JSON.stringify(opx.to_dict())))
-	_check("opt save roundtrip", opy.opts[0][0][1] == 3 and opy.opt_locks[0][0], str(opy.opts[0]))
+	_check("opt save roundtrip", opy.opts[0] == [[0, 3], [0, 3], [1, 3]] and opy.opt_locks[0][0], str(opy.opts[0]))
 	opx.opts[0][0] = [0, 0]
 	var trx := PlayerGame.new(5)
 	trx.best = 1000
@@ -2658,8 +2674,8 @@ func _test_player() -> void:
 	var dgs_cp := dgs.cp()
 	_check("stat dungeon endless", Dungeons.run(dgs, 2) and dgs.dg_stat == 41 and absf(dgs.cp() / dgs_cp - 1.01) < 1e-9, str(dgs.dg_stat))
 	dgs.enh[0][2] = 10
-	dgs.opts[0] = [[0, 3], [0, 3], [1, 0]]
-	_check("attack options multiply", absf(Options.atk_mult(dgs) - 1.96) < 1e-9, str(Options.atk_mult(dgs)))
+	dgs.opts[0] = [[0, 3], [0, 3], [2, 0]]
+	_check("attack options multiply", absf(Options.atk_mult(dgs) - 1.65 * 1.65) < 1e-9, str(Options.atk_mult(dgs)))
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
 	var dpx := PlayerGame.new(5)
 	dpx.best = 25000

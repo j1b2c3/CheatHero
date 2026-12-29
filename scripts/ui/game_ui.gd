@@ -9567,7 +9567,7 @@ func _build_options() -> void:
 
 func _refresh_options() -> void:
 	var gm := game
-	opt_info.text = "룬 %s\n전투력 +%s · 골드 +%d%% · 재료 +%d%% · 오프라인 +%.1f시간" % [NumFmt.korean(gm.runes), NumFmt.pct((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]
+	opt_info.text = "룬 %s\n전투력 +%s · 조각 +%d%% · 재료 +%d%% · 방치 +%.1f시간" % [NumFmt.korean(gm.runes), NumFmt.pct((Options.atk_mult(gm) - 1.0) * 100.0), int(Options._sum(gm, 1) * 100.0), int(Options._sum(gm, 2) * 100.0), Options.offline_hours(gm)]
 	var ohl: PackedStringArray = opt_info.text.split("\n", true, 1)   # G-23 — 첫 줄 "룬 n (출처)"을 큰 글로
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
@@ -9601,7 +9601,7 @@ func _refresh_options() -> void:
 			oic.visible = open and o.size() == 2
 			otl.visible = oic.visible
 			if oic.visible:
-				oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "cur_gold", "mat_%d" % si, "tab_사냥"][int(o[0])], 58 if page_big else 36)
+				oic.texture = UiTheme.icon("res://assets/icons/%s.png" % ["stat_0", "frag", "mat_%d" % si, "tab_사냥"][int(o[0])], 58 if page_big else 36)
 				otl.text = Options.TIER_NAMES[int(o[1])]
 				otl.add_theme_color_override("font_color", TIER_COL[int(o[1])])
 			ol.add_theme_color_override("font_color", UiTheme.TEXT if open and o.size() == 2 else UiTheme.TEXT_DIM)
@@ -9618,13 +9618,15 @@ func _refresh_options() -> void:
 				opc.add_theme_stylebox_override("panel", osb)
 			var rup: String = "" if o.size() < 2 or int(o[1]) >= Options.RANK_UP.size() else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.RANK_UP[int(o[1])] * 100.0, 2).trim_suffix(".0")   # (소수 한 자리)
 			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (Options.batch_n(gm) if opt_many and o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]
-			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si)
+			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si) or Options.maxed(gm, si, i)
 			rb.custom_minimum_size.x = 150 if page_big else 252
 			if not rb.has_meta("ic"):
 				rb.set_meta("ic", rb.icon)
 			rb.icon = null if gm.opt_locks[si][i] else rb.get_meta("ic")
 			if gm.opt_locks[si][i]:
 				rb.text = "잠김" + rup
+			elif Options.maxed(gm, si, i):
+				rb.text = "최고 등급"
 			elif open and o.size() < 2:
 				rb.text = rb.text.replace("재설정", "부여")
 			_hl(rb, open and o.size() < 2 and not rb.disabled)
