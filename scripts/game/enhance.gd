@@ -233,7 +233,7 @@ static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는�
 
 
 static func mat_ready(p, s: int) -> bool:   # 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
-	return p.best >= 100 and range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t))
+	return p.best >= 100 and (range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t)) or (s == 2 and rune_gain(p) > maxf(p.runes, 1.0)))   # 남는 재료로 받을 룬이 가진 것보다 많을 때도
 
 
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)

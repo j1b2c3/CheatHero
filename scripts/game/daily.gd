@@ -211,9 +211,9 @@ static func roll_dice(p) -> int:
 	return n
 
 
-# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 펫 소환권, 줄 5개 완성 시 완주 상자(다이아). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
-const BINGO_DAILY := 3
-const BINGO_LINE_TK := 14
+# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 4개 열기(무료), 완성한 줄마다 펫 소환권, 줄 5개 완성 시 완주 상자(다이아). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
+const BINGO_DAILY := 4   # 하루 빠져도 24칸
+const BINGO_LINE_TK := 8
 const BINGO_BOX := 2000.0
 
 

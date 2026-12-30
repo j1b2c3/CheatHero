@@ -1062,7 +1062,7 @@ func _check_contest() -> void:
 	var bxt := []   # 떠 있는 창의 글만 (화면 전체를 보면 다른 곳의 같은 숫자로 통과함)
 	for bxw in _s.find_children("*", "AcceptDialog", true, false).filter(func(q): return q.visible):
 		bxt.append_array(bxw.find_children("*", "Label", true, false).map(func(q): return q.text))
-	if not (bxt.has("완주") and bxt.has("28") and bxt.has("2000") and not bxt.has("1200")):
+	if not (bxt.has("완주") and bxt.has("16") and bxt.has("2000") and not bxt.has("1200")):
 		fails += 1
 		print("FAIL 완주 상자 ", bxg.gems, bxt)
 	for bxd in _s.find_children("*", "AcceptDialog", true, false):

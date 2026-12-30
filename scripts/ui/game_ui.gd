@@ -1087,6 +1087,7 @@ func _left_text(fmt: String, left: int) -> String:   # 하루 횟수를 다 쓰�
 func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤
 	var dlg := AcceptDialog.new()
 	dlg.title = "룰렛   %d일 남음" % Daily.week_days_left(game)
+	dlg.add_to_group("week_ev")
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().hide()   # 닫기는 오른쪽 위 X 하나로
 	# 4+3 칸짜리 표 → 돌아가는 돌림판
@@ -1191,6 +1192,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그재그로, 끝 칸은 완주 상자
 	var dlg := AcceptDialog.new()
 	dlg.title = "주사위   %d일 남음" % Daily.week_days_left(game)
+	dlg.add_to_group("week_ev")
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().hide()   # 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
@@ -1323,6 +1325,7 @@ func _corner_text(ci: CanvasItem, r: Rect2, t: String) -> void:   # 칸 오른�
 func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄이 완성되면 선을 그음
 	var dlg := AcceptDialog.new()
 	dlg.title = "빙고   %d일 남음" % Daily.week_days_left(game)
+	dlg.add_to_group("week_ev")
 	dlg.ok_button_text = "닫기"
 	dlg.get_ok_button().hide()   # 닫기는 오른쪽 위 X 하나로
 	var vb := VBoxContainer.new()
@@ -3315,6 +3318,10 @@ func _mail_popup() -> void:
 			mch.add_child(ma)
 		else:
 			_chips(mch, mit.slice(0, 3), 28)
+			if mit.size() > 3:
+				var mm := Label.new()
+				mm.text = "+%d" % (mit.size() - 3)
+				mch.add_child(mm)
 		var ix := i
 		var gbt := _btn(row, "받기", func():
 			var mg := _mail_gains([m])
@@ -8428,9 +8435,7 @@ func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # 미션 
 	h.add_child(pl)
 	var b := _btn(h, "이동", func():
 		var pg: String = MISSION_GO.get(key.call(), "")
-		if pg == "@qh":
-			_qh_popup()
-		elif pg != "":
+		if pg != "":
 			_go_page(pg))
 	b.custom_minimum_size = Vector2(72, 48)
 	return {"card": card.get_parent(), "icon": ic, "name": l, "bar": bar, "go": b, "key": ""}
@@ -10211,7 +10216,7 @@ func _refresh_enhance() -> void:
 				if enh_spare[si][q].visible != (spare[q] > 0):
 					_refresh_stage.call_deferred()
 				enh_spare[si][q].visible = spare[q] > 0
-			_hl(enh_all[si], Enhance.any(gm, si))
+			_hl(enh_all[si], Enhance.any(gm, si) or swp574 or to_rune >= 1.0)
 		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si))
 		_seg_dot(opt_titles, si, Options.empty(gm, si))
 
@@ -10972,6 +10977,7 @@ func _woke(now: float) -> bool:
 	var today := PlayerGame.local_day(now)
 	Rift.advance(game, away, true)   # 날이 넘어가기 전에
 	if _utc_day >= 0 and today > _utc_day:
+		get_tree().call_group("week_ev", "hide")
 		game.real_days_passed(today - _utc_day)
 	_utc_day = maxi(_utc_day, today)
 	var old := [game.offline_gold, game.offline_gems, game.offline_items] if is_instance_valid(_off_dlg) and _off_dlg.visible else []
@@ -11050,6 +11056,7 @@ func _process(delta: float) -> void:
 		if _utc_day < 0:
 			_utc_day = maxi(utc_day, game._seen_day)
 		elif utc_day > _utc_day and _ready_done:
+			get_tree().call_group("week_ev", "hide")   # 어제 연 룰렛·주사위·빙고 창의 단추가 죽은 채 남지 않게
 			if sleep_layer != null and sleep_layer.visible:
 				game.real_days_passed(utc_day - _utc_day)
 			elif _modal_open() or battle_view.in_contest():
@@ -11172,6 +11179,9 @@ func _say_locked(nm: String, at: String) -> void:   # 잠긴 메뉴와 미션 [�
 
 
 func _go_page(nm: String) -> void:   # 미션에서 이동: 잠긴 화면은 열지 않음
+	if nm == "@qh":
+		_qh_popup()
+		return
 	if nm == "@battle":   # 전투를 크게
 		_close_page()
 		return
@@ -11213,6 +11223,8 @@ func _open_page(nm: String) -> void:
 			enh_titles[esi].pressed.emit()
 		elif Options.empty(game, esi):
 			opt_titles[esi].pressed.emit()
+		elif esi == Companions.SYS and Badges.bond_ready(game):
+			bond_ui["tab"].pressed.emit()
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
 	var psb := UiTheme.tex("panel_in", 12, 12)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
@@ -12295,7 +12307,7 @@ func _refresh() -> void:
 		ad_buttons[k].visible = an > 0
 	var dry: bool = not PlayerGame.SYS.any(func(s): return gm.pull_n(s, 1) > 0 or Ads.free_pull_ready(gm, s))
 	for k in ["summon", "gem"]:
-		_hl(ad_buttons[k], dry and ad_buttons[k].visible)
+		_hl(ad_buttons[k], (dry or Ads.skip(gm)) and ad_buttons[k].visible)
 		dry = dry and not ad_buttons[k].visible
 	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
 	ad_buttons["head"].text = "무료 보상" if Ads.skip(gm) else "광고 보상"

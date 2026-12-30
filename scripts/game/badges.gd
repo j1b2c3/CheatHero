@@ -23,6 +23,8 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 			out["소환"] = true
 	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS:   # 안 쓴 등급 선택권, 100회 소환할 다이아
 		out["소환"] = true
+	if Ads.skip(p) and (Ads.gem_left(p) > 0 or Ads.left(p, "summon") > 0):   # 광고 제거를 샀으면 바로 받는 몫
+		out["소환"] = true
 	for es in PlayerGame.SYS:   # 강화 탭의 점과 같은 기준
 		if Enhance.mat_ready(p, es) or Options.empty(p, es):
 			out[PlayerGame.SYSTEM_NAMES[es]] = true
@@ -105,7 +107,7 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 static func chores_left(p) -> bool:
 	return range(Dungeons.OPEN.size()).any(func(i): return Dungeons.can_run(p, i)) or p.dungeon_available() \
 		or (Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p)) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or HeroParty.tower_can(p) \
-		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
+		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or (Ads.skip(p) and Ads.gem_left(p) > 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
 
 
 static func chores(p) -> void:
@@ -122,6 +124,8 @@ static func chores(p) -> void:
 	while Daily.qh_cost(p) == 0.0:
 		Daily.quick_hunt(p)
 	Daily.shop_buy(p, 0)
+	while Ads.skip(p) and Ads.gem_left(p) > 0 and Ads.watch(p, "gem_box"):
+		pass
 	Mailbox.claim_all(p)
 	while Daily.claim_gift(p) > 0.0:
 		pass

@@ -1598,28 +1598,40 @@ func _test_player() -> void:
 	Daily.roll_dice(dcm)
 	_check("dice second lap", dcm.gems == dg + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1] and Daily.dice_tile(20) == 20 and Daily.dice_tile(21) == 1, str(dcm.gems - dg))
 	_check("korean drift", NumFmt.korean(50.0000000001) == "50" and NumFmt.korean(0.25) == "0.25", NumFmt.korean(50.0000000001))
-	# 빙고 — 하루 3칸, 줄 완성 보상, 같은 칸 재개방 불가
+	# 빙고 — 하루 4칸, 줄 완성 보상, 같은 칸 재개방 불가
 	var wevp := PlayerGame.new(1)   # 한 주에 하나씩 돌아가고, 한 주 몫은 셋을 함께 열던 때(약 11,200)와 비슷함
 	var wev_on := []
 	for ew in [1, 7, 8, 14, 15, 21, 22]:
 		wevp.day = ew
 		wev_on.append([Daily.roulette_left(wevp), Daily.dice_left(wevp), Daily.bingo_left(wevp)])
-	_check("one weekly event at a time", wev_on == [[2, 0, 0], [2, 0, 0], [0, 3, 0], [0, 3, 0], [0, 0, 3], [0, 0, 3], [2, 0, 0]], str(wev_on))
+	_check("one weekly event at a time", wev_on == [[2, 0, 0], [2, 0, 0], [0, 3, 0], [0, 3, 0], [0, 0, 4], [0, 0, 4], [2, 0, 0]], str(wev_on))
 	var wev_sum := [14.0 * Daily.ROULETTE.reduce(func(a, x): return a + (x[1] if x[0] == "cur_gem" else 0.0), 0.0) / 8.0 + Daily.ROULETTE_BOX,
-			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX, 7.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
+			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX, 12.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
 	_check("weekly event worth", wev_sum.all(func(x): return absf(x / 11225.0 - 1.0) < 0.08), str(wev_sum))
 	var bm := PlayerGame.new()
 	bm.day = 15
 	bm.gems = 0.0
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
 	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 0.0 and bm.tk[3] == Daily.BINGO_LINE_TK and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
-	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
+	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 19) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
 	var bml := PlayerGame.new(1)   # 껐다 켜도 연 칸은 연 채로 (저장하면 정수가 실수로 바뀌어 같은 칸을 다시 열고 줄 보상을 또 받았음)
 	var bmd: Dictionary = JSON.parse_string(JSON.stringify(bm.to_dict()))
 	bmd["weekly"]["bingocells"].append(4.0)   # 이미 두 번 열린 저장
 	bmd["daily"] = {}
 	bml.from_dict(bmd)
-	_check("bingo reload keeps cells", not Daily.open_bingo(bml, 4) and Daily.bingo_lines(Daily.bingo_cells(bml)) == 1 and Daily.bingo_cells(bml).size() == 7, str(Daily.bingo_cells(bml)))
+	_check("bingo reload keeps cells", not Daily.open_bingo(bml, 4) and Daily.bingo_lines(Daily.bingo_cells(bml)) == 1 and Daily.bingo_cells(bml).size() == 8, str(Daily.bingo_cells(bml)))
+	var afx := PlayerGame.new(1)   # 원정 광고는 가장 오래 남은 팀에
+	afx.exp_teams = {"t1": {"hours": 6, "left": 0.1}, "t2": {"hours": 6, "left": 5.0}, "t3": {"hours": 6, "left": 2.0}}
+	_check("ad expedition longest", Unlocks.ad_finish_target(afx, -1) == "t2" and Unlocks.ad_finish_target(PlayerGame.new(1), -1) == "", "")
+	afx.limits["lim_gear"] = [0, "1", 1]   # 없앤 종류가 남은 옛 저장
+	_check("old limited pick", Packages.pick_sys(afx, "lim_gear") == 0, "")
+	afx.batch_cheat = false   # 광고 제거의 매일 무료 몫
+	afx.exp_teams = {}
+	afx.owned["ad_remove"] = true
+	var afx_g: float = afx.gems
+	var afx_b: bool = Badges.chores_left(afx)
+	Badges.chores(afx)
+	_check("ad free gems in chores", afx_b and Ads.gem_left(afx) == 0 and afx.gems - afx_g >= 500.0, str(afx.gems - afx_g))
 	# 튜토리얼 안내 순서
 	var tm := PlayerGame.new()
 	_check("tutorial pulls first", Tutorial.next_step(tm).contains("소환"), Tutorial.next_step(tm))

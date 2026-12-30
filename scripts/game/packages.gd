@@ -254,7 +254,9 @@ static func hero_of(p, id: String) -> String:   # 확정으로 주는 영웅
 
 static func pick_sys(p, id: String) -> int:   # 확정 카드의 종류 (-1 은 방금 얻은 종류)
 	var s := int(EXTRA[id]["pick"][0])
-	return s if s >= 0 else int(p.limits[id][1]) if p.limits.has(id) else 0
+	if s < 0:
+		s = int(p.limits[id][1]) if p.limits.has(id) else 0
+	return s if s in p.SYS else 0   # 옛 저장에 남은 없앤 종류
 
 
 # 월간 누적 결제 (장르 공통). [정가 합계, 보상, 개수] — 30일마다 처음부터. 첫 칸은 무엇이든 하나 사면 되는 첫 결제 보상

@@ -313,12 +313,12 @@ static func dispatch(p, id: String, hours: int) -> bool:
 	return true
 
 
-# 광고 즉시 완료 대상 — TEAMS 의 s번째 팀이 파견 중이면 그 팀, 아니면 파견 중인 첫 팀. 없으면 ""
+# 광고 즉시 완료 대상 — TEAMS 의 s번째 팀이 파견 중이면 그 팀, 아니면 가장 오래 남은 팀. 없으면 ""
 static func ad_finish_target(p, s: int) -> String:
 	var ids: Array = TEAMS.keys()
 	if s >= 0 and s < ids.size() and p.exp_teams.has(ids[s]):
 		return ids[s]
-	return p.exp_teams.keys()[0] if p.exp_teams.size() > 0 else ""
+	return p.exp_teams.keys().reduce(func(a, b): return b if a == "" or p.exp_teams[b]["left"] > p.exp_teams[a]["left"] else a, "")
 
 
 static func _collect(p, id: String) -> float:
