@@ -498,7 +498,22 @@ func _test_player() -> void:
 	_check("prestige blocked at start", not z.can_prestige(), "")
 	z.g = 2999
 	z.best = 2998
-	_check("prestige marks", z.can_prestige() and z.marks_preview() == 11 and z.prestige() and z.marks == 11 and z.g == 1 and z.record_start == 2998 and z.stats == [0, 0, 0, 0], str(z.marks))
+	_check("prestige marks", z.can_prestige() and z.marks_preview() == 11 + PlayerGame.FIRST_MARKS and z.prestige() and z.marks == 31 and z.g == 1 and z.record_start == 2998 and z.stats == [0, 0, 0, 0], str(z.marks))
+	var rbscr := PlayerGame.new(4)   # 한도까지 조금 남았으면 저절로 환생하지 않고 승급을 기다림. 손으로는 할 수 있음
+	for sid in PlayerGame.TRAIT_ORDER:
+		rbscr.traits[sid] = true
+	rbscr.batch_on = false
+	rbscr.loops = 1
+	rbscr.record_start = 2900
+	rbscr.g = 3000
+	rbscr.best = 2999
+	rbscr.auto_ratio = 1e30
+	rbscr.marks = Formulas.mark_cap(0) - 5
+	rbscr._auto()
+	var rbscr0 := [rbscr.loops, rbscr.can_prestige(), rbscr.marks_preview()]
+	rbscr.marks = 0
+	rbscr._auto()
+	_check("auto rebirth skips scraps", rbscr0 == [1, true, 5] and rbscr.loops == 2 and rbscr.marks == 11, str([rbscr0, rbscr.loops, rbscr.marks]))
 	var clm := PlayerGame.new(5)   # 전 기록 아래에서는 세 배로 빨리 오르고, 기록을 넘으면 그대로
 	var clm2 := PlayerGame.new(5)
 	clm.record_start = 2000

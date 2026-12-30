@@ -1547,12 +1547,14 @@ func _prestige_popup() -> void:
 	if game.rebirth_points() > 0:
 		ptr.append([UiTheme.icon("res://assets/icons/tab_특성.png", 36), "특성 포인트", "+%d" % game.rebirth_points(), UiTheme.GOLD])
 	if gain > 0:   # "x1.00" 줄은 뺌
-		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "전투력", _rebirth_x(), UiTheme.TEXT])
+		ptr.append([UiTheme.icon("res://assets/icons/stat_0.png", 36), "영구 전투력", _rebirth_x(), UiTheme.TEXT])
+	if game.loops == 0:   # 처음에는 잃는 것도
+		ptr.append([UiTheme.icon("res://assets/icons/cur_gold.png", 36), "골드·능력치", "초기화", UiTheme.TEXT_DIM])
 	_rows(vb, ptr + [
 		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT],
-		[UiTheme.icon("res://assets/art/perk_speed.png", 36), "%s까지 전투 속도" % Formulas.label(game.best), "x%d" % PlayerGame.CLIMB_SPEED, UiTheme.GOLD]] + (
+		[UiTheme.icon("res://assets/art/perk_speed.png", 36), "%s까지 전투 속도" % Formulas.label(game.best), _climb_x(), UiTheme.GOLD]] + (
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
-	var px := "전투력 " + _rebirth_x() if gain > 0 else ""
+	var px := "영구 전투력 " + _rebirth_x() if gain > 0 else ""
 	dlg.confirmed.connect(func():
 		if game.prestige():
 			_sfx("rebirth")
@@ -1568,6 +1570,16 @@ func _prestige_popup() -> void:
 
 # 첫 환생 안내: 소환할 다이아를 다 썼거나 환생이 더 이로운데 1분 넘게 막혀 있으면 환생 창을 한 번 띄움 (환생을 해 본 적 없는 플레이어만)
 var _wall_t := 0.0
+
+func _climb_x() -> String:   # 지난 기록까지 다시 달리는 속도 (유물 효과까지)
+	return ("x%.1f" % (PlayerGame.CLIMB_SPEED * Codex.eff(game, 28))).trim_suffix(".0")
+
+
+func _rebirth_worth() -> bool:   # 증표가 한도에 차면 특성 1점을 받자고 처음으로 돌아가게 하지 않음. 포인트는 다음 환생에 함께 들어옴
+	return game.can_prestige() and (game.marks_preview() > 0 or game.tier >= CheatModel.MAX_TIER)
+
+
+var _climbing := false   # 환생 뒤 지난 기록까지 다시 오르는 중
 
 func _rebirth_first() -> bool:   # 소환보다 환생이 먼저인지 (강해지는 방법 창의 추천·손·첫 환생 안내가 같은 기준)
 	return game.marks_preview() >= 3 and pow(Formulas.MARK_MULT, game.marks_preview()) >= 1.15
@@ -11943,7 +11955,7 @@ func _refresh() -> void:
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
 	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
-			"buff": "",
+			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
 			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
@@ -12304,11 +12316,17 @@ func _refresh() -> void:
 	_last_ach_seen = gm.last_ach
 	var mr: bool = _badge.has("미션")
 	if gm.rebirth_news > 0:
-		battle_view.rebirth("증표 +%d" % gm.rebirth_news, "전투력 " + _rebirth_x(gm.rebirth_news))
+		battle_view.rebirth("증표 +%d" % gm.rebirth_news, "영구 전투력 " + _rebirth_x(gm.rebirth_news))
+		_sfx("rebirth")
 		gm.rebirth_news = 0
+	var climb := gm.loops > 0 and gm.g <= gm.record_start
+	if _climbing and not climb:   # 환생해 다시 달리다 지난 기록을 넘는 순간
+		battle_view.banner("신기록!")
+		_sfx("promote")
+	_climbing = climb
 	var calm := not _modal_open() and Time.get_ticks_msec() - _modal_ms > 600   # 켤 때 줄지어 뜨는 창 사이의 틈에 알림이 나와 다음 창 뒤에 깔리지 않게
 	if gm.promo_news and calm:
-		battle_view.toast("승급 %d단" % gm.tier)
+		battle_view.toast("승급 %d단" % gm.tier + ("   증표 한도 +%d" % Formulas.MARK_CAP_PER_TIER if gm.marks >= Formulas.mark_cap(gm.tier - 1) else ""))   # 한도에 막혀 있었으면 환생이 다시 열림
 		battle_view.power_up()
 		_sfx("promote")
 		gm.promo_news = false
@@ -12415,7 +12433,7 @@ func _refresh() -> void:
 	var on_home := not page_area.visible or page_title.text == HOME_PAGE   # G-8 — 승급·환생은 성장 화면(또는 메인)에서만 (다른 메뉴마다 위에 떠 있던 줄)
 	btn_promote.visible = not btn_promote.disabled and on_home
 	promo_row.visible = false
-	btn_prestige.visible = not btn_prestige.disabled and (_at_wall() and gm.marks_preview() >= 3 or _rebirth_due() or gm.loops > 0 or gm.best >= 3000) and on_home
+	btn_prestige.visible = _rebirth_worth() and (_at_wall() and gm.marks_preview() >= 3 or _rebirth_due() or gm.loops > 0 or gm.best >= 3000) and on_home
 	_hl(btn_promote, true)
 	_hl(btn_prestige, gm.marks_preview() > 0 and _at_wall())
 	for s in (PlayerGame.SYS if _due(3) else []):
@@ -12739,7 +12757,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 		trait_ban.custom_minimum_size.y = (112.0 if tall and gm.step_left() > 0 else 150.0) + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
 	trait_ban.queue_redraw()
 	trait_go.text = "환생   특성 포인트 +%d" % gm.rebirth_points()
-	trait_go.visible = not tall and gm.rebirth_points() > 0 and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
+	trait_go.visible = not tall and _rebirth_worth() and gm.rebirth_points() > 0 and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
 	_hl(trait_go, gm.marks_preview() > 0 and _at_wall())   # 성장 화면의 [환생]과 같은 기준
 	if page_big:   # 자동 줄 두 개와 [환생]이 함께 나올 때만 그림을 줄여 한 화면에
 		trait_ban.custom_minimum_size.y = (190.0 if tall or (trait_go.visible and gm.traits.has("auto")) else 250.0) + _spare_h() * 0.4

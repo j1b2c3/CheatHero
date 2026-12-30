@@ -52,7 +52,7 @@ var blocked := false
 var ended := false
 var products := {}           # id → {name, price, diamonds}
 
-# 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트 = 기록을 넘긴 환생 1회당 1점
+# 환생 특성 트리 (21 문서 3장, 30 문서 8.3). 포인트는 환생할 때 새로 넘긴 스테이지만큼
 const TRAITS := {
 	"batch": {"name": "일괄 처리", "cost": 1, "req": [], "desc": "환생 때 강화"},
 	"start1": {"name": "출발 지점 I", "cost": 2, "req": [], "desc": "기록 25%부터"},
@@ -66,7 +66,7 @@ const STEP_RESET := 300.0   # 고른 것을 되돌리는 다이아 (영웅 초�
 const REPEAT_MULT := 1.05   # 특성을 다 배운 뒤 1포인트마다 전투력 배수 (끝없음)
 var traits := {}                 # 구매한 노드 id → true
 var step_pick: Array = [0, 0, 0]   # 고른 단계 수 (STEP_PCT 순서)
-var repeat_count := 0            # 반복 노드 "증표 +1%" 횟수 (최대 20)
+var repeat_count := 0            # 전투력 특성을 올린 횟수 (한도 없음)
 var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
 var batch_on := false   # 환생·새 월드의 일괄 처리가 다이아와 선택권까지 써서 소환 (켠 사람만)
@@ -76,6 +76,7 @@ var batch_news := 0   # 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
 var spend_first := false   # 방치 골드를 받은 뒤 첫 자동 환생 전 (저장 안 함)
 var auto_hold := false   # 창을 보는 동안 자동 승급·환생을 미룸 (화면이 정함, 저장 안 함)
+const AUTO_MARKS := 25   # 한도까지 이보다 적게 남았으면 저절로 환생하지 않고 다음 승급까지 모아 받음
 var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
 var auto_cheat_days := true      # 승급석이 모자라면 필요한 만큼 하루 종료 (치트를 쓴 적이 있을 때만)
 var batch_cheat := false         # 일괄 처리가 치트(충전·구매·골드 상자)까지 수행
@@ -1550,8 +1551,11 @@ static func points_at(b: int) -> int:
 	return b / 150 if b < 1500 else 10 + (b - 1500) / 550
 
 
-func marks_gain() -> int:   # 반복 노드의 증표 +1%씩 반영
-	return Formulas.marks_from(g - 1, record_start)
+const FIRST_MARKS := 20   # 첫 환생에 더 주는 증표. 1-2000 을 넘겨야 받아 너무 이른 환생을 권하지 않음
+
+
+func marks_gain() -> int:
+	return Formulas.marks_from(g - 1, record_start) + (FIRST_MARKS if loops == 0 and g > 2000 else 0)
 
 
 func marks_preview() -> int:
@@ -1792,7 +1796,7 @@ func _auto() -> void:
 			promo_news = true
 			upgrade_all()
 	# 환생: 기록을 넘긴 뒤 보스 앞에서 압도 비율이 기준 미만이면 (증표가 상한이면 쉼)
-	if is_boss() and can_prestige() and marks < Formulas.mark_cap(tier) and ratio() < auto_ratio:
+	if is_boss() and marks_preview() > 0 and (marks_preview() >= mini(marks_gain(), AUTO_MARKS) or tier >= CheatModel.MAX_TIER) and ratio() < auto_ratio:
 		if spend_first:   # 방금 받은 방치 골드는 환생으로 사라지기 전에 쓰고, 그래도 막히면 환생
 			spend_first = false
 			if upgrade_all() > 0 and ratio() >= auto_ratio:
