@@ -36,6 +36,7 @@
 "승급 %d단": "Rank %d",
 "강화 한도 +1": "Upgrade Cap +1",
 "%s 약점 %d단계": "Weak: %s  Lv.%d",
+"%d ▶ %d단계": "Lv.%d ▶ %d",
 "환생 %d회": "Rebirth %d",
 "누적 소환 %s회": "%s Total Summons",
 "보스에게 첫 패배": "First Loss to a Boss",

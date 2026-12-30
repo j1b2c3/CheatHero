@@ -1540,9 +1540,9 @@ func _rename() -> void:
 	le.select_all()
 
 
-# 지금 보스를 못 넘고 있는지. game.blocked 는 스킬 버프가 켜질 때마다 꺼지므로 보스를 넘을 때까지 유지되는 farming 도 본다
+# 지금 보스를 못 넘고 있는지: 한 번 진 뒤부터 이길 때까지. blocked 는 싸우기도 전에 켜져 첫 도전의 결과를 미리 알려 준다
 func _at_wall() -> bool:
-	return game.blocked or game.farming
+	return game.farming
 
 
 # 환생 창: 얻는 것 / 그대로인 것 / 처음으로 돌아가는 것 (장르 공통)
@@ -9741,12 +9741,12 @@ func _build_contents() -> void:
 		_claim("레이드 보상", func():
 			for i in range(rn):
 				r.merge(Unlocks.run_raid(game))
-			r["title"] = "신기록!  %s 약점 %d단계" % [Companions.ROLES[HeroParty.weak(game)], r["today"]] if r.get("first", 0) > 0 else "레이드 %d단계" % r.get("level", 0), func():
+			r["title"] = "신기록!  %d ▶ %d단계" % [r["today"] - r["first"], r["today"]] if r.get("first", 0) > 0 else "레이드 %d단계" % r.get("level", 0), func():
 			if r["first"] <= 0:   # 새 기록이 없으면 탑처럼 보상만
 				return
 			ct_cast = [Unlocks.RAID_NAMES[r["boss"]], HeroParty.team(game, "raid"), HeroParty.RAID_TEAM]
-			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["today"], "단계", "신기록!")
-			battle_view._ct.merge({"waves": ceili(ct_cast[1].size() / float(HeroParty.RAID_TEAM)), "left": 0.15 + 0.6 * Unlocks.raid_near(game)}), fee if game.gems >= fee else 0.0, r))
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], r["today"] - r["first"], r["today"], "단계", "신기록!")
+			battle_view._ct.merge({"len": 4.0, "waves": ceili(ct_cast[1].size() / float(HeroParty.RAID_TEAM)), "left": 0.15 + 0.6 * Unlocks.raid_near(game)}), fee if game.gems >= fee else 0.0, r))
 	btn_raid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)
 	var climb := func():
@@ -12575,6 +12575,10 @@ func _refresh() -> void:
 		var per: int = ct_cast[2]
 		var wave := int(battle_view.contest_part() * ceilf(float(ct_cast[1].size()) / per))
 		line_up = ct_cast[1].slice(wave * per, (wave + 1) * per)
+		if int(battle_view._ct.get("wave", -1)) != wave and not line_up.is_empty() and not battle_view._ct_over():   # 팀이 나올 때마다 가장 센 영웅이 스킬을 씀
+			battle_view._ct["wave"] = wave
+			var ace: String = line_up.reduce(func(x, y): return y if HeroParty.power(gm, y) > HeroParty.power(gm, x) else x)
+			battle_view.comp_fx(Companions.role_name(ace), _comp_face(gm, ace), tr(Companions.info(ace)["skill"]), str(Companions.info(ace)["fx"]).get_slice(" ", 0))
 	line_up.reverse()   # 첫 칸이 맨 앞
 	var raiding: bool = _hero_fight() and ct_cast[2] == HeroParty.RAID_TEAM
 	var bonded := HeroParty.bonds(ct_cast[1]) if _hero_fight() and not raiding else []
@@ -12609,7 +12613,8 @@ func _refresh() -> void:
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
 	var hunting: bool = gm.farming and not gm.boss_auto and battle_view._fail_t <= 0.0 and battle_view._fails_seen == gm.boss_fails   # [보스 도전]을 기다리며 앞 스테이지를 되풀이하는 동안은 몬스터
-	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss() and not hunting, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
+	var bossing: bool = gm.is_boss() and not hunting and (r < CheatModel.DASH_RATIO or fin > 0.0)   # 질주 중에는 스치는 보스를 세우지 않음
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": bossing, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
 			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
@@ -12618,7 +12623,7 @@ func _refresh() -> void:
 			"ts": time_scale,   # 시간 배율 표시용
 			"ended": gm.ended and not gm.cutscene_seen,   # 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # 구역/월드 보스 구분 연출용
-			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
+			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": (gm.cp() * gm.ad_buff() if battle_view.in_contest() else gm.might(bossing)) * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
 	battle_view.covered = _modal_open()
 	if _pending_reveal > 0 and not battle_view.covered and maxf(battle_view._banner_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0:   # 격파 띠, 새 월드 카드, 던전 개방 띠가 지나간 뒤에
 		_world_reveal(_pending_reveal)

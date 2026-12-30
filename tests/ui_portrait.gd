@@ -330,10 +330,10 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	var tb0: bool = _s.game.blocked   # 특성 화면의 [환생]은 막혔을 때만 금색
 	var tf0: bool = _s.game.farming
 	_s.game.farming = false
-	_s.game.blocked = false
+	_s.game.farming = false
 	_s._refresh()
 	var tg0: bool = _s.trait_go.get_meta("hl", false)
-	_s.game.blocked = true
+	_s.game.farming = true
 	_s._refresh()
 	if tg0 or _s.trait_go.get_meta("hl", false) != (_s.game.marks_preview() > 0):
 		fails += 1
@@ -428,11 +428,11 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.quest_idx = 7
 	_s.game.g = 150
 	_s.game.best = 149
-	_s.game.blocked = true
+	_s.game.farming = true
 	_s.game.gems = 5000.0
 	_s.grow_btn.show()   # 막히면 다음 갱신에서 나타나는 단추와 그 줄
 	(_s.grow_btn.get_parent() as Control).show()
-	_s.game.blocked = false   # 지켜보는 퀘스트에 메뉴가 열려 있으면 닫기 단추, 세 번 닫아 본 뒤에는 없음
+	_s.game.farming = false   # 지켜보는 퀘스트에 메뉴가 열려 있으면 닫기 단추, 세 번 닫아 본 뒤에는 없음
 	_s.game.gems = 0.0
 	_s.game.gold = 0.0
 	var qi_was: int = _s.game.quest_idx
@@ -450,7 +450,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		print("FAIL close hand ", hc1, " ", hc2)
 	_s._close_page()
 	_s.game.quest_idx = qi_was
-	_s.game.blocked = true
+	_s.game.farming = true
 	_s.game.gems = 5000.0
 	_s._refresh()
 	_s.grow_btn.show()
@@ -510,7 +510,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		print("FAIL 보스 도전 손 ", hb, " ", _s.game.ratio())
 	_s.boss_btn.hide()
 	var h4: Button = _s._hand_target()
-	_s.game.blocked = false   # 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
+	_s.game.farming = false   # 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
 	_s.game.farming = false
 	_s.game.quest_idx = 9
 	_s.game.quest_got = 0
@@ -572,17 +572,17 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.quest_idx = 14   # 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
 	_s._refresh()
 	var h7: Button = _s._hand_target()
-	_s.game.blocked = true
+	_s.game.farming = true
 	_s.game.gems = 5000.0
 	_s.game.stones = 0.0
 	_s.game.dungeon_runs = 0
 	_s._open_page("성장")
 	_s._refresh()
-	_s.game.blocked = true
+	_s.game.farming = true
 	var h8: Button = _s._hand_target()
 	_s.game.dungeon_runs = 9
 	var h9: Button = _s._hand_target()
-	_s.game.blocked = false   # 막히지 않아도 승급은 바로
+	_s.game.farming = false   # 막히지 않아도 승급은 바로
 	_s.game.dungeon_runs = 0
 	var h10: Button = _s._hand_target()
 	_s.game.dungeon_runs = 9
@@ -591,7 +591,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 		print("FAIL promote hand ", h7, " ", h8, " ", h9)
 	_s._close_page()
 	_s.game.quest_idx = 7
-	_s.game.blocked = true
+	_s.game.farming = true
 	_s.game.prestige()
 	var h5: Button = _s._hand_target()
 	_s.game.trait_points_earned = 3
@@ -1232,6 +1232,14 @@ func _check_contest() -> void:
 		_s.battle_view._ct = {}
 		_s.battle_view.contest_done.emit()
 	_s.ct_cast = cc_was
+	var bvq = _s.battle_view   # 함께 쓴 스킬은 하나씩 차례로 나옴
+	bvq._cfx.clear()
+	for qi2 in range(6):
+		bvq.comp_fx("딜러", null, "스킬%d" % qi2)
+	if bvq._cfx.size() != 5 or bvq._cfx[0][3] != 0.0 or absf(bvq._cfx[4][3] + 4.0 * BattleView.CFX_GAP) > 0.01:
+		fails += 1
+		print("FAIL skill queue ", bvq._cfx.map(func(c): return c[3]))
+	bvq._cfx.clear()
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
 	_s.battle_view._bin = 1.0   # 뒤 사냥이 보스에 닿아도 싸우던 적이 다시 등장하지 않음

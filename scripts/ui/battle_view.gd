@@ -254,6 +254,8 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 	contest_start.emit()
 	for q in [_coins, _sparks, _poofs, _chest]:
 		q.clear()
+	_slain = false   # 보스를 막 잡고 들어와도 피해 숫자와 스킬 이름이 나오게
+	_win_t = 0.0
 	_bdie = 0.0
 	_bin = 0.0
 	_b_pic = null   # 앞 전투의 적이 쓰러지는 그림으로 나오지 않게
@@ -265,7 +267,7 @@ func contest(bg: int, mons: Array, title: String, from: int, to: int, unit: Stri
 
 
 func contest_part() -> float:   # 0 시작 ~ 1 끝나기 직전
-	return clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 0.999)
+	return clampf(float(_ct["t"]) / (_ct_len() - CT_END), 0.0, 0.999)
 
 
 func _ct_wave() -> float:   # 지금 팀이 싸운 만큼 0~1. 여러 팀이 차례로 나오면 팀마다 새로
@@ -276,13 +278,21 @@ func contest_title() -> String:
 	return str(_ct.get("title", ""))
 
 
-func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력). 많이 오르면 8번으로 나눠 보여 줌
-	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
-	return minf(float(n), n * float(_ct["t"]) / (CT_T - CT_END)) * (1.0 if _ct["win"] else 0.7)
+func _ct_len() -> float:   # 여러 팀이 나오는 레이드는 조금 길게
+	return float(_ct.get("len", CT_T))
+
+
+func _ct_n() -> int:   # 많이 올라도 네 번으로 나눠 적이 하나씩 보이게
+	return clampi(int(_ct["to"]) - int(_ct["from"]), 1, 4)
+
+
+func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력)
+	var n := _ct_n()
+	return minf(float(n), n * float(_ct["t"]) / (_ct_len() - CT_END)) * (1.0 if _ct["win"] else 0.7)
 
 
 func _ct_over() -> bool:   # 대전이 끝나고 결과 리본이 떠 있는 동안
-	return in_contest() and float(_ct["t"]) >= CT_T - CT_END
+	return in_contest() and float(_ct["t"]) >= _ct_len() - CT_END
 
 
 func _ct_step(dt: float) -> void:
@@ -292,16 +302,16 @@ func _ct_step(dt: float) -> void:
 	if int(_ct_prog()) > int(_ct["n"]):
 		_ct["n"] = int(_ct_prog())
 		var at := _b_rect.get_center()
-		if _ct["mons"].size() > 1 or int(_ct["n"]) >= clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8):
+		if _ct["mons"].size() > 1 or int(_ct["n"]) >= _ct_n():
 			_poofs.append([at, 0.0])
-			_bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
+			_bdie = BDIE_T if _b_pic != null and _ct["win"] and int(_ct["n"]) >= _ct_n() else 0.0   # 큰 폭발은 마지막 적만: 다음 적을 덮지 않게
 			_bin = 0.0
-		var last := int(_ct["n"]) >= clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)   # 큰 소리와 흔들림은 마지막 한 번만
+		var last := int(_ct["n"]) >= _ct_n()   # 큰 소리와 흔들림은 마지막 한 번만
 		sfx.call("boss_kill" if last else "hit")
 		_shake_t = 0.2 if last else 0.06
 		for i in range(14):
 			_sparks.append([at, Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
-	if _ct["t"] >= CT_T:
+	if _ct["t"] >= _ct_len():
 		_ct = {}
 		_floats.clear()
 		contest_done.emit()
@@ -310,8 +320,8 @@ func _ct_step(dt: float) -> void:
 func _draw_ct(ground: float, k: float) -> void:
 	var font := get_theme_default_font()
 	var p := _ct_prog()
-	var over: bool = float(_ct["t"]) >= CT_T - CT_END
-	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
+	var over: bool = float(_ct["t"]) >= _ct_len() - CT_END
+	var n := _ct_n()
 	var at_n := maxi(0, int(_ct["n"]) - (1 if over else 0))   # 끝났을 땐 마지막에 쓰러진 적
 	var mn: String = _ct["mons"][-1 if at_n >= n - 1 else at_n % _ct["mons"].size()]   # 마지막은 언제나 보스
 	var mt := _tex(mn)
@@ -336,7 +346,7 @@ func _draw_ct(ground: float, k: float) -> void:
 	_ct["head"] = str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
 	_ct["hp"] = 0.0 if over and _ct["win"] else 1.0 - fmod(p, 1.0)
 	if over:
-		var a := clampf((float(_ct["t"]) - CT_T + CT_END) / 0.15, 0.0, 1.0)
+		var a := clampf((float(_ct["t"]) - _ct_len() + CT_END) / 0.15, 0.0, 1.0)
 		var es := int(lerpf(64.0, 44.0, a))
 		var ry := size.y * 0.27
 		var rc := Vector2(_sx0() + _sw() / 2.0, ry)
@@ -351,7 +361,7 @@ func _draw_ct(ground: float, k: float) -> void:
 
 func skip_contest() -> void:
 	_ct["n"] = int(_ct_prog())
-	_ct["t"] = CT_T
+	_ct["t"] = _ct_len()
 
 
 func _gui_input(ev: InputEvent) -> void:   # 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
@@ -418,13 +428,14 @@ const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐
 
 # 영웅 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
 const CFX_T := 1.35   # 1.1 (마지막 연출이 보일 만큼)
+const CFX_GAP := 0.45
 var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
 
 
 func comp_fx(role: String, face: Texture2D, skill: String, col := "fire") -> void:   # col: 도트 이펙트 색
-	if _cfx.size() < 3:
-		_cfx.append([role, face, skill, 0.0, col])
+	if _cfx.size() < 5:   # 함께 쓰면 하나씩 차례로 (기다리는 동안 지난 시간은 음수)
+		_cfx.append([role, face, skill, 0.0 if _cfx.is_empty() else minf(0.0, _cfx[-1][3] - CFX_GAP), col])
 		_skill_snd({"탱커": "guard", "힐러": "heal", "지원": "buff"}.get(role, col))
 
 
@@ -548,6 +559,8 @@ func _foot_fx(i: int, foot: Vector2) -> void:
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
+		if fx[3] < 0.0:
+			continue
 		var p: float = clampf(fx[3] / CFX_T, 0.0, 1.0)
 		var tgt := Vector2(size.x * 0.66, ground - 45.0 * k)
 		match fx[0]:
@@ -569,7 +582,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				pass
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:
 		return
-	var ct: Array = _cfx[-1]
+	var ct: Array = _cfx.filter(func(c): return c[3] >= 0.0 or c == _cfx[0])[-1]
 	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
 
 
@@ -699,8 +712,9 @@ func _foe_step(dt: float) -> void:
 		_foe_ph[i] = p
 		if not landed or _slain:
 			continue
-		_hurt_t = HURT_T
-		_dip = minf(_dip + (0.16 if one else 0.05), 0.4)
+		if not _cfx.any(func(c): return c[0] == "탱커" and c[3] >= 0.0):   # 방패막이 있는 동안에는 밀리지 않음
+			_hurt_t = HURT_T
+			_dip = minf(_dip + (0.16 if one else 0.05), 0.4)
 		if one:
 			var bg: int = int(_ct["bg"]) if in_contest() else int(info.get("world", 1))
 			_foe_hits.append(["bigcut_" + FOE_FX[clampi(bg, 1, 10) - 1], 0.0, Vector2.ZERO])
@@ -877,6 +891,11 @@ func _process(dt: float) -> void:
 		_ct_step(dt)
 	for cx in _cfx:
 		cx[3] += dt
+		if cx[0] == "힐러" and cx[3] >= 0.0 and cx[3] - dt < 0.0:   # 맞아서 닳은 체력이 바로 참
+			_dip = 0.0
+		if cx[0] == "딜러" and cx[3] >= CFX_T * 0.55 and cx[3] - dt < CFX_T * 0.55 and not info.get("dash", false) and not _slain and not _ct_over():   # 스킬이 꽂힌 피해
+			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(3.0, 4.0) + 1.0)), Vector2(size.x * 0.7, size.y * (0.52 if _narrow() else 0.42)), ROLE_COLORS["딜러"].lightened(0.15), 36 if low() else 46)
+			_shake_t = maxf(_shake_t, 0.12)
 	_cfx = _cfx.filter(func(cx): return cx[3] < CFX_T)
 	if _idle_n > 120:   # 지나간 몬스터·보스의 장면을 비움 (지금 보이는 9마리는 54장)
 		for ck in _cache.keys():
@@ -1078,7 +1097,7 @@ func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블�
 
 
 func _draw_floats(font: Font, w: float, dmg: bool) -> void:
-	var ct_over: bool = in_contest() and float(_ct["t"]) >= CT_T - CT_END
+	var ct_over: bool = in_contest() and float(_ct["t"]) >= _ct_len() - CT_END
 	for f in _floats:
 		if (f.size() > 5) != dmg:
 			continue
@@ -1202,7 +1221,7 @@ func _draw() -> void:
 	if h >= 700.0:
 		hx = w * 0.40 + lunge
 	if in_contest() and int(_ct.get("waves", 1)) > 1 and not _ct_over():   # 다음 팀은 왼쪽에서 뛰어듦
-		hx -= w * 0.35 * maxf(0.0, 1.0 - _ct_wave() * (CT_T - CT_END) / int(_ct["waves"]) / 0.18)
+		hx -= w * 0.35 * maxf(0.0, 1.0 - _ct_wave() * (_ct_len() - CT_END) / int(_ct["waves"]) / 0.18)
 	# 함께 싸우는 영웅(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", []).duplicate()   # 편성한 영웅(최대 5)·펫
@@ -1299,7 +1318,7 @@ func _draw() -> void:
 	var hcol := Color.WHITE.lerp(Color(1.5, 0.6, 0.55), hurt)
 	var lose: float = 0.0   # 대전에서 지면 무릎이 꺾이며 뒤로 넘어감
 	if in_contest() and not _ct["win"]:
-		lose = clampf((float(_ct["t"]) - CT_T + CT_END) / 0.35, 0.0, 1.0)
+		lose = clampf((float(_ct["t"]) - _ct_len() + CT_END) / 0.35, 0.0, 1.0)
 	elif _fail_t > 1.0 and _fail_new and not in_contest():   # 보스에게 처음 지면 넘어졌다가 다시 일어남
 		lose = clampf((2.0 - _fail_t) / 0.25, 0.0, 1.0) * clampf((_fail_t - 1.0) / 0.25, 0.0, 1.0)
 	if lose > 0.0:
@@ -1491,13 +1510,13 @@ func _draw() -> void:
 		else:
 			draw_string(font, Vector2(0, ground - 150), Lang.s("반복 사냥 중"), HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 0.4, 0.4))
 	_draw_goblin(w, ground, k)
-	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < CT_T - CT_END):
+	if _slash_t > 0.0 and (not in_contest() or float(_ct["t"]) < _ct_len() - CT_END):
 		_fx("slash_hero", 1.0 - _slash_t / SLASH_T, hr.get_center() + Vector2(26.0 * k + 12.0 * _dot + 24.0, 4.0 * k), 0.0, Vector2(0.85, -0.85) if _slash_up else Vector2(0.85, 0.85))
 	for fh: Array in _foe_hits:
 		var small: bool = fh[0] == "cut_blood"   # 보통 몬스터의 자국은 영웅을 가리지 않게 작고 옅게
 		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1) * (0.6 if small else 1.0), 0.75 if small else 1.0)
 	_draw_floats(font, w, false)
-	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and not low() and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
+	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and not low() and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, maxf(_fail_t, _win_t)) <= 0.0 and not info.get("ended", false):
 		if _hint_ms == 0:
 			_hint_ms = Time.get_ticks_msec()
 		# 탭 안내 — 풀밭 위 가운데, 깜빡임 / 엔딩 뒤(탭해도 진행 없음)엔 숨김
@@ -1568,7 +1587,7 @@ func _draw() -> void:
 		var ftx := "남은 체력 %d%%" % ceili(fl * 100.0)
 		draw_string_outline(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, 5, Color(0, 0, 0, fa2))
 		draw_string(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
-	if _warn_t > 0.0 and _banner_t <= 0.0 and (not low() or str(info.get("boss_kind", "")) != ""):   # 낮은 화면의 보통 보스는 위쪽 막대에 이름이 있음 / 보스 등장 경고 띠 (깜빡임)
+	if _warn_t > 0.0 and _banner_t <= 0.0 and _win_t <= 0.0 and (not low() or str(info.get("boss_kind", "")) != ""):   # 낮은 화면의 보통 보스는 위쪽 막대에 이름이 있음 / 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)
 		var wy := maxf(size.y * 0.3, 156.0)   # 메뉴를 연 낮은 화면에서 [강해지기] 줄 아래로
 		var wlx := _sx0()   # 양옆 아이콘 줄 사이
@@ -1673,7 +1692,7 @@ func _draw() -> void:
 		if ago > 0.0:
 			draw_rect(Rect2(hx0 + hw * ago - 3.0, 9 + hy, 6, 30), Color(0.03, 0.03, 0.08, 0.9))
 			draw_rect(Rect2(hx0 + hw * ago - 1.5, 9 + hy, 3, 30), Color.WHITE)
-		_hp_bar(Rect2(hx0, 45 + hy, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
+		_hp_bar(Rect2(hx0, 45 + hy, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (_ct_len() - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
 		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:
 			var bsz := 21
 			while bs[1] == HORIZONTAL_ALIGNMENT_LEFT and bsz > 14 and base.get_string_size(Lang.s(bs[0]), bs[1], -1, bsz).x > hw - 75.0:   # 긴 이름이 남은 초와 붙지 않게

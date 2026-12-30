@@ -510,8 +510,12 @@ func req() -> float:
 	return Formulas.req_cp(g) * wall(g)
 
 
+func might(boss: bool) -> float:   # 스킬과 보스 피해까지 곱한, 지금 때리는 힘
+	return cp() * ad_buff() * event_cp_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) * (1.0 + step_bonus(0)) if boss else 1.0)
+
+
 func ratio() -> float:
-	return cp() * ad_buff() * event_cp_mult() * Companions.skill_mult(self, 0) * (Items.boss_mult(self) * Codex.boss_mult(self) * Companions.passive_mult(self, 2) * Companions.skill_mult(self, 1) * (1.0 + step_bonus(0)) if is_boss() else 1.0) / req()
+	return might(is_boss()) / req()
 
 
 func _buff_gain(base: float) -> float:
