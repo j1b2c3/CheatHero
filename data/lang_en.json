@@ -912,6 +912,8 @@
 "재료 교환": "Exchange",
 "재료 교환\n+%s": "Exchange\n+%s",
 "재료 교환\n룬 +%s": "Exchange\nRune +%s",
+"재료 교환\n훈련서 +%s": "Exchange\nBooks +%s",
+"모두 구매   ₩%s": "Buy All   ₩%s",
 "합성": "Fuse",
 "분해  조각 %s": "Dismantle  x%s",
 "별 강화  +%.1f%%": "Star Up  +%.1f%%",

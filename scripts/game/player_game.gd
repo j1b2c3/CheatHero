@@ -989,8 +989,8 @@ func pull_n(s: int, n: int) -> int:   # 지금 할 수 있는 횟수 (n 까지)
 	return maxi(pull_tk(s, n), mini(n, int(gems / PULL_GEMS)))
 
 
-func pull_max(s: int) -> int:   # [최대]: 티켓을 모두 쓰고 다이아를 모두
-	return int(tk[s]) + int(gems / PULL_GEMS)
+func pull_max(s: int) -> int:   # [최대]: 티켓을 모두 쓰고 다이아를 모두. 티켓이 100장 넘으면 티켓만 (다이아는 다른 종류에도 쓰게)
+	return int(tk[s]) if tk[s] > 100 else int(tk[s]) + int(gems / PULL_GEMS)
 
 
 static func _sure(total: int, need: int, have: int) -> Array:   # 확정: need 회마다 1장. [더 줄 장수, 남는 횟수]

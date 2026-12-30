@@ -342,7 +342,7 @@ static func shown(p, id: String) -> bool:
 		return false
 	if id == "stone_pkg" and p.stones_spare() > 0:   # 남아서 다이아로 바꾸는 재화는 팔지 않음
 		return false
-	if id.left(3) in ["aw_", "tr_"]:   # 상한에 닿고 재료도 남는 강화
+	if id.left(3) in ["aw_", "tr_"] or id in ["world_aw", "world_tr", "season_aw"]:   # 상한에 닿고 재료도 남는 강화
 		var ens: Array = EXTRA[id]["enh"]
 		if ens.all(func(e): return (PlayerGame.SYS if e[0] < 0 else [e[0]]).all(func(s): return Enhance.full(p, s, e[1]))):
 			return false
@@ -359,6 +359,15 @@ static func can_buy(p, id: String) -> bool:
 	if id == "pig" and p.pig < PIG_MIN:
 		return false
 	return not (id in PlayerGame.ONE_TIME and p.owned[id])
+
+
+static func bundle(p, cats: Array) -> Array:   # [모두 구매]로 살 상품 [[id, 개수]]. 앞 단계를 사면 열리는 단계도
+	var out := {}
+	for cat in cats:
+		for id in ids(cat):
+			if can_buy(p, id) or out.has(prev(id)) and left(p, id) > 0:
+				out[id] = left(p, id)
+	return out.keys().map(func(id): return [id, out[id]])
 
 
 static func price(p, id: String) -> float:

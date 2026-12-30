@@ -118,6 +118,19 @@ static func have(p, s: int, t: int) -> float:
 		_: return float(p.mats[s])
 
 
+static func power(p, enh: Array) -> float:   # 상품의 재료 [[종류, 트랙, 회]]를 다 쓰면 오르는 전투력 배수
+	var old: Array = p.enh.duplicate(true)
+	var was := total_mult(p)
+	for e in enh:
+		for s in (PlayerGame.SYS if e[0] < 0 else [e[0]]):
+			while p.enh[s].size() <= e[1]:
+				p.enh[s].append(0)
+			p.enh[s][e[1]] = maxi(int(p.enh[s][e[1]]), mini(int(p.enh[s][e[1]]) + e[2], cap(p, e[1])))
+	var out := total_mult(p) / was
+	p.enh = old
+	return out
+
+
 static func gain(p, s: int, t: int) -> float:   # 다음 한 단계로 오르는 전투력 비율 (화면 표시용)
 	var old: Array = p.enh[s]
 	var up := old.duplicate()
@@ -201,10 +214,34 @@ static func surplus(p, s: int) -> float:
 const BOOK_RATE := 4.0
 
 
+static func gear_soul(p) -> float:   # 장비·펫·유물의 남는 재료로 받을 영혼석
+	return PlayerGame.SYS.reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE
+
+
+static func swap_worth(p) -> bool:   # 다음 레벨 값의 10%는 되어야 권함
+	var id := swap_hero(p)
+	var need := 0.0 if id == "" else Companions.up_cost(p, id) if swap_to(p) < 0 else Companions.book_cost(id, Companions.lv(p, id))
+	return swap_gain(p) >= maxf(need * 0.1, 1.0)
+
+
+static func swap_hero(p) -> String:   # 편성에서 다음 레벨이 가장 싼 영웅
+	var best := ""
+	for id in Companions.party(p):
+		if Companions.lv(p, id) < Companions.lv_cap(p, id) and (best == "" or Companions.up_cost(p, id) < Companions.up_cost(p, best)):
+			best = id
+	return best
+
+
+static func swap_to(p) -> int:   # 교환해 받을 것. 영혼석은 넉넉하고 훈련서만 모자라면 그 역할, 아니면 -1(영혼석)
+	var id := swap_hero(p)
+	return Companions.role_i(id) if gear_soul(p) < 1.0 and id != "" and not Companions.can_up(p, id) and float(p.mats[2]) >= Companions.up_cost(p, id) else -1
+
+
 # 역할마다 남는 훈련서: 편성과 레이드 영웅이 열 레벨씩 더 오를 몫을 뺀 나머지. 편성이 모두 최대면 룬 교환 쪽에 맡김
 static func book_spare(p) -> Array:
 	var ids := Companions.party(p).duplicate()
-	if not ids.any(func(id): return Companions.lv(p, id) < Companions.lv_cap(p, id)):
+	var next := swap_hero(p)
+	if next == "" or Companions.can_up(p, next) or swap_to(p) < 0 and float(p.mats[2]) >= Companions.up_cost(p, next):
 		return [0.0, 0.0, 0.0, 0.0]
 	for id in HeroParty.team(p, "raid"):
 		if not ids.has(id):
@@ -216,25 +253,32 @@ static func book_spare(p) -> Array:
 	return left.map(func(x): return maxf(x, 0.0))
 
 
-static func swap_gain(p) -> float:   # 교환하면 영혼석을 이만큼 받음
-	return floorf(PlayerGame.SYS.reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE + book_spare(p).reduce(func(a, x): return a + x, 0.0) / BOOK_RATE)
+static func swap_gain(p) -> float:   # 교환하면 받는 영혼석이나 훈련서 (swap_to)
+	return floorf(gear_soul(p) + book_spare(p).reduce(func(a, x): return a + x, 0.0) / BOOK_RATE)
 
 
 static func swap_ready(p) -> bool:   # 교환하면 편성 영웅 하나가 바로 오를 만큼 (빨간 점)
-	var need: float = Companions.party(p).filter(func(id): return Companions.lv(p, id) < Companions.lv_cap(p, id)).reduce(func(a, id): return minf(a, Companions.up_cost(p, id)), INF)
-	return need < INF and float(p.mats[2]) < need and swap_gain(p) + float(p.mats[2]) >= need
+	var id := swap_hero(p)
+	if id == "" or Companions.can_up(p, id):
+		return false
+	var r := swap_to(p)
+	return swap_gain(p) + float(p.mats[2] if r < 0 else p.books[r]) >= (Companions.up_cost(p, id) if r < 0 else Companions.book_cost(id, Companions.lv(p, id)))
 
 
 static func swap(p) -> float:
 	var got := swap_gain(p)
 	if got < 1.0:
 		return 0.0
+	var to := swap_to(p)
 	var bs := book_spare(p)
 	for r in range(bs.size()):
 		p.books[r] = float(p.books[r]) - bs[r]
 	for s in PlayerGame.SYS:
 		p.mats[s] = float(p.mats[s]) - surplus(p, s)
-	p.mats[2] = float(p.mats[2]) + got
+	if to < 0:
+		p.mats[2] = float(p.mats[2]) + got
+	else:
+		p.books[to] = float(p.books[to]) + got
 	return got
 
 

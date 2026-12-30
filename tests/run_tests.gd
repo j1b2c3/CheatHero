@@ -995,6 +995,21 @@ func _test_player() -> void:
 	while bsw_n < 10 and Companions.up(bsw, Companions.HERO):
 		bsw_n += 1
 	_check("spare books to souls", bsw_dot and bsw_g > 1000.0 and bsw_n == 10 and not Enhance.swap_ready(bsw), str([bsw_dot, bsw_g, bsw_n, bsw.books]))
+	bsw.mats[2] = 1e6   # 영혼석이 넉넉하면 모자란 역할의 훈련서로
+	bsw.books = [1000.0, 1000.0, 1000.0, 1000.0]
+	var bsw_r := Companions.role_i(Companions.HERO)
+	bsw.books[bsw_r] = 0.0
+	var bsw_to := Enhance.swap_to(bsw)
+	var bsw_b := Enhance.swap(bsw)
+	_check("spare books to short role", bsw_to == bsw_r and bsw_b == 750.0 and bsw.books[bsw_r] == 750.0 and bsw.mats[2] == 1e6 and Enhance.swap_gain(bsw) == 0.0, str([bsw_to, bsw_b, bsw.books]))
+	var bdl := PlayerGame.new(4)   # [모두 구매]: 뒤 단계까지 사고 나면 남는 것이 없음
+	var bdl_l := Packages.bundle(bdl, ["일간"])
+	for bdl_i in bdl_l:
+		for bdl_k in range(bdl_i[1]):
+			Packages.purchase(bdl, bdl_i[0])
+	_check("shop buy all", bdl_l.any(func(x): return x[0] == "day_step_5") and Packages.bundle(bdl, ["일간"]).is_empty() and bdl.spent_total == bdl_l.reduce(func(a, x): return a + Packages.price(bdl, x[0]) * x[1], 0.0), str(bdl_l))
+	bdl.tk[0] = 150
+	_check("max pull keeps gems", bdl.gems > 1000.0 and bdl.pull_max(0) == 150, str(bdl.pull_max(0)))
 	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김
 	fsw.best = 20000
 	fsw.max_g = 20000
