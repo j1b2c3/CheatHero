@@ -3164,11 +3164,12 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			var nw: bool = r.get("new_items", []).has(id) and not seen.has(id)
 			seen[id] = int(seen.get(id, 0)) + 1
 			var tag := _n_tag(1.0 if single else float(gain[id]), nw, id)
+			var hero_tag := "영웅" if Lang.now == "ko" else "Hero"   # 사전의 "영웅" 은 메뉴 이름 (Heroes)
 			if is_cg:   # 영웅: 완성된 영웅이 먼저, 나머지는 조각. 조각을 채워 합류했으면 마지막 카드에 NEW
 				var fulls := int(r["full"].get(id, 0))
 				var part: bool = seen[id] > fulls if single else not Companions.owned(game, id)
 				nw = r["new_items"].has(id) and (not single or seen[id] == (1 if fulls > 0 else int(gain[id])))
-				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else "영웅") if single else "영웅" if rar.call(id) >= 2 and fulls > 0 else "조각 %s" % _cnt(r["shard"][id])
+				tag = "NEW" if nw else ("조각 %d" % Companions.PULL_SHARDS if part else hero_tag) if single else hero_tag if rar.call(id) >= 2 and fulls > 0 else "조각 %s" % _cnt(r["shard"][id])
 				if part and not nw:   # 조각은 한 걸음 어둡게, 좋은 것일수록 밝게
 					gb.add_theme_color_override("icon_normal_color", [Color(0.5, 0.52, 0.64), Color(0.62, 0.65, 0.8)][gr] if gr < 2 else Color(0.82, 0.84, 0.94))
 			var later: float = (float(gain[id]) - seen[id]) * (Companions.PULL_SHARDS if is_cg else 1) if single else 0.0
@@ -4636,7 +4637,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var pt := Companions.party(game)
 		acts["move"].visible = pt.has(id) and pt.size() > 1
 		acts["form"].disabled = pt == [id]
-		acts["form"].text = "편성 해제" if pt.has(id) else "편성"
+		acts["form"].text = "편성 해제" if pt.has(id) else "편성" if Lang.now == "ko" else "Add"
 		var best := 0.0   # 가득 찼으면 가장 나은 자리와 바꿀 때의 변화. 키울수록 가까워지는 것이 보이게
 		if not pt.has(id) and pt.size() >= Companions.slots(game):
 			best = range(pt.size()).map(func(i): return Companions.swap_gain(game, i, id)).max()
@@ -5023,7 +5024,7 @@ func _refresh_codex(si: int) -> void:
 		_bust(b, id, own, nm, Codex.EFFECT_NAMES[Codex.item(id)["effect"]] if si != 0 else "")
 		_stars(b, Codex.lv(game, id) if own else 0, Rect2(0, 97 - 20 * (int(si != 0) + nm.count("\n")), b.custom_minimum_size.x, 24))
 		if own:
-			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
+			_tile_state(b, ("동행" if id == eqs[0] and Codex.item(id)["system"] == 3 else "장착 중") if eqs.has(id) else "", Codex.can_up(game, id), float(Codex.shards(game, id)) / maxf(float(Codex.need(game, id)), 1.0))
 		else:
 			_tile_state(b, "", false, -1.0)
 
@@ -6119,7 +6120,7 @@ func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 �
 			_got_state(b, is_c, id, "조각 %s" % _cnt(r["shard"][id]) if is_c and not r["new_items"].has(id) else _n_tag(float(gain[id]), r.get("new_items", []).has(id), id))
 			cells.append([b, is_c, id])
 			reveal.append([b, rar.call(id)])
-			b.text = _comp_short(id) if is_c else Codex.item(id)["name"]
+			b.text = _comp_short(id) if is_c else Codex.item(id)["name"] if Lang.now == "ko" else _two_line(Lang.t(Codex.item(id)["name"]))
 			b.add_theme_color_override("font_color", Color.WHITE)
 	_star_btn(v, rs.map(func(q): return int(q["system"])), cells)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())

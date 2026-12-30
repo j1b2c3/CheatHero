@@ -243,7 +243,8 @@ func _process(_dt: float) -> bool:
 		_s._codex_summon_popup({"system": 2, "n": 100.0, "got": [90.0, 5.0, 4.0], "gain": {"c20": 1.0, "c21": 2.0, "c26": 1.0}, "shard": {"c20": 2.0, "c21": 12.0, "c26": 2.0}, "full": {"c21": 1}, "new_items": []})
 		var rd: Window = _s.get_children().filter(func(x): return x is AcceptDialog and x.title.contains("100")).back()
 		var rt: Array = rd.find_children("tag", "Label", true, false).map(func(x): return x.text)
-		if rt != ["영웅", "조각 2", "8/10"] and rt != ["영웅", "8/10", "조각 2"]:
+		var ht := "영웅" if Lang.now == "ko" else "Hero"
+		if rt != [ht, "조각 2", "8/10"] and rt != [ht, "8/10", "조각 2"]:
 			_bad += 1
 			print("FAIL 소환 결과 딱지: ", rt)
 		rd.hide()
