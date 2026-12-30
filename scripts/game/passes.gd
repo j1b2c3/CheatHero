@@ -115,7 +115,7 @@ static func shop_item(p, id: String) -> Array:   # [[그림들], 양]
 
 
 static func shop_can(p, id: String) -> bool:
-	return shop_left(p, id) > 0 and coins(p) >= int(SHOP[id][0]) and (id != "cos" or Packages.costume_of(p) != "")
+	return shop_left(p, id) > 0 and coins(p) >= int(SHOP[id][0]) and (id != "cos" or Packages.costume_of(p) != "") and (id != "stone" or not p.stones_rich())
 
 
 static func shop_dot(p) -> bool:   # 코스튬을 살 수 있거나, 시즌 마지막 사흘에 쓸 주화가 남음

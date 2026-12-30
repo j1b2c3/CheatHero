@@ -127,15 +127,15 @@ static func chores(p) -> void:
 	Daily.shop_buy(p, 0)
 	while Ads.skip(p) and Ads.gem_left(p) > 0 and Ads.watch(p, "gem_box"):
 		pass
-	Mailbox.claim_all(p)
-	while Daily.claim_gift(p) > 0.0:
-		pass
 	claim_all(p)
 
 
 # 모두 받기 — 출석·일일/주간 상자·처치 레이스·시즌/성장 패스·이벤트 영웅을 한 번에. 받은 항목 수를 돌려줌
 static func claim_all(p) -> int:
 	var n := 0
+	Mailbox.claim_all(p)
+	while Daily.claim_gift(p) > 0.0:
+		pass
 	if Daily.claim_attend(p):
 		n += 1
 	for i in range(Daily.CHEST_POINTS.size()):

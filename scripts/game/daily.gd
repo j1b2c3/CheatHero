@@ -75,7 +75,7 @@ const WSLOTS := [
 	["무한의 탑 5층 오르기", "tower", 5],
 	["보스 50마리 처치", "boss", 50],
 	["골드 강화 100회", "upg", 100],
-	["돌발 이벤트 20회", "events", 20],
+	["돌발 이벤트 15회", "events", 15],
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
 const WCHEST_GEMS := [2000.0, 2500.0, 3300.0, 4200.0]   # 리그 주간 정산(한 주 약 8,000)을 옮김 / 길드 주간 우편을 옮김
@@ -88,6 +88,8 @@ static func wslot_info(p, i: int) -> Array:
 		return ["던전 소탕 7회", "dungeon", 7]
 	if (i == 4 and b < 3000) or (i == 2 and b >= Formulas.STAGES * 4):   # 5월드부터는 승급이 몇 주에 한 번이라 120점을 채울 수 없음
 		return ["빠른 사냥 10회", "qh", 10]
+	if i == 4 and b >= Formulas.STAGES * 4:   # 막힌 뒤에는 몇 주 동안 한 층도 못 오름
+		return ["던전 소탕 30회", "dungeon", 30]
 	if b >= Formulas.STAGES * 4:
 		return ["몬스터 3000마리 처치", "mon", 3000] if i == 5 else ["골드 강화 30회", "upg", 30] if i == 6 else s
 	return s
@@ -161,10 +163,14 @@ const ROULETTE_GOAL := 10
 const ROULETTE_BOX := 3000.0
 
 
+const STONE_GEMS := 400.0   # 승급석 하루 몫 대신
+
+
 static func gift(p, it: Array) -> Array:   # [그림, 다이아·시간·일·횟수] → [그림, 실제로 받는 양]
 	match it[0]:
 		"cur_gold": return [it[0], gold_hours(p, it[1])]
-		"cur_stone": return [it[0], ceilf(CheatModel.stone_per_day(p.tier) * it[1])]
+		"cur_stone":   # 쓸 곳 없이 쌓였으면 다이아로
+			return ["cur_gem", STONE_GEMS * it[1]] if p.stones_rich() else [it[0], ceilf(CheatModel.stone_per_day(p.tier) * it[1])]
 		"cur_gem", "tk_0", "tk_2", "tk_4": return it
 	return [it[0], maxf(Dungeons.rewards(p, 1)[2][1], 15.0) * it[1]]
 
@@ -188,13 +194,18 @@ static func spin_roulette(p) -> int:
 # 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 평균 300, 한 바퀴(20칸) 넘으면 완주 상자(다이아) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
 const DICE_DAILY := 3
 const DICE_TILES := 20
-const DICE_BOX := 5000.0
+const DICE_BOX := [1000.0, 1500.0, 2500.0]   # 바퀴마다. 한 주 21번이면 세 바퀴 반쯤
 const DICE_GEMS := [240.0, 240.0, 600.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 720.0]   # 0 인 칸은 DICE_GIFT, 평균 300
 const DICE_GIFT := {5: ["cur_gold", 8.0], 10: ["cur_stone", 2.0], 15: ["mat_2", 4.0]}
 
 
 static func dice_gift(p, tile: int) -> Array:   # 그 칸에서 받는 것 [그림, 양]
 	return gift(p, DICE_GIFT.get(tile, ["cur_gem", DICE_GEMS[tile - 1]]))
+
+
+static func dice_box(from: int, to: int) -> float:   # 이번에 넘은 바퀴의 완주 상자
+	var lap := from / DICE_TILES
+	return DICE_BOX[lap] if to / DICE_TILES > lap and lap < DICE_BOX.size() else 0.0
 
 
 static func dice_left(p) -> int:
@@ -218,8 +229,7 @@ static func roll_dice(p) -> int:
 	add(p, "dice")
 	p.weekly["dicepos"] = wcount(p, "dicepos") + n
 	Passes._give(p, dice_gift(p, dice_pos(p)))
-	if before < DICE_TILES and wcount(p, "dicepos") >= DICE_TILES:   # 완주 상자는 한 주에 한 번
-		p.gems += DICE_BOX
+	p.gems += dice_box(before, wcount(p, "dicepos"))
 	return n
 
 

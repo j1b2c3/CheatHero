@@ -1538,7 +1538,7 @@ func _test_player() -> void:
 	var ps := PlayerGame.new(120)
 	ps.season_banked = 180
 	var pg := ps.gems
-	_check("season free line", Passes.claim_season(ps, 1) == 100.0 and Passes.claim_season(ps, 2) == 100.0 and Passes.claim_season(ps, 3) == 0.0 and ps.gems == pg + 200.0, "")
+	_check("season free line", Passes.claim_season(ps, 1) == 300.0 and Passes.claim_season(ps, 2) == 300.0 and Passes.claim_season(ps, 3) == 0.0 and ps.gems == pg + 600.0, "")
 	_check("normal needs purchase", not Passes.buy_season(ps, false), "")
 	ps.cheat_charge(1e6)
 	_check("buy normal then super", Passes.buy_season(ps, false) and not Passes.buy_season(ps, false) and Passes.buy_season(ps, true) and ps.season_owned == 2, "")
@@ -1685,11 +1685,16 @@ func _test_player() -> void:
 	dcm.daily["dice"] = 0
 	var dg: float = dcm.gems
 	Daily.roll_dice(dcm)
-	_check("dice lap box once", dcm.gems == dg + Daily.DICE_BOX + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1], str(dcm.gems - dg))
-	dg = dcm.gems   # 한 바퀴 뒤에도 말이 계속 돌고 상자는 다시 안 나옴
+	_check("dice first lap box", dcm.gems == dg + Daily.DICE_BOX[0] + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1], str(dcm.gems - dg))
+	dg = dcm.gems   # 바퀴마다 다른 상자, 세 바퀴 뒤에는 없음
 	dcm.weekly["dicepos"] = 39
 	Daily.roll_dice(dcm)
-	_check("dice second lap", dcm.gems == dg + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1] and Daily.dice_tile(20) == 20 and Daily.dice_tile(21) == 1, str(dcm.gems - dg))
+	_check("dice second lap", dcm.gems == dg + Daily.DICE_BOX[1] + Daily.dice_box(59, 62) - Daily.DICE_BOX[2] + Daily.dice_box(79, 81) + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1] and Daily.dice_tile(20) == 20 and Daily.dice_tile(21) == 1, str(dcm.gems - dg))
+	var lwq := PlayerGame.new(1)   # 막힌 5월드의 주간 미션에 탑 오르기가 없고, 넘치는 승급석은 다이아로
+	lwq.weekly["best0"] = Formulas.STAGES * 4
+	var lwq_s: String = Daily.gift(lwq, ["cur_stone", 1.0])[0]
+	lwq.stones = 1000000
+	_check("late weekly and spare stones", Daily.WSLOTS.size() == range(Daily.WSLOTS.size()).map(func(i): return Daily.wslot_info(lwq, i)[1]).filter(func(k): return k != "tower").size() and lwq_s == "cur_stone" and Daily.gift(lwq, ["cur_stone", 1.0])[0] == "cur_gem", lwq_s)
 	_check("korean drift", NumFmt.korean(50.0000000001) == "50" and NumFmt.korean(0.25) == "0.25", NumFmt.korean(50.0000000001))
 	# 빙고 — 하루 4칸, 줄 완성 보상, 같은 칸 재개방 불가
 	var wevp := PlayerGame.new(1)   # 한 주에 하나씩 돌아가고, 한 주 몫은 셋을 함께 열던 때(약 11,200)와 비슷함
@@ -1699,7 +1704,7 @@ func _test_player() -> void:
 		wev_on.append([Daily.roulette_left(wevp), Daily.dice_left(wevp), Daily.bingo_left(wevp)])
 	_check("one weekly event at a time", wev_on == [[2, 0, 0], [2, 0, 0], [0, 3, 0], [0, 3, 0], [0, 0, 4], [0, 0, 4], [2, 0, 0]], str(wev_on))
 	var wev_sum := [14.0 * Daily.ROULETTE.reduce(func(a, x): return a + (x[1] if x[0] == "cur_gem" else 0.0), 0.0) / 8.0 + Daily.ROULETTE_BOX,
-			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX, 12.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
+			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX.reduce(func(a, b): return a + b), 12.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
 	_check("weekly event worth", wev_sum.all(func(x): return absf(x / 11225.0 - 1.0) < 0.08), str(wev_sum))
 	var bm := PlayerGame.new()
 	bm.day = 15

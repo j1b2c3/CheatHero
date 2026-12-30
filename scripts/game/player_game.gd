@@ -1274,6 +1274,10 @@ func stone_need() -> int:
 	return CheatModel.stone_per_tier(tier)
 
 
+func stones_rich() -> bool:   # 앞으로 10단을 오르고도 남음
+	return stones >= range(tier, mini(tier + 10, CheatModel.MAX_TIER)).reduce(func(a, t): return a + CheatModel.stone_per_tier(t), 0)
+
+
 func stones_spare() -> int:   # 100단까지 다 올라도 남는 승급석
 	return maxi(stones - range(tier, CheatModel.MAX_TIER).reduce(func(a, t): return a + CheatModel.stone_per_tier(t), 0), 0)
 

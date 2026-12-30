@@ -1262,7 +1262,8 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			bd.draw_line(cell.call(i), cell.call(i + 1), Color(0.05, 0.05, 0.15, 0.8), 16.0)   # 그림 위에서도 길이 보이게
 			bd.draw_line(cell.call(i), cell.call(i + 1), Color("e0a91f"), 10.0)
 		var now := Daily.dice_tile(int(at[0]))
-		var boxed: bool = at[0] >= Daily.DICE_TILES   # 상자는 한 주에 한 번, 그 뒤에는 다이아 칸
+		var lap := int(at[0]) / Daily.DICE_TILES   # 상자는 세 바퀴까지, 그 뒤에는 다이아 칸
+		var boxed: bool = lap >= Daily.DICE_BOX.size()
 		for i in range(Daily.DICE_TILES + 1):
 			var r := Rect2(cell.call(i) - Vector2(35, 35), Vector2(70, 70))
 			var sb := StyleBoxFlat.new()
@@ -1279,7 +1280,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			else:
 				var last: bool = i == Daily.DICE_TILES and not boxed
 				bd.draw_texture_rect(chest if last else gem if gifts[i][0] == "cur_gem" else UiTheme.icon("res://assets/icons/%s.png" % gifts[i][0], 44), Rect2(r.position + (Vector2(5, 3) if last else Vector2(12, 5)), Vector2(60, 60) if last else Vector2(46, 46)), false)
-				_corner_text(bd, r, NumFmt.korean(Daily.DICE_BOX if last else gifts[i][1]))
+				_corner_text(bd, r, NumFmt.korean(Daily.DICE_BOX[lap] if last else gifts[i][1]))
 		var lo := int(floor(at[0]))
 		var fr: float = at[0] - lo
 		var p: Vector2 = cell.call(Daily.dice_tile(lo)).lerp(cell.call(Daily.dice_tile(lo + 1)), fr) - Vector2(0, 26.0 * sin(PI * fr))
@@ -1327,7 +1328,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			return
 		var to := float(Daily.wcount(game, "dicepos"))
 		var got: Array = gifts[Daily.dice_pos(game)]
-		var box: float = Daily.DICE_BOX if w0 < Daily.DICE_TILES and to >= Daily.DICE_TILES else 0.0
+		var box := Daily.dice_box(w0, int(to))
 		go.disabled = true
 		_gem_hold = true
 		_sfx("click")
@@ -1718,7 +1719,7 @@ func _grow_guide() -> void:
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전
 		[mb.has("도전"), "도전", "도전"],   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
-		[gx < 1.1 and mb.has("장비"), "장비 강화", "장비"],
+		[gx < 1.1 and mb.has("장비"), "장비", "장비"],
 		[mb.has("영웅"), "영웅 강화", "영웅"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # 공짜 골드
@@ -9004,6 +9005,7 @@ func _refresh_sx(gm: PlayerGame) -> void:
 			c[0].visible = left > 0 and Packages.costume_of(gm) != ""
 			_hl(c[3], not c[3].disabled)
 			continue
+		c[0].visible = id != "stone" or not gm.stones_rich()
 		c[2].text = "%d/%d" % [left, Passes.SHOP[id][1]]
 		_hl(c[3], Passes.shop_last(gm) and not c[3].disabled)   # 시즌이 끝나기 전에 다 쓰게
 		c[0].modulate = Color(0.75, 0.75, 0.82) if left <= 0 else Color.WHITE
@@ -10382,6 +10384,7 @@ func _build_enhance() -> void:
 				_open_page("던전")
 				return
 			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
+			var ex := Enhance.total_mult(game)
 			var en := Enhance.all(game, si)
 			for so in Enhance.gear(game):   # 장비·펫·유물은 재료가 따로라 한 번에
 				if so != si and si != Companions.SYS:
@@ -10389,6 +10392,7 @@ func _build_enhance() -> void:
 			if en > 0:
 				_sfx("enhance")
 				_boost_diff(bl, e0, range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t)))
+				battle_view.flash("전투력 " + _mult_text(Enhance.total_mult(game) / ex))   # 다른 종류만 올랐어도 보이게
 			_refresh())
 		enh_all[si].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 돌파가 있던 넷째 칸으로
 		cv.add_child(mrow)
@@ -10772,7 +10776,7 @@ func _season_draw(ci: CanvasItem, sz: Vector2) -> void:   # 시즌 패스 배너
 	_pic_text(ci, Vector2(16, 34 if big else 26), "시즌 %d  ·  %d일 남음" % [game.season_idx + 1, Passes.SEASON_DAYS - (game.day - 1) % Passes.SEASON_DAYS], 20 if big else 17, UiTheme.TEXT)
 	_pic_text(ci, Vector2(16, 74 if big else 58), Passes.theme(game.season_idx), 34 if big else 25, UiTheme.GOLD)
 	var pst := Passes.season_step(game)
-	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), pst[1], pst[2], "%d단계   %d / %d" % pst if pst[0] < 30 else "30단계")
+	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), pst[1], pst[2], "%d단계   미션 %d / %d점" % pst if pst[0] < 30 else "30단계")
 	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # 다른 배너와 같은 금색 테두리
 
 
@@ -12462,7 +12466,7 @@ func _refresh() -> void:
 	var psp: PackedStringArray = pass_label.text.split("  ", false, 1)   # G-22 — "시즌 n [테마] (종료까지 n일)"만 큰 글로
 	pass_head.text = psp[0]
 	var pst := Passes.season_step(gm)
-	pass_label.text = "%d단계   %d / %d" % pst if pst[0] < 30 else "30단계"
+	pass_label.text = "%d단계   미션 %d / %d점" % pst if pst[0] < 30 else "30단계"
 	if pass_pic.get_meta("sig", "") != str([gm.season_idx, gm.day, gm.owned, pst]):   # 바뀔 때만 다시 그림
 		pass_pic.set_meta("sig", str([gm.season_idx, gm.day, gm.owned, pst]))
 		pass_pic.queue_redraw()
@@ -12641,7 +12645,7 @@ func _refresh() -> void:
 			_dot_on(pick_btns[s], wish_left.call(s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
-	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.race_n(gm, "kill"))
+	race_label.text = "처치 레이스   %s   %d일 남음" % [NumFmt.korean(Daily.race_n(gm, "kill")), Daily.week_days_left(gm)]
 	srace_label.text = "소환 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "pulls"))
 	for i in range(race_buttons.size() if not _ticking or race_buttons[0].is_visible_in_tree() else 0):
 		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
