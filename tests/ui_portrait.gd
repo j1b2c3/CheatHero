@@ -1020,16 +1020,19 @@ func _check_contest() -> void:
 		print("FAIL 피해 숫자 겹침 ", drs)
 	bvd._floats.clear()
 	var bxg := PlayerGame.new(1)   # 빙고 다섯 줄 상자가 줄 보상에 섞이지 않고 따로 보임
+	bxg.day = 15
 	bxg.weekly["bingocells"] = range(20)
 	var bxo = _s.game
 	_s.game = bxg
 	_s._bingo()
 	for bxr in _s.find_children("*", "GridContainer", true, false).filter(func(q): return q.get_child_count() == 25 and q.is_visible_in_tree()):
 		bxr.get_child(20).pressed.emit()
-	var bxt: Array = _s.find_children("*", "Label", true, false).map(func(q): return q.text)
-	if not (bxt.has("완주") and bxt.has("1200") and bxt.has("1000")):
+	var bxt := []   # 떠 있는 창의 글만 (화면 전체를 보면 다른 곳의 같은 숫자로 통과함)
+	for bxw in _s.find_children("*", "AcceptDialog", true, false).filter(func(q): return q.visible):
+		bxt.append_array(bxw.find_children("*", "Label", true, false).map(func(q): return q.text))
+	if not (bxt.has("완주") and bxt.has("28") and bxt.has("2000") and not bxt.has("1200")):
 		fails += 1
-		print("FAIL 완주 상자 ", bxg.gems)
+		print("FAIL 완주 상자 ", bxg.gems, bxt)
 	for bxd in _s.find_children("*", "AcceptDialog", true, false):
 		if bxd.visible:
 			bxd.hide()

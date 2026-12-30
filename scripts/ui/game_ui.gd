@@ -1158,7 +1158,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			_gem_hold = false
 			paint.call()
 			_refresh()
-			if box > 0.0 or Daily.ROULETTE[got] == ["cur_gem", 1000.0]:   # 완주 상자와 가장 큰 칸만 창으로
+			if box > 0.0 or Daily.ROULETTE[got] == ["cur_gem", 3000.0]:   # 완주 상자와 가장 큰 칸만 창으로
 				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
 			else:
 				res.text = "+" + _amt(gifts[got][1])
@@ -1203,7 +1203,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			var sb := StyleBoxFlat.new()
 			sb.set_corner_radius_all(12)
 			sb.set_border_width_all(3)
-			var rich: bool = i > 0 and (Daily.DICE_GIFT.has(i) or Daily.DICE_GEMS[i - 1] >= 100.0)
+			var rich: bool = i > 0 and (Daily.DICE_GIFT.has(i) or Daily.DICE_GEMS[i - 1] >= 600.0)
 			sb.bg_color = Color("c98a1b") if i == Daily.DICE_TILES else Color("6a3fb0") if rich else (Color("4a63c8") if i <= now else Color("28305f"))
 			sb.border_color = UiTheme.GOLD if i <= now or i == Daily.DICE_TILES else Color("5a6bb5")
 			bd.draw_style_box(sb, r)
@@ -8500,7 +8500,7 @@ func _build_daily() -> void:
 	tabs.add_child(evp)
 	v = evp
 	claim_ev_btn = _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # 이벤트 화면에서도 한 번에
-	var ev2 := HBoxContainer.new()   # 룰렛·주사위를 그림 칸 둘로
+	var ev2 := HBoxContainer.new()   # 이번 주 이벤트는 크게, 다음 주 것은 작게
 	v.add_child(ev2)
 	roulette_btn = _btn(ev2, "", _wheel)
 	dice_btn = _btn(ev2, "", _dice)
@@ -10355,7 +10355,7 @@ func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # 룰렛은 �
 	ci.draw_texture_rect(tex, Rect2(-d / 2.0, -d / 2.0, d, d), false, Color(dim, dim, dim))
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.05, 0.05, 0.16, 0.82))
-	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left), 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
+	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left) if k == Daily.week_event(game) else "다음 주   " + ["룰렛", "주사위", "빙고"][k], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
 
 
 func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 없을 때: 다음 월드 예고 (그림자 몬스터, 미션 보상 합, 남은 길)
@@ -12150,12 +12150,16 @@ func _refresh() -> void:
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(wchest_buttons[i], Daily.WCHEST_GEMS[i], "%d점" % Daily.WCHEST_POINTS[i], gm.weekly_chests.has(i), not gm.weekly_chests.has(i) and Daily.wpoints(gm) >= Daily.WCHEST_POINTS[i])
 	_reward_row(wchest_buttons)
-	_hl(roulette_btn, Daily.roulette_left(gm) > 0)
-	_tile_state(roulette_btn, "", false, -1.0)
-	_hl(dice_btn, Daily.dice_left(gm) > 0)
-	_tile_state(dice_btn, "", false, -1.0)
-	_hl(bingo_btn, Daily.bingo_left(gm) > 0)
-	_tile_state(bingo_btn, "", false, -1.0)
+	var evs := [roulette_btn, dice_btn, bingo_btn]
+	var ek := Daily.week_event(gm)
+	for i in range(3):
+		_hl(evs[i], [Daily.roulette_left(gm), Daily.dice_left(gm), Daily.bingo_left(gm)][i] > 0)
+		_tile_state(evs[i], "", false, -1.0)
+		evs[i].visible = i != (ek + 2) % 3
+		evs[i].disabled = i != ek
+		evs[i].size_flags_stretch_ratio = 2.0 if i == ek else 1.0
+	if evs[ek].get_index() != 0:
+		evs[ek].get_parent().move_child(evs[ek], 0)
 	_refresh_rift(gm)
 	wopen_box.visible = WorldOpen.active(gm)
 	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS

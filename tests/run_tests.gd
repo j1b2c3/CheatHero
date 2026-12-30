@@ -155,9 +155,9 @@ func _test_player() -> void:
 	var evd_on: bool = Badges.menus(evd).has("이벤트")
 	while Daily.roulette_left(evd) > 0:
 		Daily.spin_roulette(evd)
-	while Daily.dice_left(evd) > 0:
-		Daily.roll_dice(evd)
-	var evd_mid: bool = Badges.menus(evd).has("이벤트")
+	var evd_mid: bool = not Badges.menus(evd).has("이벤트")
+	evd.day = 15   # 빙고 주
+	evd_mid = evd_mid and Badges.menus(evd).has("이벤트")
 	for k in range(Daily.bingo_left(evd)):
 		Daily.open_bingo(evd, k)
 	_check("event badge until tries used", evd_on and evd_mid and not Badges.menus(evd).has("이벤트"), "%s %s" % [evd_on, evd_mid])
@@ -1494,7 +1494,7 @@ func _test_player() -> void:
 	rm.daily["spin"] = 0
 	var rmb: float = rm.gems   # 칸마다 적힌 것이 그대로 들어오고, 열 번째에는 상자까지
 	var rmi := Daily.spin_roulette(rm)
-	_check("roulette goal box", rm.gems == rmb + 1000.0 + (Daily.ROULETTE[rmi][1] if Daily.ROULETTE[rmi][0] == "cur_gem" else 0.0), str(rmi))
+	_check("roulette goal box", rm.gems == rmb + Daily.ROULETTE_BOX + (Daily.ROULETTE[rmi][1] if Daily.ROULETTE[rmi][0] == "cur_gem" else 0.0), str(rmi))
 	var rmx := []
 	for ri in Daily.ROULETTE + Daily.DICE_GIFT.values():
 		var rg := Daily.gift(rm, ri)
@@ -1506,6 +1506,7 @@ func _test_player() -> void:
 	_check("roulette and dice gifts", rmx.is_empty(), str(rmx))
 	# 주사위 — 하루 3개, 한 바퀴 완주 상자는 한 번
 	var dcm := PlayerGame.new()
+	dcm.day = 8
 	dcm.gems = 0.0
 	# 칸마다 다른 다이아
 	var dn := 0
@@ -1514,19 +1515,29 @@ func _test_player() -> void:
 		dn += Daily.roll_dice(dcm)
 		dsum += Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1]
 	_check("dice daily cap", dn >= 3 and Daily.roll_dice(dcm) == 0 and dcm.gems == dsum, str(dcm.gems))
-	_check("dice tiles average", Daily.DICE_GEMS.size() == Daily.DICE_TILES and Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) == 50.0 * Daily.DICE_TILES, "")
+	_check("dice tiles average", Daily.DICE_GEMS.size() == Daily.DICE_TILES and Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) == 300.0 * Daily.DICE_TILES, "")
 	dcm.weekly["dicepos"] = 19
 	dcm.daily["dice"] = 0
 	var dg: float = dcm.gems
 	Daily.roll_dice(dcm)
-	_check("dice lap box once", dcm.gems == dg + 1000.0 + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1], str(dcm.gems - dg))
+	_check("dice lap box once", dcm.gems == dg + Daily.DICE_BOX + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1], str(dcm.gems - dg))
 	dg = dcm.gems   # 한 바퀴 뒤에도 말이 계속 돌고 상자는 다시 안 나옴
 	dcm.weekly["dicepos"] = 39
 	Daily.roll_dice(dcm)
 	_check("dice second lap", dcm.gems == dg + Daily.DICE_GEMS[Daily.dice_pos(dcm) - 1] and Daily.dice_tile(20) == 20 and Daily.dice_tile(21) == 1, str(dcm.gems - dg))
 	_check("korean drift", NumFmt.korean(50.0000000001) == "50" and NumFmt.korean(0.25) == "0.25", NumFmt.korean(50.0000000001))
 	# 빙고 — 하루 3칸, 줄 완성 보상, 같은 칸 재개방 불가
+	var wevp := PlayerGame.new(1)   # 한 주에 하나씩 돌아가고, 한 주 몫은 셋을 함께 열던 때(약 11,200)와 비슷함
+	var wev_on := []
+	for ew in [1, 7, 8, 14, 15, 21, 22]:
+		wevp.day = ew
+		wev_on.append([Daily.roulette_left(wevp), Daily.dice_left(wevp), Daily.bingo_left(wevp)])
+	_check("one weekly event at a time", wev_on == [[2, 0, 0], [2, 0, 0], [0, 3, 0], [0, 3, 0], [0, 0, 3], [0, 0, 3], [2, 0, 0]], str(wev_on))
+	var wev_sum := [14.0 * Daily.ROULETTE.reduce(func(a, x): return a + (x[1] if x[0] == "cur_gem" else 0.0), 0.0) / 8.0 + Daily.ROULETTE_BOX,
+			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX, 7.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
+	_check("weekly event worth", wev_sum.all(func(x): return absf(x / 11225.0 - 1.0) < 0.08), str(wev_sum))
 	var bm := PlayerGame.new()
+	bm.day = 15
 	bm.gems = 0.0
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
 	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 0.0 and bm.tk[3] == Daily.BINGO_LINE_TK and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))

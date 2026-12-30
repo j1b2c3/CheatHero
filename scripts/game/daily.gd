@@ -133,11 +133,16 @@ static func claim_race(p, i: int) -> bool:
 	return true
 
 
+# 룰렛 → 주사위 → 빙고가 한 주에 하나씩 돌아가며 열림. 어느 주나 셋을 함께 열던 때의 한 주 몫(다이아로 약 11,200)과 비슷함
+static func week_event(p) -> int:   # 0 룰렛, 1 주사위, 2 빙고
+	return week_of(p, p.day) % 3
+
+
 # 주간 행운 룰렛 (25 문서 3장). 하루 2회, 한 주에 10회 돌리면 완주 상자. 보상표·완주 상자는 근사, 황금 룰렛 결제는 없음
-const ROULETTE := [["cur_gem", 100.0], ["cur_gold", 2.0], ["cur_gem", 200.0], ["cur_stone", 0.5], ["cur_gem", 400.0], ["cur_gold", 4.0], ["cur_gem", 1000.0], ["mat_2", 2.0]]
+const ROULETTE := [["cur_gem", 300.0], ["cur_gold", 6.0], ["cur_gem", 600.0], ["cur_stone", 1.5], ["cur_gem", 1200.0], ["cur_gold", 12.0], ["cur_gem", 3000.0], ["mat_2", 6.0]]
 const ROULETTE_DAILY := 2
 const ROULETTE_GOAL := 10
-const ROULETTE_BOX := 1000.0
+const ROULETTE_BOX := 3000.0
 
 
 static func gift(p, it: Array) -> Array:   # [그림, 다이아·시간·일·횟수] → [그림, 실제로 받는 양]
@@ -149,7 +154,7 @@ static func gift(p, it: Array) -> Array:   # [그림, 다이아·시간·일·�
 
 
 static func roulette_left(p) -> int:
-	return ROULETTE_DAILY - count(p, "spin")
+	return ROULETTE_DAILY - count(p, "spin") if week_event(p) == 0 else 0
 
 
 # 멈춘 칸을 돌려준다. 횟수가 없으면 -1
@@ -164,12 +169,12 @@ static func spin_roulette(p) -> int:
 	return slot
 
 
-# 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 50, 한 바퀴(20칸) 넘으면 완주 상자(다이아 1,000 대체) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
+# 주간 주사위 보드 (25 문서 3장). 하루 주사위 3개, 칸 20개, 던질 때마다 다이아 평균 300, 한 바퀴(20칸) 넘으면 완주 상자(다이아) 한 번. 주 단위 초기화(weekly 재사용), 유료 주사위는 없음
 const DICE_DAILY := 3
 const DICE_TILES := 20
-const DICE_BOX := 1000.0
-const DICE_GEMS := [40.0, 40.0, 100.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 0.0, 40.0, 100.0, 40.0, 40.0, 120.0]   # 0 인 칸은 DICE_GIFT, 평균 50 은 그대로
-const DICE_GIFT := {5: ["cur_gold", 2.0], 10: ["cur_stone", 0.5], 15: ["mat_2", 1.0]}
+const DICE_BOX := 5000.0
+const DICE_GEMS := [240.0, 240.0, 600.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 0.0, 240.0, 600.0, 240.0, 240.0, 720.0]   # 0 인 칸은 DICE_GIFT, 평균 300
+const DICE_GIFT := {5: ["cur_gold", 8.0], 10: ["cur_stone", 2.0], 15: ["mat_2", 4.0]}
 
 
 static func dice_gift(p, tile: int) -> Array:   # 그 칸에서 받는 것 [그림, 양]
@@ -177,7 +182,7 @@ static func dice_gift(p, tile: int) -> Array:   # 그 칸에서 받는 것 [그�
 
 
 static func dice_left(p) -> int:
-	return DICE_DAILY - count(p, "dice")
+	return DICE_DAILY - count(p, "dice") if week_event(p) == 1 else 0
 
 
 static func dice_pos(p) -> int:
@@ -202,10 +207,10 @@ static func roll_dice(p) -> int:
 	return n
 
 
-# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 펫 소환권 6, 줄 5개 완성 시 완주 상자(다이아 1,000 대체). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
+# 주간 빙고 (25 문서 3장). 5x5 판, 하루 칸 3개 열기(무료), 완성한 줄마다 펫 소환권, 줄 5개 완성 시 완주 상자(다이아). 열린 칸은 weekly["bingocells"] 에 저장(주 초기화), 칸 열기권 결제는 없음
 const BINGO_DAILY := 3
-const BINGO_LINE_TK := 6
-const BINGO_BOX := 1000.0
+const BINGO_LINE_TK := 14
+const BINGO_BOX := 2000.0
 
 
 static func bingo_lines(cells: Array) -> int:
@@ -225,7 +230,7 @@ static func bingo_cells(p) -> Array:
 
 
 static func bingo_left(p) -> int:
-	return BINGO_DAILY - count(p, "bingo")
+	return BINGO_DAILY - count(p, "bingo") if week_event(p) == 2 else 0
 
 
 static func open_bingo(p, i: int) -> bool:
