@@ -978,6 +978,12 @@ func _test_player() -> void:
 	fsw.enh[0] = [0, Enhance.cap(fsw, 1), 0]
 	var fsw_g := Enhance.swap_rune(fsw)
 	_check("spare shards to runes", fsw_0 == 0.0 and fsw_g > 0.0 and is_equal_approx(fsw.frag[0], Enhance.next_cost(fsw, 0, 1, 3)) and Enhance.rune_gain(fsw) == 0.0, str([fsw_0, fsw_g, fsw.frag]))
+	var abt := PlayerGame.new(3)   # 자동 소환으로 합류한 새 영웅은 알림에 셈
+	abt.batch_on = true
+	abt.gems = 3e6
+	var abt_0 := Companions.discovered(abt)
+	abt._auto_batch()
+	_check("auto summon news", abt.batch_news > 0 and abt.batch_heroes > 0 and abt.batch_heroes == Companions.discovered(abt) - abt_0, str([abt.batch_news, abt.batch_heroes]))
 	var swp := PlayerGame.new(1)   # 남는 승급석만 다이아로: 100단까지 드는 몫은 그대로
 	swp.tier = 97
 	swp.stones = 980 + 990 + 1000 + 7

@@ -1110,12 +1110,15 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 	var wh := Control.new()
 	wh.custom_minimum_size = Vector2(420, 430)
 	vb.add_child(wh)
+	var rrow := HBoxContainer.new()   # 받은 것: 그림과 양
+	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(rrow)
+	var ric := _pic(rrow, null, 40)
 	var res := Label.new()
-	res.text = " "
-	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	res.add_theme_font_size_override("font_size", 30)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
-	vb.add_child(res)
+	rrow.add_child(res)
+	var hot := [-1, 0]   # 멈춘 칸, 마지막 똑딱 소리
 	var arc := TAU / n
 	var rot := [-arc / 2.0]   # 바늘이 칸 경계가 아니라 칸 가운데를 가리키며 시작
 	wh.draw.connect(func():
@@ -1128,7 +1131,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			for q in range(13):
 				pts.append(m + Vector2.from_angle(a0 + arc * q / 12.0) * 180.0)
 			var v: float = gifts[k][1]
-			var pc: Color = pal[k % pal.size()]
+			var pc: Color = pal[k % pal.size()].lightened(0.45 if k == hot[0] else 0.0)
 			var pcs := PackedColorArray([pc.darkened(0.6)])
 			for q in range(13):
 				pcs.append(pc.lightened(0.22 * sin(PI * q / 12.0)).darkened(0.18 * absf(q - 6.0) / 6.0))
@@ -1179,20 +1182,27 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 		var to: float = -arc * (got + 0.5)
 		go.disabled = true
 		_gem_hold = true
-		res.text = " "
-		_sfx("click")
+		res.text = ""
+		ric.texture = null
+		hot[0] = -1
 		var tw := dlg.create_tween()
 		tw.tween_method(func(x: float):
+			if floori(x / arc) != floori(rot[0] / arc) and Time.get_ticks_msec() - hot[1] > 60:   # 바늘이 칸을 넘을 때마다
+				hot[1] = Time.get_ticks_msec()
+				_sfx("click")
 			rot[0] = x
 			wh.queue_redraw(), rot[0], rot[0] + TAU * 5.0 + fposmod(to - rot[0], TAU), 2.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_callback(func():
 			_gem_hold = false
+			hot[0] = got
+			wh.queue_redraw()
 			paint.call()
 			_refresh()
 			if box > 0.0 or Daily.ROULETTE[got] == ["cur_gem", 3000.0]:   # 완주 상자와 가장 큰 칸만 창으로
 				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
 			else:
 				res.text = "+" + _amt(gifts[got][1])
+				ric.texture = UiTheme.icon("res://assets/icons/%s.png" % gifts[got][0], 40)
 				_sfx("reward")
 				_again(dlg, go)))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())
@@ -1274,6 +1284,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 				die.draw_circle(Vector2(42 + q[1] * 21, 42 + q[2] * 21), 8.0, Color("d8372c") if n == 1 else Color("2a2a3a")))
 	var go := _btn(low, "", func(): pass)   # 누르면 할 일은 아래 go.pressed 에서
 	go.custom_minimum_size = Vector2(190, 70)
+	var ric := _pic(low, null, 40)
 	var res := Label.new()   # 받은 양
 	res.custom_minimum_size = Vector2(110, 0)
 	res.add_theme_font_size_override("font_size", 30)
@@ -1288,6 +1299,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 	go.pressed.connect(func():
 		var w0 := Daily.wcount(game, "dicepos")
 		res.text = ""
+		ric.texture = null
 		var n := Daily.roll_dice(game)   # 보상은 먼저 지급 (창을 닫아도 잃지 않음)
 		if n <= 0:
 			return
@@ -1311,6 +1323,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 				_box_popup("주사위", got[1] + box, box, got[0])
 			else:
 				res.text = "+" + _amt(got[1])
+				ric.texture = UiTheme.icon("res://assets/icons/%s.png" % got[0], 40)
 				_sfx("reward")
 				_again(dlg, go)
 			paint.call()
@@ -1445,13 +1458,13 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 			_sfx("enhance" if made > 0 else "click")
 			res.text = _left_text("%d회 남음", Daily.bingo_left(game))
 			paint.call()
-			if made > 0:
-				var full: bool = was < 5 and was + made >= 5
-				_box_popup("빙고", made * Daily.BINGO_LINE_TK + (Daily.BINGO_BOX if full else 0.0), Daily.BINGO_BOX if full else 0.0, "tk_3")
 			cells[i].pivot_offset = cells[i].size / 2.0
 			cells[i].scale = Vector2(0.6, 0.6)
 			cells[i].create_tween().tween_property(cells[i], "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			_refresh())
+			_refresh()
+			if made > 0:
+				var full: bool = was < 5 and was + made >= 5
+				create_tween().tween_callback(_box_popup.bind("빙고", made * Daily.BINGO_LINE_TK + (Daily.BINGO_BOX if full else 0.0), Daily.BINGO_BOX if full else 0.0, "tk_3")).set_delay(0.6))   # 줄이 그어지는 것을 본 뒤에
 		cb.custom_minimum_size = Vector2(92, 92)
 		cb.expand_icon = true
 		cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2595,8 +2608,9 @@ func _build_battle(root: Node) -> void:
 		while game.promote():
 			pn += 1
 		if pn > 0:
-			battle_view.flash("승급 %d단" % game.tier)
-			_sfx("promote")   # 강화와 같은 소리와 빛
+			battle_view.banner("승급 %d단" % game.tier)
+			battle_view.power_up()
+			_sfx("promote")
 			if grow_dg_btn.is_visible_in_tree():
 				_boost(grow_dg_btn.get_parent(), "+%d" % pn)
 		_refresh())
@@ -3241,7 +3255,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	if top >= 3:
 		_sfx("enhance")
 	if _chain:
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2 if top >= 2 else 0.5).timeout   # 볼 것이 없는 결과는 빨리 넘김
 		if _chain and is_instance_valid(dlg) and dlg.visible:
 			dlg.hide()
 			_show_summon(game.summon(si, int(r["n"])))
@@ -3610,7 +3624,7 @@ func _boost(c: Control, txt: String) -> void:   # 강화한 칸: 금빛이 훑�
 			var fs := 26
 			var tx: String = o.get_meta("txt")
 			var w := get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, sz.y * (0.5 if sz.y < 120.0 else 0.26) + 9.0 - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, (4.0 if sz.y < 120.0 else sz.y * 0.26 + 9.0) - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
 		o.create_tween().set_loops().tween_callback(func():
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
 				o.queue_free()
@@ -3754,13 +3768,22 @@ func _comp_cut(id: String) -> void:   # 영웅 말고 도감 아이템도
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(l)
 	pic.scale = Vector2(1.35, 1.35)
+	var rare := int(inf["rarity"]) >= 3
+	if int(inf["rarity"]) >= 4:   # UR·EX 는 그림자부터
+		var tx: Array = c.get_children().slice(2)   # 등급, 이름, 역할
+		tx.append(pic)
+		for x in tx:
+			x.modulate = Color.BLACK if x == pic else Color.TRANSPARENT
+			var tb := c.create_tween()
+			tb.tween_property(x, "modulate", Color(3, 3, 3), 0.08).set_delay(0.7)
+			tb.tween_property(x, "modulate", Color.WHITE, 0.3)
 	var tw := c.create_tween()
 	tw.tween_property(pic, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tk := c.create_tween().set_loops()
 	tk.tween_callback(c.queue_redraw).set_delay(0.016)
-	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > 250: c.queue_free())
+	c.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and Time.get_ticks_msec() - t0 > (1000 if rare else 250): c.queue_free())   # [다시 소환] 연타에 새 SSR 이 묻히지 않게
 	c.create_tween().tween_callback(c.queue_free).set_delay(2.5)
-	_sfx("rare" if int(inf["rarity"]) >= 3 else "tier", RARE_PITCH[int(inf["rarity"])])
+	_sfx("rare" if rare else "tier", RARE_PITCH[int(inf["rarity"])])
 	await c.tree_exited
 
 
@@ -4415,8 +4438,10 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var key: String = g[0]
 		var b := _btn(grid, "", func():
 			if Companions.star_up(game, cur[0]) if key == "star" else Companions.up(game, cur[0]):
-				_sfx("enhance")
-				_boost(acts[key], "+1")
+				_sfx("promote" if key == "star" else "enhance")
+				_boost(acts[key], "★%d" % Companions.star(game, cur[0]) if key == "star" else "+1")
+				if key == "star":   # 별은 레벨보다 크게: 별 줄까지 빛남
+					_boost(l_star, "")
 				top.set_meta("t0", Time.get_ticks_msec())
 			dlg.get_meta("upd").call()
 			_refresh())
@@ -5711,6 +5736,8 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과�
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 23)
 	_cp_btn(b, func():
+		var star := func(c) -> int: return Companions.star(game, c[2]) if c[1] else Codex.lv(game, c[2])
+		var was: Array = cells.map(star)
 		for s in sys:
 			if s != Companions.SYS:
 				Codex.upgrade_all(game, s)
@@ -5719,7 +5746,10 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과�
 				while Companions.star_up(game, c["id"]):
 					pass
 		for c in cells:
-			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text))
+			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text)
+		for i in range(cells.size()):   # 오른 카드만 빛남
+			if star.call(cells[i]) > was[i]:
+				_boost(cells[i][0], "★%d" % star.call(cells[i]) if cells[i][1] else Codex.star_text(star.call(cells[i]))))
 
 
 func _cp_btn(b: Button, go: Callable) -> void:   # 누르면 go 를 하고 단추 자리에 오른 전투력
@@ -10059,10 +10089,13 @@ func _build_options() -> void:
 				var was0: bool = game.opts[si][i].is_empty()
 				var ot0: int = int(game.opts[si][i][1]) if game.opts[si][i].size() == 2 else 0   # 등급이 오를 때마다
 				if (Options.reroll_many(game, si, i, Options.batch_n(game)) if opt_many else Options.reroll(game, si, i)) and int(game.opts[si][i][1]) > ot0:
-					_sfx("enhance")
+					_sfx("rare" if int(game.opts[si][i][1]) >= 4 else "enhance")
 					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
 				elif was0:
 					_boost(h.get_parent(), "N")
+				else:   # 안 올라도 돌린 티는 나게
+					h.get_parent().modulate = Color(1.6, 1.6, 1.6)
+					h.create_tween().tween_property(h.get_parent(), "modulate", Color.WHITE, 0.2)
 				_refresh())
 			rb.draw.connect(func():   # 확정까지 찬 만큼
 				if rb.get_meta("pity", 0.0) > 0.0:
@@ -12638,8 +12671,9 @@ func _refresh() -> void:
 		_sfx("promote")
 		gm.promo_news = false
 	if gm.batch_news > 0:
-		battle_view.toast("자동 소환 %s회" % NumFmt.korean(gm.batch_news))
+		battle_view.toast("새 영웅 %d명" % gm.batch_heroes if gm.batch_heroes > 0 else "자동 소환 %s회" % NumFmt.korean(gm.batch_news))
 		gm.batch_news = 0
+		gm.batch_heroes = 0
 	if gm.exp_news > 0.0 and calm:
 		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
 		gm.exp_news = 0.0

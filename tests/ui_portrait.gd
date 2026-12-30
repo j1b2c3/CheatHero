@@ -1159,7 +1159,10 @@ func _check_contest() -> void:
 	_s.game = bxg
 	_s._bingo()
 	for bxr in _s.find_children("*", "GridContainer", true, false).filter(func(q): return q.get_child_count() == 25 and q.is_visible_in_tree()):
+		var bxp := get_processed_tweens()
 		bxr.get_child(20).pressed.emit()
+		for bxq in get_processed_tweens().filter(func(q): return not bxp.has(q)):   # 0.6초 뒤에 뜨는 보상 창을 앞당김
+			bxq.custom_step(0.7)
 	var bxt := []   # 떠 있는 창의 글만 (화면 전체를 보면 다른 곳의 같은 숫자로 통과함)
 	for bxw in _s.find_children("*", "AcceptDialog", true, false).filter(func(q): return q.visible):
 		bxt.append_array(bxw.find_children("*", "Label", true, false).map(func(q): return q.text))

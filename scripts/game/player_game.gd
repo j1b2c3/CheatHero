@@ -72,6 +72,7 @@ var respec_free := false         # 새 월드 진입 시 무료 재배치
 var batch_on := false   # 환생·새 월드의 일괄 처리가 다이아와 선택권까지 써서 소환 (켠 사람만)
 var rebirth_news := 0   # 저절로 환생해 얻은 증표 알림 (저장 안 함)
 var promo_news := false   # 저절로 승급했는지 (화면에 알리고 끔, 저장 안 함)
+var batch_heroes := 0   # 그때 합류한 새 영웅
 var batch_news := 0   # 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
 var spend_first := false   # 방치 골드를 받은 뒤 첫 자동 환생 전 (저장 안 함)
@@ -1744,7 +1745,10 @@ func summon_star5(s: int, use_cheat := false) -> Dictionary:
 
 func _auto_batch() -> void:
 	var n0 := total_pulls
+	var h0 := Companions.discovered(self)
 	run_batch(batch_on)
+	Companions.sync(self)
+	batch_heroes += Companions.discovered(self) - h0
 	batch_news += int(total_pulls - n0)
 
 
