@@ -113,7 +113,7 @@ func _test_player() -> void:
 	olds.from_dict(oldd)
 	_check("old save drops paths and trials", olds.traits.size() == 2 and olds.trait_points() == 7 and Achievements.list(olds).all(func(q): return not str(q[1]).contains("시련")), str(olds.traits))
 	_check("achievement gems grow", Achievements.reward("tier_10") == 100.0 and Achievements.reward("ending") > Achievements.reward("tier_70") and Achievements.list(olds).all(func(q): return Achievements.reward(q[0]) >= 100.0) and Daily.RACE_GEMS == Daily.RACE_GEMS.duplicate().filter(func(q): return q <= Daily.RACE_GEMS[-1]), "")
-	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 500 and Packages.value(cg, "monthly") == 550 and Packages.value(cg, "gold_boost") == 0, str(Packages.value(cg, "pkg_world")))
+	_check("package value", Packages.value(cg, "diamond_1") == 100 and Packages.value(cg, "pkg_world") == 500 and Packages.value(cg, "monthly") == 550 and Packages.value(cg, "gold_boost") == 180, str(Packages.value(cg, "pkg_world")))
 	var pbt := PlayerGame.new(1)   # 전투 패시브만 큰 기본값, 골드 패시브는 그대로
 	var pbx := {}
 	for pbc in Companions.all:
@@ -477,6 +477,14 @@ func _test_player() -> void:
 		Packages.purchase(bmp, "world_step_%d" % q)
 	bmp.g = 1
 	_check("step packages and new hero", bm1 and Companions.copies(bmp, bmf) == bmn + 1 and bma == 3 and bmx.is_empty() and not Packages.can_buy(bmp, "world_step_10"), str([bm1, bmf, bmn, Companions.copies(bmp, bmf), bma, bmx]))
+	var fl := PlayerGame.new(1)   # 남는 재화와 상한에 닿은 강화의 재료는 팔지 않음, 저금통은 쌓인 만큼으로 효율을 셈
+	var fl0 := Packages.shown(fl, "stone_pkg") and Packages.shown(fl, "aw_equip") and Packages.shown(fl, "aw_all")
+	fl.stones = 99999999
+	for fls in PlayerGame.SYS:
+		fl.enh[fls][1] = Enhance.cap(fl, 1)
+		fl.frag[fls] = Enhance.next_cost(fl, fls, 1, 3)
+	fl.pig = Packages.PIG_CAP
+	_check("no useless package", fl0 and not Packages.shown(fl, "stone_pkg") and not Packages.shown(fl, "aw_equip") and Packages.shown(fl, "tr_equip") and Packages.shown(fl, "aw_all") and Packages.value(fl, "pig") >= 400, str([fl0, Packages.value(fl, "pig")]))
 	_check("no dominated package", pids.size() > 20 and pdm.is_empty(), str(pdm))
 	var slb := PlayerGame.new(1)   # 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점
 	for k in range(Formulas.SYSTEM_COUNT):

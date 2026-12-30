@@ -132,11 +132,11 @@ const EXTRA := {"pkg_newbie": {"pick": [2, 1]}, "today_deal": {"gold_h": 2.0}, "
 		"week_step_1": {"gold_h": 2.0}, "week_step_2": {"gold_h": 4.0}, "week_step_3": {"gold_h": 6.0, "stone_days": 1}, "week_step_4": {"gold_h": 8.0, "stone_days": 2}, "week_step_5": {"gold_h": 12.0, "stone_days": 3}, "week_step_6": {"pick": [2, 1], "stone_days": 5},
 		"month_step_2": {"gold_h": 8.0}, "month_step_3": {"pick": [4, 1]}, "month_step_4": {"pick": [0, 1]}, "month_step_5": {"pick": [2, 1]}, "month_step_6": {"pick": [2, 2]},
 		"season_step_3": {"enh": [[-1, 1, 1]]}, "season_step_4": {"enh": [[-1, 2, 1]]}, "season_step_5": {"pick": [4, 1]}, "season_step_6": {"pick": [0, 2]}, "season_step_7": {"pick": [2, 2]},
-		"season_comp": {"pick": [2, 2], "tk": [2, 660]}, "season_aw": {"enh": [[-1, 1, 3], [-1, 2, 3]]},
+		"season_comp": {"pick": [2, 3], "tk": [2, 1150]}, "season_aw": {"enh": [[-1, 1, 3], [-1, 2, 3]]},
 		"world_step_4": {"enh": [[-1, 1, 1]]}, "world_step_6": {"pick": [3, 1]}, "world_step_8": {"pick": [0, 1]}, "world_step_9": {"pick": [4, 1]}, "world_step_10": {"pick": [2, 2]},
 		"world_aw": {"enh": [[-1, 1, 3]]}, "world_tr": {"enh": [[-1, 2, 3]]},
 		"comp_new_1": {"enh": [[2, 1, 1]]}, "comp_new_2": {"enh": [[2, 2, 1]]}, "comp_new_3": {"enh": [[2, 2, 2]]}, "comp_new_4": {"enh": [[2, 2, 3]]}, "comp_new_5": {"hero": 1},
-		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 2], "tk": [2, 660]}, "cos_week": {"costume": 1},
+		"comp_star": {"hero": 1}, "comp_call": {"pick": [2, 3], "tk": [2, 1050]}, "cos_week": {"costume": 1},
 		"aw_equip": {"enh": [[0, 1, 3]]}, "aw_comp": {"enh": [[2, 1, 3]]}, "aw_pet": {"enh": [[3, 1, 3]]}, "aw_relic": {"enh": [[4, 1, 3]]},
 		"tr_equip": {"enh": [[0, 2, 3]]}, "tr_comp": {"enh": [[2, 2, 3]]}, "tr_pet": {"enh": [[3, 2, 3]]}, "tr_relic": {"enh": [[4, 2, 3]]},
 		"lim_world": {"pick": [2, 2]}, "lim_hero": {"hero": 1}, "lim_gear": {"pick": [-1, 1]}, "lim_rebirth": {"gold_h": 8.0}, "lim_season": {"enh": [[-1, 1, 2]]}, "aw_all": {"enh": [[-1, 1, 5], [-1, 2, 5]]}}
@@ -158,7 +158,7 @@ const MENU_PKG := {
 	"장비": ["sys_equip", "aw_equip", "tr_equip", "summon_up"],
 	"영웅": ["sys_comp", "aw_comp", "tr_comp", "summon_up"], "펫": ["sys_pet", "aw_pet", "tr_pet", "summon_up"],
 	"유물": ["sys_relic", "aw_relic", "tr_relic", "summon_up"], "소환": ["pig", "summon_up", "daily_ticket", "weekly_ticket", "lucky_box", "lucky_gold", "lucky_legend"],
-	"성장": ["gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
+	"성장": ["daily_growth", "gold_boost", "gold_vault", "stone_pkg", "pkg_tier"], "특성": ["pkg_tier", "weekly_growth"],
 	"모험": ["adventure_pkg", "stone_pkg", "weekly_box"], "미션": ["daily", "weekly", "monthly"],
 	"기록": ["event_hero", "season_limited"], "일괄": ["speed2x", "ad_remove"], "설정": ["ad_remove", "speed2x"],
 }
@@ -340,6 +340,12 @@ static func shown(p, id: String) -> bool:
 			return p.day <= 7
 	if id == "cos_week" and left(p, id) > 0 and costume_of(p) == "":   # 모두 가졌으면 숨김
 		return false
+	if id == "stone_pkg" and p.stones_spare() > 0:   # 남아서 다이아로 바꾸는 재화는 팔지 않음
+		return false
+	if id.left(3) in ["aw_", "tr_"]:   # 상한에 닿고 재료도 남는 강화
+		var ens: Array = EXTRA[id]["enh"]
+		if ens.all(func(e): return (PlayerGame.SYS if e[0] < 0 else [e[0]]).all(func(s): return Enhance.full(p, s, e[1]))):
+			return false
 	if LIMITED.has(id):
 		return secs(p, id) > 0
 	if prev(id) != "" and left(p, prev(id)) > 0:   # 단계 상품은 지금 살 단계 하나만 보임
@@ -371,6 +377,8 @@ static func gems_in(p, id: String) -> float:   # 상품에 든 다이아 (티켓
 static func value(p, id: String) -> int:   # 가장 싼 다이아 상품 대비 다이아 효율 % (10 단위)
 	var pr := price(p, id)
 	var base: float = p.products["diamond_1"]["diamonds"] / price(p, "diamond_1")
+	if id == "pig":
+		return roundi(p.pig / pr / base * 10.0) * 10
 	return roundi((p.products[id]["diamonds"] + SUB.get(id, 0.0) * SUB_DAYS) * GEM_MULT / pr / base * 10.0) * 10 if pr > 0.0 else 0
 
 

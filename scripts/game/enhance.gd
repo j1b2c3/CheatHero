@@ -95,6 +95,10 @@ static func next_cost(p, s: int, t: int, n: int) -> float:   # 앞으로 n단계
 	return ceilf(cost(p, s, t) * (pow(r, n) - 1.0) / (r - 1.0))
 
 
+static func full(p, s: int, t: int) -> bool:   # 상한에 닿았고 다음 세 단계 몫도 이미 가짐 (재료를 더 살 까닭이 없음)
+	return lvl(p, s, t) >= cap(p, t) and have(p, s, t) >= next_cost(p, s, t, 3)
+
+
 static func give(p, s: int, t: int, x: float) -> void:   # 재료 지급
 	match t:
 		1: p.frag[s] = float(p.frag[s]) + x
