@@ -659,6 +659,27 @@ func _test_player() -> void:
 	up.comp[nrid] = nr_was
 	up._cp = -1.0
 	_check("raid near", nr0 > 0.0 and nr1 > nr0 and nr1 <= 1.0, str([nr0, nr1]))
+	up.raid_weak = []   # 첫 돌파는 약점마다 따로, 같은 약점은 한 번만
+	var rwd := [up.day, up.raid_runs]
+	up.raid_runs = 0
+	var rw_run: Dictionary = Unlocks.run_raid(up)
+	up.day += 1
+	up.raid_runs = 0
+	up.raid_weak[HeroParty.weak(up) + 1] = 0
+	var rw_g: float = Unlocks.rewards(up, "raid", 1)[0][1]
+	var rw_was := up.gems
+	var rw_a: Dictionary = Unlocks.run_raid(up)
+	var rw_got := up.gems - rw_was
+	var rw_b: Dictionary = Unlocks.run_raid(up)
+	up.day = rwd[0]
+	up.raid_runs = rwd[1]
+	_check("raid record per weakness", rw_a["first"] > 0 and rw_a["first"] == rw_a["today"] and rw_b["first"] == 0 and is_equal_approx(rw_got, rw_g), str([rw_run, rw_a, rw_b, rw_got, rw_g]))
+	var nxu := PlayerGame.new(3)   # 5월드부터 다음 개방에 강화 한도도
+	nxu.max_g = 21000
+	var nx_cap := Enhance.cap(nxu, 1)
+	var nx_t := Tutorial.next_unlock(nxu)
+	nxu.max_g = Enhance.cap_stage(nxu)
+	_check("next unlock shows cap", nx_t == "강화 한도 +1   " + Formulas.label(nxu.max_g) and Enhance.cap(nxu, 1) == nx_cap + 1, nx_t)
 	up.best = rk_was   # 깨기 전에 도달만 한 단계도 유지
 	up.raid_best = [0, 0, 0]
 	up.raid_peak = [0, 0]
@@ -1179,12 +1200,12 @@ func _test_player() -> void:
 	nwo.from_dict(nwo_o)
 	nwo_r.append(WorldOpen.active(nwo))
 	_check("first week missions", nwo_r == [true, false, false, true, 1, 40, false], str(nwo_r))
-	var rfa := PlayerGame.new(20)   # 균열 토벌: 시즌 셋째 주에만, 첫 시즌은 쉼
+	var rfa := PlayerGame.new(20)   # 균열 토벌: 시즌 셋째 주에만
 	var rf_on := []
 	for rf_d in [15, 42, 43, 49, 50, 71]:
 		rfa.day = rf_d
 		rf_on.append(Rift.active(rfa))
-	_check("rift opens third week", rf_on == [false, false, true, true, false, true], str(rf_on))
+	_check("rift opens third week", rf_on == [true, false, true, true, false, true], str(rf_on))
 	for rf_c in [[5, [0], 300], [5, [1], 300], [5, [2], 300], [2, [0], 283], [1, [0], 207]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
 		var rfp := PlayerGame.new(20)
 		rfp.day = 43

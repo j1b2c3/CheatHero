@@ -31,7 +31,7 @@ func _hit(p, id: String) -> bool:
 		"t2": return p.max_g >= 5001
 		"pet": return p.max_g >= 22501
 		"pdg": return p.max_g >= 10001   # 던전·탑 3구간 해금도 세기 (Tutorial.UNLOCKS 와 같은 값)
-		"rdg": return p.max_g >= 16001
+		"rdg": return p.max_g >= 12501
 		"tw2": return p.max_g >= 30001
 		"t3": return p.max_g >= 27501
 		"raid2": return Unlocks.raid_unlocked(p).has(2)

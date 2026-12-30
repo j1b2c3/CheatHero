@@ -9295,7 +9295,7 @@ func _build_contents() -> void:
 				r.merge(Unlocks.run_raid(game))
 			r["title"] = "레이드 %d단계" % r.get("level", 0), func():
 			ct_cast = [Unlocks.RAID_NAMES[r["boss"]], HeroParty.team(game, "raid"), HeroParty.RAID_TEAM]
-			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["today"] if r["first"] > 0 else r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))
 	btn_raid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)
 	var climb := func():
@@ -9488,7 +9488,7 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		if raid:
 			can = not btn_raid.disabled
 			_raid_btn(go)   # 다이아가 드는 입장은 여기에도 값을 적음
-			fl.text = "레이드 %d단계" % maxi(Unlocks.raid_lv(game), 1)
+			fl.text = "%s 약점 %d단계" % [Companions.ROLES[HeroParty.weak(game)], maxi(Unlocks.raid_today(game), 1)]
 			pb.value = Unlocks.raid_near(game)
 			var bt := HeroParty.traits(game).map(func(t): return Companions.TRAITS[t][0])
 			hl.text = "약점 %s x%d   %s·%s x%s" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X), bt[0], bt[1], ids.filter(func(id): return HeroParty.fits(game, id)).reduce(func(a, id): return maxf(a, HeroParty.TRAIT_X[Companions.trait_lv(game, id)]), HeroParty.TRAIT_X[0])]

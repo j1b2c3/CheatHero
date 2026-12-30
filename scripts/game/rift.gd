@@ -14,9 +14,9 @@ const GEMS := [500.0, 500.0, 500.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1500
 const BLESS := [["힘", 1.2], ["황금", 1.3], ["휴식", 1.35]]   # 전투력, 주화, 꺼 둔 동안 주화. 어느 것만 골라도 끝나는 때가 비슷하게 맞춤
 
 
-static func active(p) -> bool:   # 첫 시즌은 신규 용사 이벤트가 있어 쉼
+static func active(p) -> bool:
 	var d: int = (p.day - 1) % Passes.SEASON_DAYS - OPEN
-	return p.day > Passes.SEASON_DAYS and d >= 0 and d < DAYS
+	return d >= 0 and d < DAYS
 
 
 static func days_left(p) -> int:

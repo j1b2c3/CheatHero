@@ -67,8 +67,25 @@ static func raid_lv(p) -> int:
 	return p.raid_peak[1]
 
 
-static func raid_near(p) -> float:   # 지금 편성이 다음 단계에 얼마나 가까운지. 약점이 안 맞는 날에도 키우면 움직임
-	return clampf((log(maxf(raid_damage_mult(p), 0.1) * 10.0) / log(RAID_STEP) + 1.0) / (raid_lv(p) + 1.0), 0.0, 1.0)
+static func raid_rec(p) -> Array:   # 약점마다의 기록. 새 보스는 처음부터, 옛 저장은 지금 기록에서
+	var open := raid_unlocked(p)
+	var boss: int = 0 if open.is_empty() else open[-1]
+	if p.raid_weak.size() != 5 or int(p.raid_weak[0]) != boss:
+		var b: int = 0 if p.raid_weak.size() == 5 else int(p.raid_best[boss])
+		p.raid_weak = [boss, b, b, b, b]
+	return p.raid_weak
+
+
+static func raid_today(p) -> int:   # 오늘의 약점으로 닿는 단계
+	return maxi(raid_level(raid_damage_mult(p)), int(raid_rec(p)[HeroParty.weak(p) + 1]))
+
+
+static func raid_first(p) -> int:   # 오늘 새로 깨는 단계 수
+	return raid_today(p) - int(raid_rec(p)[HeroParty.weak(p) + 1])
+
+
+static func raid_near(p) -> float:   # 지금 편성이 오늘 약점의 다음 단계에 얼마나 가까운지
+	return clampf((log(maxf(raid_damage_mult(p), 0.1) * 10.0) / log(RAID_STEP) + 1.0) / (raid_today(p) + 1.0), 0.0, 1.0)
 
 
 static func raid_n(p) -> int:   # 카드와 편성 창에 보여 줄 횟수: 다 썼으면 내일의 무료 몫
@@ -96,10 +113,10 @@ static func run_raid(p) -> Dictionary:
 	var boss: int = open[open.size() - 1]
 	var level := raid_lv(p)
 	var tickets := raid_tickets(level) * pow(1.5, boss)
-	var first := 0
-	while p.raid_best[boss] < level:
-		p.raid_best[boss] += 1
-		first += 1
+	var first := raid_first(p)
+	var today := raid_today(p)
+	p.raid_weak[HeroParty.weak(p) + 1] = today
+	p.raid_best[boss] = maxi(int(p.raid_best[boss]), level)
 	p.gems += tickets * TICKET_GEMS + first * 100.0
 	p.raid_total += 1
 	Daily.add(p, "raid")
@@ -108,7 +125,7 @@ static func run_raid(p) -> Dictionary:
 	Options.add_mat(p, 0, level + 1)   # 단조석 (장비 초월)
 	var w := HeroParty.weak(p)
 	p.books[w] = float(p.books[w]) + HeroParty.raid_books(p)
-	return {"boss": boss, "level": level, "tickets": tickets, "first": first}
+	return {"boss": boss, "level": level, "tickets": tickets, "first": first, "today": today}
 
 
 static func tower_sections(p) -> int:
@@ -206,7 +223,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 			var open := raid_unlocked(p)
 			var boss: int = open[-1] if not open.is_empty() else 0
 			var lv := maxi(raid_lv(p), 1)   # 아직 못 이기면 1단계 보상을 보여 줌
-			var fresh := maxi(lv - int(p.raid_best[boss]), 0) * 100.0
+			var fresh := raid_first(p) * 100.0
 			return [[["cur_gem"], raid_tickets(lv) * pow(1.5, boss) * TICKET_GEMS * n + fresh], [["mat_0"], (lv + 1) * mg * n], [["rune"], raid_runes(lv) * n], [["book_%d" % HeroParty.weak(p)], HeroParty.raid_books(p) * n]]
 		"tower":
 			var day_gem := tower_sweep(p)

@@ -24,7 +24,7 @@ static func next_step(p) -> String:
 # 다음 해금 콘텐츠 안내 (진행 공백 구간의 동기). 한 번도 못 가 본 가장 가까운 해금만 보여 줌
 const UNLOCKS := [[1000, "레이드 1", "도전"], [2000, "원정대 1팀", "도전"], [3000, "무한의 탑", "도전"], [HeroParty.TOWER_OPEN, "영웅의 탑", "도전"],
 	# 2일차부터 18일차까지 새로 열리는 것이 없어서 앞당김 (10001, 12001)
-	[5001, "원정대 2팀", "도전"], [Companions.SLOT_OPEN[3], "영웅 4번 칸", "영웅"], [10001, "펫 둥지(던전)", "던전"], [16001, "유물 지하묘지(던전)", "던전"], [Companions.SLOT_OPEN[4], "영웅 5번 칸", "영웅"], [Dungeons.OPEN[5], "영웅 수련장(던전)", "던전"], [20001, "레이드 2", "도전"], [22501, "원정대 펫 팀", "도전"], [27501, "원정대 3팀", "도전"], [30001, "영웅 수련장 UR", "던전"], [37501, "레이드 3", "도전"], [40001, "영웅 수련장 EX", "던전"], [Dungeons.OPEN[6], "룬 제단(던전)", "던전"]]
+	[5001, "원정대 2팀", "도전"], [Companions.SLOT_OPEN[3], "영웅 4번 칸", "영웅"], [10001, "펫 둥지(던전)", "던전"], [12501, "유물 지하묘지(던전)", "던전"], [Companions.SLOT_OPEN[4], "영웅 5번 칸", "영웅"], [Dungeons.OPEN[5], "영웅 수련장(던전)", "던전"], [20001, "레이드 2", "도전"], [22501, "원정대 펫 팀", "도전"], [27501, "원정대 3팀", "도전"], [30001, "영웅 수련장 UR", "던전"], [37501, "레이드 3", "도전"], [40001, "영웅 수련장 EX", "던전"], [Dungeons.OPEN[6], "룬 제단(던전)", "던전"]]
 
 
 # 가이드 퀘스트 (한국형 키우기 공통: 전투 화면 아래 퀘스트 1줄 + 보상 받기). 끝없이 이어짐
@@ -133,11 +133,12 @@ static func skip_stuck(p) -> void:
 		p.quest_got = 0
 
 
-static func next_unlock(p) -> String:   # 첫날 열리는 메뉴부터
+static func next_unlock(p) -> String:   # 첫날 열리는 메뉴부터. 5월드부터는 새 콘텐츠가 드물어 각성·초월 한도도
+	var late := Enhance.cap_stage(p) if Formulas.world_of(p.max_g) >= Enhance.LATE_W - 1 else 0
 	for u in [[100, "던전"], [Ads.SYS_OPEN[3], "펫"], [Ads.SYS_OPEN[4], "유물"]] + UNLOCKS:
 		if p.max_g < u[0]:
-			return "%s   %s" % [u[1], Formulas.label(u[0])]
-	return ""
+			return "%s   %s" % ([u[1], Formulas.label(u[0])] if late == 0 or u[0] <= late else ["강화 한도 +1", Formulas.label(late)])
+	return "" if late == 0 else "강화 한도 +1   " + Formulas.label(late)
 
 
 const UNLOCK_GEMS := 300.0   # 새 콘텐츠가 열릴 때마다 한 번
