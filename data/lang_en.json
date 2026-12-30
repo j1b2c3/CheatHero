@@ -588,6 +588,7 @@
 "영웅은 조각 %d개로 나오고, 1/%s 확률(N~EX)로 바로 합류합니다.": "Heroes drop as %d shards, with a 1/%s chance (N~EX) of joining outright.",
 "확정으로 나온 영웅은 바로 합류합니다.": "Guaranteed allies always join outright.",
 "외 %d종": "+%d more",
+"   외 %d개": "   +%d more",
 "전용": "Exclusive",
 "NEW 영웅 %d명": "%d NEW Heroes",
 "NEW %d종": "%d NEW",

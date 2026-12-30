@@ -558,10 +558,11 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 					var q := clampf(p * 3.6 - i * 0.55, 0.0, 1.0)
 					if q <= 0.0 or q >= 1.0:
 						continue
-					_fx("bigcut_" + str(fx[4]), q, tgt, [0.0, 0.0, 0.55][i], [Vector2.ONE, Vector2(-1, 1), Vector2.ONE][i])
+					_fx("bigcut_" + str(fx[4]), q, tgt, [0.0, 0.0, 0.55][i], [Vector2.ONE, Vector2(-1, 1), Vector2.ONE][i] * (0.65 if low() else 1.0), 0.8 if low() else 1.0)
 			"탱커":   # 일행 앞에 방패막
 				var sc := Vector2(hx - 40.0 * k, ground - 30.0 * k)
-				_fx("guard_guard", p, sc + Vector2(44.0 * _dot, 0.0))
+				var gz := 0.6 if low() else 1.0   # 낮은 화면에서 아래 단추까지 내려오지 않게
+				_fx("guard_guard", p, sc + Vector2(44.0 * _dot * gz, 0.0), 0.0, Vector2.ONE * gz, 0.75 if low() else 1.0)
 			"힐러":   # 일행 위로 초록 빛과 십자
 				pass
 			_:   # 지원: 발밑 금빛 고리 + 위로 솟는 화살표

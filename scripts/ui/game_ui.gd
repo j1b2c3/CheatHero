@@ -126,6 +126,7 @@ var btn_demon: Button
 var gold_box_btn: Button
 var ticker_label: Label
 var ach_label: Label
+var ach_all_btn: Button
 var ach_bar: ProgressBar
 var ach_box: GridContainer   # UI-6 — 업적을 한 줄씩 카드로 (장르 업적 목록)
 var ach_sig := ""
@@ -731,6 +732,8 @@ func _gold_ok(d: AcceptDialog) -> void:   # [닫기]·[확인]뿐인 창은 그�
 	if d.has_meta("warn"):   # 되돌릴 수 없는 일은 금색으로 권하지 않음
 		return
 	var pick := d.get_ok_button()
+	if pick.theme_type_variation == "SubButton":   # 다른 단추를 이미 권함
+		return
 	if d.ok_button_text in ["닫기", "확인", "나중에"]:
 		var more := pick.get_parent().get_children().filter(func(x): return x is Button and x != pick and x.visible and not x.disabled and not x.has_meta("plain") and not (d is ConfirmationDialog and x == d.get_cancel_button()))   # plain: 권하지 않는 버튼
 		if more.is_empty() and d.ok_button_text != "확인":
@@ -1853,7 +1856,8 @@ func _attend_popup() -> void:
 	dlg.confirmed.connect(func():
 		_claim("출석 보상", func(): Daily.claim_attend(game)))
 	if Ads.left(game, "attend") > 0 and not x2:   # [광고 보고 2배] — 출석 전에만
-		dlg.add_button("광고 보고 2배 ▶", true, "x2")
+		dlg.get_ok_button().theme_type_variation = "SubButton"   # 방치 보상 창과 같은 색
+		_hl(dlg.add_button("광고 보고 2배 ▶", true, "x2"), true)
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			dlg.queue_free()
@@ -2198,6 +2202,8 @@ func _quest_look(plate: bool) -> void:   # 퀘스트 칸을 왼쪽 위 판으로
 	quest_top.add_theme_constant_override("separation", 0 if plate else 14)
 	quest_card.add_theme_stylebox_override("panel", UiTheme.hud_box() if plate else quest_box)
 	quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if plate else TextServer.AUTOWRAP_OFF
+	if not get_tree().process_frame.is_connected(quest_top.queue_sort):
+		get_tree().process_frame.connect(quest_top.queue_sort, CONNECT_ONE_SHOT)   # 같은 순간에 닫고 열면 옛 글 폭으로 놓여 숫자와 겹침
 	if plate:
 		quest_card.position = Vector2(12, 8)
 		quest_card.size = Vector2(306, 108)
@@ -2775,13 +2781,13 @@ func _refresh_stage() -> void:
 		if enh_btns.has(si):
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 186 if si == Companions.SYS else 112
+				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 166 if si == Companions.SYS else 112
 				var esl: Label = tb.get_node("sub")
 				esl.offset_left = 90.0 if page_big else 110.0 if si == Companions.SYS else 78.0
 				esl.add_theme_font_size_override("font_size", 20 if page_big else 18)
 				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2
-				enh_all[si].custom_minimum_size.y = 72 if page_big else 0
-				enh_all[si].add_theme_font_size_override("font_size", 24 if page_big else 17)
+				enh_all[si].custom_minimum_size.y = 72 if page_big else 56 if si == Companions.SYS else 0
+				enh_all[si].add_theme_font_size_override("font_size", 24)
 				if tb.get_meta("wide", false) != page_big:
 					tb.set_meta("wide", page_big)
 					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 96 if si == Companions.SYS else 64)
@@ -3623,6 +3629,8 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 	l.text = _star_str(n)
+	var sw := r.size.x if r.size.x > 0.0 else b.size.x if b.size.x > 40.0 else 120.0   # 좁은 칸에서 테두리를 넘지 않게
+	l.add_theme_font_size_override("font_size", clampi(int((sw - 8.0) / maxf(l.text.length(), 1.0)), 11, 18))
 	l.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(n)[0]])
 
 
@@ -5718,6 +5726,7 @@ func _build_summon() -> void:
 		var ab: Button = ad_buttons[k]
 		ab.icon = UiTheme.icon("res://assets/icons/%s.png" % AD_LOOK["gem_box" if k == "gem" else k][1], 36)
 		ab.custom_minimum_size.y = 60
+		ab.theme_type_variation = "SubButton"   # 소환 단추보다 낮게
 		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ab.add_theme_font_size_override("font_size", 18)
 		ab.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
@@ -6234,7 +6243,7 @@ func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅
 			_tile_state(c[0], "찜" if on else "", false, clampf(float(Companions.shards(game, c[1])) / Companions.star_need(game, c[1]), 0.0, 1.0) if comp else -1.0)
 			var mine: bool = Companions.owned(game, c[1]) if comp else Codex.copies(game, c[1]) > 0   # 가진 것은 밝게
 			c[0].add_theme_color_override("icon_normal_color", Color.WHITE if mine else Color(0.45, 0.45, 0.55))
-			_stars(c[0], (Companions.star(game, c[1]) if comp else Codex.lv(game, c[1])) if mine else 0, Rect2(0, 44, 115, 22))
+			_stars(c[0], (Companions.star(game, c[1]) if comp else Codex.lv(game, c[1])) if mine else 0, Rect2(0, 94, 115, 20))
 	for r in range(Codex.rarities.size() - 1, Companions.WISH_MIN - 1, -1):
 		if not Codex.rarity_open(game, r):
 			continue
@@ -6994,6 +7003,7 @@ func _modal_open(cuts := true) -> bool:   # cuts: 등장 장면도 셈
 
 var _back_shown := false   # 복귀 선물이 든 우편을 띄웠는지
 var _attend_wait := true
+var _enh_led := false   # 저절로 연 강화 화면 (손이 [모두 강화]를 가리킴)
 var _enh_wait := false   # 방치 보상을 받음 → 이어지는 창이 끝나면 강화 화면
 var _modal_ms := -999999   # 창이 떠 있던 마지막 때
 var _hold_t := 0.0   # 창을 보고 있는 시간
@@ -7013,6 +7023,7 @@ func _check_offers(gm) -> void:
 	if Time.get_ticks_msec() - _modal_ms < 300:   # 닫힌 창에 이어 뜨는 보상 창 뒤에 깔리지 않게
 		return
 	if page_area.visible and page_title.text != HOME_PAGE:
+		_enh_wait = false   # 스스로 메뉴를 열었으면 강화 화면으로 데려가지 않음
 		return
 	if _attend_wait and (gm.quest_idx > 1 or gm.loops > 0):   # 첫 소환까지 마친 뒤
 		_attend_wait = false
@@ -7025,8 +7036,9 @@ func _check_offers(gm) -> void:
 		return
 	if _enh_wait:
 		_enh_wait = false
-		if Enhance.gear_x(gm) >= 1.1:
+		if not _tab_hidden.get("장비", false) and gm.quest_idx >= 5 and Enhance.gear_x(gm) >= 1.1:
 			_open_enhance()
+			_enh_led = true
 			return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
@@ -7210,6 +7222,10 @@ var guide_hand: TextureRect   # 첫 퀘스트 다섯 개 동안 누를 곳을 �
 
 
 func _hand_target() -> Button:
+	if _enh_led and not _modal_open():   # 방치 보상 뒤 저절로 연 강화 화면
+		_enh_led = enh_all[0].is_visible_in_tree() and enh_all[0].get_meta("hl", false)
+		if _enh_led:
+			return enh_all[0]
 	if game.loops == 1 and not _modal_open():   # 첫 환생 뒤 열린 특성 화면에서 포인트 쓸 곳
 		for tid in PlayerGame.TRAIT_ORDER:
 			if game.can_buy_trait(tid):
@@ -7360,7 +7376,7 @@ func _hand_tick() -> void:
 		add_child(guide_hand)
 	guide_hand.visible = not (sleep_layer != null and sleep_layer.visible) and b != null and not b.disabled and b.is_visible_in_tree()
 	if guide_hand.visible:
-		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))
+		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.4, 0.4) if b in menu_btns.values() else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, global_position.x + size.x - 80.0)   # 화면 밖으로 잘리지 않게
 		guide_hand.global_position.y = minf(guide_hand.global_position.y, global_position.y + size.y - 76.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # 맨 아래 메뉴를 가리킬 때 화면 밖으로 잘리지 않게
 		var side: bool = b == quest_btn and page_area.visible   # 왼쪽 위 판에서는 글을 가리지 않게 아래에서
@@ -8482,7 +8498,6 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 		var db := _btn(gc, NumFmt.korean(Achievements.reward(a[0])), func(): _claim("업적", func(): Achievements.claim(game)))
 		db.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
 		db.custom_minimum_size = Vector2(150, 48)
-		_hl(db, true)
 		return
 	_chips(gc, [[["cur_gem"], Achievements.reward(a[0])]], 26)
 
@@ -8501,6 +8516,11 @@ func _build_ach() -> void:
 	var ahr := HBoxContainer.new()
 	ahr.add_theme_constant_override("separation", 14)
 	_card_head(_card(av)).add_child(ahr)
+	ach_all_btn = _btn(ahr, "모두 받기", func(): _claim("업적", func(): Achievements.claim(game)))
+	_hl(ach_all_btn, true)
+	ach_all_btn.custom_minimum_size = Vector2(130, 48)
+	ach_all_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ahr.move_child.call_deferred(ach_all_btn, -1)
 	var tbn := _btn(ahr, "칭호", func(): _title_popup())
 	tbn.custom_minimum_size = Vector2(96, 48)
 	tbn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -9288,8 +9308,23 @@ func _tower_draw(ci: CanvasItem, sz: Vector2) -> void:   # 층층이 쌓인 탑:
 			_pic_text(ci, Vector2(x0 + 14.0, base - fh * (0.78 if one else 0.5) + 6.0), "%d층" % (f + i), 18, UiTheme.GOLD if i == 0 else Color.WHITE)
 
 
+func _pic_lock(pic: Control, on: bool) -> void:   # 잠기면 그림을 어둡게 하고 가운데에 자물쇠
+	pic.self_modulate = Color(0.42, 0.42, 0.52) if on else Color.WHITE
+	var lk: Control = pic.get_node_or_null("lock")
+	if lk == null:
+		if not on:
+			return
+		lk = Control.new()
+		lk.name = "lock"
+		lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lk.set_anchors_preset(Control.PRESET_FULL_RECT)
+		lk.draw.connect(func(): _draw_lock(lk, lk.size / 2.0, 1.6, true))
+		pic.add_child(lk)
+	lk.visible = on
+
+
 func _lock(b: Dictionary, stage: int) -> void:   # 잠긴 배너: 그림은 어둡게, 여는 곳만 적음
-	b["pic"].modulate = Color(0.15, 0.15, 0.2)
+	_pic_lock(b["pic"], true)
 	b["sub"].text = "%s 개방" % Formulas.label(stage)
 	b["chips"].visible = false
 	b["side"].visible = false
@@ -9676,8 +9711,8 @@ func _hero_climb() -> void:   # 닿는 층까지 한 번에
 func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
 	_tile_look(b, Companions.color(id) if id != "" else Color("4a5488"), id != "")
 	_tile_state(b, tag, up, -1.0)
-	_bust(b, id, true, "" if id == "" else "Lv%d" % Companions.lv(game, id))
-	_stars(b, Companions.star(game, id), Rect2(0, b.custom_minimum_size.y - 48.0, b.custom_minimum_size.x, 20))
+	_bust(b, id, true, "" if id == "" or Companions.lv(game, id) == 0 else "Lv%d" % Companions.lv(game, id))
+	_stars(b, Companions.star(game, id), Rect2(0, b.custom_minimum_size.y - 48.0, maxf(b.size.x, b.custom_minimum_size.x), 20))
 
 
 func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 칸(누르면 뺌), 아래는 가진 영웅(누르면 넣고 뺌)
@@ -9866,7 +9901,7 @@ func _refresh_contents() -> void:
 		b["open"] = gm.best >= kinds[k] or (k == "hero" and HeroParty.tower_open(gm))
 		b["root"].visible = b["open"] or not locked_seen
 		if b["open"]:
-			b["pic"].modulate = Color.WHITE
+			_pic_lock(b["pic"], false)
 			b["chips"].visible = true
 			b["side"].visible = true
 			if k != "hero":
@@ -10087,7 +10122,9 @@ func _refresh_dungeons() -> void:
 	if dg_box.get_meta("hot", -1) != hot:   # 오늘 두 배인 던전을 맨 위로
 		dg_box.set_meta("hot", hot)
 		for i in range(dg_ui.size()):
-			dg_box.move_child(dg_ui[i]["root"], 1 + (0 if i == hot else i + 1 if i < hot else i))
+			dg_box.move_child(dg_ui[i]["root"], i + 1)
+		if hot >= 0:
+			dg_box.move_child(dg_ui[hot]["root"], 1)
 	var any := false
 	for i in range(Dungeons.NAMES.size()):
 		var b: Dictionary = dg_ui[i]
@@ -10112,7 +10149,7 @@ func _refresh_dungeons() -> void:
 		_hl(dg_btns[i], false)
 		b["root"].modulate = Color.WHITE if can or ad or locked else Color(0.55, 0.55, 0.62)
 		b["side"].visible = true
-		b["pic"].modulate = Color.WHITE
+		_pic_lock(b["pic"], false)
 		if locked:
 			_lock(b, Dungeons.OPEN[i])
 	var shown: int = dg_ui.filter(func(q): return q["root"].visible).size()
@@ -12097,6 +12134,7 @@ func _refresh_ach(gm: PlayerGame) -> void:   # _refresh 에서 떼어 냄
 			al.append("· %s%s" % [a[1], "   %s" % apr if apr != "" else ""])
 	var ach_total := Achievements.list(gm).size()   # 줄 수가 아니라 전체 업적 수
 	al.append_array(al_done)
+	ach_all_btn.visible = not gm.ach_due.is_empty()
 	ach_label.text = "달성 %d / %d" % [Achievements.got(gm), ach_total]
 	ach_bar.max_value = ach_total
 	ach_bar.value = Achievements.got(gm)
@@ -12659,7 +12697,7 @@ func _refresh() -> void:
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s) or gm.tk[s] >= 10) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
 		if pick_btns.has(s):
-			_hl(pick_btns[s], wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
+			_hl(pick_btns[s], not fr0 and wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
 			_dot_on(pick_btns[s], wish_left.call(s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
@@ -12802,9 +12840,9 @@ func _refresh() -> void:
 		battle_view.toast(gm.season_msg)
 		gm.season_msg = ""
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # 업적 달성 알림 띠
-		for an in gm.last_ach:
+		for an in gm.last_ach.slice(0, 1):
 			var aid: String = Achievements.list(gm).filter(func(q): return q[1] == an)[0][0]   # 칭호를 얻으면 칭호도
-			battle_view.toast("%s   다이아 %d%s" % [an, Achievements.reward(aid), "   칭호 " + Achievements.TITLES[aid][0] if Achievements.TITLES.has(aid) else ""])
+			battle_view.toast("%s   다이아 %d%s" % [an, Achievements.reward(aid), "   칭호 " + Achievements.TITLES[aid][0] if Achievements.TITLES.has(aid) else ""] + (Lang.s("   외 %d개") % (gm.last_ach.size() - 1) if gm.last_ach.size() > 1 else ""))
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = _badge.has("미션")
@@ -12837,6 +12875,7 @@ func _refresh() -> void:
 		battle_view.toast("미션 완료")
 	_mission_ready = mr
 	grow_btn.visible = _at_wall()   # 막혔을 때만
+	_hl(grow_btn, not page_area.visible)   # 메뉴를 보는 동안에는 메뉴의 금색만
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
 	bb.offset_top = 62.0 if battle_view.low() else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로

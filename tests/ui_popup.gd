@@ -153,7 +153,6 @@ func _process(_dt: float) -> bool:
 		if not _s._enh_wait:
 			_bad += 1
 			print("FAIL 방치 보상 뒤 강화 화면 차례")
-		_s._enh_wait = false
 		_s._ready_done = false
 		if aw != [["출석 보상"], ["출석 보상"]] or _s._attend_wait:
 			_bad += 1
@@ -162,6 +161,17 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 				x.queue_free()
+		_s._open_page("상점")
+		_s._ready_done = true
+		_s._modal_ms = -9999
+		_s._press_ms = -9999
+		_s._check_offers(_s.game)
+		if _s._enh_wait:
+			_bad += 1
+			print("FAIL 스스로 메뉴를 열면 강화 화면으로 안 데려감")
+		_s._close_page()
+		_s._enh_wait = false
+		_s._ready_done = false
 		var ibx: Array = _s.game.inbox   # 쉬고 온 사람: 출석 다음, 패키지보다 먼저 복귀 선물 우편을 한 번
 		_s.game.inbox = [["복귀 선물", "", 3000.0, 0.0]]
 		_s._ready_done = true
