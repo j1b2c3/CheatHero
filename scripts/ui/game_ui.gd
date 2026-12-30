@@ -188,6 +188,8 @@ var _codex_world := 0   # 월드 지도 갱신용
 var main_area: VBoxContainer   # 메인 화면 (전투 + 메뉴 버튼)
 var page_icon: TextureRect   # 메뉴 제목 아이콘
 var page_close_btn: Button
+var _seen := {}   # 이번에 켠 뒤 열어 본 미션·우편과 그때의 퀘스트 번호 (손은 퀘스트 40개마다 다시 가리킴)
+var miss_all_btn: Button
 var _closes := 0   # 메뉴를 닫아 본 횟수 (손이 닫기 단추를 가리키는 것은 세 번까지)
 var page_big_btn: Button   # [크게]: 전투 화면을 접고 목록을 화면 가득
 var page_big := false
@@ -3272,6 +3274,7 @@ func _mail_gains(mails: Array) -> Array:   # 우편들에 든 것을 종류별�
 
 
 func _mail_popup() -> void:
+	_seen["우편"] = game.quest_idx
 	var dlg := AcceptDialog.new()
 	dlg.title = "우편"
 	dlg.ok_button_text = "닫기"
@@ -6851,6 +6854,7 @@ static func _won(x: float) -> String:   # 결제 금액 표기 — 천 단위 �
 
 # 장르 공통 — 상황에 맞는 한정 패키지 팝업 (승급 직후·새 월드·같은 보스에 막힘)
 const OFFERS := ["comp_new_1", "season_step_1"]   # 한정 패키지(Packages.LIMITED) 다음에 띄우는 것
+var _offers := 0   # 이번에 켠 뒤 저절로 뜬 한정 창 수 (둘째부터는 5분 간격)
 var _offer_ms := -999999   # 자동으로 뜨는 패키지 창 사이 45초
 
 
@@ -6899,7 +6903,7 @@ func _check_offers(gm) -> void:
 		return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
-	if Time.get_ticks_msec() - _offer_ms < 45000 or gm.daily.has("offer_off"):
+	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
 		return
 	for id: String in Packages.LIMITED.keys() + OFFERS:
 		var key: String = "offer_" + id + Packages.key_of(gm, id)
@@ -6911,6 +6915,7 @@ func _check_offers(gm) -> void:
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "한정 패키지"
 		_offer_ms = Time.get_ticks_msec()
+		_offers += 1
 		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 영웅" if id == "comp_new_1" else "새 시즌"
 		var ov := VBoxContainer.new()
 		ov.custom_minimum_size.x = 380
@@ -7081,8 +7086,10 @@ func _hand_target() -> Button:
 				return trait_buttons[tid]
 		if btn_repeat.is_visible_in_tree() and game.repeat_available():
 			return btn_repeat
-	if game.loops > 1 or battle_view.in_contest() or _modal_open():
+	if battle_view.in_contest() or _modal_open():
 		return null
+	if game.loops > 1:
+		return _late_hand()
 	if event_card.visible:   # 돌발 이벤트가 퀘스트 줄을 덮은 동안
 		return event_box.find_children("*", "Button", false, false)[0]
 	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
@@ -7093,13 +7100,19 @@ func _hand_target() -> Button:
 		return quest_btn
 	if game.quest_idx >= 5 and _promo_now():   # 승급은 막히기 전이라도 바로
 		return grow_dg_btn if grow_dg_btn.is_visible_in_tree() else menu_btns[MENU_ORDER[0]]
+	if _boss_easy():
+		return boss_btn
 	if (_at_wall() or _rebirth_due()) and game.quest_idx >= 5:
 		if btn_prestige.is_visible_in_tree() and _rebirth_first() and not _gold_rich():
 			return btn_prestige
 		if game.gems < 1000.0 and not _gold_rich():
 			return btn_prestige if game.marks_preview() >= 3 else null
-		# 전투 화면이 가려져 [강해지기]가 안 보이면 퀘스트의 [이동]으로
-		return _wall_pull(grow_btn if grow_btn.is_visible_in_tree() or Tutorial.quest_page(game) != "성장" else quest_btn)
+		var go := grow_btn   # [강해지기]가 안 보이면 퀘스트의 [이동]이나 성장 메뉴로, 이미 성장 화면이면 골드 강화나 환생
+		if not grow_btn.is_visible_in_tree():
+			go = quest_btn if Tutorial.quest_page(game) == "성장" else menu_btns[MENU_ORDER[0]]
+			if grow_all_btn.is_visible_in_tree():
+				go = grow_all_btn if _gold_rich() else btn_prestige if game.marks_preview() >= 3 else null
+		return _wall_pull(go)
 	if Tutorial.quest_ready(game):
 		return quest_btn
 	if btn_raid.is_visible_in_tree() and Unlocks.raid_cost(game) == 0.0:   # 도전 화면을 열었으면 무료 레이드와 쉬는 원정대까지
@@ -7114,7 +7127,7 @@ func _hand_target() -> Button:
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
 		if game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:   # 몰아치던 돌파가 식었을 때
 			return _wall_pull(menu_btns["소환"])
-		return _wall_pull(quest_btn) if _at_wall() else page_close_btn if page_area.visible and _closes < 3 else null   # 할 일이 없으면 전투로
+		return _wall_pull(quest_btn) if _at_wall() else page_close_btn if page_area.visible and _closes < 3 else _late_hand() if game.quest_idx >= 20 else null   # 할 일이 없으면 전투로
 	if k == "grow" and (Companions.discovered(game) <= 1 or Tutorial.quest_page(game) == "소환"):
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
@@ -7132,6 +7145,27 @@ func _hand_target() -> Button:
 				return pb[0]
 	var to: Button = {"upg": grow_all_btn, "raid": btn_raid, "grow": _grow_hand() if Companions.discovered(game) > 1 else comp_ui.get("go")}.get(k)   # 용사뿐이면 소환부터
 	return null if to != null and (to.disabled or not to.visible) else to
+
+
+func _late_hand() -> Button:   # 첫날의 나머지: 쌓인 다이아, 안 받은 미션과 우편 (첫 환생 뒤 손이 바로 사라져 다이아 3만을 쥔 채 멈췄음)
+	if game.day > 1:
+		return null
+	if _boss_easy():
+		return boss_btn
+	for tid in PlayerGame.TRAIT_ORDER:   # 자동 환생으로 모인 증표
+		if game.can_buy_trait(tid):
+			return trait_buttons[tid] if trait_buttons[tid].is_visible_in_tree() else menu_btns[MENU_ORDER[0]] if game.loops > 1 else null
+	if miss_all_btn.is_visible_in_tree():
+		return miss_all_btn if side_dots["일일"].visible and not miss_all_btn.disabled else null
+	if game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:
+		return _wall_pull(menu_btns["소환"])
+	if side_dots["일일"].visible and game.quest_idx >= _seen.get("일일", -99) + 40 and side_btns["일일"].is_visible_in_tree():
+		return side_btns["일일"]
+	return mail_btn if mail_dot.visible and game.quest_idx >= _seen.get("우편", -99) + 40 and mail_btn.is_visible_in_tree() else null
+
+
+func _boss_easy() -> bool:   # 자동 도전을 꺼 둔 채 이길 수 있는 보스 앞에 멈춰 있음
+	return boss_btn.is_visible_in_tree() and not boss_btn.disabled and game.ratio() >= 1.5
 
 
 func _grow_hand() -> Button:   # 강화 퀘스트가 데려간 화면에서 누를 [모두 강화], 다른 탭이면 그 탭
@@ -8508,6 +8542,7 @@ func _build_daily() -> void:
 	var crow := HBoxContainer.new()   # [한 번에 끝내기]와 한 줄로
 	v.add_child(crow)
 	var ca := _btn(crow, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))
+	miss_all_btn = ca
 	ca.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chore_btn = _btn(crow, "한 번에 끝내기", func():
 		if Packages.subbed(game, "monthly"):
@@ -9312,14 +9347,14 @@ func _gain_popup(title: String, items: Array, win := true, acts := []) -> void: 
 	for n in area.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mb: Button = null   # 받은 재료로 바로 강화
-	if items.any(func(q): return str(q[0][0]).begins_with("mat_") or str(q[0][0]).begins_with("sys_")) and PlayerGame.SYS.any(func(s): return Enhance.mat_ready(game, s)):
+	if items.any(func(q): return str(q[0][0]).begins_with("mat_") or str(q[0][0]).begins_with("sys_")) and PlayerGame.SYS.any(func(s): return Enhance.mat_ready(game, s) or Options.empty(game, s)):
 		mb = _btn(v, "재료로 강화", func(): pass)
 		v.move_child(mb, hint.get_index())
 		mb.custom_minimum_size = Vector2(270, 64)
 		mb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		mb.add_theme_font_size_override("font_size", 23)
 		_hl(mb, true)
-		_cp_btn(mb, func(): Enhance.mats_all(game); _hl(mb, false))
+		_cp_btn(mb, func(): Enhance.mats_all(game); Options.fill(game); _hl(mb, false))
 	var act_btns := []
 	for ac in acts:
 		var ab := _btn(v, ac[0], func():
@@ -11271,6 +11306,9 @@ func _open_page(nm: String) -> void:
 	if _ready_done and (page_title.text != nm or not page_area.visible):
 		_slide_in(tabs)
 	page_title.text = nm
+	_seen[nm] = game.quest_idx
+	if nm == "소환":   # 다이아가 많아 켜진 점은 한 번 보면 그날은 끔
+		game.daily["sum_seen"] = 1
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
 		if _badge.has(nm + "_0"):
@@ -12603,6 +12641,7 @@ func _refresh() -> void:
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.visible = not gm.boss_auto
+	_hl(boss_btn, _boss_easy())
 	boss_auto_btn.set_pressed_no_signal(gm.boss_auto)
 	if gm.blocked:
 		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))

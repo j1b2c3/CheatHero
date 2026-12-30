@@ -21,7 +21,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for s in PlayerGame.SYS:
 		if Ads.sys_open(p, s) and (Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10):
 			out["소환"] = true
-	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS:   # 안 쓴 등급 선택권, 100회 소환할 다이아
+	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS and not p.daily.has("sum_seen"):   # 안 쓴 등급 선택권, 100회 소환할 다이아 (소환 화면을 열면 그날은 끔)
 		out["소환"] = true
 	if Ads.skip(p) and (Ads.gem_left(p) > 0 or Ads.left(p, "summon") > 0):   # 광고 제거를 샀으면 바로 받는 몫
 		out["소환"] = true
@@ -106,7 +106,7 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 # 매일 하는 일 가운데 고를 것이 없는 것 (월정액의 [한 번에 끝내기]). 소환과 룰렛·주사위·빙고는 직접 하는 재미라 뺌
 static func chores_left(p) -> bool:
 	return range(Dungeons.OPEN.size()).any(func(i): return Dungeons.can_run(p, i)) or p.dungeon_available() \
-		or (Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p)) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or HeroParty.tower_can(p) \
+		or Unlocks.raid_ready(p) or (p.tower_runs == 0 and Unlocks.tower_can(p)) or HeroParty.tower_can(p) \
 		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or (Ads.skip(p) and Ads.gem_left(p) > 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
 
 
@@ -114,7 +114,7 @@ static func chores(p) -> void:
 	Dungeons.sweep_all(p)
 	while p.run_dungeon():
 		pass
-	while Unlocks.raid_cost(p) == 0.0 and Unlocks.raid_ready(p):
+	while Unlocks.raid_ready(p):   # 낸 다이아보다 많이 받는 입장까지
 		Unlocks.run_raid(p)
 	if p.tower_runs == 0 and Unlocks.tower_can(p):   # 하루 한 번만. 강화할 때마다 [한 번에 끝내기]가 다시 나오지 않게
 		Unlocks.run_tower(p)

@@ -130,6 +130,13 @@ static func empty(p, s: int) -> bool:   # 룬으로 바로 채울 수 있는 빈
 	return p.best >= OPEN and p.runes >= REROLL_RUNES and range(3).any(func(i): return slot_open(p, s, i) and p.opts[s][i].is_empty())
 
 
+static func fill(p) -> void:   # 빈 칸만 채움
+	for s in PlayerGame.SYS:
+		for i in range(3):
+			if slot_open(p, s, i) and p.opts[s][i].is_empty():
+				reroll(p, s, i)
+
+
 static func _low(p, locked: bool) -> Array:   # 등급이 가장 낮은 열린 칸 [등급(빈 칸은 -1), 시스템, 칸]. locked: 잠긴 칸도
 	var low := [RANK_UP.size(), 0, 0]
 	for s in PlayerGame.SYS:

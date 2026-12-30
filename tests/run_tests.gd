@@ -211,6 +211,7 @@ func _test_player() -> void:
 	var qu0 := Tutorial.quest_ready(qnb)
 	qnb.daily["upg"] = 10
 	var qu1 := Tutorial.claim_quest(qnb)
+	qnb.gems = 0.0
 	_check("quest counts today", not qu0 and qu1 and Tutorial.quest_def(qnb)[0] == "pulls" and Tutorial.quest_ready(qnb), str(Tutorial.quest(qnb)))
 	var mat_g := PlayerGame.new(3)   # 재료로 강화: 살 수 있는 것이 남지 않고 골드는 그대로
 	mat_g.gold = 1e9

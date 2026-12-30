@@ -492,6 +492,14 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	for w in _s.get_children():
 		if w is Window and w.visible:
 			w.hide()
+	_s.boss_btn.show()   # 자동 도전을 꺼 둔 채 이길 수 있는 보스 앞이면 [보스 도전]
+	_s.boss_btn.disabled = false
+	(_s.boss_btn.get_parent() as Control).show()
+	var hb: Button = _s._hand_target()
+	if (hb == _s.boss_btn) != (_s.game.ratio() >= 1.5):
+		fails += 1
+		print("FAIL 보스 도전 손 ", hb, " ", _s.game.ratio())
+	_s.boss_btn.hide()
 	var h4: Button = _s._hand_target()
 	_s.game.blocked = false   # 막히지 않아도 퀘스트의 [이동]을 가리키고, 골드가 없는 강화 퀘스트(10번)는 없음
 	_s.game.farming = false
@@ -528,6 +536,29 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	if hg1 != _s.menu_btns["소환"] or _s._hand_target() != null:
 		fails += 1
 		print("FAIL 다이아가 많을 때 손 ", hg1, " ", _s._hand_target())
+	var hl_was := [_s.game.day, _s.game.loops, _s.game.daily.duplicate(), _s.game.marks]   # 첫날에는 첫 환생 뒤에도 다이아 → 미션을 가리키고, 이튿날부터는 없음
+	_s.game.loops = 3
+	_s.game.day = 1
+	_s.game.gems = 10000.0
+	_s.game.marks = 0.0
+	_s.side_dots["일일"].show()
+	_s._seen.clear()
+	var hl1: Button = _s._hand_target()
+	_s.game.gems = 0.0
+	var hl2: Button = _s._hand_target()
+	_s._seen["일일"] = _s.game.quest_idx
+	_s._seen["우편"] = _s.game.quest_idx
+	var hl3: Button = _s._hand_target()
+	_s._seen.clear()
+	_s.game.day = 2
+	var hl4: Button = _s._hand_target()
+	if hl1 != _s.menu_btns["소환"] or hl2 != _s.side_btns["일일"] or hl3 != null or hl4 != null:
+		fails += 1
+		print("FAIL 첫날 손 ", hl1, " ", hl2, " ", hl3, " ", hl4)
+	_s.game.day = hl_was[0]
+	_s.game.loops = hl_was[1]
+	_s.game.daily = hl_was[2]
+	_s.game.marks = hl_was[3]
 	_s.game.gems = hg0
 	_s.game.quest_idx = 14   # 첫 환생까지 퀘스트 안내, 막힌 채 성장 화면이면 [강해지기]가 아니라 승급 던전 → 승급
 	_s._refresh()
@@ -558,8 +589,11 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.buy_trait("batch")
 	var h6b: Button = _s._hand_target()   # 남은 포인트로 다음 특성까지
 	_s.game.buy_trait("start1")
-	_s.game.loops = 2   # 두 번째 환생 뒤에는 손 안내 없음
+	var day_was: int = _s.game.day
+	_s.game.loops = 2   # 이튿날부터는 두 번째 환생 뒤에 손 안내 없음
+	_s.game.day = maxi(day_was, 2)
 	var h11: Button = _s._hand_target()
+	_s.game.day = day_was
 	_s.game.loops = 1
 	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() in _s.trait_buttons.values() or h11 != null:
 		fails += 1
