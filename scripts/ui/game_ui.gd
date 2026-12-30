@@ -831,7 +831,8 @@ func _hold_repeat(b: Button) -> void:
 
 
 # 멈춘 그림 한 장이던 엔딩: 지나온 열 월드와 보스가 스쳐 가고(누르면 건너뜀), 일행이 하나씩 나타나며 꽃잎이 날림
-func _ending_show(row: Control, info: Control) -> void:
+func _ending_show(row: Control, head: Control, info: Control) -> void:
+	head.modulate.a = 0.0   # 월드 이름과 겹치지 않게 지나온 월드가 사라진 뒤에
 	var gt := GradientTexture2D.new()   # 꽃잎 한 장
 	gt.gradient = Gradient.new()
 	gt.gradient.colors = PackedColorArray([Color("ffe3ee"), Color("ff9fc4"), Color("ff9fc400")])
@@ -895,6 +896,7 @@ func _ending_show(row: Control, info: Control) -> void:
 	tw.tween_callback(_sfx.bind("tier"))
 	tw.tween_property(past, "modulate:a", 0.0, 0.9)
 	tw.tween_callback(past.queue_free)
+	tw.tween_property(head, "modulate:a", 1.0, 0.4)
 	for c in row.get_children():
 		c.modulate.a = 0.0
 		tw.tween_property(c, "modulate:a", 1.0, 0.35)
@@ -963,7 +965,7 @@ func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 함께 싸�
 	ok.add_theme_font_size_override("font_size", 26)
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_hl(ok, true)
-	_ending_show(row, b)
+	_ending_show(row, v, b)
 	ending_layer.modulate.a = 0.0
 	create_tween().tween_property(ending_layer, "modulate:a", 1.0, 1.0)
 	_sfx("world")
@@ -1885,8 +1887,8 @@ var sfx_mute := false
 var _sfx_players := {}
 
 
-func _battle_sfx(nm: String) -> void:   # 전투 효과음 — 절전 중엔 끔
-	if sleep_layer == null or not sleep_layer.visible:
+func _battle_sfx(nm: String) -> void:   # 전투 효과음 — 절전 중과 소환·엔딩 장면 뒤에서는 끔
+	if (sleep_layer == null or not sleep_layer.visible) and ending_layer == null and not get_children().any(func(c): return c.has_meta("cut")):
 		_sfx(nm)
 
 
@@ -12194,7 +12196,7 @@ func _refresh() -> void:
 	# boss_mult 추가 (보스 피해 펫 표시)
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
-	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
 			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
@@ -12205,7 +12207,7 @@ func _refresh() -> void:
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # 구역/월드 보스 구분 연출용
 			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
 	battle_view.covered = _modal_open()
-	if _pending_reveal > 0 and not battle_view.covered and maxf(battle_view._win_t, battle_view._world_t) <= 0.0:   # 격파 띠와 새 월드 카드가 지나간 뒤에
+	if _pending_reveal > 0 and not battle_view.covered and maxf(battle_view._banner_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0:   # 격파 띠, 새 월드 카드, 던전 개방 띠가 지나간 뒤에
 		_world_reveal(_pending_reveal)
 		_pending_reveal = 0
 	bar.max_value = gap

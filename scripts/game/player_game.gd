@@ -857,6 +857,12 @@ func hero_level() -> Array:
 	return [L, clampf((hero_exp - base) / (20.0 * L), 0.0, 1.0)]
 
 
+func boss_prize() -> float:   # 첫 클리어 보상: 일반은 스테이지 하나에 1, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
+	if g <= best:
+		return 0.0
+	return roundf((5000.0 if g % Formulas.STAGES == 0 else 500.0 if g % CheatModel.ZONE == 0 else float(boss_gap(g))) * Codex.eff(self, 31))
+
+
 func _clear() -> void:
 	Daily.add(self, "kill")   # 주간 처치 레이스 집계
 	Codex.mon_kill(self, g)
@@ -870,10 +876,7 @@ func _clear() -> void:
 	if g > best:
 		Daily.add(self, "record")
 	if is_boss():
-		boss_gem = 0.0
-	if is_boss() and g > best:   # 첫 클리어 보상: 일반은 스테이지 하나에 1, 구역 500, 월드 5000 (환생해도 중복 지급 없음)
-		boss_gem = 5000.0 if g % Formulas.STAGES == 0 else (500.0 if g % CheatModel.ZONE == 0 else float(boss_gap(g)))
-		boss_gem = roundf(boss_gem * Codex.eff(self, 31))
+		boss_gem = boss_prize()
 		gems += boss_gem
 	gold += Training.income(g) * gold_mult()
 	if g > best and g % 1000 == 0:

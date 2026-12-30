@@ -1080,6 +1080,26 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 전투 중 뒤로 가기")
 	_s.battle_view._ct = {}
+	var bvt: Control = _s.battle_view   # 흔들려 왼쪽으로 밀려도 배경이 꺼지지 않게 / 승리 띠는 보스가 쓰러질 때
+	if bvt._bg_ci.size != bvt.size:
+		fails += 1
+		print("FAIL 전투 배경 크기 ", bvt._bg_ci.size, " ", bvt.size)
+	var bvt_i: Dictionary = bvt.info
+	var bvt_g: int = bvt._last_g
+	var bvt_d := {"g": 500, "boss": true, "boss_kind": "구역 보스", "boss_gem": 500.0}
+	bvt.info = bvt_d
+	bvt._last_g = 500
+	bvt._slain = false
+	bvt._win_t = 0.0
+	bvt.update_state(bvt_d.merged({"boss_dmg": 1.0}))
+	if bvt._win_t <= 0.0 or bvt._win_gem != 500.0:
+		fails += 1
+		print("FAIL 승리 띠가 보스가 쓰러질 때 뜨지 않음")
+	bvt._win_t = 0.0
+	bvt._slain = false
+	bvt._chest = []
+	bvt._last_g = bvt_g
+	bvt.info = bvt_i
 	_s._open_page("도전")   # 영어에서도 원정·탑 단추가 오른쪽에서 잘리지 않게
 	_s._refresh()
 	for ctk in ["raid", "tower", "hero", "exp"]:

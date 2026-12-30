@@ -179,6 +179,8 @@ var on_hidden_flash := func(_txt: String): pass   # 메뉴를 크게 펼쳐 전�
 
 
 func flash(txt: String) -> void:
+	if _flash_t > 0.0 and _flash_txt.begins_with("승급") and txt.begins_with("LEVEL UP"):   # 드문 승급 글을 잦은 레벨 업이 지우지 않게
+		return
 	if not is_visible_in_tree():
 		on_hidden_flash.call(txt)
 	_flash_t = 1.2
@@ -290,8 +292,9 @@ func _ct_step(dt: float) -> void:
 			_poofs.append([at, 0.0])
 			_bdie = BDIE_T if _b_pic != null and _ct["win"] else 0.0
 			_bin = 0.0
-			sfx.call("boss_kill")
-		_shake_t = 0.2
+		var last := int(_ct["n"]) >= clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)   # 큰 소리와 흔들림은 마지막 한 번만
+		sfx.call("boss_kill" if last else "hit")
+		_shake_t = 0.2 if last else 0.06
 		for i in range(14):
 			_sparks.append([at, Vector2(randf_range(-260, 260), randf_range(-360, -60)), 0.8])
 	if _ct["t"] >= CT_T:
@@ -793,14 +796,25 @@ func _draw_win() -> void:
 	draw_string(font, Vector2(r.position.x + 50.0, gy + 9.0), Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 1, a))
 
 
-func _boss_fall(quiet: bool) -> void:   # 보물상자, 흔들림, 쓰러지는 보스
+func _boss_fall(d: Dictionary) -> void:   # 보물상자, 흔들림, 쓰러지는 보스, 승리 띠
+	var quiet: bool = d.get("quiet", false)   # 이미 깬 보스를 다시 지나는 동안에는 띠와 상자를 띄우지 않음
 	if _chest.is_empty() and not quiet:
-		_chest = [Vector2(size.x * 0.62, _ground() - 90.0), -320.0, 0.0]
+		_chest = [Vector2(size.x * 0.56, _ground() - 90.0), -320.0, -0.25]   # 번쩍이며 쓰러지는 보스를 가리지 않게 조금 뒤, 앞쪽에
 		_shake_t = 0.25   # 보스 처치 흔들림 (질주 중엔 생략)
 		_stop_t = 0.09   # 히트 스톱 — 처치 순간 화면 움직임을 잠깐 멈춤 (타격감, 상용 액션 공통)
 		sfx.call("boss_kill")   # 보스 처치음
 	_drop(Vector2(size.x * 0.7, _ground() - 95.0))
-	_bdie = BDIE_T if _b_pic != null else 0.0
+	_bdie = 0.0 if _b_pic == null else 0.25 if quiet else BDIE_T   # 질주 중에는 다음 무리를 덮지 않게 짧게
+	if quiet:
+		return
+	var kkind: String = str(info.get("boss_kind", ""))   # 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
+	var gem := float(d.get("boss_gem", 0.0))
+	if kkind == "":
+		_win("보스 처치!", false, gem)
+		return
+	_win("월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", true, gem)
+	for k in range(30):
+		_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
 
 
 func update_state(d: Dictionary) -> void:
@@ -808,30 +822,23 @@ func update_state(d: Dictionary) -> void:
 	if g == _last_g and d.get("boss", false) and info.get("boss", false) and not in_contest():
 		var dead := float(d.get("boss_dmg", 0.0)) >= 1.0 - 1e-9
 		if dead and not _slain:
-			_boss_fall(d.get("quiet", false))
+			_boss_fall(d)
 		_slain = dead
 	if _last_g >= 0 and g > _last_g and not in_contest():
 		if info.get("boss", false):
 			_floats = _floats.filter(func(q): return not (q[0].ends_with("처치!") or q[0].ends_with("격파!")))
-			var kkind: String = str(info.get("boss_kind", ""))   # 구역·월드 보스 처치는 글자·크기를 키우고 파편을 더 뿌림
-			if d.get("quiet", false):   # 이미 깬 보스를 다시 지나는 동안에는 띠와 글자를 띄우지 않음
-				pass
-			elif kkind != "":
-				_win("월드 보스 격파!" if kkind == "월드 보스" else "구역 보스 처치!", true, float(d.get("boss_gem", 0.0)))
-				for k in range(30):
-					_sparks.append([Vector2(size.x * 0.74, size.y * 0.5), Vector2(randf_range(-320, 320), randf_range(-420, -80)), 1.1])
-			else:
-				_win("보스 처치!", false, float(d.get("boss_gem", 0.0)))
 		_boss_hp = 1.0
 		if info.get("boss", false):
 			if not _slain:
-				_boss_fall(d.get("quiet", false))
+				_boss_fall(d)
 			_slain = false
 			for m in _mons:   # 보스 뒤에는 새 무리가 걸어 들어옴
 				m[0] = 1.0; m[1] = 1.0; m[2] = 0.0; m[3] = 0.0
 		else:
 			_kill_mon()
 	if _last_g >= 0 and info.has("world") and int(d.get("world", 0)) > maxi(int(info["world"]), int(info.get("top_world", 0))):   # 새 월드 진입 → 암전 + 월드 이름 카드
+		if _win_t < 2.2:   # 승리 띠는 보스가 쓰러질 때 이미 봄
+			_win_t = 0.0
 		_world_t = 2.2
 		_world_txt = "WORLD %d\n%s" % [int(d["world"]), str(d.get("world_name", ""))]
 		_world_n = int(d["world"])
@@ -842,6 +849,8 @@ func update_state(d: Dictionary) -> void:
 		_foe_ph[0] = 0.0
 		if not d.get("quiet", false):
 			_warn_t = 2.6 if str(d.get("boss_kind", "")) == "월드 보스" else 1.8
+			if str(d.get("boss_kind", "")) != "":
+				sfx.call("boss_in")
 	if info.get("boss", false) and not d.get("boss", false):
 		_warn_t = minf(_warn_t, 0.2) if _banner_t <= 0.0 else 0.0
 	_last_g = g
@@ -893,8 +902,8 @@ func _process(dt: float) -> void:
 			_toasts.pop_front()
 	if not _chest.is_empty():   # 보물상자 낙하·튕김·열림
 		_chest[2] += dt
-		_chest[1] += 1400.0 * dt
-		var ny: float = _chest[0].y + _chest[1] * dt
+		_chest[1] += 1400.0 * dt if _chest[2] >= 0.0 else 0.0
+		var ny: float = _chest[0].y + (_chest[1] * dt if _chest[2] >= 0.0 else 0.0)
 		var floor_y := _ground()
 		if ny > floor_y:
 			ny = floor_y
@@ -935,10 +944,12 @@ func _process(dt: float) -> void:
 			_warn_t = 0.0   # 등장 띠와 겹치지 않게
 			_fail_new = _fail_g != int(info.get("g", 0))
 			_fail_g = int(info.get("g", 0))
+			if _fail_new:   # 넘어진 용사 옆에 새 피해가 뜨지 않게
+				_floats = _floats.filter(func(f): return f.size() <= 5)
 			if on_fail.is_valid():
 				on_fail.call()
 	_fails_seen = int(info.get("boss_fails", 0))
-	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55) and not _slain:
+	if _dmg_t >= (0.25 if info.get("dash", false) else 0.55) and not _slain and not (_fail_new and _fail_t > 1.0):
 		_dmg_t = 0.0
 		_slash_t = SLASH_T
 		_slash_up = not _slash_up
@@ -1050,10 +1061,11 @@ func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블�
 		return
 	var t := _tex("mon_goblin_1")
 	var gh := 74.0 * k
+	var gy := ground + (26.0 if low() else 44.0) * k   # 큰 화면에서는 영웅 앞줄보다 아래로
 	var gw := gh * t.get_width() / t.get_height()
-	var at := Vector2(w * (0.5 + 0.34 * sin(_t * 1.1)), ground + 26.0 * k - absf(sin(_t * 9.0)) * 12.0 * k)
+	var at := Vector2(w * (0.66 + 0.2 * sin(_t * 1.1)), gy - absf(sin(_t * 9.0)) * 12.0 * k)
 	var face := 1.0 if cos(_t * 1.1) > 0.0 else -1.0
-	draw_ellipse_shadow(Vector2(at.x, ground + 26.0 * k), 26.0 * k)
+	draw_ellipse_shadow(Vector2(at.x, gy), 26.0 * k)
 	_glow(at - Vector2(0, gh * 0.5), gh * 0.75, Color(1.0, 0.8, 0.25, 0.5 + 0.2 * sin(_t * 6.0)))
 	_gob_r = Rect2(at.x - gw / 2.0, at.y - gh, gw, gh)
 	draw_texture_rect(t, Rect2(_gob_r.position, Vector2(gw * face, gh)), false, HIT_LIT if _gob_hit > 0.0 else Color(1.25, 1.1, 0.6))
@@ -1113,8 +1125,9 @@ func _draw() -> void:
 		_bg_tex = UiTheme.backdrop(wd, bgk.trim_prefix(str(wd)))
 	var bgt := _bg_tex
 	var bgw := bgt.get_width() * h / bgt.get_height()
-	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h}
+	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t) * (4.0 if in_contest() else 1.0), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h}
 	_bg_ci.position = shk
+	_bg_ci.size = size   # 크기가 0이면 흔들려 밀릴 때 화면 밖으로 여겨 그리지 않음
 	_bg_ci.queue_redraw()
 	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.3)]))   # 발밑부터 어둡게
 	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄: 영웅 뒤에, 양끝은 흐리게
@@ -1351,8 +1364,8 @@ func _draw() -> void:
 		var hit := _atk_t > 0.0   # 피격 — 흰색 번쩍임 + 뒤로 밀림
 		_b_pic = bt   # 오른쪽에서 밀고 들어옴
 		_b_big = bkind != ""
-		_b_rect = Rect2(bx - bw / 2.0, ground - bh + 10, bw, bh)
 		var bdx := pow(1.0 - _bin, 2.0) * w * 0.5
+		_b_rect = Rect2(bx - bw / 2.0 + bdx, ground - bh + 10, bw, bh)   # 들어오다 잡히면 그 자리에서 쓰러짐
 		_b_tint = ZONE_TINT[wd - 1] if bkind == "구역 보스" else Color.WHITE
 		if _rage() and not dash:
 			var rp := 0.5 + 0.5 * sin(_t * 9.0)
@@ -1428,7 +1441,7 @@ func _draw() -> void:
 			for bm: Array in [[0.0, 0.0, 0.3], [0.16, -0.26, 0.6], [0.3, 0.24, 0.45]]:
 				_fx("px_boom", (bq - bm[0]) / 0.7, Vector2(_b_rect.get_center().x + _b_rect.size.x * bm[1], _b_rect.end.y - _b_rect.size.y * bm[2]))
 	var ct := _gold_icon()
-	if not _chest.is_empty():   # 보물상자
+	if not _chest.is_empty() and _chest[2] >= 0.0:   # 보물상자
 		var cht := _tex("chest_open" if _chest[2] >= 0.7 else "chest")
 		var ca := clampf((1.8 - _chest[2]) * 3.0, 0.0, 1.0)
 		var cs := 5.0
@@ -1525,9 +1538,9 @@ func _draw() -> void:
 		draw_style_box(_bar, Rect2(tx, ty, tw, 40))
 
 		draw_string(base, Vector2(tx, ty + 27), Lang.s(ttx), HORIZONTAL_ALIGNMENT_CENTER, tw, _fit_fs(base, ttx, 18, tw - 24.0), Color(1, 0.92, 0.5, slide))
+	_draw_floats(font, w, true)
 	if not _ct_over():
 		_draw_cfx(font, hx, ground, k)
-	_draw_floats(font, w, true)
 	if _fail_t > 0.0:   # 보스 도전 실패 띠 (회색 화면 + 붉은 글)
 		var fa2 := clampf(_fail_t, 0.0, 1.0)
 		if _fail_new:
@@ -1552,7 +1565,7 @@ func _draw() -> void:
 		var wlx := _sx0()   # 양옆 아이콘 줄 사이
 		var wbig: bool = str(info.get("boss_kind", "")) != ""   # 큰 경고는 구역·월드 보스만, 보통 보스는 얇은 한 줄
 		if wbig:   # 화면을 어둡게 하고, 띠 위아래로 흐르는 빗금
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.0, 0.02, 0.45 * wa))
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.0, 0.02, lerpf(0.45, 0.15, clampf(((2.6 if str(info["boss_kind"]) == "월드 보스" else 1.8) - _warn_t - 0.5) / 0.3, 0.0, 1.0)) * wa))   # 처음에만 어둡게, 곧 보스가 보이게
 		var wh := 104.0 if wbig else 48.0
 		_strip(wy, wh, Color(0.08, 0.02, 0.05, 0.88 * wa), Color(0.95, 0.25, 0.2, wa))
 		if wbig:
