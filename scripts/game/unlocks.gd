@@ -328,8 +328,11 @@ static func _collect(p, id: String) -> float:
 	p.exp_news += tk * TICKET_GEMS
 	p.exp_total += 1
 	var r := exp_role(p, id) if p.exp_roles.has(id) else 0
+	var had: float = p.mats[2]
 	p.books[r] = float(p.books[r]) + exp_books(p, id, hrs)
 	Options.add_mat(p, 2, 3.0 * HOUR_MULT.get(hrs, 1.0))   # 영혼석 (영웅 초월)
+	p.exp_mats[r] += exp_books(p, id, hrs)
+	p.exp_mats[4] += p.mats[2] - had
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계
 	p.exp_teams.erase(id)

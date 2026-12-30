@@ -23,13 +23,12 @@ static func keep(p, title: String, fn: Callable) -> void:
 	var had := [p.gems, p.gold, p.stones, p.runes, p.bonus_tickets, p.mats.duplicate(), p.tk]
 	p.gems = 0.0
 	p.gold = 0.0
-	p.stones = 0
-	p.runes = 0.0
+	p.runes = 0.0   # 승급석은 비우지 않음 (남으면 다이아로 바꿔 주므로)
 	p.bonus_tickets = 0
 	p.mats.fill(0.0)
 	p.tk = [0, 0, 0, 0, 0]
 	fn.call()
-	var its := [["tab_패스", p.bonus_tickets], ["cur_stone", p.stones], ["rune", p.runes]]
+	var its := [["tab_패스", p.bonus_tickets], ["cur_stone", p.stones - had[2]], ["rune", p.runes]]
 	for k in range(p.mats.size()):
 		its.append(["mat_%d" % k, p.mats[k]])
 	for k in range(p.tk.size()):

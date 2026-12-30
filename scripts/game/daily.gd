@@ -37,8 +37,8 @@ static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
 	if i == 8 and int(p.daily.get("best0", 0)) < 2000:   # 원정이 열리기 전 대체 칸. 하루 도중에 바뀌면 채운 점수가 사라지므로 하루를 시작할 때의 기록으로
 		return ["스테이지 300개 돌파", "kill", 300]
-	if int(p.daily.get("best0", 0)) >= Formulas.STAGES * 4:   # 5월드부터 환생한 날이 아니면 보스는 하루 몇 마리, 골드 강화는 열 번 남짓
-		return ["골드 강화 5회", "upg", 5] if i == 1 else ["몬스터 300마리 처치", "mon", 300] if i == 3 else s
+	if int(p.daily.get("best0", 0)) >= Formulas.STAGES * 4:   # 5월드부터 환생한 날이 아니면 보스는 하루 몇 마리, 골드 강화는 구매자가 며칠에 한 번
+		return ["레이드 1회 도전", "raid", 1] if i == 1 else ["몬스터 300마리 처치", "mon", 300] if i == 3 else s
 	return s
 
 
@@ -91,7 +91,7 @@ static func wslot_info(p, i: int) -> Array:
 	if i == 4 and b >= Formulas.STAGES * 4:   # 막힌 뒤에는 몇 주 동안 한 층도 못 오름
 		return ["던전 소탕 30회", "dungeon", 30]
 	if b >= Formulas.STAGES * 4:
-		return ["몬스터 3000마리 처치", "mon", 3000] if i == 5 else ["골드 강화 30회", "upg", 30] if i == 6 else s
+		return ["몬스터 3000마리 처치", "mon", 3000] if i == 5 else ["원정 10회 완료", "exp", 10] if i == 6 else s
 	return s
 
 

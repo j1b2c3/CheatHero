@@ -1169,7 +1169,7 @@ func _test_player() -> void:
 	Daily.add(msl, "hunt", 299)   # 5월드부터는 막혀서 되풀이한 사냥도 처치 미션에 셈
 	var msl_h := Daily.slot_done(msl, 3)
 	Daily.add(msl, "kill", 1)
-	_check("late kill mission counts hunts", not msl_h and Daily.slot_done(msl, 3) and Daily.slot_info(msl, 1)[2] == 5 and WorldOpen.world_x(2) == 1.0 and WorldOpen.world_x(10) == 5.0, str([msl_h, Daily.count(msl, "mon")]))
+	_check("late kill mission counts hunts", not msl_h and Daily.slot_done(msl, 3) and Daily.slot_info(msl, 1)[1] == "raid" and not range(8).any(func(i): return Daily.wslot_info(msl, i)[1] in ["upg", "tower"]) and WorldOpen.world_x(2) == 1.0 and WorldOpen.world_x(10) == 5.0, str([msl_h, Daily.count(msl, "mon")]))
 	var gbp := PlayerGame.new(1)   # 승급할 수 있으면 성장 메뉴에 점, 승급하면 사라짐
 	var gbp0 := Badges.menus(gbp).has("성장")
 	gbp.best = CheatModel.ZONE
@@ -1281,6 +1281,20 @@ func _test_player() -> void:
 			mlk.mats[0] += 5.0)
 	mlk.inbox = JSON.parse_string(JSON.stringify(mlk.inbox))
 	_check("unclaimed mail stacks", mlk.inbox.size() == 1 and mlk.inbox[0][2] == 300.0 and mlk.inbox[0][4] == [["mat_0", 15.0]], str(mlk.inbox))
+	var mst := PlayerGame.new(16)   # 승급석이 남는 사람의 못 받은 출석도 다이아로, 가진 승급석은 그대로
+	mst.stones = 1000000
+	Mailbox.keep(mst, "못 받은 보상", func(): Passes._give(mst, Daily.gift(mst, ["cur_stone", 1.0])))
+	_check("spare stones by mail", mst.stones == 1000000 and mst.inbox[0][2] == Daily.STONE_GEMS, str(mst.inbox))
+	var fgp := PlayerGame.new(16)   # 보스에 진 뒤 스킬로 잠깐 전투력이 넘어도 반복 사냥 골드가 이어짐
+	fgp.g = 200
+	fgp.max_g = 200
+	fgp.best = 200
+	fgp.farming = true
+	fgp.cp()
+	fgp._cp *= 1.05 / fgp.ratio()
+	var fgp_g := fgp.gold
+	fgp.step(5.0)
+	_check("farm gold near boss", fgp.g == 200 and fgp.gold > fgp_g, "%d %s" % [fgp.g, fgp.gold - fgp_g])
 	var gfn := PlayerGame.new(16)   # 다 찬 접속 선물과, 넘어갈 때의 소탕으로 채운 상자도 우편으로
 	gfn.daily["online"] = 9999.0
 	var gfn_g: float = gfn.gems

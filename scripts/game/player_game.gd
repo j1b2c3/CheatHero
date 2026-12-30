@@ -320,6 +320,7 @@ var exp_total := 0
 var idle_sec := 0.0
 var idle_paid := 0.0   # 그중 다이아·재료를 이미 준 데까지
 var idle_news := 0.0   # 방금 들어온 방치 다이아 (화면에 알리고 0 으로, 저장 안 함)
+var exp_mats := [0.0, 0.0, 0.0, 0.0, 0.0]   # 그 원정의 네 훈련서와 영혼석
 var exp_news := 0.0   # 방금 끝난 원정의 다이아 (화면에 알리고 0 으로, 저장 안 함)
 
 # 엔딩 연출 (16 문서 2장). 마왕전 피날레 → 컷신 → 리포트, 운영팀 메일 3통
@@ -823,6 +824,7 @@ func step(dt: float) -> void:
 			_carry -= use
 			if r < 1.0:   # 모자란 동안에는 이전 스테이지를 반복하며 골드 사냥
 				blocked = true
+			if r < 1.0 or farming:   # 스킬로 잠깐 1을 넘는 동안에도 이어서
 				_farm_gold(use / climb)
 			if boss_dmg < 1.0 - 1e-9:
 				if boss_t >= lim - 1e-9:   # 시간 초과: 보스 패배, 처음부터 다시
@@ -1434,6 +1436,15 @@ func give_idle(it: Array) -> void:
 func add_books(n: float) -> void:   # 네 역할 훈련서를 고르게
 	for r in range(books.size()):
 		books[r] = float(books[r]) + n * Options.mat_gain(self) * Codex.eff(self, 8)
+
+
+func exp_cards() -> Array:   # 돌아온 원정의 보상 칸. 부르면 비움
+	var out := [[["cur_gem"], exp_news]]
+	for i in range(5):
+		out.append([["book_%d" % i if i < 4 else "mat_2"], exp_mats[i]])
+	exp_news = 0.0
+	exp_mats.fill(0.0)
+	return out.filter(func(x): return x[1] >= 1.0)
 
 
 func idle_cards(it: Array, k := 1.0) -> Array:   # 보상 칸 (받은 것만). 한 칸의 그림 여럿은 그림마다 그 양

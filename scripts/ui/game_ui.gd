@@ -683,8 +683,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 			exl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			exl.add_theme_color_override("font_color", UiTheme.GOLD)
 			ovb.add_child(exl)
-			_gain_cards(ovb, [[["cur_gem"], game.exp_news]], 40)
-			game.exp_news = 0.0
+			_gain_cards(ovb, game.exp_cards(), 40)
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "받기" if own else "광고 보고 2배 ▶"
 		dlg.get_cancel_button().visible = not own
@@ -705,9 +704,17 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 				game.double_offline()
 				_gain_popup.call_deferred("2배 보상", o2)
 				_refresh()))
+		dlg.visibility_changed.connect(func():   # 받은 재료로 바로 강해지게
+			if not dlg.visible:
+				_enh_wait = true)
 		add_child(dlg)
 		dlg.popup_centered()
 		return dlg
+
+
+func _open_enhance() -> void:   # 목록이 아니라 [모두 강화]가 있는 탭
+	_open_page("장비")
+	enh_titles[0].pressed.emit()
 
 
 # 강화 반응 — 실제로 오른 만큼(n>0)만 그 줄을 초록으로 번쩍 후 원래 색 (상용 공통)
@@ -1757,9 +1764,8 @@ func _grow_guide() -> void:
 				_prestige_popup()
 			elif page == "소환":
 				_open_summon(_weak_system())
-			elif page == "강화":   # 목록이 아니라 [모두 강화]가 있는 탭
-				_open_page("장비")
-				enh_titles[0].pressed.emit()
+			elif page == "강화":
+				_open_enhance()
 			else:
 				_open_page(page))
 		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)
@@ -3435,6 +3441,7 @@ func _qh_popup() -> void:
 	var qn := maxi(Daily.qh_free(game) - Daily.qh_used(game), 1)   # 무료는 한 번에
 	var qg := game.farm_preview(Daily.QH_SEC * qn) * Codex.eff(game, 21)
 	_pop_scene(qv, Vector2(460, 210), func(ci, sz): _qh_draw(ci, sz, qg, qn))
+	_gain_cards(qv, game.idle_cards(game.idle_items(Daily.QH_SEC / 3600.0), qn), 40)
 	var ql := Label.new()
 	ql.text = "오늘 %d / %d" % [Daily.QH_MAX - Daily.qh_used(game), Daily.QH_MAX]
 	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6987,6 +6994,7 @@ func _modal_open(cuts := true) -> bool:   # cuts: 등장 장면도 셈
 
 var _back_shown := false   # 복귀 선물이 든 우편을 띄웠는지
 var _attend_wait := true
+var _enh_wait := false   # 방치 보상을 받음 → 이어지는 창이 끝나면 강화 화면
 var _modal_ms := -999999   # 창이 떠 있던 마지막 때
 var _hold_t := 0.0   # 창을 보고 있는 시간
 var _press_ms := -999999   # 마지막으로 누른 때
@@ -7015,6 +7023,11 @@ func _check_offers(gm) -> void:
 		_back_shown = true
 		_mail_popup()
 		return
+	if _enh_wait:
+		_enh_wait = false
+		if Enhance.gear_x(gm) >= 1.1:
+			_open_enhance()
+			return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
 	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
@@ -9605,7 +9618,7 @@ func _build_contents() -> void:
 	ct["exp"] = e
 	e["ad"] = _btn(e["side"], "광고 ▶\n즉시 완료", func(): _ad(func(): _claim("원정 완료", func():
 		Ads.watch(game, "exp", -1)
-		game.exp_news = 0.0)))
+		game.exp_cards())))
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
 	e["body"].add_child(slots)
@@ -9939,7 +9952,7 @@ func _refresh_contents() -> void:
 				rb.disabled = gm.exp_teams.has(id)
 				rb.icon = UiTheme.icon("res://assets/icons/book_%d.png" % Unlocks.exp_role(gm, id), 28)
 				rb.tooltip_text = Companions.ROLES[Unlocks.exp_role(gm, id)]
-				rb.text = "+%s" % [NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8))]
+				rb.text = "+%s" % [NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
 
@@ -10070,6 +10083,11 @@ func _refresh_dungeons() -> void:
 	var any_ad := range(Dungeons.NAMES.size()).any(func(k): return Dungeons.ad_target(gm, k) == k)   # 던전이 함께 쓰는 광고 횟수는 머리에 한 번만
 	dg_info.text = "소탕 Lv.%d%s" % [Dungeons.max_level(gm), "   %s %d / %d" % ["추가" if Ads.skip(gm) else "광고", Ads.left(gm, "dungeon"), Ads.SURFACES["dungeon"][1]] if any_ad else ""] if ok else "1-100 개방"
 	var next_dg := range(Dungeons.OPEN.size()).filter(func(k): return gm.max_g < Dungeons.OPEN[k])   # 다음에 열릴 던전 하나는 미리 보임
+	var hot := Dungeons.hot(gm)
+	if dg_box.get_meta("hot", -1) != hot:   # 오늘 두 배인 던전을 맨 위로
+		dg_box.set_meta("hot", hot)
+		for i in range(dg_ui.size()):
+			dg_box.move_child(dg_ui[i]["root"], 1 + (0 if i == hot else i + 1 if i < hot else i))
 	var any := false
 	for i in range(Dungeons.NAMES.size()):
 		var b: Dictionary = dg_ui[i]
@@ -12495,7 +12513,7 @@ func _refresh() -> void:
 			attend_tiles[i].set_meta("amt", -1.0)
 			(attend_tiles[i].get_node("amt") as Label).text = ""
 		_rar_mark(attend_tiles[i], int(Companions.info(ahd)["rarity"]) if ahd != "" else -1)
-	var any_r: bool = _badge.has("미션")   # 위에서 이미 계산함
+	var any_r: bool = _badge.has("미션") or not gm.inbox.is_empty() or Daily.gift_wait(gm) == 0.0   # [모두 받기]가 우편과 접속 선물도 받음
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
 	claim_all_btn.visible = any_r
@@ -12810,8 +12828,8 @@ func _refresh() -> void:
 		gm.batch_news = 0
 		gm.batch_heroes = 0
 	if gm.exp_news > 0.0 and calm:
-		battle_view.toast("원정 완료   다이아 +%s" % NumFmt.korean(roundf(gm.exp_news)))
-		gm.exp_news = 0.0
+		battle_view.toast("원정 완료   다이아 +%s   훈련서 +%s" % [NumFmt.korean(roundf(gm.exp_news)), NumFmt.korean(roundf(gm.exp_mats[0] + gm.exp_mats[1] + gm.exp_mats[2] + gm.exp_mats[3]))])
+		gm.exp_cards()
 	if gm.idle_news > 0.0 and calm:
 		battle_view.toast("방치 보상   다이아 +%s" % NumFmt.korean(gm.idle_news))
 		gm.idle_news = 0.0

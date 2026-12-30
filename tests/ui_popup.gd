@@ -150,6 +150,10 @@ func _process(_dt: float) -> bool:
 		for k in range(2):
 			_s._check_offers(_s.game)
 			aw.append(_s.get_children().filter(func(x): return x is Window and x.visible).map(func(x): return x.title.left(5)))
+		if not _s._enh_wait:
+			_bad += 1
+			print("FAIL 방치 보상 뒤 강화 화면 차례")
+		_s._enh_wait = false
 		_s._ready_done = false
 		if aw != [["출석 보상"], ["출석 보상"]] or _s._attend_wait:
 			_bad += 1
