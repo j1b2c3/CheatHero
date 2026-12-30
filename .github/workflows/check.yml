@@ -1,0 +1,37 @@
+name: 검사
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scope:
+    name: Codex 범위
+    if: startsWith(github.head_ref, 'codex/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: 맡은 파일만 고쳤는지
+        run: |
+          git show origin/main:tools/check_scope.py > "$RUNNER_TEMP/check_scope.py"
+          python3 "$RUNNER_TEMP/check_scope.py" origin/main
+  game:
+    name: 게임 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 받기
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP"/godot/Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - run: godot --headless --path . --import
+      - run: godot --headless --path . --script tests/run_tests.gd
+      - run: godot --headless --path . --script tests/run_lang.gd
+      - run: godot --headless --path . --script tests/ui_portrait.gd
