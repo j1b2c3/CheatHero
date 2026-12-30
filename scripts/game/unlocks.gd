@@ -15,7 +15,7 @@ const RAID_UNLOCK := [1000, 20001, 37501]   # 1-1000, 5-1, 8-2501 (전역 스테
 const TEAMS := {   # id → [이름, 해금 스테이지, 인원, 시스템(2 영웅, 3 펫)]
 	"t1": ["원정대 1팀", 2000, 3, 2],
 	"t2": ["원정대 2팀", 5001, 3, 2],
-	"pet": ["원정대 펫 팀", 22501, 2, 3],
+	"pet": ["원정대 펫 팀", 21001, 2, 3],
 	"t3": ["원정대 3팀", 27501, 3, 2],
 }
 const HOUR_OPTIONS := [8, 60, 360]   # 게임 시계 1시간 = 실제 1분. 켜 둔 동안은 짧게, 끌 때는 길게
@@ -248,7 +248,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 		mul += HOUR_MULT.get(hrs, 1.0)
 		if p.exp_roles.has(id):
 			bk[exp_role(p, id)] = bk.get(exp_role(p, id), 0.0) + exp_books(p, id, hrs)
-	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg]] + bk.keys().map(func(r): return [["book_%d" % r], bk[r]])
+	return [[["cur_gem"], gem], [["mat_2"], 3.0 * mul * mg]] + bk.keys().map(func(r): return [[exp_icon(r)], bk[r]])
 
 
 static func team_open(p, id: String) -> bool:
@@ -274,6 +274,8 @@ static func exp_reward(p, id: String, hours: int) -> float:
 	return (3.0 + team_grade(p, id) * 0.3) * HOUR_MULT.get(hours, 1.0) * Codex.eff(p, 27)   # 옛 저장의 4·12분은 8분과 같게
 
 
+const EXP_RUNE := 4   # 역할 자리에서 룬을 고른 팀
+const EXP_RUNES := 5.0   # SSR 셋이 8분에 가져오는 룬
 const EXP_BOOK := 0.25   # 8분 원정이 가져오는 훈련서: SSR 셋이면 레이드 한 번의 이만큼
 
 
@@ -281,27 +283,31 @@ static func exp_role(p, id: String) -> int:   # 보낼 영웅의 역할. 그 역
 	return int(p.exp_teams[id].get("role", p.exp_roles[id])) if p.exp_teams.has(id) else int(p.exp_roles[id])
 
 
+static func exp_icon(r: int) -> String:
+	return "rune" if r == EXP_RUNE else "book_%d" % r
+
+
 static func exp_turn(p, id: String) -> bool:   # 다음 역할로
 	if p.exp_teams.has(id) or not p.exp_roles.has(id):
 		return false
-	p.exp_roles[id] = (exp_role(p, id) + 1) % Companions.ROLES.size()
+	p.exp_roles[id] = (exp_role(p, id) + 1) % (EXP_RUNE + 1)
 	return true
 
 
 static func exp_heroes(p, id: String) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 같은 역할이면 그다음 셋
 	Companions._ensure()
 	var r := exp_role(p, id)
-	var ids: Array = Companions.all.filter(func(c): return Companions.role_i(c["id"]) == r and Companions.owned(p, c["id"]))
+	var ids: Array = Companions.all.filter(func(c): return (r == EXP_RUNE or Companions.role_i(c["id"]) == r) and Companions.owned(p, c["id"]))
 	ids.sort_custom(func(a, b): return [a["rarity"], a["id"]] > [b["rarity"], b["id"]])
 	var n: int = p.exp_roles.keys().filter(func(t): return t < id and team_open(p, t) and exp_role(p, t) == r).size() * TEAMS[id][2]
 	return ids.slice(n, n + TEAMS[id][2]).map(func(c): return c["id"])
 
 
-static func exp_books(p, id: String, hours: int) -> float:
+static func exp_books(p, id: String, hours: int) -> float:   # 고른 역할의 훈련서나 룬
 	if not p.exp_roles.has(id):
 		return 0.0
 	var q: float = exp_heroes(p, id).reduce(func(a, x): return a + Companions.info(x)["rarity"] + 1.0, 0.0) / 12.0
-	return ceilf(HeroParty.raid_books(p) * EXP_BOOK * q * HOUR_MULT.get(hours, 1.0))
+	return ceilf((EXP_RUNES if exp_role(p, id) == EXP_RUNE else HeroParty.raid_books(p) * EXP_BOOK) * q * HOUR_MULT.get(hours, 1.0))
 
 
 static func dispatch(p, id: String, hours: int) -> bool:
@@ -329,9 +335,13 @@ static func _collect(p, id: String) -> float:
 	p.exp_total += 1
 	var r := exp_role(p, id) if p.exp_roles.has(id) else 0
 	var had: float = p.mats[2]
-	p.books[r] = float(p.books[r]) + exp_books(p, id, hrs)
+	if r == EXP_RUNE:
+		p.runes += exp_books(p, id, hrs)
+		p.exp_mats[5] += exp_books(p, id, hrs)
+	else:
+		p.books[r] = float(p.books[r]) + exp_books(p, id, hrs)
+		p.exp_mats[r] += exp_books(p, id, hrs)
 	Options.add_mat(p, 2, 3.0 * HOUR_MULT.get(hrs, 1.0))   # 영혼석 (영웅 초월)
-	p.exp_mats[r] += exp_books(p, id, hrs)
 	p.exp_mats[4] += p.mats[2] - had
 	p.say("expedition_done")
 	Daily.add(p, "exp")   # 일일 미션 집계

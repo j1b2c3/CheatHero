@@ -802,20 +802,20 @@ func _test_player() -> void:
 	pgg.summon(0, 50000)
 	_check("diamond piggy bank", pg1 == [5000.0, false] and pg2 == 6000.0 and pg3 == [6000.0, 6000.0, 0.0] and pgg.pig == Packages.PIG_CAP and not Packages.can_buy(pgg, "pig"), str([pg1, pg2, pg3, pgg.pig]))
 	_check("package contents fit name", pkg_thin.is_empty(), str(pkg_thin))
-	var stg := PlayerGame.new(1)   # 10강마다 보스 피해·던전 보상·방치 시간 가운데 하나를 고름. 되돌리면 다이아 300
+	var stg := PlayerGame.new(1)   # 5강마다 보스 피해·던전 보상·방치 보상 가운데 하나를 고름. 되돌리면 다이아 300
 	stg.best = 20000
 	stg.max_g = 20000
-	stg.repeat_count = 39
+	stg.repeat_count = 19
 	var stv := [stg.step_left(), Dungeons.frag_run(stg)]
 	var st_ok := [0, 1, 1, 2].map(func(k): return stg.pick_step(k))
 	var stl := PlayerGame.new(1)
 	stl.from_dict(JSON.parse_string(JSON.stringify(stg.to_dict())))
-	_check("trait step pick", stv[0] == 3 and st_ok == [true, true, true, false] and stg.step_pick == [1, 2, 0] and stl.step_pick == [1, 2, 0] and is_equal_approx(Dungeons.frag_run(stg) / stv[1], 1.2) and is_equal_approx(stg.step_bonus(0), 0.1), str([stv, st_ok, stg.step_pick]))
+	_check("trait step pick", stv[0] == 3 and st_ok == [true, true, true, false] and stg.step_pick == [1, 2, 0] and stl.step_pick == [1, 2, 0] and is_equal_approx(Dungeons.frag_run(stg) / stv[1], 1.1) and is_equal_approx(stg.step_bonus(0), 0.05), str([stv, st_ok, stg.step_pick]))
 	stg.gems = 300.0
 	_check("trait step reset", stg.reset_steps() and stg.gems == 0.0 and stg.step_left() == 3 and not stg.reset_steps(), str(stg.step_pick))
 	var stold := stl.to_dict()
 	stold.erase("step_pick")
-	stold["repeat_count"] = 40
+	stold["repeat_count"] = 20
 	stl.from_dict(JSON.parse_string(JSON.stringify(stold)))
 	_check("trait step old save", stl.step_pick == [2, 1, 1] and stl.step_left() == 0, str(stl.step_pick))
 	# 전투 도트마다 숨쉬기 장면이 있고 크기가 맞는지 (새 그림을 넣고 tools/gen_breathe.py 를 안 돌리면 걸림)
@@ -2585,6 +2585,32 @@ func _test_player() -> void:
 	var xr_lock := not Unlocks.exp_turn(xr, "t1")
 	Unlocks.advance(xr, 61.0)
 	_check("expedition role", xr_turn and xr_lock and xr_h.size() == 6 and xr_h.all(func(id): return Companions.role_i(id) == 2 and xr_h.count(id) == 1) and xr_n > 0.0 and is_equal_approx(xr.books[2], xr_n) and xr.books[0] == 0.0, str([xr_turn, xr_lock, xr_h, xr_n, xr.books]))
+	for xk in range(2):   # 역할 넷 다음은 룬
+		Unlocks.exp_turn(xr, "t1")
+	var xr_r := Unlocks.exp_books(xr, "t1", 360)
+	var xr_b := [xr.runes, xr.books.duplicate()]
+	Unlocks.dispatch(xr, "t1", 360)
+	Unlocks.advance(xr, 361.0)
+	_check("expedition rune", Unlocks.exp_role(xr, "t1") == Unlocks.EXP_RUNE and xr_r >= 10.0 and is_equal_approx(xr.runes - xr_b[0], xr_r) and str(xr.books) == str(xr_b[1]) and Unlocks.exp_turn(xr, "t1") and Unlocks.exp_role(xr, "t1") == 0, str([xr_r, xr.runes, xr_b]))
+	var au_r := PlayerGame.new(5)   # 저절로 도는 환생은 룬을 남김
+	au_r.best = 3000
+	for s in PlayerGame.SYS:
+		au_r.enh[s][2] = 10
+		au_r.opts[s] = [[0, 2], [0, 2], [2, 2]]
+	au_r.runes = 3000.0
+	au_r._auto_batch()
+	var au_keep: float = au_r.runes
+	au_r.run_batch(false)
+	_check("auto rebirth keeps runes", au_keep == 3000.0 and au_r.runes < 1100.0, str([au_keep, au_r.runes]))
+	var rsn := PlayerGame.new()   # 지난 균열 기간에서 다음 균열 기간으로 바로 넘어와도 새 균열의 몫을 받음
+	rsn.best = 5000
+	rsn.max_g = 5000
+	while not Rift.active(rsn):
+		rsn.day += 1
+	Rift.advance(rsn, 60.0, true)
+	var rsn_s := Passes.season_of(rsn)
+	rsn.real_days_passed(28)
+	_check("rift next season share", Passes.season_of(rsn) == rsn_s + 1 and Rift.active(rsn) and float(Rift.st(rsn)["s"]) > 1.0, str(Rift.st(rsn)))
 	var rt_load := PlayerGame.new()
 	rt_load.from_dict(JSON.parse_string(JSON.stringify(rtp.to_dict())))
 	_check("hero party save", str(rt_load.hero_floor) == str(rtp.hero_floor) and str(rt_load.books) == str(rtp.books) and rt_load.hero_teams == rtp.hero_teams, str([rt_load.hero_floor, rt_load.books]))
@@ -3119,7 +3145,7 @@ func _test_player() -> void:
 	var dlt_r: Array = [Dungeons.rewards(dlt, 6)[0][1], dlt.runes]
 	_check("late dungeons", Dungeons.fresh(dlt, 5) == 270 and Dungeons.run(dlt, 5) and Dungeons.run(dlt, 6) and is_equal_approx(dlt.runes - dlt_r[1], dlt_r[0]) and Dungeons.left(dlt, 6) == 2, str(dlt_r))
 	_check("hero shard dungeon", dlt_h.map(func(h): return h[0]) == ["c42", "c31", Companions.HERO] and range(3).all(func(k): return Companions.shards(dlt, dlt_h[k][0]) - dlt_s[k] == [3, 5, 10][k]) and not Companions.owned(dlt, "c51"), str(dlt_h))
-	var hot_seen := []   # 날마다 열린 던전 하나가 두 배. 스탯 던전은 빼고, 안 열린 것은 고르지 않음
+	var hot_seen := []   # 날마다 열린 던전 하나가 두 배. 스탯 던전과 3월드부터의 골드 던전은 빼고, 안 열린 것은 고르지 않음
 	for hot_d in range(6, 12):
 		dlt.day = hot_d
 		hot_seen.append(Dungeons.hot(dlt))
@@ -3129,7 +3155,7 @@ func _test_player() -> void:
 		hp.max_g = 5000
 		hp.day = d
 		return [Dungeons.hot(hp), _got(hp, "frag", func(): Dungeons.run(hp, 1)), _got(hp, "gold", func(): Dungeons.run(hp, 0)) / Dungeons.gold_reward(hp)])
-	_check("dungeon of the day", hot_seen == [0, 1, 3, 4, 5, 6] and hot_r[0][0] == 1 and hot_r[1][0] == 0 and is_equal_approx(hot_r[0][1], hot_r[1][1] * 2.0) and is_equal_approx(hot_r[0][2], 1.0) and is_equal_approx(hot_r[1][2], 2.0), str([hot_seen, hot_r]))
+	_check("dungeon of the day", hot_seen == [3, 4, 5, 6, 1, 3] and hot_r[0][0] == 1 and hot_r[1][0] == 0 and is_equal_approx(hot_r[0][1], hot_r[1][1] * 2.0) and is_equal_approx(hot_r[0][2], 1.0) and is_equal_approx(hot_r[1][2], 2.0), str([hot_seen, hot_r]))
 	var hsd: Array = [18500, 18501, 30001, 40001].map(func(g):   # 월드가 오르면 더 높은 등급의 조각이 나옴
 		dlt.max_g = g
 		return [Dungeons.can_run(dlt, 5), Dungeons.hero_shards(dlt).map(func(h): return h[1])])

@@ -100,7 +100,6 @@ var step_cards: Array = []   # 특성 강화 단계 보상 [[칸, 지금 값, �
 var repeat_bar: Array = []   # [막대, 글, 이름]
 var btn_respec: Button
 var step_reset: Button   # 고른 단계 되돌리기
-var ratio_btns := {}
 var chk_auto: CheckButton
 var chk_batch_cheat: CheckBox
 var save_label: Label
@@ -6645,6 +6644,7 @@ func _build_growth() -> void:
 		battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 2.35), 1.35))
 	row2.add_child(win)
 	row2.move_child(win, grow_dg_btn.get_index())
+	v.move_child(pcv.get_parent(), 0)   # 능력치는 저절로 오르므로 누를 것이 있는 승급을 위에
 
 
 # ── 상점 탭 ──
@@ -8084,12 +8084,12 @@ func _build_traits() -> void:
 	step_reset = _btn(rrow, "초기화", _step_reset_popup)
 	btn_respec = _btn(rrow, "특성 재배치", _respec_popup)
 	btn_respec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sgr := GridContainer.new()   # 10강마다 셋 가운데 하나를 골라 올림
+	var sgr := GridContainer.new()   # 5강마다 셋 가운데 하나를 골라 올림
 	sgr.columns = 3
 	sgr.add_theme_constant_override("h_separation", 8)
 	v.add_child(sgr)
 	step_cards = []
-	for st in [["보스 피해", "ct_raid", "d8483c"], ["던전 보상", "dg_1", "e2a83c"], ["방치 시간", "../art/chest", "2fb39a"]]:
+	for st in [["보스 피해", "ct_raid", "d8483c"], ["던전 보상", "dg_1", "e2a83c"], ["방치 보상", "../art/chest", "2fb39a"]]:
 		var scv := _card(sgr)
 		_card_tint(scv.get_parent(), Color(st[2]))
 		scv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -8125,18 +8125,8 @@ func _build_traits() -> void:
 		autoc.add_child(r)
 		r.visibility_changed.connect(func(): autoc.get_parent().visible = autoc.get_children().any(func(q): return q.visible))
 		return r
-	var pick := func(r: Node, t: String, cb: Callable) -> Button:
-		var pb := _btn(r, t, cb)
-		pb.toggle_mode = true
-		_flat(pb)
-		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		return pb
 	var arow: HBoxContainer = hrow.call()
 	chk_auto = _switch(arow, "자동 환생·승급", game.auto_on, func(on: bool): game.auto_on = on; _refresh())
-	for r in [[2.0, "늦게"], [4.0, "보통"], [8.0, "빨리"]]:   # 보스를 이만큼 압도하지 못하면 환생: 값이 클수록 일찍
-		ratio_btns[r[0]] = pick.call(arow, r[1], func(): game.auto_ratio = r[0]; _refresh())
-		ratio_btns[r[0]].size_flags_horizontal = Control.SIZE_FILL
-		ratio_btns[r[0]].custom_minimum_size = Vector2(88, 50)
 	chk_batch_cheat = CheckBox.new()
 	chk_batch_cheat.text = "일괄 처리가 치트도 사용 (V₩ 충전·★5까지 구매·골드 상자·영구 상품)"
 	chk_batch_cheat.toggled.connect(func(on): game.batch_cheat = on)
@@ -8405,7 +8395,7 @@ func _claim_all_season() -> void:
 func _step_reset_popup() -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "특성 초기화"
-	dlg.dialog_text = "보스 피해, 던전 보상, 방치 시간을 다시 고릅니다."
+	dlg.dialog_text = "보스 피해, 던전 보상, 방치 보상을 다시 고릅니다."
 	dlg.ok_button_text = "초기화  %s" % NumFmt.korean(PlayerGame.STEP_RESET)
 	dlg.cancel_button_text = "취소"
 	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
@@ -10114,8 +10104,8 @@ func _refresh_contents() -> void:
 				var rb: Button = e["role_" + id]
 				rb.visible = op
 				rb.disabled = gm.exp_teams.has(id)
-				rb.icon = UiTheme.icon("res://assets/icons/book_%d.png" % Unlocks.exp_role(gm, id), 28)
-				rb.tooltip_text = Companions.ROLES[Unlocks.exp_role(gm, id)]
+				rb.icon = UiTheme.icon("res://assets/icons/%s.png" % Unlocks.exp_icon(Unlocks.exp_role(gm, id)), 28)
+				rb.tooltip_text = (Companions.ROLES + ["룬"])[Unlocks.exp_role(gm, id)]
 				rb.text = "+%s" % [NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
@@ -10440,6 +10430,8 @@ func _refresh_options() -> void:
 				opc.add_theme_stylebox_override("panel", osb)
 			var rn: int = Options.batch_n(gm) if opt_many else 1
 			var rup: String = "" if o.size() < 2 or int(o[1]) >= Options.RANK_UP.size() else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.up_chance(gm, si, i, rn) * 100.0, 2 if rn == 1 else 1 if Options.up_chance(gm, si, i, rn) < 0.1 else 0).trim_suffix(".0")   # (소수 한 자리)
+			if rup != "" and not page_big and int(o[1]) >= 4:   # SSR부터는 확률이 너무 낮아 확정까지 남은 횟수로
+				rup = "   확정 %s회" % NumFmt.korean(Options.up_left(gm, si, i))
 			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (rn if o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si) or Options.maxed(gm, si, i)
 			rb.custom_minimum_size.x = 150 if page_big else 252
@@ -13008,7 +13000,7 @@ func _refresh() -> void:
 		gm.batch_news = 0
 		gm.batch_heroes = 0
 	if gm.exp_news > 0.0 and calm:
-		battle_view.toast("원정 완료   다이아 +%s   훈련서 +%s" % [NumFmt.korean(roundf(gm.exp_news)), NumFmt.korean(roundf(gm.exp_mats[0] + gm.exp_mats[1] + gm.exp_mats[2] + gm.exp_mats[3]))])
+		battle_view.toast(("원정 완료   다이아 +%s   훈련서 +%s" if gm.exp_mats[5] == 0.0 else "원정 완료   다이아 +%s   룬 +%s") % [NumFmt.korean(roundf(gm.exp_news)), NumFmt.korean(roundf(gm.exp_mats[0] + gm.exp_mats[1] + gm.exp_mats[2] + gm.exp_mats[3] if gm.exp_mats[5] == 0.0 else gm.exp_mats[5]))])
 		gm.exp_cards()
 	if gm.idle_news > 0.0 and calm:
 		battle_view.toast("방치 보상   다이아 +%s" % NumFmt.korean(gm.idle_news))
@@ -13528,9 +13520,6 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	btn_repeat.text = "강화  %d점" % maxi(gm.trait_points(), 1)
 	btn_repeat.visible = tall
 	btn_respec.visible = gm.respec_free and not gm.traits.is_empty() and gm.trait_points_earned < PlayerGame.trait_total()
-	for rb in ratio_btns:
-		ratio_btns[rb].set_pressed_no_signal(is_equal_approx(gm.auto_ratio, rb))
-		ratio_btns[rb].disabled = not gm.auto_on   # 꺼져 있으면 흐리게
 	chk_batch.set_pressed_no_signal(gm.batch_on)
 	stat_auto_chk.set_pressed_no_signal(gm.stat_auto)
 	chk_auto.set_pressed_no_signal(gm.auto_on)

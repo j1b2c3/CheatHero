@@ -60,8 +60,8 @@ const TRAITS := {
 	"start2": {"name": "출발 지점 II", "cost": 4, "req": ["start1"], "desc": "기록 50%부터"},
 }
 const TRAIT_ORDER := ["batch", "start1", "auto", "start2"]
-const REPEAT_STEP := 10   # 특성 강화 10번마다 한 단계. 셋 가운데 하나를 골라 올림
-const STEP_PCT := [0.10, 0.10, 0.10]   # 한 단계에 오르는 비율 (보스 피해, 던전 보상, 방치 시간)
+const REPEAT_STEP := 5   # 특성 강화 5번마다 한 단계. 셋 가운데 하나를 골라 올림
+const STEP_PCT := [0.05, 0.05, 0.05]   # 한 단계에 오르는 비율 (보스 피해, 던전 보상, 방치 보상)
 const STEP_RESET := 300.0   # 고른 것을 되돌리는 다이아 (영웅 초기화와 같음)
 const REPEAT_MULT := 1.05   # 특성을 다 배운 뒤 1포인트마다 전투력 배수 (끝없음)
 var traits := {}                 # 구매한 노드 id → true
@@ -78,7 +78,7 @@ var auto_on := true
 var spend_first := false   # 방치 골드를 받은 뒤 첫 자동 환생 전 (저장 안 함)
 var auto_hold := false   # 창을 보는 동안 자동 승급·환생을 미룸 (화면이 정함, 저장 안 함)
 const AUTO_MARKS := 25   # 한도까지 이보다 적게 남았으면 저절로 환생하지 않고 다음 승급까지 모아 받음
-var auto_ratio := 4.0            # 자동 환생 기준 압도 비율 (2·4·8 중 선택)
+var auto_ratio := 4.0            # 자동 환생 기준 압도 비율
 var auto_cheat_days := true      # 승급석이 모자라면 필요한 만큼 하루 종료 (치트를 쓴 적이 있을 때만)
 var batch_cheat := false         # 일괄 처리가 치트(충전·구매·골드 상자)까지 수행
 
@@ -320,7 +320,7 @@ var exp_total := 0
 var idle_sec := 0.0
 var idle_paid := 0.0   # 그중 다이아·재료를 이미 준 데까지
 var idle_news := 0.0   # 방금 들어온 방치 다이아 (화면에 알리고 0 으로, 저장 안 함)
-var exp_mats := [0.0, 0.0, 0.0, 0.0, 0.0]   # 그 원정의 네 훈련서와 영혼석
+var exp_mats := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # 그 원정의 네 훈련서와 영혼석, 룬
 var exp_news := 0.0   # 방금 끝난 원정의 다이아 (화면에 알리고 0 으로, 저장 안 함)
 
 # 엔딩 연출 (16 문서 2장). 마왕전 피날레 → 컷신 → 리포트, 운영팀 메일 3통
@@ -1418,7 +1418,8 @@ func _idle_due() -> Array:
 	var r: float = OFFLINE_GEMS_H * Codex.eff(self, 30) / 3600.0
 	var gm := floorf(r * idle_sec) - floorf(r * idle_paid)
 	idle_paid = idle_sec
-	return [gm, range(3).map(func(i): return b[i] - a[i])]
+	var k := 1.0 + step_bonus(2)
+	return [roundf(gm * k), range(3).map(func(i): return (b[i] - a[i]) * k)]
 
 
 func _give_online() -> void:
@@ -1444,8 +1445,8 @@ func add_books(n: float) -> void:   # 네 역할 훈련서를 고르게
 
 func exp_cards() -> Array:   # 돌아온 원정의 보상 칸. 부르면 비움
 	var out := [[["cur_gem"], exp_news]]
-	for i in range(5):
-		out.append([["book_%d" % i if i < 4 else "mat_2"], exp_mats[i]])
+	for i in range(6):
+		out.append([["book_%d" % i if i < 4 else ["mat_2", "rune"][i - 4]], exp_mats[i]])
 	exp_news = 0.0
 	exp_mats.fill(0.0)
 	return out.filter(func(x): return x[1] >= 1.0)
@@ -1466,11 +1467,11 @@ func offline_reward(sec: float) -> float:
 			_farm_gold(sec, true)
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + vip_sum("idle") * 3600.0 + Options.offline_hours(self) * 3600.0   # 옵션 오프라인 시간
-	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3) * (1.0 + step_bonus(2))
+	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3)
 	var used := minf(sec, cap)
 	var before := gold
 	var hunts := _farm_gold(used, true)   # 사냥 횟수 받음
-	gold += (gold - before) * (Codex.eff(self, 19) - 1.0)
+	gold += (gold - before) * (Codex.eff(self, 19) * (1.0 + step_bonus(2)) - 1.0)
 	if ad_gold_left <= 0.0:
 		gold += (gold - before) * minf(buffed / used, 1.0)
 	var got := gold - before
@@ -1527,10 +1528,10 @@ static func day_left() -> int:   # 다음 자정까지 초
 func real_days_passed(n: int) -> void:
 	if n >= 3:   # 이틀 넘게 쉬고 돌아옴
 		Packages.trigger(self, "lim_return")
-	var rift_on := Rift.active(self)
+	var rift_on := Passes.season_of(self) if Rift.active(self) else -1   # 오래 쉬면 지난 시즌의 균열에서 새 시즌의 균열로 바로 넘어옴
 	for i in range(clampi(n, 0, 60)):
 		_day_pass(false, i > 0)
-	if not rift_on and Rift.active(self):   # 자는 동안 열린 균열: 열린 자정부터 지금까지의 몫
+	if Rift.active(self) and Passes.season_of(self) != rift_on:   # 자는 동안 열린 균열: 열린 자정부터 지금까지의 몫
 		Rift.advance(self, (Rift.DAYS - Rift.days_left(self)) * 86400.0 + 86400.0 - day_left(), true)
 	if n >= 3:
 		Mailbox.send(self, "복귀 선물", "", minf((n - 1) * Mailbox.BACK_GEMS, Mailbox.BACK_MAX))
@@ -1682,7 +1683,7 @@ func buy_trait(id: String) -> bool:
 	return true
 
 
-func step_bonus(k: int) -> float:   # 특성 강화 단계 보상 (k: 0 보스 피해, 1 던전 보상, 2 방치 시간)
+func step_bonus(k: int) -> float:   # 특성 강화 단계 보상 (k: 0 보스 피해, 1 던전 보상, 2 방치 보상)
 	return STEP_PCT[k] * step_pick[k]
 
 
@@ -1775,13 +1776,13 @@ func summon_star5(s: int, use_cheat := false) -> Dictionary:
 func _auto_batch() -> void:
 	var n0 := total_pulls
 	var h0 := Companions.discovered(self)
-	run_batch(batch_on)
+	run_batch(batch_on, false)
 	Companions.sync(self)
 	batch_heroes += Companions.discovered(self) - h0
 	batch_news += int(total_pulls - n0)
 
 
-func run_batch(pulls := true) -> void:
+func run_batch(pulls := true, spend_runes := true) -> void:   # 저절로 도는 환생은 룬을 남겨 직접 돌리게 함
 	if batch_cheat:
 		for id in ONE_TIME:   # 배속·광고 제거·외형은 한 번만 사면 되는 영구 상품
 			if not owned[id]:
@@ -1803,7 +1804,7 @@ func run_batch(pulls := true) -> void:
 				rr += 1
 		sumlv_auto()   # 소환 레벨 자동 상승
 		Enhance.auto(self)   # 분해·강화 (치트 경로는 쓰지 않음)
-		Options.auto(self)   # 전용 장비·옵션 자동
+		Options.auto(self, spend_runes)   # 전용 장비·옵션 자동
 		grow_collections()   # 도감·영웅 조각 강화
 	upgrade_all()
 
@@ -1888,7 +1889,7 @@ const SAVE_VERSION := 1
 const PULL_LOG := 30
 const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
-		"traits", "repeat_count", "trait_points_earned", "respec_free", "farming", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		"traits", "repeat_count", "trait_points_earned", "respec_free", "farming", "auto_on", "batch_on", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ach_due", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_sdone", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_weak", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits", "wish_hero", "dg_lv", "step_pick",

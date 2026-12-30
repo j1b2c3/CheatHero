@@ -162,7 +162,7 @@ static func _low(p, locked: bool) -> Array:   # 등급이 가장 낮은 열린 �
 
 
 # 일괄 처리용: 낮은 칸부터 SR 까지 채우고, 그 뒤로는 룬이 넉넉할 때만. SR 이 된 셋째 칸은 잠금
-static func auto(p) -> void:
+static func auto(p, spend := true) -> void:
 	for n in range(600):
 		var low := _low(p, false)
 		if low[0] >= 2 or not reroll(p, low[1], low[2]):
@@ -170,7 +170,7 @@ static func auto(p) -> void:
 	for s in PlayerGame.SYS:
 		if p.opts[s][PICK].size() == 2 and int(p.opts[s][PICK][1]) >= 2:
 			p.opt_locks[s][PICK] = true
-	while p.runes >= REROLL_RUNES * 110.0:
+	while spend and p.runes >= REROLL_RUNES * 110.0:
 		var low := _low(p, true)
 		if low[0] >= RANK_UP.size():
 			break

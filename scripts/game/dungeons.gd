@@ -42,8 +42,8 @@ static func ad_target(p, s: int) -> int:
 	return -1
 
 
-static func hot(p) -> int:   # 오늘 보상이 두 배인 던전. 열린 던전이 하루씩 돌아감. 스탯 던전은 전투력이 끝없이 곱해져서 뺌
-	var open: Array = range(OPEN.size()).filter(func(i): return i != 2 and p.max_g >= OPEN[i])
+static func hot(p) -> int:   # 오늘 보상이 두 배인 던전. 열린 던전이 하루씩 돌아감. 스탯 던전은 전투력이 끝없이 곱해져서, 골드 던전은 3월드부터 골드가 남아서 뺌
+	var open: Array = range(OPEN.size()).filter(func(i): return i != 2 and (i != 0 or p.max_g < OPEN[3]) and p.max_g >= OPEN[i])
 	return open[p.day % open.size()]
 
 
