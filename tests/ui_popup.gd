@@ -161,6 +161,14 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 				x.queue_free()
+		_s._open_enhance()   # 저절로 연 강화 화면에서는 손이 [모두 강화]를
+		_s._enh_led = true
+		var led_h: Button = _s._hand_target()
+		if (led_h == _s.enh_all[0]) != Enhance.any_all(_s.game, 0):
+			_bad += 1
+			print("FAIL 강화 화면 손 ", led_h)
+		_s._close_page()
+		_s._enh_led = false
 		_s._open_page("상점")
 		_s._ready_done = true
 		_s._modal_ms = -9999

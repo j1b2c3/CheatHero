@@ -1856,8 +1856,10 @@ func _attend_popup() -> void:
 	dlg.confirmed.connect(func():
 		_claim("출석 보상", func(): Daily.claim_attend(game)))
 	if Ads.left(game, "attend") > 0 and not x2:   # [광고 보고 2배] — 출석 전에만
-		dlg.get_ok_button().theme_type_variation = "SubButton"   # 방치 보상 창과 같은 색
-		_hl(dlg.add_button("광고 보고 2배 ▶", true, "x2"), true)
+		var ax := dlg.add_button("광고 보고 2배 ▶", true, "x2")
+		if game.attend_count > 0:   # 방치 보상 창과 같은 색. 게임이 처음 띄우는 창에서는 광고를 권하지 않음
+			dlg.get_ok_button().theme_type_variation = "SubButton"
+			_hl(ax, true)
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
 			dlg.queue_free()
@@ -7042,6 +7044,8 @@ func _check_offers(gm) -> void:
 			return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
+	if gm.day == 1 and (gm.max_g < 1500 or _offers >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
+		return
 	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
 		return
 	for id: String in Packages.LIMITED.keys() + OFFERS:
@@ -7223,7 +7227,7 @@ var guide_hand: TextureRect   # 첫 퀘스트 다섯 개 동안 누를 곳을 �
 
 func _hand_target() -> Button:
 	if _enh_led and not _modal_open():   # 방치 보상 뒤 저절로 연 강화 화면
-		_enh_led = enh_all[0].is_visible_in_tree() and enh_all[0].get_meta("hl", false)
+		_enh_led = enh_all[0].is_visible_in_tree() and Enhance.any_all(game, 0)
 		if _enh_led:
 			return enh_all[0]
 	if game.loops == 1 and not _modal_open():   # 첫 환생 뒤 열린 특성 화면에서 포인트 쓸 곳
@@ -7234,8 +7238,11 @@ func _hand_target() -> Button:
 			return btn_repeat
 	if battle_view.in_contest() or _modal_open():
 		return null
-	if game.loops > 1:
-		return _late_hand()
+	var again: bool = game.loops > 1   # 두 번째 환생부터는 자동 환생이 돌아 막혀도 기다리면 됨
+	if again:
+		var lh := _late_hand()
+		if lh != null or game.day > 1:
+			return lh
 	if event_card.visible:   # 돌발 이벤트가 퀘스트 줄을 덮은 동안
 		return event_box.find_children("*", "Button", false, false)[0]
 	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
@@ -7248,7 +7255,7 @@ func _hand_target() -> Button:
 		return grow_dg_btn if grow_dg_btn.is_visible_in_tree() else menu_btns[MENU_ORDER[0]]
 	if _boss_easy():
 		return boss_btn
-	if (_at_wall() or _rebirth_due()) and game.quest_idx >= 5:
+	if not again and (_at_wall() or _rebirth_due()) and game.quest_idx >= 5:
 		if btn_prestige.is_visible_in_tree() and _rebirth_first() and not _gold_rich():
 			return btn_prestige
 		if game.gems < 1000.0 and not _gold_rich():
@@ -7284,7 +7291,7 @@ func _hand_target() -> Button:
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
 		for sys in ad_free_buttons:
-			if ad_free_buttons[sys].is_visible_in_tree() and Ads.free_pull_ready(game, sys):
+			if game.quest_idx > 1 and ad_free_buttons[sys].is_visible_in_tree() and Ads.free_pull_ready(game, sys):
 				return ad_free_buttons[sys]
 		for pb in pull_btns:
 			if pb[1] == 10 and pb[0].is_visible_in_tree():
@@ -7312,6 +7319,15 @@ func _late_hand() -> Button:   # 첫날의 나머지: 쌓인 다이아, 안 받�
 					return tb
 	if side_dots["일일"].visible and game.quest_idx >= _seen.get("일일", -99) + 40 and side_btns["일일"].is_visible_in_tree():
 		return side_btns["일일"]
+	if game.quest_idx >= 20 and not _tab_hidden.get("상점", false):   # 하루 한 번 무료 상자
+		for di in range(dshop_btns.size()):
+			if float(Daily.shop_item(game, di)[1]) == 0.0 and not Daily.shop_bought(game, di):
+				if dshop_btns[di].is_visible_in_tree():
+					return dshop_btns[di]
+				if not (page_area.visible and page_title.text == "상점"):
+					return menu_btns["상점"]
+	if gift_btn.is_visible_in_tree() and Daily.gift_wait(game) == 0.0:
+		return gift_btn
 	return mail_btn if mail_dot.visible and game.quest_idx >= _seen.get("우편", -99) + 40 and mail_btn.is_visible_in_tree() else null
 
 
@@ -9404,7 +9420,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
 # _gain_popup 에서 떼어 냄
 	var g := GridContainer.new()
-	g.columns = 5 if items.size() > 12 else 3 if items.size() in [5, 6, 9] else mini(items.size(), 4)
+	g.columns = 5 if items.size() > 12 else 3 if items.size() in [5, 6, 9] else clampi(items.size(), 1, 4)
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -12673,6 +12689,7 @@ func _refresh() -> void:
 	var wish_new := func(s: int) -> bool: return pick_btns.has(s) and pick_btns[s].get_meta("hl", false)   # 찜부터 권하는 동안
 	var wish_left := func(s: int) -> bool:   # 고르지 않은 찜. 첫 환생 전에는 소환부터
 		return gm.loops > 0 and pick_btns.has(s) and range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == "")
+	var free_first := func(s: int) -> bool: return Ads.free_pull_ready(gm, s) and (gm.quest_idx != 1 or gm.loops > 0)   # 첫 소환은 영웅이 확정인 10회부터
 	for pb in pull_btns:
 		var can: int = gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
 		var pn := 100 if gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
@@ -12685,20 +12702,20 @@ func _refresh() -> void:
 		if pb[0].get_meta("all", "") == "최대\n" and gm.pull_n(pb[2], 10) < 10 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
-		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]) and not wish_new.call(pb[2]))
+		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not free_first.call(pb[2]) and not wish_new.call(pb[2]))
 	for s in ad_free_buttons:
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
 		ad_free_buttons[s].text = "무료\n%d회" % PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(gm, k)).size()
 		ad_free_buttons[s].icon = null
 		if not fr0:
 			_pull_face(ad_free_buttons[s], s, 1, "1회\n")
-		_hl(ad_free_buttons[s], fr0)
+		_hl(ad_free_buttons[s], free_first.call(s))
 		ad_free_buttons[s].disabled = not fr0 and gm.pull_n(s, 1) < 1
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s) or gm.tk[s] >= 10) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
 		if pick_btns.has(s):
 			_hl(pick_btns[s], not fr0 and wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
-			_dot_on(pick_btns[s], wish_left.call(s))
+			_dot_on(pick_btns[s], wish_left.call(s) and not pick_btns[s].has_meta("seen"))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s   %d일 남음" % [NumFmt.korean(Daily.race_n(gm, "kill")), Daily.week_days_left(gm)]

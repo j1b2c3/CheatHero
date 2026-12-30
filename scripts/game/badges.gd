@@ -75,8 +75,8 @@ static func grow_ready(p) -> bool:   # 성장 화면의 승급 단추가 금색�
 	return p.can_promote() or p.stones_spare() > 0 or (p.dungeon_available() and p.stones < p.stone_need() and (p.tier > 0 or p.stones > 0 or p.best >= CheatModel.ZONE))
 
 
-static func shop_ready(p) -> bool:   # 추천 탭에 안 받은 무료 상자나 살 수 있는 한정 상품이 있음
-	return not Daily.shop_bought(p, 0) or Packages.is_new(p, "추천") or Packages.is_new(p, "한정")
+static func shop_ready(p) -> bool:   # 안 받은 무료 상자나 추천 탭의 새 상품. 한정 상품은 창과 시간 칩이 알리므로 상점 안 탭에만 점
+	return not Daily.shop_bought(p, 0) or Packages.is_new(p, "추천")
 
 
 static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화면 이름 → true (안쪽 탭·왼쪽 아이콘 점)
