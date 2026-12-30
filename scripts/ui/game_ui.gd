@@ -1465,7 +1465,7 @@ func _rename() -> void:
 	var le := LineEdit.new()
 	le.context_menu_enabled = false   # 오른쪽 단추에 엔진의 영어 메뉴가 뜸
 	le.max_length = 8
-	le.text = game.nick
+	le.text = Lang.s(Lang.own(game.nick)) if game.nick == "후원자" else game.nick
 	le.placeholder_text = "최대 8자"
 	le.custom_minimum_size = Vector2(440, 56)
 	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1473,7 +1473,7 @@ func _rename() -> void:
 	dlg.register_text_enter(le)
 	dlg.confirmed.connect(func():
 		var nn := le.text.strip_edges()
-		game.nick = nn if nn != "" else "후원자"
+		game.nick = nn if nn not in ["", Lang.s("후원자")] else "후원자"
 		_refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	add_child(dlg)
@@ -3094,16 +3094,14 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				gb.add_theme_font_size_override("font_size", 18)
 				if is_cg:   # 얼굴 대신 전신이 보이는 긴 카드
 					var tk := 1.72 if big == 112 and single and not geared else 1.5   # 10회 소환은 카드를 길게
-					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * tk))
+					gb.icon = UiTheme.icon(Companions.illust(game, id), int(big * tk) - 24)   # 위 꼬리표가 얼굴을 덮지 않게 그만큼 내림
 					gb.add_theme_constant_override("icon_max_width", bw - 8)
-					var cw := gb.icon.get_width()
-					var gap := cw * big * tk / (bw - 8.0) - gb.icon.get_height()
-					if cw > bw - 8 and gap > 0.0:
-						var at := AtlasTexture.new()
-						at.atlas = gb.icon
-						at.region = Rect2(Vector2.ZERO, gb.icon.get_size())
-						at.margin = Rect2(0, gap, 0, gap)
-						gb.icon = at
+					var gap := maxf(gb.icon.get_width() / (bw - 8.0), 1.0) * big * tk - gb.icon.get_height()
+					var at := AtlasTexture.new()
+					at.atlas = gb.icon
+					at.region = Rect2(Vector2.ZERO, gb.icon.get_size())
+					at.margin = Rect2(0, gap, 0, gap)
+					gb.icon = at
 					gb.custom_minimum_size.y = big * tk + 56.0
 			var gr: int = rar.call(id)
 			if gr >= 1 and (gr == top or gr >= 2) and big >= 100:   # 좋은 것 뒤에 빛 (R 은 좁고 SR 부터 넓게)
@@ -3451,7 +3449,7 @@ func _bust_draw(a: Control) -> void:
 			fs -= 1
 		var at := Vector2(0, y + 20.0 * i)
 		a.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, 6, dark)
-		a.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, UiTheme.TEXT_DIM if not v[1] else Color("c3cbf0") if low else Color.WHITE)
+		a.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, a.size.x, fs, UiTheme.TEXT_DIM if not v[1] else a.get_meta("sub", Color("c3cbf0")) if low else Color.WHITE)
 
 
 func _bust_comp(a: Control, t: Texture2D, tint: Color) -> void:
@@ -4031,8 +4029,19 @@ func _build_comp(v: VBoxContainer) -> void:
 			var b := _btn(flow, "", func(): _comp_detail(id))
 			_tile(b, Vector2(120, 160), 84)
 			_pic(b, _role_icon(Companions.ROLES.find(c["role"]), 26), 26).position = Vector2(5, 32)
-			cells.append([b, id])
-	comp_ui = {"auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
+			cells.append([b, id, flow])
+	var nobox := VBoxContainer.new()   # 못 얻은 영웅은 가진 영웅 뒤에 모음
+	v.add_child(nobox)
+	var nol := Label.new()
+	nol.text = "미보유"
+	nol.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	nobox.add_child(nol)
+	var noflow := HFlowContainer.new()
+	noflow.add_theme_constant_override("h_separation", 4)
+	noflow.add_theme_constant_override("v_separation", 4)
+	nobox.add_child(noflow)
+	noflow.resized.connect(_fit_flow.bind(noflow, 5))
+	comp_ui = {"none": noflow, "auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
 
 
 # ── 인연 ──
@@ -4231,6 +4240,9 @@ func _refresh_comp() -> void:
 		row[0].text = "%s  %d/%d  %s" % [Codex.rarities[row[1]]["name"], n, tot, Codex.rarity_lock(game, row[1])]
 		row[2].visible = n > 0 or not comp_own
 		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])
+	var none: Control = comp_ui["none"]
+	none.get_parent().visible = not comp_own and none.get_child_count() > 0
+	order.push_front([1, none.get_parent()])
 	var at: int = comp_ui["at"]
 	var far: Array = order.filter(func(o): return o[0] == 2)   # 잠긴 등급은 먼저 열리는 것부터
 	far.reverse()
@@ -4241,13 +4253,20 @@ func _refresh_comp() -> void:
 				if o[1].get_index() != at:
 					o[1].get_parent().move_child(o[1], at)
 				at += 1
-	var osig := str([pt, Companions.all.map(func(c): return [Companions.lv(game, c["id"]), Companions.star(game, c["id"])])])   # 같은 등급 안에서 편성·레벨·별 순
+	var osig := str([pt, Companions.all.map(func(c): return [Companions.owned(game, c["id"]), Companions.lv(game, c["id"]), Companions.star(game, c["id"])])])   # 같은 등급 안에서 편성·레벨·별 순
 	if comp_ui.get("osig", "") != osig:
 		comp_ui["osig"] = osig
 		var okey := func(id: String) -> Array: return [Companions.info(id)["rarity"], int(pt.has(id)), Companions.lv(game, id), Companions.star(game, id), int(Companions.owned(game, id)), -Companions.all.find(Companions.info(id))]
 		comp_ui["cells"].sort_custom(func(x, y): return okey.call(x[1]) > okey.call(y[1]))
 		for cell in comp_ui["cells"]:
-			cell[0].get_parent().move_child(cell[0], -1)
+			var open: bool = Companions.owned(game, cell[1]) or not Companions.all.any(func(c): return c["rarity"] == Companions.info(cell[1])["rarity"] and Companions.owned(game, c["id"]))
+			var to: Node = cell[2] if open else comp_ui["none"]   # 하나도 없는 등급은 그 등급 자리에 그대로
+			if cell[0].get_parent() != to:
+				cell[0].reparent(to, false)
+			to.move_child(cell[0], -1)
+		none.get_parent().visible = not comp_own and none.get_child_count() > 0
+		for q in [none] + comp_ui["rows"].map(func(x): return x[2].get_child(1)):
+			_fit_flow(q, 5)
 	for cell in comp_ui["cells"]:
 		var b: Button = cell[0]
 		var id: String = cell[1]
@@ -4360,7 +4379,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	for l in [l_sn, l_sk]:
 		l.custom_minimum_size.x = 290
 		l.reparent(skv)
-	var bonds := VBoxContainer.new()   # 이 영웅이 들어 있는 인연
+	var bonds := HBoxContainer.new()   # 이 영웅이 들어 있는 인연 (둘이면 나란히)
 	bonds.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(bonds)
 	var grid := GridContainer.new()   # 강화 네 가지 2열
@@ -4398,8 +4417,9 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		_tile_state(b, "", false, -1.0)
 		var gl: Label = enh_btns[0][0].get_node("gain").duplicate()   # 올리면 얼마나 세지는지 (강화 탭과 같은 표시)
 		gl.name = "gain"
+		gl.anchor_top = 0.0
 		gl.vertical_alignment = VERTICAL_ALIGNMENT_TOP if key == "lv" else VERTICAL_ALIGNMENT_BOTTOM   # 레벨은 아랫줄이 길어 위로
-		gl.offset_top = 12.0 if key == "lv" else gl.offset_top
+		gl.offset_top = 12.0 if key == "lv" else 0.0
 		gl.offset_bottom = -18.0
 		b.add_child(gl)
 		_hold_repeat(b)   # 꾹 누르면 연속 강화
@@ -4447,6 +4467,8 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		go.disabled = lk != ""
 		_hl(go, lk == "")
 		l_name.text = c["name"]
+		var lw := l_name.get_theme_font("font").get_string_size(Lang.s(c["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x   # 긴 이름이 두 줄이 되어 아래 인연을 밀지 않게
+		l_name.add_theme_font_size_override("font_size", mini(28, int(28.0 * 306.0 / lw)))
 		l_name.add_theme_color_override("font_color", col.lightened(0.4))
 		r_ic.texture = _role_icon(Companions.ROLES.find(c["role"]), 30)
 		l_role.text = c["role"]
@@ -4474,22 +4496,34 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 			bonds.set_meta("id", id)
 			for ch in bonds.get_children():
 				ch.queue_free()
-			for bi in range(Companions.BONDS.size()):
+			var mine := range(Companions.BONDS.size()).filter(func(q): return Companions.BONDS[q][1].has(id))
+			var fw := 68.0 if mine.size() < 2 else 48.0
+			bonds.add_theme_constant_override("separation", 6)
+			for bi in mine:
 				var mates: Array = Companions.BONDS[bi][1]
-				if not mates.has(id):
-					continue
+				var bc := VBoxContainer.new()
+				bonds.add_child(bc)
 				var bl := Label.new()
 				bl.text = Companions.BONDS[bi][0]
 				bl.add_theme_color_override("font_color", UiTheme.GOLD if Companions.bond_lv(game, bi) > 0 else UiTheme.TEXT_DIM)
-				bonds.add_child(bl)
+				if mine.size() > 1:
+					bl.clip_text = true
+					bl.add_theme_font_size_override("font_size", 16)
+				bc.add_child(bl)
 				var br := HBoxContainer.new()
-				bonds.add_child(br)
+				bc.add_child(br)
+				br.add_theme_constant_override("separation", 4 if mine.size() < 2 else 2)
 				for m in mates:
 					var mb := _btn(br, "", func():
 						cur[0] = m
 						dlg.get_meta("upd").call())
-					mb.custom_minimum_size = Vector2(68, 68)
-					mb.icon = UiTheme.icon(Companions.face(game, m), 56)
+					mb.custom_minimum_size = Vector2(fw, fw)
+					mb.icon = UiTheme.icon(Companions.face(game, m), int(fw) - 12)
+					if mine.size() > 1:   # 단추 여백 때문에 넓어지지 않게
+						for st in ["normal", "hover", "pressed", "focus"]:
+							var ms := UiTheme.box(Color("2f4fae"), Color("5f86ea"), 8, 2)
+							ms.set_content_margin_all(4)
+							mb.add_theme_stylebox_override(st, ms)
 					mb.modulate = Color.WHITE if Companions.owned(game, m) else Color(0.4, 0.4, 0.5)
 		if not own:
 			return
@@ -4541,7 +4575,12 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var pt := Companions.party(game)
 		acts["move"].visible = pt.has(id) and pt.size() > 1
 		acts["form"].disabled = pt == [id]
-		acts["form"].text = "편성 해제" if pt.has(id) else ("편성" if pt.size() < Companions.slots(game) else "교체")
+		acts["form"].text = "편성 해제" if pt.has(id) else "편성"
+		var best := 0.0   # 가득 찼으면 가장 나은 자리와 바꿀 때의 변화. 키울수록 가까워지는 것이 보이게
+		if not pt.has(id) and pt.size() >= Companions.slots(game):
+			best = range(pt.size()).map(func(i): return Companions.swap_gain(game, i, id)).max()
+			acts["form"].text = "교체  %+.1f%%" % (best * 100.0)
+		_hl(acts["form"], best > 0.0005)
 	dlg.set_meta("upd", upd)
 	upd.call()
 	if after.is_valid():
@@ -4648,7 +4687,7 @@ func _ask_reset(id: String, done: Callable) -> void:   # 돌려받을 것을 보
 
 func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르기
 	var dlg := AcceptDialog.new()
-	dlg.title = "%s 편성" % _comp_short(id)
+	dlg.title = "%s 자리" % _comp_short(id) if Companions.party(game).has(id) else "%s 편성" % _comp_short(id)
 	dlg.ok_button_text = "닫기"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -4658,7 +4697,7 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르
 		var old: String = pt[i]
 		var gain := Companions.swap_gain(game, i, id)
 		var gtx := "%+.1f%%" % (gain * 100.0)
-		var b := _btn(row, "%s  Lv%d\n%s" % [_comp_short(old), Companions.lv(game, old), "변화 없음" if gtx in ["+0.0%", "-0.0%"] else gtx], func():   # 바꾸면 얼마나 달라지는지
+		var b := _btn(row, "", func():
 			game.comp_party = Companions.put(Companions.party(game), i, id)
 			game._cp = -1.0   # 전투력 다시 계산
 			_sfx("click")
@@ -4667,18 +4706,16 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르
 			_refresh())
 		var tw := 190 if pt.size() < 4 else 126
 		_tile(b, Vector2(tw, 190), 118)
-		b.icon = UiTheme.icon(Companions.illust(game, old), 116)
+		_bust(b, old, true, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], "변화 없음" if gtx in ["+0.0%", "-0.0%"] else gtx)   # 바꾸면 얼마나 달라지는지
+		b.get_node("art").set_meta("sub", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
 		_tile_state(b, "", false, -1.0)
 		_pic(b, _role_icon(Companions.ROLES.find(Companions.role_name(old)), 32), 32).position = Vector2(6, 30)   # 바꾸면 역할 효과가 남는지
 		b.disabled = old == id
 		var np2 := Companions.put(pt, i, id)
-		_tile_state(b, "체력 +50%" if i < Companions.FRONT else "공격 +50%", false, -1.0)
+		_tile_state(b, "앞줄" if i < Companions.FRONT else "뒷줄", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
-		b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_color_override("font_color", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)
-		b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -5318,7 +5355,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		var id: String = x["id"]
 		var at: int = [2, 1, 3, 0, 4][k]
 		var h: float = (318.0 if k == 0 else 270.0) if is_c else (190.0 if k == 0 else 145.0)   # 낮아진 배너에 맞춤
-		h *= minf(bh / 344.0, 1.5 if is_c else 1.4)
+		h *= minf(bh / 344.0, 1.15 if is_c and not top else 1.5 if is_c else 1.4)   # 다섯이 나란히 설 때는 폭에 맞춰 겹치지 않게
 		if low:
 			h = minf(bh - 8.0, 130.0) * (1.0 if k == 0 else 0.87)
 		elif top:
@@ -6074,7 +6111,9 @@ func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅
 			var on: bool = game.wish_hero.has(c[1])
 			_tile_look(c[0], Companions.color(c[1]) if comp else Codex.color(c[1]), on)
 			_tile_state(c[0], "찜" if on else "", false, clampf(float(Companions.shards(game, c[1])) / Companions.star_need(game, c[1]), 0.0, 1.0) if comp else -1.0)
-			c[0].add_theme_color_override("icon_normal_color", Color.WHITE if on else Color(0.62, 0.62, 0.7))
+			var mine: bool = Companions.owned(game, c[1]) if comp else Codex.copies(game, c[1]) > 0   # 가진 것은 밝게
+			c[0].add_theme_color_override("icon_normal_color", Color.WHITE if mine else Color(0.45, 0.45, 0.55))
+			_stars(c[0], (Companions.star(game, c[1]) if comp else Codex.lv(game, c[1])) if mine else 0, Rect2(0, 44, 115, 22))
 	for r in range(Codex.rarities.size() - 1, Companions.WISH_MIN - 1, -1):
 		if not Codex.rarity_open(game, r):
 			continue
@@ -6096,7 +6135,7 @@ func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅
 				_refresh())
 			_tile(b, Vector2(115, 96), 60)
 			b.icon = UiTheme.icon(Companions.face(game, id) if comp else Codex.icon(id), 60)
-			b.add_theme_font_size_override("font_size", 18)
+			b.add_theme_font_size_override("font_size", 18 if comp or Lang.now == "ko" else 14)
 			cells.append([b, id])
 	show.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -6555,7 +6594,7 @@ func _build_shop() -> void:
 		tbn.button_pressed = tn == shop_tab
 		tbn.set_meta("k", tn)
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 16)   # 아홉 칸이 한 줄에
+		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 14)   # 아홉 칸이 한 줄에
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "일일 상점"
@@ -10110,10 +10149,10 @@ func _build_enhance() -> void:
 			var gl := Label.new()   # 올리면 얼마나 세지는지
 			gl.name = "gain"
 			gl.set_anchors_preset(Control.PRESET_FULL_RECT)
+			gl.anchor_top = 0.5
 			gl.offset_right = -14.0
-			gl.offset_bottom = -10.0
+			gl.offset_top = 1.0
 			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			gl.add_theme_font_size_override("font_size", 18)
 			gl.add_theme_color_override("font_color", Color("7dff8a"))
 			gl.mouse_filter = Control.MOUSE_FILTER_IGNORE

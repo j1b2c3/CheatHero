@@ -1051,6 +1051,16 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 피해 숫자 겹침 ", drs)
 	bvd._floats.clear()
+	var stw := 0.0   # 상점 분류 탭이 화면 폭 안에
+	for stb in _s.shop_tab_btns:
+		stw += stb.get_combined_minimum_size().x + 2.0
+	if stw > 698.0:
+		fails += 1
+		print("FAIL shop tabs width ", stw)
+	for hcc in _s.comp_ui["cells"]:   # 못 얻은 영웅은 가진 영웅 뒤에
+		if Companions.owned(_s.game, hcc[1]) and hcc[0].get_parent() != hcc[2]:
+			fails += 1
+			print("FAIL owned hero place ", hcc[1])
 	var bxg := PlayerGame.new(1)   # 빙고 다섯 줄 상자가 줄 보상에 섞이지 않고 따로 보임
 	bxg.day = 15
 	bxg.weekly["bingocells"] = range(20)
