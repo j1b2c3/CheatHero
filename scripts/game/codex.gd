@@ -143,6 +143,21 @@ static func upgrade(p, id: String) -> bool:
 	return true
 
 
+static func up_gain(p, id: String) -> float:   # 조각이 되는 만큼 별을 올리면 오르는 전투력 비율
+	var was: float = p.cp()
+	var e: Array = p.codex[id].duplicate() if p.codex.has(id) else []
+	if e.is_empty():
+		return 0.0
+	while can_up(p, id):
+		p.codex[id][2] = int(p.codex[id][2]) + need(p, id)
+		p.codex[id][1] = int(p.codex[id][1]) + 1
+	p._cp = -1.0
+	var now: float = p.cp()
+	p.codex[id] = e
+	p._cp = -1.0
+	return now / was - 1.0
+
+
 static func upgrade_all(p, s := -1) -> int:   # 조각이 되는 만큼 전부 (시스템 s, -1 = 둘 다)
 	var n := 0
 	for it in items:

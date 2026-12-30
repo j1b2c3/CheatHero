@@ -5130,6 +5130,8 @@ func _codex_detail(id: String) -> void:
 		bl.text = "%s / %s" % [NumFmt.korean(float(Codex.shards(game, id))), NumFmt.korean(float(Codex.need(game, id)))]
 		upm.disabled = not Codex.can_up(game, id)
 		upm.visible = own
+		var upg := Codex.up_gain(game, id) * 100.0 if own and not upm.disabled else 0.0
+		upm.text = "별 강화  +%.1f%%" % upg if upg >= 0.05 else "별 강화"
 		cgo.visible = not own
 		_hl(upm, own and not upm.disabled)
 		_hl(cgo, not own)
@@ -10213,6 +10215,8 @@ func _refresh_options() -> void:
 				ol.text = "초월 %d 개방" % Options.SLOT_NEED[i]
 			elif o.size() == 2:
 				ol.text = "%s +%s" % [Options.TYPES[int(o[0])], ("%.1f시간" % Options.VALUE[3][int(o[1])]) if int(o[0]) == 3 else "%d%%" % roundi(Options.VALUE[int(o[0])][int(o[1])] * 100.0)]
+				if int(o[1]) < Options.RANK_UP.size() and int(o[0]) != 3:   # 등급이 오르면
+					ol.text += "  ▶  +%d%%" % roundi(Options.VALUE[int(o[0])][int(o[1]) + 1] * 100.0)
 				if page_big and int(o[1]) < Options.RANK_UP.size():
 					ol.text += "\n확정까지 %s회" % NumFmt.korean(Options.up_left(gm, si, i))
 			else:
@@ -10237,8 +10241,9 @@ func _refresh_options() -> void:
 					osb = UiTheme.box(Color("34407e"), TIER_COL[tier], 10, 2)
 					osb.set_content_margin_all(8)
 				opc.add_theme_stylebox_override("panel", osb)
-			var rup: String = "" if o.size() < 2 or int(o[1]) >= Options.RANK_UP.size() else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.RANK_UP[int(o[1])] * 100.0, 2).trim_suffix(".0")   # (소수 한 자리)
-			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (Options.batch_n(gm) if opt_many and o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]
+			var rn: int = Options.batch_n(gm) if opt_many else 1
+			var rup: String = "" if o.size() < 2 or int(o[1]) >= Options.RANK_UP.size() else ("\n" if page_big else "   ") + "등급업 %s%%" % String.num(Options.up_chance(gm, si, i, rn) * 100.0, 2 if rn == 1 else 1 if Options.up_chance(gm, si, i, rn) < 0.1 else 0).trim_suffix(".0")   # (소수 한 자리)
+			rb.text = "재설정 %d%s" % [int(Options.reroll_cost(gm, si)) * (rn if o.size() == 2 and int(o[1]) < Options.RANK_UP.size() else 1), rup]
 			rb.disabled = gm.opt_locks[si][i] or gm.runes < Options.reroll_cost(gm, si) or Options.maxed(gm, si, i)
 			rb.custom_minimum_size.x = 150 if page_big else 252
 			rb.set_meta("pity", 0.0 if rup == "" else float(gm.opt_pity[si][i]) / ceilf(2.0 / Options.RANK_UP[int(o[1])]))
@@ -10252,7 +10257,7 @@ func _refresh_options() -> void:
 				rb.text = "최고 등급"
 			elif open and o.size() < 2:
 				rb.text = rb.text.replace("재설정", "부여")
-			_hl(rb, open and o.size() < 2 and not rb.disabled)
+			_hl(rb, open and (o.size() < 2 or Options.spare(gm, si) == i) and not rb.disabled)
 
 
 # ── 강화 탭 (enhance.gd) ──
@@ -10366,7 +10371,11 @@ func _build_enhance() -> void:
 				_open_page("던전")
 				return
 			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
-			if Enhance.all(game, si) > 0:
+			var en := Enhance.all(game, si)
+			for so in PlayerGame.SYS:   # 장비·펫·유물은 재료가 따로라 한 번에
+				if so != si and si != Companions.SYS and so != Companions.SYS and Ads.sys_open(game, so):
+					en += Enhance.all(game, so)
+			if en > 0:
 				_sfx("enhance")
 				_boost_diff(bl, e0, range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t)))
 			_refresh())
@@ -10434,6 +10443,10 @@ func _refresh_enhance() -> void:
 				var ex: int = int(gm.holdings[si][k]) - Formulas.STAR_COPIES[-1]
 				spare[0] += int(ex >= Enhance.SYNTH_N and k < gm.pool_top())
 				spare[1] += int(ex > 0)
+			if spare[0] > 0:
+				enh_spare[si][0].text = "합성  상위 %s장" % NumFmt.korean(float(Enhance.synth(gm, si, true)))
+			if spare[1] > 0:
+				enh_spare[si][1].text = "분해  조각 %s" % NumFmt.korean(float(Enhance.melt(gm, si, true)))
 			for q in range(2):
 				enh_spare[si][q].disabled = spare[q] == 0
 				if enh_spare[si][q].visible != (spare[q] > 0):
@@ -10441,8 +10454,8 @@ func _refresh_enhance() -> void:
 				enh_spare[si][q].visible = spare[q] > 0
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
 			_hl(enh_all[si], (Enhance.any(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
-		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si))
-		_seg_dot(opt_titles, si, Options.empty(gm, si))
+		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si) or Enhance.gold_ready(gm, si))
+		_seg_dot(opt_titles, si, Options.empty(gm, si) or Options.spare(gm, si) >= 0)
 
 
 # ── 보유 탭 (장비·유물 등 이름 목록) ──
@@ -11450,11 +11463,12 @@ func _open_page(nm: String) -> void:
 		game.daily["sum_seen"] = 1
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
+		opt_many = false   # 켜 둔 채 다른 종류로 옮겨 룬 1,000개가 나가지 않게
 		if _badge.has(nm + "_0"):
 			enh_titles[esi].get_parent().get_child(0).pressed.emit()
-		elif Enhance.mat_ready(game, esi):
+		elif Enhance.mat_ready(game, esi) or Enhance.gold_ready(game, esi):
 			enh_titles[esi].pressed.emit()
-		elif Options.empty(game, esi):
+		elif Options.empty(game, esi) or Options.spare(game, esi) >= 0:
 			opt_titles[esi].pressed.emit()
 		elif esi == Companions.SYS and Badges.bond_ready(game):
 			bond_ui["tab"].pressed.emit()
@@ -12809,7 +12823,7 @@ func _refresh() -> void:
 	if eq_slots[0].is_visible_in_tree():
 		for k in range(EQ_SLOTS.size()):
 			var eqid := _eq_id(0, k)   # 장착 효과를 칸에
-			_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%.0f%%" % [EQ_SLOTS[k][0], Codex.equip_value(gm, eqid) * 100.0])
+			_eq_tile(eq_slots[k], eqid, EQ_SLOTS[k][0] if eqid == "" else "%s\n+%s%%" % [EQ_SLOTS[k][0], String.num(Codex.equip_value(gm, eqid) * 100.0, 1 if Codex.equip_value(gm, eqid) < 0.0995 else 0).trim_suffix(".0")])
 			if eq_slots[k].get_meta("eq", "") != "" and eq_slots[k].get_meta("eq") != eqid:   # 지난번에 본 뒤로 더 좋은 장비로 바뀐 칸
 				_boost(eq_slots[k], "▲")
 			eq_slots[k].set_meta("eq", eqid)

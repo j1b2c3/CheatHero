@@ -256,15 +256,22 @@ static func mat_ready(p, s: int) -> bool:   # 빨간 점 기준: 모아 둔 재�
 	return p.best >= 100 and (range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t)) or (s == 2 and rune_gain(p) > maxf(p.runes, 1.0)))   # 남는 재료로 받을 룬이 가진 것보다 많을 때도
 
 
+static func gold_ready(p, s: int) -> bool:   # 한도까지 가진 골드의 10%면 되는 레벨 강화 (빨간 점). 값이 늘 싸지 않아 점이 꺼지지 않는 일은 없음
+	var n := cap(p, 0) - lvl(p, s, 0)
+	return p.best >= 100 and not off(s, 0) and Ads.sys_open(p, s) and n > 0 and cost(p, s, 0) * n <= p.gold * 0.1
+
+
 # 16장(5성)을 넘긴 잉여 장수를 조각으로: 등급이 높을수록 많이 (등급 번호+1 장당)
-static func melt(p, s: int) -> int:
+static func melt(p, s: int, dry := false) -> int:   # dry: 받을 양만 셈
 	var got := 0
 	for k in range(Formulas.GRADE_COUNT):
 		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
-		if extra > 0:
+		if extra > 0 and not dry:
 			p.holdings[s][k] = Formulas.STAR_COPIES[-1]
 			p.codex_conv[s][k] -= extra   # 도감 기준도 같이 줄임 (안 줄이면 그만큼 다시 뽑을 때까지 소환이 도감·영웅에 안 들어감)
-			got += extra * (k + 1)
+		got += maxi(extra, 0) * (k + 1)
+	if dry:
+		return got
 	p.frag[s] = float(p.frag[s]) + got
 	p.runes += got * 0.05   # 분해하면 룬도 조금
 	return got
@@ -274,17 +281,19 @@ static func melt(p, s: int) -> int:
 const SYNTH_N := 8
 
 
-static func synth(p, s: int) -> int:
+static func synth(p, s: int, dry := false) -> int:   # dry: 만들 장수만 셈
 	var made := 0
+	var up := 0
 	for k in range(p.pool_top()):
-		var extra: int = int(p.holdings[s][k]) - Formulas.STAR_COPIES[-1]
+		var extra: int = int(p.holdings[s][k]) + up - Formulas.STAR_COPIES[-1]
 		var n: int = extra / SYNTH_N if extra > 0 else 0
-		if n > 0:
+		up = n if dry else 0   # 세기만 할 때는 만든 장수를 손에 들고 다음 등급으로
+		if n > 0 and not dry:
 			p.holdings[s][k] -= n * SYNTH_N
 			p.codex_conv[s][k] -= n * SYNTH_N
 			p.holdings[s][k + 1] += n
-			made += n
-	if made > 0:
+		made += n
+	if made > 0 and not dry:
 		p._cp = -1.0
 	return made
 

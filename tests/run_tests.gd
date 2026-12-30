@@ -994,6 +994,28 @@ func _test_player() -> void:
 	fsw.enh[0] = [0, Enhance.cap(fsw, 1), 0]
 	var fsw_g := Enhance.swap_rune(fsw)
 	_check("spare shards to runes", fsw_0 == 0.0 and fsw_g > 0.0 and is_equal_approx(fsw.frag[0], Enhance.next_cost(fsw, 0, 1, 3)) and Enhance.rune_gain(fsw) == 0.0, str([fsw_0, fsw_g, fsw.frag]))
+	var dry := PlayerGame.new()   # 단추에 적는 합성·분해·별 강화의 양이 실제와 같음
+	dry.max_g = 6000
+	dry.best = 6000
+	dry.holdings[0][0] = 16 + 8 * 20 + 3
+	dry.holdings[0][1] = 15
+	var dry_s := Enhance.synth(dry, 0, true)
+	var dry_ok: bool = dry_s > 20 and dry_s == Enhance.synth(dry, 0)
+	var dry_m := Enhance.melt(dry, 0, true)
+	dry_ok = dry_ok and dry_m > 0 and dry_m == Enhance.melt(dry, 0) and Enhance.melt(dry, 0, true) == 0
+	_check("synth and melt preview", dry_ok, "%s %s" % [dry_s, dry_m])
+	dry.gold = Enhance.cost(dry, 0, 0) * Enhance.cap(dry, 0) * 9.0   # 레벨을 한도까지 올리는 값이 가진 골드의 10% 아래일 때만 점
+	var dry_g := Enhance.gold_ready(dry, 0)
+	dry.gold *= 1.2
+	_check("cheap level dot", not dry_g and Enhance.gold_ready(dry, 0) and Badges.menus(dry).has("장비") and not Enhance.gold_ready(dry, 2), str(dry_g))
+	for dry_i in PlayerGame.SYS:   # 룬이 많으면 네 종류에서 가장 낮은 칸을 가리킴
+		dry.enh[dry_i] = [0, 0, 10, 0]
+		dry.opts[dry_i] = [[0, 4], [0, 4], [1, 4]]
+	dry.opts[3][1] = [0, 2]
+	dry.runes = 999.0
+	var dry_o := Options.spare(dry, 3)
+	dry.runes = 1000.0
+	_check("spare rune slot", dry_o == -1 and Options.spare(dry, 3) == 1 and Options.spare(dry, 0) == -1 and Options.up_chance(dry, 3, 1, 1) < 0.03 and Options.up_chance(dry, 3, 1, 80) == 1.0, str(Options.up_chance(dry, 3, 1, 1)))
 	var abt := PlayerGame.new(3)   # 자동 소환으로 합류한 새 영웅은 알림에 셈
 	abt.batch_on = true
 	abt.gems = 3e6
@@ -2123,10 +2145,10 @@ func _test_player() -> void:
 	var bd_before: bool = Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0])
 	bdp.codex[bd_id] = [50, 0, 0]
 	_check("badge on star-up ready", Codex.can_up(bdp, bd_id) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0]) and Badges.menus(bdp).has(PlayerGame.SYSTEM_NAMES[0] + "_0"), "before=%s" % bd_before)
-	# 강화 점은 재료가 모였을 때만 (골드로는 안 켜지고, 강화 탭이 열리기 전에도 안 켜짐)
+	# 강화 점은 재료가 모였거나 골드가 아주 넉넉할 때만 (한 단계 올릴 골드로는 안 켜지고, 강화 탭이 열리기 전에도 안 켜짐)
 	var emr := PlayerGame.new()
 	emr.best = 100
-	emr.gold = 1e30
+	emr.gold = Enhance.cost(emr, 0, 0) * 2.0
 	var emr_gold: bool = Enhance.any(emr, 0) and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0])
 	emr.frag[0] = 1e30
 	var emr_mat: bool = Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0]) and not Badges.menus(emr).has(PlayerGame.SYSTEM_NAMES[0] + "_0")   # 강화 탭의 일은 첫 탭에 점을 안 켬

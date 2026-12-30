@@ -130,6 +130,20 @@ static func empty(p, s: int) -> bool:   # 룬으로 바로 채울 수 있는 빈
 	return p.best >= OPEN and p.runes >= REROLL_RUNES and range(3).any(func(i): return slot_open(p, s, i) and p.opts[s][i].is_empty())
 
 
+const SPARE := 1000.0
+
+
+static func spare(p, s: int) -> int:   # 룬이 많이 남았을 때 돌릴 칸: 네 종류에서 등급이 가장 낮은 칸이 이 종류면 그 번호, 아니면 -1
+	if p.best < OPEN or p.runes < SPARE:
+		return -1
+	var low := _low(p, false)
+	return low[2] if low[1] == s and low[0] < RANK_UP.size() else -1
+
+
+static func up_chance(p, s: int, i: int, n: int) -> float:   # n번 돌리면 등급이 오를 확률
+	return 1.0 if up_left(p, s, i) <= n else 1.0 - pow(1.0 - RANK_UP[int(p.opts[s][i][1])], n)
+
+
 static func fill(p) -> void:   # 빈 칸만 채움
 	for s in PlayerGame.SYS:
 		for i in range(3):
