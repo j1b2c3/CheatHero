@@ -458,9 +458,18 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	var h1: Button = _s._hand_target()
 	var v1: bool = _s.grow_btn.is_visible_in_tree()
 	_s.game.gems = 100.0
-	if h1 != _s.grow_btn or _s._hand_target() != null:
+	var wh_was := [_s.game.day, _s.side_dots["일일"].visible]
+	_s.game.day = 2
+	var wh: Array = [_s._hand_target()]
+	_s.game.day = 1   # 첫날 다이아 없이 막히면 안 받은 미션
+	_s.side_dots["일일"].visible = true
+	_s._seen.erase("일일")
+	wh.append(_s._hand_target())
+	_s.game.day = wh_was[0]
+	_s.side_dots["일일"].visible = wh_was[1]
+	if h1 != _s.grow_btn or wh != [null, _s.side_btns["일일"]]:
 		fails += 1
-		print("FAIL wall hand ", h1, " ", v1)
+		print("FAIL wall hand ", h1, " ", v1, " ", wh)
 	_s.game.quest_idx = 6   # 첫 던전 소탕은 [이동]으로, 막힌 채 소환 화면이면 무료 소환부터
 	_s.game.quest_got = 0
 	var h2: Button = _s._hand_target()

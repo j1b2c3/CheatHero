@@ -51,6 +51,7 @@ func _build() -> void:
 		["강해지는 방법", func(): _s._grow_guide()], ["출석", func(): _s._attend_popup()], ["잠에서 깸", func(): _s._attend_wait = true; _s._ready_done = true; _s._seen_unix -= 8 * 3600.0; _s._process(0.0); _s._ready_done = false; _s._attend_wait = false], ["우편", func(): _s._mail_popup()], ["빠른 사냥", func(): _s._qh_popup()],
 		["영웅", func(): _s._comp_detail(Companions.all[5]["id"])], ["도감", func(): _s._codex_detail(Codex.items[3]["id"])], ["코스튬", func(): _s._ask_costume(Companions.all[5]["id"], func(): pass)],
 		["소환 장비", func(): _s._show_summon(g.summon(0, 100))], ["소환 영웅", func(): _s._show_summon(g.summon(2, 100))],
+		["소환 첫날", func(): g.set_meta("lp", g.loops); g.loops = 0; g.gems = 1e6; _s._show_summon(g.summon(0, 10))],
 		["월드 개방", func(): _s._world_reveal(3)], ["월드 도감", func(): _s._world_view(1)], ["패키지", func(): _s._menu_packages()]] + Packages.MENU_PKG.keys().map(func(k): return ["%s 패키지" % k, func(): _s.page_title.text = k; _s._menu_packages()]) + [["VIP", func(): _s._vip_popup()], ["결제", func(): _s._buy_package("daily")],
 		["구매 완료", func(): _s._reward_popup("일일 패키지", 300.0, 5.0e6, 20, "daily")], ["캐릭터 정보", func(): _s._show_cp_detail()],
 		["보상", func(): _s._gain_popup("소탕 완료", _s._purse().filter(func(x): return x.size() < 3))], ["환생", func(): g.record_start = 0; _s._prestige_popup()],
@@ -333,6 +334,12 @@ func _process(_dt: float) -> bool:
 				if w.size.x > 720 or w.size.y > (1280 if w.borderless else 1240):   # 제목 줄 40 만큼 여유
 					_bad += 1
 					print("FAIL %s: 창 %s 이 화면보다 큼" % [_q[_i][0], w.size])
+		if _q[_i][0] == "소환 첫날":   # 첫 환생 전에는 [다시 소환]이 아니라 [확인]이 금색 (첫 다이아를 한 종류에 다 쓰지 않게)
+			_s.game.loops = _s.game.get_meta("lp")
+			var fd: Array = _s.get_children().filter(func(x): return x is AcceptDialog and x.visible)
+			if fd.is_empty() or not fd[-1].get_ok_button().get_meta("hl", false):
+				_bad += 1
+				print("FAIL 첫날 소환 금색")
 		if _q[_i][0] == "보상":   # 화면을 다 덮고, 누르면 닫히는지 (창 없는 실행은 입력이 팝업에 안 가서 신호로)
 			var gw: Window = root.find_children("*", "AcceptDialog", true, false).filter(func(x): return x.visible)[-1]
 			OS.delay_msec(260)

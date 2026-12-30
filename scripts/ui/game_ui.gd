@@ -3251,6 +3251,8 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var again := dlg.add_button("", true, "again")
 		_pull_face(again, si, an, "다시 소환  " if an >= int(r["n"]) else "%s회 소환  " % _cnt(an))
 		_mid_icon(again)
+		if game.loops == 0:   # 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
+			again.set_meta("plain", true)
 		again.add_theme_font_size_override("font_size", 23)
 		dlg.custom_action.connect(func(a):
 			_chain = a == "chain"
@@ -7167,7 +7169,7 @@ func _hand_target() -> Button:
 		if btn_prestige.is_visible_in_tree() and _rebirth_first() and not _gold_rich():
 			return btn_prestige
 		if game.gems < 1000.0 and not _gold_rich():
-			return btn_prestige if game.marks_preview() >= 3 else null
+			return btn_prestige if game.marks_preview() >= 3 else _wall_pull(_late_hand())   # 미션과 우편의 다이아
 		var go := grow_btn   # [강해지기]가 안 보이면 퀘스트의 [이동]이나 성장 메뉴로, 이미 성장 화면이면 골드 강화나 환생
 		if not grow_btn.is_visible_in_tree():
 			go = quest_btn if Tutorial.quest_page(game) == "성장" else menu_btns[MENU_ORDER[0]]
@@ -7186,7 +7188,7 @@ func _hand_target() -> Button:
 	if k in ["stage", "kill"]:   # 지켜보는 퀘스트: 막혔을 때만
 		if not _at_wall() and _gold_rich():
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
-		if game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:   # 몰아치던 돌파가 식었을 때
+		if game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 3.0:   # 몰아치던 돌파가 식었을 때
 			return _wall_pull(menu_btns["소환"])
 		return _wall_pull(quest_btn) if _at_wall() else page_close_btn if page_area.visible and _closes < 3 else _late_hand() if game.quest_idx >= 20 else null   # 할 일이 없으면 전투로
 	if k == "grow" and (Companions.discovered(game) <= 1 or Tutorial.quest_page(game) == "소환"):
@@ -7220,6 +7222,11 @@ func _late_hand() -> Button:   # 첫날의 나머지: 쌓인 다이아, 안 받�
 		return miss_all_btn if side_dots["일일"].visible and not miss_all_btn.disabled else null
 	if game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:
 		return _wall_pull(menu_btns["소환"])
+	for tw in [[btn_tower, game.tower_floor == 0 and Unlocks.tower_can(game)], [ct["hero"]["go"], game.hero_floor == 0 and HeroParty.tower_can(game)]]:   # 아직 안 해 본 두 탑
+		if tw[1]:
+			for tb: Button in [tw[0]] + head_tabs.get_children().filter(func(x): return x.text == "도전") + [menu_btns["모험"]]:
+				if tb.is_visible_in_tree():
+					return tb
 	if side_dots["일일"].visible and game.quest_idx >= _seen.get("일일", -99) + 40 and side_btns["일일"].is_visible_in_tree():
 		return side_btns["일일"]
 	return mail_btn if mail_dot.visible and game.quest_idx >= _seen.get("우편", -99) + 40 and mail_btn.is_visible_in_tree() else null
@@ -7255,6 +7262,9 @@ func _wall_pull(go: Button) -> Button:   # 막혔을 때 소환 화면이면 지
 	for lb in sumlv_btns.values():   # 소환 확률이 오르는 레벨 업부터
 		if lb.is_visible_in_tree() and not lb.disabled:
 			return lb
+	for ub: Button in [codex_btn, comp_ui["up"]] + enh_all.values() + codex_ui.values().map(func(u): return u.get("up", codex_btn)):   # [강해지는 방법]이 데려간 화면의 금색 단추
+		if ub.is_visible_in_tree() and not ub.disabled and ub.get_meta("hl", false):
+			return ub
 	for sys in ad_free_buttons:
 		if ad_free_buttons[sys].is_visible_in_tree() and (game.gems >= 1000.0 or game.tk[sys] >= 10):
 			if Ads.free_pull_ready(game, sys):
@@ -12915,7 +12925,7 @@ func _refresh() -> void:
 	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
-	growth_info.text = "승급 %d단" % gm.tier
+	growth_info.text = "승급 %d단" % gm.tier + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY else "   내일 다시")   # 입장권만 답처럼 보이지 않게
 	var gst := (gm.tier + 1) * CheatModel.ZONE
 	var gfar: bool = gm.best < gst   # 승급석이 있어도 기록이 모자라면 못 오름 → 모자란 쪽을 보여 줌
 	stone_bar[0].value = clampf(1.0 - float(gst - gm.best) / CheatModel.ZONE, 0.0, 1.0) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)
