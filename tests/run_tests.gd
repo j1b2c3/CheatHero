@@ -986,6 +986,15 @@ func _test_player() -> void:
 	while Companions.up(rsw, Companions.HERO):
 		rsw_up += 1
 	_check("hero material to runes", rsw_0 == 0.0 and rsw_got > 0.0 and rsw_got == rsw_g and is_equal_approx(rsw.runes, rsw_r + rsw_got) and rsw_up >= Companions.LV_STAR, str([rsw_0, rsw_g, rsw_got, rsw_up]))
+	var bsw := PlayerGame.new(3)   # 남는 훈련서는 영혼석으로, 열 레벨 몫은 남김
+	bsw.mats[2] = 0.0
+	bsw.books = [2000.0, 2000.0, 2000.0, 2000.0]
+	var bsw_dot := Enhance.swap_ready(bsw)
+	var bsw_g := Enhance.swap(bsw)
+	var bsw_n := 0
+	while bsw_n < 10 and Companions.up(bsw, Companions.HERO):
+		bsw_n += 1
+	_check("spare books to souls", bsw_dot and bsw_g > 1000.0 and bsw_n == 10 and not Enhance.swap_ready(bsw), str([bsw_dot, bsw_g, bsw_n, bsw.books]))
 	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김
 	fsw.best = 20000
 	fsw.max_g = 20000

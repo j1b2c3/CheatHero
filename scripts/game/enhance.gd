@@ -198,14 +198,40 @@ static func surplus(p, s: int) -> float:
 	return maxf(float(p.mats[s]) - next_cost(p, s, 2, 3), 0.0)
 
 
+const BOOK_RATE := 4.0
+
+
+# 역할마다 남는 훈련서: 편성과 레이드 영웅이 열 레벨씩 더 오를 몫을 뺀 나머지. 편성이 모두 최대면 룬 교환 쪽에 맡김
+static func book_spare(p) -> Array:
+	var ids := Companions.party(p).duplicate()
+	if not ids.any(func(id): return Companions.lv(p, id) < Companions.lv_cap(p, id)):
+		return [0.0, 0.0, 0.0, 0.0]
+	for id in HeroParty.team(p, "raid"):
+		if not ids.has(id):
+			ids.append(id)
+	var left: Array = p.books.map(func(x): return float(x))
+	for id in ids:
+		for i in range(Companions.lv(p, id), Companions.lv(p, id) + 10):
+			left[Companions.role_i(id)] -= Companions.book_cost(id, i)
+	return left.map(func(x): return maxf(x, 0.0))
+
+
 static func swap_gain(p) -> float:   # 교환하면 영혼석을 이만큼 받음
-	return floorf(PlayerGame.SYS.reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE)
+	return floorf(PlayerGame.SYS.reduce(func(a, s): return a + surplus(p, s), 0.0) / SWAP_RATE + book_spare(p).reduce(func(a, x): return a + x, 0.0) / BOOK_RATE)
+
+
+static func swap_ready(p) -> bool:   # 교환하면 편성 영웅 하나가 바로 오를 만큼 (빨간 점)
+	var need: float = Companions.party(p).filter(func(id): return Companions.lv(p, id) < Companions.lv_cap(p, id)).reduce(func(a, id): return minf(a, Companions.up_cost(p, id)), INF)
+	return need < INF and float(p.mats[2]) < need and swap_gain(p) + float(p.mats[2]) >= need
 
 
 static func swap(p) -> float:
 	var got := swap_gain(p)
 	if got < 1.0:
 		return 0.0
+	var bs := book_spare(p)
+	for r in range(bs.size()):
+		p.books[r] = float(p.books[r]) - bs[r]
 	for s in PlayerGame.SYS:
 		p.mats[s] = float(p.mats[s]) - surplus(p, s)
 	p.mats[2] = float(p.mats[2]) + got
@@ -270,7 +296,7 @@ static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는�
 
 
 static func mat_ready(p, s: int) -> bool:   # 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
-	return p.best >= 100 and (range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t)) or (s == 2 and rune_gain(p) > maxf(p.runes, 1.0)))   # 남는 재료로 받을 룬이 가진 것보다 많을 때도
+	return p.best >= 100 and (range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t)) or (s == 2 and (rune_gain(p) > maxf(p.runes, 1.0) or swap_ready(p))))   # 남는 재료로 받을 룬이 가진 것보다 많을 때도
 
 
 static func gold_ready(p, s: int) -> bool:   # 한도까지 가진 골드의 10%면 되는 레벨 강화 (빨간 점). 값이 늘 싸지 않아 점이 꺼지지 않는 일은 없음

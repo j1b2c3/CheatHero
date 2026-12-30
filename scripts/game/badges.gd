@@ -21,7 +21,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for s in PlayerGame.SYS:
 		if Ads.sys_open(p, s) and (Ads.free_pull_ready(p, s) or p.sumlv_ready(s) or p.tk[s] >= 10):
 			out["소환"] = true
-	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS and not p.daily.has("sum_seen"):   # 안 쓴 등급 선택권, 100회 소환할 다이아 (소환 화면을 열면 그날은 끔)
+	if p.grade_tickets() > 0 or p.gems >= 100 * p.PULL_GEMS + float(p.daily.get("sum_seen", 0.0)):   # 안 쓴 등급 선택권, 100회 소환할 다이아 (소환 화면을 열면 끄고, 그 뒤로 100회 몫이 더 모이면 다시)
 		out["소환"] = true
 	if Ads.skip(p) and (Ads.gem_left(p) > 0 or Ads.left(p, "summon") > 0):   # 광고 제거를 샀으면 바로 받는 몫
 		out["소환"] = true
@@ -81,8 +81,9 @@ static func shop_ready(p) -> bool:   # 안 받은 무료 상자나 추천 탭의
 
 static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화면 이름 → true (안쪽 탭·왼쪽 아이콘 점)
 	var d: bool = Daily.attend_ready(p)
+	var busy: bool = Unlocks.raid_ready(p) or range(Dungeons.OPEN.size()).any(func(k): return Dungeons.can_run(p, k))   # 던전과 레이드를 도는 동안 상자가 하나 찰 때마다 불러오지 않음
 	for i in range(Daily.CHEST_POINTS.size()):
-		d = d or (not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
+		d = d or ((not busy or Daily.points(p) >= Daily.CHEST_POINTS[-1]) and not p.daily_chests.has(i) and Daily.points(p) >= Daily.CHEST_POINTS[i])
 	for i in range(Daily.WCHEST_POINTS.size()):
 		d = d or (not p.weekly_chests.has(i) and Daily.wpoints(p) >= Daily.WCHEST_POINTS[i])
 	var e := false

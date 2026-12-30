@@ -1717,6 +1717,7 @@ func _grow_guide() -> void:
 	var gx := Enhance.gear_x(game)
 	var pdg: bool = not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE   # 승급석만 모자랄 때
 	var pnow: bool = game.stones + CheatModel.stone_per_day(game.tier) >= game.stone_need()   # 한 번 돌면 바로 승급
+	var team_up: bool = Companions.auto_better(game, 1.1) or Companions.rising(game) != ""   # 편성을 바꾸거나 새 영웅을 키우면 10% 넘게 세짐
 	var rows := [
 		[game.can_promote(), "승급", "성장"],
 		[gx >= 1.1, "장비 강화   전투력 x%.2f" % gx, "강화"],
@@ -1725,12 +1726,13 @@ func _grow_guide() -> void:
 		[game.gems < 1000.0 and mb.has("도감"), "도감 보상", "도감"],   # 소환할 다이아가 모자랄 때 받을 수 있는 다이아
 		[_rebirth_first(), rrow[1], rrow[2]],
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],
-		[pdg and not pnow, "승급 던전", "성장"],
+		[team_up, "영웅 편성", "영웅"],
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전
 		[mb.has("도전"), "도전", "도전"],   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
+		[pdg and not pnow, "승급 던전", "성장"],
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
 		[gx < 1.1 and mb.has("장비"), "장비", "장비"],
-		[mb.has("영웅"), "영웅 강화", "영웅"],
+		[mb.has("영웅") and not team_up, "영웅 강화", "영웅"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # 공짜 골드
 		[true, "패키지", "상점"],
@@ -4075,10 +4077,18 @@ func _build_comp(v: VBoxContainer) -> void:
 	var cupb := _btn(acts, "모두 강화", func():
 		var lvs := func() -> Array: return Companions.party(game).map(func(x): return Companions.lv(game, x) + Companions.star(game, x))
 		var was: Array = lvs.call()
+		var st := {}
+		for cell in comp_ui["cells"]:
+			st[cell[1]] = Companions.star(game, cell[1])
 		var n := Companions.grow_all(game)
 		if n > 0:
 			_sfx("enhance")
 			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())
+			var pt := Companions.party(game)
+			for cell in comp_ui["cells"]:   # 별이 오른 영웅은 레벨과 따로
+				if Companions.star(game, cell[1]) > st[cell[1]]:
+					_sfx("promote")
+					_boost(comp_ui["slots"][pt.find(cell[1])][0] if pt.has(cell[1]) else cell[0], "★%d" % Companions.star(game, cell[1]))
 		else:
 			var no := Companions.lack(game)
 			battle_view.flash("%s가 부족합니다" % no if no != "" else "재료가 부족합니다")
@@ -4501,6 +4511,8 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 				_boost(acts[key], "★%d" % Companions.star(game, cur[0]) if key == "star" else "+1")
 				if key == "star":   # 별은 레벨보다 크게: 별 줄까지 빛남
 					_boost(l_star, "")
+					if Companions.MILESTONE.has(Companions.star(game, cur[0])):
+						battle_view.flash(Companions.MILESTONE[Companions.star(game, cur[0])])
 				top.set_meta("t0", Time.get_ticks_msec())
 			dlg.get_meta("upd").call()
 			_refresh())
@@ -6226,7 +6238,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅이나 유물 하나
 	var dlg := AcceptDialog.new()
 	dlg.title = "찜"
-	pick_btns[s].set_meta("seen", true)
+	game.daily["wish_seen_%d" % s] = 1   # 껐다 켜도 그날은 다시 권하지 않음
 	dlg.ok_button_text = "닫기"
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 600
@@ -7044,7 +7056,7 @@ func _check_offers(gm) -> void:
 			return
 	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
-	if gm.day == 1 and (gm.max_g < 1500 or _offers >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
+	if gm.day == 1 and (gm.max_g < 1500 or int(gm.daily.get("offer_n", 0)) >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
 		return
 	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
 		return
@@ -7059,6 +7071,7 @@ func _check_offers(gm) -> void:
 		dlg.title = "한정 패키지"
 		_offer_ms = Time.get_ticks_msec()
 		_offers += 1
+		gm.daily["offer_n"] = int(gm.daily.get("offer_n", 0)) + 1
 		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 영웅" if id == "comp_new_1" else "새 시즌"
 		var ov := VBoxContainer.new()
 		ov.custom_minimum_size.x = 380
@@ -7451,6 +7464,13 @@ func _grid3(parent: Node) -> GridContainer:   # 화면 폭을 똑같이 나누�
 
 func _gem_art(n: float) -> String:   # 다이아 양에 맞는 그림 (tools/gen_gem_packs.py)
 	return "gem_pack_%d" % (1 + [2000.0, 20000.0, 50000.0, 100000.0].filter(func(x): return n >= x).size())
+
+
+func _shop_free() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if dshop_btns[0].is_visible_in_tree():
+		(_find_page("상점") as ScrollContainer).ensure_control_visible(dshop_btns[0])
 
 
 func _shop_go(tab: String) -> void:   # 상점 탭 고르기
@@ -9876,7 +9896,7 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		go.disabled = not can
 		_hl(auto, ab)
 		_hl(go, can and not ab)
-		_hl(up, not can and not ab and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
+		_hl(up, not raid and not can and not ab and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -11546,7 +11566,9 @@ func _open_page(nm: String) -> void:
 	page_title.text = nm
 	_seen[nm] = game.quest_idx
 	if nm == "소환":   # 다이아가 많아 켜진 점은 한 번 보면 그날은 끔
-		game.daily["sum_seen"] = 1
+		game.daily["sum_seen"] = game.gems
+	if nm == "상점" and _ready_done and shop_tab == "추천" and not Daily.shop_bought(game, 0):   # 점이 가리킨 무료 상자가 화면 아래에 있음
+		_shop_free.call_deferred()
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
 		opt_many = false   # 켜 둔 채 다른 종류로 옮겨 룬 1,000개가 나가지 않게
@@ -12697,12 +12719,13 @@ func _refresh() -> void:
 		if not pb[0].has_meta("all"):
 			_pull_face(pb[0], pb[2], pb[1], "%d회\n" % pb[1])
 		_poor(pb[0], pb[0].disabled and pb[0].text.contains("\n"))
+		var most: bool = (gm.quest_idx > 1 or gm.loops > 0) and gm.pull_max(pb[2]) >= 20 and (gm.pull_n(pb[2], 100) < 100 or gm.tk[pb[2]] > 100)   # 100회가 안 되거나 소환권이 100장 넘게 있으면 [최대]로 한 번에
 		if pb[0].has_meta("all"):
 			pb[0].text = pb[0].get_meta("all") + NumFmt.count(can) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
 		if pb[0].get_meta("all", "") == "최대\n" and gm.pull_n(pb[2], 10) < 10 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
-		_hl(pb[0], pb[1] == pn and not pb[0].disabled and not free_first.call(pb[2]) and not wish_new.call(pb[2]))
+		_hl(pb[0], (pb[0].has_meta("all") if most else pb[1] == pn and not pb[0].has_meta("all")) and not pb[0].disabled and not free_first.call(pb[2]) and not wish_new.call(pb[2]))
 	for s in ad_free_buttons:
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
 		ad_free_buttons[s].text = "무료\n%d회" % PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(gm, k)).size()
@@ -12714,8 +12737,8 @@ func _refresh() -> void:
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s) or gm.tk[s] >= 10) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
 		if pick_btns.has(s):
-			_hl(pick_btns[s], not fr0 and wish_left.call(s) and not pick_btns[s].has_meta("seen"))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
-			_dot_on(pick_btns[s], wish_left.call(s) and not pick_btns[s].has_meta("seen"))
+			_hl(pick_btns[s], not fr0 and wish_left.call(s) and not gm.daily.has("wish_seen_%d" % s))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
+			_dot_on(pick_btns[s], wish_left.call(s) and not gm.daily.has("wish_seen_%d" % s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s   %d일 남음" % [NumFmt.korean(Daily.race_n(gm, "kill")), Daily.week_days_left(gm)]
