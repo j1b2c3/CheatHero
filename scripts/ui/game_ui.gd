@@ -462,6 +462,20 @@ func _ready() -> void:
 	gold_rate.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
 	chip_gold.get_parent().add_child(gold_rate)
 	chip_gem = UiTheme.chip(topbar, "res://assets/icons/cur_gem.png")
+	var gp: Control = chip_gem.get_parent().get_parent()   # 다이아 칸을 누르면 다이아 상점
+	gp.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	gp.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_open_page("상점")
+			_shop_go("다이아"))
+	var gpl := Label.new()
+	gpl.text = "+"
+	gpl.add_theme_font_size_override("font_size", 24)
+	gpl.add_theme_constant_override("outline_size", 8)
+	gpl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.12))
+	gpl.position = Vector2(12, 4)   # 그림 위에 겹쳐 폭을 쓰지 않음
+	gpl.add_theme_color_override("font_color", UiTheme.GOLD)
+	chip_gem.get_parent().get_child(0).add_child(gpl)
 	chip_stone = UiTheme.chip(topbar, "res://assets/icons/cur_stone.png")
 	chip_won = UiTheme.chip(topbar, "res://assets/icons/cur_won.png")
 	chip_won.get_parent().get_parent().visible = false   # 재설계 — V₩(치트 충전 화폐) 칩 숨김
@@ -3194,7 +3208,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		dlg.custom_action.connect(func(a):
 			_chain = a == "chain"
 			dlg.hide()
-			_show_summon(game.summon(si, int(r["n"]))))
+			_show_summon(game.summon(si, an)))
 	if r.has("ticket") and game.grade_tickets() > 0:
 		dlg.add_button("다시 사용  %d" % game.grade_tickets(), true, "again").custom_minimum_size = Vector2(240, 60)
 		dlg.custom_action.connect(func(_a):
@@ -7497,7 +7511,7 @@ func _menu_packages() -> void:   # 이 메뉴용 패키지 창 — 줄마다 구
 		r[1].autowrap_mode = TextServer.AUTOWRAP_OFF   # 창 안의 줄바꿈 글은 창을 길게 늘림
 		r[1].text = _pkg_text(id)
 		var ok := Packages.can_buy(game, id)
-		r[2].text = "₩" + _won(Packages.price(game, id)) if ok or id == "pig" and Packages.left(game, id) > 0 else "보유 중" if id in PlayerGame.ONE_TIME else Packages.again(game, id).replace("내일", "내일 다시")
+		r[2].text = "₩" + _won(Packages.price(game, id)) if ok or id == "pig" and Packages.left(game, id) > 0 else "보유 중" if id in PlayerGame.ONE_TIME else "%d일 남음" % int(game.subs[id]) if Packages.subbed(game, id) else Packages.again(game, id).replace("내일", "내일 다시")
 		r[2].disabled = not ok
 		_hl(r[2], ok and i == 0)
 		if not ok:
@@ -7519,6 +7533,13 @@ func _buy_package(id: String) -> void:   # 패키지 → 결제창 → 구매
 		var s0: int = game.stones
 		var hero_new: String = Packages.hero_of(game, id) if Packages.EXTRA.get(id, {}).has("hero") and not Companions.owned(game, Packages.hero_of(game, id)) else ""
 		var got := Packages.purchase(game, id)
+		if got < 0.0:   # 결제 창을 보는 사이 한정 시간이 끝남
+			battle_view.flash("판매 종료")
+			return
+		var cf := Companions.sync(game)   # 확정권에서 나온 것
+		var won: Array = Companions.last_gain.keys().map(func(q): return [Companions.face(game, q), "조각 %d" % Companions.last_shard[q] if not cf.has(q) else "NEW", int(Companions.info(q)["rarity"])])
+		var xf := Codex.sync(game)
+		won += Codex.last_gain.keys().map(func(q): return [Codex.icon(q), "NEW" if xf.has(q) else "x%d" % int(Codex.last_gain[q]), int(Codex.item(q)["rarity"])])
 		var gd := game.gold - g0
 		var sd := game.stones - s0
 		if Packages.LUCKY.has(id):   # 상자를 여는 연출, 대박이면 무지개까지 올라감
@@ -7530,11 +7551,11 @@ func _buy_package(id: String) -> void:   # 패키지 → 결제창 → 구매
 		elif Packages.price(game, id) >= BIG_WON:
 			var top := 5 if Packages.price(game, id) >= 99000.0 else 4
 			await _summon_burst(Codex.rarities[top]["color"], top, false)
-		if got >= 0.0:
-			_reward_popup(nm, got, gd, sd, id), id)
+		await _new_cuts([{"system": Companions.SYS, "new_items": cf}, {"system": 0, "new_items": xf}])
+		_reward_popup(nm, got, gd, sd, id, won), id)
 
 
-func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String) -> void:   # 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
+func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String, won := []) -> void:   # won: 확정권에서 나온 것 [[그림, 글, 등급]]. 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
 	var items := []
 	if gems > 0.0:
 		items.append([["cur_gem"], gems])
@@ -7542,7 +7563,10 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 		items.append([["cur_gold"], gold])
 	if stones > 0:
 		items.append([["cur_stone"], float(stones)])
-	for e in _pkg_extra(id):
+	if Packages.SUB.has(id):
+		items.append([["cur_gem"], "매일 %s" % NumFmt.korean(Packages.SUB[id])])
+		items.append([[Packages.SUB_PERK[id][0]], Packages.SUB_PERK[id][1]])
+	for e in _pkg_extra(id).filter(func(q): return won.is_empty() or not str(q[0]).begins_with("sys_") or not str(q[1]).begins_with("확정")) + won:
 		items.append([[e[0]]] + e.slice(1))
 	if id in PlayerGame.ONE_TIME:
 		items.append([["perk", id], "영구"])
@@ -7552,6 +7576,9 @@ func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String
 	var nx := Packages.next(id)
 	if nx != "" and Packages.can_buy(game, nx):
 		acts.append(["%s  ₩%s" % [_pkg_name(nx), _won(Packages.price(game, nx))], func(): _buy_package(nx)])
+	if Packages.EXTRA.get(id, {}).has("tk"):
+		var ts: int = Packages.EXTRA[id]["tk"][0]
+		acts.append(["소환", func(): _open_summon(ts if ts >= 0 else Companions.SYS)])
 	_gain_popup(nm, items, true, acts)
 
 
@@ -12776,9 +12803,9 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # _refresh_shop 의 상품 줄
 		if row[2].has_meta("badge") and row[2].get_meta("badge") != null:   # 다 산 상품은 할인표를 뺌
 			row[2].get_meta("badge").visible = not row[2].disabled
 		var sold: bool = row[2].disabled and Packages.left(gm, id) <= 0
-		row[2].text = Packages.again(gm, id).replace("내일", "내일 다시") if sold else "₩" + _won(Packages.price(gm, id))
+		row[2].text = "%d일 남음" % int(gm.subs[id]) if sold and Packages.subbed(gm, id) else Packages.again(gm, id).replace("내일", "내일 다시") if sold else "₩" + _won(Packages.price(gm, id))
 		if sold and pkg_soon.has(pkg_cat[id]):
-			row[0].visible = row[0].visible and bare
+			row[0].visible = row[0].visible and (bare or Packages.subbed(gm, id))   # 산 월정액은 남은 날을 보이게
 		if LIM_WHEN.has(id) and Packages.secs(gm, id) <= 0:
 			row[0].visible = shop_tab == "한정"
 			row[0].modulate = Color(0.75, 0.75, 0.82)
@@ -12796,7 +12823,7 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # _refresh_shop 의 상품 줄
 			_pack((pks.filter(func(id): return not pkg_rows[id][2].disabled) + pks.filter(func(id): return pkg_rows[id][2].disabled)).map(func(id): return pkg_rows[id][0]))
 	for cat in pkg_soon:
 		var ids := Packages.ids(cat).filter(func(id): return Packages.shown(gm, id) and not _pkg_owned(gm, id))
-		var open_ids := ids.filter(func(id): return Packages.can_buy(gm, id) and id != "cos_week")   # 격자에 놓인 것만 셈
+		var open_ids := ids.filter(func(id): return (Packages.can_buy(gm, id) or Packages.subbed(gm, id)) and id != "cos_week")   # 격자에 놓인 것만 셈
 		var when := {}
 		for id in ids:
 			if not id in open_ids and id != "cos_week":

@@ -12,6 +12,10 @@ static func _lgamma(x: float) -> float:
 	return (x - 0.5) * log(x) - x + 0.5 * log(TAU) + 1.0 / (12.0 * x) - 1.0 / (360.0 * x * x * x) - shift
 
 
+static func _log_u(rng: RandomNumberGenerator) -> float:   # randf() 는 드물게 정확히 1.0 을 내어 log(0) 이 됨
+	return log(maxf(1.0 - rng.randf(), 1e-9))
+
+
 static func binomial(rng: RandomNumberGenerator, n: int, p: float) -> int:
 	if n <= 0 or p <= 0.0:
 		return 0
@@ -24,7 +28,7 @@ static func binomial(rng: RandomNumberGenerator, n: int, p: float) -> int:
 		var x := 0
 		var acc := 0
 		while true:
-			acc += int(log(1.0 - rng.randf()) / lq) + 1
+			acc += int(_log_u(rng) / lq) + 1
 			if acc > n:
 				return x
 			x += 1
@@ -75,5 +79,5 @@ static func pulls_until_star5(rng: RandomNumberGenerator, world: int, copies: in
 	var lq := log(1.0 - r[r.size() - 1])
 	var total := 0
 	for _i in range(copies):
-		total += int(log(1.0 - rng.randf()) / lq) + 1
+		total += int(_log_u(rng) / lq) + 1
 	return total

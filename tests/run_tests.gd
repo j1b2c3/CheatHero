@@ -403,6 +403,23 @@ func _test_player() -> void:
 		if pty.summon(0, 1)["got"].slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0):
 			pmax = maxi(pmax, pgap)
 			pgap = 0
+	var ptb := PlayerGame.new(5)   # 한꺼번에 뽑아도 100회마다 SR, 1000회마다 SSR 이상, 소원도 횟수만큼
+	ptb.batch_cheat = false
+	ptb.best = 6000
+	ptb.max_g = 6000
+	ptb.gems = 1e9
+	var ptb_ok := true
+	for pbs in [0, 3, 4, 2]:
+		var pbg: Array = ptb.summon(pbs, 10000)["got"]
+		var pbn := func(r: int) -> int: return pbg.slice(int(Codex.rarities[r]["min_grade"])).reduce(func(a, x): return a + x, 0)
+		ptb_ok = ptb_ok and pbn.call(3) >= 10 and (pbs == 2 or pbn.call(2) >= 100) and pbg.min() >= 0 and ptb.pity_left(pbs, 0) > 0
+	ptb.tk[0] = 50   # 다이아가 5회분뿐이면 티켓 50장을 씀
+	ptb.gems = 5 * PlayerGame.PULL_GEMS
+	var pbw := [ptb.pull_n(0, 100), ptb.pull_tk(0, 100), ptb.summon(0, 100)["n"], ptb.tk[0], ptb.gems]
+	_check("bulk pity", ptb_ok and PlayerGame._sure(2500, 1000, 1) == [1, 500] and PlayerGame._sure(2500, 1000, 5) == [0, 0] and PlayerGame._sure(900, 1000, 0) == [0, 900], "")
+	_check("tickets over few gems", pbw == [50, 50, 50, 0, 5.0 * PlayerGame.PULL_GEMS], str(pbw))
+	var pls := RandomNumberGenerator.new()   # 난수 끝값에서도 뽑은 수가 넘치지 않음
+	_check("sampler edge", is_finite(PullSampler._log_u(pls)) and is_finite(log(maxf(1.0 - 1.0, 1e-9))), "")
 	var ptc := PlayerGame.new(3)   # 영웅: SSR 조각이 나와도 확정까지 남은 횟수가 줄어듦
 	ptc.batch_cheat = false
 	ptc.best = 6000

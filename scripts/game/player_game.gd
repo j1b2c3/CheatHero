@@ -972,8 +972,8 @@ func give_tk(s: int, n: int) -> void:
 		tk[s] = int(tk[s]) + n
 
 
-func pull_tk(s: int, n: int) -> int:   # n회 소환에 쓸 티켓. 모자라면 다이아로 하고, 다이아도 없으면 남은 티켓만큼
-	return n if tk[s] >= n else int(tk[s]) if gems < PULL_GEMS else 0
+func pull_tk(s: int, n: int) -> int:   # n회 소환에 쓸 티켓. 모자라면 다이아와 티켓 가운데 더 많이 뽑을 수 있는 쪽으로
+	return n if tk[s] >= n else int(tk[s]) if int(gems / PULL_GEMS) < mini(n, int(tk[s])) else 0
 
 
 func pull_n(s: int, n: int) -> int:   # 지금 할 수 있는 횟수 (n 까지)
@@ -982,6 +982,11 @@ func pull_n(s: int, n: int) -> int:   # 지금 할 수 있는 횟수 (n 까지)
 
 func pull_max(s: int) -> int:   # [최대]: 티켓을 모두 쓰고 다이아를 모두
 	return int(tk[s]) + int(gems / PULL_GEMS)
+
+
+static func _sure(total: int, need: int, have: int) -> Array:   # 확정: need 회마다 1장. [더 줄 장수, 남는 횟수]
+	var add := maxi(total / need - have, 0)
+	return [add, total % need if have == 0 or add > 0 else 0]
 
 
 func summon(s: int, n: int, mode := "") -> Dictionary:   # mode: free 는 값을 받지 않음, mix 는 티켓을 모두 쓰고 나머지를 다이아로
@@ -1029,31 +1034,28 @@ func summon(s: int, n: int, mode := "") -> Dictionary:   # mode: free 는 값을
 			var pk := "%d_%d" % [s, i]
 			var mg := int(Codex.rarities[PITY[i][0]]["min_grade"])
 			var whole := s == Companions.SYS   # 영웅은 조각이 나와도 횟수가 그대로 쌓임
-			pity[pk] = 0 if not whole and got.slice(mg).any(func(x): return x > 0) else int(pity.get(pk, 0)) + n
-			while int(pity[pk]) >= pity_need(s, i):
-				pity[pk] = int(pity[pk]) - pity_need(s, i) if whole else 0
-				for k in range(mg):
-					if got[k] > 0:
-						got[k] -= 1
-						break
-				got[mg] += 1
-				if s == Companions.SYS:
-					comp_sure[PITY[i][0]] = int(comp_sure.get(PITY[i][0], 0)) + 1
+			var su := _sure(int(pity.get(pk, 0)) + n, pity_need(s, i), 0 if whole else got.slice(mg).reduce(func(a, x): return a + x, 0))
+			pity[pk] = su[1]
+			var cut: int = su[0]
+			for k in range(mg):
+				var c := mini(cut, got[k])
+				got[k] -= c
+				cut -= c
+			got[mg] += su[0]
+			if whole and su[0] > 0:
+				comp_sure[PITY[i][0]] = int(comp_sure.get(PITY[i][0], 0)) + su[0]
 	for k in range(got.size()):
 		holdings[s][k] += got[k]
 	if not batch_cheat:   # 소원 목록 — 고른 등급이 자연히 나오면 게이지 초기화, 채우면 1장 확정. 영웅은 조각이 나와도 그대로 쌓임 (치트 경로 제외)
 		var wk := wish_grade(s)
-		if s != Companions.SYS and got.slice(wk).any(func(x): return x > 0):
-			wish_gauge[s] = 0
-		else:
-			wish_gauge[s] = int(wish_gauge[s]) + n
-			if int(wish_gauge[s]) >= wish_need(s):
-				wish_gauge[s] = mini(int(wish_gauge[s]) - wish_need(s), wish_need(s) - 1) if s == Companions.SYS else 0
-				wish_day[s] = day
-				holdings[s][wk] += 1
-				got[wk] += 1
-				if s == Companions.SYS:
-					comp_sure[Codex.rarity_of_grade(wk)] = int(comp_sure.get(Codex.rarity_of_grade(wk), 0)) + 1
+		var ws := _sure(int(wish_gauge[s]) + n, wish_need(s), 0 if s == Companions.SYS else got.slice(wk).reduce(func(a, x): return a + x, 0))
+		wish_gauge[s] = ws[1]
+		if ws[0] > 0:
+			wish_day[s] = day
+			holdings[s][wk] += ws[0]
+			got[wk] += ws[0]
+			if s == Companions.SYS:
+				comp_sure[Codex.rarity_of_grade(wk)] = int(comp_sure.get(Codex.rarity_of_grade(wk), 0)) + ws[0]
 	_cp = -1.0
 	var fresh: Array = [] if batch_cheat else Codex.sync(self) + Companions.sync(self)   # 새로 발견한 도감 아이템·영웅 (소환 결과 창용)
 	if n >= 10 and paid > 0.0 and gems < 10 * PULL_GEMS:   # 다이아를 다 쓴 때
