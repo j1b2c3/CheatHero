@@ -15,6 +15,13 @@ Claude Code Game Studios 1.3.0(`.claude/`, 설정은 `project.yaml`)을 이 프�
 - 에이전트는 사용자가 말했을 때만 띄운다.
 - 새 화면 글은 `data/lang_en.json`에 영어도 넣는다.
 
+## Codex와 나눠 맡기
+
+- 화면과 그림(`scripts/ui`, `scenes`, `assets`에서 소리 빼고)은 Codex가, 나머지 코드와 검토·병합은 Claude가 맡는다. Codex 규칙은 `AGENTS.md`, 정확한 범위는 `tools/check_scope.py`에 있다.
+- 화면을 바꿔야 하는 일은 필요한 규칙 함수까지만 만들고, Codex에게 줄 요청문(어느 화면, 무엇을, 부를 함수)을 답변에 적는다. 함수 이름이나 인자를 바꿔 화면이 깨질 때는 `scripts/ui`의 그 호출만 고친다.
+- Codex의 PR(`codex/` 가지)은 규칙·저장을 건드렸는지, 캡처가 나빠지지 않았는지 보고 검사를 돌린다. 화면 쪽 문제는 고칠 점을 적어 Codex에게 돌려준다.
+- 사용자가 합치라고 하면 스쿼시로 합치고, 메시지 끝에 다음 `(C-번호)`를 붙인다.
+
 ## 참고
 
 - 스킬 목록: `.claude/docs/skills-reference.md`, 에이전트 목록: `.claude/docs/agent-roster.md`
