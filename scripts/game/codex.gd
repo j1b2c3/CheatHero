@@ -230,7 +230,7 @@ static func sync(p) -> Array:
 			var pool: Array = list(s).filter(func(it): return it["rarity"] == r)
 			if pool.is_empty():
 				continue
-			var add := Companions._spread(p, pool, d, Companions.wished(p, r, s) if s == 4 else "")
+			var add := Companions._spread(p, pool, d, Companions.wished(p, r, s) if Companions.WISH_SYS.has(s) else "")
 			for id in add:
 				if not p.codex.has(id):
 					p.codex[id] = [0, 0, 0]

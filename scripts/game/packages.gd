@@ -493,7 +493,7 @@ static func purchase(p, id: String) -> float:
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 		for e in ex.get("enh", []):   # 강화 재료
 			for s in (PlayerGame.SYS if e[0] < 0 else [e[0]]):
-				Enhance.give(p, s, e[1], Enhance.next_cost(p, s, e[1], e[2]))
+				Enhance.give(p, s, e[1], Enhance.more_cost(p, s, e[1], e[2]))
 		if ex.has("costume"):
 			last_cos = costume_of(p)
 			Companions.wear_new(p, last_cos)

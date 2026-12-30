@@ -26,7 +26,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if Ads.skip(p) and (Ads.gem_left(p) > 0 or Ads.left(p, "summon") > 0):   # 광고 제거를 샀으면 바로 받는 몫
 		out["소환"] = true
 	for es in PlayerGame.SYS:   # 강화 탭의 점과 같은 기준
-		if Enhance.mat_ready(p, es) or Enhance.gold_ready(p, es) or Options.empty(p, es) or Options.spare(p, es) >= 0:
+		if Enhance.dot(p, es) or Options.empty(p, es) or Options.spare(p, es) >= 0:
 			out[PlayerGame.SYSTEM_NAMES[es]] = true
 	for id in PlayerGame.TRAIT_ORDER:
 		if p.can_buy_trait(id):

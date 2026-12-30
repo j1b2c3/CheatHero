@@ -854,8 +854,8 @@ static func sync(p) -> Array:
 	return fresh
 
 
-const WISH_MIN := 2      # 찜은 SR 부터, 영웅과 유물에서 등급마다 하나
-const WISH_SYS := [SYS, 4]
+const WISH_MIN := 2      # 찜은 SR 부터, 영웅과 장비와 유물에서 등급마다 하나
+const WISH_SYS := [SYS, 0, 4]
 const WISH_RATE := 0.4   # 그 등급이 나올 때 찜한 것일 확률. 나머지는 모두 같은 확률
 # 상태 p.wish_hero = 찜한 영웅과 유물들
 

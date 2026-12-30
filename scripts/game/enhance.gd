@@ -101,6 +101,13 @@ static func next_cost(p, s: int, t: int, n: int) -> float:   # 앞으로 n단계
 	return ceilf(cost(p, s, t) * (pow(r, n) - 1.0) / (r - 1.0))
 
 
+static func more_cost(p, s: int, t: int, n: int) -> float:   # 가진 재료로 오를 단계 다음부터 n단계. 상품을 이어 사도 적힌 횟수만큼 오르게
+	var k := 0
+	while lvl(p, s, t) + k < cap(p, t) and have(p, s, t) >= next_cost(p, s, t, k + 1):
+		k += 1
+	return next_cost(p, s, t, k + n) - next_cost(p, s, t, k)
+
+
 static func full(p, s: int, t: int) -> bool:   # 상한에 닿았고 다음 세 단계 몫도 이미 가짐 (재료를 더 살 까닭이 없음)
 	return lvl(p, s, t) >= cap(p, t) and have(p, s, t) >= next_cost(p, s, t, 3)
 
@@ -341,6 +348,11 @@ static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는�
 
 static func mat_ready(p, s: int) -> bool:   # 빨간 점 기준: 모아 둔 재료로 할 강화가 있는지 (골드 강화는 늘 할 수 있어서 뺌, 강화 탭은 1-100 부터)
 	return p.best >= 100 and (range(1, TRACKS.size()).any(func(t): return can_buy(p, s, t)) or (s == 2 and (rune_gain(p) > maxf(p.runes, 1.0) or swap_ready(p))))   # 남는 재료로 받을 룬이 가진 것보다 많을 때도
+
+
+static func dot(p, s: int) -> bool:   # 강화 탭의 점. [모두 강화]가 셋을 함께 올리므로 장비·펫·유물은 앞의 한 곳에만
+	var g: Array = [s] if s == Companions.SYS else gear(p)
+	return not g.is_empty() and g[0] == s and g.any(func(x): return mat_ready(p, x) or gold_ready(p, x))
 
 
 static func gold_ready(p, s: int) -> bool:   # 한도까지 가진 골드의 10%면 되는 레벨 강화 (빨간 점). 값이 늘 싸지 않아 점이 꺼지지 않는 일은 없음

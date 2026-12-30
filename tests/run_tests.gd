@@ -1008,6 +1008,15 @@ func _test_player() -> void:
 		for bdl_k in range(bdl_i[1]):
 			Packages.purchase(bdl, bdl_i[0])
 	_check("shop buy all", bdl_l.any(func(x): return x[0] == "day_step_5") and Packages.bundle(bdl, ["일간"]).is_empty() and bdl.spent_total == bdl_l.reduce(func(a, x): return a + Packages.price(bdl, x[0]) * x[1], 0.0), str(bdl_l))
+	var bdm := PlayerGame.new(4)   # 재료 상품을 이어 사도 적힌 횟수를 모두 더한 만큼 오름
+	bdm.best = 9000
+	bdm.max_g = 9000
+	for bdm_i in ["aw_equip", "aw_all"]:
+		Packages.purchase(bdm, bdm_i)
+	var bdm_n := 0
+	while Enhance.buy(bdm, 0, 1):
+		bdm_n += 1
+	_check("bundle material steps", bdm_n == 8, str(bdm_n))
 	bdl.tk[0] = 150
 	_check("max pull keeps gems", bdl.gems > 1000.0 and bdl.pull_max(0) == 150, str(bdl.pull_max(0)))
 	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김
@@ -3179,6 +3188,8 @@ func _test_player() -> void:
 	Codex.sync(wr)
 	var wr_n := [int(wr.codex["r43"][0]), int(wr.codex["r41"][0])]
 	_check("relic wishlist", wr.wish_hero == ["c42", "r43", "r21"] and Companions.wished(wr, 4) == "c42" and Companions.wished(wr, 4, 4) == "r43" and absi(wr_n[0] - 400) < 70 and absi(wr_n[1] - 150) < 50, str([wr.wish_hero, wr_n]))
+	Companions.wish_toggle(wr, Codex.list(0).filter(func(it): return it["rarity"] == 4)[0]["id"])
+	_check("gear wishlist apart", Companions.wished(wr, 4, 0) != "" and Companions.wished(wr, 4) == "c42" and Companions.wished(wr, 4, 4) == "r43", str(wr.wish_hero))
 	Companions.wish_toggle(wh, "c42")
 	_check("hero wishlist off", Companions.wished(wh, 4) == "", "")
 	wh.wish_gauge[2] = wh.wish_need(2) - 5   # 영웅은 조각이 나와도 확정 횟수가 줄지 않음

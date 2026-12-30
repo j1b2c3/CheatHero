@@ -3160,7 +3160,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 			gb.add_theme_color_override("icon_normal_color", Color.WHITE)
 			gb.tooltip_text = Companions.describe(game, id) if is_cg else Codex.describe(game, id)
 			var gnm: String = Companions.info(id)["name"] if is_cg else Codex.item(id)["name"]   # 소환 결과도 등급 색 카드 + 이름
-			gb.text = gnm.get_slice(" ", gnm.count(" ")) if is_cg else _two_line(gnm)
+			gb.text = gnm.get_slice(" ", gnm.count(" ")) if is_cg else _two_line(Codex.EFFECT_NAMES[Codex.item(id)["effect"]] if int(Codex.item(id)["system"]) == 4 else gnm)   # 유물은 이름보다 효과
 			if not is_cg:
 				gb.icon = UiTheme.icon(Codex.icon(id), 60)
 			var big := 220 if shown.size() == 1 else 128 if is_cg and single and not geared and shown.size() in [11, 12] else 112 if shown.size() <= (10 if geared else 15) else 84   # 11·12장은 한 줄에 넷씩 크게
@@ -3284,7 +3284,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		for sg in [dlg.confirmed, dlg.canceled]:
 			sg.connect(func(): _chain = false)
 	elif game.pull_n(si, 1) > 0 and not r.has("ticket"):   # 다시 소환 (같은 횟수)
-		if game.pull_n(si, int(r["n"]) * 2) >= int(r["n"]) * 2:
+		if int(r["n"]) < 1000 and game.pull_n(si, int(r["n"]) * 2) >= int(r["n"]) * 2:
 			dlg.add_button("%s까지 연속" % Codex.rarities[goal]["name"], true, "chain").set_meta("plain", true)
 			dlg.add_theme_constant_override("buttons_min_width", 190)   # 단추 셋이 화면 폭 안에
 		var an := game.pull_n(si, int(r["n"]))
@@ -5714,7 +5714,12 @@ func _build_summon() -> void:
 			_show_summon(Ads.free_pull(game, s) if fs.has(s) else game.summon(s, 1)))
 		for n in [10, 100]:
 			var pe := [null, n, s]
-			pe[0] = _btn(pr, "", func(): _show_summon(game.summon(s, pe[1])))
+			pe[0] = _btn(pr, "", func():
+				if pe[1] < 1000:
+					_show_summon(game.summon(s, pe[1]))
+					return
+				var tn := game.pull_tk(s, pe[1])
+				_ask_spend("%s 소환" % PlayerGame.SYSTEM_NAMES[s], pe[1], func(): _show_summon(game.summon(s, pe[1])), [[["cur_gem"], (pe[1] - tn) * PlayerGame.PULL_GEMS], [["tk_%d" % s], tn]]))
 			pull_btns.append(pe)
 		pull_btns.append([_btn(pr, "최대", func(): _show_summon_all_one(s)), 1, s])
 		pull_btns[-1][0].set_meta("all", "최대\n")
@@ -5846,7 +5851,7 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과�
 			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text)
 		for i in range(cells.size()):   # 오른 카드만 빛남
 			if star.call(cells[i]) > was[i]:
-				_boost(cells[i][0], "★%d" % star.call(cells[i]) if cells[i][1] else Codex.star_text(star.call(cells[i]))))
+				_boost(cells[i][0], "★%d" % star.call(cells[i]) if cells[i][1] else "★%d" % Codex.star_parts(star.call(cells[i]))[1]))
 
 
 func _cp_btn(b: Button, go: Callable) -> void:   # 누르면 go 를 하고 단추 자리에 오른 전투력
@@ -6237,7 +6242,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 	dlg.popup_centered()
 
 
-func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅이나 유물 하나
+func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅, 장비, 유물 하나
 	var dlg := AcceptDialog.new()
 	dlg.title = "찜"
 	game.daily["wish_seen_%d" % s] = 1   # 껐다 켜도 그날은 다시 권하지 않음
@@ -6275,7 +6280,7 @@ func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅
 		v.add_child(g)
 		for x in (Companions.all if comp else Codex.list(s)).filter(func(q): return int(q["rarity"]) == r):
 			var id: String = x["id"]
-			var b := _btn(g, _comp_short(id) if comp else Codex.EFFECT_NAMES[x["effect"]], func():   # 유물은 효과를 보고 고름
+			var b := _btn(g, _comp_short(id) if comp else Codex.EFFECT_NAMES[x["effect"]] if s == 4 else str(x["name"]).get_slice(" ", str(x["name"]).count(" ")), func():   # 유물은 효과를, 장비는 부위를 보고 고름
 				Companions.wish_toggle(game, id)
 				show.call()
 				_refresh())
@@ -7859,43 +7864,68 @@ func _bundle_won(bun: Array) -> float:
 func _buy_all() -> void:   # 보고 있는 탭을 한 번에. 보상도 한 창에 합침
 	var bun := Packages.bundle(game, SHOP_TABS[shop_tab])
 	var total := _bundle_won(bun)
-	_checkout("모두 구매", total, "%d개" % bun.reduce(func(a, b): return a + b[1], 0), func():
-		var was := [game.gold, game.stones, game.cp(), game.tk.duplicate(), game.item_tickets.size()]
-		var gems := 0.0
-		var won := []
-		var hero_new := ""
-		for b in bun:
-			var ex: Dictionary = Packages.EXTRA.get(b[0], {})
-			var hid: String = Packages.hero_of(game, b[0]) if ex.has("hero") else ""
-			if hid != "" and not Companions.owned(game, hid):
-				hero_new = hid
-			var rows := _pkg_extra(b[0]) if ["enh", "hero", "costume"].any(func(k): return ex.has(k)) else []
-			var n := 0
-			while n < b[1]:
-				var got := Packages.purchase(game, b[0])
-				if got < 0.0:
-					break
-				gems += got
-				n += 1
-			if n > 0:
-				for r in rows.filter(func(q): return not str(q[0]).begins_with("tk_") and not (str(q[0]).begins_with("sys_") and str(q[1]).begins_with("확정"))):
-					won.append([r[0], "확정 %d" % (n * int(ex["hero"]))] + r.slice(2) if ex.has("hero") else r)
-		var cf := Companions.sync(game)
-		won += Companions.last_gain.keys().map(func(q): return [Companions.face(game, q), "조각 %d" % Companions.last_shard[q] if not cf.has(q) else "NEW", int(Companions.info(q)["rarity"])])
-		var xf := Codex.sync(game)
-		won += Codex.last_gain.keys().map(func(q): return [Codex.icon(q), "NEW" if xf.has(q) else "x%d" % int(Codex.last_gain[q]), int(Codex.item(q)["rarity"])])
-		for s in PlayerGame.SYS:
-			if game.tk[s] > was[3][s]:
-				won.append(["tk_%d" % s, "%d장" % (game.tk[s] - was[3][s])])
-			var picks: int = game.item_tickets.slice(was[4]).filter(func(t): return int(t[0]) == s).size()
-			if picks > 0:
-				won.append(["sys_%d" % s, "확정 %d" % picks])
-		if hero_new != "":
-			await _comp_cut(hero_new)
-		elif total >= BIG_WON:
-			await _summon_burst(Codex.rarities[5]["color"], 5, false)
-		await _new_cuts([{"system": Companions.SYS, "new_items": cf}, {"system": 0, "new_items": xf}])
-		_reward_popup("모두 구매", gems, game.gold - was[0], game.stones - was[1], "", won, _cp_card(was[2], 1.01)))
+	var pics := []
+	var dia: float = bun.reduce(func(a, b): return a + Packages.gems_in(game, b[0]) * b[1], 0.0)
+	if dia > 0.0:
+		pics.append([_gem_art(dia), NumFmt.korean(dia)])
+	var tks: int = bun.reduce(func(a, b): return a + Packages.tk_sys(b[0]).size() * int(Packages.EXTRA.get(b[0], {}).get("tk", [0, 0])[1]) * b[1], 0)
+	if tks > 0:
+		pics.append(["tk_all", "%d장" % tks])
+	if bun.any(func(b): return Packages.EXTRA.get(b[0], {}).has("enh")):
+		pics.append(["tab_강화", "강화 재료"])
+	for b in bun:
+		if Packages.EXTRA.get(b[0], {}).has("hero"):
+			pics.append([Companions.face(game, Packages.hero_of(game, b[0])), "확정", int(Companions.info(Packages.hero_of(game, b[0]))["rarity"])])
+			break
+	_checkout("모두 구매", total, "%d개" % bun.reduce(func(a, b): return a + b[1], 0), _buy_bundle.bind(bun, total), "", pics)
+
+
+func _buy_bundle(bun: Array, total: float) -> void:
+	var was := [game.gold, game.stones, game.cp(), game.tk.duplicate(), game.item_tickets.size()]
+	var gems := 0.0
+	var sums := {}   # [종류, 트랙] 이나 ["hero", 영웅] → 횟수
+	var won := []
+	var hero_new := ""
+	for b in bun:
+		var ex: Dictionary = Packages.EXTRA.get(b[0], {})
+		var hid: String = Packages.hero_of(game, b[0]) if ex.has("hero") else ""
+		if hid != "" and not Companions.owned(game, hid):
+			hero_new = hid
+		var rows := _pkg_extra(b[0]) if ex.has("costume") else []
+		var n := 0
+		while n < b[1]:
+			var got := Packages.purchase(game, b[0])
+			if got < 0.0:
+				break
+			gems += got
+			n += 1
+		if n > 0:
+			won += rows
+			if hid != "":
+				sums[["hero", hid]] = int(sums.get(["hero", hid], 0)) + n * int(ex["hero"])
+			for e in ex.get("enh", []):
+				sums[[e[0], e[1]]] = int(sums.get([e[0], e[1]], 0)) + n * e[2]
+	for k in sums:   # 같은 것은 한 칸에
+		if str(k[0]) == "hero":
+			won.append([Companions.face(game, k[1]), "확정 %d" % sums[k], int(Companions.info(k[1])["rarity"])])
+		else:
+			won.append(["sys_%d" % k[0] if k[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[k[1]], sums[k]]])
+	var cf := Companions.sync(game)
+	won += Companions.last_gain.keys().map(func(q): return [Companions.face(game, q), "조각 %d" % Companions.last_shard[q] if not cf.has(q) else "NEW", int(Companions.info(q)["rarity"])])
+	var xf := Codex.sync(game)
+	won += Codex.last_gain.keys().map(func(q): return [Codex.icon(q), "NEW" if xf.has(q) else "x%d" % int(Codex.last_gain[q]), int(Codex.item(q)["rarity"])])
+	for s in PlayerGame.SYS:
+		if game.tk[s] > was[3][s]:
+			won.append(["tk_%d" % s, "%d장" % (game.tk[s] - was[3][s])])
+		var picks: int = game.item_tickets.slice(was[4]).filter(func(t): return int(t[0]) == s).size()
+		if picks > 0:
+			won.append(["sys_%d" % s, "확정 %d" % picks])
+	if hero_new != "":
+		await _comp_cut(hero_new)
+	elif total >= BIG_WON:
+		await _summon_burst(Codex.rarities[5]["color"], 5, false)
+	await _new_cuts([{"system": Companions.SYS, "new_items": cf}, {"system": 0, "new_items": xf}])
+	_reward_popup("모두 구매", gems, game.gold - was[0], game.stones - was[1], "", won, _cp_card(was[2], 1.01))
 
 
 func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String, won := [], more := []) -> void:   # won: 확정권에서 나온 것 [[그림, 글, 등급]]. 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
@@ -10623,7 +10653,7 @@ func _refresh_enhance() -> void:
 				enh_spare[si][q].visible = spare[q] > 0
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
 			_hl(enh_all[si], (Enhance.any_all(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
-		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si) or Enhance.gold_ready(gm, si))
+		_seg_dot(enh_titles, si, Enhance.dot(gm, si))
 		_seg_dot(opt_titles, si, Options.empty(gm, si) or Options.spare(gm, si) >= 0)
 
 
@@ -11637,7 +11667,7 @@ func _open_page(nm: String) -> void:
 		opt_many = false   # 켜 둔 채 다른 종류로 옮겨 룬 1,000개가 나가지 않게
 		if _badge.has(nm + "_0"):
 			enh_titles[esi].get_parent().get_child(0).pressed.emit()
-		elif Enhance.mat_ready(game, esi) or Enhance.gold_ready(game, esi):
+		elif Enhance.dot(game, esi):
 			enh_titles[esi].pressed.emit()
 		elif Options.empty(game, esi) or Options.spare(game, esi) >= 0:
 			opt_titles[esi].pressed.emit()
