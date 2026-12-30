@@ -712,6 +712,13 @@ func _check_contest() -> void:
 	_s.game.best = mf[0]
 	_s.game.mats[0] = mf[1]
 	_s._apply_tab_open(_s.game)
+	var bk_end = _s.ending_layer   # 앞 시험이 띄운 엔딩 화면에서는 뒤로 가기가 아무 일도 안 함
+	if bk_end != null:
+		_s._go_back()
+		if _s._top_win() != _s:
+			fails += 1
+			print("FAIL 엔딩 중 뒤로 가기")
+	_s.ending_layer = null
 	_s._open_page("장비")   # 뒤로 가기는 창 → 화면 → 종료 물음 차례
 	_s._respec_popup()
 	var back0: Node = _s._top_win()
@@ -726,6 +733,7 @@ func _check_contest() -> void:
 			_s.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	_s.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	var back2: Node = _s._top_win()
+	_s.ending_layer = bk_end
 	if not back1 or _s.page_area.visible or back2 == _s or back2.title != "게임 종료":
 		fails += 1
 		print("FAIL go back ", back1, " ", _s.page_area.visible, " ", back2)
@@ -1051,6 +1059,27 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 피해 숫자 겹침 ", drs)
 	bvd._floats.clear()
+	_s._open_page("장비")   # 크게 펼친 채 절전했다 깨면 보던 그대로, 자는 동안은 메뉴도 안 그림
+	var sbg: bool = _s.page_big
+	_s.page_big = true
+	_s._layout_page(true)
+	_s._sleep_on()
+	var slp := [_s.page_area.is_visible_in_tree(), _s.battle_view.is_visible_in_tree()]
+	_s.sleep_layer.visible = false
+	slp.append_array([_s.page_area.is_visible_in_tree(), _s.battle_view.is_visible_in_tree()])
+	if slp != [false, false, true, false]:
+		fails += 1
+		print("FAIL 절전 뒤 배치 ", slp)
+	_s.page_big = sbg
+	_s._close_page()
+	_s.battle_view.contest(1, [1], "검사", 0, 5, "마리", "승리")   # 던전 전투 중 뒤로 가기는 결과로
+	_s.ending_layer = null
+	_s._go_back()
+	_s.ending_layer = asl_end
+	if _s.get_children().any(func(x): return x is ConfirmationDialog and x.visible and x.title == "게임 종료") or _s.battle_view._ct["t"] < BattleView.CT_T:
+		fails += 1
+		print("FAIL 전투 중 뒤로 가기")
+	_s.battle_view._ct = {}
 	var stw := 0.0   # 상점 분류 탭이 화면 폭 안에
 	for stb in _s.shop_tab_btns:
 		stw += stb.get_combined_minimum_size().x + 2.0

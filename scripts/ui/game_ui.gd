@@ -1021,7 +1021,7 @@ func _sleep_on() -> void:
 		sbox.add_child(sleep_gain)
 		sleep_layer.visible = false
 		sleep_layer.visibility_changed.connect(func():
-			main_area.visible = not _sleeping()
+			safe_root.visible = not _sleeping()   # 메뉴까지 통째로 끔. 안쪽은 그대로라 깨면 보던 화면
 			side_bg.self_modulate = Color.BLACK if _sleeping() else Color.WHITE   # 양옆도 끔
 			_sleep_got()
 			_fps())
@@ -2693,14 +2693,16 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나
 	return [bs, vs]
 
 
-var sys_stage := {}   # [배너 자리, 첫 상자] 종류별
+var sys_stage := {}   # [배너 자리, 첫 상자, 강화 상자] 종류별
 
 
 func _refresh_stage() -> void:
 	for si: int in sys_stage:
 		var box: HBoxContainer = sys_stage[si][0]
 		var low: bool = not page_big
-		var on: bool = (page_big or not enh_spare[si].any(func(sb): return sb.visible)) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
+		if _ticking and not (box.get_parent() as Control).is_visible_in_tree():
+			continue
+		var on: bool = (page_big or _spare_h() >= 200.0 or not sys_stage[si][2].visible or not enh_spare[si].any(func(sb): return sb.visible)) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
 		if enh_btns.has(si):
 			for tb in enh_btns[si]:
 				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
@@ -2761,7 +2763,7 @@ func _build_system_pages() -> void:
 		var stg := HBoxContainer.new()
 		pg.add_child(stg)
 		pg.move_child(stg, 1)
-		sys_stage[si] = [stg, seg[1][0]]
+		sys_stage[si] = [stg, seg[1][0], seg[1][1]]
 		for sb in seg[0]:
 			sb.pressed.connect(_refresh_stage)
 		var v: VBoxContainer = seg[1][0]
@@ -8847,13 +8849,24 @@ var banner_pics: Array = []   # [크게] 로 볼 때 그림 카드를 키워 빈
 
 var _warm_n := -30   # 켜고 3초 뒤부터
 var _warm_keep: Array = []
+var _warm_own: Array = []   # [그림, 높이]
 
 
 func _warm() -> void:
 	if _warm_n > 0 and _warm_n <= Formulas.WORLDS and ResourceLoader.load_threaded_get_status("res://assets/art/bg_%d.jpg" % _warm_n) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return   # 느린 휴대폰: 다 읽을 때까지 기다리지 않고 다음 차례에
 	_warm_n += 1
-	if _warm_n <= 0 or _warm_n > Formulas.WORLDS + 1 + Companions.all.size():
+	if _warm_n <= 0:
+		return
+	if _warm_n > Formulas.WORLDS + 1 + Companions.all.size():   # 다음은 편성 영웅과 가진 장비·펫·유물 그림. 메뉴를 처음 열 때 멈칫하지 않게
+		var k := _warm_n - Formulas.WORLDS - 2 - Companions.all.size()
+		if k == 0:
+			_warm_own = Companions.all.filter(func(x): return Companions.owned(game, x["id"])).map(func(x): return [Companions.illust(game, x["id"]), 0]) + Companions.party(game).map(func(id): return [Companions.illust(game, id), 72]) + Codex.items.filter(func(x): return Codex.copies(game, x["id"]) > 0).map(func(x): return [Codex.icon(x["id"]), 128])
+		if k < _warm_own.size():
+			if _warm_own[k][1] == 0:   # 목록의 상반신이 쓰는 원본
+				_warm_own[k][0] = load(_warm_own[k][0])
+			else:
+				UiTheme.icon(_warm_own[k][0], _warm_own[k][1])
 		return
 	if _warm_n > 1 and _warm_n <= Formulas.WORLDS + 1:   # 앞에서 부탁한 배경을 받아 둠 (아무도 안 쥐면 다시 버려짐)
 		_warm_keep.append(ResourceLoader.load_threaded_get("res://assets/art/bg_%d.jpg" % (_warm_n - 1)))
@@ -11363,11 +11376,17 @@ func _go_back() -> void:
 	if _sleeping():
 		sleep_layer.visible = false
 		return
+	if ending_layer != null:
+		return
 	var w := _top_win()
 	if w != self:
 		w.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)   # 창의 X 를 누른 것과 같음
-	elif _modal_open():   # 소환 연출 중
-		return
+	elif _modal_open():   # 소환 연출 중. 다 본 광고는 X 를 누른 것과 같음
+		for c in get_children():
+			if c.has_meta("cut") and c.get_node_or_null("x") is Button and not c.get_node("x").disabled:
+				c.get_node("x").pressed.emit()
+	elif battle_view.in_contest():   # 던전·레이드 전투는 누른 것처럼 결과로
+		battle_view.skip_contest()
 	elif page_area.visible:
 		_close_page()
 	else:
@@ -12273,7 +12292,7 @@ func _refresh() -> void:
 		var wi := Daily.wslot_info(gm, i)
 		_mission_set(wmission_rows[i], wi, Daily.wcount(gm, wi[1]), Daily.wslot_done(gm, i))
 	weekly_label.text = "\n".join(wl)
-	for i in range(Daily.WCHEST_POINTS.size()):
+	for i in range(Daily.WCHEST_POINTS.size() if not _ticking or wchest_buttons[0].is_visible_in_tree() else 0):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(wchest_buttons[i], Daily.WCHEST_GEMS[i], "%d점" % Daily.WCHEST_POINTS[i], gm.weekly_chests.has(i), not gm.weekly_chests.has(i) and Daily.wpoints(gm) >= Daily.WCHEST_POINTS[i])
 	_reward_row(wchest_buttons)
@@ -12397,19 +12416,20 @@ func _refresh() -> void:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.race_n(gm, "kill"))
 	srace_label.text = "소환 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "pulls"))
-	for i in range(race_buttons.size()):
+	for i in range(race_buttons.size() if not _ticking or race_buttons[0].is_visible_in_tree() else 0):
 		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
 		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.race_n(gm, rr[0])) / rr[1])
 	_reward_row(race_buttons.slice(0, Daily.RACE_KILLS.size()))
 	_reward_row(race_buttons.slice(Daily.RACE_KILLS.size()))
-	for i in range(Daily.CHEST_POINTS.size()):
+	for i in range(Daily.CHEST_POINTS.size() if not _ticking or chest_buttons[0].is_visible_in_tree() else 0):
 		# 좁은 버튼에서 "(다이\n아 500)"처럼 끊기지 않게 두 줄로
 		_reward_state(chest_buttons[i], Daily.CHEST_GEMS[i], "%d점" % Daily.CHEST_POINTS[i], gm.daily_chests.has(i), not gm.daily_chests.has(i) and Daily.points(gm) >= Daily.CHEST_POINTS[i])
 	_reward_row(chest_buttons)
 	pt_bars[0].value = Daily.points(gm)
 	pt_bars[1].value = Daily.wpoints(gm)
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # 도전 탭은 보고 있을 때만 갱신
-		_refresh_contents()
+		if _due(3):
+			_refresh_contents()
 	finale_box.visible = gm.g == Formulas.TOTAL and gm.finale_phase >= 1 and gm.finale_phase <= 4 and gm.ratio() >= 1.0
 	finale_label.text = gm.finale_text()
 	finale_bar.value = gm.finale_left / PlayerGame.FINALE_LEFT
@@ -12569,13 +12589,13 @@ func _refresh() -> void:
 	grow_btn.visible = _at_wall()   # 막혔을 때만
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
-	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
+	bb.offset_top = 62.0 if battle_view.low() else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
 	var cpw := chips.get_children().reduce(func(a: float, c: Control): return a + (c.get_combined_minimum_size().x + 6.0 if c.visible else 0.0), 0.0) as float
-	chips.columns = 5 if battle_view._wide() else 3 if battle_view.size.y < 500.0 and (cpw <= 166.0 or not bb.visible) else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로, [강해지기] 줄과 부딪힐 때만 세로로
+	chips.columns = 5 if battle_view._wide() else 3 if battle_view.low() and (cpw <= 166.0 or not bb.visible) else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로, [강해지기] 줄과 부딪힐 때만 세로로
 	chips.visible = maxf(battle_view._fail_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0   # 큰 띠와 겹치지 않게
 	battle_view.chip_r = maxf(166.0, chips.position.x + chips.get_combined_minimum_size().x + 8.0)
 	for sb: Button in comp_sk_btns:
-		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(84, 84)
+		sb.custom_minimum_size = Vector2(56, 56) if battle_view.low() else Vector2(84, 84)
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.visible = not gm.boss_auto
@@ -12607,7 +12627,7 @@ func _refresh() -> void:
 			continue
 		var cid: String = cpid[ci]
 		var cinf := Companions.info(cid)
-		var fpx := 54 if battle_view.size.y < 500.0 else 76
+		var fpx := 54 if battle_view.low() else 76
 		if cb.get_meta("cid", "") != cid + str(fpx):
 			cb.set_meta("cid", cid + str(fpx))
 			cb.icon = UiTheme.icon(Companions.face(gm, cid), fpx)

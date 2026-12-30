@@ -75,9 +75,9 @@ func _dmg_rect(txt: String, fs: int, at: Vector2) -> Rect2:   # 피해 숫자가
 
 
 func _add_dmg(txt: String, at: Vector2, col: Color, fs: int) -> void:   # 떠 있는 숫자와 겹치면 그 위로 (모두 같은 속도로 올라가므로 뜰 때만 봄)
-	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if size.y < 500.0 else 4):   # 숫자가 화면을 덮지 않게 영웅 숫자부터 줄임
+	if fs < 24 and _floats.filter(func(f): return f.size() > 5).size() >= (2 if low() else 4):   # 숫자가 화면을 덮지 않게 영웅 숫자부터 줄임
 		return
-	if fs >= 24 and size.y < 500.0:   # 낮은 화면에서는 큰 숫자도 둘까지: 오래된 것부터 바로 사라짐
+	if fs >= 24 and low():   # 낮은 화면에서는 큰 숫자도 둘까지: 오래된 것부터 바로 사라짐
 		var bigs := _floats.filter(func(f): return f.size() > 5 and f[4] >= 24)
 		if bigs.size() >= 2:
 			bigs[0][1] = minf(bigs[0][1], 0.1)
@@ -204,6 +204,10 @@ func _toast_on() -> bool:   # 보스에 막힌 동안엔 알림 띠가 경고·�
 	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(maxf(_warn_t, _fail_t), _win_t)) <= 0.0
 
 
+func low() -> bool:   # 메뉴를 열어 전투가 낮을 때 (긴 휴대폰에서도 598 까지)
+	return size.y < 640.0
+
+
 func _wide() -> bool:   # 메뉴를 닫아 전투가 화면 전체일 때: 위에 퀘스트 판과 보스 막대 판, 오른쪽에 아이콘 한 줄
 	return size.y >= 700.0
 
@@ -222,13 +226,13 @@ func _toast_x() -> float:   # 알림 띠 왼쪽 끝: 가운데에 두되 버프 
 func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
 	if _wide():
 		return 236.0 if info.get("wall", false) else 182.0
-	return (116.0 if size.y < 500.0 else 152.0) if info.get("wall", false) else 92.0
+	return (116.0 if low() else 152.0) if info.get("wall", false) else 92.0
 
 
 func _dmg_top() -> float:   # 피해 숫자가 올라갈 수 있는 높이 — 알림 띠, [보스 도전] 줄, 보스 막대 아래까지
-	if _win_t > 0.0 and size.y < 500.0 and not in_contest():   # 한 줄 승리 글 아래까지
+	if _win_t > 0.0 and low() and not in_contest():   # 한 줄 승리 글 아래까지
 		return 108.0
-	return _toast_y() + 44.0 if _toast_on() else 124.0 if _wide() and not in_contest() else (112.0 if size.y < 500.0 else 148.0) if info.get("wall", false) and not in_contest() else 60.0
+	return _toast_y() + 44.0 if _toast_on() else 124.0 if _wide() and not in_contest() else (112.0 if low() else 148.0) if info.get("wall", false) and not in_contest() else 60.0
 
 
 # 레이드·탑·승급 던전 전투 장면. 누르면 건너뜀
@@ -337,11 +341,15 @@ func _draw_ct(ground: float, k: float) -> void:
 		draw_string(font, Vector2(_sx0(), ry + 16), Lang.s(_ct["end"]), HORIZONTAL_ALIGNMENT_CENTER, _sw(), es, Color(1, 0.88, 0.4, a) if _ct["win"] else Color(0.75, 0.8, 0.95, a))
 
 
+func skip_contest() -> void:
+	_ct["n"] = int(_ct_prog())
+	_ct["t"] = CT_T
+
+
 func _gui_input(ev: InputEvent) -> void:   # 전투 화면 탭 → 탭 공격 + 작은 "탭!" 글자
 	if in_contest():   # 누르면 결과로 건너뜀
 		if ev is InputEventMouseButton and ev.pressed:
-			_ct["n"] = int(_ct_prog())
-			_ct["t"] = CT_T
+			skip_contest()
 		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _toast_on():   # 알림 띠 위를 누르면 바로 가기
 		var ty := _toast_y()   # 그리기와 같은 위치
@@ -750,7 +758,7 @@ func _draw_win() -> void:
 	var cx := _sx0() + _sw() / 2.0
 	var y := size.y * 0.30 + 24.0 if size.y >= 600.0 else 80.0
 	var gy := y + (62.0 if _win_big else 42.0)
-	var row := size.y < 500.0 and not _win_big and _world_t <= 0.0   # 낮은 화면: 용사 칭호를 가리지 않게 글과 보상을 한 줄로
+	var row := low() and not _win_big and _world_t <= 0.0   # 낮은 화면: 용사 칭호를 가리지 않게 글과 보상을 한 줄로
 	if _world_t > 0.0:   # 새 월드 장막 위: 월드 이름 위쪽과 몬스터 줄 아래쪽
 		cx = size.x / 2.0
 		y = _card_y() - 66.0
@@ -1033,7 +1041,7 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 
 
 func _ground() -> float:   # 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
-	return size.y - maxf(100.0 if size.y < 500.0 else 90.0, 64.0 + (size.y - 600.0) * 0.58)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
+	return size.y - maxf(100.0 if low() else 90.0, 64.0 + (size.y - 600.0) * 0.58)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
 
 
 func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블린이 앞쪽을 뛰어다님 (누르면 on_goblin)
@@ -1308,7 +1316,7 @@ func _draw() -> void:
 	hp = maxf(hp - _dip, minf(hp, 0.08))
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC.get(hpic, PIC)[3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
-	if str(info.get("title", "")) != "" and not ((_toast_on() or not _cfx.is_empty()) and size.y < 500.0):   # 낮은 화면에서는 알림 띠, 스킬 띠와 자리가 겹침
+	if str(info.get("title", "")) != "" and not ((_toast_on() or not _cfx.is_empty()) and low()):   # 낮은 화면에서는 알림 띠, 스킬 띠와 자리가 겹침
 		var tf := get_theme_default_font()
 		var tw := tf.get_string_size(Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_string_outline(tf, Vector2(hx - tw / 2.0, top_y - 7), Lang.s(info["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0.03, 0.03, 0.08))
@@ -1467,7 +1475,7 @@ func _draw() -> void:
 		var small: bool = fh[0] == "cut_blood"   # 보통 몬스터의 자국은 영웅을 가리지 않게 작고 옅게
 		_fx(fh[0], fh[1] / 0.3, hr.get_center() + fh[2] * k, 0.0, Vector2(-1, 1) * (0.6 if small else 1.0), 0.75 if small else 1.0)
 	_draw_floats(font, w, false)
-	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and size.y >= 500.0 and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
+	if tap_hint and (_hint_ms == 0 or Time.get_ticks_msec() - _hint_ms < 15000) and not low() and _cfx.is_empty() and _banner_t <= 0.0 and not in_contest() and not info.get("wall", false) and _flash_t <= 0.0 and not _toast_on() and not _floats.any(func(f): return f[4] >= 34) and maxf(_warn_t, _fail_t) <= 0.0 and not info.get("ended", false):
 		if _hint_ms == 0:
 			_hint_ms = Time.get_ticks_msec()
 		# 탭 안내 — 풀밭 위 가운데, 깜빡임 / 엔딩 뒤(탭해도 진행 없음)엔 숨김
@@ -1475,12 +1483,12 @@ func _draw() -> void:
 		var thp := Vector2(0, size.y * 0.42)
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
-	if (h >= 700.0 or size.y < 500.0 and _flash_t <= 0.0 and _cfx.is_empty()) and info.get("next", "") != "" and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+	if (h >= 700.0 or low() and _flash_t <= 0.0 and _cfx.is_empty()) and info.get("next", "") != "" and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
 		var ny := 206.0 if h >= 700.0 else 76.0
 		var nt := Lang.s(info["next"])
 		draw_string_outline(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
-	if _flash_t > 0.0 and not (_toast_on() and size.y < 500.0):
+	if _flash_t > 0.0 and not (_toast_on() and low()):
 		var fa := clampf(_flash_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.9, 0.4, 0.12 * fa))
 		var fy := 164.0 if _narrow() else size.y * 0.30
@@ -1538,7 +1546,7 @@ func _draw() -> void:
 		var ftx := "남은 체력 %d%%" % ceili(fl * 100.0)
 		draw_string_outline(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, 5, Color(0, 0, 0, fa2))
 		draw_string(font, fr.position + Vector2(0, 20), Lang.s(ftx), HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, 17, Color(1, 1, 1, fa2))
-	if _warn_t > 0.0 and _banner_t <= 0.0 and (size.y >= 500.0 or str(info.get("boss_kind", "")) != ""):   # 낮은 화면의 보통 보스는 위쪽 막대에 이름이 있음 / 보스 등장 경고 띠 (깜빡임)
+	if _warn_t > 0.0 and _banner_t <= 0.0 and (not low() or str(info.get("boss_kind", "")) != ""):   # 낮은 화면의 보통 보스는 위쪽 막대에 이름이 있음 / 보스 등장 경고 띠 (깜빡임)
 		var wa := clampf(_warn_t * 2.0, 0.0, 1.0)
 		var wy := maxf(size.y * 0.3, 156.0)   # 메뉴를 연 낮은 화면에서 [강해지기] 줄 아래로
 		var wlx := _sx0()   # 양옆 아이콘 줄 사이
