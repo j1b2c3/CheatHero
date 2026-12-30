@@ -8,10 +8,10 @@ const TOP := 300
 const STEP := 30   # 보상과 축복 간격
 const POW := 1.1   # 단계마다 필요한 전투력과 주화, 레벨마다 오르는 전투력
 const COST := 20.0
-const COST_POW := 1.13   # 이벤트 길이를 정하는 값 (하루 5번 접속이 6일째에 끝남)
-const AWAY_MAX := 12.0 * 3600.0
+const COST_POW := 1.132   # 이벤트 길이를 정하는 값 (하루 한 번 접속은 여덟째 보상까지, 두 번이면 끝까지)
+const AWAY_MAX := 24.0 * 3600.0
 const GEMS := [500.0, 500.0, 500.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1500.0, 2000.0]   # 마지막은 등급 선택권 1장도
-const BLESS := [["전투력", 1.2], ["주화", 1.3], ["방치 주화", 1.35]]   # 전투력, 주화, 꺼 둔 동안 주화. 어느 것만 골라도 끝나는 때가 비슷하게 맞춤
+const BLESS := [["전투력", 1.3], ["접속 주화", 1.7], ["방치 주화", 1.6]]   # 짧게 켜면 전투력과 방치 주화, 오래 켜 두면 접속 주화가 빠름
 
 
 static func active(p) -> bool:
@@ -56,7 +56,7 @@ static func advance(p, sec: float, away := false) -> void:
 	var r := st(p)
 	if r["s"] >= TOP:
 		return
-	r["coin"] += pow(POW, r["s"]) * mult(r, 1) * (minf(sec, AWAY_MAX) * mult(r, 2) if away else sec)
+	r["coin"] += pow(POW, r["s"]) * (minf(sec, AWAY_MAX) * mult(r, 2) if away else sec * mult(r, 1))
 	_grow(r)
 
 

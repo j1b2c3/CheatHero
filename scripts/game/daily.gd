@@ -29,11 +29,13 @@ static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
 	if i == 8 and int(p.daily.get("best0", 0)) < 2000:   # 원정이 열리기 전 대체 칸. 하루 도중에 바뀌면 채운 점수가 사라지므로 하루를 시작할 때의 기록으로
 		return ["스테이지 300개 돌파", "kill", 300]
+	if int(p.daily.get("best0", 0)) >= Formulas.STAGES * 4:   # 5월드부터 환생한 날이 아니면 보스는 하루 몇 마리, 골드 강화는 열 번 남짓
+		return ["골드 강화 5회", "upg", 5] if i == 1 else ["몬스터 300마리 처치", "mon", 300] if i == 3 else s
 	return s
 
 
 static func count(p, key: String) -> int:
-	return int(p.daily.get(key, 0))
+	return int(p.daily.get(key, 0)) + (count(p, "kill") + count(p, "hunt") if key == "mon" else 0)   # 돌파와 반복 사냥을 더한 수
 
 
 static func slot_done(p, i: int) -> bool:
@@ -78,11 +80,13 @@ static func wslot_info(p, i: int) -> Array:
 		return ["던전 소탕 7회", "dungeon", 7]
 	if (i == 4 and b < 3000) or (i == 2 and b >= Formulas.STAGES * 4):   # 5월드부터는 승급이 몇 주에 한 번이라 120점을 채울 수 없음
 		return ["빠른 사냥 10회", "qh", 10]
+	if b >= Formulas.STAGES * 4:
+		return ["몬스터 3000마리 처치", "mon", 3000] if i == 5 else ["골드 강화 30회", "upg", 30] if i == 6 else s
 	return s
 
 
 static func wcount(p, key: String) -> int:
-	return int(p.weekly.get(key, 0))
+	return int(p.weekly.get(key, 0)) + (wcount(p, "kill") + wcount(p, "hunt") if key == "mon" else 0)
 
 
 static func wslot_done(p, i: int) -> bool:
@@ -122,7 +126,7 @@ static func race_row(i: int) -> Array:   # [집계 이름, 필요한 수, 다이
 
 
 static func race_n(p, key: String) -> int:   # 처치는 돌파(kill)와 막혀서 되풀이한 사냥(hunt)을 더함
-	return wcount(p, key) + (wcount(p, "hunt") if key == "kill" else 0)
+	return wcount(p, "mon" if key == "kill" else key)
 
 
 static func race_can(p, i: int) -> bool:
@@ -308,8 +312,8 @@ static func claim_attend(p) -> bool:
 
 # 접속 선물 (상용 공통) — 오늘 화면을 켜 둔 시간 5·10·20·30분마다 다이아. daily 사전에 저장되어 날마다 초기화
 # 실제 화면 시간만 셈(game_ui 가 호출) — 압축 시뮬레이션·자리 비움엔 쌓이지 않음
-const GIFT_MIN := [5, 10, 20, 30]
-const GIFT_GEMS := [150.0, 200.0, 250.0, 300.0]   # 채굴장의 다이아를 옮김
+const GIFT_MIN := [10, 30]
+const GIFT_GEMS := [350.0, 550.0]   # 채굴장의 다이아를 옮김
 
 
 static func online_tick(p, dt: float) -> void:
@@ -329,7 +333,7 @@ static func claim_gift(p) -> float:
 		return 0.0
 	var n := int(p.daily.get("gift", 0))
 	p.gems += GIFT_GEMS[n]
-	Options.add_mat(p, 4, maxf(10.0, floorf(Dungeons.mat_run(p) / Options.mat_gain(p) / 2.0)))   # 채굴장의 보석
+	Options.add_mat(p, 4, maxf(20.0, floorf(Dungeons.mat_run(p) / Options.mat_gain(p))))   # 채굴장의 보석
 	p.daily["gift"] = n + 1
 	return GIFT_GEMS[n]
 

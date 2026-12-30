@@ -337,6 +337,8 @@ static func toggle_wear(p, id: String) -> void:
 static func passive(p, id: String, second := false) -> float:   # 패시브 강화·전용 무기 등급 포함
 	var r: int = info(id)["rarity"]
 	var base: float = (POWER_BASE if int(info(id)["passive2_type" if second else "passive_type"]) in [ATK, HP, HEAL, BOSS] else PASSIVE_BASE)[r]
+	if int(info(id)["passive2_type" if second else "passive_type"]) == 3:   # 방치 시간은 레벨로 불어나면 수천 시간이 되어 별로만
+		return base * (1.0 + STAR_STEP * star(p, id))
 	return base * grown(p, id)
 
 

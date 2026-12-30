@@ -3,13 +3,15 @@
 class_name Ads
 extends RefCounted
 
-const DAILY_TOTAL := 19
-const BUFF_SEC := 3600.0   # 한 번 보면 1시간
+const DAILY_TOTAL := 11
+const BUFF_SEC := 7200.0   # 한 번 보면 2시간
+const GEMS := 250.0
+const PULLS := 30
 const SURFACES := {
-	"gold": ["골드 버프 (1시간 x2, 최대 2시간 누적)", 4],
-	"atk": ["공격력 버프 (1시간 x1.5, 최대 2시간 누적)", 3],
-	"gem_box": ["다이아 상자 (다이아 100)", 5],
-	"summon": ["광고 소환 (선택 시스템 10연)", 3],
+	"gold": ["골드 버프 (2시간 x2)", 2],
+	"atk": ["공격력 버프 (2시간 x1.5)", 2],
+	"gem_box": ["다이아 상자 (다이아 250)", 2],
+	"summon": ["광고 소환 (선택 시스템 30연)", 1],
 	"attend": ["출석 보상 2배 (오늘 출석 전)", 1],   # 광고 보고 출석 2배 (상용 공통)
 	"dungeon": ["던전 추가 소탕 (오늘 횟수를 다 쓴 던전 1회)", 2],   # 광고 보고 던전 1회 더 (상용 공통)
 	"exp": ["원정 즉시 완료 (파견 중인 팀 1개)", 1],   # 광고 보고 원정 즉시 완료
@@ -41,8 +43,8 @@ static func skip(p) -> bool:   # 광고 제거를 샀는지 (단추에서 "광�
 	return p.owned.get("ad_remove", false)
 
 
-static func full(p, key: String) -> bool:   # 30분을 더 쌓을 자리가 없음
-	return (key == "gold" and p.ad_gold_left > 7200.0 - BUFF_SEC) or (key == "atk" and (p.ad_atk_left > 7200.0 - BUFF_SEC or skip(p)))
+static func full(p, key: String) -> bool:   # 절반 넘게 남았으면 횟수를 버리지 않게 막음
+	return (key == "gold" and p.ad_gold_left > BUFF_SEC / 2.0) or (key == "atk" and (p.ad_atk_left > BUFF_SEC / 2.0 or skip(p)))
 
 
 static var last_pull := {}   # 방금 광고 소환한 결과
@@ -61,17 +63,15 @@ static func watch(p, key: String, s: int = 0) -> bool:
 	if not SURFACES.has(key) or left(p, key) <= 0:
 		return false
 	var n := left(p, key) if skip(p) and key in ["gem_box", "summon"] else 1   # 광고 제거를 샀으면 남은 횟수를 한 번에
-	if skip(p) and key == "gold":   # 골드 버프도 쌓을 수 있는 만큼 한 번에
-		n = clampi(int((7200.0 - p.ad_gold_left) / BUFF_SEC), 1, left(p, key))
 	p.daily["ad_" + key] = used(p, key) + n
 	p.ads_watched += n
 	match key:
 		"gold":
-			p.ad_gold_left = minf(p.ad_gold_left + BUFF_SEC * n, 7200.0)
+			p.ad_gold_left = BUFF_SEC
 		"atk":
-			p.ad_atk_left = minf(p.ad_atk_left + BUFF_SEC, 7200.0)
+			p.ad_atk_left = BUFF_SEC
 		"gem_box":
-			p.gems += 100.0 * n
+			p.gems += GEMS * n
 		"dungeon":   # 횟수 1회 돌려준 뒤 바로 소탕
 			var t := Dungeons.ad_target(p, s)
 			p.dg_runs[t] = int(p.dg_runs[t]) - 1
@@ -83,7 +83,7 @@ static func watch(p, key: String, s: int = 0) -> bool:
 			Daily.claim_attend(p)
 			Passes._give(p, r)
 		"summon":
-			last_pull = p.summon(s, 10 * n, "free")
+			last_pull = p.summon(s, PULLS * n, "free")
 	return true
 
 

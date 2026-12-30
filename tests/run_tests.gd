@@ -702,10 +702,10 @@ func _test_player() -> void:
 	_check("raid record per weakness", rw_a["first"] > 0 and rw_a["first"] == rw_a["today"] and rw_b["first"] == 0 and is_equal_approx(rw_got, rw_g), str([rw_run, rw_a, rw_b, rw_got, rw_g]))
 	var nxu := PlayerGame.new(3)   # 5월드부터 다음 개방에 강화 한도도
 	nxu.max_g = 21000
-	var nx_cap := Enhance.cap(nxu, 1)
+	var nx_cap := Enhance.cap(nxu, 1) + Enhance.cap(nxu, 2)
 	var nx_t := Tutorial.next_unlock(nxu)
 	nxu.max_g = Enhance.cap_stage(nxu)
-	_check("next unlock shows cap", nx_t == "강화 한도 +1   " + Formulas.label(nxu.max_g) and Enhance.cap(nxu, 1) == nx_cap + 1, nx_t)
+	_check("next unlock shows cap", nx_t == "강화 한도 +1   " + Formulas.label(nxu.max_g) and Enhance.cap(nxu, 1) + Enhance.cap(nxu, 2) == nx_cap + 1, nx_t)
 	var ab_was := HeroParty.auto_better(up, "raid")   # 직접 짠 편성이 자동보다 약하면 알림
 	up.hero_teams["raid"] = [HeroParty.best(up, "raid")[-1]]
 	var ab_low := HeroParty.auto_better(up, "raid")
@@ -850,14 +850,15 @@ func _test_player() -> void:
 	var cap_p := PlayerGame.new(1)   # 상한이 오르는 스테이지 안내가 실제 상한과 맞는지, 줄어드는 곳이 없는지
 	var cap_ok := true
 	for g472 in range(1, Formulas.TOTAL + 1, 83):
-		cap_p.max_g = g472
-		var c472 := Enhance.cap(cap_p, 1)
-		var s472 := Enhance.cap_stage(cap_p)
-		if s472 > 0:
-			cap_p.max_g = s472 - 1
-			cap_ok = cap_ok and Enhance.cap(cap_p, 1) == c472
-			cap_p.max_g = s472
-			cap_ok = cap_ok and Enhance.cap(cap_p, 1) > c472
+		for t472 in [1, 2]:   # 각성과 초월은 반 걸음 어긋남
+			cap_p.max_g = g472
+			var c472 := Enhance.cap(cap_p, t472)
+			var s472 := Enhance.cap_stage(cap_p, t472)
+			if s472 > 0:
+				cap_p.max_g = s472 - 1
+				cap_ok = cap_ok and Enhance.cap(cap_p, t472) == c472
+				cap_p.max_g = s472
+				cap_ok = cap_ok and Enhance.cap(cap_p, t472) == c472 + (1 if s472 > 20001 else 3)
 	_check("enhance cap opens at the shown stage", cap_ok, "")
 	var mdx := PlayerGame.new(3)   # 몬스터 도감: 처치 수 → 레벨 → 전투력, 저장 왕복, 옛 저장은 지나온 만큼
 	mdx.batch_cheat = false
@@ -969,6 +970,14 @@ func _test_player() -> void:
 	while Companions.up(rsw, Companions.HERO):
 		rsw_up += 1
 	_check("hero material to runes", rsw_0 == 0.0 and rsw_got > 0.0 and rsw_got == rsw_g and is_equal_approx(rsw.runes, rsw_r + rsw_got) and rsw_up >= Companions.LV_STAR, str([rsw_0, rsw_g, rsw_got, rsw_up]))
+	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김
+	fsw.best = 20000
+	fsw.max_g = 20000
+	fsw.frag = [1e14, 0.0, 0.0, 0.0, 0.0]
+	var fsw_0 := Enhance.rune_gain(fsw)
+	fsw.enh[0] = [0, Enhance.cap(fsw, 1), 0]
+	var fsw_g := Enhance.swap_rune(fsw)
+	_check("spare shards to runes", fsw_0 == 0.0 and fsw_g > 0.0 and is_equal_approx(fsw.frag[0], Enhance.next_cost(fsw, 0, 1, 3)) and Enhance.rune_gain(fsw) == 0.0, str([fsw_0, fsw_g, fsw.frag]))
 	var swp := PlayerGame.new(1)   # 남는 승급석만 다이아로: 100단까지 드는 몫은 그대로
 	swp.tier = 97
 	swp.stones = 980 + 990 + 1000 + 7
@@ -1106,6 +1115,10 @@ func _test_player() -> void:
 	Daily.new_day(msl, false)
 	msl_r += [Daily.slot_info(msl, 8)[1], Daily.wslot_info(msl, 2)[1], Daily.wslot_info(msl, 3)[1]]
 	_check("mission kinds fixed for the day", msl_r == [true, "promo", "exp", "qh", "raid"], str(msl_r))
+	Daily.add(msl, "hunt", 299)   # 5월드부터는 막혀서 되풀이한 사냥도 처치 미션에 셈
+	var msl_h := Daily.slot_done(msl, 3)
+	Daily.add(msl, "kill", 1)
+	_check("late kill mission counts hunts", not msl_h and Daily.slot_done(msl, 3) and Daily.slot_info(msl, 1)[2] == 5 and WorldOpen.world_x(2) == 1.0 and WorldOpen.world_x(10) == 5.0, str([msl_h, Daily.count(msl, "mon")]))
 	var gbp := PlayerGame.new(1)   # 승급할 수 있으면 성장 메뉴에 점, 승급하면 사라짐
 	var gbp0 := Badges.menus(gbp).has("성장")
 	gbp.best = CheatModel.ZONE
@@ -1287,7 +1300,7 @@ func _test_player() -> void:
 		rfa.day = rf_d
 		rf_on.append(Rift.active(rfa))
 	_check("rift opens third week", rf_on == [true, false, true, true, false, true], str(rf_on))
-	for rf_c in [[5, [0], 300], [5, [1], 300], [5, [2], 300], [2, [0], 283], [1, [0], 207]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
+	for rf_c in [[5, [0], 300], [5, [1], 262], [5, [2], 300], [2, [0], 299], [1, [0], 245]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
 		var rfp := PlayerGame.new(20)
 		rfp.day = 43
 		var rf_up := 0
@@ -1303,7 +1316,7 @@ func _test_player() -> void:
 				rf_up += int(Rift.st(rfp)["s"] > rf_s)
 			rfp.day += 1
 		var rf_e: int = rfp.rift["s"]
-		_check("rift pace %s" % [rf_c], absi(rf_e - rf_c[2]) <= 5 and rf_up >= mini(rf_c[0] * 7, 20), "%d단계, 오른 접속 %d" % [rf_e, rf_up])
+		_check("rift pace %s" % [rf_c], absi(rf_e - rf_c[2]) <= 5 and (rf_e == Rift.TOP or rf_up >= mini(rf_c[0] * 7, 20)), "%d단계, 오른 접속 %d" % [rf_e, rf_up])
 	var rfn := []   # 시작 알림: 열린 날, 쉬다 와서 이미 끝난 때
 	for rf_n in [1, 5, 8]:
 		var rfm := PlayerGame.new(20)
@@ -1695,10 +1708,10 @@ func _test_player() -> void:
 	var nkx := PlayerGame.new()
 	nkx.from_dict({"nick": " 아주아주긴이름입니다 "})
 	_check("nick save load", nkl.nick == "번개기사" and nkb.nick == "후원자" and nkx.nick == "아주아주긴이름입" and PlayerGame.new().nick == "후원자" and nkl.cutscene_lines()[1] == "번개기사 모험단의 이름이 대륙 곳곳에 새겨집니다.", "%s %s %s" % [nkl.nick, nkb.nick, nkx.nick])
-	var gfg := PlayerGame.new()   # 접속 선물 — 5분 전엔 못 받음, 5분에 1번째, 다 받으면 -1, 새 날에 초기화
+	var gfg := PlayerGame.new()   # 접속 선물 — 10분 전엔 못 받음, 10분에 1번째, 다 받으면 -1, 새 날에 초기화
 	var gf0 := gfg.gems
 	var gf_early := Daily.claim_gift(gfg)
-	Daily.online_tick(gfg, 300.0)
+	Daily.online_tick(gfg, 600.0)
 	var gf1 := Daily.claim_gift(gfg)
 	var gf_again := Daily.claim_gift(gfg)
 	Daily.online_tick(gfg, 3600.0)
@@ -1706,7 +1719,7 @@ func _test_player() -> void:
 		Daily.claim_gift(gfg)
 	var gf_done := Daily.gift_wait(gfg)
 	Daily.new_day(gfg, false)
-	_check("online gift", gf_early == 0.0 and gf1 == 150.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 900.0) and Daily.gift_wait(gfg) == 300.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
+	_check("online gift", gf_early == 0.0 and gf1 == 350.0 and gf_again == 0.0 and gf_done == -1.0 and is_equal_approx(gfg.gems - gf0, 900.0) and Daily.gift_wait(gfg) == 600.0, "%s %s %s %s %s" % [gf_early, gf1, gf_again, gf_done, gfg.gems - gf0])
 	var atg := PlayerGame.new()   # 광고 출석 2배 — 오늘 출석 전에만 1회, 보상 두 배, 받은 뒤 left 0
 	atg.day = 5
 	var at0: int = atg.tk[2]
@@ -1716,13 +1729,13 @@ func _test_player() -> void:
 	var at_gain := float(atg.tk[2] - at0)
 	var at_bonus: float = at_r[1] if at_r[0] == "tk_2" else 0.0
 	_check("ad attend x2", at_left0 == 1 and at_ok and is_equal_approx(at_gain, at_bonus * 2.0) and Ads.left(atg, "attend") == 0 and not Ads.watch(atg, "attend") and not Daily.attend_ready(atg), "%s %s %s" % [at_left0, at_gain, at_bonus])
-	var adq := PlayerGame.new()   # 다이아 광고 한 칸: 다이아 100을 5회, 광고 소환은 결과가 남음
+	var adq := PlayerGame.new()   # 다이아 광고 한 칸: 다이아 250을 2회, 광고 소환은 결과가 남음
 	var adq0: float = adq.gems
 	var adq_n := Ads.gem_left(adq)
 	while Ads.gem_key(adq) != "":
 		Ads.watch(adq, Ads.gem_key(adq))
 	Ads.watch(adq, "summon", 2)
-	_check("ad gems merged", adq_n == 5 and is_equal_approx(adq.gems - adq0, 5 * 100.0) and not Ads.last_pull.is_empty(), str([adq_n, adq.gems - adq0]))
+	_check("ad gems merged", adq_n == 2 and is_equal_approx(adq.gems - adq0, 500.0) and not Ads.last_pull.is_empty(), str([adq_n, adq.gems - adq0]))
 	var dag := PlayerGame.new()   # 광고 던전 추가 소탕 — 횟수 남아 있으면 0, 다 쓴 뒤 1회 더, 하루 5번
 	dag.best = 500
 	dag.max_g = 500
@@ -2537,7 +2550,7 @@ func _test_player() -> void:
 	om.gems = 0.0
 	WorldOpen.start(om, 2)
 	_check("wopen starts", WorldOpen.active(om), "")
-	Daily.add(om, "boss", 50)
+	Daily.add(om, "events", 10)
 	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
 	var opg := WorldOpen.prog(om, 5)
 	om.wprog["qh"] = 5
@@ -2545,7 +2558,7 @@ func _test_player() -> void:
 	var wca := PlayerGame.new()   # 월드 미션도 점이 뜨고 [모두 받기]로 받음
 	Badges.claim_all(wca)
 	WorldOpen.start(wca, 2)
-	wca.wprog = {"kill": 1500, "raid": 10, "boss": 50, "pulls": 400, "dungeon": 40, "qh": 5}
+	wca.wprog = {"kill": 2500, "raid": 10, "events": 10, "pulls": 400, "dungeon": 40, "qh": 5}
 	_check("wopen badge and claim all", not Badges.mission_tabs(wca).is_empty() and Badges.claim_all(wca) == 7 and Badges.mission_tabs(wca).is_empty(), str(wca.wopen_claimed))
 	om.day += 7
 	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
@@ -2621,8 +2634,8 @@ func _test_player() -> void:
 	# 가짜 광고 — 지면별 횟수·하루 총량, 공짜 소환은 다이아 불변, 무료 1연은 시스템별 하루 1회
 	var adm := PlayerGame.new()
 	adm.gems = 0.0
-	_check("ad gem box", Ads.watch(adm, "gem_box") and adm.gems == 100.0 and Ads.left(adm, "gem_box") == 4, str(adm.gems))
-	_check("ad summon free", Ads.watch(adm, "summon", 0) and adm.gems == 100.0 and adm.total_pulls >= 10.0, str([adm.gems, adm.total_pulls]))
+	_check("ad gem box", Ads.watch(adm, "gem_box") and adm.gems == 250.0 and Ads.left(adm, "gem_box") == 1, str(adm.gems))
+	_check("ad summon free", Ads.watch(adm, "summon", 0) and adm.gems == 250.0 and adm.total_pulls >= 30.0, str([adm.gems, adm.total_pulls]))
 	for _i in range(20):
 		Ads.watch(adm, "gem_box")
 	var adr := PlayerGame.new(5)   # 광고 제거: 남은 횟수를 한 번에
@@ -2632,7 +2645,7 @@ func _test_player() -> void:
 	var adr_g: float = adr.gems
 	Ads.watch(adr, "summon", 0)
 	_check("ad remove batch", adr_g == 500.0 and adr.gems == 500.0 and adr.total_pulls == 30 and Ads.left(adr, "gem_box") == 0 and Ads.left(adr, "summon") == 0, str([adr_g, adr.gems, adr.total_pulls]))
-	_check("ad gem box capped", Ads.used(adm, "gem_box") == 5 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
+	_check("ad gem box capped", Ads.used(adm, "gem_box") == 2 and Ads.SURFACES.values().reduce(func(n, x): return n + x[1], 0) == Ads.DAILY_TOTAL and Ads.total_used(adm) <= Ads.DAILY_TOTAL, str(Ads.used(adm, "gem_box")))
 	adm.gems = 0.0
 	_check("free pull once per system", not Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 0).is_empty() and Ads.free_pull(adm, 1).is_empty() and not Ads.free_pull(adm, 2).is_empty() and adm.gems == 0.0, str(adm.gems))
 	var nu := PlayerGame.new(3)   # 펫·유물 소환은 그 메뉴와 함께 열리고, 다음에 열리는 것이 차례로 보임
@@ -2688,6 +2701,7 @@ func _test_player() -> void:
 	var bt := PlayerGame.new()
 	WorldOpen.start(bt, 2)
 	Daily.add(bt, "kill", 1500)
+	Daily.add(bt, "hunt", 1000)   # 막혀서 되풀이한 사냥도 셈
 	_check("wopen ticket", WorldOpen.claim(bt, 0) and bt.grade_tickets() == 1, str(bt.bonus_tickets))
 	bt.attend_count = 27
 	bt.attend_day = -1
@@ -2712,7 +2726,7 @@ func _test_player() -> void:
 	_check("gold mult off", gbm.gold_mult() == 1.0, "")
 	for _i in range(20):
 		Ads.watch(gbm, "gold")
-	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 4 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
+	_check("gold buff on", gbm.gold_mult() == 2.0 and gbm.ad_gold_left == 7200.0 and Ads.used(gbm, "gold") == 2 and Ads.total_used(gbm) <= Ads.DAILY_TOTAL, str(gbm.ad_gold_left))
 	var gbs := PlayerGame.new()
 	gbs.from_dict(JSON.parse_string(JSON.stringify(gbm.to_dict())))
 	gbs.offline_reward(10.0)

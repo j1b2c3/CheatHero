@@ -150,7 +150,7 @@ var wopen_bars: Array = []   # [막대, 글]
 var bingo_btn: Button
 var daily_label: Label
 var mission_rows: Array = []   # 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "record": "성장"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "mon": "@battle", "record": "성장"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
 var wmission_rows: Array = []   # 주간 미션 줄 [글, 이동 버튼]
 var claim_all_btn: Button
 var chore_btn: Button
@@ -1088,6 +1088,12 @@ func _left_text(fmt: String, left: int) -> String:   # 하루 횟수를 다 쓰�
 	return fmt % left if left > 0 else "내일 다시"
 
 
+func _again(dlg: Window, go: Button) -> void:   # 룰렛·주사위는 한 번 누르면 오늘 남은 횟수를 이어서
+	dlg.create_tween().tween_callback(func():
+		if dlg.visible and not go.disabled:
+			go.pressed.emit()).set_delay(0.7)
+
+
 func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조가 돌다가 당첨 칸에 멈춤
 	var dlg := AcceptDialog.new()
 	dlg.title = "룰렛   %d일 남음" % Daily.week_days_left(game)
@@ -1187,7 +1193,8 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
 			else:
 				res.text = "+" + _amt(gifts[got][1])
-				_sfx("reward")))
+				_sfx("reward")
+				_again(dlg, go)))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())
 	add_child(dlg)
 	dlg.popup_centered()
@@ -1305,6 +1312,7 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			else:
 				res.text = "+" + _amt(got[1])
 				_sfx("reward")
+				_again(dlg, go)
 			paint.call()
 			_refresh()))
 	dlg.visibility_changed.connect(func(): if not dlg.visible: _gem_hold = false; dlg.queue_free(); _refresh())
@@ -2328,7 +2336,9 @@ func _build_battle(root: Node) -> void:
 	for eb in _ev_chips:
 		eb.reparent(chips)
 	gift_btn = _btn(chips, "", func():   # 접속 선물 칩 — 남은 시간 / 받기
-		_claim("접속 선물", func(): Daily.claim_gift(game)))
+		_claim("접속 선물", func():
+			while Daily.claim_gift(game) > 0.0:
+				pass))
 	gift_btn.custom_minimum_size = Vector2(64, 48)
 	gift_btn.add_theme_font_size_override("font_size", 18)
 	UiTheme.overlay(gift_btn, false)
@@ -5217,7 +5227,7 @@ var sumlv_btns := {}
 var sumlv_ex := {}   # 소환 레벨 아래 추가 소환 글
 var pull_btns: Array = []   # [버튼, 횟수]
 # 광고 칸 [이름, 그림]
-const AD_LOOK := {"gold": ["골드 x2 · 1시간", "cur_gold"], "atk": ["공격 x1.5 · 1시간", "stat_0"], "gem_box": ["다이아 100", "cur_gem"], "summon": ["10회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
+const AD_LOOK := {"gold": ["골드 x2 · 2시간", "cur_gold"], "atk": ["공격 x1.5 · 2시간", "stat_0"], "gem_box": ["다이아 250", "cur_gem"], "summon": ["30회 소환", "tab_소환"], "shop": ["다이아 50", "cur_gem"], "box": ["다이아 50", "cur_gem"], "attend": ["출석 보상 2배", "tab_일일"], "dungeon": ["던전 1회 더", "tab_던전"], "tower": ["탑 1회 더", "ct_tower"], "exp": ["원정 즉시 완료", "ct_expe"]}
 
 
 var summon_faces := {}   # 종류마다 대표 그림 띠
@@ -8497,7 +8507,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 
 
 const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_사냥",
-	"kill": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # 원정 그림
+	"kill": "icons/stat_0", "mon": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # 원정 그림
 
 
 func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # 미션 한 줄: 그림, 이름, 막대(안에 진행 수), 점수, [이동]
@@ -10294,8 +10304,8 @@ func _refresh_enhance() -> void:
 				var wtier: bool = Enhance.wait_tier(gm, si, t)
 				if wtier:
 					more = "승급 필요"
-				elif done and t > 0 and Enhance.cap_stage(gm) > 0:
-					more = Formulas.label(Enhance.cap_stage(gm)) + " 돌파"
+				elif done and t > 0 and Enhance.cap_stage(gm, t) > 0:
+					more = Formulas.label(Enhance.cap_stage(gm, t)) + " 돌파"
 				b.text = "%s %d/%d\n " % [Enhance.TRACKS[t], n, Enhance.cap(gm, t)]
 				(b.get_node("sub") as Label).text = "%s" % [more if more != "" else "최대" if done else NumFmt.korean(ceilf(Enhance.cost(gm, si, t)))]
 				b.disabled = not can and not wtier
@@ -10546,7 +10556,7 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 �
 	if big:
 		var sum := 0.0
 		for m in WorldOpen.GEMS:
-			sum += m
+			sum += m * WorldOpen.world_x(w)
 		ci.draw_texture_rect(gem, Rect2(Vector2(16, 92), gem.get_size()), false)
 		_pic_text(ci, Vector2(22 + gem.get_width(), 116), NumFmt.korean(sum), 22, Color.WHITE)
 	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.max_g, (w - 1) * Formulas.STAGES)
@@ -12380,7 +12390,7 @@ func _refresh() -> void:
 		if i == 5:   # 시즌 이벤트는 승급 대신 빠른 사냥
 			(wopen_buttons[i].get_parent().get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON[WorldOpen.key(gm, i)], 44)
 		wopen_bars[i][1].text = "%d / %d" % wp
-		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.GEMS[i]) if i > 0 else "1"
+		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.gem(gm, i)) if i > 0 else "1"
 		(wopen_buttons[i].get_node("ok") as TextureRect).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
 		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not WorldOpen.done(gm, i)
@@ -12413,7 +12423,7 @@ func _refresh() -> void:
 		var am: int = Ads.SURFACES["gem_box" if k == "gem" else k][1]
 		ad_buttons[k].text = "%s\n%s" % [AD_LOOK[gk if k == "gem" and gk != "" else ("gem_box" if k == "gem" else k)][0], "적용 중" if Ads.full(gm, k) else "%d/%d" % [maxi(an, 0), am]]
 		if Ads.skip(gm) and k in ["gem", "summon"]:   # 남은 횟수를 한 번에 받음
-			ad_buttons[k].text = "다이아 %d" % (100 * an) if k == "gem" else "%d회 소환" % (10 * an)
+			ad_buttons[k].text = "다이아 %d" % (int(Ads.GEMS) * an) if k == "gem" else "%d회 소환" % (Ads.PULLS * an)
 		ad_buttons[k].disabled = Ads.full(gm, k)
 		ad_buttons[k].visible = an > 0
 	var dry: bool = not PlayerGame.SYS.any(func(s): return gm.pull_n(s, 1) > 0 or Ads.free_pull_ready(gm, s))

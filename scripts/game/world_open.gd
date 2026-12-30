@@ -13,16 +13,24 @@ const FIRST := [
 	["소환 800회", ["pulls"], 800], ["던전 소탕 45회", ["dungeon"], 45], ["승급 5회", ["promo"], 5]]
 
 
-# 시즌마다 첫 7일에 열리는 이벤트. 보상은 위와 같고, 늦은 월드에서는 승급이 거의 없어 빠른 사냥으로
+# 시즌마다 첫 7일에 열리는 이벤트. 보상은 위와 같고, 늦은 월드에서는 승급이 거의 없어 빠른 사냥으로. 돌파와 보스는 환생한 주에만 채워져 반복 사냥도 세는 처치와 돌발 이벤트로
 const SEASON := [
-	["스테이지 3000회 돌파", ["kill"], 3000], ["레이드·탑·원정 20회", ["raid", "tower", "exp"], 20], ["보스 100마리 처치", ["boss"], 100],
+	["몬스터 5000마리 처치", ["kill", "hunt"], 5000], ["레이드·탑·원정 20회", ["raid", "tower", "exp"], 20], ["돌발 이벤트 20회", ["events"], 20],
 	["소환 800회", ["pulls"], 800], ["던전 소탕 80회", ["dungeon"], 80], ["빠른 사냥 10회", ["qh"], 10]]
 
 
 # 새 월드(2+). 사나흘이면 끝나게
 const WORLD := [
-	["스테이지 1500회 돌파", ["kill"], 1500], ["레이드·탑·원정 10회", ["raid", "tower", "exp"], 10], ["보스 50마리 처치", ["boss"], 50],
+	["몬스터 2500마리 처치", ["kill", "hunt"], 2500], ["레이드·탑·원정 10회", ["raid", "tower", "exp"], 10], ["돌발 이벤트 10회", ["events"], 10],
 	["소환 400회", ["pulls"], 400], ["던전 소탕 40회", ["dungeon"], 40], ["빠른 사냥 5회", ["qh"], 5]]
+
+
+static func gem(p, i: int) -> float:   # 새 월드는 뒤로 갈수록 드물어 보상도 커짐
+	return GEMS[i] * (1.0 if p.wopen_season > 0 or p.batch_cheat else world_x(p.wopen_world))
+
+
+static func world_x(w: int) -> float:
+	return 1.0 + 0.5 * maxi(w - 2, 0)
 
 
 static func goals(p) -> Array:
@@ -96,7 +104,7 @@ static func claim(p, i: int) -> bool:
 	if i < 0 or i >= GEMS.size() or not active(p) or p.wopen_claimed.has(i) or not done(p, i):
 		return false
 	p.wopen_claimed.append(i)
-	p.gems += GEMS[i]
+	p.gems += gem(p, i)
 	if i == 0:
 		p.bonus_tickets += 1
 	return true

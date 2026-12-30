@@ -28,7 +28,8 @@ static func cap(p, t: int) -> int:
 	if t == 0:
 		return mini(LV_CAP_MAX, 10 + int(p.tier) + 2 * w)
 	var over: int = mini(p.max_g, Formulas.TOTAL) - LATE_W * Formulas.STAGES
-	return CAP[t] + 3 * mini(w, LATE_W - 1) + clampi(over + Formulas.STAGES, 0, Formulas.STAGES) / MID_STEP + maxi(over, 0) / LATE_STEP
+	var h := 1 if t == 2 else 0   # 초월은 각성과 반 걸음 어긋나게 올라, 무언가 오르는 날이 두 배
+	return CAP[t] + 3 * mini(w, LATE_W - 1) + (clampi(over + Formulas.STAGES, 0, Formulas.STAGES) + h * MID_STEP / 2) / MID_STEP + (maxi(over, 0) + h * LATE_STEP / 2) / LATE_STEP
 
 
 static func late_x(gx: int) -> float:   # 월드마다 3보다 더 열린 만큼 벽도 높임. 5월드는 앞쪽일수록 덜 높임
@@ -37,10 +38,15 @@ static func late_x(gx: int) -> float:   # 월드마다 3보다 더 열린 만큼
 	return pow(AW_MULT * TR_MULT, extra * W.reduce(func(a, b): return a + b))
 
 
-static func cap_stage(p) -> int:   # 각성·초월 상한이 다음에 오르는 스테이지, 더 없으면 0
+static func cap_stage(p, t := 0) -> int:   # 각성(1)·초월(2)·둘 가운데 먼저(0) 상한이 다음에 오르는 스테이지, 더 없으면 0
 	var late: int = LATE_W * Formulas.STAGES
 	var step: int = MID_STEP if p.max_g < late else LATE_STEP
-	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late - Formulas.STAGES else (p.max_g / step + 1) * step
+	if t == 0:
+		step /= 2
+	var h: int = step / 2 if t == 2 else 0
+	var g: int = p.pool_world() * Formulas.STAGES + 1 if p.max_g <= late - Formulas.STAGES else ((p.max_g + h) / step + 1) * step - h
+	if t == 2 and p.max_g < late and g > late:   # 5월드에서 6월드로 넘어가며 간격이 바뀌는 곳
+		g = late + LATE_STEP / 2
 	return g if g <= Formulas.TOTAL else 0
 
 
@@ -214,10 +220,18 @@ static func hero_spare(p) -> Array:
 	return none if ids.is_empty() else [maxf(soul, 0.0), books.map(func(x): return maxf(x, 0.0))]
 
 
+const FRAG_RATE := 30.0   # 강화 던전 이만큼의 조각이 던전 1회분 룬으로 (하루치가 1회 남짓)
+
+
+static func frag_spare(p, s: int) -> float:   # 각성이 상한이면 다음 세 단계 몫을 뺀 조각
+	return maxf(have(p, s, 1) - next_cost(p, s, 1, 3), 0.0) if lvl(p, s, 1) >= cap(p, 1) else 0.0
+
+
 static func rune_gain(p) -> float:
 	var sp := hero_spare(p)
 	var run := Dungeons.rewards(p, 1)
-	return floorf(sp[1].reduce(func(a, x): return a + x, sp[0]) / maxf(run[2][1], 1.0) / RUNE_RATE * run[1][1])
+	var fr: float = PlayerGame.SYS.reduce(func(a, s): return a + frag_spare(p, s), 0.0) / maxf(run[0][1], 1.0) / FRAG_RATE
+	return floorf((sp[1].reduce(func(a, x): return a + x, sp[0]) / maxf(run[2][1], 1.0) / RUNE_RATE + fr) * run[1][1])
 
 
 static func swap_rune(p) -> float:
@@ -228,6 +242,8 @@ static func swap_rune(p) -> float:
 	p.mats[2] = float(p.mats[2]) - sp[0]
 	for r in range(p.books.size()):
 		p.books[r] = float(p.books[r]) - sp[1][r]
+	for s in PlayerGame.SYS:
+		p.frag[s] = float(p.frag[s]) - frag_spare(p, s)
 	p.runes += got
 	return got
 

@@ -114,6 +114,7 @@ static func chores(p) -> void:
 	Dungeons.sweep_all(p)
 	while p.run_dungeon():
 		pass
+	p.swap_stones()   # 100단까지 쓰고도 남는 승급석
 	while Unlocks.raid_ready(p):   # 낸 다이아보다 많이 받는 입장까지
 		Unlocks.run_raid(p)
 	if p.tower_runs == 0 and Unlocks.tower_can(p):   # 하루 한 번만. 강화할 때마다 [한 번에 끝내기]가 다시 나오지 않게
