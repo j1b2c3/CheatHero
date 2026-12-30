@@ -2583,6 +2583,14 @@ func _test_player() -> void:
 	olm.g = 10
 	var og0: float = olm.gold
 	_check("offline short none", olm.offline_reward(30.0) == 0.0, "")
+	var osg := PlayerGame.new(2)   # 1분 미만은 창 없이 골드만
+	osg.best = 300
+	osg.max_g = 300
+	osg.g = 300
+	var osg_0 := osg.gold
+	for _i in range(10):
+		osg.offline_reward(50.0)
+	_check("short breaks keep gold", osg.gold > osg_0 and osg.offline_gold == 0.0 and osg.offline_gems == 0.0, str([osg_0, osg.gold]))
 	var o1 := olm.offline_reward(3600.0)
 	var o2 := olm.offline_reward(100.0 * 3600.0)
 	var o3 := olm.offline_reward(12.0 * 3600.0)

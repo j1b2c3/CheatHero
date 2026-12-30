@@ -550,7 +550,7 @@ func _ready() -> void:
 		hb2.theme_type_variation = "SubButton"
 	for hb2 in [set_btn, page_big_btn, page_close_btn]:
 		hb2.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hb2.custom_minimum_size.x = 52
+		hb2.custom_minimum_size = Vector2(64, 56)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1025,12 +1025,23 @@ func _sleep_on() -> void:
 		sbox.add_child(sleep_gain)
 		sleep_layer.visible = false
 		sleep_layer.visibility_changed.connect(func():
+			if not _sleeping():
+				for nw in _nap.filter(func(q): return is_instance_valid(q[0]) and q[0].visible):
+					nw[0].position = nw[1]
+					nw[0].exclusive = nw[2]
+				_nap = []
 			safe_root.visible = not _sleeping()   # 메뉴까지 통째로 끔. 안쪽은 그대로라 깨면 보던 화면
 			side_bg.self_modulate = Color.BLACK if _sleeping() else Color.WHITE   # 양옆도 끔
 			_sleep_got()
 			_fps())
 		add_child(sleep_layer)
 	_sleep_start = [Time.get_ticks_msec() / 1000.0, _purse(), game.g]
+	_nap = []
+	for w in find_children("*", "Window", true, false):   # 창은 늘 맨 위에 그려져서 화면 밖으로 치워 두고, 깨면 제자리로
+		if w.visible:
+			_nap.append([w, w.position, w.exclusive])
+			w.exclusive = false
+			w.position = Vector2i(-9999, 0)
 	sleep_layer.visible = true
 	move_child(sleep_layer, -1)
 	_sleep_text()
@@ -1039,10 +1050,11 @@ func _sleep_on() -> void:
 const SLIDE := 180.0   # 이만큼 밀면 절전이 풀림
 const AUTO_SLEEP := 300.0   # 이만큼(초) 아무것도 누르지 않으면 절전
 var _touch_ms := 0
+var _nap: Array = []   # 절전 동안 치워 둔 창 [창, 자리, 다른 곳을 막는지]
 
 
-func _sleep_tick() -> void:   # 창이 떠 있는 동안은 창을 볼 수 있게 두고, 닫은 뒤부터 다시 셈
-	if _sleeping() or ending_layer != null or _modal_open():
+func _sleep_tick() -> void:   # 저절로 뜬 창이 떠 있어도 잠듦. 소환·광고 장면만 기다림
+	if _sleeping() or ending_layer != null or get_children().any(func(w): return w.has_meta("cut")):
 		_touch_ms = Time.get_ticks_msec()
 	elif view_opt["sleep"] and Time.get_ticks_msec() - _touch_ms >= AUTO_SLEEP * 1000.0:
 		_sleep_on()
@@ -2303,7 +2315,7 @@ func _build_battle(root: Node) -> void:
 	qh_dot = mail_dot.duplicate()   # 무료가 남으면 글 대신 빨간 점
 	qh_btn.add_child(qh_dot)
 	wide_row = HBoxContainer.new()   # 전투가 화면 전체일 때 자동 전투 단추 위의 설정·절전·배속
-	wide_row.add_theme_constant_override("separation", 6)
+	wide_row.add_theme_constant_override("separation", 12)
 	battle_view.add_child(wide_row)
 	var gear_btn := _btn(wide_row, "", func(): _open_page("설정"))
 	speed_btn = _btn(wide_row, "", func():   # 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
@@ -2313,7 +2325,7 @@ func _build_battle(root: Node) -> void:
 			_open_page("상점")
 			_shop_go("다이아")
 		_refresh())
-	speed_btn.custom_minimum_size = Vector2(64, 48)
+	speed_btn.custom_minimum_size = Vector2(84, 60)
 	speed_btn.add_theme_font_size_override("font_size", 18)
 	var sleep_btn := _btn(wide_row, "", func(): _sleep_on())   # 절전(방치) 모드 버튼
 	wide_row.move_child(sleep_btn, 1)
@@ -2327,7 +2339,7 @@ func _build_battle(root: Node) -> void:
 		si[0].icon = UiTheme.icon("res://assets/icons/%s.png" % si[1] if si[1] == "tab_설정" else "res://assets/art/%s.png" % si[1], 24)
 		si[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if si[0] == speed_btn else HORIZONTAL_ALIGNMENT_CENTER
 	for wb: Button in [gear_btn, sleep_btn]:
-		wb.custom_minimum_size = Vector2(48, 48)
+		wb.custom_minimum_size = Vector2(64, 60)
 	wide_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	wide_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	wide_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -6640,8 +6652,9 @@ func _build_shop() -> void:
 		_flat(tbn)
 		tbn.button_pressed = tn == shop_tab
 		tbn.set_meta("k", tn)
+		tbn.custom_minimum_size.y = 60
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 14)   # 아홉 칸이 한 줄에
+		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 15)   # 아홉 칸이 한 줄에
 		shop_tab_btns.append(tbn)
 	var dsl := Label.new()   # 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "일일 상점"
@@ -7060,11 +7073,12 @@ func _ad(then: Callable) -> void:   # 게임 속 가짜 광고: 끝나고 X 를 
 	c.set_meta("t0", Time.get_ticks_msec())
 	var who: Dictionary = Companions.all.pick_random()
 	var pic: Texture2D = load(Companions.illust(game, who["id"]))
+	var notch := safe_root.offset_top - 12.0   # 카메라 구멍과 아래 제스처 막대만큼
 	c.draw.connect(func():
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("0b0d1c"))
 		_offer_draw(c, c.size - Vector2(0, 130), who["name"], "", pic)
-		c.draw_style_box(UiTheme.box(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8), Rect2(16, 16, 64, 40))
-		_pic_text(c, Vector2(30, 43), "광고", 20, Color.WHITE))
+		c.draw_style_box(UiTheme.box(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8), Rect2(16, 16 + notch, 64, 40))
+		_pic_text(c, Vector2(30, 43 + notch), "광고", 20, Color.WHITE))
 	var x := _btn(c, "", func(): pass)
 	x.name = "x"
 	x.custom_minimum_size = Vector2(64, 64)
@@ -7072,10 +7086,12 @@ func _ad(then: Callable) -> void:   # 게임 속 가짜 광고: 끝나고 X 를 
 	x.add_theme_color_override("font_disabled_color", Color.WHITE)
 	x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	x.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	x.position.y += notch
 	var buy := _btn(c, "광고 제거   ₩" + _won(Packages.price(game, "ad_remove")), func(): _buy_package("ad_remove"))
 	buy.custom_minimum_size = Vector2(360, 72)
 	buy.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 28)
 	buy.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	buy.position.y += safe_root.offset_bottom + 12.0
 	_hl(buy, true)
 	add_child(c)
 	var done := func():
@@ -8958,7 +8974,9 @@ func _warm() -> void:
 				UiTheme.icon(_warm_own[k][0], _warm_own[k][1])
 		return
 	if _warm_n > 1 and _warm_n <= Formulas.WORLDS + 1:   # 앞에서 부탁한 배경을 받아 둠 (아무도 안 쥐면 다시 버려짐)
-		_warm_keep.append(ResourceLoader.load_threaded_get("res://assets/art/bg_%d.jpg" % (_warm_n - 1)))
+		var wbg: Resource = ResourceLoader.load_threaded_get("res://assets/art/bg_%d.jpg" % (_warm_n - 1))
+		if not OS.has_feature("mobile") or _warm_n - 1 - game.pool_world() in [0, 1]:   # 휴대폰은 메모리를 아껴 지금과 다음 월드만
+			_warm_keep.append(wbg)
 	if _warm_n <= Formulas.WORLDS:
 		ResourceLoader.load_threaded_request("res://assets/art/bg_%d.jpg" % _warm_n)
 	elif _warm_n > Formulas.WORLDS + 1:
@@ -11117,6 +11135,9 @@ func _woke(now: float) -> bool:
 	_seen_unix = clampf(maxf(_seen_unix, game._seen_at), now, now + 86400.0)
 	game._seen_at = _seen_unix
 	if away < PlayerGame.OFFLINE_MIN_SEC or not _ready_done:
+		if away >= 2.0 and _ready_done:   # 메신저를 잠깐 보고 온 사이: 창 없이 그만큼만
+			Rift.advance(game, away, true)
+			game.offline_reward(away)
 		return false
 	var was := _purse()
 	var today := PlayerGame.local_day(now)
@@ -11470,7 +11491,7 @@ func _mouse_back(ev: InputEvent) -> void:   # PC: 오른쪽 단추와 옆 단추
 
 func _go_back() -> void:
 	if _sleeping():
-		sleep_layer.visible = false
+		sleep_layer.visible = OS.has_feature("mobile")   # 휴대폰은 주머니에서 화면 가장자리가 쓸려도 안 풀리게 밀어서만
 		return
 	if ending_layer != null:
 		return
@@ -11758,10 +11779,10 @@ func _layout_page(open: bool) -> void:
 		var rc := _side_cols[1] as BoxContainer
 		var lc := _side_cols[0] as BoxContainer   # 전투가 화면 전체면 오른쪽 한 줄로 이어 붙임
 		for sb: Button in side_btns.values() + [mail_btn, qh_btn, lim_btn]:
-			sb.custom_minimum_size = Vector2(60 if sb == mail_btn or sb == qh_btn else 66, 66) if open else Vector2(84, 82)
+			sb.custom_minimum_size = Vector2(67, 70) if open else Vector2(84, 82)
 			sb.add_theme_constant_override("icon_max_width", 40 if open else 58)
 			if sb.get_child_count() > 0:   # 빨간 점
-				sb.get_child(0).position = Vector2(46, 0) if open else Vector2(62, 2)
+				sb.get_child(0).position = Vector2(50, 0) if open else Vector2(62, 2)
 		lim_btn.reparent(rc if open else chips, false)   # 전투 화면에서는 몬스터를 가리지 않게 위쪽 칩 줄에
 		UiTheme.overlay(lim_btn, open)
 		lim_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if open else VERTICAL_ALIGNMENT_CENTER
@@ -11782,7 +11803,7 @@ func _layout_page(open: bool) -> void:
 		rc.offset_left = rc.offset_right - 72.0
 		rc.offset_top = -4.0 if open else 124.0 + side_btns.values().filter(func(q): return q.visible).size() * 85.0
 		rc.offset_bottom = rc.offset_top
-		rc.add_theme_constant_override("separation", 0 if open else 3)
+		rc.add_theme_constant_override("separation", 3)
 		wide_row.visible = not open
 		auto_round.visible = not open
 		skill_auto_btn.visible = open
@@ -11932,8 +11953,8 @@ var _badge := {}
 var _team_sig := 0
 var _team_dot := false
 
-func _due(k: int) -> bool:   # 무거운 묶음은 자동 갱신 다섯 번에 한 번씩 번갈아 (누른 때는 늘 전부)
-	return not _ticking or _tick_n % 5 == k
+func _due(k: int, every := 5) -> bool:   # 무거운 묶음은 자동 갱신 다섯 번에 한 번씩 번갈아 (누른 때는 늘 전부)
+	return not _ticking or _tick_n % every == k
 
 
 func _refresh_ach(gm: PlayerGame) -> void:   # _refresh 에서 떼어 냄
@@ -12034,7 +12055,7 @@ func _refresh() -> void:
 	if not auto_sys.is_empty():
 		battle_view.toast("도감 [%s] 자동 편성" % auto_sys[0])
 	_refresh_extras(gm)   # 우편함·빠른 사냥·일일 상점·길드
-	if _due(1):
+	if _due(1, 10):   # 레이드 힘까지 셈해서 무거움. 아래 [한 번에 끝내기]와 번갈아
 		_badge = Badges.menus(gm)
 		var tsig := hash([gm.comp, gm.comp_shard, Companions.party(gm), gm.holdings[Companions.SYS], gm.blocked])   # 편성이 바뀔 때만 계산
 		if tsig != _team_sig:
@@ -12364,7 +12385,7 @@ func _refresh() -> void:
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)
 	claim_all_btn.visible = any_r
-	if _due(1):   # 첫날은 하나씩 해 보게 숨김
+	if _due(6, 10):   # 첫날은 하나씩 해 보게 숨김
 		var sub := Packages.subbed(gm, "monthly")
 		chore_btn.visible = gm.day >= 2 and Badges.chores_left(gm) and (sub or Packages.can_buy(gm, "monthly"))
 		if not chore_btn.has_meta("sub") or chore_btn.get_meta("sub") != sub:
@@ -12524,7 +12545,7 @@ func _refresh() -> void:
 	pt_bars[0].value = Daily.points(gm)
 	pt_bars[1].value = Daily.wpoints(gm)
 	if _cur() == ct["exp"]["root"].get_parent().get_parent():   # 도전 탭은 보고 있을 때만 갱신
-		if _due(3):
+		if _due(3, 20):   # 가장 무거운 둘은 2초에 한 번
 			_refresh_contents()
 	finale_box.visible = gm.g == Formulas.TOTAL and gm.finale_phase >= 1 and gm.finale_phase <= 4 and gm.ratio() >= 1.0
 	finale_label.text = gm.finale_text()
@@ -12921,7 +12942,7 @@ func _refresh() -> void:
 	btn_promote.visible = btn_promote.visible and not growth_info.visible   # 카드에 있으면 머리의 버튼은 뺌
 	if _ticking:
 		_check_offers(gm)
-	if _due(2):   # 상점은 따로 떼어 번갈아
+	if _due(12, 20):   # 상점은 따로 떼어 번갈아
 		_refresh_shop(gm)
 	_refresh_rest(gm)
 

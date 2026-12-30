@@ -1443,6 +1443,8 @@ func offline_reward(sec: float) -> float:
 	ad_atk_left = maxf(0.0, ad_atk_left - maxf(sec, 0.0))
 	Unlocks.exp_pass(self, maxf(sec, 0.0) / 60.0)   # 보내 놓고 게임을 끄면 다음 날에도 그대로 남아 있던 원정
 	if sec < OFFLINE_MIN_SEC:
+		if sec > 0.0:
+			_farm_gold(sec, true)
 		return 0.0
 	var cap := OFFLINE_MAX_SEC + vip_sum("idle") * 3600.0 + Options.offline_hours(self) * 3600.0   # 옵션 오프라인 시간
 	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3) * (1.0 + step_bonus(2))

@@ -943,7 +943,7 @@ func _check_contest() -> void:
 	if bm != [true, false, false, false]:
 		fails += 1
 		print("FAIL bgmute ", bm)
-	var asl_was: bool = _s.view_opt["sleep"]   # 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있으면 미루고, 5분이 지나면 켜짐
+	var asl_was: bool = _s.view_opt["sleep"]   # 자동 절전: 꺼 두면 안 켜지고, 창이 떠 있어도 5분이 지나면 켜짐
 	var asl: Array = []
 	var asl_end = _s.ending_layer   # 앞 시험이 띄운 엔딩 화면 (엔딩 중에는 절전하지 않음)
 	_s.ending_layer = null
@@ -1069,17 +1069,17 @@ func _check_contest() -> void:
 		print("FAIL 상품 구성: ", pkt_n, " ", pkt)
 	var asl_w := ConfirmationDialog.new()
 	_s.add_child(asl_w)
-	asl_w.show()
+	asl_w.popup(Rect2i(100, 200, 300, 200))
 	_s._touch_ms = Time.get_ticks_msec() - 301000
 	_s._sleep_tick()
-	asl.append(_s._sleeping())
+	asl += [_s._sleeping(), asl_w.position.x < -1000 and asl_w.visible]   # 창은 치워 두었다가
+	_s._go_back()
+	asl += [_s._sleeping(), asl_w.position.x == 100 and asl_w.exclusive]   # 깨면 제자리
 	asl_w.hide()
 	asl_w.queue_free()
-	_s._sleep_tick()
-	asl.append(_s._sleeping())
 	_s.view_opt["sleep"] = asl_was
 	_s.ending_layer = asl_end
-	if asl != [false, true, false, false]:
+	if asl != [false, true, true, true, false, true]:
 		fails += 1
 		print("FAIL 자동 절전 ", asl)
 	var bvd = _s.battle_view   # 같은 자리에 뜬 피해 숫자끼리 겹치지 않음
