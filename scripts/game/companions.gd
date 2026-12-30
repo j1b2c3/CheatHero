@@ -759,6 +759,16 @@ static func skill_mult(p, t: int) -> float:   # 영웅끼리는 더함: 다섯�
 	return m
 
 
+# ponytail: 상황에 따라 달라지는 특성과 힐러의 쿨타임 감소는 빼고 셈
+static func skill_avg(p, t: int) -> float:   # 켜져 있는 시간으로 고르게 편 스킬 배율 (한꺼번에 받는 골드가 누른 순간에 따라 달라지지 않게)
+	var m := 1.0
+	if not _off(p):
+		for id in party(p):
+			if info(id)["skill_type"] == t:
+				m += skill_value(p, id) * trait_base(p, id) * minf(skill_dur(p, id) / skill_cd(p, id), 1.0)
+	return m
+
+
 # ── 소환 → 영웅 (Codex.sync 와 같은 방식, codex_conv[2] 공용) ──
 static var last_gear := []   # 마지막 sync 에서 얻은 전용 장비 [[영웅, 0 무기/1 장신구, 개수]]
 static var last_gain := {}   # 마지막 sync 에서 영웅별로 뽑은 횟수 (소환 결과 창용)

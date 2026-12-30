@@ -459,8 +459,8 @@ func cp() -> float:
 	return _cp
 
 
-func gold_mult() -> float:   # 광고 골드 x2 (30분)
-	return (2.0 if ad_gold_left > 0.0 else 1.0) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * Companions.skill_mult(self, 2) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
+func gold_mult(avg := false) -> float:   # avg: 한꺼번에 받는 골드는 스킬이 켜진 비율로. 광고 골드 x2 (30분)
+	return (2.0 if ad_gold_left > 0.0 else 1.0) * Items.gold_mult(self) * Codex.gold_mult(self) * Companions.passive_mult(self, 1) * (Companions.skill_avg(self, 2) if avg else Companions.skill_mult(self, 2)) * (1.0 if batch_cheat else 1.0 + vip_sum("gold"))
 
 
 func ad_buff() -> float:
@@ -906,24 +906,26 @@ func farm_stage() -> int:   # 반복 사냥하는 스테이지. 보스를 막 �
 func gold_per_min() -> float:
 	var prev := farm_stage()
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # 월드 벽
-	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult()
+	return 0.0 if per <= 0.0 else 60.0 / per * Training.income(prev) * gold_mult(true)
 
 
 # dt 초 사냥하면 받을 골드 (_farm_gold 와 같은 계산, 상태는 안 바꿈) — 빠른 사냥 창 미리 보기
 func farm_preview(dt: float) -> float:
 	var prev := farm_stage()
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())
-	return 0.0 if per <= 0.0 else int((_farm + dt) / per) * Training.income(prev) * gold_mult()
+	return 0.0 if per <= 0.0 else int((_farm + dt) / per) * Training.income(prev) * gold_mult(true)
 
 
-func _farm_gold(dt: float) -> int:   # 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
+func _farm_gold(dt: float, bulk := false) -> int:   # bulk: 방치·빠른 사냥·상품처럼 한꺼번에. 사냥 횟수를 돌려줌 (접속 보상 창 표시용)
 	var prev := farm_stage()
 	_farm += dt
 	var per := CheatModel.stage_seconds(cp() * ad_buff() / (Formulas.req_cp(prev) * wall(prev)), prev, speed())   # 월드 벽
 	var n := int(_farm / per)
 	if n > 0:
 		_farm -= n * per
-		gold += n * Training.income(prev) * gold_mult()
+		gold += n * Training.income(prev) * gold_mult(bulk)
+		if not bulk:
+			Daily.add(self, "hunt", n)   # 막혀서 반복 사냥해도 처치 레이스는 진행
 		Codex.mon_kill(self, prev, n)
 		Tutorial.count(self, "kill", n)   # 보스에 막혀 반복 사냥 중에도 처치 퀘스트는 진행
 	return n
@@ -1441,7 +1443,7 @@ func offline_reward(sec: float) -> float:
 	cap *= Items.offline_mult(self) * Codex.offline_mult(self) * Companions.passive_mult(self, 3) * (1.0 + step_bonus(2))
 	var used := minf(sec, cap)
 	var before := gold
-	var hunts := _farm_gold(used)   # 사냥 횟수 받음
+	var hunts := _farm_gold(used, true)   # 사냥 횟수 받음
 	gold += (gold - before) * (Codex.eff(self, 19) - 1.0)
 	if ad_gold_left <= 0.0:
 		gold += (gold - before) * minf(buffed / used, 1.0)
@@ -1497,17 +1499,20 @@ static func day_left() -> int:   # 다음 자정까지 초
 func real_days_passed(n: int) -> void:
 	if n >= 3:   # 이틀 넘게 쉬고 돌아옴
 		Packages.trigger(self, "lim_return")
-	for _i in range(clampi(n, 0, 60)):
-		_day_pass(false)
+	for i in range(clampi(n, 0, 60)):
+		_day_pass(false, i > 0)
 	if n >= 3:
 		Mailbox.send(self, "복귀 선물", "", minf((n - 1) * Mailbox.BACK_GEMS, Mailbox.BACK_MAX))
 
 
-func _day_pass(auto: bool) -> void:
+func _day_pass(auto: bool, away := false) -> void:   # away: 한 번도 켜지 않은 날
 	cp_best = maxf(cp_best, cp())
+	if not away:   # 소탕으로 채운 미션 상자까지. 켜지 않은 날의 소탕으로는 상자를 주지 않음
+		_sweep_left(auto)
 	if not auto and not batch_cheat:
 		Mailbox.keep(self, "못 받은 보상", func(): Daily.claim_left(self))
-	_sweep_left(auto)
+	if away:
+		_sweep_left(auto)
 	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
 	Mailbox.on_new_day(self)   # 접속 선물 우편
 	Tutorial.keep_done(self)

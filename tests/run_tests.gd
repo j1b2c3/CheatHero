@@ -1208,11 +1208,34 @@ func _test_player() -> void:
 			mlk.mats[0] += 5.0)
 	mlk.inbox = JSON.parse_string(JSON.stringify(mlk.inbox))
 	_check("unclaimed mail stacks", mlk.inbox.size() == 1 and mlk.inbox[0][2] == 300.0 and mlk.inbox[0][4] == [["mat_0", 15.0]], str(mlk.inbox))
+	var gfn := PlayerGame.new(16)   # 다 찬 접속 선물과, 넘어갈 때의 소탕으로 채운 상자도 우편으로
+	gfn.daily["online"] = 9999.0
+	var gfn_g: float = gfn.gems
+	gfn.real_days_passed(1)
+	var gfn_m: Array = gfn.inbox.filter(func(m): return m[0] == "못 받은 보상")
+	_check("gifts kept overnight", gfn_m.size() == 1 and gfn_m[0][2] >= 900.0 and gfn.gems == gfn_g, str(gfn_m))
+	var ska := PlayerGame.new(16)   # 한꺼번에 받는 골드는 스킬이 켜진 순간과 상관없음
+	ska.batch_cheat = false
+	ska.best = 3000
+	ska.g = 3000
+	for skc in Companions.all:
+		if skc["skill_type"] == 2 and ska.comp.size() < 3:
+			Companions.grant(ska, skc["id"], 1)
+	Companions.fill(ska)
+	var ska0 := [ska.gold_mult(), ska.farm_preview(7200.0), Daily.gold_hours(ska, 2.0)]
+	for skid in Companions.party(ska):
+		ska.comp_cd[skid] = 0.0
+		Companions.cast(ska, skid)
+	var ska1 := [ska.gold_mult(), ska.farm_preview(7200.0), Daily.gold_hours(ska, 2.0)]
+	_check("bulk gold steady", ska1[0] > ska0[0] and ska1[1] == ska0[1] and ska1[2] == ska0[2] and ska.gold_mult(true) > ska0[0] and ska.gold_mult(true) < ska1[0], "%s %s" % [ska0, ska1])
+	var rcn := PlayerGame.new(16)   # 막혀서 되풀이한 처치는 레이스에만
+	rcn._farm_gold(600.0)
+	_check("race counts hunts", Daily.race_n(rcn, "kill") > 0 and Daily.wcount(rcn, "kill") == 0, "")
 	var mlf_t := mlf.grade_tickets()
 	var mlf_mat: float = mlf.mats[0]
 	Mailbox.claim_all(mlf)
 	mlf_r += [mlf.grade_tickets() > mlf_t, mlf.mats[0] > mlf_mat, mlf.inbox.size()]
-	_check("missed rewards by mail", mlf_r == [true, 1, 1250.0, 1, 0, true, true, true, 0], str(mlf_r))
+	_check("missed rewards by mail", mlf_r == [true, 1, 1250.0, 1, 1, true, true, true, 0], str(mlf_r))
 	var plg := PlayerGame.new(17)   # 소환 기록: 종류마다 최근 것부터 PULL_LOG 번, 높은 등급이 앞, 저장 뒤에도 남음
 	plg.gems = 1e7
 	for k in range(PlayerGame.PULL_LOG + 3):
@@ -2057,7 +2080,7 @@ func _test_player() -> void:
 	var mbl := PlayerGame.new()
 	mb._day_pass(false)
 	mbl.from_dict(JSON.parse_string(JSON.stringify(mb.to_dict())))
-	_check("mailbox", mb_n == 3 and mb_c == 3 and mb.gems - mb_g0 == 500.0 + 600.0 + 900.0 and mbl.inbox.size() == 1 and mbl.inbox_world == 3, "%d %s" % [mb_n, mb.gems - mb_g0])
+	_check("mailbox", mb_n == 3 and mb_c == 3 and mb.gems - mb_g0 == 500.0 + 600.0 + 900.0 and mbl.inbox.size() == 2 and mbl.inbox_world == 3, "%d %s" % [mb_n, mb.gems - mb_g0])
 	# 구간제 조각 곡선 — 첫 색은 1~3조각, 색이 바뀌면 크게 뜀, 흔한 등급일수록 많이, 20단계 뒤 무제한 증가
 	_check("shard curve", Codex.shard_need(0, 0) == 1 and Codex.shard_need(4, 0) == 3 and Codex.shard_need(10, 0) == 60 and Codex.shard_need(10, 5) == 20 and Codex.shard_need(25, 5) > 400 and Codex.star_text(12) == "빨강★2" and Codex.star_parts(12) == [2, 2] and Codex.star_parts(5) == [0, 5] and Codex.star_parts(30) == [4, 10] and Codex.star_text(0) == "★0", "%d %d %s" % [Codex.shard_need(10, 0), Codex.shard_need(25, 5), Codex.star_text(12)])
 	# 영웅 (companions.gd) — 소환 → 영웅, 자동 편성, 별·레벨·전용 장비·코스튬, 스킬 발동, 저장

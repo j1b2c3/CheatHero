@@ -121,8 +121,12 @@ static func race_row(i: int) -> Array:   # [집계 이름, 필요한 수, 다이
 	return ["kill", RACE_KILLS[i], RACE_GEMS[i]] if k < 0 else ["pulls", RACE_PULLS[k], RACE_PULL_GEMS[k]]
 
 
+static func race_n(p, key: String) -> int:   # 처치는 돌파(kill)와 막혀서 되풀이한 사냥(hunt)을 더함
+	return wcount(p, key) + (wcount(p, "hunt") if key == "kill" else 0)
+
+
 static func race_can(p, i: int) -> bool:
-	return not p.race_claimed.has(i) and wcount(p, race_row(i)[0]) >= race_row(i)[1]
+	return not p.race_claimed.has(i) and race_n(p, race_row(i)[0]) >= race_row(i)[1]
 
 
 static func claim_race(p, i: int) -> bool:
@@ -359,7 +363,7 @@ static func quick_hunt(p) -> float:   # 받은 골드 (못 하면 -1)
 	p.gems -= c
 	add(p, "qh")
 	var before: float = p.gold
-	p._farm_gold(QH_SEC)
+	p._farm_gold(QH_SEC, true)
 	p.gold += (p.gold - before) * (Codex.eff(p, 21) - 1.0)
 	p.give_idle(p.idle_items(QH_SEC / 3600.0))   # 방치 보상과 같은 재료
 	return p.gold - before
@@ -386,7 +390,7 @@ static func shop_item(p, i: int) -> Array:
 static func gold_hours(p, h: float) -> float:   # 지금 사냥 속도로 h 시간분 골드 (교환소 골드 주머니와 같은 식)
 	var pg: int = p.farm_stage()
 	var per: float = CheatModel.stage_seconds(maxf(p.cp() * p.ad_buff() / (Formulas.req_cp(pg) * p.wall(pg)), 0.01), pg, p.speed())
-	return h * 3600.0 / per * Training.income(pg) * p.gold_mult()
+	return h * 3600.0 / per * Training.income(pg) * p.gold_mult(true)
 
 
 static func shop_cost(p) -> float:   # 오늘 남은 칸을 모두 사는 값
@@ -412,6 +416,8 @@ static func shop_buy(p, i: int) -> bool:
 static func claim_left(p) -> void:   # 날·주·월드 이벤트가 끝날 때 채워 두고 못 받은 것
 	for i in range(CHEST_POINTS.size()):
 		claim_chest(p, i)
+	while gift_wait(p) == 0.0:
+		claim_gift(p)
 	if week_of(p, p.day + 1) != week_of(p, p.day):
 		for i in range(WCHEST_POINTS.size()):
 			claim_wchest(p, i)

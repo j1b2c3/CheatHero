@@ -469,7 +469,7 @@ static func purchase(p, id: String) -> float:
 		for s in tk_sys(id):
 			p.give_tk(s, int(ex["tk"][1]))
 		if ex.has("gold_h"):
-			p._farm_gold(ex["gold_h"] * 3600.0)
+			p._farm_gold(ex["gold_h"] * 3600.0, true)
 		if ex.has("stone_days"):
 			p.stones += CheatModel.stone_per_day(p.tier) * int(ex["stone_days"])
 		for e in ex.get("enh", []):   # 강화 재료

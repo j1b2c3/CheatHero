@@ -51,7 +51,7 @@ static func mult(r: Dictionary, i: int) -> float:
 
 
 static func advance(p, sec: float, away := false) -> void:
-	if not active(p):
+	if not active(p) or sec <= 0.0:   # 시계가 뒤로 가도 깎이지 않게
 		return
 	var r := st(p)
 	if r["s"] >= TOP:

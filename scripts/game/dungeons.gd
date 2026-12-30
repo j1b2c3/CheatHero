@@ -128,7 +128,7 @@ const GOLD_STAGES := 1200.0   # 골드 던전 1회 = 소탕 레벨 스테이지 
 
 
 static func gold_reward(p) -> float:
-	return maxf(Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult(), p.gold_per_min() * 30.0) * Codex.eff(p, 20) * minf(1.0, p.best / 1000.0) * bonus(p)
+	return maxf(Training.income(max_level(p) * 100) * GOLD_STAGES * p.gold_mult(true), p.gold_per_min() * 30.0) * Codex.eff(p, 20) * minf(1.0, p.best / 1000.0) * bonus(p)
 
 
 static func reward_text(p, i: int) -> String:   # 카드에 보여 줄 1회 보상

@@ -622,6 +622,9 @@ func _swept(was: Array) -> Array:   # 지난 날 소탕으로 늘어난 것 (방
 	return out
 
 
+var _off_dlg: ConfirmationDialog   # 떠 있는 방치 보상 창
+
+
 func _offline_popup(swept := []) -> ConfirmationDialog:
 		var dlg := ConfirmationDialog.new()   # [받기] / [2배 받기] (상용 접속 보상 창)
 		dlg.title = "방치 보상"
@@ -691,6 +694,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 				_refresh()))
 		add_child(dlg)
 		dlg.popup_centered()
+		_off_dlg = dlg
 		return dlg
 
 
@@ -1057,7 +1061,7 @@ func _slept() -> Array:   # _sleep_text 에서 떼어 냄
 	var now := _purse()
 	var got: Array = []
 	for i in range(now.size()):
-		if now[i][0][0] != "stat_0" and now[i][1] - _sleep_start[1][i][1] >= 1.0:
+		if now[i][0][0] != "stat_0" and now[i].size() < 3 and now[i][1] - _sleep_start[1][i][1] >= 1.0:
 			got.append([now[i][0], now[i][1] - _sleep_start[1][i][1]])
 	return got
 
@@ -9074,6 +9078,9 @@ func _purse() -> Array:   # 받은 것을 셈하려고 앞뒤로 찍는 가진 �
 		a.append([["tk_%d" % i], float(game.tk[i])])
 	for i in PlayerGame.SYS:
 		a.append([["sys_%d" % i], float(game.frag[i])])
+	Companions._ensure()
+	for c in Companions.all:   # 영웅 조각
+		a.append([[Companions.face(game, c["id"])], float(Companions.shards(game, c["id"])), int(c["rarity"])])
 	return a
 
 
@@ -9083,7 +9090,7 @@ func _gains(b: Array, paid := 0.0) -> Array:   # b 를 찍은 뒤로 늘어난 �
 	for i in range(a.size()):
 		var d: float = a[i][1] - b[i][1] + (paid if a[i][0][0] == "cur_gem" else 0.0)
 		if d > 0.001:
-			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d])
+			got.append([a[i][0], "+%d%%" % int(d) if a[i][0][0] == "stat_0" else "등급 선택권" + (" %d" % int(d) if d > 1.0 else "") if a[i][0][0] == "tab_패스" else d] + a[i].slice(2))
 	return got
 
 
@@ -10967,12 +10974,18 @@ func _woke(now: float) -> bool:
 	if _utc_day >= 0 and today > _utc_day:
 		game.real_days_passed(today - _utc_day)
 	_utc_day = maxi(_utc_day, today)
+	var old := [game.offline_gold, game.offline_gems, game.offline_items] if is_instance_valid(_off_dlg) and _off_dlg.visible else []
 	game.offline_reward(away)
 	if _sleeping():
 		_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함
 		sleep_layer.visible = false
 		_fps()
-	_woke_popup(_swept(was))
+	var swept := _swept(was)
+	if not old.is_empty():   # 아직 고르지 않은 앞 창의 몫도 [2배]에 남김
+		game.offline_gold += old[0]
+		game.offline_gems += old[1]
+		game.offline_items = range(3).map(func(i): return game.offline_items[i] + old[2][i])
+	_woke_popup(swept)
 	return true
 
 
@@ -12331,11 +12344,11 @@ func _refresh() -> void:
 			_dot_on(pick_btns[s], wish_left.call(s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
-	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "kill"))
+	race_label.text = "처치 레이스   %s" % NumFmt.korean(Daily.race_n(gm, "kill"))
 	srace_label.text = "소환 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "pulls"))
 	for i in range(race_buttons.size()):
 		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
-		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.wcount(gm, rr[0])) / rr[1])
+		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.race_n(gm, rr[0])) / rr[1])
 	_reward_row(race_buttons.slice(0, Daily.RACE_KILLS.size()))
 	_reward_row(race_buttons.slice(Daily.RACE_KILLS.size()))
 	for i in range(Daily.CHEST_POINTS.size()):
