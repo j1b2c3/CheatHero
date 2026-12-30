@@ -1008,6 +1008,13 @@ func _test_player() -> void:
 	var dry_g := Enhance.gold_ready(dry, 0)
 	dry.gold *= 1.2
 	_check("cheap level dot", not dry_g and Enhance.gold_ready(dry, 0) and Badges.menus(dry).has("장비") and not Enhance.gold_ready(dry, 2), str(dry_g))
+	var gxs0 := str([dry.enh, dry.mats, dry.gold])   # [강해지는 방법]의 배수: 재기만 하고, 누르면 그만큼 오름
+	var gxv := Enhance.gear_x(dry)
+	var gxk: bool = gxs0 == str([dry.enh, dry.mats, dry.gold])
+	var gxb := Enhance.total_mult(dry)
+	for gxs in Enhance.gear(dry):
+		Enhance.all(dry, gxs)
+	_check("gear guide gain", gxk and gxv > 1.0 and is_equal_approx(gxv, Enhance.total_mult(dry) / gxb), "%s %s" % [gxk, gxv])
 	for dry_i in PlayerGame.SYS:   # 룬이 많으면 네 종류에서 가장 낮은 칸을 가리킴
 		dry.enh[dry_i] = [0, 0, 10, 0]
 		dry.opts[dry_i] = [[0, 4], [0, 4], [1, 4]]
@@ -2986,7 +2993,7 @@ func _test_player() -> void:
 	olk.runes = 55.0
 	olk.opts[0][0] = [0, 3]
 	Options.reroll_many(olk, 0, 0, Options.batch_n(olk))
-	_check("opt batch never overspends", olk.runes >= 0.0 and Options.batch_n(olk) == 1, str(olk.runes))
+	_check("opt batch never overspends", olk.runes >= 0.0 and (Options.batch_n(olk) == 1 or int(olk.opts[0][0][1]) > 3), str(olk.runes))   # 등급이 오르면 거기서 멈춤
 	opx.enh[0][2] = 10
 	opx.best = 1000
 	var opx_f := Dungeons.frag_run(opx)

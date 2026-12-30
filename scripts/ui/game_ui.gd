@@ -1703,17 +1703,22 @@ func _grow_guide() -> void:
 		_pop_scene(vb, Vector2(474, 190), _wall_draw)
 	var mb := Badges.menus(game)
 	var rrow := [game.marks_preview() >= 3, "환생   전투력 " + _rebirth_x(), "환생"]
+	var gx := Enhance.gear_x(game)
+	var pdg: bool = not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE   # 승급석만 모자랄 때
+	var pnow: bool = game.stones + CheatModel.stone_per_day(game.tier) >= game.stone_need()   # 한 번 돌면 바로 승급
 	var rows := [
-		[game.can_promote(), "승급 시험", "성장"],
-		[not game.can_promote() and game.dungeon_available() and game.best >= (game.tier + 1) * CheatModel.ZONE, "승급 던전", "성장"],   # 승급석만 모자랄 때
+		[game.can_promote(), "승급", "성장"],
+		[gx >= 1.1, "장비 강화   전투력 x%.2f" % gx, "강화"],
+		[pdg and pnow, "승급 던전", "성장"],
 		[mb.has("특성"), "특성", "특성"],
 		[game.gems < 1000.0 and mb.has("도감"), "도감 보상", "도감"],   # 소환할 다이아가 모자랄 때 받을 수 있는 다이아
 		[_rebirth_first(), rrow[1], rrow[2]],
 		[game.gems >= 1000.0 or mb.has("소환"), "소환", "소환"],
+		[pdg and not pnow, "승급 던전", "성장"],
 		[mb.has("던전"), "던전", "던전"],   # 오늘 남은 던전
 		[mb.has("도전"), "도전", "도전"],   # 무료 레이드·오를 수 있는 탑·쉬는 원정 팀
 		[rrow[0] and not _rebirth_first(), rrow[1], rrow[2]],
-		[mb.has("장비"), "장비 강화", "장비"],
+		[gx < 1.1 and mb.has("장비"), "장비 강화", "장비"],
 		[mb.has("영웅"), "영웅 강화", "영웅"],
 		[game.best_stat() >= 0, "능력치 강화", "성장"],
 		[Daily.qh_cost(game) == 0.0, "빠른 사냥", "빠른 사냥"],   # 공짜 골드
@@ -1751,15 +1756,18 @@ func _grow_guide() -> void:
 				_prestige_popup()
 			elif page == "소환":
 				_open_summon(_weak_system())
+			elif page == "강화":   # 목록이 아니라 [모두 강화]가 있는 탭
+				_open_page("장비")
+				enh_titles[0].pressed.emit()
 			else:
 				_open_page(page))
 		_tile(b, Vector2((474.0 - 6.0 * (gg.columns - 1)) / gg.columns, 126), 60)
 		b.add_theme_font_size_override("font_size", 18)
 		_hl(b, r[0] and b.get_index() == 0)
-		_tile_state(b, "추천" if b.get_index() == 0 else "", b.get_index() > 0 and page != "상점", -1.0)
+		_tile_state(b, "추천" if b.get_index() == 0 else "", false, -1.0)
 		if not r[0] and page != "상점":   # 지금 할 수 없는 칸은 어둡게
 			b.modulate = Color(0.55, 0.55, 0.62)
-		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "영웅": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
+		var gic := "res://assets/icons/%s.png" % {"환생": "face_hero", "장비": "sys_0", "강화": "sys_0", "영웅": "sys_2", "빠른 사냥": "tab_사냥", "도전": "tab_콘텐츠"}.get(page, "tab_" + page)
 		if ResourceLoader.exists(gic) or ResourceLoader.exists(gic.replace("/icons/", "/art/")):
 			b.icon = UiTheme.icon("res://assets/icons/cur_stone.png" if str(r[1]).begins_with("승급") else gic, 60)
 		b.expand_icon = false
@@ -1780,6 +1788,9 @@ func _wall_draw(ci: CanvasItem, sz: Vector2) -> void:   # 막힌 보스 앞의 �
 		ci.draw_rect(r, Color(0.05, 0.05, 0.12, 0.9))
 		ci.draw_rect(Rect2(r.position, Vector2(r.size.x * game.boss_last[1], r.size.y)), Color("d8342e"))
 		_mid_text(ci, 33.0, sz.x, "남은 체력 %d%%" % ceili(game.boss_last[1] * 100.0), 20, Color.WHITE)
+	else:
+		ci.draw_rect(Rect2(12, 12, sz.x - 24.0, 28), Color(0.05, 0.05, 0.12, 0.8))
+		_mid_text(ci, 33.0, sz.x, "필요 전투력 %s" % NumFmt.cp(game.req()), 20, Color.WHITE)
 
 
 func _attend_popup() -> void:
@@ -10361,19 +10372,19 @@ func _build_enhance() -> void:
 		var mrow := HBoxContainer.new()   # 남는 장수 쓰는 버튼
 		mrow.add_theme_constant_override("separation", 8)
 		enh_all[si] = _btn(cv if si == 2 else tg, "모두 강화", func():
-			if not Enhance.any(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
+			if not Enhance.any_all(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
 				_claim("재료 교환", func(): Enhance.swap(game))
 				return
 			if not Enhance.any(game, si) and si == 2 and Enhance.rune_gain(game) >= 1.0:
 				_claim("재료 교환", func(): Enhance.swap_rune(game))
 				return
-			if not Enhance.any(game, si):   # 재료가 없을 때는 얻는 곳으로
+			if not Enhance.any_all(game, si):   # 재료가 없을 때는 얻는 곳으로
 				_open_page("던전")
 				return
 			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
 			var en := Enhance.all(game, si)
-			for so in PlayerGame.SYS:   # 장비·펫·유물은 재료가 따로라 한 번에
-				if so != si and si != Companions.SYS and so != Companions.SYS and Ads.sys_open(game, so):
+			for so in Enhance.gear(game):   # 장비·펫·유물은 재료가 따로라 한 번에
+				if so != si and si != Companions.SYS:
 					en += Enhance.all(game, so)
 			if en > 0:
 				_sfx("enhance")
@@ -10433,11 +10444,11 @@ func _refresh_enhance() -> void:
 				_maxed(b, done and not wtier)   # 스테이지에 막힌 만렙도 다 찬 칸으로
 				(b.get_node("gain") as Label).text = "" if done else "+%.1f%%" % (Enhance.gain(gm, si, t) * 100.0)
 				_tile_state(b, "", can, 1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
-			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(1, Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
+			var get_mat: bool = not Enhance.any_all(gm, si) and Dungeons.can_run(gm, 1) and range(1, Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
 			var swp574: bool = si == 2 and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
 			var to_rune := Enhance.rune_gain(gm) if si == 2 and not swp574 and not Enhance.any(gm, si) else 0.0   # 영웅도 모두 최대면 룬으로
 			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 교환\n룬 +%s" % NumFmt.korean(to_rune) if to_rune >= 1.0 else "재료 얻기" if get_mat else "모두 강화"
-			enh_all[si].disabled = not get_mat and not swp574 and to_rune < 1.0 and not Enhance.any(gm, si)
+			enh_all[si].disabled = not get_mat and not swp574 and to_rune < 1.0 and not Enhance.any_all(gm, si)
 			var spare := [0, 0]   # [합성할 수 있는지, 분해할 수 있는지]
 			for k in range(Formulas.GRADE_COUNT):
 				var ex: int = int(gm.holdings[si][k]) - Formulas.STAR_COPIES[-1]
@@ -10453,7 +10464,7 @@ func _refresh_enhance() -> void:
 					_refresh_stage.call_deferred()
 				enh_spare[si][q].visible = spare[q] > 0
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
-			_hl(enh_all[si], (Enhance.any(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
+			_hl(enh_all[si], (Enhance.any_all(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
 		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si) or Enhance.gold_ready(gm, si))
 		_seg_dot(opt_titles, si, Options.empty(gm, si) or Options.spare(gm, si) >= 0)
 
@@ -11716,6 +11727,10 @@ func _title_popup() -> void:   # 칭호 목록: 가진 것부터, 누르면 바�
 	dlg.popup_centered()
 
 
+func _mult_text(x: float) -> String:
+	return "x%.2f" % x if x < 100.0 else "x" + NumFmt.korean(x)
+
+
 func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 전투력)
 	var dlg := AcceptDialog.new()
 	dlg.title = "캐릭터 정보"
@@ -11758,7 +11773,11 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 	stg.columns = 2
 	vb.add_child(stg)
 	var stv: Array = ["공격력  Lv %s" % NumFmt.korean(game.stats[0]), "체력  Lv %s" % NumFmt.korean(game.stats[1]), "치명 확률  %s" % PlayerGame.crit_text(game.stats[2]), "치명 피해  +%s%%" % NumFmt.korean(float(game.stats[3]))]
-	for sti in range(4):
+	var sti_ic := ["stat_0", "stat_1", "stat_2", "stat_3"]
+	if game.loops > 0:   # 무엇이 전투력을 얼마나 올렸는지
+		stv.append_array(["승급  " + _mult_text(pow(Formulas.TIER_MULT, game.tier)), "증표  " + _mult_text(pow(Formulas.MARK_MULT, game.marks)), "특성  " + _mult_text(pow(PlayerGame.REPEAT_MULT, game.repeat_count)), "강화  " + _mult_text(Enhance.total_mult(game))])
+		sti_ic.append_array(["cur_stone", "tab_업적", "tab_특성", "tab_강화"])
+	for sti in range(stv.size()):
 		var stb := PanelContainer.new()
 		stb.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.07, 0.16, 0.6), Color(0, 0, 0, 0), 8, 0))
 		stb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -11767,7 +11786,7 @@ func _show_cp_detail() -> void:   # 항목별 배율 (모두 곱하면 기본 �
 		srw.add_theme_constant_override("separation", 8)
 		stb.add_child(srw)
 		var sic := TextureRect.new()
-		sic.texture = UiTheme.icon("res://assets/icons/stat_%d.png" % sti, 28)
+		sic.texture = UiTheme.icon("res://assets/icons/%s.png" % sti_ic[sti], 28)
 		sic.custom_minimum_size = Vector2(40, 34)
 		sic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		srw.add_child(sic)
@@ -13006,7 +13025,9 @@ func _refresh() -> void:
 	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
-	growth_info.text = "승급 %d단" % gm.tier + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY else "   내일 다시")   # 입장권만 답처럼 보이지 않게
+	growth_info.text = "승급 %d단" % gm.tier + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY or gm.stones >= gm.stone_need() else "   내일 다시")   # 입장권만 답처럼 보이지 않게
+	if gm.loops > 0 and gm.marks >= Formulas.mark_cap(gm.tier) and not growth_info.text.contains("내일"):   # 환생 단추가 사라진 까닭. 승급하면 한도가 늘어남
+		growth_info.text += "   증표 %d/%d" % [gm.marks, Formulas.mark_cap(gm.tier)]
 	var gst := (gm.tier + 1) * CheatModel.ZONE
 	var gfar: bool = gm.best < gst   # 승급석이 있어도 기록이 모자라면 못 오름 → 모자란 쪽을 보여 줌
 	stone_bar[0].value = clampf(1.0 - float(gst - gm.best) / CheatModel.ZONE, 0.0, 1.0) if gfar and gm.stones >= gm.stone_need() else clampf(float(gm.stones) / maxf(gm.stone_need(), 1.0), 0.0, 1.0)
@@ -13227,7 +13248,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	tgr.visible = not fold
 	trait_ban.visible = page_big or _spare_h() > 160.0 or gm.traits.is_empty() or PlayerGame.TRAIT_ORDER.all(func(t): return gm.traits.has(t))
 	if not page_big:
-		trait_ban.custom_minimum_size.y = (112.0 if tall and gm.step_left() > 0 else 150.0) + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
+		trait_ban.custom_minimum_size.y = (112.0 if tall and gm.step_left() > 0 else 128.0 if tall else 150.0) + _spare_h() * (0.65 if fold else 0.45)   # 긴 휴대폰에서 아래가 비지 않게
 	trait_ban.queue_redraw()
 	trait_go.text = "환생   특성 포인트 +%d" % gm.rebirth_points()
 	trait_go.visible = not tall and _rebirth_worth() and gm.rebirth_points() > 0 and not PlayerGame.TRAIT_ORDER.any(func(t): return gm.can_buy_trait(t))
@@ -13283,7 +13304,7 @@ func _refresh_rest(gm: PlayerGame) -> void:   # _refresh 의 나머지
 	step_reset.visible = tall and gm.step_pick != [0, 0, 0]
 	# 끝이 없음
 	var rmx := pow(PlayerGame.REPEAT_MULT, gm.repeat_count)
-	repeat_bar[1].text = "x%.2f" % rmx if rmx < 100.0 else "x" + NumFmt.korean(rmx)
+	repeat_bar[1].text = "%d / %d   " % [int(gm.repeat_count) % PlayerGame.REPEAT_STEP, PlayerGame.REPEAT_STEP] + _mult_text(rmx)
 	repeat_bar[0].visible = tall
 	repeat_bar[2].visible = tall
 	_hl(btn_repeat, gm.repeat_available())   # 남은 포인트를 쓸 곳

@@ -161,6 +161,23 @@ static func all(p, s: int) -> int:
 	return n
 
 
+static func gear(p) -> Array:   # [모두 강화]가 함께 올리는 종류: 열린 장비·펫·유물
+	return PlayerGame.SYS.filter(func(s): return s != Companions.SYS and Ads.sys_open(p, s))
+
+
+static func any_all(p, s: int) -> bool:   # 이 화면의 [모두 강화]로 오를 것이 있는지
+	return any(p, s) or (s != Companions.SYS and gear(p).any(func(x): return any(p, x)))
+
+
+static func gear_x(p) -> float:   # [모두 강화]를 누르면 오르는 전투력 배수
+	var q := PlayerGame.new()
+	q.from_dict(p.to_dict().duplicate(true))   # 배열까지 복사해야 진짜 재료가 줄지 않음
+	var was := total_mult(q)
+	for s in gear(q):
+		all(q, s)
+	return total_mult(q) / was
+
+
 static func mats_all(p) -> int:   # 모은 재료로 모든 종류를 강화 (골드는 쓰지 않음). 영혼석은 영웅 레벨에 먼저
 	var n := Companions.grow_all(p)
 	for s in PlayerGame.SYS:

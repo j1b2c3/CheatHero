@@ -720,7 +720,7 @@ func _check_contest() -> void:
 	_s._apply_tab_open(_s.game)
 	_s._grow_guide()
 	for gb in root.find_children("*", "Button", true, false):
-		if gb.text == "장비 강화" and gb.is_visible_in_tree():
+		if gb.text.begins_with("장비 강화\n") and gb.is_visible_in_tree():
 			gb.pressed.emit()
 			break
 	if not Enhance.mat_ready(_s.game, 0) or not _s.enh_all[0].is_visible_in_tree():
