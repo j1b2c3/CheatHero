@@ -136,6 +136,16 @@ static func sprite(name: String, battle := false) -> Texture2D:
 	return t
 
 
+static func hud_box() -> StyleBoxFlat:   # 전투 화면 위의 판 (퀘스트, 보스 막대)
+	if _hud == null:
+		_hud = box(Color(0.07, 0.09, 0.19, 0.82), Color(0.42, 0.47, 0.68, 0.9), 14, 2)
+		_hud.set_content_margin_all(10)
+	return _hud
+
+
+static var _hud: StyleBoxFlat
+
+
 static func overlay(b: Button, icon_only: bool) -> void:
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var sb: StyleBox = StyleBoxEmpty.new() if icon_only else box(Color(0.03, 0.04, 0.1, 0.8 if st == "pressed" else 0.62), Color(0.89, 0.7, 0.36, 0.6), 12, 1)

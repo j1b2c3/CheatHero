@@ -925,7 +925,7 @@ func _check_contest() -> void:
 		Input.parse_input_event(mbe)
 		Input.flush_buffered_events()
 		mbk.append([_s.page_title.text, _s.page_area.visible])
-	if mbk != [[_s.HOME_PAGE, true], [_s.HOME_PAGE, true], [_s.HOME_PAGE, true]]:
+	if mbk != [["장비", false], ["장비", false], ["장비", false]]:
 		fails += 1
 		print("FAIL 마우스 뒤로 가기 ", mbk)
 	_s._open_page("설정")   # 퀘스트 줄은 어디를 눌러도 [이동]과 같음

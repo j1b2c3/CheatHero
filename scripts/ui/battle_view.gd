@@ -155,12 +155,12 @@ func _init() -> void:
 	_bg_ci.show_behind_parent = true
 	_bg_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg_ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var bsm := ShaderMaterial.new()   # 색 수를 줄이고 채도와 밝기를 낮춰 캐릭터가 앞으로 나오게
+	var bsm := ShaderMaterial.new()   # 캐릭터 도트에 맞춰 색 수를 줄이고 조금 맑게
 	bsm.shader = Shader.new()
 	bsm.shader.code = """shader_type canvas_item;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	vec3 q = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.88) * 0.86;
+	vec3 q = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 1.12) * 1.06;
 	COLOR = vec4(floor(q * 24.0 + 0.5) / 24.0, 1.0) * vec4(1.0, 1.0, 1.0, COLOR.a);
 }"""
 	_bg_ci.material = bsm
@@ -204,22 +204,31 @@ func _toast_on() -> bool:   # 보스에 막힌 동안엔 알림 띠가 경고·�
 	return not _toasts.is_empty() and not in_contest() and maxf(maxf(_world_t, _banner_t), maxf(maxf(_warn_t, _fail_t), _win_t)) <= 0.0
 
 
+func _wide() -> bool:   # 메뉴를 닫아 전투가 화면 전체일 때: 위에 퀘스트 판과 보스 막대 판, 오른쪽에 아이콘 한 줄
+	return size.y >= 700.0
+
+
+const PLATE := Rect2(326, 8, 382, 108)   # 전체 화면의 보스 막대 판 (폭 720 기준)
+
+
 var chip_r := 166.0   # 버프 칩의 오른쪽 끝 (game_ui 가 채움)
 var covered := false   # 창이 떠 있는 동안에는 알림과 개방 띠를 멈춤 (game_ui 가 채움)
 
 
 func _toast_x() -> float:   # 알림 띠 왼쪽 끝: 가운데에 두되 버프 칩은 가리지 않음
-	return maxf((size.x - _toast_w) * 0.5, chip_r)
+	return maxf((size.x - _toast_w - (76.0 if _wide() else 0.0)) * 0.5, 12.0 if _wide() else chip_r)
 
 
 func _toast_y() -> float:   # 알림 띠 높이 — 보스에 막혀 [보스 도전] 줄이 떠 있으면 그 아래로
+	if _wide():
+		return 236.0 if info.get("wall", false) else 182.0
 	return (116.0 if size.y < 500.0 else 152.0) if info.get("wall", false) else 92.0
 
 
 func _dmg_top() -> float:   # 피해 숫자가 올라갈 수 있는 높이 — 알림 띠, [보스 도전] 줄, 보스 막대 아래까지
 	if _win_t > 0.0 and size.y < 500.0 and not in_contest():   # 한 줄 승리 글 아래까지
 		return 108.0
-	return _toast_y() + 44.0 if _toast_on() else (112.0 if size.y < 500.0 else 148.0) if info.get("wall", false) and not in_contest() else 60.0
+	return _toast_y() + 44.0 if _toast_on() else 124.0 if _wide() and not in_contest() else (112.0 if size.y < 500.0 else 148.0) if info.get("wall", false) and not in_contest() else 60.0
 
 
 # 레이드·탑·승급 던전 전투 장면. 누르면 건너뜀
@@ -340,10 +349,10 @@ func _gui_input(ev: InputEvent) -> void:   # 전투 화면 탭 → 탭 공격 + 
 			on_toast.call(str(_toasts[0][0]))
 			_toasts.pop_front()
 			return
-	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(0, 0, 220, 66).has_point(ev.position):   # 왼쪽 위 스테이지·월드 이름을 누르면 월드 지도
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (Rect2(326, 0, 382, 48) if _wide() else Rect2(0, 0, 220, 66)).has_point(ev.position):   # 왼쪽 위 스테이지·월드 이름을 누르면 월드 지도
 		on_stage.call()
 		return
-	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Rect2(size.x - 220, 0, 220, 48).has_point(ev.position):   # 전투력을 누르면 캐릭터 정보
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (Rect2(326, 84, 382, 40) if _wide() else Rect2(size.x - 220, 0, 220, 48)).has_point(ev.position):   # 전투력을 누르면 캐릭터 정보
 		on_cp.call()
 		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _gob_r.has_area() and _gob_r.grow(26.0).has_point(ev.position):   # 보물 고블린
@@ -474,7 +483,7 @@ func _glow(c: Vector2, r: float, col: Color, sq := 1.0) -> void:   # sq: 세로�
 
 
 func _sx0() -> float:   # 가운데 띠의 왼쪽 끝 (세로 화면은 왼쪽 아이콘 줄 오른쪽)
-	return 80.0 if _narrow() else 0.0
+	return (12.0 if _wide() else 80.0) if _narrow() else 0.0
 
 
 func _sw() -> float:   # 가운데 띠의 폭 (오른쪽 아이콘 줄 앞까지)
@@ -1024,7 +1033,7 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 
 
 func _ground() -> float:   # 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
-	return size.y - maxf(100.0 if size.y < 500.0 else 90.0, 64.0 + (size.y - 600.0) * 0.52)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
+	return size.y - maxf(100.0 if size.y < 500.0 else 90.0, 64.0 + (size.y - 600.0) * 0.58)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
 
 
 func _draw_goblin(w: float, ground: float, k: float) -> void:   # 보물 고블린이 앞쪽을 뛰어다님 (누르면 on_goblin)
@@ -1083,7 +1092,7 @@ func _draw() -> void:
 	var ground := _ground()   # 상자·연기도 같은 바닥을 쓰게 함수로
 	var k := clampf(h / 300.0, 1.0, 1.9) * (0.94 if h < 500.0 else 1.0)   # 전투 화면이 커지면 캐릭터·몬스터·산도 같이 키움 (기준 높이 300)
 	if _narrow():   # 세로 화면 — 높이만 보고 키우면 좁은 폭에 일행·몬스터가 안 들어감, 폭 기준(600)으로도 제한
-		k = clampf(w / 356.0, 1.0, 1.95) if h >= 700.0 else clampf(minf(k, w / 600.0), 1.0, 1.9)
+		k = clampf(w / 450.0, 1.0, 1.95) if h >= 700.0 else clampf(minf(k, w / 600.0), 1.0, 1.9)
 	var pxs := maxf(get_screen_transform().get_scale().x, 0.01)   # 도트 한 칸이 화면 픽셀에 딱 맞게
 	_dot = maxf(1.0, roundf(1.5 * k * pxs)) / pxs
 	var bgk := "%d" % wd
@@ -1099,7 +1108,7 @@ func _draw() -> void:
 	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h}
 	_bg_ci.position = shk
 	_bg_ci.queue_redraw()
-	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.45)]))   # 발밑부터 어둡게
+	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.3)]))   # 발밑부터 어둡게
 	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄: 영웅 뒤에, 양끝은 흐리게
 		var wl := (60.0 + 26.0 * (wi % 5)) * k
 		var wx := w - fmod(_scroll * (3.0 + 0.5 * (wi % 3)) + wi * 211.0, w + wl)
@@ -1467,7 +1476,7 @@ func _draw() -> void:
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
 	if (h >= 700.0 or size.y < 500.0 and _flash_t <= 0.0 and _cfx.is_empty()) and info.get("next", "") != "" and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
-		var ny := 140.0 if h >= 700.0 else 76.0
+		var ny := 206.0 if h >= 700.0 else 76.0
 		var nt := Lang.s(info["next"])
 		draw_string_outline(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
@@ -1564,9 +1573,14 @@ func _draw() -> void:
 			var off := Vector2(cos(j * 1.257), sin(j * 1.257) * 0.6) * (12.0 + 44.0 * pt)
 			_glow(pf[0] + off + Vector2(0, -26.0 * pt), 20.0 + 14.0 * pt, Color(0.95, 0.93, 0.9, 0.28 * (1.0 - pt)))
 	draw_set_transform(Vector2.ZERO)   # 흔들림 해제
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.8), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))
+	var wide := _wide() and not in_contest()
+	var hy := 34.0 if wide else 0.0   # 막대를 판 안으로 내림
+	var topa := 0.25 if wide else 0.8
+	if wide:
+		draw_style_box(UiTheme.hud_box(), PLATE)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 92), Vector2(0, 92)]), PackedColorArray([Color(0.02, 0.03, 0.1, topa), Color(0.02, 0.03, 0.1, topa), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0)]))
 	# 상단 겹침 글: 스테이지 · 월드 이름 · 진행 막대 · 전투력
-	if not in_contest():   # 레이드·탑에서 사냥터 이름은 숨김
+	if not in_contest() and not wide:   # 레이드·탑에서 사냥터 이름은 숨김
 		draw_string(font, Vector2(14, 34), Lang.s(str(info.get("stage", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	var tsv: float = float(info.get("ts", 1.0))   # 시간 배율이 1배가 아니면 스테이지 옆에 "▶▶ x10" 표시
 	var tag := ""
@@ -1574,11 +1588,20 @@ func _draw() -> void:
 		tag += ("  " if tag != "" else "") + str(info["buff"])
 	if tsv > 1.0:
 		tag = (tag + "  " if tag != "" else "") + "▶▶ x%d" % int(tsv)
-	if tag != "":
+	if wide:   # 판의 첫 줄: 스테이지 · 월드 이름 · 다시 달리는 속도
+		var ttx := Lang.s(str(info.get("stage", ""))) + "  " + Lang.s(str(info.get("world_name", "")))
+		var tfs := _fit_fs(font, ttx + "  " + tag, 24, PLATE.size.x - 28.0)
+		var ttw := font.get_string_size(ttx, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+		var tgw := font.get_string_size("  " + tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x if tag != "" else 0.0
+		var ttl := PLATE.get_center().x - (ttw + tgw) * 0.5
+		draw_string(font, Vector2(ttl, 36), ttx, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color.WHITE)
+		if tag != "":
+			draw_string(font, Vector2(ttl + ttw, 36), "  " + tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, UiTheme.GOLD)
+	elif tag != "":
 		var tsx := 14.0 + base.get_string_size(Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
 		draw_string_outline(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
 		draw_string(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
-	if not in_contest():   # 레이드·탑에서 사냥터 이름은 숨김
+	if not in_contest() and not wide:   # 레이드·탑에서 사냥터 이름은 숨김
 		draw_string(base, Vector2(14, 58), Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9))
 	var bw := minf(w * 0.4, 420.0)
 	var bx0 := w * 0.5 - bw / 2.0
@@ -1586,19 +1609,22 @@ func _draw() -> void:
 	if nar:
 		bx0 = 170.0
 		bw = w - bx0 - 175.0
+	if wide:
+		bx0 = PLATE.position.x + 14.0
+		bw = PLATE.size.x - 28.0
 
 	var ended: bool = info.get("ended", false)   # 엔딩 뒤엔 게이지를 가득 찬 금색 "원정 완료"로
 	var foe := in_contest() or (boss and not ended)   # 보스 막대가 뜰 때는 진행 줄을 그리지 않음
 	var nk: String = str(info.get("next_kind", ""))   # 다가오는 보스가 구역·월드 보스면 이름과 색으로
 	if not foe:
-		_hp_bar(Rect2(bx0, 10, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else {"구역 보스": Color(0.95, 0.68, 0.2), "월드 보스": Color(0.92, 0.32, 0.25)}.get(nk, Color(0.25, 0.6, 0.95)))
+		_hp_bar(Rect2(bx0, 10 + hy, bw, 20), 1.0 if ended else float(info.get("progress", 0.0)), Color(1.0, 0.75, 0.2) if boss or ended else {"구역 보스": Color(0.95, 0.68, 0.2), "월드 보스": Color(0.92, 0.32, 0.25)}.get(nk, Color(0.25, 0.6, 0.95)))
 	# 마왕성까지의 전체 진행도 (월드 10칸 눈금)
 	var cf: float = float(info.get("castle", 0.0))
 
 	if not foe:
-		_hp_bar(Rect2(bx0, 36, bw, 7), cf, Color(0.85, 0.3, 0.9))
+		_hp_bar(Rect2(bx0, 36 + hy, bw, 7), cf, Color(0.85, 0.3, 0.9))
 	for wi in range(1, 1 if foe else 10):
-		draw_rect(Rect2(bx0 + bw * wi / 10.0, 36, 1, 7), Color(1, 1, 1, 0.45))
+		draw_rect(Rect2(bx0 + bw * wi / 10.0, 36 + hy, 1, 7), Color(1, 1, 1, 0.45))
 	if foe:
 		var ctm := in_contest()
 		var bk: String = str(info.get("boss_kind", ""))
@@ -1606,30 +1632,32 @@ func _draw() -> void:
 		var fr := Color(1.0, 0.3, 0.25) if bk == "월드 보스" else (UiTheme.GOLD if bk != "" else Color(0.75, 0.78, 0.9))
 		if pw > 0.0:
 			var ps := minf(48.0 / _b_pic.get_width(), 44.0 / _b_pic.get_height()) * _b_pic.get_size()
-			_round(Rect2(bx0 - 2, 4, 52, 52), fr, 12)
-			_round(Rect2(bx0, 6, 48, 48), Color(0.16, 0.1, 0.2), 10)
-			draw_texture_rect(_b_pic, Rect2(Vector2(bx0 + 24, 30) - ps / 2.0, Vector2(-ps.x, ps.y)), false, _b_tint)
+			_round(Rect2(bx0 - 2, 4 + hy, 52, 52), fr, 12)
+			_round(Rect2(bx0, 6 + hy, 48, 48), Color(0.16, 0.1, 0.2), 10)
+			draw_texture_rect(_b_pic, Rect2(Vector2(bx0 + 24, 30 + hy) - ps / 2.0, Vector2(-ps.x, ps.y)), false, _b_tint)
 		var hx0 := bx0 + pw
 		var hw := bw - pw
 		var late: bool = not ctm and _boss_time <= 10.0   # 시간이 얼마 안 남으면 붉게 깜빡임
-		_hp_bar(Rect2(hx0, 10, hw, 28), float(_ct.get("hp", 1.0)) if ctm else _boss_hp, Color(0.85, 0.2, 0.2))
+		_hp_bar(Rect2(hx0, 10 + hy, hw, 28), float(_ct.get("hp", 1.0)) if ctm else _boss_hp, Color(0.85, 0.2, 0.2))
 		var ago := 0.0 if ctm else float(info.get("boss_ago", 0.0))   # 지난 도전이 멈춘 자리
 		if ago > 0.0:
-			draw_rect(Rect2(hx0 + hw * ago - 3.0, 9, 6, 30), Color(0.03, 0.03, 0.08, 0.9))
-			draw_rect(Rect2(hx0 + hw * ago - 1.5, 9, 3, 30), Color.WHITE)
-		_hp_bar(Rect2(hx0, 45, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
+			draw_rect(Rect2(hx0 + hw * ago - 3.0, 9 + hy, 6, 30), Color(0.03, 0.03, 0.08, 0.9))
+			draw_rect(Rect2(hx0 + hw * ago - 1.5, 9 + hy, 3, 30), Color.WHITE)
+		_hp_bar(Rect2(hx0, 45 + hy, hw, 6), (maxf(0.0, 1.0 - float(_ct["t"]) / (CT_T - CT_END)) if ctm else _boss_time / float(info.get("boss_lim", BOSS_TIME))), Color(1.0, 0.35, 0.25) if late else UiTheme.GOLD)
 		for bs in [[str(_ct.get("head", "")) if ctm else _boss_label(info), HORIZONTAL_ALIGNMENT_CENTER if ctm else HORIZONTAL_ALIGNMENT_LEFT, UiTheme.GOLD if bk != "" else Color.WHITE], ["" if ctm else "%d초" % ceili(_boss_time), HORIZONTAL_ALIGNMENT_RIGHT, Color(1, 0.5, 0.4) if late and fmod(_t, 0.5) < 0.25 else Color.WHITE]]:
 			var bsz := 21
 			while bs[1] == HORIZONTAL_ALIGNMENT_LEFT and bsz > 14 and base.get_string_size(Lang.s(bs[0]), bs[1], -1, bsz).x > hw - 75.0:   # 긴 이름이 남은 초와 붙지 않게
 				bsz -= 1
-			draw_string_outline(base, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, 7, Color(0.03, 0.03, 0.08))
-			draw_string(base, Vector2(hx0 + 10, 33), Lang.s(bs[0]), bs[1], hw - 20, bsz, bs[2])
+			draw_string_outline(base, Vector2(hx0 + 10, 33 + hy), Lang.s(bs[0]), bs[1], hw - 20, bsz, 7, Color(0.03, 0.03, 0.08))
+			draw_string(base, Vector2(hx0 + 10, 33 + hy), Lang.s(bs[0]), bs[1], hw - 20, bsz, bs[2])
 	else:
 		var ptx := "원정 완료" if ended else (nk if nk != "" else "보스") + "  %d / %d" % [int(info.get("g", 0)) % int(info.get("gap", 50)), int(info.get("gap", 50))]   # "보스까지 2%" 는 남은 양인지 온 양인지 헷갈림
-		draw_string_outline(base, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
-		draw_string(base, Vector2(bx0, 26), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
+		draw_string_outline(base, Vector2(bx0, 26 + hy), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
+		draw_string(base, Vector2(bx0, 26 + hy), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # 굴러가는 중엔 초록·조금 크게
-	if nar:   # 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
+	if wide:   # 판의 마지막 줄
+		draw_string(font, Vector2(PLATE.position.x, 108), Lang.s("전투력 " + NumFmt.cp(_cp_shown)), HORIZONTAL_ALIGNMENT_CENTER, PLATE.size.x, 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
+	elif nar:   # 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
 		draw_string(font, Vector2(0, 34), Lang.s("전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", "")))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
 	else:
 		draw_string(font, Vector2(w - 280, 34), Lang.s("전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", "")))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))

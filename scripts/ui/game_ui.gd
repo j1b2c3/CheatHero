@@ -570,7 +570,10 @@ func _ready() -> void:
 		tabs.draw_texture_rect(coin, Rect2(c - Vector2(13, 13), Vector2(26, 26)), false))
 	_fit_portrait(tabs)   # 세로 화면(720) — 가로 1280 기준으로 만든 긴 글을 줄바꿈
 	_build_menu()   # 메인 화면 메뉴 버튼 격자
-	_open_page.call_deferred(_reopen if _reopen != "" else HOME_PAGE)   # 시작하면 아래 패널에 기본 탭(성장)
+	if _reopen != "":
+		_open_page.call_deferred(_reopen)
+	else:   # 시작하면 전투가 화면 전체
+		_close_page.call_deferred()
 	_reopen = ""
 	var was := []
 	if game.load_from(SAVE_PATH, func(): was.append_array(_purse())):   # 시작할 때 이어하기
@@ -2062,6 +2065,63 @@ func _skill_slot_set(b: Button, left: float, cd: float, cd_max: float) -> void: 
 
 
 var battle_box: MarginContainer
+var wide_row: HBoxContainer
+var auto_round: Button   # 전투가 화면 전체일 때의 둥근 자동 전투 단추
+
+
+func _build_auto_round() -> void:
+	auto_round = _btn(battle_view, "", func():
+		game.skill_auto = not game.skill_auto
+		_refresh())
+	auto_round.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	auto_round.offset_left = -130.0
+	auto_round.offset_right = -12.0
+	auto_round.offset_top = -130.0
+	auto_round.offset_bottom = -12.0
+	for st in ["normal", "hover", "pressed"]:
+		auto_round.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	auto_round.draw.connect(func():
+		var on: bool = game.skill_auto
+		var c := auto_round.size * 0.5
+		if on:   # 켜져 있으면 금빛 테가 숨쉼
+			var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.003)
+			for i in range(4):
+				auto_round.draw_arc(c, 57.0 + i * 2.0, 0.0, TAU, 64, Color(1.0, 0.75, 0.25, (0.4 - i * 0.09) * (0.5 + 0.5 * a)), 3.0, true)
+		auto_round.draw_circle(c, 56.0, Color(0.05, 0.05, 0.12), true, -1.0, true)
+		auto_round.draw_circle(c, 54.0, Color("ffd66b") if on else Color("6b7299"), true, -1.0, true)
+		auto_round.draw_circle(c, 48.0, Color("a85a14") if on else Color("262d52"), true, -1.0, true)
+		auto_round.draw_circle(c - Vector2(0, 3), 44.0, Color("d98a24") if on else Color("343d6b"), true, -1.0, true)
+		var t := UiTheme.icon("res://assets/icons/stat_0.png", 60)
+		var col := Color.WHITE if on else Color(0.65, 0.68, 0.8)
+		for f: float in [-1.0, 1.0]:   # 엇갈린 두 칼
+			auto_round.draw_set_transform(c - Vector2(0, 10), 0.0, Vector2(f, 1.0))
+			auto_round.draw_texture_rect(t, Rect2(-30, -30, 60, 60), false, col)
+		auto_round.draw_set_transform(Vector2.ZERO)
+		var font := get_theme_default_font()
+		var tx := Lang.s("자동 전투")
+		auto_round.draw_string_outline(font, Vector2(0, c.y + 40), tx, HORIZONTAL_ALIGNMENT_CENTER, auto_round.size.x, 20, 9, Color(0.05, 0.04, 0.1))
+		auto_round.draw_string(font, Vector2(0, c.y + 40), tx, HORIZONTAL_ALIGNMENT_CENTER, auto_round.size.x, 20, Color.WHITE if on else Color("c3cbf0")))
+
+
+func _quest_look(plate: bool) -> void:   # 퀘스트 칸을 왼쪽 위 판으로, 메뉴를 열면 한 줄로
+	quest_top.vertical = plate
+	quest_side.vertical = plate
+	quest_top.add_theme_constant_override("separation", 0 if plate else 14)
+	quest_card.add_theme_stylebox_override("panel", UiTheme.hud_box() if plate else quest_box)
+	quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if plate else TextServer.AUTOWRAP_OFF
+	if plate:
+		quest_card.position = Vector2(12, 8)
+		quest_card.size = Vector2(306, 108)
+		event_card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		event_card.offset_left = 12.0
+		event_card.offset_right = 490.0
+		event_card.offset_top = -196.0
+		event_card.offset_bottom = -116.0
+
+
+var quest_top: BoxContainer
+var quest_side: BoxContainer
+var quest_box: StyleBox
 var _side_cols: Array[Control] = []   # 전투 화면 양옆 버튼 열
 var _ct_page := false   # 싸움이 끝나면 보던 메뉴로 돌아갈지
 
@@ -2161,7 +2221,7 @@ func _build_battle(root: Node) -> void:
 	rside.add_theme_constant_override("separation", 4)
 	battle_view.add_child(rside)
 	mail_btn = _btn(rside, "우편", _mail_popup)
-	qh_btn = _btn(rside, "빠른 사냥", _qh_popup)
+	qh_btn = _btn(rside, "사냥", _qh_popup)
 	lim_btn = _btn(rside, "", func():   # 한정 패키지: 먼저 닫히는 것의 남은 시간
 		_open_page("상점")
 		_shop_go("한정"))
@@ -2194,7 +2254,11 @@ func _build_battle(root: Node) -> void:
 	mail_btn.add_child(mail_dot)
 	qh_dot = mail_dot.duplicate()   # 무료가 남으면 글 대신 빨간 점
 	qh_btn.add_child(qh_dot)
-	speed_btn = _btn(rside, "", func():   # 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
+	wide_row = HBoxContainer.new()   # 전투가 화면 전체일 때 자동 전투 단추 위의 설정·절전·배속
+	wide_row.add_theme_constant_override("separation", 6)
+	battle_view.add_child(wide_row)
+	var gear_btn := _btn(wide_row, "", func(): _open_page("설정"))
+	speed_btn = _btn(wide_row, "", func():   # 배속 버튼 (2배속 구매 시 켜고 끄기, 미구매면 상점으로)
 		if game.owned["speed2x"]:
 			game.speed_on = not game.speed_on
 		else:
@@ -2203,16 +2267,25 @@ func _build_battle(root: Node) -> void:
 		_refresh())
 	speed_btn.custom_minimum_size = Vector2(64, 48)
 	speed_btn.add_theme_font_size_override("font_size", 18)
-	var sleep_btn := _btn(rside, "절전", func(): _sleep_on())   # 절전(방치) 모드 버튼
-	sleep_btn.custom_minimum_size = Vector2(64, 48)
-	sleep_btn.add_theme_font_size_override("font_size", 18)
+	var sleep_btn := _btn(wide_row, "", func(): _sleep_on())   # 절전(방치) 모드 버튼
+	wide_row.move_child(sleep_btn, 1)
+	sleep_btn.tooltip_text = "절전"
+	gear_btn.tooltip_text = "설정"
 	side_extra.append(sleep_btn)
 	UiTheme.overlay(speed_btn, false)
 	UiTheme.overlay(sleep_btn, false)
-	for si in [[speed_btn, "fast"], [sleep_btn, "moon"]]:   # 글자만 있던 칩에 그림
-		si[0].icon = UiTheme.icon("res://assets/art/%s.png" % si[1], 20)
+	UiTheme.overlay(gear_btn, false)
+	for si in [[speed_btn, "fast"], [sleep_btn, "moon"], [gear_btn, "tab_설정"]]:
+		si[0].icon = UiTheme.icon("res://assets/icons/%s.png" % si[1] if si[1] == "tab_설정" else "res://assets/art/%s.png" % si[1], 24)
+		si[0].icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if si[0] == speed_btn else HORIZONTAL_ALIGNMENT_CENTER
+	for wb: Button in [gear_btn, sleep_btn]:
+		wb.custom_minimum_size = Vector2(48, 48)
+	wide_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	wide_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	wide_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	wide_row.position += Vector2(-12, -138)
 	for ec in [["cp", "stat_3"], ["dash", "tab_특성"]]:   # 돌발 이벤트 버프(각성·질풍) 남은 시간
-		var eb := _btn(rside, "", func(): pass)
+		var eb := _btn(battle_view, "", func(): pass)
 		eb.custom_minimum_size = Vector2(74, 48)
 		eb.add_theme_font_size_override("font_size", 18)
 		eb.icon = UiTheme.icon("res://assets/art/%s.png" % ec[1], 20)
@@ -2225,6 +2298,8 @@ func _build_battle(root: Node) -> void:
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
 	battle_view.add_child(chips)
+	for eb in _ev_chips:
+		eb.reparent(chips)
 	gift_btn = _btn(chips, "", func():   # 접속 선물 칩 — 남은 시간 / 받기
 		_claim("접속 선물", func(): Daily.claim_gift(game)))
 	gift_btn.custom_minimum_size = Vector2(64, 48)
@@ -2290,6 +2365,7 @@ func _build_battle(root: Node) -> void:
 	skill_auto_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	skill_auto_btn.position += Vector2(-14, -10)
 	_toggle_chip(skill_auto_btn)
+	_build_auto_round()
 	var csk := HBoxContainer.new()   # 편성 영웅 스킬 (왼쪽 아래) — 영웅마다 자기 스킬 버튼, AUTO 가 꺼져 있으면 직접 눌러 발동
 	csk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	csk.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -2319,6 +2395,7 @@ func _build_battle(root: Node) -> void:
 	var qrow := HBoxContainer.new()
 	qbox.add_child(qrow)
 	quest_card = qbox.get_parent()
+	quest_box = quest_card.get_theme_stylebox("panel")
 	quest_card.gui_input.connect(func(ev: InputEvent):   # 작은 [이동]·[받기]만이 아니라 줄 전체가 눌림
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and quest_btn.visible:
 			quest_btn.pressed.emit())
@@ -2338,7 +2415,8 @@ func _build_battle(root: Node) -> void:
 	qcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	qcol.add_theme_constant_override("separation", 2)
 	qrow.add_child(qcol)
-	var qtop := HBoxContainer.new()   # 글 오른쪽에 열 칸 표시 (다 차면 큰 보상)
+	var qtop := BoxContainer.new()
+	quest_top = qtop   # 글 오른쪽에 열 칸 표시 (다 차면 큰 보상)
 	qcol.add_child(qtop)
 	qtop.add_child(quest_label)
 	quest_pips = Control.new()
@@ -2368,14 +2446,18 @@ func _build_battle(root: Node) -> void:
 	qtop.move_child(quest_num, 1)
 	quest_gem = HBoxContainer.new()   # 끝내기 전에도 보상이 보이게
 	quest_gem.add_theme_constant_override("separation", 3)
-	qrow.add_child(quest_gem)
+	quest_side = BoxContainer.new()
+	quest_side.alignment = BoxContainer.ALIGNMENT_CENTER
+	qrow.add_child(quest_side)
+	quest_side.add_child(quest_gem)
+	quest_gem.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pic(quest_gem, UiTheme.icon("res://assets/icons/cur_gem.png", 24), 24)
 	var qgl := Label.new()
 	qgl.text = str(int(Tutorial.QUEST_GEMS))
 	qgl.add_theme_font_size_override("font_size", 18)
 	quest_gem.add_child(qgl)
 	quest_gem.set_meta("n", qgl)
-	quest_btn = _btn(qrow, "보상 받기", func():
+	quest_btn = _btn(quest_side, "보상 받기", func():
 		if Tutorial.claim_unlock(game):   # 새로 열린 콘텐츠: 받고 바로 그 화면으로
 			_sfx("enhance")
 			_open_page(Tutorial.UNLOCKS[game.unlock_got - 1][2])
@@ -3132,7 +3214,6 @@ func _refresh_extras(gm) -> void:
 	mail_btn.text = "우편"
 	mail_dot.visible = not gm.inbox.is_empty()
 	var qc := Daily.qh_cost(gm)
-	qh_btn.text = "사냥" if page_area.visible else "빠른 사냥"   # 메뉴가 열리면 초상화와 AUTO 사이의 좁은 자리
 	qh_dot.visible = qc == 0.0
 	if dshop_lbl:   # 미션 화면과 같은 UTC 날짜 경계
 		var dsl_left := PlayerGame.day_left()   # 자정까지
@@ -6965,7 +7046,7 @@ func _hand_target() -> Button:
 				return gb[0]
 	if k == "grow" and comp_ui["auto"].is_visible_in_tree() and comp_ui.get("shows", false):   # 더 센 편성부터
 		return comp_ui["auto"]
-	if quest_btn.visible and not (k == "upg" and page_area.visible):
+	if quest_btn.visible and not (k == "upg" and (page_area.visible or game.best_stat() < 0)):   # 살 수 있는 강화가 없으면 가리키지 않음
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
 		for sys in ad_free_buttons:
@@ -7035,7 +7116,7 @@ func _hand_tick() -> void:
 		guide_hand.global_position = b.global_position + b.size * (Vector2(0.66, 0.3) if b.size.x > 300.0 else Vector2(0.62, 0.86)) + Vector2(0, 5.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))
 		guide_hand.global_position.x = minf(guide_hand.global_position.x, global_position.x + size.x - 80.0)   # 화면 밖으로 잘리지 않게
 		guide_hand.global_position.y = minf(guide_hand.global_position.y, global_position.y + size.y - 76.0 + 5.0 * sin(Time.get_ticks_msec() * 0.007))   # 맨 아래 메뉴를 가리킬 때 화면 밖으로 잘리지 않게
-		var side: bool = b == quest_btn
+		var side: bool = b == quest_btn and page_area.visible   # 왼쪽 위 판에서는 글을 가리지 않게 아래에서
 		guide_hand.pivot_offset = Vector2(32, 32) if side else Vector2.ZERO
 		guide_hand.rotation = 1.4 if side else -0.35
 		if side:
@@ -10961,13 +11042,13 @@ func _build_menu() -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = false
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 20)
 		var path := "res://assets/icons/tab_%s.png" % GROUP_ICON.get(nm, nm)   # 묶음 아이콘
 		var sidx := PlayerGame.SYSTEM_NAMES.find(GROUP_ICON.get(nm, nm))   # G-1 — 장비·유물 묶음은 장비 아이콘
 		if sidx >= 0:
 			path = "res://assets/icons/sys_%d.png" % sidx   # 시스템 페이지는 시스템 아이콘
 		if ResourceLoader.exists(path):
-			b.icon = UiTheme.icon(path, 54)
+			b.icon = UiTheme.icon(path, 64)
 		b.pressed.connect(func():
 			if b.get_meta("lock", "") != "":
 				_say_locked(nm, b.get_meta("lock"))
@@ -11029,7 +11110,6 @@ func _say_locked(nm: String, at: String) -> void:   # 잠긴 메뉴와 미션 [�
 
 func _go_page(nm: String) -> void:   # 미션에서 이동: 잠긴 화면은 열지 않음
 	if nm == "@battle":   # 전투를 크게
-		_open_page(HOME_PAGE)
 		_close_page()
 		return
 	var at := _page_lock(nm)
@@ -11087,7 +11167,7 @@ func _open_page(nm: String) -> void:
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
 	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]
-	set_btn.visible = nm == HOME_PAGE
+	set_btn.visible = false   # 설정은 전투 화면에서
 	page_area.visible = true
 	_layout_page(true)
 	_refresh()
@@ -11225,9 +11305,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _close_page() -> void:
-	if page_title.text != HOME_PAGE and _find_page(HOME_PAGE) != null:   # 닫으면 빈 화면 대신 기본 탭(성장)으로
-		_open_page(HOME_PAGE)
-		return
 	page_area.visible = false
 	main_area.visible = true
 	_layout_page(false)
@@ -11427,14 +11504,17 @@ func _layout_page(open: bool) -> void:
 	var full: bool = page_title.text == "소환"   # 소환은 언제나 화면 가득
 	var big := open and (page_big or full) and page_title.text != HOME_PAGE
 	main_area.visible = not big
-	if quest_card != null and (quest_card.get_parent() == page_area) != big:   # 크게 볼 때도 퀘스트 진행도와 [받기] 는 탭 바 위에 남김
+	var qto: Control = battle_view if not open else page_area if big else main_area   # 전투가 화면 전체면 왼쪽 위 판, 메뉴를 크게 보면 탭 바 위, 아니면 전투 아래 한 줄
+	if quest_card != null and quest_card.get_parent() != qto:
 		if quest_at < 0:
 			quest_at = quest_card.get_index()
 		for qc in [quest_card, event_card]:
-			qc.reparent(page_area if big else main_area)
-		if not big:
+			qc.reparent(qto, false)
+			qc.custom_minimum_size = Vector2.ZERO
+		if qto == main_area:
 			main_area.move_child(quest_card, quest_at)
 			main_area.move_child(event_card, quest_at + 1)
+		_quest_look(not open)
 	banner_pics = banner_pics.filter(func(q): return is_instance_valid(q))
 	for bp in banner_pics:
 		bp.custom_minimum_size.y = bp.get_meta("big") if big else bp.get_meta("small", 92)
@@ -11445,25 +11525,37 @@ func _layout_page(open: bool) -> void:
 	battle_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	if _side_cols.size() > 1:
 		var rc := _side_cols[1] as BoxContainer
+		var lc := _side_cols[0] as BoxContainer   # 전투가 화면 전체면 오른쪽 한 줄로 이어 붙임
+		for sb: Button in side_btns.values() + [mail_btn, qh_btn, lim_btn]:
+			sb.custom_minimum_size = Vector2(60 if sb == mail_btn or sb == qh_btn else 66, 66) if open else Vector2(84, 82)
+			sb.add_theme_constant_override("icon_max_width", 40 if open else 58)
+			if sb.get_child_count() > 0:   # 빨간 점
+				sb.get_child(0).position = Vector2(46, 0) if open else Vector2(62, 2)
+		lc.set_anchors_preset(Control.PRESET_TOP_LEFT if open else Control.PRESET_TOP_RIGHT)
+		lc.grow_horizontal = Control.GROW_DIRECTION_END if open else Control.GROW_DIRECTION_BEGIN
+		lc.offset_right = 14.0 if open else -4.0
+		lc.offset_left = lc.offset_right
+		lc.offset_top = 72.0 if open else 124.0
+		lc.offset_bottom = lc.offset_top
 		rc.vertical = not open
 		rc.grow_vertical = Control.GROW_DIRECTION_BEGIN if open else Control.GROW_DIRECTION_END
 		rc.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if open else Control.PRESET_TOP_RIGHT)
-		rc.offset_right = -140.0 if open else -12.0
+		rc.offset_right = -140.0 if open else -4.0
 		rc.offset_left = rc.offset_right - 72.0
-		rc.offset_top = -4.0 if open else 70.0
+		rc.offset_top = -4.0 if open else 124.0 + side_btns.values().filter(func(q): return q.visible).size() * 85.0
 		rc.offset_bottom = rc.offset_top
-		rc.add_theme_constant_override("separation", 0 if open else 4)
-		speed_btn.visible = not open
-		for rb in [mail_btn, qh_btn]:
-			rb.custom_minimum_size.x = 60 if open else 66
+		rc.add_theme_constant_override("separation", 0 if open else 3)
+		wide_row.visible = not open
+		auto_round.visible = not open
+		skill_auto_btn.visible = open
+		chips.position = Vector2(84, 76) if open else Vector2(12, 124)
 	hint.visible = not open or page_title.text == HOME_PAGE
 	msg_box.visible = false
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
-	page_close_btn.text = "전투 보기" if page_title.text == HOME_PAGE else ""
-	page_close_btn.icon = null if page_title.text == HOME_PAGE else UiTheme.icon("res://assets/art/ui_close.png", 24)
-	page_close_btn.tooltip_text = "" if page_title.text == HOME_PAGE else "닫기"
+	page_close_btn.text = ""
+	page_close_btn.icon = UiTheme.icon("res://assets/art/ui_close.png", 24)
+	page_close_btn.tooltip_text = "닫기"
 	if gift_btn != null:
-		side_extra[0].visible = not open   # 절전은 전투를 크게 볼 때만
 		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
 		_set_tab_on(menu_btns[nm], open and _in_menu(nm))
@@ -11485,7 +11577,7 @@ func _set_tab_on(b: Button, on: bool) -> void:   # 선택된 탭 강조 — 금�
 			ls.border_width_bottom = 4 if on else 2
 			b.add_theme_stylebox_override(st, ls)
 	if b.has_meta("bar"):   # 아래 탭: 고른 칸만 판 위로 솟고 그림이 커짐
-		b.icon = UiTheme.icon(b.get_meta("bar"), 66 if on else 54)
+		b.icon = UiTheme.icon(b.get_meta("bar"), 70 if on else 64)
 		b.z_index = int(on)
 		for st in ["normal", "hover", "pressed"]:
 			var bs: StyleBox = UiTheme.tex("tab_on") if on else UiTheme.box(Color(1, 1, 1, 0.08 if st == "hover" else 0.0), Color.TRANSPARENT, 10)
@@ -12237,9 +12329,10 @@ func _refresh() -> void:
 				if eid in ["goblin", "intruder", "merchant"]:
 					evb.icon = UiTheme.icon("res://assets/icons/%s.png" % ("cur_gold" if i == 1 else "cur_gem"), 24)
 					_mid_icon(evb)   # "[그림] 받기100" → 다른 단추처럼 "받기 [그림] 100"
-	event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # 같은 높이로 바꿔 끼움
-	event_card.visible = not gm.event.is_empty()
-	quest_card.visible = not event_card.visible
+	if page_area.visible:
+		event_card.custom_minimum_size.y = maxf(event_card.custom_minimum_size.y, quest_card.size.y)   # 같은 높이로 바꿔 끼움
+	event_card.visible = not gm.event.is_empty() and (page_area.visible or not battle_view.in_contest())
+	quest_card.visible = not (event_card.visible if page_area.visible else battle_view.in_contest())   # 전투가 화면 전체면 자리가 따로 있음
 	if not gm.event.is_empty() and event_box.has_meta("lab"):
 		event_box.get_meta("lab").text = gm.event_prompt()
 		event_box.get_meta("sec").text = "%d초" % int(gm.event["left"])
@@ -12345,13 +12438,13 @@ func _refresh() -> void:
 	grow_btn.visible = _at_wall()   # 막혔을 때만
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
-	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
+	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
 	var cpw := chips.get_children().reduce(func(a: float, c: Control): return a + (c.get_combined_minimum_size().x + 6.0 if c.visible else 0.0), 0.0) as float
-	chips.columns = 3 if battle_view.size.y < 500.0 and cpw <= 166.0 else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로
+	chips.columns = 5 if battle_view._wide() else 3 if battle_view.size.y < 500.0 and cpw <= 166.0 else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로
 	chips.visible = maxf(battle_view._fail_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0   # 큰 띠와 겹치지 않게
 	battle_view.chip_r = maxf(166.0, chips.position.x + chips.get_combined_minimum_size().x + 8.0)
 	for sb: Button in comp_sk_btns:
-		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(66, 66)
+		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(84, 84)
 	bb.offset_bottom = bb.offset_top
 	boss_btn.disabled = gm.boss_auto or not gm.farming   # 자동 도전이면 저절로 다시 도전
 	boss_btn.visible = not gm.boss_auto
@@ -12359,6 +12452,7 @@ func _refresh() -> void:
 	if gm.blocked:
 		grow_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() / 200.0))
 	skill_auto_btn.set_pressed_no_signal(gm.skill_auto)
+	auto_round.queue_redraw()
 	if _ready_done:   # 새 콘텐츠가 열리는 순간 (켜거나 불러온 직후는 빼고). 던전은 자기 알림이 따로 있음
 		var opened: Array = Tutorial.UNLOCKS.filter(func(u): return gm.best >= u[0])
 		if _open_n >= 0 and opened.size() > _open_n and opened[-1][2] != "던전":
@@ -12382,9 +12476,10 @@ func _refresh() -> void:
 			continue
 		var cid: String = cpid[ci]
 		var cinf := Companions.info(cid)
-		if cb.get_meta("cid", "") != cid:
-			cb.set_meta("cid", cid)
-			cb.icon = UiTheme.icon(Companions.face(gm, cid), 54)
+		var fpx := 54 if battle_view.size.y < 500.0 else 76
+		if cb.get_meta("cid", "") != cid + str(fpx):
+			cb.set_meta("cid", cid + str(fpx))
+			cb.icon = UiTheme.icon(Companions.face(gm, cid), fpx)
 			_skill_slot_col(cb, Codex.rarities[int(cinf["rarity"])]["color"])
 		var cleft := Companions.active_left(gm, cid)
 		var ccd: float = float(gm.comp_cd.get(cid, 0.0))
@@ -12393,7 +12488,7 @@ func _refresh() -> void:
 		_tint(cb, "font_color", Companions.color(cid).lightened(0.3))
 		if _due(1): cb.tooltip_text = Companions.describe(gm, cid)
 	var qq := Tutorial.quest(gm)   # 가이드 퀘스트 줄
-	quest_label.text = "퀘스트 %d   %s" % [gm.quest_idx + 1, qq[0]]
+	quest_label.text = ("퀘스트 %d   %s" if page_area.visible else "퀘스트 %d\n%s") % [gm.quest_idx + 1, qq[0]]
 	if quest_pips.get_meta("i", -1) != gm.quest_idx:
 		quest_pips.set_meta("i", gm.quest_idx)
 		quest_pips.queue_redraw()
@@ -12420,7 +12515,16 @@ func _refresh() -> void:
 		quest_btn.text = "받기  %d" % int(Tutorial.UNLOCK_GEMS)
 		quest_btn.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 		_mid_icon(quest_btn)
-	quest_pips.visible = not ul
+	quest_pips.visible = not ul and page_area.visible
+	if not page_area.visible:   # 판에서는 보상을 단추 위에 따로
+		quest_gem.visible = true
+		if ul or Tutorial.quest_ready(gm):
+			(quest_gem.get_meta("n") as Label).text = str(int(Tutorial.UNLOCK_GEMS if ul else Tutorial.quest_gems(gm)))
+			quest_btn.text = "받기"
+			quest_btn.icon = null
+	quest_num.visible = page_area.visible or not (ul or Tutorial.quest_ready(gm))   # 판에서는 다 채웠으면 숫자 대신 글 자리
+	if not page_area.visible:   # 긴 글이 줄을 바꾸기 전에 넓어진 판을 되돌림
+		quest_card.size = Vector2(306, 108)
 	_tint(quest_label, "font_color", UiTheme.GOLD if ul or Tutorial.quest_ready(gm) else UiTheme.TEXT)
 	var tut := Tutorial.next_step(gm)   # 튜토리얼 안내 한 줄
 	if tut != "":
