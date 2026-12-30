@@ -424,6 +424,8 @@
 "남은 체력 %d%%": "%d%% HP left",
 "원정 완료": "Expedition Complete",
 "보스  %d / %d": "Boss  %d / %d",
+"구역 보스  %d / %d": "Zone Boss  %d / %d",
+"월드 보스  %d / %d": "World Boss  %d / %d",
 "마왕성 정복!": "Demon Castle Conquered!",
 "무기": "Weapon",
 "투구": "Helmet",

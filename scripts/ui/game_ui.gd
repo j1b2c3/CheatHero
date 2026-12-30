@@ -180,6 +180,7 @@ var ending_layer: Control
 var world_label: Label
 var line_label: Label
 var codex_label: Label
+var chips: GridContainer   # 전투 화면 왼쪽 위의 접속 선물·버프 칩
 var world_cells: Array = []   # 월드 지도 그림 칸 (도감)
 var _codex_best := -1
 var _codex_world := 0   # 월드 지도 갱신용
@@ -1519,8 +1520,8 @@ func _qh_draw(ci: CanvasItem, sz: Vector2, gold: float, n := 1) -> void:   # n: 
 	_pic_text(ci, Vector2(x - 28.0, sz.y - 14.0), "%d시간" % (2 * n), 20, Color.WHITE)
 
 
-func _rebirth_x() -> String:   # 환생하면 전투력이 몇 배인지 (버튼·환생 창·강해지기 창이 같은 수를 보이게)
-	var m := pow(Formulas.MARK_MULT, game.marks_preview())
+func _rebirth_x(n := game.marks_preview()) -> String:   # 환생하면 전투력이 몇 배인지 (버튼·환생 창·강해지기 창이 같은 수를 보이게)
+	var m := pow(Formulas.MARK_MULT, n)
 	return "x%s" % NumFmt.korean(roundf(m)) if m >= 100.0 else "x%.1f" % m if m >= 2.0 else "x%.2f" % m
 
 
@@ -1551,10 +1552,11 @@ func _prestige_popup() -> void:
 		[UiTheme.icon("res://assets/icons/tab_콘텐츠.png", 36), "다시 시작", Formulas.label(st), UiTheme.TEXT],
 		[UiTheme.icon("res://assets/art/perk_speed.png", 36), "%s까지 전투 속도" % Formulas.label(game.best), "x%d" % PlayerGame.CLIMB_SPEED, UiTheme.GOLD]] + (
 			[[UiTheme.icon("res://assets/icons/cur_gem.png", 36), "첫 환생 선물", "+%s" % NumFmt.korean(PlayerGame.FIRST_REBIRTH_GEMS), UiTheme.GOLD]] if game.loops == 0 else []))
+	var px := "전투력 " + _rebirth_x() if gain > 0 else ""
 	dlg.confirmed.connect(func():
 		if game.prestige():
 			_sfx("rebirth")
-			battle_view.rebirth(got)
+			battle_view.rebirth(got, px)
 			if game.loops == 1:   # 첫 환생 뒤에는 받은 포인트를 쓸 곳으로
 				_refresh()   # 특성 메뉴가 먼저 열려야 함
 				_open_page("특성")
@@ -2206,9 +2208,10 @@ func _build_battle(root: Node) -> void:
 		eb.visible = false
 		_chip_lit(eb, true)
 		_ev_chips.append(eb)
-	var chips := VBoxContainer.new()   # 접속 선물·버프 칩: 아래로 이으면 뒷줄 영웅을 가려서 아이콘 열 옆 하늘에 둠
+	chips = GridContainer.new()   # 접속 선물·버프 칩: 아래로 이으면 뒷줄 영웅을 가려서 아이콘 열 옆 하늘에 둠
 	chips.position = Vector2(84, 76)
-	chips.add_theme_constant_override("separation", 6)
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
 	battle_view.add_child(chips)
 	gift_btn = _btn(chips, "", func():   # 접속 선물 칩 — 남은 시간 / 받기
 		_claim("접속 선물", func(): Daily.claim_gift(game)))
@@ -5583,13 +5586,24 @@ func _world_view(world: int) -> void:   # 도감에서 누른 월드
 	var bg := UiTheme.backdrop(world)
 	var pics: Array = BattleView.world_mons(world).map(func(m): return [UiTheme.sprite("mon_%s_%d" % [m, world]), BattleView.mon_name(m, world)])
 	var boss := [UiTheme.sprite("boss_%d" % world), WorldData.boss_name(world * Formulas.STAGES)]
-	_pop_scene(vb, Vector2(620, 600), func(ci: Control, sz: Vector2):
+	var met := game.best >= world * Formulas.STAGES   # 아직 못 잡은 보스는 그림자로
+	if not met:
+		boss = [boss[0], "???", Color(0.02, 0.02, 0.06)]
+	var lv := range(4).reduce(func(a, i): return a + Codex.mon_lv(game, world * 4 - 4 + i), 0) as int
+	_pop_scene(vb, Vector2(620, 700), func(ci: Control, sz: Vector2):
 		var t := Time.get_ticks_msec() / 1000.0
 		var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
 		ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false)
 		_world_mon(ci, boss, Vector2(sz.x * 0.5, 280), Vector2(330, 260), t, 26, UiTheme.GOLD, world * 4 - 1)
 		for i in range(3):
 			_world_mon(ci, pics[i], Vector2(sz.x * (0.18 + 0.32 * i), 514), Vector2(150, 120), t + i + 1.0, 20, Color.WHITE, world * 4 - 4 + i)
+		_pic_text(ci, Vector2(18, 38), "전투력 +%.1f%%" % (lv * Codex.MON_CP * 100.0), 24, UiTheme.GOLD)
+		ci.draw_rect(Rect2(0, 600, sz.x, 100), Color(0.5, 0.56, 0.74, 0.8))
+		for zi in range(9):   # 구역 보스 아홉
+			var zt := UiTheme.sprite("zone_boss_%d" % zi)
+			var zd := zt.get_size() * minf(60.0 / zt.get_width(), 80.0 / zt.get_height())
+			var got: bool = game.best >= (world - 1) * Formulas.STAGES + (zi + 1) * CheatModel.ZONE
+			ci.draw_texture_rect(zt, Rect2(Vector2(sz.x * (zi + 0.5) / 9.0 - zd.x / 2.0, 690.0 - zd.y), Vector2(-zd.x, zd.y)), false, BattleView.ZONE_TINT[world - 1] if got else Color(0.0, 0.0, 0.02))
 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0))
 	add_child(dlg)
 	dlg.popup_centered()
@@ -5602,7 +5616,7 @@ func _world_mon(ci: CanvasItem, m: Array, foot: Vector2, box: Vector2, t: float,
 	var tx: Texture2D = m[0]
 	var d := tx.get_size() * minf(box.x / tx.get_width(), box.y / tx.get_height())
 	d.y *= 1.0 + 0.02 * sin(t * 2.4)
-	ci.draw_texture_rect(tx, Rect2(foot - Vector2(d.x / 2.0, d.y), Vector2(-d.x, d.y)), false)
+	ci.draw_texture_rect(tx, Rect2(foot - Vector2(d.x / 2.0, d.y), Vector2(-d.x, d.y)), false, m[2] if m.size() > 2 else Color.WHITE)
 	var w := get_theme_default_font().get_string_size(Lang.s(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_pic_text(ci, foot + Vector2(-w / 2.0, fs + 6.0), m[1], fs, col)
 	var ml := Codex.mon_lv(game, mi)
@@ -11645,9 +11659,6 @@ func _refresh() -> void:
 		_buzz(120)
 		if _ready_done:   # 신규 캐릭터 공개 창 (성공 방치형 공통 — 새 지역 = 새 영웅 소개)
 			_pending_reveal = _seen_world
-	if _pending_reveal > 0 and not _modal_open():
-		_world_reveal(_pending_reveal)
-		_pending_reveal = 0
 	if _due(0):
 		_apply_tab_open(gm)
 	if not _ticking or _tick_n % 2 == 1:   # 0.1초마다 몰리던 일을 두 번에 나눔
@@ -11886,7 +11897,7 @@ func _refresh() -> void:
 			wcp.get_meta("title").text = "%d  %s" % [wi + 1, WorldData.world_name(wi + 1) if wopen else "???"]
 			wcp.tooltip_text = "월드 %d  %s" % [wi + 1, WorldData.world_name(wi + 1) if wopen else "???"]
 			for wmt in wcp.find_children("*", "TextureRect", true, false):
-				if wmt != wcp.get_child(0): wmt.self_modulate = Color.WHITE if wopen else Color(0.02, 0.02, 0.06)
+				if wmt != wcp.get_child(0): wmt.self_modulate = Color.WHITE if wopen and (wmt.has_meta("mon") or gm.best >= (wi + 1) * Formulas.STAGES) else Color(0.02, 0.02, 0.06)
 				wmt.tooltip_text = BattleView.mon_name(wmt.get_meta("mon", ""), wi + 1) if wi + 1 <= gm.pool_world() else "???"   # 몬스터 그림 툴팁도 잠기면 ???
 	battle.text = "%s %s   전투력 %s / 권장 %s   (x%s)" % [Formulas.label(gm.g), "[보스]" if gm.is_boss() else "", NumFmt.cp(gm.cp() * gm.ad_buff()), NumFmt.cp(gm.req()), NumFmt.korean(r)]
 	var allies := []   # 함께 싸우는 영웅·펫 — 시스템별 최고 등급과 등급 색 (없으면 -1)
@@ -11931,7 +11942,7 @@ func _refresh() -> void:
 	# boss_mult 추가 (보스 피해 펫 표시)
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
-	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "",
 			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
@@ -11941,6 +11952,10 @@ func _refresh() -> void:
 			"ended": gm.ended and not gm.cutscene_seen,   # 엔딩 띠 표시용
 			"boss_kind": str(WorldData.zone_info(gm.g).get("kind", "")) if gm.is_boss() else "",   # 구역/월드 보스 구분 연출용
 			"cp": NumFmt.cp(gm.cp() * gm.ad_buff()), "dmg_avg": gm.cp() * gm.ad_buff() * 0.1 * NumFmt.CP_SHOW, "stats": gm.stats})
+	battle_view.covered = _modal_open()
+	if _pending_reveal > 0 and not battle_view.covered and maxf(battle_view._win_t, battle_view._world_t) <= 0.0:   # 격파 띠와 새 월드 카드가 지나간 뒤에
+		_world_reveal(_pending_reveal)
+		_pending_reveal = 0
 	bar.max_value = gap
 	bar.value = gm.g % gap
 	var sp := Passes.season_points(gm)
@@ -12289,7 +12304,7 @@ func _refresh() -> void:
 	_last_ach_seen = gm.last_ach
 	var mr: bool = _badge.has("미션")
 	if gm.rebirth_news > 0:
-		battle_view.rebirth("증표 +%d" % gm.rebirth_news)
+		battle_view.rebirth("증표 +%d" % gm.rebirth_news, "전투력 " + _rebirth_x(gm.rebirth_news))
 		gm.rebirth_news = 0
 	var calm := not _modal_open() and Time.get_ticks_msec() - _modal_ms > 600   # 켤 때 줄지어 뜨는 창 사이의 틈에 알림이 나와 다음 창 뒤에 깔리지 않게
 	if gm.promo_news and calm:
@@ -12313,6 +12328,10 @@ func _refresh() -> void:
 	var bb: Control = boss_btn.get_parent()
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
 	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
+	var cpw := chips.get_children().reduce(func(a: float, c: Control): return a + (c.get_combined_minimum_size().x + 6.0 if c.visible else 0.0), 0.0) as float
+	chips.columns = 3 if battle_view.size.y < 500.0 and cpw <= 166.0 else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로
+	chips.visible = maxf(battle_view._fail_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0   # 큰 띠와 겹치지 않게
+	battle_view.chip_r = maxf(166.0, chips.position.x + chips.get_combined_minimum_size().x + 8.0)
 	for sb: Button in comp_sk_btns:
 		sb.custom_minimum_size = Vector2(56, 56) if battle_view.size.y < 500.0 else Vector2(66, 66)
 	bb.offset_bottom = bb.offset_top

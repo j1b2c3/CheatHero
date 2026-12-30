@@ -1079,6 +1079,18 @@ func _check_contest() -> void:
 		print("FAIL contest boss re-entry")
 	_s.battle_view._ct = {}
 	_s.battle_view.contest_done.emit()
+	var bvk = _s.battle_view   # 체력이 다한 보스는 스테이지가 넘어가기를 기다리지 않고 바로, 한 번만 쓰러짐
+	bvk._last_g = 50
+	bvk._bdie = 0.0
+	bvk.info = {"g": 50, "boss": true, "boss_dmg": 0.9}
+	bvk._b_pic = UiTheme.sprite("boss_1")
+	bvk.update_state({"g": 50, "boss": true, "boss_dmg": 1.0})
+	var bk1: bool = bvk._slain and bvk._bdie > 0.0
+	bvk._bdie = 0.0
+	bvk.update_state({"g": 51, "boss": false})
+	if not bk1 or bvk._slain or bvk._bdie > 0.0:
+		fails += 1
+		print("FAIL 보스가 바로 쓰러지지 않음")
 	if not hid or not _s.page_area.visible or _s.page_title.text != "도전":
 		fails += 1
 		print("FAIL contest page")
