@@ -94,6 +94,15 @@ func _process(_dt: float) -> bool:
 			_s.btn_prestige.visible = true
 			_check_outside()
 		_s.game.event = {}
+		_s._close_page()   # 켜 둔 채 이벤트·패스가 열려도 우편과 겹치지 않음
+		for sk in ["이벤트", "패스"]:
+			_s.side_btns[sk].visible = false
+		_s._layout_page(false)
+		_s._refresh()
+		var sbn: int = _s.side_btns.values().filter(func(q): return q.visible).size()
+		if sbn != 3 or _s._side_cols[1].offset_top < _s._side_cols[0].offset_top + sbn * 85.0:
+			fails += 1
+			print("FAIL side column overlap ", sbn, " ", _s._side_cols[1].offset_top)
 		fails += _err.n
 		_s._open_page("성장")   # 메뉴를 열면 오른쪽 아이콘은 초상화와 AUTO 사이. 한정 상자까지 다 떠도 겹치지 않음
 		_s._refresh()
@@ -422,6 +431,29 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.blocked = true
 	_s.game.gems = 5000.0
 	_s.grow_btn.show()   # 막히면 다음 갱신에서 나타나는 단추와 그 줄
+	(_s.grow_btn.get_parent() as Control).show()
+	_s.game.blocked = false   # 지켜보는 퀘스트에 메뉴가 열려 있으면 닫기 단추, 세 번 닫아 본 뒤에는 없음
+	_s.game.gems = 0.0
+	_s.game.gold = 0.0
+	var qi_was: int = _s.game.quest_idx
+	for qi in range(7, 200):
+		_s.game.quest_idx = qi
+		if Tutorial.quest_def(_s.game)[0] in ["stage", "kill"] and not Tutorial.quest_ready(_s.game):
+			break
+	_s._open_page("장비")
+	_s._closes = 0
+	var hc1: Button = _s._hand_target()
+	_s._closes = 3
+	var hc2: Button = _s._hand_target()
+	if hc1 != _s.page_close_btn or hc2 != null:
+		fails += 1
+		print("FAIL close hand ", hc1, " ", hc2)
+	_s._close_page()
+	_s.game.quest_idx = qi_was
+	_s.game.blocked = true
+	_s.game.gems = 5000.0
+	_s._refresh()
+	_s.grow_btn.show()
 	(_s.grow_btn.get_parent() as Control).show()
 	var h1: Button = _s._hand_target()
 	var v1: bool = _s.grow_btn.is_visible_in_tree()

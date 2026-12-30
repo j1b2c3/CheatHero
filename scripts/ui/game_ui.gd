@@ -188,6 +188,7 @@ var _codex_world := 0   # 월드 지도 갱신용
 var main_area: VBoxContainer   # 메인 화면 (전투 + 메뉴 버튼)
 var page_icon: TextureRect   # 메뉴 제목 아이콘
 var page_close_btn: Button
+var _closes := 0   # 메뉴를 닫아 본 횟수 (손이 닫기 단추를 가리키는 것은 세 번까지)
 var page_big_btn: Button   # [크게]: 전투 화면을 접고 목록을 화면 가득
 var page_big := false
 const HOME_PAGE := "성장"   # 세로 화면 장르 표준 — 아래 패널은 비지 않고 기본으로 성장 탭
@@ -7045,14 +7046,14 @@ func _hand_target() -> Button:
 			return grow_all_btn if grow_all_btn.is_visible_in_tree() else quest_btn
 		if game.quest_idx >= 5 and game.gems >= 100 * PlayerGame.PULL_GEMS and game.ratio() < 2.0:   # 몰아치던 돌파가 식었을 때
 			return _wall_pull(menu_btns["소환"])
-		return _wall_pull(quest_btn) if _at_wall() else null
+		return _wall_pull(quest_btn) if _at_wall() else page_close_btn if page_area.visible and _closes < 3 else null   # 할 일이 없으면 전투로
 	if k == "grow" and (Companions.discovered(game) <= 1 or Tutorial.quest_page(game) == "소환"):
 		for gb in pull_btns:
 			if gb[1] == 10 and gb[0].is_visible_in_tree():
 				return gb[0]
 	if k == "grow" and comp_ui["auto"].is_visible_in_tree() and comp_ui.get("shows", false):   # 더 센 편성부터
 		return comp_ui["auto"]
-	if quest_btn.visible and not (k == "upg" and (page_area.visible or game.best_stat() < 0)):   # 살 수 있는 강화가 없으면 가리키지 않음
+	if quest_btn.visible and not (k == "upg" and (page_area.visible and page_title.text == HOME_PAGE or game.best_stat() < 0)):   # 살 수 있는 강화가 없으면 가리키지 않음
 		return quest_btn
 	if k == "pulls":   # 지금 보이는 소환 칸의 [10회]
 		for sys in ad_free_buttons:
@@ -11327,6 +11328,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _close_page() -> void:
+	_closes += 1
 	page_area.visible = false
 	main_area.visible = true
 	_layout_page(false)
@@ -11546,6 +11548,7 @@ func _layout_page(open: bool) -> void:
 	page_big_btn.tooltip_text = "작게" if page_big else "크게"
 	battle_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
 	if _side_cols.size() > 1:
+		side_btns["패스"].visible = not open and not _tab_hidden.get("패스", true)
 		var rc := _side_cols[1] as BoxContainer
 		var lc := _side_cols[0] as BoxContainer   # 전투가 화면 전체면 오른쪽 한 줄로 이어 붙임
 		for sb: Button in side_btns.values() + [mail_btn, qh_btn, lim_btn]:
@@ -11553,6 +11556,13 @@ func _layout_page(open: bool) -> void:
 			sb.add_theme_constant_override("icon_max_width", 40 if open else 58)
 			if sb.get_child_count() > 0:   # 빨간 점
 				sb.get_child(0).position = Vector2(46, 0) if open else Vector2(62, 2)
+		lim_btn.reparent(rc if open else chips, false)   # 전투 화면에서는 몬스터를 가리지 않게 위쪽 칩 줄에
+		UiTheme.overlay(lim_btn, open)
+		lim_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if open else VERTICAL_ALIGNMENT_CENTER
+		lim_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if open else HORIZONTAL_ALIGNMENT_LEFT
+		if not open:
+			lim_btn.custom_minimum_size = Vector2(122, 48)
+			lim_btn.add_theme_constant_override("icon_max_width", 26)
 		lc.set_anchors_preset(Control.PRESET_TOP_LEFT if open else Control.PRESET_TOP_RIGHT)
 		lc.grow_horizontal = Control.GROW_DIRECTION_END if open else Control.GROW_DIRECTION_BEGIN
 		lc.offset_right = 14.0 if open else -4.0
@@ -11570,7 +11580,7 @@ func _layout_page(open: bool) -> void:
 		wide_row.visible = not open
 		auto_round.visible = not open
 		skill_auto_btn.visible = open
-		chips.position = Vector2(84, 76) if open else Vector2(12, 124)
+		chips.position = Vector2(92, 76) if open else Vector2(12, 124)
 	hint.visible = not open or page_title.text == HOME_PAGE
 	msg_box.visible = false
 	msg_box.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
@@ -11635,7 +11645,11 @@ func _apply_tab_open(gm) -> void:
 		if not hide and pcur >= 0 and ptc.current_tab != pcur:   # 다 숨어 있던 묶음은 -1
 			ptc.current_tab = pcur
 		if side_btns.has(t[0]):   # G-6 — 아직 안 열린 탭의 왼쪽 빠른 아이콘도 숨김
-			side_btns[t[0]].visible = not hide
+			var sbv: bool = not hide and not (t[0] == "패스" and page_area.visible)   # 메뉴를 열면 패스는 뒷줄 영웅을 가려서 뺌
+			if side_btns[t[0]].visible != sbv:
+				side_btns[t[0]].visible = sbv
+				if _ready_done:
+					_layout_page(page_area.visible)   # 아래 우편·사냥 자리도 다시
 		if _tab_hidden.get(t[0], false) and not hide and _ready_done:   # 숨겨졌던 메뉴가 열리는 순간 배너 + 다음 개방 목표 (상용 공통)
 			battle_view.banner("%s 개방" % t[0])
 			_sfx("enhance")
@@ -12466,7 +12480,7 @@ func _refresh() -> void:
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
 	bb.offset_top = 62.0 if battle_view.size.y < 500.0 else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
 	var cpw := chips.get_children().reduce(func(a: float, c: Control): return a + (c.get_combined_minimum_size().x + 6.0 if c.visible else 0.0), 0.0) as float
-	chips.columns = 5 if battle_view._wide() else 3 if battle_view.size.y < 500.0 and cpw <= 166.0 else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로
+	chips.columns = 5 if battle_view._wide() else 3 if battle_view.size.y < 500.0 and (cpw <= 166.0 or not bb.visible) else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로, [강해지기] 줄과 부딪힐 때만 세로로
 	chips.visible = maxf(battle_view._fail_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0   # 큰 띠와 겹치지 않게
 	battle_view.chip_r = maxf(166.0, chips.position.x + chips.get_combined_minimum_size().x + 8.0)
 	for sb: Button in comp_sk_btns:

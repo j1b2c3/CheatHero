@@ -1597,7 +1597,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(ttl, 36), ttx, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color.WHITE)
 		if tag != "":
 			draw_string(font, Vector2(ttl + ttw, 36), "  " + tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, UiTheme.GOLD)
-	elif tag != "":
+	elif tag != "" and not boss:   # 보스 얼굴 칸과 겹침
 		var tsx := 14.0 + base.get_string_size(Lang.s(str(info.get("world_name", "")) + " ▶"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
 		draw_string_outline(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0.03, 0.03, 0.08))
 		draw_string(base, Vector2(tsx, 58), Lang.s(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.GOLD)
