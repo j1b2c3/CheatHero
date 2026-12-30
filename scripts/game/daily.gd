@@ -23,6 +23,14 @@ const ATTEND_BATCH := [200.0, 300.0, 400.0, 500.0, 500.0, 700.0, 3000.0]   # 압
 
 
 const ATTEND_HERO := "c34"   # 별빛 궁수 아린
+const ATTEND_SR := ["c24", "c26", "c22", "c27", "c21", "c23", "c25", "c28"]   # 둘째 주 넷째 날에 없는 영웅부터 한 명
+const ATTEND_SR_DAY := 11
+
+
+static func attend_hero(p, n: int) -> String:   # n번째 출석에 오는 영웅. 받기 전에 물어야 함
+	if n == ATTEND_CYCLE.size():
+		return ATTEND_HERO
+	return (ATTEND_SR.filter(func(id): return not Companions.owned(p, id)) + [ATTEND_SR[0]])[0] if n == ATTEND_SR_DAY else ""
 
 
 static func slot_info(p, i: int) -> Array:
@@ -302,8 +310,9 @@ static func claim_attend(p) -> bool:
 		return Ads.watch(p, "attend")
 	Passes._give(p, attend_reward(p))
 	p.attend_count += 1
-	if p.attend_count == ATTEND_CYCLE.size() and not p.batch_cheat:   # 첫 7일을 채우면 SSR 영웅. 무과금은 첫 SSR 확정까지 한 달 가까이 걸렸음
-		Companions.grant(p, ATTEND_HERO, 1)
+	var hid := attend_hero(p, p.attend_count)
+	if hid != "" and not p.batch_cheat:   # 첫 7일을 채우면 SSR, 11일째에 SR 영웅. 무과금은 9~13일째에 새 영웅이 없었음
+		Companions.grant(p, hid, 1)
 	if p.attend_count % 28 == 0:
 		p.bonus_tickets += 1   # 출석 28일차는 등급 선택권 1장 (10 문서 4장)
 	p.attend_day = p.day

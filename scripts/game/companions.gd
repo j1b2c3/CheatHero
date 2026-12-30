@@ -515,6 +515,39 @@ static func swap_gain(p, i: int, id: String) -> float:   # 편성 i번째에 id 
 	return team_value(p, put(party(p), i, id)) / team_value(p, party(p)) - 1.0
 
 
+static func moved_gain(p, i: int, id: String) -> float:   # 물러나는 영웅을 초기화한 재료로 id 를 키우면 달라지는 비율
+	var old: String = party(p)[i]
+	var r := role_i(id)
+	var mat: float = p.mats[MAT] + range(lv(p, old)).reduce(func(a, k): return a + cost_at(old, k), 0.0)
+	var book: float = p.books[r] + (range(lv(p, old)).reduce(func(a, k): return a + book_cost(old, k), 0.0) if role_i(old) == r else 0.0)
+	var n := lv(p, id)
+	while n < lv_cap(p, id) and mat >= cost_at(id, n) and book >= book_cost(id, n):
+		mat -= cost_at(id, n)
+		book -= book_cost(id, n)
+		n += 1
+	var was := team_value(p, party(p))
+	var real: int = lv(p, id)
+	var cp_was: float = p._cp
+	_s(p, id, LV, n)
+	var now := team_value(p, put(party(p), i, id))
+	_s(p, id, LV, real)
+	p._cp = cp_was
+	return now / was - 1.0
+
+
+static func rising(p) -> String:   # 편성 밖에서, 재료를 옮겨 키우면 10% 넘게 세지는 영웅 (없으면 "")
+	var pt := party(p)
+	var best := ""
+	var top := 0.1
+	for id in best_team(p, true) if pt.size() >= slots(p) else []:
+		if not pt.has(id):
+			var x: float = range(pt.size()).map(func(i): return moved_gain(p, i, id)).max()
+			if x > top:
+				top = x
+				best = id
+	return best
+
+
 static func best_team(p, equal := false) -> Array:   # 역할마다 센 영웅 3명씩 추려 모든 조합을 비교 (최대 792가지). equal: 모두 지금 편성만큼 키웠다고 치고 비교 (측정 봇이 누구로 갈아탈지 정할 때)
 	_ensure()
 	var real: Dictionary = p.comp

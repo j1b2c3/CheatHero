@@ -1809,14 +1809,15 @@ func _attend_popup() -> void:
 		var aic := TextureRect.new()
 		aic.texture = _it_icon(r, 44)
 		aic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		if i == n - 1 and game.attend_count < n:
-			aic.texture = _comp_face(game, Daily.ATTEND_HERO)
+		var ahid := Daily.attend_hero(game, game.attend_count - today + i + 1) if i >= today else ""
+		if ahid != "":
+			aic.texture = _comp_face(game, ahid)
 			aic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			aic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			aic.custom_minimum_size = Vector2(56, 44)
 			l.text = dl.text
 			dl.text = " "
-			_rar_mark(pc, int(Companions.info(Daily.ATTEND_HERO)["rarity"]))
+			_rar_mark(pc, int(Companions.info(ahid)["rarity"]))
 		av.add_child(aic)
 		av.add_child(l)
 		pc.modulate.a = 0.55 if i < today else 1.0
@@ -4023,6 +4024,9 @@ func _build_comp(v: VBoxContainer) -> void:
 	var go := _btn(acts, "소환", func(): _open_summon(Companions.SYS))   # 영웅 소환 탭으로
 	go.add_theme_color_override("font_color", UiTheme.GOLD)
 	var cafb := _btn(acts, "자동 편성", func():
+		if not comp_ui["better"]:   # [추천 영웅]
+			_comp_detail(comp_ui["rise"])
+			return
 		var was := [Companions.cp_mult(game), Companions.team_value(game, Companions.party(game))]
 		Companions.auto_form(game)
 		if Companions.cp_mult(game) < was[0]:   # 화면의 전투력은 떨어져도 보스전에서 세지는 편성
@@ -4209,8 +4213,9 @@ func _refresh_comp() -> void:
 		comp_ui["bpt"] = pt.duplicate()
 		comp_ui["better"] = Companions.auto_better(game)
 		comp_ui["shows"] = comp_ui["better"] and Companions.auto_shows(game)
-	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "최적 편성"
-	comp_ui["auto"].disabled = not comp_ui["better"]
+		comp_ui["rise"] = "" if comp_ui["better"] else Companions.rising(game)
+	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "추천 영웅" if comp_ui["rise"] != "" else "최적 편성"   # 재료를 옮기면 더 세지는 영웅이 쉬고 있음
+	comp_ui["auto"].disabled = not comp_ui["better"] and comp_ui["rise"] == ""
 	_hl(comp_ui["auto"], comp_ui["shows"])   # 보이는 전투력이 떨어지는 편성은 누를 수만 있고 권하지 않음
 	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["shows"])
 	comp_ui["up"].visible = Companions.discovered(game) > 1   # 용사뿐이면 [소환] 하나만
@@ -4597,7 +4602,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					var have := Companions.shards(game, id)
 					var need := Companions.star_need(game, id)
 					can = have >= need
-					b.text = "돌파   %s\n조각 %s/%s" % [Companions.MILESTONE.get(Companions.star(game, id) + 1, "최대 레벨 +%d" % Companions.LV_STAR), NumFmt.korean(float(have)), NumFmt.korean(float(need))]
+					b.text = "돌파   %s\n조각 %s/%s" % [Companions.MILESTONE.get(Companions.star(game, id) + 1, "최대 레벨 +%d" % Companions.LV_STAR if Companions.lv(game, id) >= Companions.lv_cap(game, id) - Companions.LV_STAR else "패시브 강화"), NumFmt.korean(float(have)), NumFmt.korean(float(need))]
 					_tile_state(b, "", false, float(have) / maxf(float(need), 1.0))
 				_:
 					b.visible = Companions.has_gear(id)   # SSR 부터
@@ -4635,7 +4640,8 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var best := 0.0   # 가득 찼으면 가장 나은 자리와 바꿀 때의 변화. 키울수록 가까워지는 것이 보이게
 		if not pt.has(id) and pt.size() >= Companions.slots(game):
 			best = range(pt.size()).map(func(i): return Companions.swap_gain(game, i, id)).max()
-			acts["form"].text = "교체  %+.1f%%" % (best * 100.0)
+			var moved: float = range(pt.size()).map(func(i): return Companions.moved_gain(game, i, id)).max() if Companions.owned(game, id) else 0.0
+			acts["form"].text = "교체  키우면 +%d%%" % roundi(moved * 100.0) if best <= 0.0005 and moved > 0.03 else "보스전 %+.1f%%" % (best * 100.0)
 		_hl(acts["form"], best > 0.0005)
 	dlg.set_meta("upd", upd)
 	upd.call()
@@ -4745,25 +4751,44 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르
 	var dlg := AcceptDialog.new()
 	dlg.title = "%s 자리" % _comp_short(id) if Companions.party(game).has(id) else "%s 편성" % _comp_short(id)
 	dlg.ok_button_text = "닫기"
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 8)
+	dlg.add_child(sv)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	dlg.add_child(row)
+	sv.add_child(row)
 	var pt := Companions.party(game)
+	var moved: Array = range(pt.size()).map(func(i): return 0.0 if pt.has(id) else Companions.moved_gain(game, i, id))
+	var swaps: Array = range(pt.size()).map(func(i): return Companions.swap_gain(game, i, id))
+	var rst := CheckButton.new()   # 물러나는 영웅의 재료를 바로 돌려받음 ([초기화]와 같음)
+	rst.text = "물러나는 영웅 초기화  %d" % int(Companions.RESET_GEMS)
+	rst.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+	rst.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rst.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rst.visible = game.gems >= Companions.RESET_GEMS and moved.max() > maxf(swaps.max(), 0.0) + 0.01
+	rst.button_pressed = rst.visible and swaps.max() <= 0.0005   # [키우면]을 보고 연 창
+	sv.add_child(rst)
+	var subs: Array = []
 	for i in range(pt.size()):
 		var old: String = pt[i]
-		var gain := Companions.swap_gain(game, i, id)
-		var gtx := "%+.1f%%" % (gain * 100.0)
+		var gain: float = swaps[i]
 		var b := _btn(row, "", func():
 			game.comp_party = Companions.put(Companions.party(game), i, id)
 			game._cp = -1.0   # 전투력 다시 계산
+			if rst.visible and rst.button_pressed:
+				Companions.reset(game, old)
 			_sfx("click")
 			dlg.hide()
 			done.call()
 			_refresh())
 		var tw := 190 if pt.size() < 4 else 126
 		_tile(b, Vector2(tw, 190), 118)
-		_bust(b, old, true, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], "변화 없음" if gtx in ["+0.0%", "-0.0%"] else gtx)   # 바꾸면 얼마나 달라지는지
-		b.get_node("art").set_meta("sub", Color("8dff9a") if gain > 0.0005 else Color("ff9a8a") if gain < -0.0005 else Color.WHITE)
+		subs.append(func():
+			var x: float = moved[i] if rst.visible and rst.button_pressed else gain
+			var xt := "%+.1f%%" % (x * 100.0)
+			_bust(b, old, true, "%s  Lv%d" % [_comp_short(old), Companions.lv(game, old)], "변화 없음" if xt in ["+0.0%", "-0.0%"] else xt)   # 바꾸면 얼마나 달라지는지
+			b.get_node("art").set_meta("sub", Color("8dff9a") if x > 0.0005 else Color("ff9a8a") if x < -0.0005 else Color.WHITE))
+		subs[-1].call()
 		(b.get_node("bar") as ProgressBar).visible = false
 		_tile_look(b, Companions.color(old), true)
 		_tile_state(b, "", false, -1.0)
@@ -4772,6 +4797,7 @@ func _comp_swap(id: String, done: Callable) -> void:   # 교체할 영웅 고르
 		var np2 := Companions.put(pt, i, id)
 		_tile_state(b, "앞줄" if i < Companions.FRONT else "뒷줄", false, -1.0)
 		_stars(b, Companions.star(game, old), Rect2(0, 108, tw, 24))
+	rst.toggled.connect(func(_on): for f in subs: f.call())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
 	dlg.popup_centered()
@@ -9274,6 +9300,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		return
 	var b := _purse()
 	var att0 := game.attend_count
+	var att_h := Daily.attend_hero(game, att0 + 1)
 	fn.call()
 	var more := _gains(b, paid)   # 아래 반복문을 함수로 (등장 장면 전에 셈)
 	var got: Array = []
@@ -9282,9 +9309,9 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 		Packages.pay_hero = ""
 		await _comp_cut(phid)
 		got.append([[Companions.face(game, phid)], Companions.info(phid)["name"], int(Companions.info(phid)["rarity"])])
-	if att0 < 7 and game.attend_count >= 7:   # 첫 7일 출석의 SSR 영웅 (출석 창·칸·모두 받기 어디서 받든)
-		await _comp_cut(Daily.ATTEND_HERO)
-		got.append([[Companions.face(game, Daily.ATTEND_HERO)], Companions.info(Daily.ATTEND_HERO)["name"], int(Companions.info(Daily.ATTEND_HERO)["rarity"])])
+	if att_h != "" and game.attend_count > att0:   # 7일과 11일 출석의 영웅 (출석 창·칸·모두 받기 어디서 받든)
+		await _comp_cut(att_h)
+		got.append([[Companions.face(game, att_h)], Companions.info(att_h)["name"], int(Companions.info(att_h)["rarity"])])
 	got.append_array(more)
 	if not got.is_empty() and show.is_valid():
 		show.call()
@@ -9601,6 +9628,7 @@ func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
 	_tile_look(b, Companions.color(id) if id != "" else Color("4a5488"), id != "")
 	_tile_state(b, tag, up, -1.0)
 	_bust(b, id, true, "" if id == "" else "Lv%d" % Companions.lv(game, id))
+	_stars(b, Companions.star(game, id), Rect2(0, b.custom_minimum_size.y - 48.0, b.custom_minimum_size.x, 20))
 
 
 func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 칸(누르면 뺌), 아래는 가진 영웅(누르면 넣고 뺌)
@@ -9701,8 +9729,8 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		var bd := [] if raid else HeroParty.bonds(ids)
 		var can := false
 		if raid:
-			can = not btn_raid.disabled
 			_raid_btn(go)   # 다이아가 드는 입장은 여기에도 값을 적음
+			can = not go.disabled
 			fl.text = "%s 약점 %d단계" % [Companions.ROLES[HeroParty.weak(game)], maxi(Unlocks.raid_today(game), 1)]
 			pb.value = Unlocks.raid_near(game)
 			var bt := HeroParty.traits(game).map(func(t): return Companions.TRAITS[t][0])
@@ -10389,7 +10417,8 @@ func _refresh_enhance() -> void:
 				if enh_spare[si][q].visible != (spare[q] > 0):
 					_refresh_stage.call_deferred()
 				enh_spare[si][q].visible = spare[q] > 0
-			_hl(enh_all[si], Enhance.any(gm, si) or swp574 or to_rune >= 1.0)
+			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
+			_hl(enh_all[si], (Enhance.any(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
 		_seg_dot(enh_titles, si, Enhance.mat_ready(gm, si))
 		_seg_dot(opt_titles, si, Options.empty(gm, si))
 
@@ -12385,12 +12414,13 @@ func _refresh() -> void:
 		var ait := Daily.attend_item(gm, i)
 		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])
 	_reward_row(attend_tiles)
-	var hero7 := gm.attend_count < 7 or (gm.attend_count == 7 and not Daily.attend_ready(gm))   # 첫 주의 마지막 칸은 SSR 영웅 얼굴
-	if hero7:
-		attend_tiles[-1].icon = UiTheme.icon(Companions.face(gm, Daily.ATTEND_HERO), 46)
-		attend_tiles[-1].set_meta("amt", -1.0)
-		(attend_tiles[-1].get_node("amt") as Label).text = ""
-	_rar_mark(attend_tiles[-1], int(Companions.info(Daily.ATTEND_HERO)["rarity"]) if hero7 and a_in < 7 else -1)
+	for i in range(attend_tiles.size()):   # 영웅이 오는 날은 그 영웅 얼굴
+		var ahd := Daily.attend_hero(gm, gm.attend_count - a_in + i + 1) if i >= a_in else ""
+		if ahd != "":
+			attend_tiles[i].icon = UiTheme.icon(Companions.face(gm, ahd), 46)
+			attend_tiles[i].set_meta("amt", -1.0)
+			(attend_tiles[i].get_node("amt") as Label).text = ""
+		_rar_mark(attend_tiles[i], int(Companions.info(ahd)["rarity"]) if ahd != "" else -1)
 	var any_r: bool = _badge.has("미션")   # 위에서 이미 계산함
 	claim_all_btn.disabled = not any_r
 	_hl(claim_all_btn, any_r)

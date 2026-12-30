@@ -1966,6 +1966,28 @@ func _test_player() -> void:
 		if d7 == 5:
 			_check("attend hero not yet", not Companions.owned(a7, Daily.ATTEND_HERO), "")
 	_check("attend hero once", Companions.copies(a7, Daily.ATTEND_HERO) == 1 and Companions.info(Daily.ATTEND_HERO)["rarity"] == 3, str(Companions.copies(a7, Daily.ATTEND_HERO)))
+	_check("attend second hero", Companions.owned(a7, Daily.ATTEND_SR[0]) and Daily.attend_hero(a7, Daily.ATTEND_SR_DAY) != Daily.ATTEND_SR[0] and Daily.attend_hero(a7, 14) == "", "")
+	var mvg := PlayerGame.new(3)   # 재료를 옮겨 키우면 세지는 영웅: 셈만 하고 아무것도 바꾸지 않음. 옮긴 뒤 실제 값과 같음
+	for mvi in ["c20", "c01", "c02", "c34"]:
+		mvg.comp.erase(mvi)
+		Companions.grant(mvg, mvi, 1)
+	mvg.comp_party = ["c20", "c01", "c02"]
+	mvg.gems = 1000.0
+	mvg.mats[Companions.MAT] = 3000.0
+	mvg.books = [3000.0, 3000.0, 3000.0, 3000.0]
+	while Companions.lv(mvg, "c20") < 20 and Companions.up(mvg, "c20"):
+		pass
+	mvg.mats[Companions.MAT] = 0.0
+	mvg.books = [0.0, 0.0, 0.0, 0.0]
+	var mv0 := str([mvg.comp, mvg.mats, mvg.books, mvg.comp_party])
+	var mvx := Companions.moved_gain(mvg, 0, "c34")
+	var mv_same := str([mvg.comp, mvg.mats, mvg.books, mvg.comp_party]) == mv0
+	var mvv := Companions.team_value(mvg, mvg.comp_party)
+	Companions.reset(mvg, "c20")
+	while Companions.up(mvg, "c34"):
+		pass
+	mvg.comp_party = ["c34", "c01", "c02"]
+	_check("moved gain", mv_same and Companions.lv(mvg, "c34") > 0 and is_equal_approx(Companions.team_value(mvg, mvg.comp_party) / mvv - 1.0, mvx), str([mvx, Companions.lv(mvg, "c34")]))
 	# 월정액: 한 번에 끝내면 남는 것이 없고, 프리미엄은 던전 하루 4회
 	var ch7 := PlayerGame.new(3)
 	ch7.best = 3500
