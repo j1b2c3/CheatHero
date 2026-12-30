@@ -926,7 +926,23 @@ func _test_player() -> void:
 		clk_p.load_from("user://clk.json")
 		var clk_s: Dictionary = clk_p.to_dict()
 		clk_got.append([clk_p.day - 1, clk_p.offline_gold > 0.0, int(clk_s["seen_day"]) - PlayerGame.local_day(clk_now), roundi((float(clk_s["saved_unix"]) - clk_now) / 86400.0)])
+	var clk_z := PlayerGame.new(9)   # 2020년으로 켜졌다 바로잡힌 시계, 그리고 한 달 앞으로 돌렸다 되돌린 시계
+	clk_z.batch_cheat = false
+	var clk_zd: Dictionary = clk_z.to_dict()
+	clk_zd["seen_day"] = 18300
+	clk_zd["far_day"] = PlayerGame.local_day(clk_now)
+	var clk_zf := FileAccess.open("user://clk.json", FileAccess.WRITE)
+	clk_zf.store_string(JSON.stringify(clk_zd))
+	clk_zf.close()
+	clk_z.load_from("user://clk.json")
+	clk_z._seen_day = PlayerGame.local_day(clk_now) + 30
+	clk_z.seen(clk_now)
+	_check("wrong clock neither skips nor blocks days", clk_z.day == 2 and clk_z._seen_day == PlayerGame.local_day(clk_now) + 1, str([clk_z.day, clk_z._seen_day]))
 	DirAccess.remove_absolute("user://clk.json")
+	var clv := PlayerGame.new(9)   # 켰지만 안 받은 출석은 우편으로
+	clv.batch_cheat = false
+	clv.real_days_passed(2)
+	_check("missed attend goes to mail", clv.attend_count == 1 and not clv.inbox.is_empty() and Daily.attend_ready(clv), str([clv.attend_count, clv.inbox.size()]))
 	_check("clock turned back gives nothing twice", clk_got == [[1, true, 0, 0], [0, false, 1, 1], [60, true, 0, 0]], str(clk_got))
 	svx.limits["lim_return"] = [int(clk_now) + 9000000, "", 1]
 	_check("limited offer never lasts longer than it opens for", Packages.secs(svx, "lim_return") == Packages.LIMITED["lim_return"] * 3600, str(Packages.secs(svx, "lim_return")))
@@ -1545,6 +1561,7 @@ func _test_player() -> void:
 	var rj = JSON.parse_string(rtext)
 	rj["saved_unix"] = Time.get_unix_time_from_system() - 5.0 * 86400.0
 	rj.erase("seen_day")
+	rj.erase("far_day")
 	var wf := FileAccess.open(rsv, FileAccess.WRITE)
 	wf.store_string(JSON.stringify(rj))
 	wf.close()

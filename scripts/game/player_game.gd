@@ -1486,12 +1486,14 @@ func double_offline() -> float:
 
 var _seen_at := 0.0   # 보상을 이미 셈한 시각과 날 (시계를 앞으로 돌렸다 되돌리면 지금보다 뒤)
 var _seen_day := 0
+var _far_day := 0   # 지금까지 본 가장 뒤의 날
 
 
-# ponytail: 시계를 잘못 맞췄던 사람이 오래 막히지 않게 방치는 하루, 날짜는 60일까지만 기억 — 더 멀리 돌리면 여전히 샘 (서버가 있어야 막힘)
+# ponytail: 시계를 잘못 맞췄던 사람이 오래 막히지 않게 방치도 날짜도 하루까지만 기억 — 더 멀리 돌리면 여전히 샘 (서버가 있어야 막힘)
 func seen(now: float) -> void:
 	_seen_at = clampf(_seen_at, now, now + 86400.0)
-	_seen_day = clampi(_seen_day, local_day(now), local_day(now) + 60)
+	_far_day = maxi(_far_day, _seen_day)
+	_seen_day = clampi(_seen_day, local_day(now), local_day(now) + 1)
 
 
 static func local_day(unix: float, tz := int(Time.get_time_zone_from_system()["bias"])) -> int:
@@ -1517,7 +1519,10 @@ func _day_pass(auto: bool, away := false) -> void:   # away: 한 번도 켜지 �
 	if not away:   # 소탕으로 채운 미션 상자까지. 켜지 않은 날의 소탕으로는 상자를 주지 않음
 		_sweep_left(auto)
 	if not auto and not batch_cheat:
-		Mailbox.keep(self, "못 받은 보상", func(): Daily.claim_left(self))
+		Mailbox.keep(self, "못 받은 보상", func():
+			if not away:   # 켜고도 안 받은 출석
+				Daily.claim_attend(self)
+			Daily.claim_left(self))
 	if away:
 		_sweep_left(auto)
 	Passes.bank(self, Daily.week_of(self, day + 1) != Daily.week_of(self, day))
@@ -1879,7 +1884,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 
 func to_dict() -> Dictionary:
 	seen(Time.get_unix_time_from_system())
-	var d := {"version": SAVE_VERSION, "saved_unix": _seen_at, "seen_day": _seen_day, "ticket_ask": true}
+	var d := {"version": SAVE_VERSION, "saved_unix": _seen_at, "seen_day": _seen_day, "far_day": _far_day, "ticket_ask": true}
 	for f in SAVE_FIELDS:
 		d[f] = get(f)
 	return d
@@ -1892,10 +1897,11 @@ func to_code() -> String:
 
 static func from_code(code: String) -> Dictionary:   # 이전 코드가 아니거나 잘렸으면 빈 것 / 저장한 시각까지 그대로 돌려줌
 	var b := code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
+	b = b.substr(maxi(b.find("CH1."), 0))   # 앞에 붙은 글은 버림
 	if not b.begins_with("CH1.") or b.length() % 4 != 0 or RegEx.create_from_string("^CH1\\.[A-Za-z0-9+/]+=*$").search(b) == null:
 		return {}
 	var js := JSON.new()
-	if js.parse(Marshalls.base64_to_raw(b.substr(4)).decompress_dynamic(8000000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) != OK or not js.data is Dictionary or not js.data.has("version"):
+	if js.parse(Marshalls.base64_to_raw(b.substr(4)).decompress_dynamic(8000000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) != OK or not js.data is Dictionary or not js.data.has_all(["version", "day", "holdings"]):
 		return {}
 	return js.data
 
@@ -2013,9 +2019,12 @@ func save_to(path_str: String, data := {}) -> bool:   # data: 옮겨 온 기록�
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	if not f.store_string(JSON.stringify(to_dict() if data.is_empty() else data)):
+	var txt := JSON.stringify(to_dict() if data.is_empty() else data)
+	if not f.store_string(txt):
 		return false
 	f.close()
+	if FileAccess.get_file_as_string(tmp) != txt:   # 저장 공간이 모자라 잘린 글로 본 기록을 덮지 않게
+		return false
 	if FileAccess.file_exists(path_str):
 		DirAccess.copy_absolute(path_str, path_str + ".bak")
 		var old := path_str + ".day"   # .bak 은 1분 전 것이라 함께 상하면 새 게임으로 시작했음 → 하루 한 번 따로 보관
@@ -2041,7 +2050,11 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # loaded: 지�
 				_seen_day = int(parsed.get("seen_day", local_day(_seen_at)))
 				var away := now - _seen_at
 				Rift.advance(self, away, true)   # 날이 넘어가기 전에. 마지막 날 끈 사람의 몫까지
-				real_days_passed(local_day(now) - _seen_day)
+				_far_day = maxi(int(parsed.get("far_day", 0)), _seen_day)
+				var gone := local_day(now) - _seen_day
+				if local_day(now) >= _far_day:   # 방전 뒤 2020년으로 켜졌다 바로잡힌 시계: 그사이 몇 년을 지난 날로 세지 않음
+					gone = mini(gone, maxi(local_day(now) - _far_day, 1))
+				real_days_passed(gone)
 				offline_reward(away)
 				seen(now)
 			return true

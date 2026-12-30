@@ -606,6 +606,13 @@ func _ready() -> void:
 				_attend_popup()
 			else:
 				_attend_wait = true
+	elif FileAccess.file_exists(SAVE_PATH + ".bad") and FileAccess.file_exists(SAVE_PATH):   # 백업까지 상함: 말없이 새 게임이 되지 않게
+		var bad := AcceptDialog.new()
+		bad.title = "기록 손상"
+		bad.dialog_text = "저장된 기록을 읽지 못했습니다.\n이전 코드가 있으면 설정에서 되살릴 수 있습니다."
+		bad.ok_button_text = "확인"
+		add_child(bad)
+		bad.popup_centered.call_deferred()
 	game.batch_cheat = false
 	game.auto_cheat_days = false
 	_start_bgm()   # 배경 음악
@@ -624,13 +631,10 @@ func _swept(was: Array) -> Array:   # 지난 날 소탕으로 늘어난 것 (방
 	return out
 
 
-var _off_dlg: ConfirmationDialog   # 떠 있는 방치 보상 창
-
-
 func _offline_popup(swept := []) -> ConfirmationDialog:
 		var dlg := ConfirmationDialog.new()   # [받기] / [2배 받기] (상용 접속 보상 창)
 		dlg.title = "방치 보상"
-		var sp: Array = game.offline_span   # 방치 한도 막대 (상용 공통 "최대 ○시간 중")
+		var sp: Array = game.offline_span.duplicate()   # 방치 한도 막대 (상용 공통 "최대 ○시간 중")
 		var fill := int(round(10.0 * float(sp[0]) / maxf(float(sp[1]), 1.0)))
 		var gauge := "%s / %d시간" % [PlayerGame.fmt_time(float(sp[0])), int(float(sp[1]) / 3600.0)]
 		if fill >= 10:
@@ -684,6 +688,13 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 		dlg.cancel_button_text = "받기"
 		dlg.ok_button_text = "받기" if own else "광고 보고 2배 ▶"
 		dlg.get_cancel_button().visible = not own
+		var seen := [game.offline_gold, game.offline_gems, game.offline_items]
+		dlg.canceled.connect(func():   # 1배로 받음: 이 창에 보인 만큼만 비움. 그사이 더 쌓인 몫은 다음 창에
+			if game.offline_gold > 0.0:
+				game.offline_gold -= seen[0]
+				game.offline_gems -= seen[1]
+				game.offline_items = range(3).map(func(i): return game.offline_items[i] - seen[2][i])
+				game.offline_span = [maxf(game.offline_span[0] - sp[0], 0.0), sp[1]])
 		dlg.confirmed.connect(func():
 			if own:   # 이미 2배로 들어옴
 				_sfx("reward")
@@ -696,7 +707,6 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 				_refresh()))
 		add_child(dlg)
 		dlg.popup_centered()
-		_off_dlg = dlg
 		return dlg
 
 
@@ -5811,6 +5821,7 @@ func _show_summon(r: Dictionary) -> void:
 	if r.is_empty():
 		battle_view.flash("다이아가 부족합니다")
 	if not r.is_empty():
+		_save_soon()
 		_sfx("summon")
 		_summon_popup(r)   # 소환 결과 창
 	_refresh()
@@ -6057,6 +6068,7 @@ func _show_summon_all(rs: Array) -> void:
 	if lines.is_empty():
 		battle_view.flash("다이아가 부족합니다")
 	else:
+		_save_soon()
 		_sfx("summon")
 		_all_popup(lines)
 	_refresh()
@@ -6923,6 +6935,7 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 		dlg.hide()   # 결제창을 먼저 닫아야 보상 창을 띄울 수 있음 (단독 창 하나만)
 		Packages.cover(game, list_price)
 		on_paid.call()
+		_save_soon()
 		_sfx("click")
 		_refresh()
 		dlg.queue_free())
@@ -11088,7 +11101,7 @@ func _set_lang(code: String) -> void:   # 이미 만든 글까지 바뀌게 화�
 func _move_in(code: String) -> void:
 	var data := PlayerGame.from_code(code)
 	if data.is_empty():
-		battle_view.on_hidden_flash.call("복사한 이전 코드가 없습니다")
+		battle_view.on_hidden_flash.call("이전 코드가 잘렸습니다" if "CH1." in code else "복사한 이전 코드가 없습니다")
 		return
 	var p := PlayerGame.new()
 	p.from_dict(data)
@@ -11186,17 +11199,18 @@ func _woke(now: float) -> bool:
 		get_tree().call_group("week_ev", "hide")
 		game.real_days_passed(today - _utc_day)
 	_utc_day = maxi(_utc_day, today)
-	var old := [game.offline_gold, game.offline_gems, game.offline_items] if is_instance_valid(_off_dlg) and _off_dlg.visible else []
+	var old := [game.offline_gold, game.offline_gems, game.offline_items, game.offline_span[0]] if game.offline_gold > 0.0 else []
 	game.offline_reward(away)
 	if _sleeping():
 		_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함
 		sleep_layer.visible = false
 		_fps()
 	var swept := _swept(was)
-	if not old.is_empty():   # 아직 고르지 않은 앞 창의 몫도 [2배]에 남김
+	if not old.is_empty():   # 아직 고르지 않은 앞의 몫도 [2배]에 남김 (창이 떠 있거나, 차례를 기다리거나, 광고를 보는 중)
 		game.offline_gold += old[0]
 		game.offline_gems += old[1]
 		game.offline_items = range(3).map(func(i): return game.offline_items[i] + old[2][i])
+		game.offline_span[0] += old[3]
 	_woke_popup(swept)
 	return true
 
@@ -11251,7 +11265,7 @@ func _process(delta: float) -> void:
 		var qrd := Tutorial.quest_ready(game) or Tutorial.unlock_ready(game)
 		_hl(quest_btn, qrd)
 		quest_btn.modulate = Color.WHITE * (1.05 + 0.07 * sin(Time.get_ticks_msec() * 0.008)) if qrd else Color.WHITE
-	if _autosave >= 60.0 and _ready_done:
+	if _autosave >= 60.0 and _ready_done and PlayerGame.local_day(Time.get_unix_time_from_system()) <= _utc_day:   # 자정 직후에는 하루를 넘긴 다음에
 		_autosave = 0.0
 		if not _save() and get_tree().get_script() == null:
 			battle_view.on_hidden_flash.call("저장에 실패했습니다")
@@ -11480,6 +11494,10 @@ func _taken(path := OWNER_PATH) -> bool:   # 다른 창이 나중에 켜졌는�
 		return false
 	var now := FileAccess.get_file_as_string(path)
 	return now != "" and now != _owner_id
+
+
+func _save_soon() -> void:   # 결제와 소환 뒤 튕겨도 남게. 연타는 1초에 한 번
+	_autosave = maxf(_autosave, 59.0)
 
 
 func _save() -> bool:

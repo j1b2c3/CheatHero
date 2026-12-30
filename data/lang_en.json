@@ -1,4 +1,7 @@
 {
+"기록 손상": "Save Damaged",
+"저장된 기록을 읽지 못했습니다.\n이전 코드가 있으면 설정에서 되살릴 수 있습니다.": "Your save could not be read.\nIf you have a transfer code, restore it in Settings.",
+"이전 코드가 잘렸습니다": "The transfer code is cut off",
 "%s %d일분": "%s (%dd)",
 "보스전 -%d%%": "Boss -%d%%",
 "도감 [%s] 자동 편성": "Auto-equipped: %s",
