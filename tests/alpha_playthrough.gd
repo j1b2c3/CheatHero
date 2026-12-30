@@ -105,6 +105,8 @@ func _chores(p: PlayerGame) -> void:
 	p.swap_stones()
 	if Enhance.swap_gain(p) >= 1.0:
 		Enhance.swap(p)
+	if Enhance.rune_gain(p) >= 1.0:
+		Enhance.swap_rune(p)
 
 
 func _team_up(p: PlayerGame) -> void:   # 더 좋은 영웅을 얻으면 물러나는 영웅을 초기화해 키우고, 레이드의 영웅들도 키움

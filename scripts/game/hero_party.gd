@@ -125,6 +125,10 @@ static func toggle(p, kind: String, id: String) -> bool:   # 직접 고르기
 	return true
 
 
+static func auto_better(p, kind: String) -> bool:   # 직접 짠 편성보다 자동 편성이 더 센지 (레이드 약점은 날마다 바뀜)
+	return p.hero_teams.has(kind) and total(p, kind, best(p, kind)) > total(p, kind, team(p, kind)) + 1e-6
+
+
 static func auto(p, kind: String) -> void:
 	p.hero_teams.erase(kind)
 

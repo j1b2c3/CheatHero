@@ -35,7 +35,11 @@ const RAID_STEP := 2.2   # 세 팀의 힘이 2.2배 늘 때마다 1단계
 static func raid_level(mult: float) -> int:
 	if mult < 0.1:
 		return 0
-	return int(floor(log(mult * 10.0) / log(RAID_STEP) + 1e-9)) + 1
+	return int(raid_deep(mult))
+
+
+static func raid_deep(mult: float) -> float:   # 소수까지 센 단계
+	return log(maxf(mult, 0.1) * 10.0) / log(RAID_STEP) + 1e-9 + 1.0
 
 
 # 1단계 보스 기준 보상표(소환권). 뒤 단계는 x1.5
@@ -84,8 +88,8 @@ static func raid_first(p) -> int:   # 오늘 새로 깨는 단계 수
 	return raid_today(p) - int(raid_rec(p)[HeroParty.weak(p) + 1])
 
 
-static func raid_near(p) -> float:   # 지금 편성이 오늘 약점의 다음 단계에 얼마나 가까운지
-	return clampf((log(maxf(raid_damage_mult(p), 0.1) * 10.0) / log(RAID_STEP) + 1.0) / (raid_today(p) + 1.0), 0.0, 1.0)
+static func raid_near(p) -> float:   # 오늘 단계에서 다음 단계까지 얼마나 찼는지
+	return clampf(raid_deep(raid_damage_mult(p)) - raid_today(p), 0.0, 1.0)
 
 
 static func raid_n(p) -> int:   # 카드와 편성 창에 보여 줄 횟수: 다 썼으면 내일의 무료 몫

@@ -53,6 +53,7 @@ var tabs: TabContainer
 var summon_rows := {}
 var ad_free_buttons := {}   # 무료 1연·광고 버튼
 var ad_buttons := {}
+var raid_form_btn: Button   # 레이드 카드의 [편성]
 var gift_btn: Button   # 접속 선물 칩
 var side_extra: Array = []   # 전투 화면 칩 [절전, 골드 버프, 공격 버프]
 var _ev_chips: Array[Button] = []   # [각성, 질풍]
@@ -6174,11 +6175,16 @@ func _rows(v: VBoxContainer, rows: Array) -> void:   # 창 안의 표 줄 (환�
 
 
 # ── 성장 탭 ──
+func _grow_n(gm, i: int) -> Array:   # [비용, 횟수]. 묶음을 다 살 골드가 없으면 실제로 살 만큼만
+	var r: Array = gm.stat_cost_n(i, grow_mult)
+	return r if r[0] <= gm.gold else gm.stat_cost_n(i, 1000000)
+
+
 # G-11 — 줄 비용을 위쪽 배수(x10·x100·최대)만큼
 func _grow_cost_text(gm, i: int) -> String:
 	if grow_mult == 1:
 		return NumFmt.korean(ceilf(gm.stat_cost(i)))
-	var r: Array = gm.stat_cost_n(i, grow_mult)
+	var r := _grow_n(gm, i)
 	if int(r[1]) == 0:
 		return NumFmt.korean(ceilf(gm.stat_cost(i)))
 	return "%s (%d회)" % [NumFmt.korean(ceilf(r[0])), int(r[1])]
@@ -9284,7 +9290,7 @@ func _build_contents() -> void:
 	ct["raid"] = _tall(_banner(duo, 9, null, ""), _raid_draw)
 	var rrow := HBoxContainer.new()
 	ct["raid"]["side"].add_child(rrow)
-	_btn(rrow, "편성", func(): _hero_popup("raid"))
+	raid_form_btn = _btn(rrow, "편성", func(): _hero_popup("raid"))
 	btn_raid = _btn(rrow, "", func():
 		# 신기록 여부는 run_raid 결과의 first 로 봄)
 		var r := {}
@@ -9493,6 +9499,14 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			var bt := HeroParty.traits(game).map(func(t): return Companions.TRAITS[t][0])
 			hl.text = "약점 %s x%d   %s·%s x%s" % [Companions.ROLES[HeroParty.weak(game)], int(HeroParty.WEAK_X), bt[0], bt[1], ids.filter(func(id): return HeroParty.fits(game, id)).reduce(func(a, id): return maxf(a, HeroParty.TRAIT_X[Companions.trait_lv(game, id)]), HeroParty.TRAIT_X[0])]
 			_chips(chips, Unlocks.rewards(game, "raid", Unlocks.raid_n(game)), 30)
+			for q in faces.get_children():
+				q.free()
+			for r in range(Companions.ROLES.size()):   # 약점마다의 기록
+				_pic(faces, _role_icon(r, 26), 26)
+				var rl := Label.new()
+				rl.text = str(int(Unlocks.raid_rec(game)[r + 1]))
+				rl.add_theme_color_override("font_color", UiTheme.GOLD if r == HeroParty.weak(game) else UiTheme.TEXT_DIM)
+				faces.add_child(rl)
 		else:
 			var f: int = game.hero_floor
 			var to := HeroParty.reach(game)
@@ -9521,9 +9535,11 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 			tiles[i].disabled = id == ""
 		for i in range(cells.size()):
 			_hero_tile(cells[i], own[i], "편성" if ids.has(own[i]) else Companions.trait_i(own[i], 0) if raid and HeroParty.fits(game, own[i]) else "")
+		var ab := HeroParty.auto_better(game, kind)   # 더 센 편성이 있으면 그것부터
 		go.disabled = not can
-		_hl(go, can)
-		_hl(up, not can and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
+		_hl(auto, ab)
+		_hl(go, can and not ab)
+		_hl(up, not can and not ab and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -9587,10 +9603,12 @@ func _refresh_contents() -> void:
 	ct["tower"]["pic"].queue_redraw()
 	if ct["raid"]["open"]:
 		var rlv := Unlocks.raid_lv(gm)
-		ct["raid"]["sub"].text = "레이드 %d단계 · 약점 %s" % [maxi(rlv, 1), Companions.ROLES[HeroParty.weak(gm)]]
+		ct["raid"]["sub"].text = "최고 %d단계 · %s 약점 %d단계" % [maxi(rlv, 1), Companions.ROLES[HeroParty.weak(gm)], maxi(Unlocks.raid_today(gm), 1)]
+		var rab := HeroParty.auto_better(gm, "raid")   # 더 센 편성이 있으면 그것부터
+		_hl(raid_form_btn, rab)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
 		_raid_btn(btn_raid)
-		_hl(btn_raid, Unlocks.raid_ready(gm))
+		_hl(btn_raid, Unlocks.raid_ready(gm) and not rab)
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
@@ -10078,6 +10096,9 @@ func _build_enhance() -> void:
 			if not Enhance.any(game, si) and si == 2 and Enhance.swap_gain(game) >= 1.0:   # 쓸 곳 없이 쌓인 재료가 있으면 먼저 교환
 				_claim("재료 교환", func(): Enhance.swap(game))
 				return
+			if not Enhance.any(game, si) and si == 2 and Enhance.rune_gain(game) >= 1.0:
+				_claim("재료 교환", func(): Enhance.swap_rune(game))
+				return
 			if not Enhance.any(game, si):   # 재료가 없을 때는 얻는 곳으로
 				_open_page("던전")
 				return
@@ -10142,8 +10163,9 @@ func _refresh_enhance() -> void:
 				_tile_state(b, "", can, 1.0 if done else Enhance.have(gm, si, t) / Enhance.cost(gm, si, t))
 			var get_mat: bool = not Enhance.any(gm, si) and Dungeons.can_run(gm, 1) and range(1, Enhance.TRACKS.size()).any(func(t): return Enhance.lvl(gm, si, t) < Enhance.cap(gm, t))
 			var swp574: bool = si == 2 and not Enhance.any(gm, si) and Enhance.swap_gain(gm) >= 1.0
-			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 얻기" if get_mat else "모두 강화"
-			enh_all[si].disabled = not get_mat and not swp574 and not Enhance.any(gm, si)
+			var to_rune := Enhance.rune_gain(gm) if si == 2 and not swp574 and not Enhance.any(gm, si) else 0.0   # 영웅도 모두 최대면 룬으로
+			enh_all[si].text = "재료 교환\n+%s" % NumFmt.korean(Enhance.swap_gain(gm)) if swp574 else "재료 교환\n룬 +%s" % NumFmt.korean(to_rune) if to_rune >= 1.0 else "재료 얻기" if get_mat else "모두 강화"
+			enh_all[si].disabled = not get_mat and not swp574 and to_rune < 1.0 and not Enhance.any(gm, si)
 			var spare := [0, 0]   # [합성할 수 있는지, 분해할 수 있는지]
 			for k in range(Formulas.GRADE_COUNT):
 				var ex: int = int(gm.holdings[si][k]) - Formulas.STAR_COPIES[-1]
@@ -11556,7 +11578,7 @@ func _layout_page(open: bool) -> void:
 	page_close_btn.icon = UiTheme.icon("res://assets/art/ui_close.png", 24)
 	page_close_btn.tooltip_text = "닫기"
 	if gift_btn != null:
-		gift_btn.visible = not open and Daily.gift_wait(game) >= 0.0
+		gift_btn.visible = Daily.gift_wait(game) == 0.0 or not open and Daily.gift_wait(game) > 0.0
 	for nm in menu_btns:   # 열린 메뉴 버튼 강조
 		_set_tab_on(menu_btns[nm], open and _in_menu(nm))
 
@@ -12224,7 +12246,7 @@ func _refresh() -> void:
 	ad_buttons["head"].visible = Ads.total_used(gm) < Ads.DAILY_TOTAL and ["gold", "atk", "gem", "summon"].any(func(k): return ad_buttons[k].visible)
 	ad_buttons["head"].text = "무료 보상" if Ads.skip(gm) else "광고 보상"
 	var gw := Daily.gift_wait(gm)   # 접속 선물 칩 갱신
-	gift_btn.visible = gw >= 0.0 and not page_area.visible
+	gift_btn.visible = gw == 0.0 or gw > 0.0 and not page_area.visible   # 메뉴를 열어도 받을 수 있으면 보임
 	gift_btn.text = "받기" if gw == 0.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]
 	_chip_lit(gift_btn, gw == 0.0)
 	_dot_on(gift_btn, gw == 0.0)
@@ -12616,7 +12638,7 @@ func _refresh() -> void:
 	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))
 	for i in range(4 if not _ticking or _tick_n % 2 == 0 and stat_rows[0].is_visible_in_tree() else 0):
 		var snx: Array = gm.stats.duplicate()   # 다음 1레벨이 골드 능력치 배율(전투력)을 몇 % 올리는지
-		snx[i] += 1 if grow_mult == 1 else maxi(1, int(gm.stat_cost_n(i, grow_mult)[1]))
+		snx[i] += 1 if grow_mult == 1 else maxi(1, int(_grow_n(gm, i)[1]))
 		var sgain := (PlayerGame.gold_part(snx) / PlayerGame.gold_part(gm.stats) - 1.0) * 100.0
 		# 치명 행이 0% 일 때 레벨당 효과(확률 +0.1%, 피해 +1%)와 짝 능력치를 안내
 		var sn: int = snx[i] - gm.stats[i]

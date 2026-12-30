@@ -45,6 +45,17 @@ static func keep(p, title: String, fn: Callable) -> void:
 	p.mats = had[5]
 	p.tk = had[6]
 	if g > 0.0 or o > 0.0 or not its.is_empty():
+		for m in p.inbox:   # 안 받은 것이 있으면 그 우편에 더함 (날마다 같은 줄이 쌓이지 않게)
+			if m[0] == title and m.size() > 4:
+				m[2] += g
+				m[3] += o
+				for it in its:
+					var same: Array = m[4].filter(func(x): return x[0] == it[0])
+					if same.is_empty():
+						m[4].append(it)
+					else:
+						same[0][1] += it[1]
+				return
 		send(p, title, "", g, o)
 		p.inbox[-1].append(its)
 
@@ -101,7 +112,7 @@ static func _daily(p, title: String, gems: float, gold := 0.0) -> void:   # 날�
 
 # 하루가 바뀔 때 (PlayerGame._day_pass)
 static func on_new_day(p) -> void:
-	_daily(p, "접속 선물", DAILY_GEMS, 0.0 if p.batch_cheat else Daily.gold_hours(p, 1.0))
+	_daily(p, "매일 선물", DAILY_GEMS, 0.0 if p.batch_cheat else Daily.gold_hours(p, 1.0))
 	for id in Packages.SUB:   # 월정액 하루 몫
 		if int(p.subs.get(id, 0)) > 0:
 			p.subs[id] = int(p.subs[id]) - 1

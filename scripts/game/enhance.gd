@@ -185,6 +185,49 @@ static func swap(p) -> float:
 	return got
 
 
+const RUNE_RATE := 4.0   # 강화 던전 이만큼의 영혼석이나 훈련서가 던전 1회분 룬으로
+
+
+# 룬 교환: 싸우는 영웅과 레이드 영웅이 모두 최대 레벨이면, 한 번 더 돌파해 오를 레벨 몫을 뺀 [영혼석, [역할 훈련서 넷]]
+#   패키지를 사면 60일차부터 늘 최대라 영혼석과 훈련서도 쓸 곳이 없음
+static func hero_spare(p) -> Array:
+	var none := [0.0, [0.0, 0.0, 0.0, 0.0]]
+	if lvl(p, 2, 2) < cap(p, 2):
+		return none
+	var ids := Companions.party(p).duplicate()
+	for id in HeroParty.team(p, "raid"):
+		if not ids.has(id):
+			ids.append(id)
+	var soul: float = float(p.mats[2]) - next_cost(p, 2, 2, 3)
+	var books: Array = p.books.map(func(x): return float(x))
+	for id in ids:
+		var n := Companions.lv(p, id)
+		if n < Companions.lv_cap(p, id):
+			return none
+		for i in range(n, n + Companions.LV_STAR):
+			soul -= Companions.cost_at(id, i)
+			books[Companions.role_i(id)] -= Companions.book_cost(id, i)
+	return none if ids.is_empty() else [maxf(soul, 0.0), books.map(func(x): return maxf(x, 0.0))]
+
+
+static func rune_gain(p) -> float:
+	var sp := hero_spare(p)
+	var run := Dungeons.rewards(p, 1)
+	return floorf(sp[1].reduce(func(a, x): return a + x, sp[0]) / maxf(run[2][1], 1.0) / RUNE_RATE * run[1][1])
+
+
+static func swap_rune(p) -> float:
+	var got := rune_gain(p)
+	if got < 1.0:
+		return 0.0
+	var sp := hero_spare(p)
+	p.mats[2] = float(p.mats[2]) - sp[0]
+	for r in range(p.books.size()):
+		p.books[r] = float(p.books[r]) - sp[1][r]
+	p.runes += got
+	return got
+
+
 static func any(p, s: int) -> bool:   # 지금 살 수 있는 강화가 있는지 (표시용)
 	return range(TRACKS.size()).any(func(t): return can_buy(p, s, t))
 

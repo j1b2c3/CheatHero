@@ -680,6 +680,11 @@ func _test_player() -> void:
 	var nx_t := Tutorial.next_unlock(nxu)
 	nxu.max_g = Enhance.cap_stage(nxu)
 	_check("next unlock shows cap", nx_t == "강화 한도 +1   " + Formulas.label(nxu.max_g) and Enhance.cap(nxu, 1) == nx_cap + 1, nx_t)
+	var ab_was := HeroParty.auto_better(up, "raid")   # 직접 짠 편성이 자동보다 약하면 알림
+	up.hero_teams["raid"] = [HeroParty.best(up, "raid")[-1]]
+	var ab_low := HeroParty.auto_better(up, "raid")
+	HeroParty.auto(up, "raid")
+	_check("raid auto better", not ab_was and ab_low == (HeroParty.best(up, "raid").size() > 1) and not HeroParty.auto_better(up, "raid"), str([ab_was, ab_low]))
 	up.best = rk_was   # 깨기 전에 도달만 한 단계도 유지
 	up.raid_best = [0, 0, 0]
 	up.raid_peak = [0, 0]
@@ -918,6 +923,26 @@ func _test_player() -> void:
 	var smt_k := Enhance.next_cost(smt, 0, 2, 3)
 	var smt_g := Enhance.swap(smt)
 	_check("material swap", smt_0 == 0.0 and smt_g == floorf((2e9 - 2.0 * smt_k) / 20.0) and smt.mats == [smt_k, 5.0, 7.0 + smt_g, smt_k, 0.0] and Enhance.swap(smt) == 0.0, "%s %s" % [smt_g, smt.mats])
+	var rsw := PlayerGame.new(3)   # 룬 교환: 영웅이 모두 최대일 때만, 다음 돌파 몫은 남김
+	rsw.best = 20000
+	rsw.max_g = 20000
+	rsw.comp_party = [Companions.HERO]
+	rsw.hero_teams = {"raid": [Companions.HERO]}
+	rsw.enh[2] = [0, 0, Enhance.cap(rsw, 2)]
+	rsw.mats[2] = 1e12
+	rsw.books = [1e12, 1e12, 1e12, 1e12]
+	var rsw_0 := Enhance.swap_rune(rsw)
+	Companions._s(rsw, Companions.HERO, Companions.LV, Companions.lv_cap(rsw, Companions.HERO))
+	var rsw_g := Enhance.rune_gain(rsw)
+	var rsw_r := rsw.runes
+	var rsw_got := Enhance.swap_rune(rsw)
+	Companions._s(rsw, Companions.HERO, Companions.N, 99999)
+	while Companions.star_up(rsw, Companions.HERO) and Companions.lv_cap(rsw, Companions.HERO) < Companions.lv(rsw, Companions.HERO) + Companions.LV_STAR:
+		pass
+	var rsw_up := 0
+	while Companions.up(rsw, Companions.HERO):
+		rsw_up += 1
+	_check("hero material to runes", rsw_0 == 0.0 and rsw_got > 0.0 and rsw_got == rsw_g and is_equal_approx(rsw.runes, rsw_r + rsw_got) and rsw_up >= Companions.LV_STAR, str([rsw_0, rsw_g, rsw_got, rsw_up]))
 	var swp := PlayerGame.new(1)   # 남는 승급석만 다이아로: 100단까지 드는 몫은 그대로
 	swp.tier = 97
 	swp.stones = 980 + 990 + 1000 + 7
@@ -1159,6 +1184,13 @@ func _test_player() -> void:
 	mlf_m = mlf.inbox.filter(func(m): return m[0] == "시즌 패스 보상")
 	mlf_r += [mlf_m.size(), mlf.inbox.filter(func(m): return m[0] == "못 받은 보상").size(), mlf.season_claimed.is_empty()]
 	mlf.from_dict(JSON.parse_string(JSON.stringify(mlf.to_dict())))
+	var mlk := PlayerGame.new(16)   # 못 받은 보상은 안 받은 우편에 더함
+	for mlk_i in range(3):
+		Mailbox.keep(mlk, "못 받은 보상", func():
+			mlk.gems += 100.0
+			mlk.mats[0] += 5.0)
+	mlk.inbox = JSON.parse_string(JSON.stringify(mlk.inbox))
+	_check("unclaimed mail stacks", mlk.inbox.size() == 1 and mlk.inbox[0][2] == 300.0 and mlk.inbox[0][4] == [["mat_0", 15.0]], str(mlk.inbox))
 	var mlf_t := mlf.grade_tickets()
 	var mlf_mat: float = mlf.mats[0]
 	Mailbox.claim_all(mlf)
