@@ -273,7 +273,7 @@ static func synth(p, s: int) -> int:
 static func auto(p) -> int:
 	var n := 0
 	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
-	synth(p, 4)   # 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해
+	synth(p, 4)   # 유물은 먼저 합성(상위 등급 강화), 나머지 잉여는 분해. 장비·펫까지 합성하면 조각이 줄어 30일 도달이 5백 칸 느려짐
 	for s in PlayerGame.SYS:
 		melt(p, s)
 	var again := true

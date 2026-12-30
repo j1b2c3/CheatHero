@@ -8085,6 +8085,7 @@ func _step_reset_popup() -> void:
 	dlg.dialog_text = "보스 피해, 던전 보상, 방치 시간을 다시 고릅니다."
 	dlg.ok_button_text = "초기화  %s" % NumFmt.korean(PlayerGame.STEP_RESET)
 	dlg.cancel_button_text = "취소"
+	dlg.get_ok_button().icon = UiTheme.icon("res://assets/icons/cur_gem.png", 24)
 	dlg.get_ok_button().disabled = game.gems < PlayerGame.STEP_RESET
 	dlg.confirmed.connect(func(): game.reset_steps(); _refresh())
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
@@ -9756,7 +9757,8 @@ func _refresh_contents() -> void:
 				rb.visible = op
 				rb.disabled = gm.exp_teams.has(id)
 				rb.icon = UiTheme.icon("res://assets/icons/book_%d.png" % Unlocks.exp_role(gm, id), 28)
-				rb.text = "%s +%s" % [Companions.ROLES[Unlocks.exp_role(gm, id)], NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8))]
+				rb.tooltip_text = Companions.ROLES[Unlocks.exp_role(gm, id)]
+				rb.text = "+%s" % [NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8))]
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
 
@@ -12591,7 +12593,7 @@ func _refresh() -> void:
 	bb.visible = _at_wall() and battle_view._fail_t <= 0.0 and not battle_view.in_contest() and battle_view._world_t <= 0.0
 	bb.offset_top = 62.0 if battle_view.low() else 182.0 if battle_view._wide() else 98.0   # 메뉴를 연 낮은 화면에서는 용사 머리 위를 비우게 보스 막대 바로 아래로
 	var cpw := chips.get_children().reduce(func(a: float, c: Control): return a + (c.get_combined_minimum_size().x + 6.0 if c.visible else 0.0), 0.0) as float
-	chips.columns = 5 if battle_view._wide() else 3 if battle_view.low() and (cpw <= 166.0 or not bb.visible) else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로, [강해지기] 줄과 부딪힐 때만 세로로
+	chips.columns = 5 if battle_view._wide() else 3 if battle_view.low() and (chips.position.x + cpw <= (battle_view.size.x - bb.get_combined_minimum_size().x) / 2.0 or not bb.visible) else 1   # 낮은 화면에서는 뒷줄 영웅을 가리지 않게 한 줄로, [강해지기] 줄과 부딪힐 때만 세로로
 	chips.visible = maxf(battle_view._fail_t, maxf(battle_view._win_t, battle_view._world_t)) <= 0.0   # 큰 띠와 겹치지 않게
 	battle_view.chip_r = maxf(166.0, chips.position.x + chips.get_combined_minimum_size().x + 8.0)
 	for sb: Button in comp_sk_btns:

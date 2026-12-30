@@ -5,7 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	Lang.use("en")
 	var bad := 0
-	for c in [["환생 15회", "Rebirth 15"], ["우주 소풍 시즌 시작", "Space Picnic Season Begins"], ["균열 토벌 시작", "Rift Hunt Begins"], ["60일차 · 환생 52회 · 승급 32단", "Day 60 · Rebirth 52 · Rank 32"], ["월드 4 개방!  UR 등급 등장", "World 4 Unlocked!  UR grade added"], ["영웅 소환 10회 +2", "Heroes Summon x10 +2"], ["초원 기사단장", "Meadow Knight Commander"], ["20초마다 8초", "8s every 20s"], ["장비 도감 ▶", "Gear Codex ▶"], ["전투력 +0.79%", "Power +0.79%"], ["골드 1.25aa", "Gold 1.25aa"], ["Lv 3", "Lv 3"], ["368.6% (3중)", "368.6% (3x)"], ["작은\n모래시계", "Small\nHourglass"], ["총 소환: 3회\n업적: 2개 달성", "Total Summons: 3\nAchievements: 2"]]:
+	for c in [["환생 15회", "Rebirth 15"], ["우주 소풍 시즌 시작", "Space Picnic Season Begins"], ["균열 토벌 시작", "Rift Hunt Begins"], ["60일차 · 환생 52회 · 승급 32단", "Day 60 · Rebirth 52 · Rank 32"], ["월드 4 개방!  UR 등급 등장", "World 4 Unlocked!  UR grade added"], ["영웅 소환 10회 +2", "Hero Summon x10 +2"], ["조각 획득 +80%", "Shard Gain +80%"], ["치명 확률  281.4% (2중 치명)", "Crit Rate  281.4% (2x Crit)"], ["초원 기사단장", "Meadow Knight Commander"], ["20초마다 8초", "8s every 20s"], ["장비 도감 ▶", "Gear Codex ▶"], ["전투력 +0.79%", "Power +0.79%"], ["골드 1.25aa", "Gold 1.25aa"], ["Lv 3", "Lv 3"], ["368.6% (3중)", "368.6% (3x)"], ["작은\n모래시계", "Small\nHourglass"], ["총 소환: 3회\n업적: 2개 달성", "Total Summons: 3\nAchievements: 2"]]:
 		if tr(c[0]) != c[1]:
 			bad += 1
 			print("FAIL %s → %s (바라던 것 %s)" % [c[0], tr(c[0]), c[1]])

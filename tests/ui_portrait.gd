@@ -1080,6 +1080,14 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL 전투 중 뒤로 가기")
 	_s.battle_view._ct = {}
+	_s._open_page("도전")   # 영어에서도 원정·탑 단추가 오른쪽에서 잘리지 않게
+	_s._refresh()
+	for ctk in ["raid", "tower", "hero", "exp"]:
+		var ctw: float = _s.ct[ctk]["root"].get_combined_minimum_size().x
+		if ctw > 670.0:
+			fails += 1
+			print("FAIL 도전 화면 폭 ", ctk, " ", ctw)
+	_s._close_page()
 	var stw := 0.0   # 상점 분류 탭이 화면 폭 안에
 	for stb in _s.shop_tab_btns:
 		stw += stb.get_combined_minimum_size().x + 2.0

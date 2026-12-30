@@ -37,9 +37,19 @@ static func title(p, i: int) -> String:
 	return goals(p)[i][0] if i < 6 else "미션 모두 완료"
 
 
-static func start_season(p) -> void:   # 새 시즌. 월드 이벤트가 열려 있으면 그것을 그대로 둠
+static func tick(p) -> void:   # 하루에 한 번. 다른 이벤트와 겹쳐 미뤄 둔 것을 엶
 	if active(p):
 		return
+	if p.wopen_sdone <= p.season_idx:
+		start_season(p)
+	else:
+		start(p, p.pool_world())
+
+
+static func start_season(p) -> void:   # 새 시즌. 월드 이벤트가 열려 있으면 끝난 뒤에 (tick)
+	if active(p):
+		return
+	p.wopen_sdone = p.season_idx + 1
 	p.wopen_season = p.season_idx + 1
 	p.wopen_day = p.day
 	p.wopen_claimed = []
@@ -48,6 +58,8 @@ static func start_season(p) -> void:   # 새 시즌. 월드 이벤트가 열려 
 
 static func start(p, world: int) -> void:
 	if world < 2 or world <= p.wopen_world:
+		return
+	if active(p) and p.wopen_season > 0 and not p.batch_cheat:   # 시즌 이벤트 중이면 끝난 뒤에 (tick)
 		return
 	if active(p) and not p.batch_cheat:   # 7일이 다 가기 전에 다음 월드로 가면 못 받은 것은 우편으로
 		Mailbox.keep(p, "못 받은 보상", func():

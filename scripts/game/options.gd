@@ -58,8 +58,8 @@ static func up_left(p, s: int, i: int) -> int:
 	return ceili(2.0 / RANK_UP[int(p.opts[s][i][1])]) - int(p.opt_pity[s][i])
 
 
-static func batch_n(p) -> int:   # "100회"로 돌릴 때의 횟수 (종류를 되돌릴 룬 10번치는 남김)
-	return clampi(int(p.runes / REROLL_RUNES) - 10, 1, 100)
+static func batch_n(p) -> int:   # "100회"로 돌릴 때의 횟수
+	return clampi(int(p.runes / REROLL_RUNES), 1, 100)
 
 
 static func reroll_many(p, s: int, i: int, n: int) -> bool:   # 종류는 그대로 두고 등급이 오를 때까지 n번. 올랐으면 true
@@ -70,11 +70,13 @@ static func reroll_many(p, s: int, i: int, n: int) -> bool:   # 종류는 그대
 	var kind := int(o[0])
 	var was := int(o[1])
 	var k := 0
-	while (k < n and int(p.opts[s][i][1]) == was) or int(p.opts[s][i][0]) != kind:
+	while k < n and int(p.opts[s][i][1]) == was:
 		p.opt_locks[s][i] = false
 		if not reroll(p, s, i):
 			break
 		k += 1
+	p.opts[s][i][0] = kind
+	p._cp = -1.0
 	var up := int(p.opts[s][i][1]) > was
 	p.opt_locks[s][i] = up and i == PICK and int(p.opts[s][i][1]) >= 3
 	return up

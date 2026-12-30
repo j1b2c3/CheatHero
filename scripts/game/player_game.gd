@@ -117,6 +117,7 @@ var growth_claimed := {}
 var growth_bought := {}
 var wopen_world := 1
 var wopen_day := 1
+var wopen_sdone := 1   # 7일 이벤트를 연 마지막 시즌 번호 (첫 시즌은 신규 이벤트가 대신함)
 var wopen_season := 0   # 시즌 이벤트면 시즌 번호 (1부터), 월드 이벤트면 0
 var wopen_claimed: Array = []
 var rift := {}   # 균열 토벌 진행 (Rift.fresh)
@@ -1522,6 +1523,8 @@ func _day_pass(auto: bool, away := false) -> void:   # away: 한 번도 켜지 �
 		Packages.paid_month(self)
 		Tutorial.skip_stuck(self)
 	Passes.new_season_check(self, auto)
+	if not batch_cheat:
+		WorldOpen.tick(self)
 	if Rift.active(self):
 		if Rift.days_left(self) == Rift.DAYS:
 			season_msg = "균열 토벌 시작"
@@ -1851,7 +1854,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ach_due", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_weak", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ach_due", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_sdone", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_weak", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits", "wish_hero", "dg_lv", "step_pick",
 		"shop_seen",
 		"season_buys",
@@ -1967,6 +1970,12 @@ func from_dict(d: Dictionary) -> void:
 		Companions.scale_old(self)
 	if not d.has("books"):
 		Companions.merge_old(self)
+	if not d.has("wopen_sdone"):
+		wopen_sdone = season_idx + 1
+	for k in comp.keys():   # 지금은 없는 영웅
+		if Companions.info(k).is_empty():
+			comp.erase(k)
+	comp_party = comp_party.filter(func(id): return comp.has(id))
 	if not Companions.owned(self, Companions.HERO):   # 옛 저장: 용사가 늘 함께 싸우던 때
 		Companions.give_hero(self)
 	while dg_lv.size() < Dungeons.NAMES.size():   # 옛 저장: 뒤에 넣은 던전
@@ -2027,4 +2036,6 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # loaded: 지�
 				offline_reward(away)
 				seen(now)
 			return true
+	if FileAccess.file_exists(path_str):   # 셋 다 상함: 새 게임이 덮기 전에 남겨 둠
+		DirAccess.copy_absolute(path_str, path_str + ".bad")
 	return false

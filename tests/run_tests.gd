@@ -1322,7 +1322,7 @@ func _test_player() -> void:
 	rfo_d["rift"] = {}
 	rfo.from_dict(JSON.parse_string(JSON.stringify(rfo_d)))
 	_check("rift empty save", rfo.rift == {}, str(rfo.rift))
-	var sev := PlayerGame.new(20)   # 새 시즌에 7일 이벤트: 월드 이벤트 중이면 건너뜀, 새 월드에 들어가면 월드 이벤트로 바뀜
+	var sev := PlayerGame.new(20)   # 새 시즌에 7일 이벤트: 월드 이벤트와 겹치면 뒤에 온 것이 끝난 뒤에 열림
 	sev.day = Passes.SEASON_DAYS + 1
 	Passes.new_season_check(sev, false)
 	var sev_r := [sev.wopen_season, WorldOpen.active(sev), WorldOpen.prog(sev, 5)]
@@ -1330,13 +1330,32 @@ func _test_player() -> void:
 	sev_r.append(WorldOpen.claim(sev, 5))
 	sev.from_dict(JSON.parse_string(JSON.stringify(sev.to_dict())))
 	sev_r += [WorldOpen.key(sev, 5), WorldOpen.claim(sev, 5)]
+	while sev.pool_world() < 2:
+		sev.max_g += 100
 	WorldOpen.start(sev, 2)
-	sev_r += [sev.wopen_season, WorldOpen.key(sev, 5)]
+	sev_r += [sev.wopen_season, sev.wopen_world]
+	sev.day += 6
+	WorldOpen.tick(sev)
+	sev_r.append(sev.wopen_world)
+	sev.day += 1
+	WorldOpen.tick(sev)
+	sev_r += [sev.wopen_season, sev.wopen_world]
 	sev.day = Passes.SEASON_DAYS * 2 + 1
 	sev.wopen_day = sev.day - 3
 	Passes.new_season_check(sev, false)
 	sev_r.append(sev.wopen_season)
-	_check("season event", str(sev_r) == str([2, true, [0, 10], true, "qh", false, 0, "qh", 0]), str(sev_r))
+	sev.day += 4
+	WorldOpen.tick(sev)
+	sev_r.append(sev.wopen_season)
+	sev.day += 7
+	WorldOpen.tick(sev)   # 한 시즌에 한 번만
+	sev_r.append(WorldOpen.active(sev))
+	var sev_o: Dictionary = sev.to_dict()   # 지금은 없는 영웅이 든 저장
+	sev_o["comp"]["c99"] = [1, 0]
+	sev_o["comp_party"].append("c99")
+	sev.from_dict(JSON.parse_string(JSON.stringify(sev_o)))
+	sev_r.append(sev.comp.has("c99") or sev.comp_party.has("c99"))
+	_check("season event", str(sev_r) == str([2, true, [0, 10], true, "qh", false, 2, 1, 1, 0, 2, 0, 3, false, false]), str(sev_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
