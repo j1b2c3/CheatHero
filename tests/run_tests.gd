@@ -905,7 +905,7 @@ func _test_player() -> void:
 	_check("move code settles time away", cod_o.day == 2 and cod_o.offline_gold > 0.0, "%d일 %s" % [cod_o.day, cod_o.offline_gold])
 	var cod_bad: Array = ["", "안녕", "CH1.", "CH1.abcd", cod.left(cod.length() / 8 * 4), cod.substr(4)].filter(func(q): return not PlayerGame.from_code(q).is_empty())
 	_check("move code round trip", is_equal_approx(cod_p.cp(), svx.cp()) and cod_p.day == svx.day and cod_bad.is_empty(), "%d자 %s" % [cod.length(), cod_bad])
-	var svx_tmp := ["blocked", "farming", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
+	var svx_tmp := ["blocked", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
 	var svx_bad := []
 	for svx_q in svx.get_property_list():
 		var svx_k: String = svx_q["name"]
@@ -1398,7 +1398,7 @@ func _test_player() -> void:
 		rfa.day = rf_d
 		rf_on.append(Rift.active(rfa))
 	_check("rift opens third week", rf_on == [true, false, true, true, false, true], str(rf_on))
-	for rf_c in [[5, [0], 300], [5, [1], 262], [5, [2], 300], [2, [0], 299], [1, [0], 245]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
+	for rf_c in [[5, [0], 300], [5, [1], 300], [5, [2], 300], [2, [0], 299], [1, [0], 245]]:   # 8분씩 하루 몇 번, 고른 축복 → 7일째 단계 (rf_c[2] 에서 5 안쪽)
 		var rfp := PlayerGame.new(20)
 		rfp.day = 43
 		var rf_up := 0
@@ -1701,6 +1701,8 @@ func _test_player() -> void:
 	# 행운 룰렛 — 하루 2회 제한, 완주 상자는 10번째에 한 번
 	var rm := PlayerGame.new()
 	rm.gems = 0.0
+	for ptk in ["login", "dungeon", "qh", "dshop", "events", "record"]:   # 미션 60점
+		rm.daily[ptk] = 9
 	_check("roulette daily cap", Daily.spin_roulette(rm) >= 0 and Daily.spin_roulette(rm) >= 0 and Daily.spin_roulette(rm) < 0, "")
 	rm.weekly["spin"] = 9
 	rm.daily["spin"] = 0
@@ -1720,6 +1722,8 @@ func _test_player() -> void:
 	var dcm := PlayerGame.new()
 	dcm.day = 8
 	dcm.gems = 0.0
+	for ptk in ["login", "dungeon", "qh", "dshop", "events", "record"]:   # 미션 60점
+		dcm.daily[ptk] = 9
 	# 칸마다 다른 다이아
 	var dn := 0
 	var dsum := 0.0
@@ -1744,12 +1748,17 @@ func _test_player() -> void:
 	_check("late weekly and spare stones", Daily.WSLOTS.size() == range(Daily.WSLOTS.size()).map(func(i): return Daily.wslot_info(lwq, i)[1]).filter(func(k): return k != "tower").size() and lwq_s == "cur_stone" and Daily.gift(lwq, ["cur_stone", 1.0])[0] == "cur_gem", lwq_s)
 	_check("korean drift", NumFmt.korean(50.0000000001) == "50" and NumFmt.korean(0.25) == "0.25", NumFmt.korean(50.0000000001))
 	# 빙고 — 하루 4칸, 줄 완성 보상, 같은 칸 재개방 불가
+	var evb := PlayerGame.new(1)   # 하루 횟수의 마지막 하나는 일일 미션 60점에서
+	var evb0 := Daily.roulette_left(evb)
+	for evk in ["login", "dungeon", "qh", "dshop", "events", "record"]:
+		evb.daily[evk] = 9
+	_check("missions give event try", evb0 == Daily.ROULETTE_DAILY - 1 and Daily.roulette_left(evb) == Daily.ROULETTE_DAILY, "%d %d" % [evb0, Daily.roulette_left(evb)])
 	var wevp := PlayerGame.new(1)   # 한 주에 하나씩 돌아가고, 한 주 몫은 셋을 함께 열던 때(약 11,200)와 비슷함
 	var wev_on := []
 	for ew in [1, 7, 8, 14, 15, 21, 22]:
 		wevp.day = ew
 		wev_on.append([Daily.roulette_left(wevp), Daily.dice_left(wevp), Daily.bingo_left(wevp)])
-	_check("one weekly event at a time", wev_on == [[2, 0, 0], [2, 0, 0], [0, 3, 0], [0, 3, 0], [0, 0, 4], [0, 0, 4], [2, 0, 0]], str(wev_on))
+	_check("one weekly event at a time", wev_on == [[1, 0, 0], [1, 0, 0], [0, 2, 0], [0, 2, 0], [0, 0, 3], [0, 0, 3], [1, 0, 0]], str(wev_on))
 	var wev_sum := [14.0 * Daily.ROULETTE.reduce(func(a, x): return a + (x[1] if x[0] == "cur_gem" else 0.0), 0.0) / 8.0 + Daily.ROULETTE_BOX,
 			21.0 * Daily.DICE_GEMS.reduce(func(a, b): return a + b, 0.0) / Daily.DICE_TILES + Daily.DICE_BOX.reduce(func(a, b): return a + b), 12.0 * Daily.BINGO_LINE_TK * PlayerGame.PULL_GEMS + Daily.BINGO_BOX]
 	_check("weekly event worth", wev_sum.all(func(x): return absf(x / 11225.0 - 1.0) < 0.08), str(wev_sum))
@@ -1757,6 +1766,8 @@ func _test_player() -> void:
 	bm.day = 15
 	bm.gems = 0.0
 	bm.weekly["bingocells"] = [0, 1, 2, 3]
+	for ptk in ["login", "dungeon", "qh", "dshop", "events", "record"]:   # 미션 60점
+		bm.daily[ptk] = 9
 	_check("bingo line reward", Daily.open_bingo(bm, 4) and bm.gems == 0.0 and bm.tk[3] == Daily.BINGO_LINE_TK and not Daily.open_bingo(bm, 4) and Daily.bingo_lines(Daily.bingo_cells(bm)) == 1, str(bm.gems))
 	_check("bingo daily cap", Daily.open_bingo(bm, 10) and Daily.open_bingo(bm, 19) and Daily.open_bingo(bm, 20) and not Daily.open_bingo(bm, 24), "")
 	var bml := PlayerGame.new(1)   # 껐다 켜도 연 칸은 연 채로 (저장하면 정수가 실수로 바뀌어 같은 칸을 다시 열고 줄 보상을 또 받았음)
@@ -1816,6 +1827,9 @@ func _test_player() -> void:
 	var gf0 := gfg.gems
 	var gf_early := Daily.claim_gift(gfg)
 	Daily.online_tick(gfg, 600.0)
+	var gfe := PlayerGame.new()   # 저녁에는 둘 다 바로
+	gfe.daily["eve"] = true
+	_check("evening gift", Daily.claim_gift(gfe) + Daily.claim_gift(gfe) == 900.0 and Daily.gift_wait(gfe) == -1.0, "")
 	var gf1 := Daily.claim_gift(gfg)
 	var gf_again := Daily.claim_gift(gfg)
 	Daily.online_tick(gfg, 3600.0)

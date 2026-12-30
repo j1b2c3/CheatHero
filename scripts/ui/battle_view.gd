@@ -582,7 +582,10 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 				pass
 	if _cfx.is_empty() or _toast_on() or maxf(maxf(_banner_t, _win_t), maxf(_warn_t, _fail_t)) > 0.0:
 		return
-	var ct: Array = _cfx.filter(func(c): return c[3] >= 0.0 or c == _cfx[0])[-1]
+	var named := _cfx.filter(func(c): return c[3] >= 0.0 and (c[0] == "딜러" or float(info.get("ts", 1.0)) < 10.0))   # 빠른 배속에서는 띠가 늘 떠 있어 딜러만
+	if named.is_empty():
+		return
+	var ct: Array = named[-1]
 	_cut_in(font, ground, k, ct[1], ct[2], ROLE_COLORS[ct[0]], clampf(ct[3] / CFX_T, 0.0, 1.0))
 
 

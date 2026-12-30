@@ -38,11 +38,13 @@ static func slot_info(p, i: int) -> Array:
 	if i == 8 and int(p.daily.get("best0", 0)) < 2000:   # 원정이 열리기 전 대체 칸. 하루 도중에 바뀌면 채운 점수가 사라지므로 하루를 시작할 때의 기록으로
 		return ["스테이지 300개 돌파", "kill", 300]
 	if int(p.daily.get("best0", 0)) >= Formulas.STAGES * 4:   # 5월드부터 환생한 날이 아니면 보스는 하루 몇 마리, 골드 강화는 구매자가 며칠에 한 번
-		return ["레이드 1회 도전", "raid", 1] if i == 1 else ["몬스터 300마리 처치", "mon", 300] if i == 3 else s
+		return ["레이드 1회 도전", "raid", 1] if i == 1 else ["몬스터 300마리 처치", "mon", 300] if i == 3 else ["주간 이벤트 1회", "wev", 1] if i == 9 else s   # 막히면 기록도 환생도 며칠에 한 번
 	return s
 
 
 static func count(p, key: String) -> int:
+	if key == "wev":
+		return count(p, "spin") + count(p, "dice") + count(p, "bingo")
 	return int(p.daily.get(key, 0)) + (count(p, "kill") + count(p, "hunt") if key == "mon" else 0)   # 돌파와 반복 사냥을 더한 수
 
 
@@ -75,7 +77,7 @@ const WSLOTS := [
 	["무한의 탑 5층 오르기", "tower", 5],
 	["보스 50마리 처치", "boss", 50],
 	["골드 강화 100회", "upg", 100],
-	["돌발 이벤트 15회", "events", 15],
+	["돌발 이벤트 10회", "events", 10],
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
 const WCHEST_GEMS := [2000.0, 2500.0, 3300.0, 4200.0]   # 리그 주간 정산(한 주 약 8,000)을 옮김 / 길드 주간 우편을 옮김
@@ -175,8 +177,19 @@ static func gift(p, it: Array) -> Array:   # [그림, 다이아·시간·일·�
 	return [it[0], maxf(Dungeons.rewards(p, 1)[2][1], 15.0) * it[1]]
 
 
+const EV_POINTS := 60   # 하루 횟수 가운데 마지막 하나는 일일 미션 60점에서
+
+
+static func ev_bonus(p) -> bool:
+	return points(p) >= EV_POINTS
+
+
+static func _tries(p, k: int, key: String, daily: int) -> int:
+	return maxi(daily - int(not ev_bonus(p)) - count(p, key), 0) if week_event(p) == k else 0
+
+
 static func roulette_left(p) -> int:
-	return ROULETTE_DAILY - count(p, "spin") if week_event(p) == 0 else 0
+	return _tries(p, 0, "spin", ROULETTE_DAILY)
 
 
 # 멈춘 칸을 돌려준다. 횟수가 없으면 -1
@@ -209,7 +222,7 @@ static func dice_box(from: int, to: int) -> float:   # 이번에 넘은 바퀴�
 
 
 static func dice_left(p) -> int:
-	return DICE_DAILY - count(p, "dice") if week_event(p) == 1 else 0
+	return _tries(p, 1, "dice", DICE_DAILY)
 
 
 static func dice_pos(p) -> int:
@@ -256,7 +269,7 @@ static func bingo_cells(p) -> Array:
 
 
 static func bingo_left(p) -> int:
-	return BINGO_DAILY - count(p, "bingo") if week_event(p) == 2 else 0
+	return _tries(p, 2, "bingo", BINGO_DAILY)
 
 
 static func open_bingo(p, i: int) -> bool:
@@ -344,6 +357,8 @@ static func gift_wait(p) -> float:
 	var n := int(p.daily.get("gift", 0))
 	if n >= GIFT_MIN.size():
 		return -1.0
+	if p.daily.has("eve"):   # 저녁에 다시 켜면 기다리지 않음
+		return 0.0
 	return maxf(GIFT_MIN[n] * 60.0 - float(p.daily.get("online", 0.0)), 0.0)
 
 

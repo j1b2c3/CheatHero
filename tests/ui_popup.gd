@@ -313,7 +313,7 @@ func _process(_dt: float) -> bool:
 		return false
 	var t := (_f - 10) % 8
 	if t == 0:
-		_late_ok = _late_ok or _late > 0 and _s.get_children().any(func(x): return x is Window and x.visible and x.find_children("*", "Label", true, false).any(func(l): return l.text == "던전 소탕"))
+		_late_ok = _late_ok or _late > 0 and _s.get_children().any(func(x): return x is Window and x.visible and x.find_children("*", "Label", true, false).any(func(l): return l.text == "소탕"))
 		_clear()
 		if _i >= _q.size():
 			if _late == 0:   # 다른 창이 떠 있을 때 자정이 지나면 그 창을 닫은 뒤 소탕 보상 창이 뜸

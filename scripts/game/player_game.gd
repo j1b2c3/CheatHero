@@ -551,7 +551,7 @@ func _tick_events(dt: float) -> void:
 		return
 	if quest_idx < 5 and loops == 0:   # 첫 퀘스트 안내 줄을 가리지 않게
 		return
-	_ev_timer += dt if _active else dt / 3.0
+	_ev_timer += dt if _active or Daily.count(self, "events") < 2 else dt / 3.0   # 일일 미션 몫은 막혀 있어도 제때
 	if _ev_timer >= CheatModel.EVENT_EVERY:
 		_ev_timer = 0.0
 		var ids: Array = EVENT_SPAWN
@@ -1527,8 +1527,11 @@ static func day_left() -> int:   # 다음 자정까지 초
 func real_days_passed(n: int) -> void:
 	if n >= 3:   # 이틀 넘게 쉬고 돌아옴
 		Packages.trigger(self, "lim_return")
+	var rift_on := Rift.active(self)
 	for i in range(clampi(n, 0, 60)):
 		_day_pass(false, i > 0)
+	if not rift_on and Rift.active(self):   # 자는 동안 열린 균열: 열린 자정부터 지금까지의 몫
+		Rift.advance(self, (Rift.DAYS - Rift.days_left(self)) * 86400.0 + 86400.0 - day_left(), true)
 	if n >= 3:
 		Mailbox.send(self, "복귀 선물", "", minf((n - 1) * Mailbox.BACK_GEMS, Mailbox.BACK_MAX))
 
@@ -1885,7 +1888,7 @@ const SAVE_VERSION := 1
 const PULL_LOG := 30
 const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stats", "tier", "marks", "g", "best", "max_g", "record_start", "day", "loops",
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
-		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
+		"traits", "repeat_count", "trait_points_earned", "respec_free", "farming", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
 		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ach_due", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_sdone", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_weak", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits", "wish_hero", "dg_lv", "step_pick",

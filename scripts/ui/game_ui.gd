@@ -151,7 +151,7 @@ var wopen_bars: Array = []   # [막대, 글]
 var bingo_btn: Button
 var daily_label: Label
 var mission_rows: Array = []   # 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "mon": "@battle", "record": "성장"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "mon": "@battle", "record": "성장", "wev": "이벤트"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
 var wmission_rows: Array = []   # 주간 미션 줄 [글, 이동 버튼]
 var claim_all_btn: Button
 var chore_btn: Button
@@ -673,7 +673,7 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 		ovb.add_child(otl)
 		if not swept.is_empty():   # 말없이 들어오던 지난 날 소탕 보상
 			var swl := Label.new()
-			swl.text = "던전 소탕"
+			swl.text = "소탕"
 			swl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			swl.add_theme_color_override("font_color", UiTheme.GOLD)
 			ovb.add_child(swl)
@@ -1117,7 +1117,7 @@ func _sleep_got() -> void:
 
 
 func _left_text(fmt: String, left: int) -> String:   # 하루 횟수를 다 쓰면 언제 다시 되는지
-	return fmt % left if left > 0 else "내일 다시"
+	return fmt % left if left > 0 else "내일 다시" if Daily.ev_bonus(game) else "미션 60점에 +1"
 
 
 func _again(dlg: Window, go: Button) -> void:   # 룰렛·주사위는 한 번 누르면 오늘 남은 횟수를 이어서
@@ -8778,7 +8778,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 	_tile_state(b, "", false, -1.0 if got else frac)
 
 
-const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "qh": "icons/tab_사냥",
+const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "wev": "icons/tab_이벤트", "qh": "icons/tab_사냥",
 	"kill": "icons/stat_0", "mon": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # 원정 그림
 
 
@@ -10853,7 +10853,7 @@ func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # 룰렛은 �
 	ci.draw_texture_rect(tex, Rect2(-d / 2.0, -d / 2.0, d, d), false, Color(dim, dim, dim))
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.05, 0.05, 0.16, 0.82))
-	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left) if k == Daily.week_event(game) else "다음 주   " + ["룰렛", "주사위", "빙고"][k], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
+	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left) + "  ·  " + "%d일 남음" % Daily.week_days_left(game) if k == Daily.week_event(game) else "다음 주   " + ["룰렛", "주사위", "빙고"][k], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
 
 
 func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 없을 때: 다음 월드 예고 (그림자 몬스터, 미션 보상 합, 남은 길)
@@ -11455,7 +11455,7 @@ func _day_later(n: int) -> void:
 	while _modal_open() or battle_view.in_contest():
 		await get_tree().create_timer(0.3).timeout
 	if not got.is_empty():
-		_gain_popup("던전 소탕", got)
+		_gain_popup("소탕", got)
 
 
 func _process(delta: float) -> void:
@@ -11480,6 +11480,8 @@ func _process(delta: float) -> void:
 	_sleep_tick()
 	if _ready_done:   # 접속 선물 — 실제 화면 시간
 		Daily.online_tick(game, delta)
+		if not game.daily.has("eve") and PlayerGame.day_left() <= 6 * 3600:   # 18시부터
+			game.daily["eve"] = true
 		_first_prestige_tick(delta)
 	if quest_btn != null:   # 퀘스트 보상을 받을 수 있으면 [보상 받기]가 금색으로 깜빡임
 		var qrd := Tutorial.quest_ready(game) or Tutorial.unlock_ready(game)
@@ -11502,7 +11504,7 @@ func _process(delta: float) -> void:
 			elif _modal_open() or battle_view.in_contest():
 				_day_later(utc_day - _utc_day)
 			else:
-				_claim("던전 소탕", func(): game.real_days_passed(utc_day - _utc_day))
+				_claim("소탕", func(): game.real_days_passed(utc_day - _utc_day))
 			_utc_day = utc_day
 			_attend_wait = _attend_wait or Daily.attend_ready(game)
 		if sleep_layer != null and sleep_layer.visible:   # 절전 중엔 무거운 화면 갱신 대신 요약 글만
@@ -12794,7 +12796,7 @@ func _refresh() -> void:
 	ad_buttons["head"].text = "무료 보상" if Ads.skip(gm) else "광고 보상"
 	var gw := Daily.gift_wait(gm)   # 접속 선물 칩 갱신
 	gift_btn.visible = gw == 0.0 or gw > 0.0 and not page_area.visible   # 메뉴를 열어도 받을 수 있으면 보임
-	gift_btn.text = "받기" if gw == 0.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]
+	gift_btn.text = "받기" if gw == 0.0 else "18시" if gw > 600.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]
 	_chip_lit(gift_btn, gw == 0.0)
 	_dot_on(gift_btn, gw == 0.0)
 	for bk in buff_btns:   # 버프 칩 갱신
