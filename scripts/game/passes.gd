@@ -118,6 +118,14 @@ static func shop_can(p, id: String) -> bool:
 	return shop_left(p, id) > 0 and coins(p) >= int(SHOP[id][0]) and (id != "cos" or Packages.costume_of(p) != "")
 
 
+static func shop_dot(p) -> bool:   # 코스튬을 살 수 있거나, 시즌 마지막 사흘에 쓸 주화가 남음
+	return shop_can(p, "cos") or (shop_last(p) and SHOP.keys().any(func(id): return shop_can(p, id)))
+
+
+static func shop_last(p) -> bool:
+	return (p.day - 1) % SEASON_DAYS >= SEASON_DAYS - 3
+
+
 static func shop_buy(p, id: String) -> bool:
 	if not shop_can(p, id):
 		return false
@@ -151,7 +159,10 @@ static func new_season_check(p, auto: bool) -> void:
 			claim_hero(p)
 			Mailbox.keep(p, "시즌 패스 보상", func():
 				for lv in range(1, rows("시즌").size() + 1):
-					claim_season(p, lv))
+					claim_season(p, lv)
+				for id in SHOP:   # 안 쓴 주화도 값진 것부터 바꿔 줌 (코스튬은 직접)
+					while id != "cos" and shop_buy(p, id):
+						pass)
 		p.season_idx = season_of(p)
 		Packages.trigger(p, "lim_season")
 		p.season_banked = 0

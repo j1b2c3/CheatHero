@@ -270,6 +270,7 @@ var shop_bought := {}
 # 업적 상태 (achievements.gd)
 var title := ""   # 고른 칭호 (업적 이름, "" 는 가장 높은 것, "-" 는 숨김)
 var ach_done := {}
+var ach_due: Array = []   # 달성하고 아직 안 받은 업적
 var ms_paid := {}
 var last_ach: Array = []   # 최근 달성 업적 이름 (저장 안 함)
 var _ach_t := 0.0
@@ -1838,7 +1839,7 @@ const SAVE_FIELDS := ["won", "nick", "gems", "gold", "stones", "holdings", "stat
 		"dungeon_runs", "ticket_runs", "gold_box_stock", "owned", "auto_tickets", "charged_total", "spent_total", "vip_gift", "days_skipped",
 		"traits", "repeat_count", "trait_points_earned", "respec_free", "auto_on", "batch_on", "auto_ratio", "auto_cheat_days", "batch_cheat",
 		"ev_shown", "ev_done", "ev_by_type", "ev_shown_by_type", "play_sec", "idle_sec", "idle_paid", "hero_exp", "total_pulls", "first_cheat_sec", "loop_log", "ended",
-		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
+		"season_idx", "season_banked", "season_owned", "season_claimed", "growth_claimed", "growth_bought", "cp_best", "demon_bought", "shop_bought", "ach_done", "ach_due", "ms_paid", "weekly", "weekly_chests", "race_claimed", "runes", "train", "dg_runs", "dg_stat", "sumlv", "sum_exp", "wish", "wish_gauge", "wish_day", "opts", "opt_locks", "opt_pity", "item_lv", "codex", "codex_conv", "comp", "comp_shard", "comp_party", "books", "hero_floor", "hero_teams", "formation", "codex_claimed", "item_extra", "item_tickets", "enh", "frag", "mats", "hero_count", "hero_season", "pig", "mileage", "tickets_used", "bonus_tickets", "tk", "ads_watched", "wopen_world", "wopen_day", "wopen_season", "wopen_claimed", "wprog", "daily", "daily_chests", "attend_count", "attend_day", "quest_idx", "quest_got", "unlock_got", "skill_auto", "boss_auto", "speed_on", "stat_auto", "raid_runs", "raid_best", "raid_peak", "pet_pick", "raid_total", "tower_runs", "tower_floor", "tower_total", "exp_teams", "exp_roles", "exp_clock", "mine_cycles", "exp_total",
 		"pity", "limits", "wish_hero", "dg_lv", "step_pick",
 		"shop_seen",
 		"season_buys",

@@ -1154,7 +1154,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			_gem_hold = false
 			paint.call()
 			_refresh()
-			if box > 0.0:   # 완주 상자만 창으로
+			if box > 0.0 or Daily.ROULETTE[got] == ["cur_gem", 1000.0]:   # 완주 상자와 가장 큰 칸만 창으로
 				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
 			else:
 				res.text = "+" + _amt(gifts[got][1])
@@ -1773,6 +1773,11 @@ func _attend_draw(ci: CanvasItem, sz: Vector2, day: int, it: Array) -> void:
 	var tx := "+" + _amt(it[1])
 	_pic_text(ci, Vector2(c.x - get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x / 2.0, sz.y - 16.0), tx, 38, UiTheme.GOLD)
 	_pic_text(ci, Vector2(16, 36), "%d일째" % day, 26, UiTheme.GOLD)
+	var tk := UiTheme.icon("res://assets/icons/tab_패스.png", 34)   # 28번째마다 등급 선택권
+	ci.get_meta("kept").append(tk)
+	ci.draw_style_box(UiTheme.box(Color(0.05, 0.06, 0.14, 0.85), UiTheme.GOLD, 10, 2), Rect2(sz.x - 136, 10, 126, 42))
+	ci.draw_texture(tk, Vector2(sz.x - 130, 14))
+	_pic_text(ci, Vector2(sz.x - 90, 38), "%d / 28" % (game.attend_count % 28), 20, UiTheme.TEXT)
 
 
 const GROUPS := {"성장·특성": ["성장", "특성"], "영웅·펫": ["영웅", "펫", "도감"], "장비·유물": ["장비", "유물"], "모험": ["던전", "도전"], "미션": ["일일", "이벤트", "업적", "패스"],   # G-4 — 이벤트 탭
@@ -7815,10 +7820,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # [단�
 		if rw["free"] >= 400.0 and season:   # 10단계마다 큰 보상 칸
 			nl.add_theme_font_size_override("font_size", 28)
 			for cb in cells:
-				if cb != cells[0]:
-					cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 76)
-				else:
-					cb.icon = UiTheme.icon("res://assets/icons/gem_pack_2.png", 76)
+				cb.icon = _it_icon([cb.get_meta("ic"), cb.get_meta("n")], 76)
 				cb.custom_minimum_size.y = 108
 				cb.set_meta("big", true)
 		rows.append([h, nl, cells])
@@ -7842,6 +7844,16 @@ func _refresh_pass(kind: String) -> void:
 				n += 1
 	ui["buy"].visible = gm.season_owned < 2 if kind == "시즌" else n > 0
 	ui["buy"].text = ("일반 패스  ₩" + _won(Passes.SEASON_NORMAL_WON) if gm.season_owned == 0 else "슈퍼 패스  ₩" + _won(Passes.SEASON_SUPER_WON)) if kind == "시즌" else "성장 패스 %d구간  ₩%s" % [n, _won(Passes.GROWTH_WON * n)]
+	var now := 0.0   # 지금 사면 바로 받는 다이아
+	for lv in range(1, top + 1):
+		if kind == "성장":
+			now += float(Passes.rows(kind)[lv - 1]["normal"]) if not gm.growth_bought.has("%d" % lv) and Passes.reached(gm, kind, lv) else 0.0
+		else:
+			var it := Passes.item(gm, lv, "n" if gm.season_owned == 0 else "s", [1.0, 1.0])
+			now += it[1] if it[0] == "cur_gem" else 0.0
+	ui["buy"].icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28) if now > 0.0 else null
+	if now > 0.0:
+		ui["buy"].text = "즉시 %s   %s" % [NumFmt.korean(now), ui["buy"].text]
 	var bs := Passes.base(gm) if kind == "시즌" and pass_pic.is_visible_in_tree() else []
 	for i in range(ui["rows"].size()):
 		var r: Array = ui["rows"][i]
@@ -8022,7 +8034,7 @@ func _ach_got_fill(gm: PlayerGame) -> void:   # 달성하면 화면에서 사라
 		_ach_medal(v, "ending" if q[0] == "stage_4" else str(q[0]) if fam == "world" else fam, rank[fam], 72)
 		var l := Label.new()
 		l.text = str(q[1]).trim_suffix(" 돌파").trim_suffix(" 진입")
-		if l.text.length() > 9:
+		if l.text.length() > 8:
 			l.text = l.text.left(l.text.rfind(" ")) + "\n" + l.text.substr(l.text.rfind(" ") + 1)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -8041,7 +8053,8 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 	if n > 0:
 		_card_tint(v.get_parent(), [Color("c98a52"), Color("7fa6d8"), UiTheme.GOLD][mini(n, 3) - 1], 0.25)
 	_ach_medal(v, "ending" if a[0] == "stage_4" else str(a[0]) if fam == "world" else fam, n, 68)
-	if ACH_GO.has(fam):   # 눌러도 아무 일이 없던 칸
+	var due: bool = gm.ach_due.has(a[0])
+	if ACH_GO.has(fam) and not due:   # 눌러도 아무 일이 없던 칸
 		var gb := Button.new()
 		for st in ["normal", "hover", "focus"]:
 			gb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -8078,7 +8091,7 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 	pl.add_theme_constant_override("outline_size", 6)
 	pl.grow_vertical = Control.GROW_DIRECTION_BOTH
 	pb.add_child(pl)
-	pb.visible = Achievements.ratio(gm, a[0]) >= 0.0 or pl.text != ""
+	pb.visible = not due and (Achievements.ratio(gm, a[0]) >= 0.0 or pl.text != "")
 	var gc := HBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
 	if Achievements.TITLES.has(a[0]):   # 이 업적이 주는 칭호
@@ -8091,6 +8104,12 @@ func _ach_tile(gm: PlayerGame, a: Array) -> void:   # 업적 한 칸: 메달(같
 		v.add_child(tl)
 	gc.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END   # 보상은 늘 칸 맨 아래
 	v.add_child(gc)
+	if due:
+		var db := _btn(gc, NumFmt.korean(Achievements.reward(a[0])), func(): _claim("업적", func(): Achievements.claim(game)))
+		db.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 28)
+		db.custom_minimum_size = Vector2(150, 48)
+		_hl(db, true)
+		return
 	_chips(gc, [[["cur_gem"], Achievements.reward(a[0])]], 26)
 
 
@@ -8312,7 +8331,11 @@ func _build_daily() -> void:
 	var arow := HBoxContainer.new()
 	_card(v).add_child(arow)
 	for i in range(Daily.ATTEND_CYCLE.size()):
-		var at := _btn(arow, "", func(): _claim("출석 보상", func(): Daily.claim_attend(game)))
+		var at := _btn(arow, "", func():
+			if Ads.left(game, "attend") > 0 and not Ads.skip(game):   # 광고 보고 2배를 고를 수 있게
+				_attend_popup()
+			else:
+				_claim("출석 보상", func(): Daily.claim_attend(game)))
 		_reward_tile(at, 116)
 		if i == Daily.ATTEND_CYCLE.size() - 1:   # 마지막 날은 보라 테 (금테는 다음에 받을 칸)
 			at.set_meta("big", true)
@@ -8401,12 +8424,12 @@ func _build_daily() -> void:
 	banner_pics.append(wopen_label)
 	wopen_box = VBoxContainer.new()
 	v.add_child(wopen_box)
-	for i in range(WorldOpen.MISSIONS.size()):
+	for i in range(WorldOpen.GEMS.size()):
 		var wr := HBoxContainer.new()
 		wr.add_theme_constant_override("separation", 12)
 		_card(wopen_box).add_child(wr)
 		var wic := TextureRect.new()   # 일일 미션처럼 줄마다 그림
-		wic.texture = UiTheme.icon("res://assets/%s.png" % (MISSION_ICON[["kill", "raid", "boss", "pulls", "dungeon", "promo"][i]] if i < 6 else "icons/tab_업적"), 44)
+		wic.texture = UiTheme.icon("res://assets/%s.png" % (MISSION_ICON[WorldOpen.key(game, i)] if i < 6 else "icons/tab_업적"), 44)
 		wic.custom_minimum_size = Vector2(48, 48)
 		wic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		wr.add_child(wic)
@@ -8414,7 +8437,7 @@ func _build_daily() -> void:
 		wv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wr.add_child(wv)
 		var wl := Label.new()
-		wl.text = WorldOpen.MISSIONS[i][0]
+		wl.text = WorldOpen.title(game, i)
 		wv.add_child(wl)
 		wopen_bars.append(_bar(wv))
 		wopen_bars[-1][0].custom_minimum_size.y = 24
@@ -8429,7 +8452,7 @@ func _build_daily() -> void:
 		wb.set_meta("go", wg)
 		wb.custom_minimum_size = Vector2(138, 60)
 		wb.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		wb.icon = _rw_icon(WorldOpen.MISSIONS[i][1], 50) if i > 0 else UiTheme.icon("res://assets/icons/tab_패스.png", 50)
+		wb.icon = _rw_icon(WorldOpen.GEMS[i], 50) if i > 0 else UiTheme.icon("res://assets/icons/tab_패스.png", 50)
 		wb.add_theme_color_override("icon_disabled_color", Color(0.62, 0.62, 0.7))
 		_cell_labels(wb)
 		var wal: Label = wb.get_node("amt")   # 그림 왼쪽, 수량 오른쪽
@@ -8623,6 +8646,7 @@ func _refresh_sx(gm: PlayerGame) -> void:
 			_hl(c[3], not c[3].disabled)
 			continue
 		c[2].text = "%d/%d" % [left, Passes.SHOP[id][1]]
+		_hl(c[3], Passes.shop_last(gm) and not c[3].disabled)   # 시즌이 끝나기 전에 다 쓰게
 		c[0].modulate = Color(0.75, 0.75, 0.82) if left <= 0 else Color.WHITE
 		_chips(c[1], [Passes.shop_item(gm, id)], 40)
 
@@ -8969,6 +8993,8 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
 		cv.custom_minimum_size = Vector2(minf(h * 2, 680.0 / g.columns - 32.0), 0)
 		if it.size() > 2:   # [그림, 양, 등급]
 			_rar_mark(cv.get_parent(), it[2])
+		elif it[0][0] == "tab_패스" or (it[0][0] == "cur_gem" and not it[1] is String and it[1] >= 3000.0):   # 큰 보상은 금색 칸
+			_card_tint(cv.get_parent(), UiTheme.GOLD, 0.5)
 		if it[0][0] == "perk":   # 영구 상품
 			var pk := Control.new()
 			pk.custom_minimum_size = Vector2(220, 190)
@@ -10248,8 +10274,8 @@ func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 �
 	_pic_text(ci, Vector2(16, 76 if big else 58), WorldData.world_name(w), 32 if big else 25, UiTheme.GOLD)
 	if big:
 		var sum := 0.0
-		for m in WorldOpen.MISSIONS:
-			sum += m[1]
+		for m in WorldOpen.GEMS:
+			sum += m
 		ci.draw_texture_rect(gem, Rect2(Vector2(16, 92), gem.get_size()), false)
 		_pic_text(ci, Vector2(22 + gem.get_width(), 116), NumFmt.korean(sum), 22, Color.WHITE)
 	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.max_g, (w - 1) * Formulas.STAGES)
@@ -11571,6 +11597,7 @@ func _refresh_ach(gm: PlayerGame) -> void:   # _refresh 에서 떼어 냄
 	ach_bar.max_value = ach_total
 	ach_bar.value = Achievements.got(gm)
 	_ach_got_fill(gm)
+	al.append(str(gm.ach_due))
 	if "\n".join(al) != ach_sig:   # UI-6 — 바뀔 때만 다시 그림 (refresh 0.1초마다)
 		ach_sig = "\n".join(al)
 		for ch in ach_box.get_children():
@@ -11587,6 +11614,8 @@ func _refresh_ach(gm: PlayerGame) -> void:   # _refresh 에서 떼어 냄
 		for q in ach_rows:
 			ach_rt[q[0]] = Achievements.ratio(gm, q[0])
 		ach_rows.sort_custom(func(x, y): return ach_rt[x[0]] > ach_rt[y[0]])
+		for a in Achievements.list(gm).filter(func(q): return gm.ach_due.has(q[0])):   # 받을 것부터
+			_ach_tile(gm, a)
 		for a in ach_rows:
 			if not apr_seen.has(str(a[0]).split("_")[0]) or gm.ach_done.has(a[0]):
 				continue
@@ -12020,7 +12049,7 @@ func _refresh() -> void:
 			eb.set_meta("big", 190.0 + eh * 0.25)
 			eb.custom_minimum_size.y = eb.get_meta("big")
 	wopen_label.queue_redraw()
-	for i in range(WorldOpen.MISSIONS.size() if not _ticking or wopen_box.is_visible_in_tree() else 0):
+	for i in range(WorldOpen.GEMS.size() if not _ticking or wopen_box.is_visible_in_tree() else 0):
 		var wp: Array = WorldOpen.prog(gm, i)
 		var got: bool = gm.wopen_claimed.has(i)
 		wopen_buttons[i].get_parent().get_parent().get_parent().visible = not got   # 일일 미션처럼 받은 줄은 숨김
@@ -12029,7 +12058,7 @@ func _refresh() -> void:
 		if i == 5:   # 시즌 이벤트는 승급 대신 빠른 사냥
 			(wopen_buttons[i].get_parent().get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON[WorldOpen.key(gm, i)], 44)
 		wopen_bars[i][1].text = "%d / %d" % wp
-		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.MISSIONS[i][1]) if i > 0 else "1"
+		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.GEMS[i]) if i > 0 else "1"
 		(wopen_buttons[i].get_node("ok") as TextureRect).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
 		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not WorldOpen.done(gm, i)
@@ -12045,9 +12074,12 @@ func _refresh() -> void:
 		if wrow_.get_index() != k:
 			wopen_box.move_child(wrow_, k)
 	var rcp: Node = race_label.get_parent().get_parent()   # 월드 미션을 다 받으면 처치 레이스를 위로
-	var evo: Array = [rcp, wopen_box] if gm.wopen_claimed.size() >= WorldOpen.MISSIONS.size() else [wopen_box, rcp]
+	var evo: Array = [rcp, wopen_box] if gm.wopen_claimed.size() >= WorldOpen.GEMS.size() else [wopen_box, rcp]
 	if evo[0].get_index() > evo[1].get_index():
 		rcp.get_parent().move_child(evo[0], evo[1].get_index())
+	var sxc: Node = sx_pic.get_parent().get_parent()   # 교환소는 늘 레이스 바로 위 (직접 사는 곳이라)
+	if sxc.get_index() != rcp.get_index() - 1:
+		sxc.get_parent().move_child(sxc, rcp.get_index() - int(sxc.get_index() < rcp.get_index()))
 	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"
 	mile_bar[0].value = (gm.mileage % 1000) / 1000.0
 	mile_bar[1].text = "%d / 1000" % (gm.mileage % 1000)
@@ -12252,7 +12284,7 @@ func _refresh() -> void:
 	if gm.last_ach.size() > 0 and gm.last_ach != _last_ach_seen:   # 업적 달성 알림 띠
 		for an in gm.last_ach:
 			var aid: String = Achievements.list(gm).filter(func(q): return q[1] == an)[0][0]   # 칭호를 얻으면 칭호도
-			battle_view.toast("%s   다이아 +%d%s" % [an, Achievements.reward(aid), "   칭호 " + Achievements.TITLES[aid][0] if Achievements.TITLES.has(aid) else ""])
+			battle_view.toast("%s   다이아 %d%s" % [an, Achievements.reward(aid), "   칭호 " + Achievements.TITLES[aid][0] if Achievements.TITLES.has(aid) else ""])
 		_sfx("enhance")
 	_last_ach_seen = gm.last_ach
 	var mr: bool = _badge.has("미션")

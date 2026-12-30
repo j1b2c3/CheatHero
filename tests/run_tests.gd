@@ -1002,6 +1002,23 @@ func _test_player() -> void:
 	Passes.new_season_check(sxp, false)
 	_check("season shop", sx0 == Passes.season_points(PlayerGame.new(4)) * 10 + 15000 and sx1 == 5 and is_equal_approx(sxgg, 5000.0) and not sx2 and sx3 and Companions.wearing(sxp, "c33") and sx4 == sx0 + 5000 - 7500 - 12000 and Passes.shop_left(sxp, "gem") == 5, "%s %s %s %s %s" % [sx0, sx1, sx2, sx3, sx4])
 	_check("ex gear every slot", Codex.EQ_SHAPES.all(func(sh): return Codex.list(0).any(func(q): return q["rarity"] == 5 and sh.has(q["shape"]))), "")
+	var sxl := PlayerGame.new(4)   # 시즌 끝: 안 쓴 주화는 우편으로, 마지막 사흘에만 점
+	sxl.season_banked = 800
+	var sxl_d := [Passes.shop_dot(sxl)]
+	sxl.day = Passes.SEASON_DAYS
+	sxl_d.append(Passes.shop_dot(sxl))
+	sxl.day += 1
+	Passes.new_season_check(sxl, false)
+	_check("season coins to mail", sxl_d == [false, true] and sxl.season_buys.is_empty() and sxl.inbox.any(func(m): return str(m).contains("tab_패스")), "%s %s" % [sxl_d, sxl.inbox])
+	var msl := PlayerGame.new(4)   # 하루 도중에 기록이 올라도 채운 미션 칸이 바뀌지 않음
+	Daily.add(msl, "kill", 300)
+	var msl_a := Daily.points(msl)
+	msl.best = 25000
+	var msl_r := [Daily.points(msl) == msl_a, Daily.wslot_info(msl, 2)[1]]
+	msl.day = 7
+	Daily.new_day(msl, false)
+	msl_r += [Daily.slot_info(msl, 8)[1], Daily.wslot_info(msl, 2)[1], Daily.wslot_info(msl, 3)[1]]
+	_check("mission kinds fixed for the day", msl_r == [true, "promo", "exp", "qh", "raid"], str(msl_r))
 	var gbp := PlayerGame.new(1)   # 승급할 수 있으면 성장 메뉴에 점, 승급하면 사라짐
 	var gbp0 := Badges.menus(gbp).has("성장")
 	gbp.best = CheatModel.ZONE
@@ -1146,7 +1163,7 @@ func _test_player() -> void:
 	nwo_o["wopen_day"] = 0
 	nwo.from_dict(nwo_o)
 	nwo_r.append(WorldOpen.active(nwo))
-	_check("first week missions", nwo_r == [true, false, false, true, 1, 3, false], str(nwo_r))
+	_check("first week missions", nwo_r == [true, false, false, true, 1, 40, false], str(nwo_r))
 	var rfa := PlayerGame.new(20)   # 균열 토벌: 시즌 셋째 주에만, 첫 시즌은 쉼
 	var rf_on := []
 	for rf_d in [15, 42, 43, 49, 50, 71]:
@@ -1211,7 +1228,7 @@ func _test_player() -> void:
 	sev.wopen_day = sev.day - 3
 	Passes.new_season_check(sev, false)
 	sev_r.append(sev.wopen_season)
-	_check("season event", str(sev_r) == str([2, true, [0, 10], true, "qh", false, 0, "promo", 0]), str(sev_r))
+	_check("season event", str(sev_r) == str([2, true, [0, 10], true, "qh", false, 0, "qh", 0]), str(sev_r))
 	_check("rate text", Info.rate_txt(0.9102) == "91.0200%" and Info.rate_txt(0.00051041) == "0.0510%" and Info.rate_txt(0.00000124) == "0.000124%", Info.rate_txt(0.00000124))
 	var jpg_bad := Array(DirAccess.get_files_at("res://assets/art")).filter(func(q): return q.ends_with(".jpg.import") and not FileAccess.get_file_as_string("res://assets/art/" + q).contains("compress/mode=1"))   # 새 배경이 무손실로 들어가면 한 장에 1MB 넘게 늘어남
 	_check("jpg backgrounds are lossy", jpg_bad.is_empty(), str(jpg_bad))
@@ -2361,15 +2378,15 @@ func _test_player() -> void:
 	om.gems = 0.0
 	WorldOpen.start(om, 2)
 	_check("wopen starts", WorldOpen.active(om), "")
-	Daily.add(om, "boss", 10)
+	Daily.add(om, "boss", 50)
 	_check("wopen claim once", WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 2) and not WorldOpen.claim(om, 3) and om.gems == 500.0, str(om.gems))
-	var opg := WorldOpen.prog(om, 5)   # 승급 1회면 탑을 안 올라도 완료
-	om.wprog["promo"] = 1
-	_check("wopen promo or tower", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [2, 6], str(opg))
+	var opg := WorldOpen.prog(om, 5)
+	om.wprog["qh"] = 5
+	_check("wopen progress", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [2, 6], str(opg))
 	var wca := PlayerGame.new()   # 월드 미션도 점이 뜨고 [모두 받기]로 받음
 	Badges.claim_all(wca)
 	WorldOpen.start(wca, 2)
-	wca.wprog = {"kill": 50, "raid": 1, "boss": 10, "pulls": 100, "dungeon": 3, "tower": 5}
+	wca.wprog = {"kill": 1500, "raid": 10, "boss": 50, "pulls": 400, "dungeon": 40, "qh": 5}
 	_check("wopen badge and claim all", not Badges.mission_tabs(wca).is_empty() and Badges.claim_all(wca) == 7 and Badges.mission_tabs(wca).is_empty(), str(wca.wopen_claimed))
 	om.day += 7
 	_check("wopen expires", not WorldOpen.active(om) and not WorldOpen.claim(om, 2), "")
@@ -2511,7 +2528,7 @@ func _test_player() -> void:
 	# 선택권 추가 발행 — 월드 오픈 1일차·출석 28일차
 	var bt := PlayerGame.new()
 	WorldOpen.start(bt, 2)
-	Daily.add(bt, "kill", 50)
+	Daily.add(bt, "kill", 1500)
 	_check("wopen ticket", WorldOpen.claim(bt, 0) and bt.grade_tickets() == 1, str(bt.bonus_tickets))
 	bt.attend_count = 27
 	bt.attend_day = -1
@@ -2903,6 +2920,9 @@ func _test_player() -> void:
 	ac.loops = 1
 	var ag0 := ac.gems
 	var fresh := Achievements.check(ac)
+	var adg: float = ac.gems
+	ac.from_dict(JSON.parse_string(JSON.stringify(ac.to_dict())))
+	_check("achievement waits for claim", Badges.mission_tabs(ac).has("업적") and Achievements.claim(ac) and ac.gems == adg + 400.0 and not Achievements.claim(ac), str(ac.gems - adg))
 	_check("achievements unlock", ac.ach_done.has("stage_0") and ac.ach_done.has("tier_10") and ac.ach_done.has("pull_1만") and ac.ach_done.has("prestige_1") and fresh.size() == 4, str(fresh))
 	var expect := ag0 + 4 * 100.0 + 10 * 20.0 + 10 * 250.0 + 12 * 100.0
 	_check("milestone diamonds", absf(ac.gems - expect) < 1e-6, "%s vs %s" % [ac.gems, expect])
@@ -2994,7 +3014,7 @@ func _test_player() -> void:
 	var fst_bad := Achievements.list(fst).filter(func(a): return not a[0] in ["vip15", "normal_hero"] and (not a[2] or Achievements.ratio(fst, a[0]) < 1.0)).map(func(a): return a[0])
 	var fst_new := PlayerGame.new(3)
 	_check("achievements reachable", fst_bad.is_empty() and Achievements.list(fst_new).all(func(a): return Achievements.ratio(fst_new, a[0]) >= 0.0 and Achievements.progress(fst_new, a[0]) != ""), str(fst_bad))
-	_check("world missions all pay", range(1, WorldOpen.MISSIONS.size()).all(func(k): return WorldOpen.MISSIONS[k][1] > 0.0), "")
+	_check("world missions all pay", range(1, WorldOpen.GEMS.size()).all(func(k): return WorldOpen.GEMS[k] > 0.0), "")
 	# 일일 미션·출석
 	var dm := PlayerGame.new(50)
 	_check("daily starts with login", Daily.points(dm) == 10 and Daily.attend_ready(dm), str(Daily.points(dm)))

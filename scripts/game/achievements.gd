@@ -115,13 +115,16 @@ static func milestones(p) -> Array:
 	]
 
 
-# 새로 달성한 업적·마일스톤의 다이아를 지급하고 새 업적 이름 목록을 돌려준다
+# 새로 달성한 업적은 받을 것에 넣고, 마일스톤은 바로 지급하고, 새 업적 이름 목록을 돌려준다
 static func check(p) -> Array:
 	var fresh: Array = []
 	for a in list(p):
 		if a[2] and not p.ach_done.has(a[0]):
 			p.ach_done[a[0]] = true
-			p.gems += reward(a[0])
+			if p.batch_cheat:
+				p.gems += reward(a[0])
+			else:
+				p.ach_due.append(a[0])
 			if TITLES.has(a[0]) and not p.batch_cheat:
 				p._cp = -1.0
 			fresh.append(a[1])
@@ -131,6 +134,14 @@ static func check(p) -> Array:
 			p.gems += (m[2] - paid) * m[1]
 			p.ms_paid[m[0]] = m[2]
 	return fresh
+
+
+static func claim(p) -> bool:   # 달성한 업적의 다이아를 모두 받음
+	for id in p.ach_due:
+		p.gems += reward(id)
+	var any: bool = not p.ach_due.is_empty()
+	p.ach_due = []
+	return any
 
 
 # 숫자로 잴 수 있는 업적의 지금 진행 (장르 업적 목록은 진행도를 함께 보여 줌). 없으면 ""

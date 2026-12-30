@@ -27,7 +27,7 @@ const ATTEND_HERO := "c34"   # 별빛 궁수 아린
 
 static func slot_info(p, i: int) -> Array:
 	var s: Array = SLOTS[i]
-	if i == 8 and p.best < 2000:   # 원정이 열리기 전 대체 칸
+	if i == 8 and int(p.daily.get("best0", 0)) < 2000:   # 원정이 열리기 전 대체 칸. 하루 도중에 바뀌면 채운 점수가 사라지므로 하루를 시작할 때의 기록으로
 		return ["스테이지 300개 돌파", "kill", 300]
 	return s
 
@@ -73,9 +73,10 @@ const WCHEST_GEMS := [2000.0, 2500.0, 3300.0, 4200.0]   # 리그 주간 정산(�
 
 static func wslot_info(p, i: int) -> Array:
 	var s: Array = WSLOTS[i]
-	if i == 3 and p.best < 1000:
+	var b := int(p.weekly.get("best0", 0))   # 한 주를 시작할 때의 기록
+	if i == 3 and b < 1000:
 		return ["던전 소탕 7회", "dungeon", 7]
-	if i == 4 and p.best < 3000:
+	if (i == 4 and b < 3000) or (i == 2 and b >= Formulas.STAGES * 4):   # 5월드부터는 승급이 몇 주에 한 번이라 120점을 채울 수 없음
 		return ["빠른 사냥 10회", "qh", 10]
 	return s
 
@@ -412,7 +413,7 @@ static func claim_left(p) -> void:   # 날·주·월드 이벤트가 끝날 때 
 		for i in range(RACE_KILLS.size() + RACE_PULLS.size()):
 			claim_race(p, i)
 	if p.day + 1 - p.wopen_day >= WorldOpen.DAYS:
-		for i in range(WorldOpen.MISSIONS.size()):
+		for i in range(WorldOpen.GEMS.size()):
 			WorldOpen.claim(p, i)
 	if Rift.active(p) and Rift.days_left(p) <= 1:
 		Rift.claim_all(p)
@@ -426,10 +427,10 @@ static func new_day(p, auto: bool) -> void:
 		if auto:
 			for i in range(WCHEST_POINTS.size()):
 				claim_wchest(p, i)
-		p.weekly = {}
+		p.weekly = {"best0": p.best}
 		p.weekly_chests = []
 		p.race_claimed = []   # 처치 레이스 초기화
-	p.daily = {"login": 1}
+	p.daily = {"login": 1, "best0": p.best}
 	p.daily_chests = []
 	if auto:
 		claim_attend(p)

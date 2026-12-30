@@ -359,7 +359,7 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	_s.game.wopen_world = 2   # 월드 미션은 받을 것, 하는 중, 받은 것 차례
 	_s.game.wopen_day = _s.game.day
 	_s.game.wopen_claimed = [0]
-	_s.game.wprog = {"kill": 50, "dungeon": 3}
+	_s.game.wprog = {"kill": 1500, "dungeon": 40}
 	_s._open_page("이벤트")
 	_s._refresh()
 	var word: Array = range(7).map(func(k): return _s.wopen_buttons[k].get_parent().get_parent().get_parent().get_index())
@@ -757,7 +757,7 @@ func _check_contest() -> void:
 		print("FAIL season toast ", _s.game.season_msg)
 	var evw: Array = _s.game.wopen_claimed.duplicate()   # 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
 	var evr: Node = _s.race_label.get_parent().get_parent()
-	_s.game.wopen_claimed.assign(range(WorldOpen.MISSIONS.size()))
+	_s.game.wopen_claimed.assign(range(WorldOpen.GEMS.size()))
 	_s._refresh()
 	var ev1: bool = evr.get_index() < _s.wopen_box.get_index()
 	_s.game.wopen_claimed.clear()

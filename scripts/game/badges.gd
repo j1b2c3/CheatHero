@@ -9,7 +9,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	if not mt.is_empty():
 		out["미션"] = true
 		out.merge(mt)
-	if Rift.picks(p) + Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0:   # 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
+	if Rift.picks(p) + Daily.roulette_left(p) + Daily.dice_left(p) + Daily.bingo_left(p) > 0 or Passes.shop_dot(p):   # 던전·레이드·리그처럼 오늘 남은 횟수가 있으면
 		out["이벤트"] = true
 	for i in range(Dungeons.OPEN.size()):
 		if Dungeons.can_run(p, i):
@@ -86,7 +86,7 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 	var e := false
 	for i in range(Daily.RACE_KILLS.size() + Daily.RACE_PULLS.size()):
 		e = e or Daily.race_can(p, i)
-	for i in range(WorldOpen.MISSIONS.size()):   # 월드 미션
+	for i in range(WorldOpen.GEMS.size()):   # 월드 미션
 		e = e or (WorldOpen.active(p) and not p.wopen_claimed.has(i) and WorldOpen.done(p, i))
 	e = e or Rift.ready(p)
 	var out := {}
@@ -96,6 +96,8 @@ static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화�
 		out["이벤트"] = true
 	if Passes.hero_ready(p) or Passes.ready(p, "시즌") or Passes.ready(p, "성장"):
 		out["패스"] = true
+	if not p.ach_due.is_empty():
+		out["업적"] = true
 	return out
 
 
@@ -146,10 +148,12 @@ static func claim_all(p) -> int:
 	for lv in range(1, Passes.rows("성장").size() + 1):
 		if Passes.claim_growth(p, lv) > 0.0:
 			n += 1
-	for i in range(WorldOpen.MISSIONS.size()):   # 마지막 줄(모두 완료)까지 차례로
+	for i in range(WorldOpen.GEMS.size()):   # 마지막 줄(모두 완료)까지 차례로
 		if WorldOpen.claim(p, i):
 			n += 1
 	if Passes.claim_hero(p):
+		n += 1
+	if Achievements.claim(p):
 		n += 1
 	if Items.codex_claim(p) > 0.0:
 		n += 1

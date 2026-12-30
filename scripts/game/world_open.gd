@@ -4,16 +4,7 @@ class_name WorldOpen
 extends RefCounted
 
 const DAYS := 7
-# [글, 보상 다이아]
-const MISSIONS := [
-	["새 월드 50스테이지 돌파", 0.0],
-	["레이드·탑·원정 1회", 2000.0],
-	["보스 10마리 처치", 500.0],
-	["소환 100회", 2000.0],
-	["던전 소탕 3회", 500.0],
-	["승급 1회 또는 탑 5층", 2000.0],
-	["월드 미션 모두 완료", 3000.0],
-]
+const GEMS := [0.0, 2000.0, 500.0, 2000.0, 500.0, 2000.0, 3000.0]   # 미션 보상 다이아. 첫 칸은 등급 선택권, 끝 칸은 모두 완료
 
 
 # 첫 월드(새 게임의 첫 7일)의 미션. 보상은 위와 같고 목표만 7일에 맞게. [글, 집계 이름들, 목표]
@@ -28,18 +19,22 @@ const SEASON := [
 	["소환 800회", ["pulls"], 800], ["던전 소탕 80회", ["dungeon"], 80], ["빠른 사냥 10회", ["qh"], 10]]
 
 
-static func goals(p) -> Array:   # 목표가 따로 있는 이벤트 (없으면 월드 오픈)
-	return SEASON if p.wopen_season > 0 else FIRST if p.wopen_world == 1 else []
+# 새 월드(2+). 사나흘이면 끝나게
+const WORLD := [
+	["스테이지 1500회 돌파", ["kill"], 1500], ["레이드·탑·원정 10회", ["raid", "tower", "exp"], 10], ["보스 50마리 처치", ["boss"], 50],
+	["소환 400회", ["pulls"], 400], ["던전 소탕 40회", ["dungeon"], 40], ["빠른 사냥 5회", ["qh"], 5]]
+
+
+static func goals(p) -> Array:
+	return SEASON if p.wopen_season > 0 else FIRST if p.wopen_world == 1 else WORLD
 
 
 static func key(p, i: int) -> String:   # 줄의 그림과 [이동]이 쓰는 집계 이름
-	var g := goals(p)
-	return g[i][1][0] if i < g.size() else ["kill", "raid", "boss", "pulls", "dungeon", "promo", ""][i]
+	return goals(p)[i][1][0] if i < 6 else ""
 
 
 static func title(p, i: int) -> String:
-	var g := goals(p)
-	return g[i][0] if i < g.size() else MISSIONS[i][0] if g.is_empty() else "미션 모두 완료"
+	return goals(p)[i][0] if i < 6 else "미션 모두 완료"
 
 
 static func start_season(p) -> void:   # 새 시즌. 월드 이벤트가 열려 있으면 그것을 그대로 둠
@@ -56,7 +51,7 @@ static func start(p, world: int) -> void:
 		return
 	if active(p) and not p.batch_cheat:   # 7일이 다 가기 전에 다음 월드로 가면 못 받은 것은 우편으로
 		Mailbox.keep(p, "못 받은 보상", func():
-			for i in range(MISSIONS.size()):
+			for i in range(GEMS.size()):
 				claim(p, i))
 	p.wopen_world = world
 	p.wopen_season = 0
@@ -74,35 +69,22 @@ static func _n(p, key: String) -> int:
 
 
 static func prog(p, i: int) -> Array:   # [지금, 목표] (화면 막대와 완료 판정이 같은 수를 쓰게)
-	var c := 0
-	var m := 1
-	var g := goals(p)   # 시즌 이벤트도
-	if i >= 0 and i < g.size():
-		m = g[i][2]
-		return [mini(g[i][1].reduce(func(a, k): return a + _n(p, k), 0), m), m]
-	match i:
-		0: c = _n(p, "kill"); m = 50
-		1: c = _n(p, "raid") + _n(p, "tower") + _n(p, "exp")
-		2: c = _n(p, "boss"); m = 10
-		3: c = _n(p, "pulls"); m = 100
-		4: c = _n(p, "dungeon"); m = 3
-		5:
-			m = 5   # 승급 1회면 바로 완료
-			c = 5 if _n(p, "promo") >= 1 else _n(p, "tower")
-		6: c = range(6).filter(func(k): return done(p, k)).size(); m = 6
-	return [mini(c, m), m]
+	if i == 6:
+		return [range(6).filter(func(k): return done(p, k)).size(), 6]
+	var g: Array = goals(p)[i]
+	return [mini(g[1].reduce(func(a, k): return a + _n(p, k), 0), g[2]), g[2]]
 
 
 static func done(p, i: int) -> bool:
 	var a := prog(p, i)
-	return i >= 0 and i < MISSIONS.size() and a[0] >= a[1]
+	return a[0] >= a[1]
 
 
 static func claim(p, i: int) -> bool:
-	if i < 0 or i >= MISSIONS.size() or not active(p) or p.wopen_claimed.has(i) or not done(p, i):
+	if i < 0 or i >= GEMS.size() or not active(p) or p.wopen_claimed.has(i) or not done(p, i):
 		return false
 	p.wopen_claimed.append(i)
-	p.gems += MISSIONS[i][1]
+	p.gems += GEMS[i]
 	if i == 0:
 		p.bonus_tickets += 1
 	return true
