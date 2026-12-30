@@ -1217,6 +1217,21 @@ func _check_contest() -> void:
 		fails += 1
 		print("FAIL restock order ", sdk)
 	_s._open_page("도전")
+	var cc_was: Array = _s.ct_cast   # 영웅 콘텐츠에서 맞춘 인연과 약점이 피해 숫자에 붙음
+	for hc in [["영웅의 탑", 4], ["레이드", HeroParty.RAID_TEAM]]:
+		_s.ct_cast = [hc[0], Companions.BONDS[0][1], hc[1]]
+		_s.battle_view.contest(7, ["boss_1"], hc[0], 0, 1, "층", "")
+		_s.battle_view._ct["waves"] = 1
+		_s._refresh()
+		var tags: Array = _s.battle_view.info["team"].filter(func(t): return not t[2]).map(func(t): return t[6])
+		var want: Array = Companions.BONDS[0][1].map(func(id): return "인연" if hc[1] == 4 else "약점" if Companions.role_i(id) == HeroParty.weak(_s.game) else Companions.trait_i(id, 0, "") if HeroParty.fits(_s.game, id) else "")
+		want.reverse()
+		if tags != want or _s.battle_view.info["dash"]:
+			fails += 1
+			print("FAIL contest tags ", tags, " ", want)
+		_s.battle_view._ct = {}
+		_s.battle_view.contest_done.emit()
+	_s.ct_cast = cc_was
 	_s.battle_view.contest(9, ["raid_boss_1"], "", 0, 1, "", "")
 	var hid: bool = not _s.page_area.visible
 	_s.battle_view._bin = 1.0   # 뒤 사냥이 보스에 닿아도 싸우던 적이 다시 등장하지 않음

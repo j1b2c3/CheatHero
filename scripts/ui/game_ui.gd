@@ -6574,7 +6574,7 @@ func _build_growth() -> void:
 		if game.can_promote():
 			btn_promote.pressed.emit()
 		elif game.dungeon_available():
-			_claim("승급 던전", func(): game.run_dungeon(), func(): battle_view.contest(7, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!"))
+			_claim("승급 던전", func(): game.run_dungeon(), func(): battle_view.contest(8, ["boss_%d" % game.pool_world()], "승급 던전", 0, 1, "", "클리어!"))
 		else:
 			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "", func(): game.buy_ticket(); _gain_popup("승급 던전 입장권", [[["tab_던전"], "입장권 1"]]), "", [["tab_던전", "입장권 1"]]))
 	grow_dg_btn.custom_minimum_size = Vector2(160, 54)
@@ -9549,9 +9549,12 @@ func _build_contents() -> void:
 		_claim("레이드 보상", func():
 			for i in range(rn):
 				r.merge(Unlocks.run_raid(game))
-			r["title"] = "레이드 %d단계" % r.get("level", 0), func():
+			r["title"] = "신기록!  %s 약점 %d단계" % [Companions.ROLES[HeroParty.weak(game)], r["today"]] if r.get("first", 0) > 0 else "레이드 %d단계" % r.get("level", 0), func():
+			if r["first"] <= 0:   # 새 기록이 없으면 탑처럼 보상만
+				return
 			ct_cast = [Unlocks.RAID_NAMES[r["boss"]], HeroParty.team(game, "raid"), HeroParty.RAID_TEAM]
-			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["today"] if r["first"] > 0 else r["level"], "단계", "신기록!" if r["first"] > 0 else "%d단계" % r["level"]), fee if game.gems >= fee else 0.0, r))
+			battle_view.contest(9, ["raid_boss_%d" % r["boss"]], Unlocks.RAID_NAMES[r["boss"]], 0, r["today"], "단계", "신기록!")
+			battle_view._ct.merge({"waves": ceili(ct_cast[1].size() / float(HeroParty.RAID_TEAM)), "left": 0.15 + 0.6 * Unlocks.raid_near(game)}), fee if game.gems >= fee else 0.0, r))
 	btn_raid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ct["tower"] = _tall(_banner(duo, 10, null, "무한의 탑"), _tower_draw)
 	var climb := func():
@@ -9564,7 +9567,10 @@ func _build_contents() -> void:
 			var ms := BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw])
 			battle_view.contest(10, ms + ["boss_%d" % tw], "무한의 탑", f0, game.tower_floor, "층", "%d층 돌파!" % game.tower_floor), 0.0, tr)
 	btn_tower = _btn(ct["tower"]["side"], "", func():
-		climb.call())
+		if Unlocks.tower_can(game):
+			climb.call()
+		else:
+			_grow_guide())
 	var ht := _banner(v, 7, null, "영웅의 탑")
 	ht["pic"].hide()
 	((ht["root"].get_child(1) as TextureRect).texture as GradientTexture2D).gradient.set_color(0, Color(0.05, 0.06, 0.14, 0.8))   # 그림이 없어 글이 왼쪽 끝에서 시작함
@@ -9635,7 +9641,8 @@ func _hero_climb() -> void:   # 닿는 층까지 한 번에
 	var tr := {}
 	_claim("영웅의 탑", func(): HeroParty.climb(game); tr["title"] = "영웅의 탑 %d층" % game.hero_floor, func():
 		var tw := (f0 / 10) % 10 + 1
-		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor), 0.0, tr)
+		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor)
+		battle_view._ct.merge({"waves": ceili(ct_cast[1].size() / float(ct_cast[2])), "left": 0.15 + 0.6 * HeroParty.near(game)}), 0.0, tr)
 
 
 func _hero_tile(b: Button, id: String, tag: String, up := false) -> void:
@@ -9804,7 +9811,8 @@ func _hero_fight() -> bool:   # 레이드나 영웅의 탑 전투 중
 func _raid_btn(b: Button) -> void:   # 카드와 편성 창의 입장 단추: 횟수와 드는 다이아
 	var cost := Unlocks.raid_cost(game)
 	var rn := Unlocks.raid_batch(game)
-	var go := "입장" if rn < 2 else "%d회 입장" % rn
+	var act := "입장" if Unlocks.raid_first(game) > 0 else "소탕"   # 새 기록이 없으면 전투 없이 보상만
+	var go := act if rn < 2 else "%d회 %s" % [rn, act]
 	b.text = go if cost == 0.0 else ("%s   %d" % [go, int(cost) * rn] if cost > 0.0 else "내일 다시")
 	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26) if cost > 0.0 else null
 	_mid_icon(b)
@@ -9865,7 +9873,7 @@ func _refresh_contents() -> void:
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
 		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_need(gm))
-		btn_tower.disabled = not can
+		btn_tower.disabled = not can and (shut or gm.tower_floor >= Unlocks.tower_max_floor(gm))   # 전투력이 모자라면 누를 때 강해지는 방법
 		_hl(btn_tower, can and not Unlocks.raid_ready(gm))   # 금색은 위에서부터 할 수 있는 것 하나만
 	ct["hero"]["row"].visible = ct["hero"]["open"]
 	if ct["hero"]["open"]:
@@ -11413,6 +11421,8 @@ func _go_page(nm: String) -> void:   # 미션에서 이동: 잠긴 화면은 열
 
 
 func _open_page(nm: String) -> void:
+	if battle_view.in_contest():   # 다른 메뉴를 누르면 전투는 결과로
+		battle_view.skip_contest()
 	if nm == "상점" and shop_tab != "추천" and shop_ban != null:   # 열 때는 늘 첫 탭부터 (무료 상자)
 		_shop_go("추천")
 	var c := _find_page(nm)
@@ -12092,7 +12102,7 @@ func _refresh() -> void:
 	if side_bg.visible:
 		side_bg.texture = UiTheme.backdrop(gm.pool_world())
 	var cpn := gm.cp()   # 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
-	if _last_cp > 0.0 and cpn > _last_cp * 1.005:
+	if _last_cp > 0.0 and cpn > _last_cp * 1.005 and not battle_view.in_contest():
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
 	_last_cp = cpn
 	var auto_sys: Array = []   # 이번에 자동 편성한 시스템 (알림 한 줄로)
@@ -12170,7 +12180,7 @@ func _refresh() -> void:
 	profile_name.text = "%s Lv.%d%s" % [Lang.own(gm.nick), hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]
 	profile_name.add_theme_font_size_override("font_size", 15 if gm.nick.length() > 5 else 18)   # 여덟 글자 이름에 VIP 까지 붙으면 윗줄이 넘침
 	exp_bar.value = hl[1]
-	if _seen_level >= 0 and hl[0] > _seen_level:
+	if _seen_level >= 0 and hl[0] > _seen_level and not battle_view.in_contest():
 		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
 	_seen_level = hl[0]
 	top.text = "%d일차%s%s" % [gm.day, " · 환생 %d회" % gm.loops if gm.loops > 0 else "", " · 승급 %d단" % gm.tier if gm.tier > 0 else ""]
@@ -12181,7 +12191,7 @@ func _refresh() -> void:
 	gold_rate.visible = gm.best >= 100 or gm.loops > 0   # 첫 3분은 나아갈수록 줄어들기만 하는 숫자라 뺌
 	if not battle_view.in_contest() and not _gem_hold:
 		_roll_to(chip_gem, gm.gems)
-	_roll_to(chip_stone, gm.stones)
+		_roll_to(chip_stone, gm.stones)
 	if gold_rate.visible and (safe_root.get_child(0) as Control).get_combined_minimum_size().x > size.x - 24.0 - (20.0 if _rate_hid else 0.0):
 		gold_rate.visible = false
 	_rate_hid = not gold_rate.visible
@@ -12342,8 +12352,15 @@ func _refresh() -> void:
 		var wave := int(battle_view.contest_part() * ceilf(float(ct_cast[1].size()) / per))
 		line_up = ct_cast[1].slice(wave * per, (wave + 1) * per)
 	line_up.reverse()   # 첫 칸이 맨 앞
+	var raiding: bool = _hero_fight() and ct_cast[2] == HeroParty.RAID_TEAM
+	var bonded := HeroParty.bonds(ct_cast[1]) if _hero_fight() and not raiding else []
 	for cid in line_up:
-		team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"]])
+		var tag := ""   # 맞춘 약점·특성·인연 (편성 창의 딱지와 같은 말)
+		if raiding:
+			tag = "약점" if Companions.role_i(cid) == HeroParty.weak(gm) else Companions.trait_i(cid, 0) if HeroParty.fits(gm, cid) else ""
+		elif bonded.any(func(x): return x.has(cid)):
+			tag = "인연"
+		team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"], tag])
 	for cc in gm.comp_casts if not _hero_fight() else []:   # 영웅 스킬 발동 알림. 다른 팀이 싸우는 동안은 숨김
 		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), str(Companions.info(cc[0])["fx"]).get_slice(" ", 0))
 	gm.comp_casts.clear()
@@ -12367,7 +12384,8 @@ func _refresh() -> void:
 	# boss_mult 추가 (보스 피해 펫 표시)
 	var fin := gm.finale_sec()
 	var ttl := Achievements.title(gm)
-	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss(), "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO, "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
+	var hunting: bool = gm.farming and not gm.boss_auto and battle_view._fail_t <= 0.0 and battle_view._fails_seen == gm.boss_fails   # [보스 도전]을 기다리며 앞 스테이지를 되풀이하는 동안은 몬스터
+	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": gm.is_boss() and not hunting, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
 			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),

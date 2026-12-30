@@ -268,6 +268,10 @@ func contest_part() -> float:   # 0 시작 ~ 1 끝나기 직전
 	return clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 0.999)
 
 
+func _ct_wave() -> float:   # 지금 팀이 싸운 만큼 0~1. 여러 팀이 차례로 나오면 팀마다 새로
+	return minf(fmod(contest_part() * int(_ct.get("waves", 1)), 1.0), 1.0) if not _ct_over() else 1.0
+
+
 func contest_title() -> String:
 	return str(_ct.get("title", ""))
 
@@ -307,7 +311,9 @@ func _draw_ct(ground: float, k: float) -> void:
 	var font := get_theme_default_font()
 	var p := _ct_prog()
 	var over: bool = float(_ct["t"]) >= CT_T - CT_END
-	var mn: String = _ct["mons"][maxi(0, int(_ct["n"]) - (1 if over else 0)) % _ct["mons"].size()]   # 끝났을 땐 마지막에 쓰러진 적
+	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
+	var at_n := maxi(0, int(_ct["n"]) - (1 if over else 0))   # 끝났을 땐 마지막에 쓰러진 적
+	var mn: String = _ct["mons"][-1 if at_n >= n - 1 else at_n % _ct["mons"].size()]   # 마지막은 언제나 보스
 	var mt := _tex(mn)
 	var mh := (175.0 if mn.begins_with("raid") else 145.0 if mn.begins_with("boss") else 135.0 if mn.begins_with("comp") else 118.0) * k
 	var mw := mh * mt.get_width() / mt.get_height()
@@ -326,7 +332,6 @@ func _draw_ct(ground: float, k: float) -> void:
 		var crc := Rect2(bx - mw / 2.0 + cdx + (6.0 * k if hit else 0.0), ground - mh + 10.0, -mw, mh)
 		if not _idle(mn, crc, _t * 0.5, HIT_LIT if hit else Color.WHITE):   # 대전의 적도 숨을 쉼
 			draw_texture_rect(mt, crc, false, HIT_LIT if hit else Color.WHITE)
-	var n := clampi(int(_ct["to"]) - int(_ct["from"]), 1, 8)
 	var lv := int(lerpf(_ct["from"], _ct["to"], float(_ct["n"]) / n))
 	_ct["head"] = str(_ct["title"]) + ("  %d%s" % [lv, _ct["unit"]] if _ct["unit"] != "" else "")
 	_ct["hp"] = 0.0 if over and _ct["win"] else 1.0 - fmod(p, 1.0)
@@ -1195,6 +1200,8 @@ func _draw() -> void:
 	var hx := (w * 0.27 if not _narrow() else 122.0 + 172.0 * k) + lunge   # 세로 화면 — 맨 뒤 영웅(용사 왼쪽 150k)가 왼쪽 버튼 열(폭 ~130) 오른쪽에 오게
 	if h >= 700.0:
 		hx = w * 0.40 + lunge
+	if in_contest() and int(_ct.get("waves", 1)) > 1 and not _ct_over():   # 다음 팀은 왼쪽에서 뛰어듦
+		hx -= w * 0.35 * maxf(0.0, 1.0 - _ct_wave() * (CT_T - CT_END) / int(_ct["waves"]) / 0.18)
 	# 함께 싸우는 영웅(뒤)·펫(앞) — 뽑은 것 중 최고 등급, 발밑에 등급 색 오라 + 등급 이름
 	var allies: Array = info.get("allies", [])
 	var team: Array = info.get("team", []).duplicate()   # 편성한 영웅(최대 5)·펫
@@ -1251,7 +1258,7 @@ func _draw() -> void:
 			draw_texture_rect(tt, trc, false, tlit)
 		draw_set_transform(shk)
 		if not _ct_over():
-			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti, tm[5] if tm.size() > 5 else "wind star spark"])
+			shots.append([Vector2(tx, ty - tsz * tt.get_height() * 0.5 + 10), tcol, ti, tm[5] if tm.size() > 5 else "wind star spark", tm[6] if tm.size() > 6 else ""])
 	for ai in range(0):
 		var al: Array = allies[ai]
 		if int(al[0]) < 0:
@@ -1311,7 +1318,7 @@ func _draw() -> void:
 	if swing or not _idle(stand, hr, _t * 0.6, hcol):
 		_hero_draw(self, hpic, hr, hcol)
 	if front.size() > 5 and not _ct_over():
-		shots.append([hr.get_center(), front[1], team.size(), front[5]])
+		shots.append([hr.get_center(), front[1], team.size(), front[5], front[6] if front.size() > 6 else ""])
 	var gear: Array = info.get("gear", [])   # 편성한 장비·유물이 용사 앞에 세로로 떠다님
 	for gi in range(0):
 		if not _cache.has(gear[gi]):
@@ -1325,7 +1332,7 @@ func _draw() -> void:
 	# 용사 이름표·HP 막대 (장르 공통). 체력은 연출 — 평소 가득, 보스에 막히면 깎였다 회복을 반복
 	var hp := 0.15 + 0.85 * _boss_time / float(info.get("boss_lim", BOSS_TIME)) if blocked and info.get("boss", false) else 1.0
 	if in_contest():   # 레이드·탑·대전에서는 용사도 맞아 닳음 (지면 0)
-		hp = 1.0 - (0.45 if _ct["win"] else 1.0) * clampf(float(_ct["t"]) / (CT_T - CT_END), 0.0, 1.0)
+		hp = 1.0 - (1.0 - float(_ct.get("left", 0.55)) if _ct["win"] else 1.0) * _ct_wave()   # left: 이기고 남는 체력. 다음 단계까지 여유가 적으면 아슬아슬하게
 	hp = maxf(hp - _dip, minf(hp, 0.08))
 	var top_y: float = hr.position.y + hr.size.y * HERO_PIC.get(hpic, PIC)[3] - 6.0 * k - 12
 	_hp_bar(Rect2(hx - 34 * k, top_y, 68 * k, 7), hp, Color(0.3, 0.9, 0.35))
@@ -1460,7 +1467,8 @@ func _draw() -> void:
 		var ph := fmod(_t * 0.7 + sh[2] * 0.37, 1.0)
 		var sfx_n: PackedStringArray = sh[3].split(" ")   # [색, 날아가는 모양, 맞는 모양]
 		if ph >= 0.8 and float(_shot_ph.get(sh[2], 1.0)) < 0.8 and not info.get("dash", false):   # 영웅이 맞힌 피해도 작은 숫자로
-			_add_dmg(NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("d6f0ff"), 20)
+			var strong: bool = sh[4] != ""   # 약점·특성·인연을 맞춘 영웅은 크게
+			_add_dmg((Lang.s(sh[4]) + " " if strong else "") + NumFmt.korean(floorf(float(info.get("dmg_avg", 0.0)) * randf_range(0.25, 0.4) * (2.0 if strong else 1.0) + 1.0)), tgt + Vector2((int(sh[2]) % 4 - 1.5) * 44.0, randf_range(-10, 24) * k * 0.6), Color("ffd75e") if strong else Color("d6f0ff"), 26 if strong else 20)
 		_shot_ph[sh[2]] = ph
 		if ph < 0.8:
 			var q := ph / 0.8
@@ -1676,7 +1684,9 @@ func _draw() -> void:
 		draw_string_outline(base, Vector2(bx0, 26 + hy), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, 5, Color(0.03, 0.03, 0.08))
 		draw_string(base, Vector2(bx0, 26 + hy), Lang.s(ptx), HORIZONTAL_ALIGNMENT_CENTER, bw, 16, Color.WHITE)
 	var rolling := info.has("cp_val") and absf(_cp_shown - float(info["cp_val"])) > 0.0   # 굴러가는 중엔 초록·조금 크게
-	if wide:   # 판의 마지막 줄
+	if _ct.has("waves"):   # 영웅 팀의 힘으로 싸우는 곳에서는 본편 전투력을 숨김
+		pass
+	elif wide:   # 판의 마지막 줄
 		draw_string(font, Vector2(PLATE.position.x, 108), Lang.s("전투력 " + NumFmt.cp(_cp_shown)), HORIZONTAL_ALIGNMENT_CENTER, PLATE.size.x, 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
 	elif nar:   # 세로 화면 — 오른쪽 끝 정렬 (게이지와 안 겹치게)
 		draw_string(font, Vector2(0, 34), Lang.s("전투력 " + (NumFmt.cp(_cp_shown) if info.has("cp_val") else str(info.get("cp", "")))), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 22 if rolling else 20, Color(0.5, 1.0, 0.5) if rolling else Color(1, 0.95, 0.6))
