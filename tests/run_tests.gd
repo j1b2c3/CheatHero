@@ -1060,7 +1060,8 @@ func _test_player() -> void:
 			skg_t.append(skg_n * 0.1)
 		skg.comp_casts.clear()
 	_check("skills take turns", skg_t.size() >= 6 and range(1, skg_t.size()).all(func(q): return skg_t[q] - skg_t[q - 1] > 4.0), str(skg_t))
-	_check("tomorrow promotion", Tutorial.next_unlock(nxd) == "승급 3단   내일", Tutorial.next_unlock(nxd))
+	nxd.day = 15
+	_check("tomorrow promotion", Tutorial.next_goals(nxd)[0][0] == "승급 3단   내일", str(Tutorial.next_goals(nxd)))
 	bdl.tk[0] = 150
 	_check("max pull keeps gems", bdl.gems > 1000.0 and bdl.pull_max(0) == 150, str(bdl.pull_max(0)))
 	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김

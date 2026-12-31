@@ -109,6 +109,18 @@ static func chores_left(p) -> bool:
 		or not Unlocks.idle_teams(p).is_empty() or Daily.qh_cost(p) == 0.0 or not Daily.shop_bought(p, 0) or (Ads.skip(p) and Ads.gem_left(p) > 0) or not p.inbox.is_empty() or Daily.gift_wait(p) == 0.0
 
 
+static func duels(p) -> int:   # 레이드, 무한의 탑, 영웅의 탑 가운데 지금 할 수 있는 것
+	return int(Unlocks.raid_ready(p)) + int(Unlocks.tower_can(p)) + int(HeroParty.tower_can(p))
+
+
+static func duel_all(p) -> void:   # 도전 화면의 [모두 도전]
+	while Unlocks.raid_ready(p):
+		Unlocks.run_raid(p)
+	if Unlocks.tower_can(p):
+		Unlocks.run_tower(p)
+	HeroParty.climb(p)
+
+
 static func chores(p) -> void:
 	Dungeons.sweep_all(p)
 	while p.run_dungeon():

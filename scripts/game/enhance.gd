@@ -193,6 +193,10 @@ static func any_all(p, s: int) -> bool:   # 이 화면의 [모두 강화]로 오
 	return any(p, s) or (s != Companions.SYS and gear(p).any(func(x): return any(p, x)))
 
 
+static func worth(p, s: int) -> bool:   # 권할 만큼 모였는지. 골드는 몇 초마다 한 단계씩 차서 다섯 단계(한도까지 남은 만큼)부터
+	return (gear(p) if s != Companions.SYS else [s]).any(func(x): return can_buy(p, x, 1) or can_buy(p, x, 2) or can_buy(p, x, 0) and p.gold >= cost(p, x, 0) * mini(5, cap(p, 0) - lvl(p, x, 0)))
+
+
 static func gear_x(p) -> float:   # [모두 강화]를 누르면 오르는 전투력 배수
 	var q := PlayerGame.new()
 	q.from_dict(p.to_dict().duplicate(true))   # 배열까지 복사해야 진짜 재료가 줄지 않음

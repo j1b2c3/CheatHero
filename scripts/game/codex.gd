@@ -325,6 +325,25 @@ static func worn(p, k: int) -> String:   # k번째 칸에서 장착 효과가 �
 	return best
 
 
+static func new_worn(p, fresh: Array) -> Array:   # 새로 얻어 바로 끼운 장비 [그 장비, 벗은 장비, 오른 비율], 많이 오른 것부터
+	var out := []
+	var sum := 1.0
+	for k in range(EQ_SHAPES.size()):
+		var id := worn(p, k)
+		sum += equip_value(p, id) if id != "" else 0.0
+		if not fresh.has(id):
+			continue
+		var old := ""
+		for it in list(0):
+			if EQ_SHAPES[k].has(it["shape"]) and copies(p, it["id"]) > 0 and not fresh.has(it["id"]) and (old == "" or equip_value(p, it["id"]) > equip_value(p, old)):
+				old = it["id"]
+		out.append([id, old, equip_value(p, id) - (equip_value(p, old) if old != "" else 0.0)])
+	for o in out:
+		o[2] /= sum - o[2]
+	out.sort_custom(func(a, b): return a[2] > b[2])
+	return out
+
+
 static func equip_mult(p) -> float:
 	if p.batch_cheat or sim_off:
 		return 1.0

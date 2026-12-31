@@ -3371,7 +3371,15 @@ func _codex_summon_popup(r: Dictionary) -> void:
 	srow.alignment = BoxContainer.ALIGNMENT_CENTER
 	srow.add_theme_constant_override("separation", 10)
 	vb.add_child(srow)
-	if not r.has("ticket"):   # 확정까지 남은 횟수
+	var wear: Array = Codex.new_worn(game, fresh) if si == 0 else []
+	var wrow := HBoxContainer.new()   # 셋이면 [별 강화]와 한 줄에 안 들어감
+	wrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrow.visible = wear.size() > 2
+	vb.add_child(wrow)
+	vb.move_child(wrow, srow.get_index())
+	for w: Array in wear.slice(0, 3):
+		_worn_chip(srow if wear.size() < 3 else wrow, w)
+	if not r.has("ticket") and wear.is_empty():   # 확정까지 남은 횟수
 		for i in range(PlayerGame.PITY.size()):
 			var pl := game.pity_left(si, i)
 			if pl >= 0:
@@ -5990,6 +5998,26 @@ func _got_state(b: Button, is_c: bool, id: String, tag: String, later := 0.0) ->
 		tl.add_theme_stylebox_override("normal", tsb)
 
 
+func _worn_chip(v: Control, w: Array) -> void:   # 새 장비가 끼워진 순간: 벗은 것 ▶ 끼운 것 +n%
+	var b := _btn(v, "", func(): _codex_detail(w[0]))
+	b.theme_type_variation = "SubButton"
+	b.custom_minimum_size = Vector2(212, 72)
+	var pics: Array = [w[1], w[0]].map(func(id): return UiTheme.icon(Codex.icon(id), 56) if id != "" else null)
+	var t0 := Time.get_ticks_msec()
+	b.draw.connect(func():
+		var t := clampf((Time.get_ticks_msec() - t0) / 500.0 - 0.8, 0.0, 1.0)
+		var x := 10.0
+		if pics[0] != null:
+			b.draw_texture_rect(pics[0], Rect2(x, 16, 40, 40), false, Color(0.6, 0.6, 0.7))
+			_pic_text(b, Vector2(x + 42.0, 44), "▶", 18, UiTheme.GOLD)
+			x += 62.0
+		var pop := 56.0 * (1.0 + 0.5 * sin(t * PI))
+		b.draw_circle(Vector2(x + 28.0, 36), 30.0, Color(Codex.color(w[0]), 0.35))
+		b.draw_texture_rect(pics[1], Rect2(Vector2(x + 28.0, 36) - Vector2.ONE * pop / 2.0, Vector2.ONE * pop), false)
+		_pic_text(b, Vector2(x + 62.0, 44), "+%s%%" % _short_pct(w[2] * 100.0), 22, Color("7dff9a")))
+	b.create_tween().set_loops(40).tween_callback(b.queue_redraw).set_delay(0.03)
+
+
 func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과에서 바로 별 강화. cells = [칸, 영웅인지, id]
 	var n := 0
 	for s in sys:
@@ -6577,6 +6605,9 @@ func _grow_cost_text(gm, i: int) -> String:
 
 
 var grow_cards: Array = []
+var grow_grid: GridContainer   # 능력치 카드. 자동 강화 중에는 두 칸씩
+var rank_win: Control   # 승급 카드의 영웅 그림
+var rank_way: Control   # 다음 모험단 이름까지 열 칸
 
 
 func _charge(b: Button, frac: float) -> void:   # 골드가 모자란 단추 아래에 모이는 막대
@@ -6657,9 +6688,13 @@ func _build_growth() -> void:
 		mb.set_meta("m", m)
 		mb.custom_minimum_size.x = 76
 		grow_mult_btns.append(mb)
+	grow_grid = GridContainer.new()
+	grow_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(grow_grid)
 	for i in range(4):
 		var row := HBoxContainer.new()
-		var gc := _card(v)   # 능력치 줄을 카드로
+		var gc := _card(grow_grid)   # 능력치 줄을 카드로
+		gc.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_card_tint(gc.get_parent(), [Color("d9643a"), Color("d8445f"), Color("d9a53a"), Color("b45be0")][i])
 		gc.add_child(row)
 		gc.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL   # 승급 줄이 없는 초반에 아래가 비지 않게 나눠 채움
@@ -6788,6 +6823,21 @@ func _build_growth() -> void:
 	gcol.add_child(growth_info)
 	stone_bar = _bar(gcol)
 	stone_bar[0].custom_minimum_size.y = 24
+	rank_way = Control.new()
+	rank_way.custom_minimum_size.y = 40
+	rank_way.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rank_way.draw.connect(func():
+		var t := game.tier
+		var nx := mini(t / 10, BattleView.RANKS.size() - 1)
+		var col: Color = BattleView.RANKS[nx][1]
+		var w := rank_way.size.x - 62.0
+		for i in range(10):
+			var c := Vector2(9.0 + (w - 18.0) * i / 9.0, 20)
+			var on := i < t - nx * 10
+			for q in [[8.0, Color(0.03, 0.04, 0.12)], [5.5, col if on else Color(0.25, 0.29, 0.5)]]:
+				rank_way.draw_colored_polygon(PackedVector2Array([c - Vector2(q[0], 0), c - Vector2(0, q[0]), c + Vector2(q[0], 0), c + Vector2(0, q[0])]), q[1])
+		_pic_text(rank_way, Vector2(w + 8.0, 28), BattleView.RANKS[nx][0], 22, col))
+	gcol.add_child(rank_way)
 	grow_dg_btn = _btn(row2, "", func():   # 오늘 횟수가 남으면 승급 던전, 없으면 입장권
 		if game.stones_spare() > 0 and not game.can_promote():
 			_claim("승급석 교환", func(): game.swap_stones())
@@ -6799,8 +6849,10 @@ func _build_growth() -> void:
 		else:
 			_checkout("승급 던전 입장권", PlayerGame.STONE_TICKET_WON, "", func(): game.buy_ticket(); _gain_popup("승급 던전 입장권", [[["tab_던전"], "입장권 1"]]), "", [["tab_던전", "입장권 1"]]))
 	grow_dg_btn.custom_minimum_size = Vector2(160, 54)
+	grow_dg_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sky: Texture2D = load("res://assets/art/season_1.jpg")   # 그리는 함수 안에서 불러오면 바로 해제되어 흰색으로 나옴
 	var win := Control.new()   # 막대와 단추 사이의 창: 우주를 배경으로 선 용사
+	rank_win = win
 	win.custom_minimum_size = Vector2(150, 62)
 	win.clip_contents = true
 	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -6812,7 +6864,18 @@ func _build_growth() -> void:
 			var ca := Color(1.15, 1.15, 1.15, q[2])
 			var cb := Color(1.15, 1.15, 1.15, q[3])
 			win.draw_polygon(PackedVector2Array(Array(pts).map(func(p): return p * win.size)), PackedColorArray([ca, cb, cb, ca]), uvs, sky)
-		battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 2.35), 1.35))
+		if win.size.y < 120.0:
+			battle_view.draw_hero(win, Vector2(win.size.x * 0.5, win.size.y * 2.35), 1.35)
+			return
+		var ft := Vector2(win.size.x * 0.5, win.size.y - 14.0)
+		if game.tier >= 10:   # 전투의 발밑 빛과 같은 색
+			var rc: Color = BattleView.RANKS[mini(game.tier / 10, BattleView.RANKS.size()) - 1][1]
+			for k in range(6):
+				win.draw_set_transform(ft, 0.0, Vector2(1.0, 0.26))
+				win.draw_circle(Vector2.ZERO, 70.0 - k * 10.0, Color(rc, 0.16))
+			win.draw_arc(Vector2.ZERO, 58.0, 0.0, TAU, 40, rc, 4.0, true)
+			win.draw_set_transform(Vector2.ZERO)
+		battle_view.draw_hero(win, ft, (win.size.y - 24.0) / 105.0))
 	row2.add_child(win)
 	row2.move_child(win, grow_dg_btn.get_index())
 	v.move_child(pcv.get_parent(), 0)   # 능력치는 저절로 오르므로 누를 것이 있는 승급을 위에
@@ -10087,6 +10150,7 @@ func _gain_popup(title: String, items: Array, win := true, acts := [], next := [
 
 # ── 도전 탭 (레이드·탑·원정) ──
 var ct := {}   # 배너와 버튼
+var ct_all: Button   # [모두 도전]
 var ct_cast := ["", [], 1]   # 영웅 콘텐츠 장면 [제목, 영웅들, 한 번에 싸우는 수]
 
 
@@ -10094,6 +10158,17 @@ func _build_contents() -> void:
 	var v := VBoxContainer.new()
 	v.name = "도전"
 	tabs.add_child(v)
+	ct_all = _btn(v, "모두 도전", func():
+		var res := {}
+		_claim("모두 도전", func():
+			var was := [Unlocks.raid_today(game), game.tower_floor, game.hero_floor]
+			Badges.duel_all(game)
+			var now := [Unlocks.raid_today(game), game.tower_floor, game.hero_floor]
+			var up: Array = range(3).filter(func(k): return now[k] > was[k]).map(func(k): return ["레이드 %d단계", "무한의 탑 %d층", "영웅의 탑 %d층"][k] % now[k])
+			if not up.is_empty():
+				res["title"] = up[0] if up.size() == 1 else "신기록!", Callable(), 0.0, res))
+	ct_all.custom_minimum_size.y = 52
+	ct_all.add_theme_font_size_override("font_size", 23)
 	var duo := HBoxContainer.new()   # 레이드와 탑은 세로 그림 카드 둘로 나란히
 	duo.add_theme_constant_override("separation", 8)
 	v.add_child(duo)
@@ -10427,6 +10502,9 @@ func _refresh_contents() -> void:
 		else:
 			locked_seen = true
 			_lock(b, kinds[k])
+	var many := Badges.duels(gm) >= 2   # 둘 이상이면 한 번에
+	ct_all.visible = many
+	_hl(ct_all, many)
 	var rs := Unlocks.raid_unlocked(gm)
 	var boss: int = rs[-1] if not rs.is_empty() else 0
 	ct["raid"]["title"].text = Unlocks.RAID_NAMES[boss]
@@ -10448,20 +10526,20 @@ func _refresh_contents() -> void:
 		_hl(raid_form_btn, rab)
 		ct["raid"]["cnt"].text = "%d / %d" % [Unlocks.RAID_FREE + Unlocks.RAID_PAID - gm.raid_runs, Unlocks.RAID_FREE + Unlocks.RAID_PAID]
 		_raid_btn(btn_raid)
-		_hl(btn_raid, Unlocks.raid_ready(gm) and not rab)
+		_hl(btn_raid, Unlocks.raid_ready(gm) and not rab and not many)
 	if ct["tower"]["open"]:
 		var can := Unlocks.tower_can(gm)
 		ct["tower"]["sub"].text = "%d층" % gm.tower_floor
 		var shut: bool = gm.tower_floor >= Unlocks.tower_max_floor(gm) and Unlocks.tower_sections(gm) < 3
 		btn_tower.text = "%s 개방" % Formulas.label(Unlocks.TOWER_UNLOCK[Unlocks.tower_sections(gm)]) if shut else "소탕" if can and Unlocks.tower_reach(gm) == gm.tower_floor else "도전" if can or gm.tower_floor >= Unlocks.tower_max_floor(gm) else "필요 전투력 %s" % NumFmt.cp(Unlocks.tower_need(gm))
 		btn_tower.disabled = not can and (shut or gm.tower_floor >= Unlocks.tower_max_floor(gm))   # 전투력이 모자라면 누를 때 강해지는 방법
-		_hl(btn_tower, can and not Unlocks.raid_ready(gm))   # 금색은 위에서부터 할 수 있는 것 하나만
+		_hl(btn_tower, can and not many)   # 금색은 위에서부터 할 수 있는 것 하나만
 	ct["hero"]["row"].visible = ct["hero"]["open"]
 	if ct["hero"]["open"]:
 		var can_up := HeroParty.tower_can(gm)
 		ct["hero"]["sub"].text = "%d층" % gm.hero_floor
 		ct["hero"]["go"].text = "도전" if can_up else "%d층 %d%%" % [gm.hero_floor + 1, int(HeroParty.near(gm) * 100.0)]   # 막혔으면 얼마나 찼는지. 누르면 편성 창
-		_hl(ct["hero"]["go"], can_up and not Unlocks.raid_ready(gm) and not (ct["tower"]["open"] and Unlocks.tower_can(gm)))
+		_hl(ct["hero"]["go"], can_up and not many)
 		var hids := HeroParty.team(gm, "tower")
 		for i in range(HeroParty.SIZE["tower"]):
 			_hero_tile(ct["hero"]["row"].get_child(i), hids[i] if i < hids.size() else "", "")
@@ -10657,7 +10735,7 @@ func _refresh_dungeons() -> void:
 		any = any or can
 		var locked: bool = gm.max_g < Dungeons.OPEN[i]
 		b["root"].visible = not locked or i == next_dg[0]
-		b["title"].text = "%s   오늘 x2" % Dungeons.NAMES[i] if i == Dungeons.hot(gm) else Dungeons.NAMES[i]
+		b["title"].text = "%s   오늘 x2" % Dungeons.NAMES[i] if i == Dungeons.hot(gm) else "%s   내일 x2" % Dungeons.NAMES[i] if i == Dungeons.hot(gm, 1) and left <= 0 else Dungeons.NAMES[i]
 		b["sub"].visible = i == 2 or locked
 		if i == 2:
 			var dcm := Dungeons.cp_mult(gm)   # 200일차에 "누적 +12566595%" → "x12.6만"
@@ -10788,6 +10866,14 @@ func _refresh_options() -> void:
 	opt_head.text = ohl[0]
 	opt_info.text = ohl[1] if ohl.size() > 1 else ""
 	var TIER_COL := Options.TIER_RARITY.map(func(r): return Codex.rarities[r]["color"])   # 도감과 같은 색
+	var firsts := []   # 화면마다 가장 위의 빈 칸 하나만 금색
+	for pg: Array in [[Companions.SYS], [0, 3, 4]]:
+		var es := pg.duplicate()
+		es.sort_custom(func(a, b): return opt_rows[a][0].get_index() < opt_rows[b][0].get_index())
+		for e: int in es:
+			for i in range(3):
+				if Options.slot_open(gm, e, i) and gm.opts[e][i].size() < 2 and not firsts.any(func(f): return pg.has(f[0])):
+					firsts.append([e, i])
 	for si: int in PlayerGame.SYS:
 		_hl(opt_many_btns[si], opt_many)
 		var osi: Array = [si] if si == Companions.SYS else [0, 3, 4]
@@ -10856,7 +10942,7 @@ func _refresh_options() -> void:
 				rb.text = "최고 등급"
 			elif open and o.size() < 2:
 				rb.text = rb.text.replace("재설정", "부여")
-			_hl(rb, open and (o.size() < 2 or Options.spare(gm, si) == i) and not rb.disabled)
+			_hl(rb, open and (o.size() < 2 and firsts.has([si, i]) or Options.spare(gm, si) == i) and not rb.disabled)
 
 
 # ── 강화 탭 (enhance.gd) ──
@@ -10969,16 +11055,20 @@ func _build_enhance() -> void:
 			if not Enhance.any_all(game, si):   # 재료가 없을 때는 얻는 곳으로
 				_open_page("던전")
 				return
-			var ex := Enhance.total_mult(game)
+			game._cp = -1.0
+			var ex := game.cp()
 			var en := 0
 			for so in ([si] if si == Companions.SYS else Enhance.gear(game)):   # 장비·펫·유물은 한 번에
 				var lvs := func(): return range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, so, t))
 				var e0: Array = lvs.call()
 				en += Enhance.all(game, so)
 				_boost_diff(enh_btns[so], e0, lvs.call())
+				if so != Companions.SYS:   # 목록의 별 강화도 함께
+					Codex.upgrade_all(game, so)
 			if en > 0:
 				_sfx("enhance")
-				_boost(enh_all[si], "전투력 " + _mult_text(Enhance.total_mult(game) / ex))
+				game._cp = -1.0
+				_boost(enh_all[si], "전투력 " + _mult_text(game.cp() / ex))
 			_refresh())
 		enh_all[si].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 돌파가 있던 넷째 칸으로
 		cv.add_child(mrow)
@@ -11054,7 +11144,7 @@ func _refresh_enhance() -> void:
 					_refresh_stage.call_deferred()
 				enh_spare[si][q].visible = spare[q] > 0
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
-			_hl(enh_all[si], (Enhance.any_all(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
+			_hl(enh_all[si], (Enhance.worth(gm, si) and not lv_first) or swp574 or to_rune >= 1.0 or get_mat)   # 재료까지 다 쓰면 던전으로 이어짐
 		_seg_dot(enh_titles, si, Enhance.dot(gm, si) and not (si == Companions.SYS and Badges.hero_mats(gm)))
 		_seg_dot(opt_titles, si, Options.dot(gm, si))
 
@@ -12060,7 +12150,7 @@ func _open_page(nm: String) -> void:
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
 		opt_many = game.runes >= Options.SPARE   # 룬이 많으면 처음부터 100회씩
-		if _badge.has(nm + "_0"):
+		if _badge.has(nm + "_0") and not (esi == 0 and Enhance.dot(game, 0)):   # 장비는 [모두 강화]가 별 강화까지 함께
 			enh_titles[esi].get_parent().get_child(0).pressed.emit()
 		elif Enhance.dot(game, esi):
 			enh_titles[esi].pressed.emit()
@@ -12186,6 +12276,8 @@ func _go_back() -> void:
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "게임 종료"
 		dlg.dialog_text = "게임을 종료할까요?"
+		if _ready_done and (Tutorial.tier_tomorrow(game) or Dungeons.max_level(game) >= 1):   # 내일 다시 올 까닭
+			dlg.dialog_text += "\n\n" + Lang.s("승급 %d단   내일" % (game.tier + 1) if Tutorial.tier_tomorrow(game) else "%s   내일 x2" % Dungeons.NAMES[Dungeons.hot(game, 1)])
 		dlg.ok_button_text = "종료"
 		dlg.cancel_button_text = "취소"
 		dlg.confirmed.connect(func():
@@ -13084,7 +13176,7 @@ func _refresh() -> void:
 		day_pic.queue_redraw()
 	for i in range(attend_tiles.size() if not _ticking or attend_tiles[0].is_visible_in_tree() else 0):
 		var ait := Daily.attend_item(gm, i)
-		_reward_state(attend_tiles[i], ait[1], "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])
+		_reward_state(attend_tiles[i], ait[1], "내일" if i == a_in and not Daily.attend_ready(gm) else "%d일" % (i + 1), i < a_in, i == a_in and Daily.attend_ready(gm), -1.0, ait[0])
 	_reward_row(attend_tiles)
 	for i in range(attend_tiles.size()):   # 영웅이 오는 날은 그 영웅 얼굴
 		var ahd := Daily.attend_hero(gm, gm.attend_count - a_in + i + 1) if i >= a_in else ""
@@ -13582,6 +13674,16 @@ func _refresh() -> void:
 			wish_btns[s].text = "등급 변경"
 	var sbest := gm.best_stat()   # [일괄 강화]와 같은 기준, 살 수 있는 것만 추천
 	grow_all_btn.visible = not gm.stat_auto   # 자동 강화 중에는 누를 일이 없어 숨기고 승급을 올려 보임
+	if grow_grid.columns != (2 if gm.stat_auto else 1):   # 저절로 오르는 능력치는 작게, 누를 것이 있는 승급을 크게
+		grow_grid.columns = 2 if gm.stat_auto else 1
+		for i in range(4):
+			stat_btns[i].visible = not gm.stat_auto
+			(stat_lvs[i].get_parent().get_parent() as Control).custom_minimum_size.x = 0 if gm.stat_auto else 300
+	rank_way.visible = gm.stat_auto and gm.tier < CheatModel.MAX_TIER
+	rank_win.custom_minimum_size.y = 170 if gm.stat_auto else 62
+	grow_dg_btn.custom_minimum_size.y = 76 if gm.stat_auto else 54
+	rank_way.queue_redraw()
+	growth_info.add_theme_font_size_override("font_size", 26 if gm.stat_auto else 18)
 	for mb in stat_auto_chk.get_parent().get_children().slice(2):   # 배수도 직접 올릴 때만
 		mb.visible = not gm.stat_auto
 	grow_all_btn.disabled = sbest < 0
@@ -13598,7 +13700,7 @@ func _refresh() -> void:
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "  %s\n" % PlayerGame.crit_text(gm.stats[2]).replace("중 치명)", "중)"))
 		elif i == 3 and gm.stats[3] > 0:
 			stat_rows[i].text = stat_rows[i].text.replace("\n", "   +%s%%\n" % NumFmt.korean(float(gm.stats[3])))
-		stat_tags[i].visible = i == sbest
+		stat_tags[i].visible = i == sbest and not gm.stat_auto
 		stat_gains[i].text = stat_rows[i].text.get_slice("\n", 1)
 		var brk: int = (mini(gm.stats[0], gm.stats[1]) / 100 + 1) * 100
 		if i < 2:
@@ -13609,6 +13711,12 @@ func _refresh() -> void:
 		var nl2: PackedStringArray = stat_rows[i].text.get_slice("\n", 0).split("  ", true, 1)
 		stat_rows[i].text = nl2[0]
 		stat_lvs[i].text = nl2[1]
+		if gm.stat_auto:   # 반 폭 칸: 지금 값만
+			stat_lvs[i].text = "Lv %d" % gm.stats[i]
+			stat_gains[i].text = "승급 필요" if gm.stat_wait_tier(i) else nl2[1].get_slice("  ", 1).strip_edges() if i >= 2 and gm.stats[i] > 0 else "" if stat_brks[mini(i, 1)][0].visible else stat_gains[i].text
+			stat_gains[i].visible = stat_gains[i].text != ""
+		else:
+			stat_gains[i].visible = true
 		var smax: bool = gm.stats[i] >= gm.level_cap(i)   # 장르 공통: 비용은 버튼 안에, 골드가 모자라면 회색
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
@@ -13624,7 +13732,7 @@ func _refresh() -> void:
 	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
-	growth_info.text = BattleView.rank_text(gm.tier) + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY or gm.stones >= gm.stone_need() else "   내일 다시")   # 입장권만 답처럼 보이지 않게
+	growth_info.text = BattleView.rank_text(gm.tier) + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY or gm.stones >= gm.stone_need() else "   내일 승급" if Tutorial.tier_tomorrow(gm) else "   내일 다시")   # 입장권만 답처럼 보이지 않게
 	if gm.loops > 0 and gm.marks >= Formulas.mark_cap(gm.tier) and not growth_info.text.contains("내일"):   # 환생 단추가 사라진 까닭. 승급하면 한도가 늘어남
 		growth_info.text += "   증표 %d/%d" % [gm.marks, Formulas.mark_cap(gm.tier)]
 	var gst := (gm.tier + 1) * CheatModel.ZONE

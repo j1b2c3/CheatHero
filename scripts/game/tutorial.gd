@@ -135,6 +135,8 @@ static func skip_stuck(p) -> void:
 
 static func next_goals(p) -> Array:   # 다음에 열리는 것, 다음 월드(새 등급)나 마왕, 거의 다 모은 칭호
 	var out := []
+	if tier_tomorrow(p):   # 내일 다시 올 까닭
+		out.append(["승급 %d단   내일" % (p.tier + 1), "cur_stone", float(p.stones) / p.stone_need()])
 	var g := next_goal(p)
 	if not g.is_empty():
 		out.append(g)
@@ -160,14 +162,16 @@ static func next_goals(p) -> Array:   # 다음에 열리는 것, 다음 월드(�
 	return out
 
 
+static func tier_tomorrow(p) -> bool:   # 오늘 몫은 다 썼고 내일 몫이면 승급
+	return p.tier < CheatModel.MAX_TIER and not p.dungeon_available() and p.best >= (p.tier + 1) * CheatModel.ZONE and p.stones < p.stone_need() and p.stones + CheatModel.stone_per_day(p.tier) >= p.stone_need()
+
+
 static func next_unlock(p) -> String:
 	var ng := next_goal(p)
 	return "" if ng.is_empty() else ng[0]
 
 
 static func next_goal(p) -> Array:   # [글, 그림, 채운 만큼], 없으면 빈 것. 첫날 열리는 메뉴부터. 5월드부터는 새 콘텐츠가 드물어 각성·초월 한도도
-	if p.day <= 3 and not p.dungeon_available() and p.best >= (p.tier + 1) * CheatModel.ZONE and p.stones < p.stone_need() and p.stones + CheatModel.stone_per_day(p.tier) >= p.stone_need():   # 내일 다시 올 까닭
-		return ["승급 %d단   내일" % (p.tier + 1), "cur_stone", float(p.stones) / p.stone_need()]
 	var late := Enhance.cap_stage(p) if Formulas.world_of(p.max_g) >= Enhance.LATE_W - 1 else 0
 	var from := 0   # 바로 앞에 열린 곳
 	for u in [[100, "던전", "던전"], [Ads.SYS_OPEN[3], "펫", "펫"], [Ads.SYS_OPEN[4], "유물", "유물"]] + UNLOCKS:

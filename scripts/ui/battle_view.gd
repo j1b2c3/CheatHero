@@ -672,7 +672,7 @@ func rebirth(got: String, x: String) -> void:   # 얻은 것과 몇 배 강해�
 	_world_n = 0
 
 
-func banner(txt: String) -> void:
+func banner(txt: String) -> void:   # 모험단 이름이 바뀌는 띠는 그 이름의 색
 	if _banner_t > 0.0:
 		if _banner_q.size() < 3 and txt != _banner_txt and not _banner_q.has(txt):
 			_banner_q.append(txt)
@@ -1689,9 +1689,15 @@ func _draw() -> void:
 		var ba := clampf(_banner_t, 0.0, 1.0)
 		var bh := 60.0
 		var by := size.y * 0.3
-		_strip(by, bh, Color(0.1, 0.05, 0.25, 0.85 * ba), Color(1, 0.85, 0.3, ba))
+		var rk := RANKS.filter(func(q): return _banner_txt.begins_with(q[0] + " 모험단"))
+		var rcol: Color = rk[0][1] if not rk.is_empty() else Color.WHITE
+		if not rk.is_empty():
+			bh = 84.0
+			_glow(Vector2(size.x / 2.0, by + bh / 2.0), size.x * 0.55, Color(rcol, 0.6 * ba), 0.4)
+		_strip(by, bh, Color(0.1, 0.05, 0.25, 0.85 * ba), Color(rcol if not rk.is_empty() else Color(1, 0.85, 0.3), ba))
+		var bfs := _fit_fs(font, _banner_txt, 26 if rk.is_empty() else 38, _sw() - 16)
 		var blx := _sx0()   # 양옆 아이콘 줄 사이
-		draw_string(font, Vector2(blx, by + 40), Lang.s(_banner_txt), HORIZONTAL_ALIGNMENT_CENTER, _sw(), _fit_fs(font, _banner_txt, 26, _sw() - 16), Color(1, 1, 1, ba))
+		draw_string(font, Vector2(blx, by + bh / 2.0 + bfs * 0.38), Lang.s(_banner_txt), HORIZONTAL_ALIGNMENT_CENTER, _sw(), bfs, Color(rcol.lightened(0.35), ba))
 	for pf in _poofs:   # 처치 연기 — 첫 0.08초 흰 번쩍임, 이후 회색 뭉치가 커지며 흐려짐
 		var pt: float = pf[1] / 0.45
 		_glow(pf[0], 46.0 * (1.0 - pt), Color(1, 0.97, 0.8, 0.6 * (1.0 - pt)))
