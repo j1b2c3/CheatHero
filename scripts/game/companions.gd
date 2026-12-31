@@ -885,6 +885,26 @@ static func wished(p, r: int, sys := SYS) -> String:   # 그 등급에서 찜한
 	return ""
 
 
+static func goal(p) -> String:   # 다음에 노릴 영웅: 찜한 영웅 가운데 못 얻은 높은 등급부터, 없으면 해방에 가장 가까운 영웅
+	var out := ""
+	for r in range(Codex.rarities.size() - 1, WISH_MIN - 1, -1):
+		var id := wished(p, r)
+		if id != "" and Codex.rarity_open(p, r):
+			if not owned(p, id):
+				return id
+			if out == "":
+				out = id
+	if out != "":
+		return out
+	var near := 0.3
+	for c in all:
+		var x := float(shards(p, c["id"])) / unlock(c["id"])
+		if not owned(p, c["id"]) and x >= near:
+			near = x
+			out = c["id"]
+	return out
+
+
 static func wish_toggle(p, id: String) -> void:
 	var it := Codex.item(id)
 	var r := int((info(id) if it.is_empty() else it)["rarity"])
@@ -1014,9 +1034,13 @@ static func passive_num(ty: int, v: float) -> String:
 	return "-%.1f%%" % (50.0 * v / (1.0 + v)) if ty == CDR else "+%.1f%%" % (v * 100.0) if v < 1.0 else "+" + NumFmt.pct(v * 100.0)
 
 
+static func skill_gain(p, id: String) -> String:   # "보스 피해 +11%"
+	return "%s +%s" % [SKILL_NAMES[info(id)["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_base(p, id) * 100.0)]
+
+
 static func skill_text(p, id: String, with_dur := true) -> String:
 	var c := info(id)
-	return "%s +%s%s%s" % [SKILL_NAMES[c["skill_type"]], NumFmt.pct(skill_value(p, id) * trait_base(p, id) * 100.0), "  %d초" % roundi(skill_dur(p, id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
+	return "%s%s%s" % [skill_gain(p, id), "  %d초" % roundi(skill_dur(p, id)) if with_dur else "", "  · 영웅 쿨타임 -%d초" % int(HEAL_CD_CUT) if c["role"] == "힐러" else ""]
 
 
 static func describe(p, id: String) -> String:   # 마우스 올림 설명은 짧게 (자세한 값은 영웅 창)

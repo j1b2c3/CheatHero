@@ -139,6 +139,12 @@ static func next_goals(p) -> Array:   # 다음에 열리는 것, 다음 월드(�
 	var g := next_goal(p)
 	if not g.is_empty():
 		out.append(g)
+	var hero := Companions.goal(p)   # 노리는 영웅의 조각
+	if hero != "":
+		var need := Companions.star_need(p, hero)
+		var have := Companions.shards(p, hero)
+		if have < need:
+			out.append(["%s   %d/%d" % [Companions.info(hero)["name"], have, need], Companions.face(p, hero).get_file().get_basename(), float(have) / need])
 	if p.max_g < 1000 or p.max_g >= Formulas.TOTAL:
 		return out
 	var w := Formulas.world_of(p.max_g)

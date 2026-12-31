@@ -1073,6 +1073,15 @@ func _test_player() -> void:
 			skg_t.append(skg_n * 0.1)
 		skg.comp_casts.clear()
 	_check("skills take turns", skg_t.size() >= 6 and range(1, skg_t.size()).all(func(q): return skg_t[q] - skg_t[q - 1] > 4.0), str(skg_t))
+	var gol := PlayerGame.new()   # 노릴 영웅: 찜한 것부터, 없으면 해방에 가까운 것
+	gol.max_g = 20001
+	gol.best = 20001
+	var gol_r := [Companions.goal(gol)]
+	gol.comp_shard["c21"] = Companions.unlock("c21") - 1
+	gol_r.append(Companions.goal(gol))
+	Companions.wish_toggle(gol, "c34")
+	gol_r.append(Companions.goal(gol))
+	_check("hero goal", gol_r == ["", "c21", "c34"] and Tutorial.next_goals(gol).any(func(q): return q[0].ends_with("0/%d" % Companions.unlock("c34")) and ResourceLoader.exists("res://assets/art/%s.png" % q[1])), str([gol_r, Tutorial.next_goals(gol)]))
 	nxd.day = 15
 	_check("tomorrow promotion", Tutorial.next_goals(nxd)[0][0] == "승급 3단   내일", str(Tutorial.next_goals(nxd)))
 	bdl.tk[0] = 150

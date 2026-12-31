@@ -40,6 +40,10 @@ static func _score(p, kind: String, id: String) -> float:
 	return log(power(p, id) * (WEAK_X if Companions.role_i(id) == weak(p) else 1.0) * (TRAIT_X[Companions.trait_lv(p, id)] if fits(p, id) else 1.0))
 
 
+static func mvp(p, kind: String) -> String:   # 이 편성에서 가장 크게 기여한 영웅
+	return team(p, kind).reduce(func(a, b): return b if _score(p, kind, b) > _score(p, kind, a) else a)
+
+
 static func mixed(ids: Array) -> bool:
 	return range(Companions.ROLES.size()).all(func(r): return ids.filter(func(id): return Companions.role_i(id) == r).size() >= MIX_N)
 
