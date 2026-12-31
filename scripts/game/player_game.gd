@@ -71,7 +71,7 @@ var trait_points_earned := 0
 var respec_free := false         # 새 월드 진입 시 무료 재배치
 var batch_on := false   # 환생·새 월드의 일괄 처리가 다이아와 선택권까지 써서 소환 (켠 사람만)
 var rebirth_news := 0   # 저절로 환생해 얻은 증표 알림 (저장 안 함)
-var promo_news := false   # 저절로 승급했는지 (화면에 알리고 끔, 저장 안 함)
+var promo_news := 0   # 저절로 승급한 단 수 (화면에 알리고 끔, 저장 안 함)
 var batch_heroes := 0   # 그때 합류한 새 영웅
 var batch_news := 0   # 저절로 소환한 횟수 알림 (저장 안 함)
 var auto_on := true
@@ -1837,12 +1837,12 @@ func _auto() -> void:
 					cheat_charge(TICKETS_PER_DAY * STONE_TICKET_WON - won)   # 입장권 값까지 충전해 하루 3회 소탕
 				cheat_end_day(1)
 				n += 1
-		var promoted := false
+		var promoted := 0
 		while can_promote():
 			promote()
-			promoted = true
-		if promoted:
-			promo_news = true
+			promoted += 1
+		if promoted > 0:
+			promo_news += promoted
 			upgrade_all()
 	# 환생: 기록을 넘긴 뒤 보스 앞에서 압도 비율이 기준 미만이면 (증표가 상한이면 쉼)
 	if is_boss() and marks_preview() > 0 and (marks_preview() >= mini(marks_gain(), AUTO_MARKS) or tier >= CheatModel.MAX_TIER) and ratio() < auto_ratio:

@@ -2384,12 +2384,12 @@ func _test_player() -> void:
 	Companions._s(cm_r, "c31", Companions.AN, 1)
 	var cm_w := cm_nogear and is_equal_approx(Companions.passive(cm_r, "c31") / cm_ps0, 1.6 * 1.1) and is_equal_approx(Companions.skill_value(cm_r, "c31") / cm_sv0, 1.3 * 1.05)
 	_check("comp gear tier", Companions.gear_tier(cm_r, "c31", 0) == 2 and Companions.gear_tier(cm_r, "c31", 1) == 1 and Companions.has_set(cm_r, "c31") and cm_w, "")
-	var eap := PlayerGame.new()   # 모두 강화: 재료가 모자랄 때까지, 골드는 절반까지
+	var eap := PlayerGame.new()   # 모두 강화: 한 번 누르면 더 살 것이 없을 때까지
 	eap.best = 100
 	eap.gold = 1e9
 	eap.frag[0] = 1000.0
 	var ean := Enhance.all(eap, 0)
-	_check("enhance all", ean > 0 and not Enhance.can_buy(eap, 0, 1) and eap.gold >= 5e8 and Enhance.lvl(eap, 0, 1) > 0, str(eap.enh[0]))
+	_check("enhance all", ean > 0 and not Enhance.any(eap, 0) and Enhance.lvl(eap, 0, 1) > 0, str(eap.enh[0]))
 	var gqp := PlayerGame.new()   # [강화] 화면 강화도 가이드 퀘스트로 셈, 첫 환생 뒤엔 특성 안내
 	gqp.quest_idx = 4
 	gqp.quest_got = 0

@@ -2742,9 +2742,7 @@ func _build_battle(root: Node) -> void:
 		while game.promote():
 			pn += 1
 		if pn > 0:
-			battle_view.banner("승급 %d단   전투력 +%s%%" % [game.tier, _short_pct((pow(Formulas.TIER_MULT, pn) - 1.0) * 100.0)])
-			battle_view.power_up()
-			_sfx("promote")
+			_promo_band(pn)
 			if grow_dg_btn.is_visible_in_tree():
 				_boost(grow_dg_btn.get_parent(), "+%d" % pn)
 		_refresh())
@@ -2752,6 +2750,14 @@ func _build_battle(root: Node) -> void:
 	# 돌발 이벤트 카드 (24 문서). 미니게임은 차기, 지금은 [처리] 한 번 클릭
 	buff_label = Label.new()
 	row.add_child(buff_label)
+
+
+func _promo_band(n: int) -> void:   # 승급 띠. 10단을 넘으면 새 모험단 이름으로
+	var t := game.tier
+	var x := "   전투력 +%s%%" % _short_pct((pow(Formulas.TIER_MULT, n) - 1.0) * 100.0)
+	battle_view.banner((("%s 모험단 승급!" % BattleView.RANKS[mini(t / 10, BattleView.RANKS.size()) - 1][0]) if t / 10 > (t - n) / 10 else "승급 %d단" % t if n == 1 else "승급 %d ▶ %d단" % [t - n, t]) + x)
+	battle_view.power_up()
+	_sfx("promote")
 
 
 # ── 시스템 페이지 (장비·스킬·영웅·펫·유물): 소환 · 강화 · 전용 장비·옵션을 한곳에 ──
@@ -2856,6 +2862,8 @@ func _segments(parent: VBoxContainer, names: Array) -> Array:   # 화면 안 나
 
 
 var sys_stage := {}   # [배너 자리, 첫 상자, 강화 상자] 종류별
+var grow_segs := {}   # [강화 상자, 옵션 상자]
+var opt_top := {}   # 맨 위에 놓인 옵션 종류 (룬 수와 [100회]를 거기에만)
 
 
 func _refresh_stage() -> void:
@@ -2864,35 +2872,11 @@ func _refresh_stage() -> void:
 		var low: bool = not page_big
 		if _ticking and not (box.get_parent() as Control).is_visible_in_tree():
 			continue
-		var on: bool = (page_big or _spare_h() >= 200.0 or not sys_stage[si][2].visible or not enh_spare[si].any(func(sb): return sb.visible)) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
-		if enh_btns.has(si):
-			for tb in enh_btns[si]:
-				var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
-				tb.custom_minimum_size.y = (([206, 230, 206, 206, 206][si] - sprow) * 2 - 80) / 3 if page_big else 166 if si == Companions.SYS else 112
-				var esl: Label = tb.get_node("sub")
-				esl.offset_left = 90.0 if page_big else 110.0 if si == Companions.SYS else 78.0
-				esl.add_theme_font_size_override("font_size", 20 if page_big else 18)
-				(tb.get_parent() as GridContainer).columns = 1 if page_big else 2
-				enh_all[si].custom_minimum_size.y = 72 if page_big else 56 if si == Companions.SYS else 0
-				enh_all[si].add_theme_font_size_override("font_size", 24)
-				if tb.get_meta("wide", false) != page_big:
-					tb.set_meta("wide", page_big)
-					tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), 72 if page_big else 96 if si == Companions.SYS else 64)
-					tb.add_theme_constant_override("icon_max_width", 76 if page_big else 96 if si == Companions.SYS else 64)
-					tb.add_theme_font_size_override("font_size", 24 if page_big else 22)
-					(tb.get_node("gain") as Label).add_theme_font_size_override("font_size", 22 if page_big else 18)
-		if opt_rows.has(si):
-			opt_rows[si][0].custom_minimum_size.y = 84 if page_big else 0
-			for sl in opt_slots[si]:
-				sl[3].custom_minimum_size.y = 112 if page_big else 40
-				if sl[3].get_meta("wide", false) != page_big:
-					sl[3].set_meta("wide", page_big)
-					sl[3].add_theme_font_size_override("font_size", 21 if page_big else 18)
-					sl[4].custom_minimum_size.x = 60 if page_big else 40
-					sl[0].custom_minimum_size.x = 150 if page_big else 210
-					for wb in [sl[0], sl[1]]:
-						wb.custom_minimum_size.y = 64 if page_big else 0
-						wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER if page_big else Control.SIZE_FILL
+		var on: bool = (_spare_h() >= 200.0 and not page_big or si == Companions.SYS and (page_big or not sys_stage[si][2].visible or not enh_spare[si].any(func(sb): return sb.visible))) and not sys_stage[si][1].visible and not (si == Companions.SYS and bond_ui["box"].visible)
+		enh_all[si].custom_minimum_size.y = 72 if page_big else 56
+		enh_all[si].add_theme_font_size_override("font_size", 24)
+		for es in ([si] if si == Companions.SYS else [0, 3, 4]):
+			_grow_size(es)
 		box.visible = on
 		if not box.is_visible_in_tree():
 			continue
@@ -2916,16 +2900,49 @@ func _refresh_stage() -> void:
 		_summon_banner(box, si, own)
 
 
+func _grow_size(si: int) -> void:   # 강화 칸과 옵션 줄의 크기. 장비·펫·유물은 한 화면에 셋이라 한 줄에 세 칸
+	var hero := si == Companions.SYS
+	var big := page_big and hero
+	for tb in enh_btns[si]:
+		var sprow := 32 if enh_spare[si].any(func(sb): return sb.visible) else 0
+		tb.custom_minimum_size.y = ((206 - sprow) * 2 - 80) / 3 if big else 166 if hero else 180 if page_big else 92
+		var esl: Label = tb.get_node("sub")
+		esl.offset_left = 90.0 if big else 110.0 if hero else 60.0
+		esl.add_theme_font_size_override("font_size", 20 if big else 18)
+		(tb.get_parent() as GridContainer).columns = 1 if big else 2 if hero else 3
+		if not tb.has_meta("wide") or tb.get_meta("wide") != big:
+			tb.set_meta("wide", big)
+			var ipx := 72 if big else 96 if hero else 44
+			tb.icon = UiTheme.icon("res://assets/icons/%s.png" % _enh_icon(si, enh_btns[si].find(tb)), ipx)
+			tb.add_theme_constant_override("icon_max_width", ipx)
+			tb.add_theme_font_size_override("font_size", 24 if big else 22 if hero else 19)
+			(tb.get_node("gain") as Label).add_theme_font_size_override("font_size", 22 if big else 18)
+	opt_rows[si][0].custom_minimum_size.y = 84 if big else 0
+	for sl in opt_slots[si]:
+		sl[3].custom_minimum_size.y = 112 if big else 60 if page_big else 40
+		if sl[3].get_meta("wide", false) != page_big:
+			sl[3].set_meta("wide", page_big)
+			sl[3].add_theme_font_size_override("font_size", 21 if page_big else 18)
+			sl[4].custom_minimum_size.x = 60 if page_big else 40
+			sl[0].custom_minimum_size.x = 150 if page_big else 210
+			for wb in [sl[0], sl[1]]:
+				wb.custom_minimum_size.y = 64 if page_big else 0
+				wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER if page_big else Control.SIZE_FILL
+
+
 func _build_system_pages() -> void:
 	for si: int in PlayerGame.SYS:
 		var pg := VBoxContainer.new()
 		pg.name = PlayerGame.SYSTEM_NAMES[si]
 		tabs.add_child(pg)
-		var seg := _segments(pg, ["편성" if si == Companions.SYS else "목록", "강화", "옵션"] + (["인연"] if si == Companions.SYS else []))   # 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
+		var own := si == 0 or si == Companions.SYS   # 펫과 유물의 강화·옵션은 장비 화면에 모음
+		var seg := _segments(pg, ["편성" if si == Companions.SYS else "목록"] + (["강화", "옵션"] if own else []) + (["인연"] if si == Companions.SYS else []))   # 긴 목록 맨 아래에 묻혀 있던 강화·옵션을 위 버튼으로
 		var stg := HBoxContainer.new()
 		pg.add_child(stg)
 		pg.move_child(stg, 1)
-		sys_stage[si] = [stg, seg[1][0], seg[1][1]]
+		stg.visible = false
+		if own:
+			sys_stage[si] = [stg, seg[1][0], seg[1][1]]
 		for sb in seg[0]:
 			sb.pressed.connect(_refresh_stage)
 		var v: VBoxContainer = seg[1][0]
@@ -2969,15 +2986,38 @@ func _build_system_pages() -> void:
 		elif si == Companions.SYS:   # 영웅 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
 			_build_bonds(seg[1][3])
-		enh_titles[si] = seg[0][1]
-		opt_titles[si] = seg[0][2]
+		if own:
+			enh_titles[si] = seg[0][1]
+			opt_titles[si] = seg[0][2]
+			grow_segs[si] = [seg[1][1], seg[1][2]]
+			enh_all[si].get_parent().remove_child(enh_all[si])
+			seg[1][1].add_child(enh_all[si])   # 화면에 하나, 맨 위
+			opt_titles[si].pressed.connect(_opt_order.bind(si))
+		else:
+			enh_all[si].visible = false
+			seg[0][0].get_parent().visible = false
+		var at: Array = grow_segs[si if own else 0]
 		var card: Control = enh_cards[si]
 		card.get_parent().remove_child(card)
 		card.size_flags_horizontal = Control.SIZE_FILL
-		seg[1][1].add_child(card)
+		at[0].add_child(card)
 		for r in opt_rows[si]:
 			r.get_parent().remove_child(r)
-			seg[1][2].add_child(r)
+			at[1].add_child(r)
+
+
+func _opt_order(si: int) -> void:   # 열 때 할 일이 있는 종류를 위로. 돌리는 동안에는 자리를 바꾸지 않음
+	var on: Array = [si] if si == Companions.SYS else [0, 3, 4]
+	on.sort_custom(func(a, b): return int(not _opt_todo(a)) * 10 + a < int(not _opt_todo(b)) * 10 + b)
+	for k in range(on.size()):
+		for q in range(2):
+			opt_rows[on[k]][q].get_parent().move_child(opt_rows[on[k]][q], k * 2 + q)
+	opt_top[si] = on[0]
+	_refresh_options()
+
+
+func _opt_todo(s: int) -> bool:
+	return Options.empty(game, s) or Options.spare(game, s) >= 0
 
 
 # 개별 아이템 UI (items.gd) — item_ui[시스템] = {"head": Label, "slots": HBox, "grid": [[버튼, 등급, 종류]]}
@@ -3783,7 +3823,8 @@ func _boost(c: Control, txt: String) -> void:   # 강화한 칸: 금빛이 훑�
 			var fs := 26
 			var tx: String = o.get_meta("txt")
 			var w := get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, (sz.y * 0.5 + 14.0 if sz.y < 120.0 else sz.y * 0.26 + 9.0) - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+			var tile := sz.x < 240.0 and sz.y > 80.0   # 작은 강화 칸은 글이 없는 오른쪽 위에
+			_pic_text(o, Vector2(sz.x * (0.8 if tile or enh_all.values().has(c) else 0.65) - w / 2.0, (sz.y * 0.5 + 14.0 if sz.y < 120.0 and not tile else sz.y * 0.26 + 9.0) - (8.0 if tile else 22.0) * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
 		o.create_tween().set_loops().tween_callback(func():
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
 				o.queue_free()
@@ -10721,13 +10762,14 @@ func _build_options() -> void:
 				var ot0: int = int(game.opts[si][i][1]) if game.opts[si][i].size() == 2 else 0   # 등급이 오를 때마다
 				if (Options.reroll_many(game, si, i, Options.batch_n(game)) if opt_many else Options.reroll(game, si, i)) and int(game.opts[si][i][1]) > ot0:
 					_sfx("rare" if int(game.opts[si][i][1]) >= 4 else "enhance")
-					_boost(h.get_parent(), Options.TIER_NAMES[int(game.opts[si][i][1])])
+					_boost(h.get_parent(), "")   # 등급 글이 그 자리에서 바뀜
 				elif was0:
-					_boost(h.get_parent(), "N")
+					_boost(h.get_parent(), "")
 				else:   # 안 올라도 돌린 티는 나게
 					h.get_parent().modulate = Color(1.6, 1.6, 1.6)
 					h.create_tween().tween_property(h.get_parent(), "modulate", Color.WHITE, 0.2)
 				_refresh())
+			_hold_repeat(rb)
 			rb.draw.connect(func():   # 확정까지 찬 만큼
 				if rb.get_meta("pity", 0.0) > 0.0:
 					rb.draw_rect(Rect2(12, rb.size.y - 8, (rb.size.x - 24) * minf(rb.get_meta("pity"), 1.0), 3), UiTheme.GOLD))
@@ -10748,7 +10790,10 @@ func _refresh_options() -> void:
 	var TIER_COL := Options.TIER_RARITY.map(func(r): return Codex.rarities[r]["color"])   # 도감과 같은 색
 	for si: int in PlayerGame.SYS:
 		_hl(opt_many_btns[si], opt_many)
-		opt_many_btns[si].visible = (gm.runes >= 200.0 or opt_many) and range(3).any(func(i): return Options.slot_open(gm, si, i) and not gm.opt_locks[si][i] and (gm.opts[si][i].size() < 2 or int(gm.opts[si][i][1]) < Options.RANK_UP.size()))   # 등급을 올릴 칸이 있을 때만
+		var osi: Array = [si] if si == Companions.SYS else [0, 3, 4]
+		var otop: bool = opt_top.get(osi[0], osi[0]) == si
+		opt_runes[si].visible = otop
+		opt_many_btns[si].visible = otop and (gm.runes >= 200.0 or opt_many) and osi.any(func(os): return range(3).any(func(i): return Options.slot_open(gm, os, i) and not gm.opt_locks[os][i] and (gm.opts[os][i].size() < 2 or int(gm.opts[os][i][1]) < Options.RANK_UP.size())))   # 등급을 올릴 칸이 있을 때만
 		if not opt_xlbl[si].is_visible_in_tree() and opt_xlbl[si].text != "":
 			continue
 		_chips(opt_runes[si], [[["rune"], floorf(gm.runes)]])
@@ -10760,6 +10805,7 @@ func _refresh_options() -> void:
 			var ol: Label = opt_slots[si][i][3]
 			for w in [rb, opt_slots[si][i][1]]:
 				w.visible = open
+			(ol.get_parent().get_parent().get_parent() as Control).visible = open or i == 0 or Options.slot_open(gm, si, i - 1)   # 안 열린 칸은 다음 것만
 			opt_slots[si][i][1].visible = open and o.size() == 2 and i == Options.PICK   # 전투력 칸은 돌려도 잃을 것이 없음
 			opt_slots[si][i][1].set_pressed_no_signal(gm.opt_locks[si][i])
 			if not open:
@@ -10875,7 +10921,7 @@ func _build_enhance() -> void:
 		for t in range(Enhance.TRACKS.size()):
 			var tb := _btn(tg, "", func(): _enhance_buy(si, t))
 			tb.visible = not Enhance.off(si, t)
-			_tile(tb, Vector2(290, 84), 64)
+			_tile(tb, Vector2(0, 84), 64)
 			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tb.add_theme_font_size_override("font_size", 18)
 			tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -10923,16 +10969,16 @@ func _build_enhance() -> void:
 			if not Enhance.any_all(game, si):   # 재료가 없을 때는 얻는 곳으로
 				_open_page("던전")
 				return
-			var e0: Array = range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t))
 			var ex := Enhance.total_mult(game)
-			var en := Enhance.all(game, si)
-			for so in Enhance.gear(game):   # 장비·펫·유물은 재료가 따로라 한 번에
-				if so != si and si != Companions.SYS:
-					en += Enhance.all(game, so)
+			var en := 0
+			for so in ([si] if si == Companions.SYS else Enhance.gear(game)):   # 장비·펫·유물은 한 번에
+				var lvs := func(): return range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, so, t))
+				var e0: Array = lvs.call()
+				en += Enhance.all(game, so)
+				_boost_diff(enh_btns[so], e0, lvs.call())
 			if en > 0:
 				_sfx("enhance")
-				_boost_diff(bl, e0, range(Enhance.TRACKS.size()).map(func(t): return Enhance.lvl(game, si, t)))
-				battle_view.flash("전투력 " + _mult_text(Enhance.total_mult(game) / ex))   # 다른 종류만 올랐어도 보이게
+				_boost(enh_all[si], "전투력 " + _mult_text(Enhance.total_mult(game) / ex))
 			_refresh())
 		enh_all[si].size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 돌파가 있던 넷째 칸으로
 		cv.add_child(mrow)
@@ -11010,7 +11056,7 @@ func _refresh_enhance() -> void:
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
 			_hl(enh_all[si], (Enhance.any_all(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
 		_seg_dot(enh_titles, si, Enhance.dot(gm, si) and not (si == Companions.SYS and Badges.hero_mats(gm)))
-		_seg_dot(opt_titles, si, Options.empty(gm, si) or Options.spare(gm, si) >= 0)
+		_seg_dot(opt_titles, si, Options.dot(gm, si))
 
 
 # ── 보유 탭 (장비·유물 등 이름 목록) ──
@@ -12013,12 +12059,12 @@ func _open_page(nm: String) -> void:
 		_shop_free.call_deferred()
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
-		opt_many = false   # 켜 둔 채 다른 종류로 옮겨 룬 1,000개가 나가지 않게
+		opt_many = game.runes >= Options.SPARE   # 룬이 많으면 처음부터 100회씩
 		if _badge.has(nm + "_0"):
 			enh_titles[esi].get_parent().get_child(0).pressed.emit()
 		elif Enhance.dot(game, esi):
 			enh_titles[esi].pressed.emit()
-		elif Options.empty(game, esi) or Options.spare(game, esi) >= 0:
+		elif Options.dot(game, esi):
 			opt_titles[esi].pressed.emit()
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
@@ -12524,13 +12570,15 @@ func _apply_tab_open(gm) -> void:
 			_close_page.call_deferred()
 		if t[0] == "강화":
 			for si in enh_cards:
-				enh_cards[si].visible = not hide
-				enh_titles[si].visible = not hide
+				enh_cards[si].visible = not hide and (si == Companions.SYS or Ads.sys_open(gm, si))
+				if enh_titles.has(si):
+					enh_titles[si].visible = not hide
 		if t[0] == "옵션":
 			for si in opt_rows:
-				opt_titles[si].visible = not hide
+				if opt_titles.has(si):
+					opt_titles[si].visible = not hide
 				for r in opt_rows[si]:
-					r.visible = not hide
+					r.visible = not hide and (si == Companions.SYS or Ads.sys_open(gm, si))
 		if menu_btns.has(t[0]):
 			_menu_lock(t[0], t[1] if hide else 0)
 	for s in Ads.SYS_OPEN:   # 소환 탭은 그 메뉴와 함께 열림
@@ -12765,7 +12813,7 @@ func _refresh() -> void:
 	if _seen_level >= 0 and hl[0] > _seen_level and not battle_view.in_contest():
 		battle_view.flash("LEVEL UP!  Lv.%d" % hl[0])   # 레벨 업은 잦아서 작은 효과로
 	_seen_level = hl[0]
-	top.text = "%d일차%s%s" % [gm.day, " · 환생 %d회" % gm.loops if gm.loops > 0 else "", " · 승급 %d단" % gm.tier if gm.tier > 0 else ""]
+	top.text = "%d일차%s%s" % [gm.day, " · 환생 %d회" % gm.loops if gm.loops > 0 else "", " · " + BattleView.rank_text(gm.tier) if gm.tier > 0 else ""]
 	_roll_to(chip_gold, gm.gold)
 	gold_rate.text = "+%s/분" % NumFmt.korean(gm.gold_per_min())
 	if _vip_seen < 0:
@@ -12974,7 +13022,7 @@ func _refresh() -> void:
 	var bossing: bool = gm.is_boss() and not hunting and (r < CheatModel.DASH_RATIO or fin > 0.0)   # 질주 중에는 스치는 보스를 세우지 않음
 	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": bossing, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
-			"goblin": gm.event.get("id", "") == "goblin", "next": _next_goal(gm),
+			"tier": gm.tier, "goblin": gm.event.get("id", "") == "goblin", "next": _next_goal(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff(),
@@ -13342,11 +13390,10 @@ func _refresh() -> void:
 		var on_i := Companions.bond_all(gm)
 		battle_view.toast("인연 %s   전투력 +%s%%" % [Companions.BONDS[on_i[-1]][0], _short_pct((Companions.bond_mult(gm) / b0 - 1.0) * 100.0)])
 		_sfx("enhance")
-	if gm.promo_news and calm:
+	if gm.promo_news > 0 and calm:
 		battle_view.toast("승급 %d단" % gm.tier + ("   증표 한도 +%d" % Formulas.MARK_CAP_PER_TIER if gm.marks >= Formulas.mark_cap(gm.tier - 1) else ""))   # 한도에 막혀 있었으면 환생이 다시 열림
-		battle_view.power_up()
-		_sfx("promote")
-		gm.promo_news = false
+		_promo_band(gm.promo_news)
+		gm.promo_news = 0
 	if gm.batch_news > 0:
 		battle_view.toast("새 영웅 %d명" % gm.batch_heroes if gm.batch_heroes > 0 else "자동 소환 %s회" % NumFmt.korean(gm.batch_news))
 		gm.batch_news = 0
@@ -13577,7 +13624,7 @@ func _refresh() -> void:
 	growth_info.visible = spare > 0 or gm.tier < CheatModel.MAX_TIER and (gm.can_promote() or gm.tier > 0 or gm.stones > 0 or gm.best >= CheatModel.ZONE)
 	grow_dg_btn.get_parent().get_parent().get_parent().visible = growth_info.visible
 	_hl(grow_all_btn, stat_btns.any(func(b): return not b.disabled))
-	growth_info.text = "승급 %d단" % gm.tier + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY or gm.stones >= gm.stone_need() else "   내일 다시")   # 입장권만 답처럼 보이지 않게
+	growth_info.text = BattleView.rank_text(gm.tier) + ("" if gm.tier >= CheatModel.MAX_TIER or gm.can_promote() or gm.dungeon_available() or gm.ticket_runs >= PlayerGame.TICKETS_PER_DAY or gm.stones >= gm.stone_need() else "   내일 다시")   # 입장권만 답처럼 보이지 않게
 	if gm.loops > 0 and gm.marks >= Formulas.mark_cap(gm.tier) and not growth_info.text.contains("내일"):   # 환생 단추가 사라진 까닭. 승급하면 한도가 늘어남
 		growth_info.text += "   증표 %d/%d" % [gm.marks, Formulas.mark_cap(gm.tier)]
 	var gst := (gm.tier + 1) * CheatModel.ZONE

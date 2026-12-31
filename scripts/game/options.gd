@@ -130,6 +130,11 @@ static func empty(p, s: int) -> bool:   # 룬으로 바로 채울 수 있는 빈
 	return p.best >= OPEN and p.runes >= REROLL_RUNES and range(3).any(func(i): return slot_open(p, s, i) and p.opts[s][i].is_empty())
 
 
+static func dot(p, s: int) -> bool:   # 옵션 탭의 점. 장비·펫·유물은 장비 화면 한 곳에 모여 있음
+	var on: Array = [s] if s == Companions.SYS else Enhance.gear(p) if s == 0 else []
+	return on.any(func(x): return empty(p, x) or spare(p, x) >= 0)
+
+
 const SPARE := 1000.0
 
 
@@ -137,7 +142,7 @@ static func spare(p, s: int) -> int:   # 룬이 많이 남았을 때 돌릴 칸:
 	if p.best < OPEN or p.runes < SPARE:
 		return -1
 	var low := _low(p, false)
-	return low[2] if low[1] == s and low[0] < RANK_UP.size() and up_chance(p, s, low[2], int(p.runes / REROLL_RUNES)) >= 0.5 else -1   # 다 써도 안 오를 재설정은 권하지 않음
+	return low[2] if low[1] == s and low[0] >= 0 and low[0] < RANK_UP.size() and up_chance(p, s, low[2], int(p.runes / REROLL_RUNES)) >= 0.5 else -1   # 다 써도 안 오를 재설정은 권하지 않음
 
 
 static func up_chance(p, s: int, i: int, n: int) -> float:   # n번 돌리면 등급이 오를 확률

@@ -6,6 +6,7 @@ extends Control
 var info := {}            # update_state 로 받은 값
 var _t := 0.0
 var _banner_t := 0.0   # 신규 등급 개방 배너 남은 시간
+var _shake_at := Vector2.ZERO   # 흔들린 만큼
 var _banner_txt := ""
 var _banner_q: Array = []   # 연달아 온 개방 알림
 var _flash_t := 0.0   # 강화 성공 번쩍임 남은 시간
@@ -1124,6 +1125,23 @@ func _idle(nm: String, r: Rect2, ph: float, col := Color.WHITE) -> bool:
 	return true
 
 
+const RANKS := [["청동", Color("d08a4e")], ["강철", Color("9fb4c8")], ["은빛", Color("e6f0ff")], ["황금", Color("ffcf4a")], ["백금", Color("8ff0e0")], ["홍옥", Color("ff5a6e")], ["창공", Color("5aa8ff")], ["금강", Color("b9f3ff")], ["별빛", Color("c08aff")], ["전설", Color("ff9a3c")]]   # 승급 10단마다
+
+
+static func rank_text(t: int) -> String:   # 10단부터는 모험단 이름으로
+	return "승급 %d단" % t if t < 10 else "%s %d단" % [RANKS[mini(t / 10, RANKS.size()) - 1][0], t]
+
+
+func _rank_glow(c: Vector2, r: float) -> void:   # 영웅 발밑의 승급 빛
+	var t := int(info.get("tier", 0)) / 10
+	if t > 0:
+		var col: Color = RANKS[mini(t, RANKS.size()) - 1][1]
+		_glow(c, r * 1.15, Color(col, 0.95), 0.32)
+		draw_set_transform(_shake_at + c, 0.0, Vector2(1.0, 0.3))
+		draw_arc(Vector2.ZERO, r * 0.72, 0.0, TAU, 40, Color(col, 1.0), 4.0, true)
+		draw_set_transform(_shake_at)
+
+
 func _ground() -> float:   # 싸우는 자리의 바닥 높이 (크게 볼 때는 화면 가운데 쪽)
 	return size.y - maxf(100.0 if low() else 90.0, 64.0 + (size.y - 600.0) * 0.58)   # 메뉴를 연 낮은 화면은 발이 스킬 칸에 닿지 않게
 
@@ -1312,6 +1330,7 @@ func _draw() -> void:
 			_aura(Vector2(tx, ty + 6), tsz * tt.get_height() * 0.95, tm[4], 9, k)
 		draw_ellipse_shadow(Vector2(tx, ty + 8), 11.0 * k)
 		if not tm[2]:
+			_rank_glow(Vector2(tx, ty + 8), 40.0 * k)
 			_foot_fx(1 + slot, Vector2(tx, ty + 8))
 		var ap := fmod(_t * 0.7 + ti * 0.37, 1.0)   # 탄을 던지는 순간 몸을 젖혔다 앞으로 내지름 (탄과 같은 박자)
 		var lean := 0.0
@@ -1359,6 +1378,8 @@ func _draw() -> void:
 		for pi in range(14):
 			var pp := fmod(pq * 1.2 + pi * 0.618, 1.0)
 			draw_circle(Vector2(hx + sin(pi * 2.4) * 52.0 * k, ground - 180.0 * k * pp), 4.5 * (1.0 - pp) + 1.0, Color(1.0, 0.95, 0.6, pa))
+	_shake_at = shk
+	_rank_glow(Vector2(hx, ground + 8), 58.0 * k)
 	draw_ellipse_shadow(Vector2(hx, ground + 8), 30.0 * k)
 	var stand: String = "hero" if front.is_empty() else front[0].get_file().get_basename()
 	var swing := _atk_t > 0.0 and not _ct_over()

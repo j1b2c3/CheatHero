@@ -176,12 +176,11 @@ static func buy(p, s: int, t: int) -> bool:
 	return true
 
 
-# 한 시스템의 강화를 살 수 있는 만큼 모두 (골드는 절반까지, 첫 한 단계는 늘)
+# 한 시스템의 강화를 살 수 있는 만큼 모두
 static func all(p, s: int) -> int:
 	var n := 0
-	var gold_floor: float = p.gold * (1.0 - GOLD_SHARE)
 	for t in range(TRACKS.size()):
-		while can_buy(p, s, t) and (t > 0 or n == 0 or p.gold - cost(p, s, 0) >= gold_floor) and buy(p, s, t):
+		while buy(p, s, t):
 			n += 1
 	return n
 
