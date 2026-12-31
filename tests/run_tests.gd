@@ -1357,7 +1357,7 @@ func _test_player() -> void:
 	var srp_r := [Badges.mission_tabs(srp).has("이벤트"), Daily.claim_race(srp, 7), Daily.claim_race(srp, 8), Daily.claim_race(srp, 9), srp.gems - srp_g]
 	srp.from_dict(JSON.parse_string(JSON.stringify(srp.to_dict())))
 	srp_r += [Daily.claim_race(srp, 7), Badges.mission_tabs(srp).has("이벤트")]
-	_check("summon race", srp_r == [true, true, true, false, 800.0, false, false], str(srp_r))
+	_check("summon race", srp_r == [true, true, false, false, 800.0, false, false], str(srp_r))
 	var mlf := PlayerGame.new(16)   # 채워 두고 못 받은 보상은 날·주·시즌이 바뀔 때 우편으로, 저장 뒤에도 그대로 받음
 	mlf.day = Passes.SEASON_DAYS   # 시즌 마지막 날
 	mlf.season_idx = Passes.season_of(mlf)
@@ -1450,18 +1450,23 @@ func _test_player() -> void:
 	_check("titles", ttp_r == [true, "", "stage_1", true, "stage_0", ""], "%s %f" % [ttp_r, ttp.cp() / ttp_c])
 	var nwo := PlayerGame.new(19)
 	var nwo_r := [WorldOpen.active(nwo), WorldOpen.done(nwo, 4)]
-	Daily.add(nwo, "dungeon", 44)
-	nwo_r.append(WorldOpen.claim(nwo, 4))
-	Daily.add(nwo, "dungeon", 1)
-	nwo_r.append(WorldOpen.done(nwo, 4))
-	WorldOpen.start(nwo, 2)
-	nwo_r += [nwo.inbox.filter(func(m): return m[0] == "못 받은 보상" and m[2] == 500.0).size(), WorldOpen.prog(nwo, 4)[1]]
+	nwo.batch_cheat = false
+	Daily.add(nwo, "dungeon", 30)   # 넷째 날의 줄은 미리 채워도 그날 열림
+	nwo_r.append(WorldOpen.claim(nwo, 3))
+	nwo.day = 4
+	nwo_r.append(WorldOpen.done(nwo, 3))
+	nwo.max_g = 5001
+	WorldOpen.start(nwo, 2)   # 새 월드에 가도 7일이 끝날 때까지 그대로
+	nwo_r += [nwo.wopen_world, WorldOpen.done(nwo, 1)]
+	nwo.day = 8
+	WorldOpen.tick(nwo)
+	nwo_r.append(nwo.wopen_world)
 	var nwo_o: Dictionary = nwo.to_dict()
 	nwo_o["wopen_world"] = 0
 	nwo_o["wopen_day"] = 0
 	nwo.from_dict(nwo_o)
 	nwo_r.append(WorldOpen.active(nwo))
-	_check("first week missions", nwo_r == [true, false, false, true, 1, 40, false], str(nwo_r))
+	_check("first week missions", nwo_r == [true, false, false, true, 1, true, 2, false], str(nwo_r))
 	var rfa := PlayerGame.new(20)   # 균열 토벌: 시즌 셋째 주에만
 	var rf_on := []
 	for rf_d in [15, 42, 43, 49, 50, 71]:
@@ -1765,7 +1770,7 @@ func _test_player() -> void:
 	_check("weekly slots", Daily.wslot_done(wm, 1) and Daily.wslot_done(wm, 2) and Daily.wslot_done(wm, 3) and Daily.wslot_done(wm, 4) and Daily.wslot_done(wm, 5) and Daily.wslot_done(wm, 6) and Daily.wslot_done(wm, 7) and not Daily.wslot_done(wm, 0), str(Daily.wpoints(wm)))
 	_check("weekly chests", Daily.wpoints(wm) == 105 and Daily.claim_wchest(wm, 2) and not Daily.claim_wchest(wm, 3) and not Daily.claim_wchest(wm, 2), str(Daily.wpoints(wm)))
 	# 처치 레이스 — 구간 달성 전 불가, 달성 후 1회, 새 주에 초기화
-	Daily.add(wm, "kill", 3000)
+	Daily.add(wm, "kill", 6000)   # 첫 주는 두 배
 	var rg0: float = wm.gems
 	_check("race claim", not Daily.claim_race(wm, 2) and Daily.claim_race(wm, 1) and not Daily.claim_race(wm, 1) and wm.gems == rg0 + Daily.RACE_GEMS[1], str(wm.gems))
 	# 행운 룰렛 — 하루 2회 제한, 완주 상자는 10번째에 한 번
@@ -2148,7 +2153,7 @@ func _test_player() -> void:
 		if d7 == 5:
 			_check("attend hero not yet", not Companions.owned(a7, Daily.ATTEND_HERO), "")
 	_check("attend hero once", Companions.copies(a7, Daily.ATTEND_HERO) == 1 and Companions.info(Daily.ATTEND_HERO)["rarity"] == 3, str(Companions.copies(a7, Daily.ATTEND_HERO)))
-	_check("attend second hero", Companions.owned(a7, Daily.ATTEND_SR[0]) and Daily.attend_hero(a7, Daily.ATTEND_SR_DAY) != Daily.ATTEND_SR[0] and Daily.attend_hero(a7, 14) == "", "")
+	_check("attend second hero", Companions.owned(a7, Daily.ATTEND_SR[0]) and Companions.owned(a7, Daily.ATTEND_SR[1]) and Daily.attend_hero(a7, 11) != Daily.ATTEND_SR[0] and Daily.attend_hero(a7, 14) == "", "")
 	var mvg := PlayerGame.new(3)   # 재료를 옮겨 키우면 세지는 영웅: 셈만 하고 아무것도 바꾸지 않음. 옮긴 뒤 실제 값과 같음
 	for mvi in ["c20", "c01", "c02", "c34"]:
 		mvg.comp.erase(mvi)
@@ -2821,6 +2826,7 @@ func _test_player() -> void:
 	# 월드 오픈 이벤트 — 시작·집계·보상·만료
 	var om := PlayerGame.new()
 	om.gems = 0.0
+	om.wopen_day = -9   # 신규 이벤트가 끝난 뒤
 	WorldOpen.start(om, 2)
 	_check("wopen starts", WorldOpen.active(om), "")
 	Daily.add(om, "events", 10)
@@ -2830,6 +2836,7 @@ func _test_player() -> void:
 	_check("wopen progress", opg == [0, 5] and WorldOpen.done(om, 5) and WorldOpen.prog(om, 6) == [2, 6], str(opg))
 	var wca := PlayerGame.new()   # 월드 미션도 점이 뜨고 [모두 받기]로 받음
 	Badges.claim_all(wca)
+	wca.wopen_day = -9
 	WorldOpen.start(wca, 2)
 	wca.wprog = {"kill": 2500, "raid": 10, "events": 10, "pulls": 400, "dungeon": 40, "qh": 5}
 	_check("wopen badge and claim all", not Badges.mission_tabs(wca).is_empty() and Badges.claim_all(wca) == 7 and Badges.mission_tabs(wca).is_empty(), str(wca.wopen_claimed))
@@ -2980,6 +2987,7 @@ func _test_player() -> void:
 	_check("ticket grants grade below top", mm.grade_tickets() == 1 and mm.use_grade_ticket(2) and mm.holdings[2][maxi(mtop, 0)] == mbefore + 1 and mm.grade_tickets() == 0, str(mm.mileage))
 	# 선택권 추가 발행 — 월드 오픈 1일차·출석 28일차
 	var bt := PlayerGame.new()
+	bt.wopen_day = -9
 	WorldOpen.start(bt, 2)
 	Daily.add(bt, "kill", 1500)
 	Daily.add(bt, "hunt", 1000)   # 막혀서 되풀이한 사냥도 셈
@@ -3229,7 +3237,7 @@ func _test_player() -> void:
 	var dlv_g := dlv.gems
 	Dungeons.run(dlv, 3)
 	Dungeons.run(dlv, 3)
-	_check("dungeon first clear", dlv_n == [105, 5] and dlv.gems - dlv_g == 100.0 and Dungeons.fresh(dlv, 3) == 0 and Dungeons.fresh(dlv, 0) == 105, str([dlv_n, dlv.gems - dlv_g]))
+	_check("dungeon first clear", dlv_n == [105, 15] and dlv.gems - dlv_g == 300.0 and Dungeons.fresh(dlv, 3) == 0 and Dungeons.fresh(dlv, 0) == 105, str([dlv_n, dlv.gems - dlv_g]))
 	var dlv_d := dlv.to_dict()
 	var dlv_l := PlayerGame.new()
 	dlv_l.from_dict(JSON.parse_string(JSON.stringify(dlv_d)))
@@ -3283,8 +3291,8 @@ func _test_player() -> void:
 	_check("dungeon save roundtrip", dgy.dg_stat == 1 and dgy.dg_runs[0] == 3, str(dgy.dg_runs))
 	var dpx := PlayerGame.new(5)
 	dpx.best = 25000
-	dpx.max_g = 10000
-	_check("pet nest locked before 10001", not Dungeons.can_run(dpx, 3), "")
+	dpx.max_g = Dungeons.OPEN[3] - 1
+	_check("pet nest locked", not Dungeons.can_run(dpx, 3), "")
 	dpx.max_g = 17000
 	var dp_f: float = dpx.frag[3]
 	_check("pet nest and relic catacomb run after open", Dungeons.run(dpx, 3) and Dungeons.run(dpx, 4) and dpx.frag[3] > dp_f and dpx.frag[4] > 0.0, "")

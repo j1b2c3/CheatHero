@@ -1,5 +1,5 @@
 # 월드 오픈 이벤트 (26 문서 6장). 새 월드(2+)에 처음 들어가면 7일 동안 미션 6개 + 완료 보상.
-# 보상 근사: 등급 선택권·소환권은 다이아로 환산(1장 = 100), 월드 테마 스킨은 전투력 없음이라 칭호 표시만. 한계(차기): 월드 패키지(결제), 일차별 순차 해금(지금은 7일 안에 아무 순서)
+# 보상 근사: 등급 선택권·소환권은 다이아로 환산(1장 = 100), 월드 테마 스킨은 전투력 없음이라 칭호 표시만. 한계(차기): 월드 패키지(결제)
 class_name WorldOpen
 extends RefCounted
 
@@ -7,10 +7,11 @@ const DAYS := 7
 const GEMS := [0.0, 2000.0, 500.0, 2000.0, 500.0, 2000.0, 3000.0]   # 미션 보상 다이아. 첫 칸은 등급 선택권, 끝 칸은 모두 완료
 
 
-# 첫 월드(새 게임의 첫 7일)의 미션. 보상은 위와 같고 목표만 7일에 맞게. [글, 집계 이름들, 목표]
+# 새 게임의 첫 7일. 하루에 한 줄씩 열리고, 지난 줄도 채울 수 있음. 목표는 그날쯤 닿는 것. [글, 집계 이름들, 목표]
 const FIRST := [
-	["스테이지 15000회 돌파", ["kill"], 15000], ["레이드·탑·원정 30회", ["raid", "tower", "exp"], 30], ["보스 250마리 처치", ["boss"], 250],
-	["소환 800회", ["pulls"], 800], ["던전 소탕 45회", ["dungeon"], 45], ["승급 5회", ["promo"], 5]]
+	["승급 2회", ["promo"], 2], ["월드 2 도달", ["world"], 2], ["영웅 4명 편성", ["team"], 4],
+	["던전 소탕 30회", ["dungeon"], 30], ["월드 3 도달", ["world"], 3], ["소환 1500회", ["pulls"], 1500]]
+const FIRST_X := 1.5   # 도중에 열리던 2·3월드 이벤트의 몫
 
 
 # 시즌마다 첫 7일에 열리는 이벤트. 보상은 위와 같고, 늦은 월드에서는 승급이 거의 없어 빠른 사냥으로. 돌파와 보스는 환생한 주에만 채워져 반복 사냥도 세는 처치와 돌발 이벤트로
@@ -26,7 +27,15 @@ const WORLD := [
 
 
 static func gem(p, i: int) -> float:   # 새 월드는 뒤로 갈수록 드물어 보상도 커짐
-	return GEMS[i] * (1.0 if p.wopen_season > 0 or p.batch_cheat else world_x(p.wopen_world))
+	return GEMS[i] * (1.0 if p.wopen_season > 0 or p.batch_cheat else FIRST_X if first(p) else world_x(p.wopen_world))
+
+
+static func first(p) -> bool:   # 신규 모험단 7일
+	return p.wopen_world == 1 and p.wopen_season == 0
+
+
+static func locked(p, i: int) -> bool:
+	return first(p) and i < 6 and p.day - p.wopen_day < i
 
 
 static func world_x(w: int) -> float:
@@ -34,7 +43,7 @@ static func world_x(w: int) -> float:
 
 
 static func goals(p) -> Array:
-	return SEASON if p.wopen_season > 0 else FIRST if p.wopen_world == 1 else WORLD
+	return SEASON if p.wopen_season > 0 else FIRST if first(p) else WORLD
 
 
 static func key(p, i: int) -> String:   # 줄의 그림과 [이동]이 쓰는 집계 이름
@@ -67,7 +76,7 @@ static func start_season(p) -> void:   # 새 시즌. 월드 이벤트가 열려 
 static func start(p, world: int) -> void:
 	if world < 2 or world <= p.wopen_world:
 		return
-	if active(p) and p.wopen_season > 0 and not p.batch_cheat:   # 시즌 이벤트 중이면 끝난 뒤에 (tick)
+	if active(p) and (p.wopen_season > 0 or first(p)) and not p.batch_cheat:   # 시즌이나 신규 이벤트 중이면 끝난 뒤에 (tick)
 		return
 	if active(p) and not p.batch_cheat:   # 7일이 다 가기 전에 다음 월드로 가면 못 받은 것은 우편으로
 		Mailbox.keep(p, "못 받은 보상", func():
@@ -85,7 +94,7 @@ static func active(p) -> bool:
 
 
 static func _n(p, key: String) -> int:
-	return int(p.wprog.get(key, 0))
+	return p.pool_world() if key == "world" else Companions.party(p).size() if key == "team" else int(p.wprog.get(key, 0))
 
 
 static func prog(p, i: int) -> Array:   # [지금, 목표] (화면 막대와 완료 판정이 같은 수를 쓰게)
@@ -96,6 +105,8 @@ static func prog(p, i: int) -> Array:   # [지금, 목표] (화면 막대와 완
 
 
 static func done(p, i: int) -> bool:
+	if locked(p, i):
+		return false
 	var a := prog(p, i)
 	return a[0] >= a[1]
 

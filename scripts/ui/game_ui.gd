@@ -150,7 +150,7 @@ var wopen_bars: Array = []   # [막대, 글]
 var bingo_btn: Button
 var daily_label: Label
 var mission_rows: Array = []   # 일일 미션 줄 [글, 이동 버튼]
-const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "mon": "@battle", "record": "성장", "wev": "이벤트"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
+const MISSION_GO := {"upg": "성장", "pulls": "소환", "dungeon": "던전", "exp": "도전", "raid": "도전", "tower": "도전", "dshop": "상점", "qh": "@qh", "promo": "성장", "boss": "@battle", "events": "@battle", "kill": "@battle", "mon": "@battle", "record": "성장", "wev": "이벤트", "world": "@battle", "team": "영웅"}   # 새 일일 미션 (@qh = 빠른 사냥 창) / 미션 카운터 → 바로 갈 화면
 var wmission_rows: Array = []   # 주간 미션 줄 [글, 이동 버튼]
 var claim_all_btn: Button
 var chore_btn: Button
@@ -201,6 +201,7 @@ var page_toast: Label
 var dim: ColorRect   # 창 뒤 어두운 막
 var menu_btns: Dictionary = {}   # 탭 이름 → 메뉴 버튼
 var menu_free: Dictionary = {}   # 메뉴 이름 → FREE 딱지 (무료 소환 가능)
+var menu_hot: PanelContainer   # 모험 메뉴의 오늘 두 배 던전 [x2 그림]
 var menu_dots: Dictionary = {}   # 메뉴 이름 → 빨간 점 (받을 보상 알림)
 var mail_btn: Button   # 전투 화면 오른쪽 — 우편함
 var mail_dot: Panel
@@ -6202,7 +6203,7 @@ func _world_reveal(world: int) -> AcceptDialog:
 			_open_summon(0)
 		elif fresh:
 			_open_page("소환"))
-	if WorldOpen.active(game):   # 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
+	if WorldOpen.active(game) and game.wopen_world == world:   # 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
 		dlg.add_button("월드 미션", true, "wopen")
 		dlg.custom_action.connect(func(_a):
 			dlg.hide()
@@ -9103,7 +9104,7 @@ func _reward_state(b: Button, amount: float, cond: String, got: bool, can: bool,
 
 
 const MISSION_ICON := {"login": "icons/tab_일일", "upg": "icons/tab_성장", "pulls": "icons/tab_소환", "boss": "art/boss_1", "dungeon": "icons/tab_던전", "events": "icons/tab_이벤트", "wev": "icons/tab_이벤트", "qh": "icons/tab_사냥",
-	"kill": "icons/stat_0", "mon": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점"}   # 원정 그림
+	"kill": "icons/stat_0", "mon": "icons/stat_0", "exp": "icons/tab_콘텐츠", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "promo": "icons/cur_stone", "boxdays": "icons/tab_업적", "dshop": "icons/tab_상점", "world": "art/boss_2", "team": "icons/sys_2"}   # 원정 그림
 
 
 func _mission_row(box: Node, key: Callable, pts: int) -> Dictionary:   # 미션 한 줄: 그림, 이름, 막대(안에 진행 수), 점수, [이동]
@@ -12086,6 +12087,34 @@ func _build_menu() -> void:
 		dot.visible = false
 		b.add_child(dot)
 		menu_dots[nm] = dot
+		if nm == "모험":
+			menu_hot = PanelContainer.new()
+			var hsb := UiTheme.box(Color(1.0, 0.85, 0.2), Color.TRANSPARENT, 3)
+			hsb.set_content_margin_all(2)
+			menu_hot.add_theme_stylebox_override("panel", hsb)
+			menu_hot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			menu_hot.visible = false
+			b.add_child(menu_hot)
+			var hrow := HBoxContainer.new()
+			hrow.add_theme_constant_override("separation", 1)
+			hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			menu_hot.add_child(hrow)
+			var hic := TextureRect.new()
+			hic.custom_minimum_size = Vector2(22, 22)
+			hic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hrow.add_child(hic)
+			var hx := Label.new()
+			hx.text = "x2"
+			hx.add_theme_font_size_override("font_size", 18)
+			hx.add_theme_color_override("font_color", Color(0.15, 0.08, 0.0))
+			hx.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+			hx.add_theme_constant_override("outline_size", 0)
+			hrow.add_child(hx)
+			menu_hot.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+			menu_hot.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			menu_hot.position += Vector2(2, -9)
 		if nm == "소환":
 			var ft := Label.new()
 			ft.text = "FREE"
@@ -12902,6 +12931,13 @@ func _refresh() -> void:
 	for nm in menu_free:   # FREE 딱지가 보이면 빨간 점은 숨김 (같은 알림 두 번 — 하단 버튼 줄이 표시투성이였음)
 		if menu_free[nm].visible and menu_dots.has(nm):
 			menu_dots[nm].visible = false
+	var hd := Dungeons.hot(gm)
+	menu_hot.visible = Dungeons.can_run(gm, hd) and menu_btns["모험"].get_meta("lock", "") == "" and not (page_area.visible and _in_menu("모험"))
+	if menu_hot.visible:
+		menu_dots["모험"].visible = false
+		if menu_hot.get_meta("i", -1) != hd:
+			menu_hot.set_meta("i", hd)
+			(menu_hot.get_child(0).get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % ["cur_gold", "frag", "stat_0", "sys_3", "sys_4", "sys_2", "rune"][hd], 22)
 	side_dots["일일"].visible = badge.has("일일") or badge.has("업적") and not _tab_hidden.get("업적", false)
 	_head_tabs(badge)
 	side_dots["패스"].visible = badge.has("패스")
@@ -13258,13 +13294,17 @@ func _refresh() -> void:
 		wopen_buttons[i].get_parent().get_parent().get_parent().visible = not got   # 일일 미션처럼 받은 줄은 숨김
 		wopen_bars[i][0].value = float(wp[0]) / wp[1]
 		(wopen_bars[i][0].get_parent().get_child(0) as Label).text = WorldOpen.title(gm, i)   # 첫 월드는 목표가 다름
-		if i == 5:   # 시즌 이벤트는 승급 대신 빠른 사냥
+		if i < 6:   # 이벤트마다 목표가 다름
 			(wopen_buttons[i].get_parent().get_child(0) as TextureRect).texture = UiTheme.icon("res://assets/%s.png" % MISSION_ICON[WorldOpen.key(gm, i)], 44)
-		wopen_bars[i][1].text = "%d / %d" % wp
+		var wlk := WorldOpen.locked(gm, i)
+		wopen_bars[i][1].text = "%d일차" % (gm.wopen_day + i) if wlk else "%d / %d" % wp
+		if wlk:
+			wopen_bars[i][0].value = 0.0
+		wopen_buttons[i].get_parent().modulate.a = 0.55 if wlk else 1.0
 		(wopen_buttons[i].get_node("amt") as Label).text = NumFmt.korean(WorldOpen.gem(gm, i)) if i > 0 else "1"
 		(wopen_buttons[i].get_node("ok") as TextureRect).visible = got
 		wopen_buttons[i].disabled = got or not WorldOpen.done(gm, i)
-		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not WorldOpen.done(gm, i)
+		(wopen_buttons[i].get_meta("go") as Button).visible = not got and not wlk and not WorldOpen.done(gm, i)
 		_hl(wopen_buttons[i], not wopen_buttons[i].disabled)
 		_wait_look(wopen_buttons[i], not got and wopen_buttons[i].disabled)
 	var word := range(wopen_buttons.size())
@@ -13349,7 +13389,7 @@ func _refresh() -> void:
 	race_label.text = "처치 레이스   %s   %d일 남음" % [NumFmt.korean(Daily.race_n(gm, "kill")), Daily.week_days_left(gm)]
 	srace_label.text = "소환 레이스   %s" % NumFmt.korean(Daily.wcount(gm, "pulls"))
 	for i in range(race_buttons.size() if not _ticking or race_buttons[0].is_visible_in_tree() else 0):
-		var rr := Daily.race_row(i)   # 처치 칸과 소환 칸을 같이
+		var rr := Daily.race_row(gm, i)   # 처치 칸과 소환 칸을 같이
 		_reward_state(race_buttons[i], rr[2], NumFmt.korean(rr[1]) + ("킬" if rr[0] == "kill" else "회"), gm.race_claimed.has(i), Daily.race_can(gm, i), float(Daily.race_n(gm, rr[0])) / rr[1])
 	_reward_row(race_buttons.slice(0, Daily.RACE_KILLS.size()))
 	_reward_row(race_buttons.slice(Daily.RACE_KILLS.size()))

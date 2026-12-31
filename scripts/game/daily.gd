@@ -23,14 +23,14 @@ const ATTEND_BATCH := [200.0, 300.0, 400.0, 500.0, 500.0, 700.0, 3000.0]   # 압
 
 
 const ATTEND_HERO := "c34"   # 별빛 궁수 아린
-const ATTEND_SR := ["c24", "c26", "c22", "c27", "c21", "c23", "c25", "c28"]   # 둘째 주 넷째 날에 없는 영웅부터 한 명
-const ATTEND_SR_DAY := 11
+const ATTEND_SR := ["c24", "c26", "c22", "c27", "c21", "c23", "c25", "c28"]   # 넷째 날과 둘째 주 넷째 날에 없는 영웅부터 한 명씩
+const ATTEND_SR_DAYS := [4, 11]
 
 
 static func attend_hero(p, n: int) -> String:   # n번째 출석에 오는 영웅. 받기 전에 물어야 함
 	if n == ATTEND_CYCLE.size():
 		return ATTEND_HERO
-	return (ATTEND_SR.filter(func(id): return not Companions.owned(p, id)) + [ATTEND_SR[0]])[0] if n == ATTEND_SR_DAY else ""
+	return (ATTEND_SR.filter(func(id): return not Companions.owned(p, id)) + [ATTEND_SR[0]])[0] if n in ATTEND_SR_DAYS else ""
 
 
 static func slot_info(p, i: int) -> Array:
@@ -128,13 +128,13 @@ const RACE_GEMS := [150.0, 200.0, 250.0, 300.0, 350.0, 350.0, 400.0]
 
 
 # 주간 소환 레이스 (장르 공통). 칸 번호는 처치 칸 뒤에 이어짐
-const RACE_PULLS := [100, 300, 1000, 3000, 10000, 30000, 60000]
-const RACE_PULL_GEMS := [300.0, 500.0, 1500.0, 3000.0, 1e4, 2e4, 3e4]
+const RACE_PULLS := [300, 1000, 2000, 3000, 10000, 30000, 60000]
+const RACE_PULL_GEMS := [800.0, 1500.0, 1500.0, 1500.0, 1e4, 2e4, 3e4]
 
 
-static func race_row(i: int) -> Array:   # [집계 이름, 필요한 수, 다이아]
+static func race_row(p, i: int) -> Array:   # [집계 이름, 필요한 수, 다이아]
 	var k := i - RACE_KILLS.size()
-	return ["kill", RACE_KILLS[i], RACE_GEMS[i]] if k < 0 else ["pulls", RACE_PULLS[k], RACE_PULL_GEMS[k]]
+	return ["kill", RACE_KILLS[i] * (2 if p.day <= 7 else 1), RACE_GEMS[i]] if k < 0 else ["pulls", RACE_PULLS[k], RACE_PULL_GEMS[k]]
 
 
 static func race_n(p, key: String) -> int:   # 처치는 돌파(kill)와 막혀서 되풀이한 사냥(hunt)을 더함
@@ -142,14 +142,14 @@ static func race_n(p, key: String) -> int:   # 처치는 돌파(kill)와 막혀�
 
 
 static func race_can(p, i: int) -> bool:
-	return not p.race_claimed.has(i) and race_n(p, race_row(i)[0]) >= race_row(i)[1]
+	return not p.race_claimed.has(i) and race_n(p, race_row(p, i)[0]) >= race_row(p, i)[1]
 
 
 static func claim_race(p, i: int) -> bool:
 	if not race_can(p, i):
 		return false
 	p.race_claimed.append(i)
-	p.gems += race_row(i)[2]
+	p.gems += race_row(p, i)[2]
 	return true
 
 
@@ -334,7 +334,7 @@ static func claim_attend(p) -> bool:
 	Passes._give(p, attend_reward(p))
 	p.attend_count += 1
 	var hid := attend_hero(p, p.attend_count)
-	if hid != "" and not p.batch_cheat:   # 첫 7일을 채우면 SSR, 11일째에 SR 영웅. 무과금은 9~13일째에 새 영웅이 없었음
+	if hid != "" and not p.batch_cheat:   # 첫 7일을 채우면 SSR, 4일째와 11일째에 SR 영웅. 무과금은 9~13일째에 새 영웅이 없었음
 		Companions.grant(p, hid, 1)
 	if p.attend_count % 28 == 0:
 		p.bonus_tickets += 1   # 출석 28일차는 등급 선택권 1장 (10 문서 4장)
