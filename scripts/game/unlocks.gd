@@ -238,7 +238,7 @@ static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이�
 			if tens > 0:
 				out.append([["tk_0"], tens * 10.0])
 			return out + [[["mat_0"], ups * 1.5 * mg]] if ups > 0 else out
-	var ids: Array = TEAMS.keys().filter(func(id): return team_open(p, id))
+	var ids: Array = TEAMS.keys().filter(func(id): return p.exp_teams.has(id)) + idle_teams(p)
 	var gem := 0.0
 	var mul := 0.0
 	var bk := {}

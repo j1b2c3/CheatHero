@@ -484,6 +484,11 @@ func _test_player() -> void:
 		fl.enh[fls][1] = Enhance.cap(fl, 1)
 		fl.frag[fls] = Enhance.next_cost(fl, fls, 1, 3)
 	fl.pig = Packages.PIG_CAP
+	fl.enh[0][2] = Enhance.cap(fl, 2)   # 상한에서도 파는 동안에는 적힌 횟수만큼 줌
+	fl.mats[0] = Enhance.next_cost(fl, 0, 2, 2)
+	var fl_s := [Enhance.steps(fl, 0, 2), Packages.purchase(fl, "tr_equip"), Enhance.steps(fl, 0, 2)]
+	_check("capped package steps", fl_s[0] == 2 and fl_s[2] == 5 and not Packages.shown(fl, "tr_equip"), str(fl_s))
+	fl.mats[0] = 0.0
 	_check("no useless package", fl0 and not Packages.shown(fl, "stone_pkg") and not Packages.shown(fl, "aw_equip") and Packages.shown(fl, "tr_equip") and Packages.shown(fl, "aw_all") and Packages.value(fl, "pig") >= 400, str([fl0, Packages.value(fl, "pig")]))
 	_check("no dominated package", pids.size() > 20 and pdm.is_empty(), str(pdm))
 	var slb := PlayerGame.new(1)   # 무료 소환을 다 써도 소환 레벨·등급 선택권이 남으면 점

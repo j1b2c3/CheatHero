@@ -660,6 +660,7 @@ func _offline_popup(swept := [], slept := []) -> ConfirmationDialog:
 		opic.custom_minimum_size = Vector2(600, 240)
 		opic.clip_contents = true
 		opic.draw.connect(func(): _team_draw(opic, opic.size))
+		opic.visible = slept.is_empty() or swept.is_empty() or game.exp_news < 1.0   # 세 칸이 다 있으면 창이 화면보다 커짐
 		ovb.add_child(opic)
 		var own := Ads.skip(game)
 		var om := 2.0 if own else 1.0
@@ -975,7 +976,7 @@ func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 함께 싸�
 		p.texture = t
 		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		p.custom_minimum_size.x = 165
+		p.custom_minimum_size.x = minf(165.0, 700.0 / cast.size() - 4.0)
 		row.add_child(p)
 	var v := VBoxContainer.new()
 	v.anchor_right = 1.0
@@ -7988,6 +7989,10 @@ func _buy_bundle(bun: Array, total: float) -> void:
 	var sums := {}   # [종류, 트랙] 이나 ["hero", 영웅] → 횟수
 	var won := []
 	var hero_new := ""
+	var cf := []   # 다음 상품을 사는 동안 도감에 들어가 버리므로 하나 살 때마다 셈
+	var xf := []
+	var cg := {}
+	var xg := {}
 	for b in bun:
 		var ex: Dictionary = Packages.EXTRA.get(b[0], {})
 		var hid: String = Packages.hero_of(game, b[0]) if ex.has("hero") else ""
@@ -7995,27 +8000,36 @@ func _buy_bundle(bun: Array, total: float) -> void:
 			hero_new = hid
 		var rows := _pkg_extra(b[0]) if ex.has("costume") else []
 		var n := 0
+		var up0: Array = ex.get("enh", []).map(func(e): return (PlayerGame.SYS if e[0] < 0 else [e[0]]).map(func(s): return Enhance.steps(game, s, e[1])))   # 사기 전 가진 재료로 오를 단계
 		while n < b[1]:
 			var got := Packages.purchase(game, b[0])
 			if got < 0.0:
 				break
 			gems += got
 			n += 1
+			cf += Companions.sync(game)
+			for q in Companions.last_gain:
+				cg[q] = int(cg.get(q, 0)) + int(Companions.last_shard[q])
+			xf += Codex.sync(game)
+			for q in Codex.last_gain:
+				xg[q] = int(xg.get(q, 0)) + int(Codex.last_gain[q])
 		if n > 0:
 			won += rows
 			if hid != "":
 				sums[["hero", hid]] = int(sums.get(["hero", hid], 0)) + n * int(ex["hero"])
-			for e in ex.get("enh", []):
-				sums[[e[0], e[1]]] = int(sums.get([e[0], e[1]], 0)) + n * e[2]
+			for i in range(up0.size()):   # 실제로 는 단계 (상한 위에서는 적힌 횟수보다 적음)
+				var e: Array = ex["enh"][i]
+				var ss: Array = PlayerGame.SYS if e[0] < 0 else [e[0]]
+				sums[[e[0], e[1]]] = int(sums.get([e[0], e[1]], 0)) + range(ss.size()).map(func(j): return Enhance.steps(game, ss[j], e[1]) - up0[i][j]).min()
+	var gold: float = game.gold - was[0]   # 연출을 보는 동안 사냥한 몫은 빼고
+	var stones: int = game.stones - was[1]
 	for k in sums:   # 같은 것은 한 칸에
 		if str(k[0]) == "hero":
 			won.append([Companions.face(game, k[1]), "확정 %d" % sums[k], int(Companions.info(k[1])["rarity"])])
 		else:
-			won.append(["sys_%d" % k[0] if k[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[k[1]], sums[k]]])
-	var cf := Companions.sync(game)
-	won += Companions.last_gain.keys().map(func(q): return [Companions.face(game, q), "조각 %d" % Companions.last_shard[q] if not cf.has(q) else "NEW", int(Companions.info(q)["rarity"])])
-	var xf := Codex.sync(game)
-	won += Codex.last_gain.keys().map(func(q): return [Codex.icon(q), "NEW" if xf.has(q) else "x%d" % int(Codex.last_gain[q]), int(Codex.item(q)["rarity"])])
+			won.append(["sys_%d" % k[0] if k[0] >= 0 else "tab_강화", "%s %d회" % [Enhance.TRACKS[k[1]], sums[k]] if sums[k] > 0 else Enhance.TRACKS[k[1]]])
+	won += cg.keys().map(func(q): return [Companions.face(game, q), "조각 %d" % cg[q] if not cf.has(q) else "NEW", int(Companions.info(q)["rarity"])])
+	won += xg.keys().map(func(q): return [Codex.icon(q), "NEW" if xf.has(q) else "x%d" % xg[q], int(Codex.item(q)["rarity"])])
 	for s in PlayerGame.SYS:
 		if game.tk[s] > was[3][s]:
 			won.append(["tk_%d" % s, "%d장" % (game.tk[s] - was[3][s])])
@@ -8027,7 +8041,7 @@ func _buy_bundle(bun: Array, total: float) -> void:
 	elif total >= BIG_WON:
 		await _summon_burst(Codex.rarities[5]["color"], 5, false)
 	await _new_cuts([{"system": Companions.SYS, "new_items": cf}, {"system": 0, "new_items": xf}])
-	_reward_popup("모두 구매", gems, game.gold - was[0], game.stones - was[1], "", won, _cp_card(was[2], 1.01))
+	_reward_popup("모두 구매", gems, gold, stones, "", won, _cp_card(was[2], 1.01))
 
 
 func _reward_popup(nm: String, gems: float, gold: float, stones: int, id: String, won := [], more := []) -> void:   # won: 확정권에서 나온 것 [[그림, 글, 등급]]. 구매 완료도 공용 보상 띠로, 빠져 있던 확정권·영구 상품 그림까지
@@ -8564,12 +8578,7 @@ func _pass_paid(nm: String, buy: Callable, claim: Callable) -> void:
 	buy.call()
 	var p0 := _purse()   # 다이아 말고도 받으므로
 	claim.call()
-	var p1 := _purse()
-	var got := [[["tab_패스"], "구매 완료"]]
-	for i in range(p1.size()):
-		if p1[i][1] - p0[i][1] > 0.001:
-			got.append([p1[i][0], "+%d%%" % int(p1[i][1] - p0[i][1]) if p1[i][0][0] == "stat_0" else "등급 선택권" if p1[i][0][0] == "tab_패스" else p1[i][1] - p0[i][1]])
-	_gain_popup(nm, got)
+	_gain_popup(nm, [[["tab_패스"], "구매 완료"]] + _gains(p0))
 
 
 func _buy_all_growth() -> void:
@@ -11501,6 +11510,7 @@ func _roll_tick(delta: float) -> void:
 
 # → 껐다 켠 것과 같게: 지난 날 정산, 방치 보상 창, 출석
 var _seen_unix := 0.0
+var _woke_got := [[], []]   # 떠 있던 창을 기다리는 동안 쌓인 소탕과 절전 몫
 var _woke_wait := false   # 같은 보상 창이 두 번 뜨지 않게
 
 
@@ -11514,7 +11524,11 @@ func _woke(now: float) -> bool:
 			game.offline_reward(away)
 		return false
 	var was := _purse()
-	var slept := _slept() if _sleeping() and Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW else []
+	var slept := []
+	if _sleeping() and Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW:
+		slept = _slept()
+		game.exp_cards()   # 절전 중 돌아온 원정은 절전 몫에 들어 있음
+		game.idle_news = 0.0
 	var today := PlayerGame.local_day(now)
 	Rift.advance(game, away, true)   # 날이 넘어가기 전에
 	if _utc_day >= 0 and today > _utc_day:
@@ -11548,12 +11562,16 @@ func _woke(now: float) -> bool:
 
 
 func _woke_popup(swept: Array, slept := []) -> void:
+	_woke_got = [_woke_got[0] + swept, _woke_got[1] + slept]
 	if _woke_wait:
 		return
 	_woke_wait = true
 	while _modal_open() or battle_view.in_contest():   # 떠 있던 창을 닫은 뒤에
 		await get_tree().create_timer(0.3).timeout
 	_woke_wait = false
+	swept = _woke_got[0]
+	slept = _woke_got[1]
+	_woke_got = [[], []]
 	if game.offline_gold <= 0.0:   # 떠 있던 창이 앞선 방치 보상이라 [2배]로 함께 받음
 		return
 	_offline_popup(swept, slept)

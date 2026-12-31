@@ -102,10 +102,15 @@ static func next_cost(p, s: int, t: int, n: int) -> float:   # 앞으로 n단계
 
 
 static func more_cost(p, s: int, t: int, n: int) -> float:   # 가진 재료로 오를 단계 다음부터 n단계. 상품을 이어 사도 적힌 횟수만큼 오르게
-	var k := 0
-	while lvl(p, s, t) + k < cap(p, t) and have(p, s, t) >= next_cost(p, s, t, k + 1):
-		k += 1
+	var k := clampi(cap(p, t) + 3 - lvl(p, s, t), 0, steps(p, s, t))   # 상한 위는 세 단계까지만 (full 과 같은 기준)
 	return next_cost(p, s, t, k + n) - next_cost(p, s, t, k)
+
+
+static func steps(p, s: int, t: int) -> int:   # 가진 재료로 오를 단계 (상한 위까지)
+	var k := 0
+	while have(p, s, t) >= next_cost(p, s, t, k + 1):
+		k += 1
+	return k
 
 
 static func full(p, s: int, t: int) -> bool:   # 상한에 닿았고 다음 세 단계 몫도 이미 가짐 (재료를 더 살 까닭이 없음)
