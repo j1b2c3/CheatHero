@@ -340,7 +340,7 @@ static func shown(p, id: String) -> bool:
 			return p.day <= 7
 	if id == "cos_week" and left(p, id) > 0 and costume_of(p) == "":   # 모두 가졌으면 숨김
 		return false
-	if id == "stone_pkg" and p.stones_spare() > 0:   # 남아서 다이아로 바꾸는 재화는 팔지 않음
+	if id == "stone_pkg" and p.stones_rich():   # 남는 재화는 팔지 않음 (시즌 교환소와 같은 기준)
 		return false
 	if id.left(3) in ["aw_", "tr_"] or id in ["world_aw", "world_tr", "season_aw"]:   # 상한에 닿고 재료도 남는 강화
 		var ens: Array = EXTRA[id]["enh"]

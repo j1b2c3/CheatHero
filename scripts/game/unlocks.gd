@@ -319,6 +319,8 @@ static func dispatch(p, id: String, hours: int) -> bool:
 	if not team_open(p, id) or not HOUR_MULT.has(hours) or p.exp_teams.has(id):
 		return false
 	var who := exp_heroes(p, id) if p.exp_roles.has(id) else []
+	if p.exp_roles.has(id) and who.is_empty():
+		return false
 	p.exp_teams[id] = {"hours": hours, "left": float(hours)}
 	if p.exp_roles.has(id):
 		p.exp_teams[id]["who"] = who

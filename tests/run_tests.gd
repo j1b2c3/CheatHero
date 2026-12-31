@@ -2610,6 +2610,10 @@ func _test_player() -> void:
 	for xk in range(5):
 		Unlocks.exp_turn(xf, "t1")
 		xf_n.append(Unlocks.exp_heroes(xf, "t1").size())
+	var xe := PlayerGame.new()   # 보낼 영웅이 없으면 떠나지 않음
+	xe.best = 6000
+	xe.exp_roles["t1"] = [0, 1, 2, 3].filter(func(xq): return not Companions.all.any(func(c): return Companions.owned(xe, c["id"]) and Companions.role_i(c["id"]) == xq))[0]
+	_check("expedition needs heroes", not Unlocks.dispatch(xe, "t1", 8) and xe.exp_teams.is_empty(), str(xe.exp_teams))
 	_check("expedition team fixed", xr_same and xr_who.size() == 3 and xf_n.min() >= 1, str([xr_who, xf_n]))
 	var js_f := func() -> String: return str(Companions.all.map(func(c): return [Companions.star(xr, c["id"]), Companions.lv(xr, c["id"])]))
 	var js_was: String = js_f.call()

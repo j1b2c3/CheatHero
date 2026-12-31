@@ -1125,6 +1125,12 @@ func _slept() -> Array:   # _sleep_text 에서 떼어 냄
 	for i in range(now.size()):
 		if now[i][0][0] != "stat_0" and now[i].size() < 3 and now[i][1] - _sleep_start[1][i][1] >= 1.0:
 			got.append([now[i][0], now[i][1] - _sleep_start[1][i][1]])
+	for k in ["mat", "book", "sys"]:   # 네 가지가 같은 만큼이면 방치 보상처럼 한 칸에
+		var four := got.filter(func(q): return q[0][0].begins_with(k + "_"))
+		var amt := four.map(func(q): return q[1])
+		if four.size() == 4 and amt.max() <= amt.min() * 1.05:
+			got[got.find(four[0])] = [["frag"] if k == "sys" else four.map(func(q): return q[0][0]), amt.min()]
+			got = got.filter(func(q): return not four.has(q))
 	return got
 
 
@@ -4145,11 +4151,11 @@ func _build_comp(v: VBoxContainer) -> void:
 			var pt := Companions.party(game)
 			var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return not pt.has(x) and Companions.star(game, x) > st[x])
 			if not rest.is_empty():   # 목록 아래에 있어 안 보이는 영웅은 이름으로
-				battle_view.toast("%s ★%d" % [_comp_short(rest[0]), Companions.star(game, rest[0])] + (Lang.s("  외 %d명") % (rest.size() - 1) if rest.size() > 1 else ""))
+				battle_view.toast("%s %s" % [_comp_short(rest[0]), Codex.star_text(Companions.star(game, rest[0]))] + (Lang.s("  외 %d명") % (rest.size() - 1) if rest.size() > 1 else ""))
 			for cell in comp_ui["cells"]:   # 별이 오른 영웅은 레벨과 따로
 				if Companions.star(game, cell[1]) > st[cell[1]]:
 					_sfx("promote")
-					_boost(comp_ui["slots"][pt.find(cell[1])][0] if pt.has(cell[1]) else cell[0], "★%d" % Companions.star(game, cell[1]))
+					_boost(comp_ui["slots"][pt.find(cell[1])][0] if pt.has(cell[1]) else cell[0], Codex.star_text(Companions.star(game, cell[1])))
 		else:
 			var no := Companions.lack(game)
 			battle_view.flash("%s가 부족합니다" % no if no != "" else "재료가 부족합니다")
@@ -4577,7 +4583,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		var b := _btn(grid, "", func():
 			if Companions.star_up(game, cur[0]) if key == "star" else Companions.up(game, cur[0]):
 				_sfx("promote" if key == "star" else "enhance")
-				_boost(acts[key], "★%d" % Companions.star(game, cur[0]) if key == "star" else "+1")
+				_boost(acts[key], Codex.star_text(Companions.star(game, cur[0])) if key == "star" else "+1")
 				if key == "star":   # 별은 레벨보다 크게: 별 줄까지 빛남
 					_boost(l_star, "")
 					if Companions.MILESTONE.has(Companions.star(game, cur[0])):
@@ -4769,7 +4775,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 					dlg.set_meta("jsig", jsig)
 					dlg.set_meta("join", Companions.join_star(game, id))
 				if int(dlg.get_meta("join")) > Companions.star(game, id):
-					acts["form"].text = "편성  ★%d부터" % dlg.get_meta("join")
+					acts["form"].text = "편성  %s부터" % Codex.star_text(dlg.get_meta("join"))   # 별은 다섯마다 색이 바뀌어 색까지 적음
 		_hl(acts["form"], best > 0.0005)
 	dlg.set_meta("upd", upd)
 	upd.call()
@@ -5927,7 +5933,7 @@ func _star_btn(v: Control, sys: Array, cells: Array) -> void:   # 소환 결과�
 			_got_state(c[0], c[1], c[2], (c[0].get_node("tag") as Label).text)
 		for i in range(cells.size()):   # 오른 카드만 빛남
 			if star.call(cells[i]) > was[i]:
-				_boost(cells[i][0], "★%d" % star.call(cells[i]) if cells[i][1] else "★%d" % Codex.star_parts(star.call(cells[i]))[1]))
+				_boost(cells[i][0], Codex.star_text(star.call(cells[i]))))
 
 
 func _cp_btn(b: Button, go: Callable) -> void:   # 누르면 go 를 하고 단추 자리에 오른 전투력
@@ -6229,7 +6235,7 @@ func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 �
 	var cells: Array = []
 	var reveal: Array = []
 	var one: HFlowContainer = null
-	if rs.reduce(func(a, q): return a + mini(q.get("gain", {}).size(), 5), 0) <= 15:
+	if rs.reduce(func(a, q): return a + q.get("gain", {}).size(), 0) <= 15:
 		one = HFlowContainer.new()
 		one.alignment = FlowContainer.ALIGNMENT_CENTER
 		one.custom_minimum_size.x = 690
@@ -6250,7 +6256,14 @@ func _all_popup(rs: Array) -> void:   # 무료 소환 결과: 종류마다 한 �
 		im.custom_minimum_size.x = 56
 		im.visible = one == null
 		hb.add_child(im)
-		for id in ids.slice(0, 5):
+		if one == null and ids.size() > 5:   # 다 못 보인 종류 수
+			var more := Label.new()
+			more.text = "+%d" % (ids.size() - 5)
+			more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			more.add_theme_font_size_override("font_size", 18)
+			im.add_child(more)
+			more.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		for id in ids.slice(0, 5 if one == null else 15):
 			var b := _btn(hb, "", func(): _comp_detail(id) if is_c else _codex_detail(id))
 			b.icon = _comp_face(game, id) if is_c else UiTheme.icon(Codex.icon(id), 60 if one == null else 96)
 			_tile(b, Vector2(116, 92) if one == null else Vector2(130, 160), 60 if one == null else 96)
@@ -11498,12 +11511,14 @@ func _woke(now: float) -> bool:
 	_utc_day = maxi(_utc_day, today)
 	var old := [game.offline_gold, game.offline_gems, game.offline_items, game.offline_span[0]] if game.offline_gold > 0.0 else []
 	game.offline_reward(away)
+	var nap := false   # 소탕까지 절전 요약에 들어 있음
 	if _sleeping():
+		nap = game.offline_span[0] < SLEEP_SHOW and Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW
 		if game.offline_span[0] >= SLEEP_SHOW:
 			_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함. 짧게 비웠으면 절전 요약이 뜸
 		sleep_layer.visible = false
 		_fps()
-	var swept := _swept(was)
+	var swept := [] if nap else _swept(was)
 	if not old.is_empty():   # 아직 고르지 않은 앞의 몫도 [2배]에 남김 (창이 떠 있거나, 차례를 기다리거나, 광고를 보는 중)
 		game.offline_gold += old[0]
 		game.offline_gems += old[1]
@@ -13515,7 +13530,7 @@ func _refresh_shop_side(gm: PlayerGame) -> void:   # _refresh_shop 의 나머지
 	_dot_on(shop_tab_btns[1], Packages.is_new(gm, "한정"))
 	var lo := Packages.lim_open(gm)
 	lim_btn.visible = not lo.is_empty()
-	var li := 1 if not lo.is_empty() or shop_tab == "한정" else shop_tab_btns.size() - 1   # 열린 한정 상품이 없으면 맨 뒤로
+	var li := 1 if not lo.is_empty() else shop_tab_btns.size() - 1   # 열린 한정 상품이 없으면 맨 뒤로
 	if shop_tab_btns[1].get_index() != li:
 		shop_tab_btns[1].get_parent().move_child(shop_tab_btns[1], li)
 	if not lo.is_empty():
