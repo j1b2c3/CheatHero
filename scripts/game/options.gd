@@ -137,7 +137,7 @@ static func spare(p, s: int) -> int:   # 룬이 많이 남았을 때 돌릴 칸:
 	if p.best < OPEN or p.runes < SPARE:
 		return -1
 	var low := _low(p, false)
-	return low[2] if low[1] == s and low[0] < RANK_UP.size() else -1
+	return low[2] if low[1] == s and low[0] < RANK_UP.size() and up_chance(p, s, low[2], int(p.runes / REROLL_RUNES)) >= 0.5 else -1   # 다 써도 안 오를 재설정은 권하지 않음
 
 
 static func up_chance(p, s: int, i: int, n: int) -> float:   # n번 돌리면 등급이 오를 확률

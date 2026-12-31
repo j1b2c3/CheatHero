@@ -362,6 +362,11 @@ static func gift_wait(p) -> float:
 	return maxf(GIFT_MIN[n] * 60.0 - float(p.daily.get("online", 0.0)), 0.0)
 
 
+static func gift_gems(p) -> float:   # 지금 받을 접속 선물의 다이아 (저녁에는 남은 것을 한 번에)
+	var n := int(p.daily.get("gift", 0))
+	return GIFT_GEMS.slice(n, GIFT_GEMS.size() if p.daily.has("eve") else n + 1).reduce(func(a, b): return a + b, 0.0)
+
+
 static func claim_gift(p) -> float:
 	if gift_wait(p) != 0.0:
 		return 0.0

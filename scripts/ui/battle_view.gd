@@ -624,7 +624,7 @@ func _cut_in(font: Font, ground: float, k: float, pic: Texture2D, txt: String, c
 	var ca := minf(clampf((1.0 - cp) * 4.0, 0.0, 1.0), cp * 9.0)
 	var cw := 96.0 + font.get_string_size(Lang.s(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var x := maxf(104.0, minf(chip_r + 8.0, size.x - cw - 24.0)) if _narrow() else 20.0   # 버프 칸 오른쪽
-	var y := maxf(96.0, ground - 180.0 * k - (90.0 if size.y >= 700.0 else 40.0))   # 용사 체력 막대 위
+	var y := maxf(118.0 if low() and info.get("wall", false) else 96.0, ground - 180.0 * k - (90.0 if size.y >= 700.0 else 40.0))   # 용사 체력 막대 위
 	draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + cw + 14.0, y), Vector2(x + cw - 8.0, y + 58.0), Vector2(x, y + 58.0)]), Color(0.04, 0.05, 0.14, 0.88 * ca))
 	draw_line(Vector2(x, y + 58.0), Vector2(x + cw - 8.0, y + 58.0), Color(cc, ca), 4.0)
 	if pic != null:
@@ -1574,16 +1574,15 @@ func _draw() -> void:
 		var thp := Vector2(0, size.y * 0.42)
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
-	if (h >= 700.0 or low() and _flash_t <= 0.0 and _cfx.is_empty()) and not info.get("next", []).is_empty() and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
-		var ny := 206.0 if h >= 700.0 else 76.0
+	if h >= 700.0 and not info.get("next", []).is_empty() and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+		var ny := 206.0
 		var nt := Lang.s(info["next"][0])
 		var ntw := font.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		if h >= 700.0:   # 낮은 화면은 바로 아래가 광고 칩이라 글만
-			var nic: String = info["next"][1]
-			draw_texture_rect(UiTheme.icon(("res://assets/art/%s.png" if nic.begins_with("boss_") else "res://assets/icons/%s.png") % nic, 30), Rect2((w - ntw) / 2.0 - 36.0, ny - 22.0, 30, 30), false)
-			var nb := Rect2((w - ntw) / 2.0, ny + 9.0, ntw, 6)   # 얼마나 남았는지
-			draw_rect(nb.grow(2.0), Color(0.03, 0.03, 0.08, 0.75))
-			draw_rect(Rect2(nb.position, Vector2(ntw * info["next"][2], 6)), UiTheme.GOLD)
+		var nic: String = info["next"][1]
+		draw_texture_rect(UiTheme.icon(("res://assets/art/%s.png" if nic.begins_with("boss_") else "res://assets/icons/%s.png") % nic, 30), Rect2((w - ntw) / 2.0 - 36.0, ny - 22.0, 30, 30), false)
+		var nb := Rect2((w - ntw) / 2.0, ny + 9.0, ntw, 6)   # 얼마나 남았는지
+		draw_rect(nb.grow(2.0), Color(0.03, 0.03, 0.08, 0.75))
+		draw_rect(Rect2(nb.position, Vector2(ntw * info["next"][2], 6)), UiTheme.GOLD)
 		draw_string_outline(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
 	if _flash_t > 0.0 and not (_toast_on() and low()):

@@ -46,7 +46,7 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for cs in Codex.SYS:   # 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
 			t0[PlayerGame.SYSTEM_NAMES[cs]] = true
-	if comp_up(p):
+	if comp_up(p) or hero_mats(p):
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 영웅 — 빈 편성 칸이나 별 강화 가능
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
@@ -73,8 +73,8 @@ static func grow_ready(p) -> bool:   # 성장 화면의 승급 단추가 금색�
 	return p.can_promote() or p.stones_spare() > 0 or (p.dungeon_available() and p.stones < p.stone_need() and (p.tier > 0 or p.stones > 0 or p.best >= CheatModel.ZONE))
 
 
-static func shop_ready(p) -> bool:   # 안 받은 무료 상자나 추천 탭의 새 상품. 한정 상품은 창과 시간 칩이 알리므로 상점 안 탭에만 점
-	return not Daily.shop_bought(p, 0) or Packages.is_new(p, "추천")
+static func shop_ready(p) -> bool:   # 추천 탭의 새 상품. 무료 상자와 한정 상품은 상점 안 탭에만 점
+	return Packages.is_new(p, "추천")
 
 
 static func mission_tabs(p) -> Dictionary:   # 받을 것이 있는 미션 화면 이름 → true (안쪽 탭·왼쪽 아이콘 점)
@@ -123,7 +123,6 @@ static func chores(p) -> void:
 		Unlocks.dispatch(p, id, Unlocks.HOUR_OPTIONS[-1])
 	while Daily.qh_cost(p) == 0.0:
 		Daily.quick_hunt(p)
-	Daily.shop_buy(p, 0)
 	while Ads.skip(p) and Ads.gem_left(p) > 0 and Ads.watch(p, "gem_box"):
 		pass
 	claim_all(p)
@@ -137,6 +136,7 @@ static func claim_all(p) -> int:
 		pass
 	if Daily.claim_attend(p):
 		n += 1
+	Daily.shop_buy(p, 0)   # 상점 무료 상자
 	for i in range(Daily.CHEST_POINTS.size()):
 		if Daily.claim_chest(p, i):
 			n += 1
@@ -166,6 +166,10 @@ static func claim_all(p) -> int:
 
 static func bond_ready(p) -> bool:
 	return range(Companions.BONDS.size()).any(func(i): return Companions.bond_ready(p, i))
+
+
+static func hero_mats(p) -> bool:   # 편성 탭의 [모두 강화]가 함께 올리는 각성과 초월
+	return p.best >= 100 and Companions.discovered(p) > 1 and Enhance.any(p, Companions.SYS)
 
 
 static func comp_up(p) -> bool:   # 지금 키울 수 있는 영웅이 있음 (별은 전체, 재료 강화는 편성 영웅)

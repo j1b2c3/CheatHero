@@ -375,9 +375,9 @@ func _test_player() -> void:
 			Packages.purchase(sfd, id)
 	sfd.vip_claim()
 	Packages.pay_claim(sfd)   # 산 만큼 찬 누적 결제 보상도 점을 띄움
-	var sfd_on: bool = Badges.menus(sfd).has("상점")
-	Daily.shop_buy(sfd, 0)
-	_check("shop badge on free box", sfd_on and not Badges.menus(sfd).has("상점"), "%s %s" % [sfd_on, Badges.menus(sfd)])
+	var sfd_on: bool = Badges.menus(sfd).has("상점")   # 무료 상자는 미션의 [모두 받기]가 함께 받음
+	Badges.claim_all(sfd)
+	_check("free box comes with claim all", not sfd_on and Daily.shop_bought(sfd, 0), "%s %s" % [sfd_on, Badges.menus(sfd)])
 	var pdm: Array = []   # 같은 기간에 더 싸거나 같은 값으로 더 주는 상품이 있으면 안 됨 (정가 다이아·행운 상자 제외)
 	var pgive := func(id: String) -> Array:
 		var pex: Dictionary = Packages.EXTRA.get(id, {})
@@ -1092,6 +1092,14 @@ func _test_player() -> void:
 	for gxs in Enhance.gear(dry):
 		Enhance.all(dry, gxs)
 	_check("gear guide gain", gxk and gxv > 1.0 and is_equal_approx(gxv, Enhance.total_mult(dry) / gxb), "%s %s" % [gxk, gxv])
+	var hma := PlayerGame.new(3)   # 편성 탭의 [모두 강화]가 각성·초월도 맡음
+	hma.best = 3000
+	hma.mats[2] = 1e6
+	Companions.grant(hma, "c33", 1)
+	_check("hero mats dot", Badges.hero_mats(hma) == Enhance.any(hma, 2) and Badges.hero_mats(hma) and Badges.menus(hma).has("영웅_0"), "")
+	var gfx := Daily.gift_gems(hma)
+	hma.daily["eve"] = 1
+	_check("gift chip amount", gfx == Daily.GIFT_GEMS[0] and Daily.gift_gems(hma) == Daily.GIFT_GEMS[0] + Daily.GIFT_GEMS[1], str(gfx))
 	for dry_i in PlayerGame.SYS:   # 룬이 많으면 네 종류에서 가장 낮은 칸을 가리킴
 		dry.enh[dry_i] = [0, 0, 10, 0]
 		dry.opts[dry_i] = [[0, 4], [0, 4], [1, 4]]

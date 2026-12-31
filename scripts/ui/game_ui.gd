@@ -4169,6 +4169,10 @@ func _build_comp(v: VBoxContainer) -> void:
 		for cell in comp_ui["cells"]:
 			st[cell[1]] = Companions.star(game, cell[1])
 		var n := Companions.grow_all(game)
+		var ex0 := Enhance.total_mult(game)
+		if Badges.hero_mats(game) and Enhance.all(game, Companions.SYS) > 0:   # 각성과 초월도 함께
+			n += 1
+			battle_view.flash("전투력 " + _mult_text(Enhance.total_mult(game) / ex0))
 		if n > 0:
 			_sfx("enhance")
 			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())
@@ -4347,7 +4351,7 @@ func _refresh_comp() -> void:
 	comp_ui["auto"].text = "자동 편성" if comp_ui["better"] else "추천 영웅" if comp_ui["rise"] != "" else "최적 편성"   # 재료를 옮기면 더 세지는 영웅이 쉬고 있음
 	comp_ui["auto"].disabled = not comp_ui["better"] and comp_ui["rise"] == ""
 	_hl(comp_ui["auto"], comp_ui["shows"])   # 보이는 전투력이 떨어지는 편성은 누를 수만 있고 권하지 않음
-	_hl(comp_ui["up"], Badges.comp_up(game) and not comp_ui["shows"])
+	_hl(comp_ui["up"], (Badges.comp_up(game) or Badges.hero_mats(game)) and not comp_ui["shows"])
 	comp_ui["up"].visible = Companions.discovered(game) > 1   # 용사뿐이면 [소환] 하나만
 	comp_ui["auto"].visible = comp_ui["up"].visible
 	_hl(comp_ui["go"], true)
@@ -6356,7 +6360,7 @@ func _pull_log_popup() -> void:   # 최근 소환에서 얻은 것 (장르 공�
 func _wish_popup(s := Companions.SYS) -> void:   # 등급마다 원하는 영웅, 장비, 유물 하나
 	var dlg := AcceptDialog.new()
 	dlg.title = "찜"
-	game.daily["wish_seen_%d" % s] = 1   # 껐다 켜도 그날은 다시 권하지 않음
+	game.shop_seen["wish_%d" % s] = game.pool_top()   # 새 등급이 열릴 때까지 다시 권하지 않음
 	dlg.ok_button_text = "닫기"
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 600
@@ -10014,7 +10018,7 @@ func _build_contents() -> void:
 				Unlocks.exp_turn(game, id)
 				tp.remove_meta("cast")
 				_refresh())
-			rb.custom_minimum_size.y = 48
+			rb.custom_minimum_size.y = 60
 			e["role_" + id] = rb
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 6)
@@ -10338,7 +10342,7 @@ func _refresh_contents() -> void:
 				rb.icon = UiTheme.icon("res://assets/icons/%s.png" % Unlocks.exp_icon(Unlocks.exp_role(gm, id)), 28)
 				rb.tooltip_text = (Companions.ROLES + ["룬"])[Unlocks.exp_role(gm, id)]
 				var rr := Unlocks.exp_role(gm, id)   # 가진 수를 함께: 모자란 것을 고름
-				rb.text = "%s  +%s" % [NumFmt.korean(floorf(gm.runes if rr == Unlocks.EXP_RUNE else gm.books[rr])), NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
+				rb.text = "%s\n+%s" % [NumFmt.korean(floorf(gm.runes if rr == Unlocks.EXP_RUNE else gm.books[rr])), NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
 
@@ -10882,7 +10886,7 @@ func _refresh_enhance() -> void:
 				enh_spare[si][q].visible = spare[q] > 0
 			var lv_first: bool = si == Companions.SYS and Companions.party(gm).any(func(id): return Companions.can_up(gm, id))   # 영혼석은 편성 영웅 레벨에 쓰는 쪽이 더 셈
 			_hl(enh_all[si], (Enhance.any_all(gm, si) and not lv_first) or swp574 or to_rune >= 1.0)
-		_seg_dot(enh_titles, si, Enhance.dot(gm, si))
+		_seg_dot(enh_titles, si, Enhance.dot(gm, si) and not (si == Companions.SYS and Badges.hero_mats(gm)))
 		_seg_dot(opt_titles, si, Options.empty(gm, si) or Options.spare(gm, si) >= 0)
 
 
@@ -13054,7 +13058,7 @@ func _refresh() -> void:
 	ad_buttons["head"].text = "무료 보상" if Ads.skip(gm) else "광고 보상"
 	var gw := Daily.gift_wait(gm)   # 접속 선물 칩 갱신
 	gift_btn.visible = gw == 0.0 or gw > 0.0 and not page_area.visible   # 메뉴를 열어도 받을 수 있으면 보임
-	gift_btn.text = "받기" if gw == 0.0 else "18시" if gw > 600.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]
+	gift_btn.text = NumFmt.korean(Daily.gift_gems(gm)) if gw == 0.0 else "18시" if gw > 600.0 else "%d:%02d" % [int(gw / 60.0), int(gw) % 60]
 	_chip_lit(gift_btn, gw == 0.0)
 	_dot_on(gift_btn, gw == 0.0)
 	for bk in buff_btns:   # 버프 칩 갱신
@@ -13068,7 +13072,7 @@ func _refresh() -> void:
 	# 첫 소환 퀘스트에서는 손이 가리키는 10회 / 지금 할 수 있는 가장 큰 묶음을 금색으로
 	var wish_new := func(s: int) -> bool: return pick_btns.has(s) and pick_btns[s].get_meta("hl", false)   # 찜부터 권하는 동안
 	var wish_left := func(s: int) -> bool:   # 고르지 않은 찜. 첫 환생 전에는 소환부터
-		return gm.loops > 0 and pick_btns.has(s) and range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == "")
+		return int(gm.shop_seen.get("wish_%d" % s, 0)) < gm.pool_top() and gm.loops > 0 and pick_btns.has(s) and range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == "")
 	var free_first := func(s: int) -> bool: return Ads.free_pull_ready(gm, s) and (gm.quest_idx != 1 or gm.loops > 0)   # 첫 소환은 영웅이 확정인 10회부터
 	for pb in pull_btns:
 		if pb[1] >= 100:   # 다이아가 많으면 100회씩 되풀이하지 않게
@@ -13097,8 +13101,8 @@ func _refresh() -> void:
 		_poor(ad_free_buttons[s], ad_free_buttons[s].disabled)
 		summon_bars[s][6].visible = (fr0 or gm.sumlv_ready(s) or gm.tk[s] >= 10) and not tk_lbls[s].is_visible_in_tree()   # 보고 있는 탭에는 점을 달지 않음
 		if pick_btns.has(s):
-			_hl(pick_btns[s], not fr0 and wish_left.call(s) and not gm.daily.has("wish_seen_%d" % s))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
-			_dot_on(pick_btns[s], wish_left.call(s) and not gm.daily.has("wish_seen_%d" % s))
+			_hl(pick_btns[s], not fr0 and wish_left.call(s))   # 창을 한 번 열어 봤으면 점만 남기고 소환을 권함
+			_dot_on(pick_btns[s], wish_left.call(s))
 	if sx_pic.is_visible_in_tree() or not _ticking:
 		_refresh_sx(gm)
 	race_label.text = "처치 레이스   %s   %d일 남음" % [NumFmt.korean(Daily.race_n(gm, "kill")), Daily.week_days_left(gm)]
