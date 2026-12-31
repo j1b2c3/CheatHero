@@ -3441,7 +3441,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var again := dlg.add_button("", true, "again")
 		_pull_face(again, si, an, "다시 소환  " if an >= int(r["n"]) else "%s회 소환  " % _cnt(an))
 		_mid_icon(again)
-		if game.loops == 0 or an < 10 or not join.is_empty():   # 자투리 다이아로 한 번씩 끊어 누르지 않게. 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
+		if game.loops == 0 or an < 100 or not join.is_empty():   # 10회씩 이어 누르지 않게. 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
 			again.set_meta("plain", true)
 		again.add_theme_font_size_override("font_size", 23)
 		dlg.custom_action.connect(func(a):
@@ -6197,7 +6197,11 @@ func _world_reveal(world: int) -> AcceptDialog:
 	for b in row.get_children():   # 창 위에 상세 창이 겹치지 않게 보기만
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.visible = fresh
-	dlg.confirmed.connect(func(): if fresh: _open_page("소환"))
+	dlg.confirmed.connect(func():
+		if fresh and game.pity_left(0, 1) in range(1, 11):   # 처음 열린 SSR 은 장비 10회에 확정
+			_open_summon(0)
+		elif fresh:
+			_open_page("소환"))
 	if WorldOpen.active(game):   # 같이 시작한 7일 월드 오픈 이벤트로 바로 가기 ([일일] 맨 아래라 잘 안 보임)
 		dlg.add_button("월드 미션", true, "wopen")
 		dlg.custom_action.connect(func(_a):
@@ -6797,7 +6801,9 @@ func _build_growth() -> void:
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:
 		uat.add_theme_stylebox_override(st, UiTheme.tex("tab_off"))
 	uat.button_pressed = game.stat_auto
-	uat.toggled.connect(func(on): game.stat_auto = on)
+	uat.toggled.connect(func(on):
+		game.stat_auto = on
+		uat.set_meta("used", true))   # 스스로 끈 사람에게 손이 다시 권하지 않게
 	mrow.add_child(uat)
 	mrow.move_child(uat, 0)
 	var msp := Control.new()
@@ -7300,7 +7306,7 @@ func _check_offers(gm) -> void:
 	if page_area.visible and page_title.text != HOME_PAGE:
 		_enh_wait = false   # 스스로 메뉴를 열었으면 강화 화면으로 데려가지 않음
 		return
-	if _attend_wait and (gm.quest_idx > 1 or gm.loops > 0):   # 첫 소환까지 마친 뒤
+	if _attend_wait and (gm.quest_idx >= 5 or gm.loops > 0):   # 첫 팀이 싸우는 것을 본 뒤
 		_attend_wait = false
 		if Daily.attend_ready(gm):
 			_attend_popup()
@@ -7315,7 +7321,7 @@ func _check_offers(gm) -> void:
 			_open_enhance()
 			_enh_led = true
 			return
-	var first: bool = gm.day == 1 and gm.quest_idx > 1 and gm.best >= 50 and not gm.daily.has("offer_pkg_newbie") and Packages.can_buy(gm, "pkg_newbie")   # 첫 보스 뒤 한 번: 값이 0원인 것을 처음 앎
+	var first: bool = gm.day == 1 and gm.quest_idx > 1 and gm.best >= 100 and not gm.daily.has("offer_pkg_newbie") and Packages.can_buy(gm, "pkg_newbie")   # 1-100 뒤 한 번: 값이 0원인 것을 처음 앎
 	if not first and (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
 	if not first and gm.day == 1 and (gm.max_g < 1500 or int(gm.daily.get("offer_n", 0)) >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
@@ -7530,6 +7536,10 @@ func _hand_target() -> Button:
 			return btn_repeat
 	if battle_view.in_contest() or _modal_open():
 		return null
+	if game.day == 1:   # 막 열린 SSR
+		for sb in pull_btns:
+			if sb[1] == 10 and sb[0].is_visible_in_tree() and _ssr_ten(sb[2]):
+				return sb[0]
 	var again: bool = game.loops > 1   # 두 번째 환생부터는 자동 환생이 돌아 막혀도 기다리면 됨
 	if again:
 		var lh := _late_hand()
@@ -7549,6 +7559,8 @@ func _hand_target() -> Button:
 		return quest_btn
 	if game.quest_idx >= 5 and _promo_now():   # 승급은 막히기 전이라도 바로
 		return grow_dg_btn if grow_dg_btn.is_visible_in_tree() else menu_btns[MENU_ORDER[0]]
+	if game.quest_idx >= 5 and game.loops == 0 and not game.stat_auto and not stat_auto_chk.has_meta("used") and stat_auto_chk.is_visible_in_tree():   # [일괄 강화]를 백 번 누르지 않게
+		return stat_auto_chk
 	if _boss_easy():
 		return boss_btn
 	if not again and (_at_wall() or _rebirth_due()) and game.quest_idx >= 5:
@@ -7564,6 +7576,13 @@ func _hand_target() -> Button:
 		return _wall_pull(go)
 	if Tutorial.quest_ready(game):
 		return quest_btn
+	var here := _late_hand()   # 데려온 화면의 할 일을 마치기 전에 끌고 나오지 않게
+	if here != null and (here == miss_all_btn or here in dshop_btns):
+		return here
+	if game.quest_idx > 1 and (game.gems >= 100 * PlayerGame.PULL_GEMS or Tutorial.quest_def(game)[0] == "pulls") and pull_btns.any(func(q): return q[0].is_visible_in_tree()):   # 소환 화면에서는 살 수 있는 가장 큰 소환
+		var big := _wall_pull(null)
+		if big != null:
+			return big
 	if btn_raid.is_visible_in_tree() and Unlocks.raid_cost(game) == 0.0:   # 도전 화면을 열었으면 무료 레이드와 쉬는 원정대까지
 		return btn_raid
 	if ct["exp"]["hrow"].is_visible_in_tree():
@@ -7627,6 +7646,10 @@ func _late_hand() -> Button:   # 첫날의 나머지: 쌓인 다이아, 안 받�
 	return mail_btn if mail_dot.visible and game.quest_idx >= _seen.get("우편", -99) + 40 and mail_btn.is_visible_in_tree() else null
 
 
+func _ssr_ten(s: int) -> bool:   # 10회 안에 SSR 이 확정
+	return game.pull_n(s, 10) >= 10 and game.pity_left(s, 1) in range(1, 11)
+
+
 func _boss_easy() -> bool:   # 자동 도전을 꺼 둔 채 이길 수 있는 보스 앞에 멈춰 있음
 	return boss_btn.is_visible_in_tree() and not boss_btn.disabled and game.ratio() >= 1.5
 
@@ -7642,7 +7665,7 @@ func _grow_hand() -> Button:   # 강화 퀘스트가 데려간 화면에서 누�
 
 func _gold_rich() -> bool:   # 능력치를 여덟 번쯤 올릴 골드 (한 번 값마다 손이 깜빡이지 않게)
 	var i := game.best_stat()
-	return i >= 0 and game.gold >= 8.0 * game.stat_cost(i)
+	return not game.stat_auto and i >= 0 and game.gold >= 8.0 * game.stat_cost(i)
 
 
 func _promo_now() -> bool:   # 승급하거나 승급 던전에 갈 수 있음
@@ -13290,23 +13313,24 @@ func _refresh() -> void:
 	var wish_new := func(s: int) -> bool: return pick_btns.has(s) and pick_btns[s].get_meta("hl", false)   # 찜부터 권하는 동안
 	var wish_left := func(s: int) -> bool:   # 고르지 않은 찜. 첫 환생 전에는 소환부터
 		return int(gm.shop_seen.get("wish_%d" % s, 0)) < gm.pool_top() and gm.loops > 0 and pick_btns.has(s) and range(Companions.WISH_MIN, Codex.rarities.size()).any(func(r): return Codex.rarity_open(gm, r) and Companions.wished(gm, r, s) == "")
-	var free_first := func(s: int) -> bool: return Ads.free_pull_ready(gm, s) and (gm.quest_idx != 1 or gm.loops > 0)   # 첫 소환은 영웅이 확정인 10회부터
+	var free_first := func(s: int) -> bool: return Ads.free_pull_ready(gm, s) and (gm.quest_idx != 1 or gm.loops > 0) and not _ssr_ten(s)   # 첫 소환은 영웅이 확정인 10회부터
 	for pb in pull_btns:
 		if pb[1] >= 100:   # 다이아가 많으면 100회씩 되풀이하지 않게
 			pb[1] = 1000 if gm.gems >= 2000 * PlayerGame.PULL_GEMS else 100
 		var can: int = gm.pull_max(pb[2]) if pb[0].has_meta("all") else gm.pull_n(pb[2], pb[1])
-		var pn := 100 if gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
+		var ten := _ssr_ten(pb[2])
+		var pn := 100 if not ten and gm.pull_n(pb[2], 100) >= 100 and (gm.quest_idx > 1 or gm.loops > 0) else 10
 		pb[0].disabled = can < pb[1]
 		if not pb[0].has_meta("all"):
 			_pull_face(pb[0], pb[2], pb[1], "%d회\n" % pb[1])
 		_poor(pb[0], pb[0].disabled and pb[0].text.contains("\n"))
-		var most: bool = (gm.quest_idx > 1 or gm.loops > 0) and gm.pull_max(pb[2]) >= 20 and (gm.pull_n(pb[2], 100) < 100 or gm.tk[pb[2]] > 100)   # 100회가 안 되거나 소환권이 100장 넘게 있으면 [최대]로 한 번에
+		var most: bool = not ten and (gm.quest_idx > 1 or gm.loops > 0) and gm.pull_max(pb[2]) >= 20 and (gm.pull_n(pb[2], 100) < 100 or gm.tk[pb[2]] > 100)   # 100회가 안 되거나 소환권이 100장 넘게 있으면 [최대]로 한 번에
 		if pb[0].has_meta("all"):
 			pb[0].text = pb[0].get_meta("all") + NumFmt.count(can) + "회" if not pb[0].disabled else pb[0].get_meta("all").strip_edges()
 		if pb[0].get_meta("all", "") == "최대\n" and gm.pull_n(pb[2], 10) < 10 and not Tutorial.quest_ready(gm) and Tutorial.quest_page(gm) == "소환":
 			_hl(pb[0], not pb[0].disabled and not Ads.free_pull_ready(gm, pb[2]))
 			continue
-		_hl(pb[0], (pb[0].has_meta("all") if most else mini(pb[1], 100) == pn and not pb[0].has_meta("all")) and not pb[0].disabled and not free_first.call(pb[2]) and not wish_new.call(pb[2]))
+		_hl(pb[0], (pb[0].has_meta("all") if most else mini(pb[1], 100) == pn and not pb[0].has_meta("all")) and not pb[0].disabled and not free_first.call(pb[2]) and (ten or not wish_new.call(pb[2])))
 	for s in ad_free_buttons:
 		var fr0: bool = Ads.free_pull_ready(gm, s)   # 무료를 다 쓰면 같은 자리가 다이아 1회
 		ad_free_buttons[s].text = "무료\n%d회" % PlayerGame.SYS.filter(func(k): return Ads.free_pull_ready(gm, k)).size()

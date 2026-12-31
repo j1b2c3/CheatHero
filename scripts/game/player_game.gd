@@ -898,6 +898,8 @@ func _clear() -> void:
 		if Companions.SLOT_OPEN.has(g):
 			Companions.fill(self)
 	if pool_world() > w0:
+		if Formulas.max_grade(w0) < int(Codex.rarities[3]["min_grade"]) and pity_left(0, 1) > 10:
+			pity["0_1"] = PITY[1][1] - 10   # SSR 이 처음 열린 날: 장비 10회에 한 장 확정
 		respec_free = true   # 새 월드 진입 시 특성 무료 재배치
 		say("world_%d" % pool_world(), true)
 		world_enter_sec[pool_world()] = play_sec

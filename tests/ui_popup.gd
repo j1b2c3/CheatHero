@@ -165,7 +165,7 @@ func _process(_dt: float) -> bool:
 		_s.game.day = 1
 		_s.game.quest_idx = 2
 		_s.game.inbox = []
-		_s.game.best = 60
+		_s.game.best = 100
 		_s.game.pkg_buys = {}
 		_s.game.daily = nb[4].duplicate(true)
 		_s.game.daily.erase("offer_off")

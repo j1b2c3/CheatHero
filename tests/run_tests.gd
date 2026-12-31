@@ -325,6 +325,19 @@ func _test_player() -> void:
 		f10.gems = 2000.0
 		var g10: Array = f10.summon(2, 10)["got"]
 		_check("first ten SR %d" % sd, g10.slice(int(Codex.rarities[2]["min_grade"])).any(func(x): return x > 0) and int(g10.reduce(func(a, b): return a + b, 0)) == 10 and not f10.first_ten(2), str(g10))
+	for w2s in range(3):   # SSR 이 처음 열리면 장비 10회에 SSR 한 장, 환생해 다시 지나가도 되풀이하지 않음
+		var w2p := PlayerGame.new(w2s)
+		w2p.batch_cheat = false
+		w2p.gems = 5000.0
+		w2p.g = 5000
+		w2p.best = 4999
+		w2p.max_g = 5000
+		w2p._clear()
+		var w2l := w2p.pity_left(0, 1)
+		var w2g: Array = w2p.summon(0, 10)["got"]
+		w2p.g = 5000
+		w2p._clear()
+		_check("first SSR gear %d" % w2s, w2l == 10 and w2g.slice(int(Codex.rarities[3]["min_grade"])).any(func(x): return x > 0) and w2p.pity_left(0, 1) > 900, str([w2l, w2g, w2p.pity_left(0, 1)]))
 	var sbp := PlayerGame.new(1)   # 월정액은 30일 동안 매일 우편, 저장해도 남은 날 유지, 판매가는 119,000원까지
 	sbp.batch_cheat = false
 	var sb0 := sbp.gems
