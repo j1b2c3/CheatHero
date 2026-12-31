@@ -154,6 +154,10 @@ static func tower_can(p) -> bool:
 	return tower_open(p) and reach(p) > p.hero_floor
 
 
+static func tower_new(p) -> bool:   # 알림은 하루 한 번만 (영웅을 강화할 때마다 다시 켜지지 않게)
+	return not p.daily.has("ht") and tower_can(p)
+
+
 static func gain(from: int, to: int) -> Array:   # [다이아, 영혼석과 네 훈련서 각각]
 	return [(to - from) * GEMS + (to / 10 - from / 10) * TEN_GEMS, MATS * (to - from)]
 
@@ -164,6 +168,7 @@ static func climb(p) -> int:   # 닿는 층까지 한 번에. 오른 층 수를 
 	var f: int = p.hero_floor
 	var g := gain(f, reach(p))
 	p.hero_floor = reach(p)
+	p.daily["ht"] = 1
 	p.gems += g[0]
 	Options.add_mat(p, 2, g[1])
 	p.add_books(g[1])

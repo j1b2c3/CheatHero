@@ -212,6 +212,9 @@ var pay_label: Label
 var pay_btns: Array = []
 var pkg_soon := {}   # 분류 → 다 산 상품이 다시 나오는 날 한 줄
 var dshop_btns: Array = []   # 일일 상점 버튼
+const DEAL_NAMES := {"tk_0": "장비 의뢰서", "tk_2": "동료 모집권", "tk_4": "유물 소환권", "mat_0": "단조석", "mat_2": "영혼석", "mat_3": "펫 먹이", "mat_4": "보석", "cur_gold": "골드", "rune": "룬"}
+var deal_box: VBoxContainer   # 오늘의 할인
+var deal_btns: Array = []
 var dshop_all: Button
 var dshop_lbl: Label   # 일일 상점 초기화까지 남은 시간
 var chip_gold: Label   # 상단 재화 칩
@@ -661,8 +664,17 @@ func _offline_popup(swept := [], slept := []) -> ConfirmationDialog:
 		opic.custom_minimum_size = Vector2(600, 240)
 		opic.clip_contents = true
 		opic.draw.connect(func(): _team_draw(opic, opic.size))
-		opic.visible = slept.is_empty() or swept.is_empty() or game.exp_news < 1.0   # 세 칸이 다 있으면 창이 화면보다 커짐
+		var subs := Mailbox.take_subs(game)
+		opic.visible = [slept.is_empty(), swept.is_empty(), game.exp_news < 1.0, subs.is_empty()].count(false) < 3   # 세 칸이 다 있으면 창이 화면보다 커짐
 		ovb.add_child(opic)
+		if not subs.is_empty():   # 산 월정액의 오늘 몫
+			var sbl := Label.new()
+			var sleft: int = subs.map(func(q): return q[2]).min()
+			sbl.text = "월정액   " + ("%d일 남음" % sleft if sleft > 0 else "오늘 끝")
+			sbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sbl.add_theme_color_override("font_color", UiTheme.GOLD)
+			ovb.add_child(sbl)
+			_gain_cards(ovb, subs.map(func(q): return [["cur_gem"], q[1]]), 56)
 		var own := Ads.skip(game)
 		var om := 2.0 if own else 1.0
 		var oit := [[["cur_gold"], game.offline_gold * om]]   # 보상 칸 공용
@@ -3480,6 +3492,29 @@ func _refresh_extras(gm) -> void:
 		dshop_all.text = "모두 구매   %d" % int(dc)
 		dshop_all.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 26)
 		_mid_icon(dshop_all)
+	deal_box.visible = Daily.deal_open(gm) and shop_tab == "추천"
+	if deal_box.is_visible_in_tree():
+		gm.daily["deal_seen"] = 1
+		var ds := Daily.deals(gm)
+		for di in range(deal_btns.size()):
+			var b: Button = deal_btns[di]
+			b.get_meta("card").visible = di < ds.size()
+			if di >= ds.size():
+				continue
+			var pic: TextureRect = b.get_meta("pic")
+			if pic.get_meta("k", "") != ds[di][0]:
+				pic.set_meta("k", ds[di][0])
+				pic.texture = UiTheme.icon("res://assets/icons/%s.png" % ds[di][0], 110)
+			var nl: Label = b.get_meta("nl")
+			nl.text = DEAL_NAMES[ds[di][0]]
+			(nl.get_meta("q") as Label).text = _amt(ds[di][1])
+			var had: bool = gm.daily.has("deal")
+			var mine: bool = had and int(gm.daily["deal"]) == di
+			b.text = "구매 완료" if mine else "내일 다시" if had else str(int(ds[di][2]))
+			b.icon = null if had else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
+			b.disabled = had or gm.gems < ds[di][2]
+			_poor(b, b.disabled and not had)
+			(b.get_meta("card") as Control).modulate = Color(0.5, 0.5, 0.55) if had and not mine else Color.WHITE
 	for di in range(dshop_btns.size()):
 		var it: Array = Daily.shop_item(gm, di)   # 다 쓴 재료는 골드 주머니로
 		var b: Button = dshop_btns[di]
@@ -6966,6 +7001,41 @@ func _dshop_name(l: Label, t: String) -> void:   # "단조석 20" → 이름과 
 	(l.get_meta("q") as Label).text = t.substr(cut + 1) if cut > 0 else ""
 
 
+func _dshop_card(grid: Node, col: Color, fn: Callable) -> Button:   # 상점 한 칸: 그림, 이름과 수량, 값 단추
+	var cv := _card(grid)
+	var pc: Control = cv.get_parent()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.draw.connect(func(): UiTheme.soft(pc, Vector2(pc.size.x / 2.0, 50.0), 74.0, Color(col, 0.55)))
+	cv.add_theme_constant_override("separation", 0)
+	var ic := TextureRect.new()
+	ic.custom_minimum_size.y = 78
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.set_meta("small", 70)
+	ic.set_meta("big", 68)
+	banner_pics.append(ic)
+	cv.add_child(ic)
+	var nq := HBoxContainer.new()
+	nq.alignment = BoxContainer.ALIGNMENT_CENTER
+	nq.add_theme_constant_override("separation", 8)
+	cv.add_child(nq)
+	var nl := Label.new()
+	nl.add_theme_font_size_override("font_size", 18)
+	nl.add_theme_color_override("font_color", Color("c9d1f5"))
+	nq.add_child(nl)
+	var ql := Label.new()   # 수량은 크게
+	ql.add_theme_font_size_override("font_size", 24)
+	ql.add_theme_font_override("font", UiTheme.disp())
+	nq.add_child(ql)
+	nl.set_meta("q", ql)
+	var b := _btn(cv, "", fn)
+	b.custom_minimum_size.y = 48
+	b.set_meta("pic", ic)
+	b.set_meta("nl", nl)
+	b.set_meta("card", pc)
+	return b
+
+
 func _build_shop() -> void:
 	var v := VBoxContainer.new()
 	v.name = "상점"
@@ -6998,6 +7068,24 @@ func _build_shop() -> void:
 		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbn.add_theme_font_size_override("font_size", 18 if Lang.now == "ko" else 15)   # 아홉 칸이 한 줄에
 		shop_tab_btns.append(tbn)
+	deal_box = VBoxContainer.new()
+	v.add_child(deal_box)
+	var dlh := HBoxContainer.new()
+	deal_box.add_child(dlh)
+	for q in [["오늘의 할인 -40%", UiTheme.GOLD], ["세 개 중 하나", UiTheme.TEXT_DIM]]:
+		var dll := Label.new()
+		dll.text = q[0]
+		dll.add_theme_color_override("font_color", q[1])
+		dll.add_theme_font_size_override("font_size", 18)
+		if deal_box.get_child(0).get_child_count() == 0:
+			dll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dlh.add_child(dll)
+	var dlg3 := _grid3(deal_box)
+	for di in range(3):
+		deal_btns.append(_dshop_card(dlg3, UiTheme.GOLD, func():
+			_sfx("click")
+			var cost: float = Daily.deals(game)[di][2]
+			_claim("오늘의 할인", func(): Daily.deal_buy(game, di), Callable(), cost)))
 	var dsl := Label.new()   # 일일 상점 (매일 초기화 — 무료 상자 + 다이아 특가)
 	dsl.text = "일일 상점"
 	dsl.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -7016,45 +7104,16 @@ func _build_shop() -> void:
 	var dsf := _grid3(v)
 	for di in range(Daily.SHOP.size()):
 		var it: Array = Daily.SHOP[di]
-		var cv := _card(dsf)
-		(cv.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var free: bool = float(it[1]) == 0.0
 		var gold: bool = str(it[2]) == "gold"
-		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("res://assets/icons/%s.png" % (_gem_art(float(it[3])) if free else "cur_gold" if gold else "mat_%d" % it[2]), 110)
-		ic.custom_minimum_size.y = 78
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.set_meta("small", 70)
-		ic.set_meta("big", 68)
-		banner_pics.append(ic)
-		cv.add_child(ic)
-		var nl := Label.new()
-		dshop_names.append(nl)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.add_theme_font_size_override("font_size", 18)
-		nl.add_theme_color_override("font_color", Color("c9d1f5"))
-		var nq := HBoxContainer.new()
-		nq.alignment = BoxContainer.ALIGNMENT_CENTER
-		nq.add_theme_constant_override("separation", 8)
-		cv.add_child(nq)
-		nq.add_child(nl)
-		var ql := Label.new()   # 수량은 크게
-		ql.add_theme_font_size_override("font_size", 24)
-		ql.add_theme_font_override("font", UiTheme.disp())
-		nq.add_child(ql)
-		cv.add_theme_constant_override("separation", 0)
-		nl.set_meta("q", ql)
-		_dshop_name(nl, "다이아 %d" % int(it[3]) if free else str(it[0]))
 		var gcol: Color = Color("4aa8e8") if free else Color("e8b84a") if gold else [Color("e0803a"), Color("8a5be0"), Color("b45be0"), Color("d9c08a"), Color("e0487a")][int(it[2]) % 5]
-		var gpc: Control = cv.get_parent()
-		gpc.draw.connect(func(): UiTheme.soft(gpc, Vector2(gpc.size.x / 2.0, 50.0), 74.0, Color(gcol, 0.55)))
-		var db := _btn(cv, "", func():
+		var db := _dshop_card(dsf, gcol, func():
 			_sfx("click")
 			_claim("일일 상점", func(): Daily.shop_buy(game, di)))
-		db.custom_minimum_size.y = 48
+		(db.get_meta("pic") as TextureRect).texture = UiTheme.icon("res://assets/icons/%s.png" % (_gem_art(float(it[3])) if free else "cur_gold" if gold else "mat_%d" % it[2]), 110)
 		db.icon = null if free else UiTheme.icon("res://assets/icons/cur_gem.png", 26)
-		db.set_meta("pic", ic)
+		dshop_names.append(db.get_meta("nl"))
+		_dshop_name(db.get_meta("nl"), "다이아 %d" % int(it[3]) if free else str(it[0]))
 		dshop_btns.append(db)
 	dshop_box = dsf
 	var pyc := _card(v)   # 월간 누적 결제: 이번 30일 동안 산 만큼 차는 보상 칸
@@ -7783,11 +7842,13 @@ func _gem_art(n: float) -> String:   # 다이아 양에 맞는 그림 (tools/gen
 	return "gem_pack_%d" % (1 + [2000.0, 20000.0, 50000.0, 100000.0].filter(func(x): return n >= x).size())
 
 
-func _shop_free() -> void:
+func _shop_free(deal := false) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if dshop_btns[0].is_visible_in_tree() and not shop_all.visible:   # 전체 구매가 있으면 맨 위의 VIP 띠부터
+	if dshop_btns[0].is_visible_in_tree() and (deal or not shop_all.visible):   # 전체 구매가 있으면 맨 위의 VIP 띠부터
 		(_find_page("상점") as ScrollContainer).ensure_control_visible(dshop_btns[0])
+		if Daily.deal_open(game):
+			(_find_page("상점") as ScrollContainer).scroll_vertical = int(deal_box.position.y)
 
 
 func _shop_go(tab: String) -> void:   # 상점 탭 고르기
@@ -9942,7 +10003,15 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 	var b := _purse()
 	var att0 := game.attend_count
 	var att_h := Daily.attend_hero(game, att0 + 1)
+	var full0: bool = game.daily_chests.has(Daily.CHEST_POINTS.size() - 1)
 	fn.call()
+	var lines := []
+	if not full0 and game.daily_chests.has(Daily.CHEST_POINTS.size() - 1):   # 오늘의 마지막 상자: 하루의 마무리
+		title = "오늘 할 일 끝"
+		var up: float = game.cp() / maxf(float(game.daily.get("cp0", game.cp())), 1.0)
+		if up >= 1.05:
+			lines.append("오늘 전투력 x" + ("%.1f" % up if up < 100.0 else NumFmt.korean(up)))
+		lines.append(_tomorrow())
 	var more := _gains(b, paid)   # 아래 반복문을 함수로 (등장 장면 전에 셈)
 	var got: Array = []
 	if Packages.pay_hero != "":   # 누적 결제 마지막 칸의 신규 영웅
@@ -9962,7 +10031,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 			await battle_view.contest_done
 	if not got.is_empty():
 		var win: bool = res.get("win", true)
-		_gain_popup(res.get("title", title) if win else "패배", got, win, res.get("acts", []), res.get("next", []))
+		_gain_popup(res.get("title", title) if win else "패배", got, win, res.get("acts", []), res.get("next", []), lines)
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
@@ -10013,7 +10082,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
 		cv.add_child(l)
 
 
-func _gain_popup(title: String, items: Array, win := true, acts := [], next := []) -> void:   # acts: 띠를 닫고 이어서 할 일 [[글, 할 일]] / next: 다음 층이나 단계 [글, 찬 만큼]
+func _gain_popup(title: String, items: Array, win := true, acts := [], next := [], notes := []) -> void:   # acts: 띠를 닫고 이어서 할 일 [[글, 할 일]] / next: 다음 층이나 단계 [글, 찬 만큼] / notes: 보상 아래 글
 	if not is_inside_tree():
 		return
 	_sfx("reward" if win else "fail")
@@ -10105,6 +10174,14 @@ func _gain_popup(title: String, items: Array, win := true, acts := [], next := [
 		np.text = "%d%%" % int(next[1] * 100.0)
 		np.add_theme_color_override("font_color", UiTheme.GOLD)
 		nr.add_child(np)
+	for nt in notes:
+		var ll := Label.new()
+		ll.text = nt
+		ll.visible = nt != ""
+		ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ll.add_theme_font_size_override("font_size", 32 if nt == notes[0] and notes.size() > 1 else 22)
+		ll.add_theme_color_override("font_color", Color("7dff9a") if nt == notes[0] and notes.size() > 1 else Color.WHITE)
+		v.add_child(ll)
 	var hint := Label.new()
 	hint.text = "화면을 눌러 닫기"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -10122,6 +10199,8 @@ func _gain_popup(title: String, items: Array, win := true, acts := [], next := [
 		mb.add_theme_font_size_override("font_size", 23)
 		_hl(mb, true)
 		_cp_btn(mb, func(): Enhance.mats_all(game); Options.fill(game); _hl(mb, false))
+		if acts.is_empty() and notes.is_empty():
+			mb.pressed.connect(func(): dlg.create_tween().tween_callback(dlg.queue_free).set_delay(0.9))   # 오른 만큼 보이고 저절로 닫힘
 	var act_btns := []
 	for ac in acts:
 		var ab := _btn(v, ac[0], func():
@@ -12197,8 +12276,8 @@ func _open_page(nm: String) -> void:
 		ev_open = "rift" if Rift.picks(game) > 0 else ""
 	if nm == "소환":   # 다이아가 많아 켜진 점은 한 번 보면 그날은 끔
 		game.daily["sum_seen"] = game.gems
-	if nm == "상점" and _ready_done and shop_tab == "추천" and not Daily.shop_bought(game, 0):   # 점이 가리킨 무료 상자가 화면 아래에 있음
-		_shop_free.call_deferred()
+	if nm == "상점" and _ready_done and shop_tab == "추천" and (Daily.deal_new(game) or not Daily.shop_bought(game, 0)):   # 점이 가리킨 할인과 무료 상자가 화면 아래에 있음
+		_shop_free.call_deferred(Daily.deal_new(game))
 	var esi := PlayerGame.SYSTEM_NAMES.find(nm)   # 점이 가리키는 할 일이 있는 탭으로
 	if _ready_done and enh_titles.has(esi):
 		opt_many = game.runes >= Options.SPARE   # 룬이 많으면 처음부터 100회씩
@@ -12307,6 +12386,12 @@ func _mouse_back(ev: InputEvent) -> void:   # PC: 오른쪽 단추와 옆 단추
 	_go_back()
 
 
+func _tomorrow() -> String:   # 내일 다시 올 까닭
+	if Tutorial.tier_tomorrow(game):
+		return "승급 %d단   내일" % (game.tier + 1)
+	return "%s   내일 x2" % Dungeons.NAMES[Dungeons.hot(game, 1)] if Dungeons.max_level(game) >= 1 else ""
+
+
 func _go_back() -> void:
 	if _sleeping():
 		sleep_layer.visible = OS.has_feature("mobile")   # 휴대폰은 주머니에서 화면 가장자리가 쓸려도 안 풀리게 밀어서만
@@ -12328,8 +12413,8 @@ func _go_back() -> void:
 		var dlg := ConfirmationDialog.new()
 		dlg.title = "게임 종료"
 		dlg.dialog_text = "게임을 종료할까요?"
-		if _ready_done and (Tutorial.tier_tomorrow(game) or Dungeons.max_level(game) >= 1):   # 내일 다시 올 까닭
-			dlg.dialog_text += "\n\n" + Lang.s("승급 %d단   내일" % (game.tier + 1) if Tutorial.tier_tomorrow(game) else "%s   내일 x2" % Dungeons.NAMES[Dungeons.hot(game, 1)])
+		if _ready_done and _tomorrow() != "":
+			dlg.dialog_text += "\n\n" + Lang.s(_tomorrow())
 		dlg.ok_button_text = "종료"
 		dlg.cancel_button_text = "취소"
 		dlg.confirmed.connect(func():

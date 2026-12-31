@@ -85,6 +85,17 @@ static func claim_all(p) -> int:
 	return n
 
 
+static func take_subs(p) -> Array:   # 안 받은 월정액 하루 몫을 받음 [[이름, 다이아, 남은 날], …] (방치 보상 창에 따로 보임)
+	var out := []
+	for id in Packages.SUB:
+		var nm: String = p.products[id]["name"]
+		for i in range(p.inbox.size() - 1, -1, -1):
+			if p.inbox[i][0] == nm or str(p.inbox[i][0]).begins_with(nm + " "):
+				out.append([nm, float(p.inbox[i][2]), int(p.subs.get(id, 0))])
+				claim(p, i)
+	return out
+
+
 static func _reward_text(m: Array) -> String:
 	var t: Array = []
 	if float(m[2]) > 0.0:

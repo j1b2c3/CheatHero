@@ -552,7 +552,7 @@ func _tick_events(dt: float) -> void:
 		return
 	if quest_idx < 5 and loops == 0:   # 첫 퀘스트 안내 줄을 가리지 않게
 		return
-	_ev_timer += dt if _active or Daily.count(self, "events") < 2 else dt / 3.0   # 일일 미션 몫은 막혀 있어도 제때
+	_ev_timer += dt if _active or Daily.count(self, "events") < 2 else dt / 3.0   # 하루 두 번까지는 막혀 있어도 제때
 	if _ev_timer >= CheatModel.EVENT_EVERY:
 		_ev_timer = 0.0
 		var ids: Array = EVENT_SPAWN

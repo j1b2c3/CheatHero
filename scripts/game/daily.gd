@@ -10,7 +10,7 @@ const SLOTS := [
 	["소환 30회", "pulls", 30],
 	["보스 10마리 처치", "boss", 10],
 	["던전 소탕 1회", "dungeon", 1],
-	["돌발 이벤트 2회", "events", 2],
+	["돌발 이벤트 1회", "events", 1],
 	["빠른 사냥 1회", "qh", 1],
 	["일일 상점 상자 받기", "dshop", 1],
 	["원정 보상 받기", "exp", 1],   # 2-0 해금 전에는 골드 강화 60회로 바뀜 (아래 slot_info)
@@ -77,7 +77,7 @@ const WSLOTS := [
 	["무한의 탑 5층 오르기", "tower", 5],
 	["보스 50마리 처치", "boss", 50],
 	["골드 강화 100회", "upg", 100],
-	["돌발 이벤트 10회", "events", 10],
+	["돌발 이벤트 7회", "events", 7],
 ]
 const WCHEST_POINTS := [30, 60, 90, 120]
 const WCHEST_GEMS := [2000.0, 2500.0, 3300.0, 4200.0]   # 리그 주간 정산(한 주 약 8,000)을 옮김 / 길드 주간 우편을 옮김
@@ -436,6 +436,44 @@ static func gold_hours(p, h: float) -> float:   # 지금 사냥 속도로 h 시�
 	return h * 3600.0 / per * Training.income(pg) * p.gold_mult(true)
 
 
+# 오늘의 할인: 소환권, 강화 재료, 골드나 룬 가운데 하루에 하나. 정가의 60%
+const DEAL_OFF := 0.6
+const DEAL_TK := 40
+const DEAL_RUNS := 10.0   # 강화 던전 몇 번 몫
+
+
+static func deals(p) -> Array:   # [[그림, 양, 값], …]
+	var ts := [2, 0, 4].filter(func(s): return Ads.sys_open(p, s))
+	var m: Array = [SHOP[1], SHOP[2], SHOP[3], SHOP[4]][p.day % 4]
+	var out := []
+	if not ts.is_empty():
+		out.append(["tk_%d" % ts[p.day % ts.size()], float(DEAL_TK), DEAL_TK * PlayerGame.PULL_GEMS * DEAL_OFF])
+	out.append(["mat_%d" % m[2], floorf(maxf(Dungeons.mat_run(p), 20.0) * DEAL_RUNS), roundf(m[1] * 20.0 / m[3] * DEAL_RUNS * DEAL_OFF / 100.0) * 100.0])
+	if p.day % 2 == 0:
+		out.append(["cur_gold", gold_hours(p, 24.0), 24.0 / SHOP[5][3] * SHOP[5][1] * DEAL_OFF])
+	else:
+		out.append(["rune", floorf(float(Dungeons.rewards(p, 1)[1][1]) * DEAL_RUNS), SHOP[1][1] * DEAL_RUNS * DEAL_OFF])
+	return out
+
+
+static func deal_open(p) -> bool:
+	return p.day >= 2
+
+
+static func deal_new(p) -> bool:   # 오늘 아직 안 본 할인
+	return deal_open(p) and not p.daily.has("deal") and not p.daily.has("deal_seen") and deals(p).any(func(d): return p.gems >= d[2])
+
+
+static func deal_buy(p, i: int) -> bool:
+	var d: Array = deals(p)[i]
+	if not deal_open(p) or p.daily.has("deal") or p.gems < d[2]:
+		return false
+	p.gems -= d[2]
+	p.daily["deal"] = i
+	Passes._give(p, [d[0], d[1]])
+	return true
+
+
 static func shop_cost(p) -> float:   # 오늘 남은 칸을 모두 사는 값
 	return range(SHOP.size()).reduce(func(c, k): return c + (0.0 if shop_bought(p, k) else float(shop_item(p, k)[1])), 0.0)
 
@@ -484,7 +522,7 @@ static func new_day(p, auto: bool) -> void:
 		p.weekly = {"best0": p.best}
 		p.weekly_chests = []
 		p.race_claimed = []   # 처치 레이스 초기화
-	p.daily = {"login": 1, "best0": p.best}
+	p.daily = {"login": 1, "best0": p.best, "cp0": p.cp()}
 	p.daily_chests = []
 	if auto:
 		claim_attend(p)

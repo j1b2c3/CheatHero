@@ -3580,6 +3580,22 @@ func _test_player() -> void:
 	lp.best = 499
 	lp._clear()
 	_check("first-kill line", lp.last_boss_line.begins_with("초원 파수꾼:"), lp.last_boss_line)
+	var dlx := PlayerGame.new(5)   # 오늘의 할인: 첫날은 없음, 세 개 중 하루 하나, 이튿날 다시
+	dlx.gems = 5000.0
+	var dlx_r := [Daily.deal_buy(dlx, 0)]
+	dlx._day_pass(false)
+	dlx.gems = 5000.0
+	var dlx_d := Daily.deals(dlx)
+	dlx_r += [Daily.deal_new(dlx), Daily.deal_buy(dlx, 1), Daily.deal_buy(dlx, 0), Daily.deal_new(dlx), dlx.gems == 5000.0 - dlx_d[1][2]]
+	dlx._day_pass(false)
+	dlx_r.append(not dlx.daily.has("deal") and str(Daily.deals(dlx)) != str(dlx_d))
+	_check("daily deal", dlx_r == [false, true, true, false, false, true, true], str([dlx_r, dlx_d]))
+	var sbw := PlayerGame.new(5)   # 월정액 하루 몫은 방치 보상 창에서 따로 받음
+	sbw.subs = {"monthly": 2, "monthly_premium": 5}
+	Mailbox.on_new_day(sbw)
+	var sbw_g := sbw.gems
+	var sbw_t := Mailbox.take_subs(sbw)
+	_check("subs taken apart", sbw_t.map(func(q): return q.slice(1)) == [[1500.0, 1], [3000.0, 4]] and sbw.gems - sbw_g == 4500.0 and sbw.inbox.size() == 1 and Mailbox.take_subs(sbw).is_empty(), str([sbw_t, sbw.inbox]))
 	# 11) 돌발 이벤트: 진행 중일 때 90초마다 등장, 처리하면 보상과 전투 각성, 방치의 길에서는 없음
 	var ev := PlayerGame.new(31)
 	ev.quest_idx = 5   # 첫 퀘스트 다섯 개 뒤부터 이벤트가 나옴
