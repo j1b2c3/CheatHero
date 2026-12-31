@@ -842,18 +842,17 @@ func _check_contest() -> void:
 	if _s.game.season_msg != "" or not _s.battle_view._toasts.any(func(x): return x[0] == "균열 토벌 시작"):
 		fails += 1
 		print("FAIL season toast ", _s.game.season_msg)
-	var evw: Array = _s.game.wopen_claimed.duplicate()   # 월드 미션을 다 받으면 처치 레이스가 위로, 아니면 아래로
-	var evr: Node = _s.race_label.get_parent().get_parent()
-	_s.game.wopen_claimed.assign(range(WorldOpen.GEMS.size()))
-	_s._refresh()
-	var ev1: bool = evr.get_index() < _s.wopen_box.get_index()
-	_s.game.wopen_claimed.clear()
-	_s._refresh()
-	if not ev1 or evr.get_index() < _s.wopen_box.get_index():
+	var evw: Array = [_s.game.wopen_claimed.duplicate(), _s.game.day]   # 이벤트는 배너 목록으로 열리고, 배너를 누르면 그 이벤트만. 레이스는 이튿날부터
+	_s.game.day = maxi(evw[1], 2)
+	_s._ev_go("")
+	var ev1: Array = _s.ev_secs.values().filter(func(q): return q[1] != null and q[1].visible)
+	_s.ev_secs["race"][0].get_meta("tap").pressed.emit()
+	var ev2: Array = _s.ev_secs.keys().filter(func(q): return _s.ev_secs[q][0].visible)
+	if not ev1.is_empty() or ev2 != ["race"] or not _s.ev_secs["race"][1].visible or not _s.ev_back.visible:
 		fails += 1
-		print("FAIL race order")
-	_s.game.wopen_claimed.assign(evw)
-	_s._refresh()
+		print("FAIL event banners ", ev1.size(), " ", ev2)
+	_s.game.day = evw[1]
+	_s._ev_go("")
 	var rpg = _s.game   # 환생 증표는 남은 포인트를 한 번에, 상한까지만
 	var rps := [rpg.traits.duplicate(), rpg.trait_points_earned, rpg.repeat_count]
 	for rid in PlayerGame.TRAIT_ORDER:

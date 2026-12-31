@@ -143,17 +143,11 @@ static func claim_all(p) -> int:
 	for i in range(Daily.WCHEST_POINTS.size()):
 		if Daily.claim_wchest(p, i):
 			n += 1
-	for i in range(Daily.RACE_KILLS.size() + Daily.RACE_PULLS.size()):
-		if Daily.claim_race(p, i):
-			n += 1
 	for lv in range(1, Passes.rows("시즌").size() + 1):
 		if Passes.claim_season(p, lv) > 0.0:
 			n += 1
 	for lv in range(1, Passes.rows("성장").size() + 1):
 		if Passes.claim_growth(p, lv) > 0.0:
-			n += 1
-	for i in range(WorldOpen.GEMS.size()):   # 마지막 줄(모두 완료)까지 차례로
-		if WorldOpen.claim(p, i):
 			n += 1
 	if Passes.claim_hero(p):
 		n += 1
@@ -161,6 +155,17 @@ static func claim_all(p) -> int:
 		n += 1
 	if Items.codex_claim(p) > 0.0:
 		n += 1
+	return n + claim_events(p)
+
+
+static func claim_events(p) -> int:   # 레이스, 월드 미션, 균열
+	var n := 0
+	for i in range(Daily.RACE_KILLS.size() + Daily.RACE_PULLS.size()):
+		if Daily.claim_race(p, i):
+			n += 1
+	for i in range(WorldOpen.GEMS.size()):   # 마지막 줄(모두 완료)까지 차례로
+		if WorldOpen.claim(p, i):
+			n += 1
 	return n + Rift.claim_all(p)
 
 

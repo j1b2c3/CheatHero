@@ -1187,7 +1187,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 	res.add_theme_font_size_override("font_size", 30)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
 	rrow.add_child(res)
-	var hot := [-1, 0]   # 멈춘 칸, 마지막 똑딱 소리
+	var hot := [-1, 0, 0.0]   # 멈춘 칸, 마지막 똑딱 소리, 큰 칸에 멈춘 뒤 전구가 깜빡이는 진행
 	var arc := TAU / n
 	var rot := [-arc / 2.0]   # 바늘이 칸 경계가 아니라 칸 가운데를 가리키며 시작
 	wh.draw.connect(func():
@@ -1200,7 +1200,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			for q in range(13):
 				pts.append(m + Vector2.from_angle(a0 + arc * q / 12.0) * 180.0)
 			var v: float = gifts[k][1]
-			var pc: Color = pal[k % pal.size()].lightened(0.45 if k == hot[0] else 0.0)
+			var pc: Color = pal[k % pal.size()].darkened(0.6 if hot[0] >= 0 and k != hot[0] else 0.0).lightened(0.18 if k == hot[0] else 0.0)   # 멈춘 칸만 밝게
 			var pcs := PackedColorArray([pc.darkened(0.6)])
 			for q in range(13):
 				pcs.append(pc.lightened(0.22 * sin(PI * q / 12.0)).darkened(0.18 * absf(q - 6.0) / 6.0))
@@ -1213,7 +1213,7 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			wh.draw_string(fnt, Vector2(-50, 32), Lang.s(_amt(v)), HORIZONTAL_ALIGNMENT_CENTER, 100, 22 if gifts[k][0] == "cur_gold" else 26, Color.WHITE)
 			wh.draw_set_transform(Vector2.ZERO)
 		for k in range(n * 3):   # 테두리 전구
-			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9))
+			wh.draw_circle(m + Vector2.from_angle(TAU * k / (n * 3)) * 187.0, 4.0, Color(1, 1, 0.9) if hot[2] <= 0.0 or (k + int(hot[2] * 10.0)) % 2 == 0 else Color("ff5648"))
 		wh.draw_circle(m, 34.0, Color("6b4312"))
 		wh.draw_circle(m, 29.0, UiTheme.GOLD)
 		wh.draw_circle(m, 22.0, UiTheme.GOLD.darkened(0.25))   # 볼록한 축
@@ -1268,7 +1268,12 @@ func _wheel() -> void:   # 행운 룰렛 — 보상은 먼저 지급, 칸 강조
 			paint.call()
 			_refresh()
 			if box > 0.0 or Daily.ROULETTE[got] == ["cur_gem", 3000.0]:   # 완주 상자와 가장 큰 칸만 창으로
-				_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0])
+				_sfx("promote")
+				var bt := dlg.create_tween()   # 멈춘 칸을 볼 틈을 두고
+				bt.tween_method(func(x: float): hot[2] = x; wh.queue_redraw(), 0.01, 1.0, 1.0)
+				bt.tween_callback(func():
+					hot[2] = 0.0
+					_box_popup("룰렛", gifts[got][1] + box, box, gifts[got][0]))
 			else:
 				res.text = "+" + _amt(gifts[got][1])
 				ric.texture = UiTheme.icon("res://assets/icons/%s.png" % gifts[got][0], 40)
@@ -1497,8 +1502,8 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 			var a: Vector2 = cells[l[0]].position + cells[l[0]].size / 2.0
 			var b: Vector2 = cells[l[4]].position + cells[l[4]].size / 2.0
 			var ext := (b - a).normalized() * 30.0
-			over.draw_line(a - ext, b + ext, Color("7a3a00", 0.7), 8.0, true)
-			over.draw_line(a - ext, b + ext, Color("ffe27a", 0.9), 4.0, true)
+			over.draw_line(a - ext, b + ext, Color("7a3a00", 0.85), 16.0, true)
+			over.draw_line(a - ext, b + ext, Color("fff3b0"), 9.0, true)
 		for i in Daily.bingo_cells(game):   # 연 칸의 얇은 금색 테두리
 			over.draw_rect(Rect2(cells[i].position, cells[i].size), Color(UiTheme.GOLD, 0.55), false, 2.0)
 		var hv := Daily.bingo_cells(game)   # 누르면 줄이 완성되는 칸: 숫자 색만으로는 안 보여 금색 테두리
@@ -1538,6 +1543,15 @@ func _bingo() -> void:   # 주간 빙고 판: 상자를 누르면 열리고, 줄
 			_refresh()
 			if made > 0:
 				var full: bool = was < 5 and was + made >= 5
+				var pop := 0
+				for ln in Daily.bingo_done(Daily.bingo_cells(game)):   # 완성한 줄의 칸을 차례로 빛나게
+					for q in ln:
+						if ln.has(i) and q != i:
+							pop += 1
+							cells[q].create_tween().tween_callback(_boost.bind(cells[q], "")).set_delay(0.06 * pop)
+				_boost(cells[i], "+%d" % (made * Daily.BINGO_LINE_TK))
+				if not full:   # 창은 다섯 줄 상자에만
+					return
 				create_tween().tween_callback(_box_popup.bind("빙고", made * Daily.BINGO_LINE_TK + (Daily.BINGO_BOX if full else 0.0), Daily.BINGO_BOX if full else 0.0, "tk_3")).set_delay(0.6))   # 줄이 그어지는 것을 본 뒤에
 		cb.custom_minimum_size = Vector2(92, 92)
 		cb.expand_icon = true
@@ -9097,7 +9111,14 @@ func _build_daily() -> void:
 	evp.name = "이벤트"
 	tabs.add_child(evp)
 	v = evp
-	claim_ev_btn = _btn(v, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))   # 이벤트 화면에서도 한 번에
+	var evt := HBoxContainer.new()
+	evt.add_theme_constant_override("separation", 8)
+	v.add_child(evt)
+	ev_back = _btn(evt, "목록", func(): _ev_go(""))   # 펼친 이벤트에서 배너 목록으로
+	ev_back.theme_type_variation = "SubButton"
+	ev_back.custom_minimum_size = Vector2(130, 52)
+	claim_ev_btn = _btn(evt, "모두 받기", func(): _claim("이벤트 보상", func(): Badges.claim_events(game)))   # 이벤트 것만
+	claim_ev_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ev2 := HBoxContainer.new()   # 이번 주 이벤트는 크게, 다음 주 것은 작게
 	v.add_child(ev2)
 	roulette_btn = _btn(ev2, "", _wheel)
@@ -9107,9 +9128,6 @@ func _build_daily() -> void:
 	for it in [[roulette_btn, "ev_wheel"], [dice_btn, "ev_dice"], [bingo_btn, "ev_bingo"]]:
 		_tile(it[0], Vector2(200, 104), 60)
 		it[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		it[0].set_meta("big", 190)
-		it[0].set_meta("small", 104)
-		banner_pics.append(it[0])
 		var pic := Control.new()
 		pic.clip_contents = true
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -9120,13 +9138,9 @@ func _build_daily() -> void:
 			if pic.is_visible_in_tree():
 				pic.queue_redraw()).set_delay(0.05)
 	wopen_label = Label.new()   # 월드 오픈 이벤트 (7일)
-	wopen_label.custom_minimum_size.y = 170   # 작은 글 한 줄 → 월드 그림 띠 (글 위에 덮어 그림)
-	wopen_label.clip_contents = true
-	wopen_label.draw.connect(func(): _wopen_draw(wopen_label, wopen_label.size) if WorldOpen.active(game) else _next_draw(wopen_label, wopen_label.size))
+	wopen_label.clip_contents = true   # 월드 그림 띠 (글 위에 덮어 그림)
+	wopen_label.draw.connect(func(): if WorldOpen.active(game): _wopen_draw(wopen_label, wopen_label.size))
 	v.add_child(wopen_label)
-	wopen_label.set_meta("big", 170)
-	wopen_label.set_meta("small", 104)
-	banner_pics.append(wopen_label)
 	wopen_box = VBoxContainer.new()
 	v.add_child(wopen_box)
 	for i in range(WorldOpen.GEMS.size()):
@@ -9166,10 +9180,11 @@ func _build_daily() -> void:
 		wal.add_theme_font_size_override("font_size", 20)
 		wopen_buttons.append(wb)
 	race_label = Label.new()   # 주간 처치 레이스
+	var race_pic := Control.new()
+	race_pic.clip_contents = true
+	race_pic.draw.connect(func(): _race_draw(race_pic, race_pic.size))
+	v.add_child(race_pic)
 	var rcard := _card(v)
-	v.move_child(rcard.get_parent(), 2)
-	v.move_child(wopen_label, 2)
-	v.move_child(wopen_box, 3)
 	rcard.add_child(race_label)
 	var rrow := HBoxContainer.new()
 	rcard.add_child(rrow)
@@ -9183,6 +9198,10 @@ func _build_daily() -> void:
 		race_buttons.append(_btn(srow, "", func(): _claim("소환 레이스", func(): Daily.claim_race(game, Daily.RACE_KILLS.size() + i))))
 	_season_shop(v)
 	_rift_card(v)
+	ev_secs = {"rift": [rift_pic, rift_btn.get_parent().get_parent().get_parent()], "week": [ev2, null], "world": [wopen_label, wopen_box], "race": [race_pic, rcard.get_parent()], "shop": [sx_pic, sx_cells.values()[-1][0].get_parent().get_parent().get_parent()]}
+	for k in ev_secs:
+		if k != "week":
+			_ev_tap(ev_secs[k][0], k)
 	for cb in chest_buttons + wchest_buttons + race_buttons:   # 보상 버튼 줄 글자 줄바꿈 — 한 줄이면 1280 화면보다 넓어져 오른쪽이 잘림
 		_reward_tile(cb, 116)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -9191,17 +9210,119 @@ func _build_daily() -> void:
 # ── 콘텐츠 탭 (레이드·탑·원정, 26 문서) ──
 
 
+# 이벤트 화면: 배너 목록. 배너를 누르면 그 이벤트만 펼침
+var ev_secs := {}   # 이름 → [배너, 내용]
+var ev_open := ""   # 펼친 이벤트
+var ev_back: Button
+
+
+func _ev_go(key: String) -> void:
+	ev_open = key
+	(_find_page("이벤트") as ScrollContainer).scroll_vertical = 0
+	_refresh()
+
+
+func _ev_tap(ban: Control, key: String) -> void:   # 배너 전체를 덮는 단추. 오른쪽 아래에 할 일이나 진행을 적음
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	ban.add_child(b)
+	ban.move_child(b, 0)   # 배너 위에 얹은 단추보다 뒤
+	b.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.pressed.connect(func(): _sfx("click"); _ev_go(key if ev_open == "" else ""))
+	b.draw.connect(func():
+		var t: String = b.get_meta("tag", "")
+		if t == "":
+			return
+		var todo: bool = b.get_meta("todo", false)
+		var f := b.get_theme_default_font()
+		var w := f.get_string_size(Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28.0
+		var r := Rect2(b.size.x - w - 10.0, b.size.y - 44.0, w, 34)
+		b.draw_style_box(UiTheme.box(UiTheme.GOLD if todo else Color(0.05, 0.06, 0.14, 0.85), Color("fff1c0") if todo else UiTheme.GOLD, 10, 2), r)
+		b.draw_string(f, r.position + Vector2(14, 25), Lang.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("14162a") if todo else Color.WHITE))
+	ban.set_meta("tap", b)
+
+
+func _race_draw(ci: CanvasItem, sz: Vector2) -> void:   # 레이스 배너: 지금 월드의 몬스터 무리
+	var w := clampi(game.pool_world(), 1, Formulas.WORLDS)
+	var bg := UiTheme.backdrop(w)
+	var kept := [bg]
+	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
+	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.75, 0.75, 0.85))
+	var ms: Array = BattleView.world_mons(w)
+	for k in range(5):
+		var t := UiTheme.sprite("mon_%s_%d" % [ms[k % ms.size()], w])
+		kept.append(t)
+		var h := sz.y * 0.62
+		var mw := h * t.get_width() / t.get_height()
+		ci.draw_texture_rect(t, Rect2(sz.x - 150.0 - k * 62.0 - mw / 2.0, sz.y - h - 8.0, -mw, h), false)
+	ci.set_meta("kept", kept)
+	_left_shade(ci, sz)
+	_pic_text(ci, Vector2(16, 36), "%d일 남음" % Daily.week_days_left(game), 20, UiTheme.TEXT)
+	_pic_text(ci, Vector2(16, 76), "레이스", 32, UiTheme.GOLD)
+	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
+
+
+func _refresh_events(gm: PlayerGame) -> void:   # 할 것이 있는 배너부터, 다 끝난 것은 어둡게 맨 아래
+	var rn := race_buttons.size()
+	var can := range(rn).filter(func(i): return Daily.race_can(gm, i)).size()
+	var wo := WorldOpen.active(gm)
+	var wn := range(WorldOpen.GEMS.size()).filter(func(i): return wo and not gm.wopen_claimed.has(i) and WorldOpen.done(gm, i)).size()
+	var pk := Rift.picks(gm)
+	var ra := Rift.active(gm)
+	var info := {   # [보임, 할 것, 끝남, 적을 글]
+		"rift": [ra, pk > 0 or Rift.ready(gm), ra and Rift.st(gm)["got"].size() >= Rift.GEMS.size(), "축복 %d" % pk if pk > 0 else "받기" if Rift.ready(gm) else ""],
+		"week": [true, Daily.roulette_left(gm) + Daily.dice_left(gm) + Daily.bingo_left(gm) > 0, false, ""],
+		"world": [wo and gm.wopen_claimed.size() < WorldOpen.GEMS.size(), wn > 0, false, "받기 %d" % wn if wn > 0 else "%d / %d" % [gm.wopen_claimed.size(), WorldOpen.GEMS.size()]],
+		"race": [gm.day >= 2, can > 0, gm.race_claimed.size() >= rn, "받기 %d" % can if can > 0 else "%d / %d" % [gm.race_claimed.size(), rn]],
+		"shop": [gm.day >= 2, Passes.shop_dot(gm), false, "구매" if Passes.shop_dot(gm) else ""]}   # 레이스와 교환소는 이튿날부터
+	if ev_open != "" and not info[ev_open][0]:
+		ev_open = ""
+	ev_back.visible = ev_open != ""
+	(ev_back.get_parent() as Control).visible = ev_back.visible or claim_ev_btn.visible
+	var nb := info.values().filter(func(q): return q[0]).size()
+	var h := clampf(((_find_page("이벤트") as Control).size.y - 56.0) / nb - 8.0, 88.0, 170.0)   # 배너가 적은 날은 크게
+	var keys := info.keys()
+	keys.sort_custom(func(a, b): return _ev_rank(info[a]) * 10 + ev_secs.keys().find(a) < _ev_rank(info[b]) * 10 + ev_secs.keys().find(b))
+	var at := 1   # 맨 위 단추 줄 다음부터
+	for k in range(keys.size()):
+		var q: Array = info[keys[k]]
+		var ban: Control = ev_secs[keys[k]][0]   # 주간 놀이는 펼치지 않고 창으로
+		var body: Control = ev_secs[keys[k]][1]
+		var on: bool = ev_open == keys[k]
+		ban.visible = q[0] and (ev_open == "" or on)
+		ban.custom_minimum_size.y = 150.0 if on else h
+		ban.modulate = Color(0.6, 0.6, 0.68) if q[2] and not on else Color.WHITE
+		ban.queue_redraw()
+		for nd: Control in [ban, body]:
+			if nd != null:
+				if nd.get_index() != at:
+					nd.get_parent().move_child(nd, at)
+				at += 1
+		if body == null:
+			continue
+		body.visible = on
+		var tap: Button = ban.get_meta("tap")
+		tap.set_meta("tag", "완료" if q[2] else q[3])
+		tap.set_meta("todo", q[1])
+		tap.queue_redraw()
+
+
+func _ev_rank(q: Array) -> int:
+	return 0 if q[1] else 2 if q[2] else 1
+
+
 func _rift_card(v: Node) -> void:   # 전투 그림, 단계 막대와 다음 보상, 축복 세 칸
-	var cv := _card(v)
-	v.move_child(cv.get_parent(), 1)
 	rift_pic = Control.new()
-	rift_pic.custom_minimum_size.y = 170
 	rift_pic.clip_contents = true
 	rift_pic.draw.connect(func(): _rift_draw(rift_pic, rift_pic.size))
 	rift_pic.create_tween().set_loops().tween_callback(func():
 		if rift_pic.is_visible_in_tree():
 			rift_pic.queue_redraw()).set_delay(0.05)
-	cv.add_child(rift_pic)
+	v.add_child(rift_pic)
+	var cv := _card(v)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	cv.add_child(row)
@@ -9213,7 +9334,11 @@ func _rift_card(v: Node) -> void:   # 전투 그림, 단계 막대와 다음 보
 	var g3 := _grid3(cv)
 	for i in range(Rift.BLESS.size()):
 		var b := _btn(g3, "", func():
-			Rift.pick(game, i)
+			var s0: int = Rift.st(game)["s"]
+			if Rift.pick(game, i):
+				_sfx("enhance")
+				var up: int = int(Rift.st(game)["s"]) - s0
+				_boost(rift_bless[i], "+%d단계" % up if up > 0 else "Lv%d" % Rift.st(game)["bless"][i])
 			_refresh())
 		_tile(b, Vector2(0, 104), 44)
 		_cell_labels(b, 40.0)
@@ -9251,7 +9376,6 @@ func _rift_draw(ci: CanvasItem, sz: Vector2) -> void:   # 시즌 배경 앞에�
 
 func _refresh_rift(gm: PlayerGame) -> void:
 	var on := Rift.active(gm)
-	rift_pic.get_parent().get_parent().visible = on
 	if not on:
 		return
 	var r := Rift.st(gm)
@@ -9272,12 +9396,11 @@ func _refresh_rift(gm: PlayerGame) -> void:
 
 
 func _season_shop(v: Node) -> void:
-	var cv := _card(v)
 	sx_pic = Control.new()
-	sx_pic.custom_minimum_size.y = 150
 	sx_pic.clip_contents = true
 	sx_pic.draw.connect(func(): _sx_draw(sx_pic, sx_pic.size))
-	cv.add_child(sx_pic)
+	v.add_child(sx_pic)
+	var cv := _card(v)
 	var g3 := _grid3(cv)
 	for id in Passes.SHOP:
 		var price: String = NumFmt.korean(Passes.SHOP[id][0])
@@ -9347,7 +9470,7 @@ func _refresh_sx(gm: PlayerGame) -> void:
 		c[3].disabled = not Passes.shop_can(gm, id)
 		_poor(c[3], c[3].disabled and left > 0)   # 다 산 것과 주화가 모자란 것이 다르게 보이게
 		if id == "cos":
-			c[0].visible = left > 0 and Packages.costume_of(gm) != ""
+			c[0].visible = ev_open == "shop" and left > 0 and Packages.costume_of(gm) != ""
 			_hl(c[3], not c[3].disabled)
 			continue
 		c[0].visible = id != "stone" or not gm.stones_rich()
@@ -11089,37 +11212,6 @@ func _ev_draw(ci: CanvasItem, sz: Vector2, art: String) -> void:   # 룰렛은 �
 	_mid_text(ci, sz.y - 10.0, sz.x, ["룰렛", "주사위", "빙고"][k] + "  " + _left_text("%d회", left) + "  ·  " + "%d일 남음" % Daily.week_days_left(game) if k == Daily.week_event(game) else "다음 주   " + ["룰렛", "주사위", "빙고"][k], 19, UiTheme.GOLD if left > 0 else UiTheme.TEXT_DIM)
 
 
-func _next_draw(ci: CanvasItem, sz: Vector2) -> void:   # 월드 이벤트가 없을 때: 다음 월드 예고 (그림자 몬스터, 미션 보상 합, 남은 길)
-	var w := clampi(maxi(game.wopen_world, 1) + 1, 2, Formulas.WORLDS)
-	var bg := UiTheme.backdrop(w)
-	var kept := [bg]
-	var bs := bg.get_size() * maxf(sz.x / bg.get_width(), sz.y / bg.get_height())
-	ci.draw_texture_rect(bg, Rect2((sz - bs) * Vector2(0.5, 0.85), bs), false, Color(0.45, 0.45, 0.62))
-	var x := sz.x - 8.0
-	for m in ["boss_%d" % w] + BattleView.world_mons(w).map(func(q): return "mon_%s_%d" % [q, w]):
-		var tx := UiTheme.sprite(m)
-		kept.append(tx)
-		var h := (0.72 if m.begins_with("boss") else 0.36) * sz.y
-		var mw := h * tx.get_width() / tx.get_height()
-		x -= mw
-		if x > sz.x * 0.2:
-			ci.draw_texture_rect(tx, Rect2(x, sz.y - h - 40.0, -mw, h), false, Color(0.04, 0.04, 0.12, 0.92))
-	var gem := UiTheme.icon("res://assets/icons/cur_gem.png", 30)
-	kept.append(gem)
-	ci.set_meta("kept", kept)
-	var big := sz.y > 140.0   # 반쪽 화면에서는 글을 당겨 막대와 겹치지 않게
-	_pic_text(ci, Vector2(16, 34 if big else 26), "%d-1 개방" % w, 20 if big else 17, UiTheme.TEXT)
-	_pic_text(ci, Vector2(16, 76 if big else 58), WorldData.world_name(w), 32 if big else 25, UiTheme.GOLD)
-	if big:
-		var sum := 0.0
-		for m in WorldOpen.GEMS:
-			sum += m * WorldOpen.world_x(w)
-		ci.draw_texture_rect(gem, Rect2(Vector2(16, 92), gem.get_size()), false)
-		_pic_text(ci, Vector2(22 + gem.get_width(), 116), NumFmt.korean(sum), 22, Color.WHITE)
-	_draw_bar(ci, Rect2(14, sz.y - 30.0, sz.x - 28.0, 20), game.max_g, (w - 1) * Formulas.STAGES)
-	ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)   # 다른 배너와 같은 금색 테두리
-
-
 func _draw_bar_box(ci: CanvasItem, r: Rect2, frac: float) -> void:   # 직접 그리는 막대도 메뉴 막대와 같은 홈과 채움
 	ci.draw_style_box(get_theme_stylebox("background", "ProgressBar"), r)
 	if frac > 0.0:
@@ -11913,6 +12005,8 @@ func _open_page(nm: String) -> void:
 		_slide_in(tabs)
 	page_title.text = nm
 	_seen[nm] = game.quest_idx
+	if nm == "이벤트":   # 고를 축복이 있으면 바로 그 이벤트
+		ev_open = "rift" if Rift.picks(game) > 0 else ""
 	if nm == "소환":   # 다이아가 많아 켜진 점은 한 번 보면 그날은 끔
 		game.daily["sum_seen"] = game.gems
 	if nm == "상점" and _ready_done and shop_tab == "추천" and not Daily.shop_bought(game, 0):   # 점이 가리킨 무료 상자가 화면 아래에 있음
@@ -12994,17 +13088,7 @@ func _refresh() -> void:
 	if evs[ek].get_index() != 0:
 		evs[ek].get_parent().move_child(evs[ek], 0)
 	_refresh_rift(gm)
-	wopen_box.visible = WorldOpen.active(gm)
-	wopen_label.visible = wopen_box.visible or gm.wopen_world < Formulas.WORLDS
-	wopen_label.set_meta("big", 170)
-	wopen_label.custom_minimum_size.y = wopen_label.get_meta("big" if page_big else "small")
-	if page_big:
-		var eh := 0.0 if wopen_box.visible else _spare_h()
-		sx_pic.custom_minimum_size.y = 150.0 + eh * 0.5
-		for eb in [roulette_btn, dice_btn, bingo_btn]:
-			eb.set_meta("big", 190.0 + eh * 0.25)
-			eb.custom_minimum_size.y = eb.get_meta("big")
-	wopen_label.queue_redraw()
+	_refresh_events(gm)
 	for i in range(WorldOpen.GEMS.size() if not _ticking or wopen_box.is_visible_in_tree() else 0):
 		var wp: Array = WorldOpen.prog(gm, i)
 		var got: bool = gm.wopen_claimed.has(i)
@@ -13029,13 +13113,6 @@ func _refresh() -> void:
 		var wrow_: Node = wopen_buttons[word[k]].get_parent().get_parent().get_parent()
 		if wrow_.get_index() != k:
 			wopen_box.move_child(wrow_, k)
-	var rcp: Node = race_label.get_parent().get_parent()   # 월드 미션을 다 받으면 처치 레이스를 위로
-	var evo: Array = [rcp, wopen_box] if gm.wopen_claimed.size() >= WorldOpen.GEMS.size() else [wopen_box, rcp]
-	if evo[0].get_index() > evo[1].get_index():
-		rcp.get_parent().move_child(evo[0], evo[1].get_index())
-	var sxc: Node = sx_pic.get_parent().get_parent()   # 교환소는 늘 레이스 바로 위 (직접 사는 곳이라)
-	if sxc.get_index() != rcp.get_index() - 1:
-		sxc.get_parent().move_child(sxc, rcp.get_index() - int(sxc.get_index() < rcp.get_index()))
 	ticket_btn.text = "사용 %d" % gm.grade_tickets() if gm.grade_tickets() > 0 else "사용"
 	mile_bar[0].value = (gm.mileage % 1000) / 1000.0
 	mile_bar[1].text = "%d / 1000" % (gm.mileage % 1000)
