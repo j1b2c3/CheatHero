@@ -312,7 +312,7 @@ var raid_total := 0
 var tower_runs := 0
 var tower_floor := 0
 var tower_total := 0
-var exp_teams := {}               # 팀 id → {hours, left, role}
+var exp_teams := {}               # 팀 id → {hours, left, role, who}
 var exp_roles := {"t1": 1, "t2": 0, "t3": 2}   # 영웅 팀 id → 보낼 역할
 var exp_clock := 0.0              # 게임 시계 (시간). 실제 1초 = 게임 1분, 하루 종료 = 24시간
 var mine_cycles := 0

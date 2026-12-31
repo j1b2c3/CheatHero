@@ -2596,6 +2596,25 @@ func _test_player() -> void:
 	xr.exp_roles = {"t1": Unlocks.EXP_RUNE, "t2": 0, "t3": 1}   # 룬 팀이 데려간 영웅은 다른 팀에 또 나가지 않음
 	var xr_all: Array = ["t1", "t2", "t3"].reduce(func(a, t): return a + Unlocks.exp_heroes(xr, t), [])
 	_check("expedition heroes unique", xr_all.size() == 9 and xr_all.all(func(id): return xr_all.count(id) == 1), str(xr_all))
+	xr.exp_roles = {"t1": 1, "t2": 0, "t3": 2}   # 떠난 팀의 영웅과 보상은 다른 팀의 역할을 바꿔도 그대로
+	Unlocks.dispatch(xr, "t2", 360)
+	var xr_who := Unlocks.exp_heroes(xr, "t2")
+	var xr_amt := Unlocks.exp_books(xr, "t2", 360)
+	var xr_same := true
+	for xk in range(5):
+		Unlocks.exp_turn(xr, "t1")
+		xr_same = xr_same and Unlocks.exp_heroes(xr, "t2") == xr_who and Unlocks.exp_books(xr, "t2", 360) == xr_amt and not Unlocks.exp_heroes(xr, "t1").any(func(x): return xr_who.has(x))
+	var xf := PlayerGame.new()   # 보낼 영웅이 없는 역할은 고르지 않음
+	xf.best = 6000
+	var xf_n := []
+	for xk in range(5):
+		Unlocks.exp_turn(xf, "t1")
+		xf_n.append(Unlocks.exp_heroes(xf, "t1").size())
+	_check("expedition team fixed", xr_same and xr_who.size() == 3 and xf_n.min() >= 1, str([xr_who, xf_n]))
+	var js_f := func() -> String: return str(Companions.all.map(func(c): return [Companions.star(xr, c["id"]), Companions.lv(xr, c["id"])]))
+	var js_was: String = js_f.call()
+	var js_n: Array = Companions.all.filter(func(c): return not Companions.party(xr).has(c["id"])).map(func(c): return Companions.join_star(xr, c["id"]))
+	_check("join star keeps hero", js_was == js_f.call() and js_n.all(func(x): return x >= 0 and x <= Companions.POWER_STAR), str(js_n))
 	var hol_p := "user://hollow_test.json"   # 내용이 빠진 저장: 말없이 새 게임이 되지 않고 백업으로
 	for hol: Array in [["", "{\"version\":1,\"holdings\":null,\"day\":3}"], [".bak", JSON.stringify(xr.to_dict())]]:
 		var hol_f := FileAccess.open(hol_p + hol[0], FileAccess.WRITE)

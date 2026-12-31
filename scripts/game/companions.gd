@@ -535,6 +535,21 @@ static func moved_gain(p, i: int, id: String) -> float:   # 물러나는 영웅�
 	return now / was - 1.0
 
 
+static func join_star(p, id: String) -> int:   # 끝까지 키웠을 때 지금 편성을 이기는 첫 별 (없으면 0)
+	var was := [star(p, id), lv(p, id), p._cp]
+	var out := 0
+	for n in range(was[0], POWER_STAR + 1):
+		_s(p, id, STAR, n)
+		_s(p, id, LV, lv_cap(p, id))
+		if range(party(p).size()).any(func(i): return swap_gain(p, i, id) > 0.0):
+			out = n
+			break
+	_s(p, id, STAR, was[0])
+	_s(p, id, LV, was[1])
+	p._cp = was[2]
+	return out
+
+
 static func rising(p) -> String:   # 편성 밖에서, 재료를 옮겨 키우면 10% 넘게 세지는 영웅 (없으면 "")
 	var pt := party(p)
 	var best := ""

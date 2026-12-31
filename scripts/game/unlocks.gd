@@ -290,14 +290,19 @@ static func exp_icon(r: int) -> String:
 static func exp_turn(p, id: String) -> bool:   # 다음 역할로
 	if p.exp_teams.has(id) or not p.exp_roles.has(id):
 		return false
-	p.exp_roles[id] = (exp_role(p, id) + 1) % (EXP_RUNE + 1)
+	for k in range(EXP_RUNE + 1):   # 보낼 영웅이 없는 역할은 건너뜀
+		p.exp_roles[id] = (exp_role(p, id) + 1) % (EXP_RUNE + 1)
+		if not exp_heroes(p, id).is_empty():
+			break
 	return true
 
 
 static func exp_heroes(p, id: String) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 데려간 영웅은 뺌
 	Companions._ensure()
+	if p.exp_teams.get(id, {}).has("who"):   # 떠난 뒤에는 다른 팀을 바꿔도 그대로
+		return p.exp_teams[id]["who"]
 	var r := exp_role(p, id)
-	var used: Array = p.exp_roles.keys().filter(func(t): return t < id and team_open(p, t)).reduce(func(a, t): return a + exp_heroes(p, t), [])
+	var used: Array = p.exp_roles.keys().filter(func(t): return t != id and (p.exp_teams.get(t, {}).has("who") or t < id and team_open(p, t))).reduce(func(a, t): return a + exp_heroes(p, t), [])
 	var ids: Array = Companions.all.filter(func(c): return not used.has(c["id"]) and (r == EXP_RUNE or Companions.role_i(c["id"]) == r) and Companions.owned(p, c["id"]))
 	ids.sort_custom(func(a, b): return [a["rarity"], a["id"]] > [b["rarity"], b["id"]])
 	return ids.slice(0, TEAMS[id][2]).map(func(c): return c["id"])
@@ -313,8 +318,10 @@ static func exp_books(p, id: String, hours: int) -> float:   # 고른 역할의 
 static func dispatch(p, id: String, hours: int) -> bool:
 	if not team_open(p, id) or not HOUR_MULT.has(hours) or p.exp_teams.has(id):
 		return false
+	var who := exp_heroes(p, id) if p.exp_roles.has(id) else []
 	p.exp_teams[id] = {"hours": hours, "left": float(hours)}
 	if p.exp_roles.has(id):
+		p.exp_teams[id]["who"] = who
 		p.exp_teams[id]["role"] = int(p.exp_roles[id])
 	return true
 

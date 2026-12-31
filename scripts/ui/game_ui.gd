@@ -626,7 +626,7 @@ func _swept(was: Array) -> Array:   # 지난 날 소탕으로 늘어난 것 (방
 	var now := _purse()
 	for i in range(mini(was.size(), now.size())):
 		var k: String = now[i][0][0]
-		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems + game.exp_news if k == "cur_gem" else game.offline_items[2] if k == "rune" else 0.0)
+		var d: float = now[i][1] - was[i][1] - (game.offline_gold if k == "cur_gold" else game.offline_gems + game.exp_news if k == "cur_gem" else game.offline_items[2] + game.exp_mats[5] if k == "rune" else 0.0)
 		if d >= 1.0 and k in ["cur_stone", "cur_gem", "cur_gold", "rune"]:   # 재료 열 가지까지 다 적지 않음
 			out.append([now[i][0], d])
 	return out
@@ -2127,14 +2127,14 @@ func _bgm_world(w: int) -> void:
 		_bgm_at = Time.get_ticks_msec()
 	if Time.get_ticks_msec() - _bgm_at < 8000:
 		return
-	_bgm_w = w
-	_bgm_at = 0
+	_bgm_at = Time.get_ticks_msec()   # 바뀌는 동안 다시 부르지 않게
 	if _bgm_tw != null:
 		_bgm_tw.kill()
 	var tw := create_tween()
 	_bgm_tw = tw
 	tw.tween_property(bgm, "volume_db", -50.0, 1.2)
-	tw.tween_callback(func():
+	tw.tween_callback(func():   # 바꾸기 전에 절전하면 깬 뒤 다시 바꿈
+		_bgm_w = w
 		bgm.stream = load(bgm_path(w))
 		bgm.stream.loop = true
 		bgm.play()
@@ -4135,6 +4135,9 @@ func _build_comp(v: VBoxContainer) -> void:
 			_sfx("enhance")
 			_boost_diff(comp_ui["slots"].slice(0, was.size()).map(func(x): return x[0]), was, lvs.call())
 			var pt := Companions.party(game)
+			var rest: Array = comp_ui["cells"].map(func(x): return x[1]).filter(func(x): return not pt.has(x) and Companions.star(game, x) > st[x])
+			if not rest.is_empty():   # 목록 아래에 있어 안 보이는 영웅은 이름으로
+				battle_view.toast("%s ★%d" % [_comp_short(rest[0]), Companions.star(game, rest[0])] + (Lang.s("  외 %d명") % (rest.size() - 1) if rest.size() > 1 else ""))
 			for cell in comp_ui["cells"]:   # 별이 오른 영웅은 레벨과 따로
 				if Companions.star(game, cell[1]) > st[cell[1]]:
 					_sfx("promote")
@@ -4166,6 +4169,11 @@ func _build_comp(v: VBoxContainer) -> void:
 	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.size_flags_stretch_ratio = 6.5
 	frow.add_child(acts)
+	var mine := HFlowContainer.new()   # [보유]를 켜면 등급으로 나누지 않고 쓰는 영웅부터 한 줄로
+	mine.add_theme_constant_override("h_separation", 4)
+	mine.add_theme_constant_override("v_separation", 4)
+	v.add_child(mine)
+	mine.resized.connect(_fit_flow.bind(mine, 0))
 	var rows: Array = []
 	var cells: Array = []
 	for r in range(Codex.rarities.size() - 1, -1, -1):   # 높은 등급부터
@@ -4199,7 +4207,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	noflow.add_theme_constant_override("v_separation", 4)
 	nobox.add_child(noflow)
 	noflow.resized.connect(_fit_flow.bind(noflow, 5))
-	comp_ui = {"none": noflow, "auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
+	comp_ui = {"none": noflow, "mine": mine, "auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
 
 
 # ── 인연 ──
@@ -4397,11 +4405,13 @@ func _refresh_comp() -> void:
 				tot += 1
 				n += 1 if Companions.owned(game, c["id"]) else 0
 		row[0].text = "%s  %d/%d  %s" % [Codex.rarities[row[1]]["name"], n, tot, Codex.rarity_lock(game, row[1])]
-		row[2].visible = n > 0 or not comp_own
+		row[2].visible = not comp_own
 		order.append([0 if n > 0 else 1 if Codex.rarity_open(game, row[1]) else 2, row[2]])
 	var none: Control = comp_ui["none"]
 	none.get_parent().visible = not comp_own and none.get_child_count() > 0
 	order.push_front([1, none.get_parent()])
+	comp_ui["mine"].visible = comp_own
+	order.push_front([0, comp_ui["mine"]])
 	var at: int = comp_ui["at"]
 	var far: Array = order.filter(func(o): return o[0] == 2)   # 잠긴 등급은 먼저 열리는 것부터
 	far.reverse()
@@ -4412,18 +4422,20 @@ func _refresh_comp() -> void:
 				if o[1].get_index() != at:
 					o[1].get_parent().move_child(o[1], at)
 				at += 1
-	var osig := str([pt, Companions.all.map(func(c): return [Companions.owned(game, c["id"]), Companions.lv(game, c["id"]), Companions.star(game, c["id"])])])   # 같은 등급 안에서 편성·레벨·별 순
+	var ups := Companions.all.map(func(c): return c["id"]).filter(func(x): return Companions.owned(game, x) and Companions.shards(game, x) >= Companions.star_need(game, x))   # 별을 올릴 수 있음
+	var osig := str([comp_own, ups if comp_own else [], pt, Companions.all.map(func(c): return [Companions.owned(game, c["id"]), Companions.lv(game, c["id"]), Companions.star(game, c["id"])])])   # 같은 등급 안에서 편성·레벨·별 순
 	if comp_ui.get("osig", "") != osig:
 		comp_ui["osig"] = osig
-		var okey := func(id: String) -> Array: return [Companions.info(id)["rarity"], int(pt.has(id)), Companions.lv(game, id), Companions.star(game, id), int(Companions.owned(game, id)), -Companions.all.find(Companions.info(id))]
+		var okey := func(id: String) -> Array: return [int(comp_own and pt.has(id)), int(comp_own and ups.has(id)), 0 if comp_own else Companions.info(id)["rarity"], int(pt.has(id)), Companions.lv(game, id), Companions.star(game, id), int(Companions.owned(game, id)), -Companions.all.find(Companions.info(id))]
 		comp_ui["cells"].sort_custom(func(x, y): return okey.call(x[1]) > okey.call(y[1]))
 		for cell in comp_ui["cells"]:
 			var open: bool = Companions.owned(game, cell[1]) or not Companions.all.any(func(c): return c["rarity"] == Companions.info(cell[1])["rarity"] and Companions.owned(game, c["id"]))
-			var to: Node = cell[2] if open else comp_ui["none"]   # 하나도 없는 등급은 그 등급 자리에 그대로
+			var to: Node = comp_ui["mine"] if comp_own and Companions.owned(game, cell[1]) else cell[2] if open else comp_ui["none"]   # 하나도 없는 등급은 그 등급 자리에 그대로
 			if cell[0].get_parent() != to:
 				cell[0].reparent(to, false)
 			to.move_child(cell[0], -1)
 		none.get_parent().visible = not comp_own and none.get_child_count() > 0
+		_fit_flow(comp_ui["mine"], 0)
 		for q in [none] + comp_ui["rows"].map(func(x): return x[2].get_child(1)):
 			_fit_flow(q, 5)
 	for cell in comp_ui["cells"]:
@@ -4744,6 +4756,13 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 			best = range(pt.size()).map(func(i): return Companions.swap_gain(game, i, id)).max()
 			var moved: float = range(pt.size()).map(func(i): return Companions.moved_gain(game, i, id)).max() if Companions.owned(game, id) else 0.0
 			acts["form"].text = "교체  키우면 +%d%%" % roundi(moved * 100.0) if best <= 0.0005 and moved > 0.03 else "보스전 %+.1f%%" % (best * 100.0)
+			if best <= 0.0005 and moved <= 0.03 and Companions.owned(game, id):   # 지금은 지는 영웅: 언제부터 쓸 만한지
+				var jsig := str([id, Companions.star(game, id), pt.map(func(x): return [x, Companions.lv(game, x), Companions.star(game, x)])])
+				if dlg.get_meta("jsig", "") != jsig:
+					dlg.set_meta("jsig", jsig)
+					dlg.set_meta("join", Companions.join_star(game, id))
+				if int(dlg.get_meta("join")) > Companions.star(game, id):
+					acts["form"].text = "편성  ★%d부터" % dlg.get_meta("join")
 		_hl(acts["form"], best > 0.0005)
 	dlg.set_meta("upd", upd)
 	upd.call()
@@ -5046,9 +5065,9 @@ func _build_codex_grid(v: VBoxContainer, si: int) -> void:
 	codex_ui[si] = {"head": hl, "own": own_only, "rows": rows, "cells": cells, "up": upb, "go": gob}
 
 
-func _fit_flow(flow: HFlowContainer, most := 6) -> void:
+func _fit_flow(flow: HFlowContainer, most := 6) -> void:   # most 0: 늘 한 줄에 다섯
 	var n := flow.get_child_count()
-	n = ceili(n / 2.0) if n > most else maxi(n, 5)
+	n = 5 if most == 0 else ceili(n / 2.0) if n > most else maxi(n, 5)
 	var cw := floorf((flow.size.x - 4.0 * (n - 1)) / n)
 	for b in flow.get_children():
 		b.custom_minimum_size.x = cw
@@ -11465,7 +11484,8 @@ func _woke(now: float) -> bool:
 	var old := [game.offline_gold, game.offline_gems, game.offline_items, game.offline_span[0]] if game.offline_gold > 0.0 else []
 	game.offline_reward(away)
 	if _sleeping():
-		_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함
+		if game.offline_span[0] >= SLEEP_SHOW:
+			_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함. 짧게 비웠으면 절전 요약이 뜸
 		sleep_layer.visible = false
 		_fps()
 	var swept := _swept(was)
