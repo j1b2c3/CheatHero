@@ -644,7 +644,7 @@ func _offline_brief() -> bool:   # 메신저 답장만 하고 온 사이에는 �
 	return true
 
 
-func _offline_popup(swept := []) -> ConfirmationDialog:
+func _offline_popup(swept := [], slept := []) -> ConfirmationDialog:
 		var dlg := ConfirmationDialog.new()   # [받기] / [2배 받기] (상용 접속 보상 창)
 		dlg.title = "방치 보상"
 		var sp: Array = game.offline_span.duplicate()   # 방치 한도 막대 (상용 공통 "최대 ○시간 중")
@@ -683,13 +683,15 @@ func _offline_popup(swept := []) -> ConfirmationDialog:
 		otl.custom_minimum_size = Vector2(560, 0)
 		otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ovb.add_child(otl)
-		if not swept.is_empty():   # 말없이 들어오던 지난 날 소탕 보상
+		for part in [["절전", slept], ["소탕", swept]]:   # 비우기 전 절전 화면에서 번 것, 말없이 들어오던 지난 날 소탕 보상
+			if part[1].is_empty():
+				continue
 			var swl := Label.new()
-			swl.text = "소탕"
+			swl.text = part[0]
 			swl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			swl.add_theme_color_override("font_color", UiTheme.GOLD)
 			ovb.add_child(swl)
-			_gain_cards(ovb, swept, 40)
+			_gain_cards(ovb, part[1], 40)
 		if game.exp_news >= 1.0:   # 비운 동안 돌아온 원정대
 			var exl := Label.new()
 			exl.text = "원정"
@@ -1125,12 +1127,13 @@ func _slept() -> Array:   # _sleep_text 에서 떼어 냄
 	for i in range(now.size()):
 		if now[i][0][0] != "stat_0" and now[i].size() < 3 and now[i][1] - _sleep_start[1][i][1] >= 1.0:
 			got.append([now[i][0], now[i][1] - _sleep_start[1][i][1]])
-	for k in ["mat", "book", "sys"]:   # 네 가지가 같은 만큼이면 방치 보상처럼 한 칸에
+	for k in ["mat", "book", "sys"]:   # 네 가지가 함께 늘었으면 방치 보상처럼 한 칸에. 더 받은 것만 따로
 		var four := got.filter(func(q): return q[0][0].begins_with(k + "_"))
 		var amt := four.map(func(q): return q[1])
-		if four.size() == 4 and amt.max() <= amt.min() * 1.05:
-			got[got.find(four[0])] = [["frag"] if k == "sys" else four.map(func(q): return q[0][0]), amt.min()]
-			got = got.filter(func(q): return not four.has(q))
+		if four.size() == 4:
+			var more := four.filter(func(q): return q[1] > amt.min() * 1.05).map(func(q): return [q[0], q[1] - amt.min()])
+			var at := got.find(four[0])
+			got = got.slice(0, at) + [[["frag"] if k == "sys" else four.map(func(q): return q[0][0]), amt.min()]] + more + got.slice(at).filter(func(q): return not four.has(q))
 	return got
 
 
@@ -1143,6 +1146,7 @@ func _sleep_got() -> void:
 	if Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW:
 		var got := _slept()
 		game.idle_news = 0.0   # 이 창에 들어 있음
+		game.exp_cards()
 		if not got.is_empty():
 			_gain_popup("   ".join(_sleep_did()) if game.loops > _sleep_start[3] else "절전 보상", got)
 	_sleep_start = [0.0, 0.0, 0]
@@ -7340,6 +7344,9 @@ static func _short_pct(x: float) -> String:
 var guide_hand: TextureRect   # 첫 퀘스트 다섯 개 동안 누를 곳을 가리키는 손
 
 
+const HAND_DAYS := 3   # 손이 나오는 마지막 날
+
+
 func _hand_target() -> Button:
 	if _enh_led and not _modal_open():   # 방치 보상 뒤 저절로 연 강화 화면
 		_enh_led = enh_all[0].is_visible_in_tree() and Enhance.any_all(game, 0)
@@ -7356,8 +7363,12 @@ func _hand_target() -> Button:
 	var again: bool = game.loops > 1   # 두 번째 환생부터는 자동 환생이 돌아 막혀도 기다리면 됨
 	if again:
 		var lh := _late_hand()
-		if lh != null or game.day > 1:
+		if lh != null or game.day > HAND_DAYS:
 			return lh
+		if game.day > 1:   # 이튿날부터는 가장 큰 두 가지만: 승급, 퀘스트 보상
+			if _promo_now():
+				return grow_dg_btn if grow_dg_btn.is_visible_in_tree() else menu_btns[MENU_ORDER[0]]
+			return quest_btn if Tutorial.quest_ready(game) and quest_btn.is_visible_in_tree() and not event_card.visible else null
 	if event_card.visible:   # 돌발 이벤트가 퀘스트 줄을 덮은 동안
 		return event_box.find_children("*", "Button", false, false)[0]
 	if game.quest_idx in [5, 6] and (Tutorial.quest_ready(game) or Tutorial.quest_def(game)[0] == "dungeon"):   # 첫 던전 소탕까지는 안내 (한 시간 내내 안 끝나던 퀘스트)
@@ -11503,6 +11514,7 @@ func _woke(now: float) -> bool:
 			game.offline_reward(away)
 		return false
 	var was := _purse()
+	var slept := _slept() if _sleeping() and Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW else []
 	var today := PlayerGame.local_day(now)
 	Rift.advance(game, away, true)   # 날이 넘어가기 전에
 	if _utc_day >= 0 and today > _utc_day:
@@ -11515,7 +11527,9 @@ func _woke(now: float) -> bool:
 	if _sleeping():
 		nap = game.offline_span[0] < SLEEP_SHOW and Time.get_ticks_msec() / 1000.0 - float(_sleep_start[0]) >= SLEEP_SHOW
 		if game.offline_span[0] >= SLEEP_SHOW:
-			_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창이 대신함. 짧게 비웠으면 절전 요약이 뜸
+			_sleep_start = [0.0, 0.0, 0]   # 아래 방치 보상 창에 함께 적음. 짧게 비웠으면 절전 요약이 뜸
+		else:
+			slept = []
 		sleep_layer.visible = false
 		_fps()
 	var swept := [] if nap else _swept(was)
@@ -11525,13 +11539,15 @@ func _woke(now: float) -> bool:
 		game.offline_items = range(3).map(func(i): return game.offline_items[i] + old[2][i])
 		game.offline_span[0] += old[3]
 	if old.is_empty() and swept.is_empty() and _offline_brief():
+		if nap:   # 절전 요약에 들어 있음
+			game.idle_news = 0.0
 		_attend_wait = _attend_wait or Daily.attend_ready(game)
 		return true
-	_woke_popup(swept)
+	_woke_popup(swept, slept)
 	return true
 
 
-func _woke_popup(swept: Array) -> void:
+func _woke_popup(swept: Array, slept := []) -> void:
 	if _woke_wait:
 		return
 	_woke_wait = true
@@ -11540,7 +11556,7 @@ func _woke_popup(swept: Array) -> void:
 	_woke_wait = false
 	if game.offline_gold <= 0.0:   # 떠 있던 창이 앞선 방치 보상이라 [2배]로 함께 받음
 		return
-	_offline_popup(swept)
+	_offline_popup(swept, slept)
 	_attend_wait = _attend_wait or Daily.attend_ready(game)
 
 

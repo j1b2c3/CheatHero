@@ -334,18 +334,20 @@ static func left(p, id: String) -> int:
 
 
 # 지금 살 수 있는 상품인지 (조건부 상품은 조건이 맞을 때만 목록에 보임)
-static func shown(p, id: String) -> bool:
+static func useless(p, id: String) -> bool:   # 남는 재화만 주는 상품
+	if id == "stone_pkg":   # 시즌 교환소와 같은 기준
+		return p.stones_rich()
+	return (id.left(3) in ["aw_", "tr_"] or id in ["world_aw", "world_tr", "season_aw"]) and EXTRA[id]["enh"].all(func(e): return (PlayerGame.SYS if e[0] < 0 else [e[0]]).all(func(s): return Enhance.full(p, s, e[1])))   # 상한에 닿고 재료도 남는 강화
+
+
+static func shown(p, id: String, picked := false) -> bool:   # picked: [모두 구매]로 값을 정한 뒤 앞 상품 때문에 남게 된 것도 줌
+	if not picked and useless(p, id):
+		return false
 	match id:
 		"pkg_newbie":
 			return p.day <= 7
 	if id == "cos_week" and left(p, id) > 0 and costume_of(p) == "":   # 모두 가졌으면 숨김
 		return false
-	if id == "stone_pkg" and p.stones_rich():   # 남는 재화는 팔지 않음 (시즌 교환소와 같은 기준)
-		return false
-	if id.left(3) in ["aw_", "tr_"] or id in ["world_aw", "world_tr", "season_aw"]:   # 상한에 닿고 재료도 남는 강화
-		var ens: Array = EXTRA[id]["enh"]
-		if ens.all(func(e): return (PlayerGame.SYS if e[0] < 0 else [e[0]]).all(func(s): return Enhance.full(p, s, e[1]))):
-			return false
 	if LIMITED.has(id):
 		return secs(p, id) > 0
 	if prev(id) != "" and left(p, prev(id)) > 0:   # 단계 상품은 지금 살 단계 하나만 보임
@@ -353,8 +355,8 @@ static func shown(p, id: String) -> bool:
 	return next(id) == "" or left(p, id) > 0
 
 
-static func can_buy(p, id: String) -> bool:
-	if not CATALOG.has(id) or not p.products.has(id) or not shown(p, id) or left(p, id) <= 0:
+static func can_buy(p, id: String, picked := false) -> bool:
+	if not CATALOG.has(id) or not p.products.has(id) or not shown(p, id, picked) or left(p, id) <= 0:
 		return false
 	if id == "pig" and p.pig < PIG_MIN:
 		return false
@@ -456,7 +458,7 @@ static func cover(p, list_price: float) -> void:
 
 # 패키지 구매. 성공하면 얻은 다이아 수(영구 상품은 0)를, 실패하면 -1을 돌려줌
 static func purchase(p, id: String) -> float:
-	if not can_buy(p, id):
+	if not can_buy(p, id, true):
 		return -1.0
 	var pr := price(p, id)
 	var first: bool = p.is_diamond_product(id) and not p.pkg_buys.has(id)   # 다이아 상품 첫 구매 2배 (장르 공통)

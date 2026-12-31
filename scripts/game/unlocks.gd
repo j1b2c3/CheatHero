@@ -216,7 +216,7 @@ static func raid_batch(p) -> int:   # 한 번 눌러 이어서 들어갈 횟수:
 
 
 static func idle_teams(p) -> Array:   # 지금 보낼 수 있는 원정 팀
-	return TEAMS.keys().filter(func(id): return team_open(p, id) and not p.exp_teams.has(id))
+	return TEAMS.keys().filter(func(id): return team_open(p, id) and not p.exp_teams.has(id) and not (p.exp_roles.has(id) and exp_heroes(p, id, EXP_RUNE).is_empty()))
 
 
 static func rewards(p, kind: String, n := 1) -> Array:   # n: 레이드를 이어서 들어가는 횟수
@@ -297,11 +297,10 @@ static func exp_turn(p, id: String) -> bool:   # 다음 역할로
 	return true
 
 
-static func exp_heroes(p, id: String) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 데려간 영웅은 뺌
+static func exp_heroes(p, id: String, r := exp_role(p, id)) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 데려간 영웅은 뺌
 	Companions._ensure()
 	if p.exp_teams.get(id, {}).has("who"):   # 떠난 뒤에는 다른 팀을 바꿔도 그대로
 		return p.exp_teams[id]["who"]
-	var r := exp_role(p, id)
 	var used: Array = p.exp_roles.keys().filter(func(t): return t != id and (p.exp_teams.get(t, {}).has("who") or t < id and team_open(p, t))).reduce(func(a, t): return a + exp_heroes(p, t), [])
 	var ids: Array = Companions.all.filter(func(c): return not used.has(c["id"]) and (r == EXP_RUNE or Companions.role_i(c["id"]) == r) and Companions.owned(p, c["id"]))
 	ids.sort_custom(func(a, b): return [a["rarity"], a["id"]] > [b["rarity"], b["id"]])
@@ -318,6 +317,8 @@ static func exp_books(p, id: String, hours: int) -> float:   # 고른 역할의 
 static func dispatch(p, id: String, hours: int) -> bool:
 	if not team_open(p, id) or not HOUR_MULT.has(hours) or p.exp_teams.has(id):
 		return false
+	if p.exp_roles.has(id) and exp_heroes(p, id).is_empty():   # 앞 팀이 다 데려갔으면 보낼 수 있는 역할로
+		exp_turn(p, id)
 	var who := exp_heroes(p, id) if p.exp_roles.has(id) else []
 	if p.exp_roles.has(id) and who.is_empty():
 		return false

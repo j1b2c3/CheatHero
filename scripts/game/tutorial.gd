@@ -134,6 +134,8 @@ static func skip_stuck(p) -> void:
 
 
 static func next_unlock(p) -> String:   # 첫날 열리는 메뉴부터. 5월드부터는 새 콘텐츠가 드물어 각성·초월 한도도
+	if p.day <= 3 and not p.dungeon_available() and p.best >= (p.tier + 1) * CheatModel.ZONE and p.stones < p.stone_need() and p.stones + CheatModel.stone_per_day(p.tier) >= p.stone_need():   # 내일 다시 올 까닭
+		return "승급 %d단   내일" % (p.tier + 1)
 	var late := Enhance.cap_stage(p) if Formulas.world_of(p.max_g) >= Enhance.LATE_W - 1 else 0
 	for u in [[100, "던전"], [Ads.SYS_OPEN[3], "펫"], [Ads.SYS_OPEN[4], "유물"]] + UNLOCKS:
 		if p.max_g < u[0]:

@@ -1017,6 +1017,17 @@ func _test_player() -> void:
 	while Enhance.buy(bdm, 0, 1):
 		bdm_n += 1
 	_check("bundle material steps", bdm_n == 8, str(bdm_n))
+	var bdq := PlayerGame.new(4)   # 앞 상품의 승급석으로 남게 되어도 값을 낸 패키지는 줌
+	bdq.stones = range(10).reduce(func(a, t): return a + CheatModel.stone_per_tier(t), 0) - 1
+	var bdq_in := Packages.bundle(bdq, ["일간"]).any(func(x): return x[0] == "stone_pkg")
+	bdq.stones += 1
+	_check("bundle gives what was paid", bdq_in and not Packages.can_buy(bdq, "stone_pkg") and Packages.purchase(bdq, "stone_pkg") >= 0.0, str(bdq.stones))
+	var nxd := PlayerGame.new(3)   # 승급이 하루 몫만 모자라면 내일을 알림
+	nxd.best = CheatModel.ZONE * 3
+	nxd.max_g = nxd.best
+	nxd.tier = 2
+	nxd.dungeon_runs = 1
+	_check("tomorrow promotion", Tutorial.next_unlock(nxd) == "승급 3단   내일", Tutorial.next_unlock(nxd))
 	bdl.tk[0] = 150
 	_check("max pull keeps gems", bdl.gems > 1000.0 and bdl.pull_max(0) == 150, str(bdl.pull_max(0)))
 	var fsw := PlayerGame.new(3)   # 각성이 상한이면 남는 조각도 룬으로, 다음 세 단계 몫은 남김
@@ -2393,7 +2404,7 @@ func _test_player() -> void:
 	var c231_twm: float = c231_twp.mats[0]
 	var c231_twr := Unlocks.run_tower(c231_twp)
 	rw_ok = rw_ok and c231_twr["floors"] > 10 and absf(c231_twp.gems - c231_twg - c231_tw0[0][1]) < 0.01 and c231_tw0[1][0] == ["tk_0"] and c231_twp.tk[0] == c231_tw0[1][1] and absf(c231_twp.mats[0] - c231_twm - c231_tw0[2][1]) < 0.01
-	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1", "t2"], str([rrr, c231_twr, c231_tw0]))
+	_check("reward cards match", rw_ok and rrr["level"] > 0 and Unlocks.idle_teams(rwp) == ["t1"], str([rrr, c231_twr, c231_tw0]))
 	var rlp := PlayerGame.new()   # 잠긴 등급에 적힌 월드가 실제로 나오는 첫 월드인지
 	var rl_ok := true
 	for rli in range(Codex.rarities.size()):
@@ -2610,10 +2621,11 @@ func _test_player() -> void:
 	for xk in range(5):
 		Unlocks.exp_turn(xf, "t1")
 		xf_n.append(Unlocks.exp_heroes(xf, "t1").size())
-	var xe := PlayerGame.new()   # 보낼 영웅이 없으면 떠나지 않음
+	var xe := PlayerGame.new()   # 역할이 비었으면 있는 영웅의 역할로 떠나고, 아무도 안 남은 팀은 떠나지 않음
 	xe.best = 6000
+	xe.max_g = 20000
 	xe.exp_roles["t1"] = [0, 1, 2, 3].filter(func(xq): return not Companions.all.any(func(c): return Companions.owned(xe, c["id"]) and Companions.role_i(c["id"]) == xq))[0]
-	_check("expedition needs heroes", not Unlocks.dispatch(xe, "t1", 8) and xe.exp_teams.is_empty(), str(xe.exp_teams))
+	_check("expedition needs heroes", Unlocks.idle_teams(xe).has("t1") and Unlocks.dispatch(xe, "t1", 8) and xe.exp_teams["t1"]["who"].size() == 1 and not Unlocks.dispatch(xe, "t2", 8) and not Unlocks.idle_teams(xe).has("t2"), str(xe.exp_teams))
 	_check("expedition team fixed", xr_same and xr_who.size() == 3 and xf_n.min() >= 1, str([xr_who, xf_n]))
 	var js_f := func() -> String: return str(Companions.all.map(func(c): return [Companions.star(xr, c["id"]), Companions.lv(xr, c["id"])]))
 	var js_was: String = js_f.call()

@@ -599,14 +599,18 @@ func _check_lock() -> void:   # 잠긴 메뉴는 보이되 열리지 않고, 조
 	var h6b: Button = _s._hand_target()   # 남은 포인트로 다음 특성까지
 	_s.game.buy_trait("start1")
 	var day_was: int = _s.game.day
-	_s.game.loops = 2   # 이튿날부터는 두 번째 환생 뒤에 손 안내 없음
-	_s.game.day = maxi(day_was, 2)
+	_s.game.loops = 2   # 나흘째부터는 두 번째 환생 뒤에 손 안내 없음
+	_s.game.day = _s.HAND_DAYS + 1
 	var h11: Button = _s._hand_target()
+	_s.game.day = 2   # 이튿날은 승급만
+	_s.game.dungeon_runs = 0
+	var h12: Button = _s._hand_target()
+	_s.game.dungeon_runs = 9
 	_s.game.day = day_was
 	_s.game.loops = 1
-	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() in _s.trait_buttons.values() or h11 != null:
+	if h4 != _s.btn_prestige or h5 != _s.trait_buttons["batch"] or h6b != _s.trait_buttons["start1"] or _s._hand_target() in _s.trait_buttons.values() or h11 != null or h12 not in [_s.grow_dg_btn, _s.menu_btns[_s.MENU_ORDER[0]]]:
 		fails += 1
-		print("FAIL rebirth hand ", h4, " ", h5)
+		print("FAIL rebirth hand ", h4, " ", h5, " ", h11, " ", h12)
 	_s.game = keep
 	_s._apply_tab_open(keep)
 
