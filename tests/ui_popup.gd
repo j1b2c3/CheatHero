@@ -161,6 +161,36 @@ func _process(_dt: float) -> bool:
 			if x is Window:
 				x.hide()
 				x.queue_free()
+		var nb: Array = [_s.game.day, _s.game.quest_idx, _s.game.best, _s.game.pkg_buys, _s.game.daily, _s._enh_wait, _s.game.inbox]   # 첫날 첫 보스 뒤: 신규 패키지 창을 한 번만
+		_s.game.day = 1
+		_s.game.quest_idx = 2
+		_s.game.inbox = []
+		_s.game.best = 60
+		_s.game.pkg_buys = {}
+		_s.game.daily = nb[4].duplicate(true)
+		_s.game.daily.erase("offer_off")
+		_s.game.daily.erase("offer_pkg_newbie")
+		_s._enh_wait = false
+		_s._ready_done = true
+		_s._modal_ms = -999999
+		_s._offer_ms = -999999
+		_s._press_ms = Time.get_ticks_msec() - 2000
+		_s._check_offers(_s.game)
+		if not _s._modal_open() or not _s.game.daily.has("offer_pkg_newbie") or _s.game.daily.get("offer_n", 0) != nb[4].get("offer_n", 0):
+			_bad += 1
+			print("FAIL 첫 구매 창")
+		for x in _s.get_children():
+			if x is Window:
+				x.hide()
+				x.queue_free()
+		_s._ready_done = false
+		_s.game.day = nb[0]
+		_s.game.quest_idx = nb[1]
+		_s.game.best = nb[2]
+		_s.game.pkg_buys = nb[3]
+		_s.game.daily = nb[4]
+		_s._enh_wait = nb[5]
+		_s.game.inbox = nb[6]
 		_s._open_enhance()   # 저절로 연 강화 화면에서는 손이 [모두 강화]를
 		_s._enh_led = true
 		var led_h: Button = _s._hand_target()

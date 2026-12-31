@@ -428,18 +428,20 @@ static func contents(p, id: String) -> String:
 static var last_cos := ""   # 방금 산 코스튬의 영웅 (구매 완료 창)
 
 
-static func costume_of(p) -> String:   # 코스튬 패키지에 나올 영웅: 코스튬이 없는 가진 영웅 가운데 편성 중인 쪽, 높은 등급부터
+static var cos_pick := ""   # 사기 전에 고른 영웅
+
+
+static func costumes(p) -> Array:   # 코스튬 패키지로 받을 수 있는 영웅: 코스튬이 없는 가진 영웅. 편성 중인 쪽, 높은 등급부터
 	Companions._ensure()
 	var pt: Array = Companions.party(p)
-	var best := ""
-	var top := -1
-	for c in Companions.all:
-		if Companions.owned(p, c["id"]) and c["costume"] != "" and not Companions.has_costume(p, c["id"]):
-			var v: int = int(c["rarity"]) + (10 if pt.has(c["id"]) else 0)
-			if v > top:
-				top = v
-				best = c["id"]
-	return best
+	var out: Array = Companions.all.filter(func(c): return Companions.owned(p, c["id"]) and c["costume"] != "" and not Companions.has_costume(p, c["id"])).map(func(c): return [-int(c["rarity"]) - (10 if pt.has(c["id"]) else 0), c["id"]])
+	out.sort()
+	return out.map(func(x): return x[1])
+
+
+static func costume_of(p) -> String:
+	var can := costumes(p)
+	return cos_pick if can.has(cos_pick) else can[0] if not can.is_empty() else ""
 
 
 static func featured(p) -> String:   # 이번 월드의 신규 영웅: 지금 뽑을 수 있는 가장 높은 등급에서 월드마다 다른 한 명

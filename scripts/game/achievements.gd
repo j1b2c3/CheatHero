@@ -61,6 +61,8 @@ static func list(p) -> Array:   # [[id, 이름, 달성 여부], ...]
 	for n in [200, 500, 700, 800, 900, 1000, 1200]:
 		L.append(["tower_%d" % n, "무한의 탑 %d층" % n, p.tower_floor >= n])
 	L.append(["vip15", "VIP 15", p.vip_level() >= 15])
+	for n in [5000, 10000, 20000]:   # 만 원
+		L.append(["paid_%d" % n, "후원 ₩%s" % NumFmt.korean(n * 1e4), p.spent_total >= n * 1e4])
 	for n in [7, 30, 100, 365, 700]:
 		L.append(["attend_%d" % n, "출석 %d일" % n, p.attend_count >= n])
 	for fam in MORE:
@@ -75,9 +77,11 @@ const TITLES := {
 	"stage_0": ["견습 후원자", 0.005, 1], "prestige_1": ["돌아온 후원자", 0.005, 1], "attend_7": ["성실한 후원자", 0.005, 1], "comp_15": ["용병대장", 0.005, 1],
 	"stage_1": ["초원의 수호자", 0.01, 2], "tier_30": ["기사단장", 0.01, 2], "pull_10만": ["소환사", 0.01, 2], "raid_50": ["토벌대장", 0.01, 2],
 	"tower_500": ["탑의 도전자", 0.01, 2], "attend_100": ["노련한 모험가", 0.01, 2],
+	"paid_5000": ["큰손 후원자", 0.015, 3],
 	"stage_3": ["대륙의 영웅", 0.015, 3], "comp_30": ["군단장", 0.015, 3], "tier_70": ["왕의 검", 0.015, 3], "pull_100만": ["대소환사", 0.015, 3], "raid_80": ["거수 사냥꾼", 0.015, 3],
 	"world_10": ["마왕의 숙적", 0.02, 4], "tier_100": ["영웅왕", 0.02, 4], "raid_110": ["재앙을 벤 자", 0.02, 4], "tower_1200": ["탑의 지배자", 0.02, 4],
-	"vip15": ["황금의 주인", 0.02, 4], "attend_365": ["전설의 후원자", 0.02, 4],
+	"vip15": ["황금의 주인", 0.02, 4], "attend_365": ["전설의 후원자", 0.02, 4], "paid_10000": ["억만 후원자", 0.02, 4],
+	"paid_20000": ["돈무한 후원자", 0.03, 5],
 	"stage_4": ["마왕을 쓰러뜨린 자", 0.03, 5],
 }
 
@@ -164,6 +168,8 @@ static func progress(p, id: String) -> String:
 		return "지금 %d단계" % p.raid_best.max()
 	if id == "vip15":
 		return "지금 VIP %d" % p.vip_level()
+	if id.begins_with("paid_"):
+		return "지금 ₩" + NumFmt.korean(p.spent_total)
 	if id.begins_with("tower_"):
 		return "지금 %d층" % p.tower_floor
 	if id.begins_with("attend_"):
@@ -187,5 +193,6 @@ static func ratio(p, id: String) -> float:
 		"raid": return minf(p.raid_best.max() / n, 1.0)
 		"tower": return minf(p.tower_floor / n, 1.0)
 		"vip15": return minf(p.vip_level() / 15.0, 1.0)
+		"paid": return minf(p.spent_total / (n * 1e4), 1.0)
 		"attend": return minf(p.attend_count / n, 1.0)
 	return -1.0

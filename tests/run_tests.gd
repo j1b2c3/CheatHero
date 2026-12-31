@@ -1208,6 +1208,10 @@ func _test_player() -> void:
 	var cw0 := Packages.can_buy(cwp, "cos_week")
 	Companions.grant(cwp, "c33", 1)
 	var cw1 := Packages.costume_of(cwp)
+	var cwl := Packages.costumes(cwp)
+	Packages.cos_pick = cwl[-1]
+	_check("costume pick is honored", Packages.costume_of(cwp) == cwl[-1], str(cwl))
+	Packages.cos_pick = ""
 	var cw2 := Packages.purchase(cwp, "cos_week")
 	_check("costume package", not cw0 and cw1 == "c33" and cw2 > 0.0 and Companions.wearing(cwp, "c33") and not Packages.can_buy(cwp, "cos_week") and Packages.costume_of(cwp) == "", "%s %s %s" % [cw0, cw1, cw2])
 	var sxp := PlayerGame.new(4)   # 시즌 교환소: 점수만큼만 쓰고, 한도를 넘지 않고, 저장·새 시즌에 맞게 이어짐
@@ -3439,6 +3443,7 @@ func _test_player() -> void:
 	fst.hero_exp = 1.02e7
 	fst.dg_stat = 4200
 	fst.quest_idx = 1600
+	fst.spent_total = 2.3e8   # 300일 1억 89만 원에서 하루 약 34만 원씩
 	for fc in Companions.all:
 		fst.comp[fc["id"]] = [1, 0, 0]
 	var fst_bad := Achievements.list(fst).filter(func(a): return not a[0] in ["vip15", "normal_hero"] and (not a[2] or Achievements.ratio(fst, a[0]) < 1.0)).map(func(a): return a[0])

@@ -6803,10 +6803,15 @@ func _shop_draw(ci: CanvasItem, sz: Vector2) -> void:
 			var lz := PlayerGame.vip_threshold(lv + 1)
 			_draw_bar_box(ci, lb, (game.spent_total - la) / (lz - la))
 			lt = "VIP %d까지 ₩%s" % [lv + 1, NumFmt.korean(lz - game.spent_total)]
+		else:
+			lt = "후원 ₩%s" % NumFmt.korean(game.spent_total)
 		_pic_text(ci, Vector2(lb.get_center().x - get_theme_default_font().get_string_size(Lang.s(lt), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x / 2.0, lr.position.y + 25), lt, 17, Color.WHITE)
 		ci.draw_rect(Rect2(Vector2.ONE, sz - Vector2(2, 2)), UiTheme.GOLD, false, 2.0)
 		return
 	var r := Rect2(sz.x * 0.42, sz.y - 98.0, sz.x * 0.55, 84)
+	if sz.y >= 170.0:   # VIP 창: 지금까지 쓴 돈
+		var st := "후원 ₩%s" % NumFmt.korean(game.spent_total)
+		_pic_text(ci, Vector2(r.end.x - get_theme_default_font().get_string_size(Lang.s(st), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, r.position.y - 10), st, 26, Color.WHITE)
 	ci.draw_style_box(UiTheme.box(Color(0.07, 0.07, 0.18, 0.85), UiTheme.GOLD, 12, 2), r)
 	_pic_text(ci, r.position + Vector2(16, 36 if lv < 15 else 54), "VIP %d" % lv, 28 if lv < 15 else 34, UiTheme.GOLD)
 	if lv < 15:
@@ -7111,6 +7116,16 @@ func _checkout(title: String, list_price: float, what: String, on_paid: Callable
 	dlg.popup_centered()
 
 
+func _struck(parent: Node, txt: String, fs: int) -> Label:   # 줄을 그어 지운 정가
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	l.draw.connect(func(): l.draw_line(Vector2(-3, l.size.y * 0.55), Vector2(l.size.x + 3, l.size.y * 0.55), Color("ff6a5a"), 3.0))
+	parent.add_child(l)
+	return l
+
+
 static func _won(x: float) -> String:   # 결제 금액 표기 — 천 단위 쉼표 (33,000), 0 이면 "0"
 	var t := str(int(roundf(x)))
 	var out := ""
@@ -7178,16 +7193,17 @@ func _check_offers(gm) -> void:
 			_open_enhance()
 			_enh_led = true
 			return
-	if (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
+	var first: bool = gm.day == 1 and gm.quest_idx > 1 and gm.best >= 50 and not gm.daily.has("offer_pkg_newbie") and Packages.can_buy(gm, "pkg_newbie")   # 첫 보스 뒤 한 번: 값이 0원인 것을 처음 앎
+	if not first and (gm.quest_idx < 5 or gm.best < 100) and gm.loops == 0:
 		return
-	if gm.day == 1 and (gm.max_g < 1500 or int(gm.daily.get("offer_n", 0)) >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
+	if not first and gm.day == 1 and (gm.max_g < 1500 or int(gm.daily.get("offer_n", 0)) >= 2):   # 첫날은 한창 오르는 때를 지나서, 두 번까지
 		return
 	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
 		return
 	if Time.get_ticks_msec() - _press_ms > 10000:   # 켜 두고 보는 사람의 전투를 덮지 않게, 무언가 누른 뒤에만
 		return
-	for id: String in Packages.LIMITED.keys() + OFFERS:
-		var key: String = "offer_" + id + Packages.key_of(gm, id)
+	for id: String in ["pkg_newbie"] if first else Packages.LIMITED.keys() + OFFERS:
+		var key: String = "offer_" + id + ("" if first else Packages.key_of(gm, id))
 		if gm.daily.has(key) or not Packages.can_buy(gm, id):   # 껐다 켜도 같은 날에는 한 번만
 			continue
 		gm.daily[key] = 1
@@ -7197,8 +7213,9 @@ func _check_offers(gm) -> void:
 		dlg.title = "한정 패키지"
 		_offer_ms = Time.get_ticks_msec()
 		_offers += 1
-		gm.daily["offer_n"] = int(gm.daily.get("offer_n", 0)) + 1
-		dlg.title = "한정 패키지" if Packages.LIMITED.has(id) else "신규 영웅" if id == "comp_new_1" else "새 시즌"
+		if not first:
+			gm.daily["offer_n"] = int(gm.daily.get("offer_n", 0)) + 1
+		dlg.title = "한정 패키지" if first or Packages.LIMITED.has(id) else "신규 영웅" if id == "comp_new_1" else "새 시즌"
 		var ov := VBoxContainer.new()
 		ov.custom_minimum_size.x = 380
 		ov.add_theme_constant_override("separation", 10)
@@ -7211,6 +7228,17 @@ func _check_offers(gm) -> void:
 		ol.free()
 		_pop_scene(ov, Vector2(540, 250), func(ci, sz): _offer_draw(ci, sz, _pkg_name(id), id))
 		_pkg_pics(ov, id)
+		var pr := HBoxContainer.new()   # 지운 정가와 실제 값
+		pr.alignment = BoxContainer.ALIGNMENT_CENTER
+		pr.add_theme_constant_override("separation", 16)
+		ov.add_child(pr)
+		var won0 := Packages.price(gm, id)
+		_struck(pr, "₩" + _won(won0), 22)
+		var p0 := Label.new()
+		p0.text = _won(Packages.pay_amount(won0)) + "원"
+		p0.add_theme_font_size_override("font_size", 34)
+		p0.add_theme_color_override("font_color", UiTheme.GOLD)
+		pr.add_child(p0)
 		var off := CheckBox.new()
 		off.text = "오늘 그만 보기"
 		off.custom_minimum_size.y = BTN_MIN_H
@@ -7221,7 +7249,7 @@ func _check_offers(gm) -> void:
 			else:
 				gm.daily.erase("offer_off"))
 		ov.add_child(off)
-		dlg.ok_button_text = "₩" + _won(Packages.price(gm, id))
+		dlg.ok_button_text = "구매"
 		dlg.cancel_button_text = "다음에"
 		add_child(dlg)
 		dlg.confirmed.connect(func(): dlg.queue_free(); _buy_package(id))
@@ -7612,7 +7640,7 @@ func _gem_art(n: float) -> String:   # 다이아 양에 맞는 그림 (tools/gen
 func _shop_free() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if dshop_btns[0].is_visible_in_tree():
+	if dshop_btns[0].is_visible_in_tree() and not shop_all.visible:   # 전체 구매가 있으면 맨 위의 VIP 띠부터
 		(_find_page("상점") as ScrollContainer).ensure_control_visible(dshop_btns[0])
 
 
@@ -7947,8 +7975,32 @@ func _menu_packages() -> void:   # 이 메뉴용 패키지 창 — 줄마다 구
 	dlg.popup_centered()
 
 
-func _buy_package(id: String) -> void:   # 패키지 → 결제창 → 구매
+func _cos_popup() -> void:   # 코스튬 패키지: 받을 영웅 고르기 (편성 중인 쪽부터 여덟)
+	var dlg := AcceptDialog.new()
+	dlg.title = "코스튬 선택"
+	dlg.ok_button_text = "닫기"
+	var gr := GridContainer.new()
+	gr.columns = 4
+	dlg.add_child(gr)
+	for id in Packages.costumes(game).slice(0, 8):
+		var b := _btn(gr, _comp_short(id), func():
+			Packages.cos_pick = id
+			dlg.hide()
+			_buy_package("cos_week", true))
+		_tile(b, Vector2(152, 262), 210)
+		b.icon = UiTheme.icon("res://assets/art/comp_%s_cos.png" % id, 210)
+		_tile_look(b, Companions.color(id), true)
+		b.add_theme_color_override("icon_normal_color", Color.WHITE)
+	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+func _buy_package(id: String, picked := false) -> void:   # 패키지 → 결제창 → 구매
 	if not Packages.can_buy(game, id):
+		return
+	if id == "cos_week" and not picked and Packages.costumes(game).size() > 1:
+		_cos_popup()
 		return
 	var nm := _pkg_name(id)
 	_checkout(nm, Packages.price(game, id), _pkg_note(id), func():
@@ -7983,8 +8035,14 @@ func _bundle_won(bun: Array) -> float:
 	return bun.reduce(func(a, b): return a + Packages.price(game, b[0]) * b[1], 0.0)
 
 
+func _shop_bundle() -> Array:   # 보고 있는 탭의 상품. 추천 탭에서는 한 번이라도 산 뒤부터 상점 전체
+	if shop_tab == "한정" or shop_tab == "추천" and game.spent_total <= 0.0:
+		return []
+	return Packages.bundle(game, Packages.CATS.filter(func(c): return not c in ["한정", "영구"]) if shop_tab == "추천" else SHOP_TABS[shop_tab])
+
+
 func _buy_all() -> void:   # 보고 있는 탭을 한 번에. 보상도 한 창에 합침
-	var bun := Packages.bundle(game, SHOP_TABS[shop_tab])
+	var bun := _shop_bundle()
 	var total := _bundle_won(bun)
 	var pics := []
 	var dia: float = bun.reduce(func(a, b): return a + Packages.gems_in(game, b[0]) * b[1], 0.0)
@@ -8626,10 +8684,10 @@ func _claim_all_growth() -> void:
 
 # ── 업적 탭 ──
 const ACH_ICON := {"stage": "icons/stat_0", "world": "icons/tab_콘텐츠", "tier": "icons/cur_stone", "prestige": "icons/tab_특성", "pull": "icons/tab_소환", "normal": "art/face_hero", "ending": "art/boss_10",
-	"fast": "codex/r24", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "attend": "icons/tab_일일",
+	"fast": "codex/r24", "event": "icons/tab_이벤트", "raid": "icons/ct_raid", "tower": "icons/ct_tower", "trial": "icons/stat_1", "vip15": "icons/tab_패스", "paid": "icons/tab_상점", "attend": "icons/tab_일일",
 	"hero": "icons/tab_성장", "comp": "icons/sys_2", "dun": "icons/dg_2", "quest": "icons/tab_리포트"}
 
-const ACH_GO := {"stage": "성장", "world": "성장", "tier": "성장", "prestige": "성장", "pull": "소환", "raid": "도전", "tower": "도전", "vip15": "상점", "attend": "일일", "comp": "소환", "dun": "던전"}   # 누르면 그 업적을 하러 가는 화면
+const ACH_GO := {"stage": "성장", "world": "성장", "tier": "성장", "prestige": "성장", "pull": "소환", "raid": "도전", "tower": "도전", "vip15": "상점", "paid": "상점", "attend": "일일", "comp": "소환", "dun": "던전"}   # 누르면 그 업적을 하러 가는 화면
 
 
 func _ach_medal(parent: Node, fam: String, n: int, sz: float) -> void:   # 둥근 메달 (같은 종류를 깬 만큼 동·은·금)
@@ -12600,6 +12658,10 @@ func _refresh() -> void:
 		get_tree().call_group("lead", "queue_redraw")
 		profile_face.texture = load("res://assets/art/face_%s.png" % battle_view.lead)
 	profile_name.text = "%s Lv.%d%s" % [Lang.own(gm.nick), hl[0], "   VIP %d" % gm.vip_level() if gm.vip_level() > 0 else ""]
+	var vb5 := gm.vip_level() / 5   # VIP 5·10·15 마다 얼굴 틀 색이 오름
+	if int(profile_face.get_meta("vb", 0)) != vb5:
+		profile_face.set_meta("vb", vb5)
+		(profile_face.get_parent() as Control).add_theme_stylebox_override("panel", _grade_box(Codex.rarities[vb5 + 2]["color"], 4))
 	profile_name.add_theme_font_size_override("font_size", 15 if gm.nick.length() > 5 else 18)   # 여덟 글자 이름에 VIP 까지 붙으면 윗줄이 넘침
 	exp_bar.value = hl[1]
 	if _seen_level >= 0 and hl[0] > _seen_level and not battle_view.in_contest():
@@ -13485,10 +13547,12 @@ func _refresh_shop(gm: PlayerGame) -> void:   # _refresh 의 상점 부분
 	dshop_box.visible = dshop_lbl.visible
 	shop_ban.visible = shop_tab == "추천"
 	shop_ban.queue_redraw()
-	var bun := [] if shop_tab in ["추천", "한정"] else Packages.bundle(gm, SHOP_TABS[shop_tab])
+	var bun := _shop_bundle()
 	shop_all.visible = bun.size() >= 2
 	if shop_all.visible:
-		shop_all.text = "모두 구매   ₩" + _won(_bundle_won(bun))
+		shop_all.text = ("상점 전체 구매   ₩" if shop_tab == "추천" else "모두 구매   ₩") + _won(_bundle_won(bun))
+	for b in shop_tab_btns:   # 살 것이 없는 탭은 흐리게
+		b.modulate.a = 1.0 if b.get_meta("k") in ["추천", shop_tab] or SHOP_TABS[b.get_meta("k")].any(func(c): return Packages.ids(c).any(func(id): return Packages.can_buy(gm, id))) else 0.5
 	shop_tab_btns[0].get_parent().visible = page_title.text == "상점"
 	pkg_head_btn.text = "패키지" if page_title.text != "상점" else "VIP %d" % gm.vip_level() if gm.vip_level() > 0 else "VIP"
 	var vg: bool = page_title.text == "상점" and gm.vip_level() > gm.vip_gift
@@ -13551,6 +13615,13 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # _refresh_shop 의 상품 줄
 			row[2].text = LIM_WHEN[id]
 		if id in PlayerGame.ONE_TIME and gm.owned[id]:
 			row[2].text = "보유 중"
+	var bv := 0   # 효율 딱지는 보이는 것 가운데 가장 높은 상품에만
+	var bids := pkg_rows.keys().filter(func(id): return pkg_rows[id][0].visible and pkg_rows[id][2].has_meta("badge") and pkg_rows[id][2].get_meta("badge") != null and pkg_rows[id][2].get_meta("badge").visible and pkg_rows[id][2].get_meta("badge").get_meta("faces")[0].text == "효율")
+	for id in bids:
+		bv = maxi(bv, Packages.value(gm, id))
+	for id in bids:
+		if Packages.value(gm, id) < bv:
+			pkg_rows[id][2].get_meta("badge").visible = false
 	for cat in pkg_heads:   # 다 산 상품은 분류 맨 아래로
 		var pstep := func(id: String) -> bool: return Packages.next(id) != "" or Packages.prev(id) != ""   # 단계 상품을 맨 앞에
 		var pks: Array = Packages.ids(cat).filter(pstep) + Packages.ids(cat).filter(func(id): return not pstep.call(id))

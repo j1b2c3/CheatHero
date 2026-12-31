@@ -151,7 +151,7 @@ static func next_goals(p) -> Array:   # 다음에 열리는 것, 다음 월드(�
 	var best := 0.9
 	var near := ""
 	for id: String in Achievements.TITLES:   # 스테이지 칭호는 위에 있고, VIP 는 권하지 않음
-		var r := 0.0 if p.ach_done.has(id) or id.get_slice("_", 0) in ["stage", "world", "vip15"] else Achievements.ratio(p, id)
+		var r := 0.0 if p.ach_done.has(id) or id.get_slice("_", 0) in ["stage", "world", "vip15", "paid"] else Achievements.ratio(p, id)
 		if r >= best and r < 1.0:
 			best = r
 			near = id
