@@ -13,7 +13,7 @@ var _rate_hid := false
 var sleep_layer: ColorRect   # 절전 모드 검은 화면 (누르면 해제)
 var sleep_label: Label
 var _utc_day := -1   # 지금 세션의 UTC 날짜 (자정 넘김 감지)
-var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 시작 골드, 시작 최고 스테이지]
+var _sleep_start := [0.0, 0.0, 0]   # [시작 시각(초), 가진 것, 스테이지, 환생, 승급, 전투력]
 var sleep_gain: HBoxContainer
 var sleep_clock: Label
 var grow_btn: Button   # 성장 가이드 버튼
@@ -597,8 +597,9 @@ func _ready() -> void:
 	if game.load_from(SAVE_PATH, func(): was.append_array(_purse())):   # 시작할 때 이어하기
 		if game.loops > 0:   # 환생한 뒤엔 1레벨이 +0.01% 라 하나씩 누를 일이 없음 → [최대]로 시작
 			grow_mult_btns[-1].pressed.emit()
-		if game.offline_msg != "":   # 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
-			_offline_popup(_swept(was))
+		var sw := _swept(was)
+		if game.offline_msg != "" and not (sw.is_empty() and _offline_brief()):   # 오프라인 보상 팝업 (장르 공통 '자리 비운 동안' 카드)
+			_offline_popup(sw)
 			if Daily.attend_ready(game):   # 접속 보상 창을 닫으면 출석판이 이어서 뜸
 				_attend_wait = true
 		elif Daily.attend_ready(game):
@@ -629,6 +630,18 @@ func _swept(was: Array) -> Array:   # 지난 날 소탕으로 늘어난 것 (방
 		if d >= 1.0 and k in ["cur_stone", "cur_gem", "cur_gold", "rune"]:   # 재료 열 가지까지 다 적지 않음
 			out.append([now[i][0], d])
 	return out
+
+
+func _offline_brief() -> bool:   # 메신저 답장만 하고 온 사이에는 창 대신 알림 한 줄
+	if game.offline_span[0] >= SLEEP_SHOW:
+		return false
+	game.idle_news += game.offline_gems * (2.0 if Ads.skip(game) else 1.0)
+	if Ads.skip(game):
+		game.double_offline()
+	game.offline_gold = 0.0
+	game.offline_gems = 0.0
+	game.offline_items = [0.0, 0.0, 0.0]
+	return true
 
 
 func _offline_popup(swept := []) -> ConfirmationDialog:
@@ -1052,9 +1065,10 @@ func _sleep_on() -> void:
 			safe_root.visible = not _sleeping()   # 메뉴까지 통째로 끔. 안쪽은 그대로라 깨면 보던 화면
 			side_bg.self_modulate = Color.BLACK if _sleeping() else Color.WHITE   # 양옆도 끔
 			_sleep_got()
+			_bgm_sleep()
 			_fps())
 		add_child(sleep_layer)
-	_sleep_start = [Time.get_ticks_msec() / 1000.0, _purse(), game.g]
+	_sleep_start = [Time.get_ticks_msec() / 1000.0, _purse(), game.g, game.loops, game.tier, game.cp()]
 	_nap = []
 	for w in find_children("*", "Window", true, false):   # 창은 늘 맨 위에 그려져서 화면 밖으로 치워 두고, 깨면 제자리로
 		if w.visible:
@@ -1088,8 +1102,17 @@ func _sleep_text() -> void:
 	sleep_clock.text = Time.get_time_string_from_system().left(5)
 	(sleep_clock.get_parent() as Control).position = Vector2(cos(floorf(sec / 60.0) * 2.4) * 60.0, sin(floorf(sec / 60.0) * 2.4) * 140.0 - 40.0)   # 밤새 같은 자리에 떠 있어 화면에 자국이 남지 않게 1분마다 옮김
 	var s0: int = _sleep_start[2]
-	sleep_label.text = "%s\n%d:%02d:%02d" % [Formulas.label(game.g) if game.g <= s0 else "%s ▶ %s" % [Formulas.label(s0), Formulas.label(game.g)], int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
+	sleep_label.text = "%s\n%d:%02d:%02d" % ["   ".join(_sleep_did()) if game.loops > _sleep_start[3] else Formulas.label(game.g) if game.g <= s0 else "%s ▶ %s" % [Formulas.label(s0), Formulas.label(game.g)], int(sec / 3600.0), int(sec / 60.0) % 60, int(sec) % 60]
 	_chips(sleep_gain, _slept().slice(0, 5), 34)
+
+
+func _sleep_did() -> PackedStringArray:   # 환생한 밤에는 스테이지와 재화가 줄어 보여서 한 일을 대신 적음
+	var out: PackedStringArray = ["환생 +%d" % (game.loops - _sleep_start[3])]
+	if game.tier > _sleep_start[4]:
+		out.append("승급 +%d단" % (game.tier - _sleep_start[4]))
+	if game.cp() > _sleep_start[5] * 1.05:
+		out.append("전투력 x%s" % NumFmt.korean(game.cp() / _sleep_start[5]))
+	return out
 
 
 func _slept() -> Array:   # _sleep_text 에서 떼어 냄
@@ -1111,7 +1134,7 @@ func _sleep_got() -> void:
 		var got := _slept()
 		game.idle_news = 0.0   # 이 창에 들어 있음
 		if not got.is_empty():
-			_gain_popup("절전 보상", got)
+			_gain_popup("   ".join(_sleep_did()) if game.loops > _sleep_start[3] else "절전 보상", got)
 	_sleep_start = [0.0, 0.0, 0]
 
 
@@ -1970,9 +1993,18 @@ func _buzz(ms: int) -> int:   # 휴대폰 진동. 드물고 큰 순간에만 (SS
 	return ms
 
 
+const SFX_DB := {"boss_kill": -7.0, "s_fire": -4.0}   # 다른 소리보다 10 LU 넘게 튀던 것
+const KILL_GAP := 5000   # 빠른 배속에서 보스 처치음은 이만큼(ms)에 한 번
+var _kill_ms := -KILL_GAP
+
+
 func _sfx(nm: String, pitch := 1.0) -> void:   # pitch: 소환 등급이 오를수록 높은 음
 	if sfx_mute:
 		return
+	if nm == "boss_kill" and time_scale >= 10.0:
+		if Time.get_ticks_msec() - _kill_ms < KILL_GAP:
+			return
+		_kill_ms = Time.get_ticks_msec()
 	if not _sfx_players.has(nm):
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/sfx/%s.wav" % nm)
@@ -1985,7 +2017,7 @@ func _sfx(nm: String, pitch := 1.0) -> void:   # pitch: 소환 등급이 오를�
 			p.stream = rz
 		add_child(p)
 		_sfx_players[nm] = p
-	_sfx_players[nm].volume_db = linear_to_db(maxf(float(vol["sfx"]), 0.0001))   # 효과음 음량
+	_sfx_players[nm].volume_db = SFX_DB.get(nm, 0.0) + linear_to_db(maxf(float(vol["sfx"]), 0.0001))   # 효과음 음량
 	_sfx_players[nm].pitch_scale = pitch
 	_sfx_players[nm].play()
 
@@ -1993,6 +2025,7 @@ func _sfx(nm: String, pitch := 1.0) -> void:   # pitch: 소환 등급이 오를�
 # 배경 음악 (tools/gen_bgm.py). 설정에서 끔
 const BGM_DB := -5.0
 var bgm: AudioStreamPlayer
+var _bgm_tw: Tween
 
 
 # 음량 설정 (0~1, 0이면 끔) — 세이브와 별도 파일(user://settings.cfg)에 저장해 다음 실행에도 유지
@@ -2020,6 +2053,20 @@ var view_opt := {"dmg": true, "shake": true, "fx": true, "fps30": false, "sleep"
 
 func _fps() -> void:
 	Engine.max_fps = 10 if _sleeping() or _away and OS.has_feature("mobile") else 30 if view_opt["fps30"] or _away else 60   # 수직 동기화를 무시하는 PC 가 있어 늘 묶어 둠
+
+
+func _bgm_sleep() -> void:   # 절전에 들어가면 배경 음악을 줄여서 끄고, 풀면 이어서
+	if bgm == null:
+		return
+	if _bgm_tw != null:
+		_bgm_tw.kill()
+	_bgm_tw = create_tween()
+	if _sleeping():
+		_bgm_tw.tween_property(bgm, "volume_db", -50.0, 1.0)
+		_bgm_tw.tween_callback(func(): bgm.stream_paused = true)
+	else:
+		bgm.stream_paused = float(vol["bgm"]) <= 0.0
+		_bgm_tw.tween_property(bgm, "volume_db", BGM_DB + linear_to_db(maxf(float(vol["bgm"]), 0.0001)), 1.0)
 
 
 func _set_vol(k: String, v: float) -> void:
@@ -2055,8 +2102,8 @@ func _start_bgm() -> void:
 	_load_vol()
 	bgm = AudioStreamPlayer.new()
 	bgm.stream = load(bgm_path(1))
+	bgm.stream.loop = true
 	bgm.volume_db = -40.0
-	bgm.finished.connect(bgm.play)   # 끝나면 다시 (루프)
 	add_child(bgm)
 	bgm.play()
 	bgm.stream_paused = float(vol["bgm"]) <= 0.0   # 저장된 음량 0이면 꺼진 채 시작
@@ -2073,7 +2120,7 @@ static func bgm_path(w: int) -> String:
 
 
 func _bgm_world(w: int) -> void:
-	if bgm == null or w == _bgm_w:
+	if bgm == null or w == _bgm_w or _sleeping():
 		_bgm_at = 0
 		return
 	if _bgm_at == 0:
@@ -2082,10 +2129,14 @@ func _bgm_world(w: int) -> void:
 		return
 	_bgm_w = w
 	_bgm_at = 0
+	if _bgm_tw != null:
+		_bgm_tw.kill()
 	var tw := create_tween()
+	_bgm_tw = tw
 	tw.tween_property(bgm, "volume_db", -50.0, 1.2)
 	tw.tween_callback(func():
 		bgm.stream = load(bgm_path(w))
+		bgm.stream.loop = true
 		bgm.play()
 		bgm.stream_paused = float(vol["bgm"]) <= 0.0)
 	tw.tween_method(func(k: float): bgm.volume_db = BGM_DB + linear_to_db(maxf(float(vol["bgm"]) * k, 0.0001)), 0.0, 1.0, 1.5)
@@ -11423,6 +11474,9 @@ func _woke(now: float) -> bool:
 		game.offline_gems += old[1]
 		game.offline_items = range(3).map(func(i): return game.offline_items[i] + old[2][i])
 		game.offline_span[0] += old[3]
+	if old.is_empty() and swept.is_empty() and _offline_brief():
+		_attend_wait = _attend_wait or Daily.attend_ready(game)
+		return true
 	_woke_popup(swept)
 	return true
 
@@ -13000,7 +13054,8 @@ func _refresh() -> void:
 		gm.batch_news = 0
 		gm.batch_heroes = 0
 	if gm.exp_news > 0.0 and calm:
-		battle_view.toast(("원정 완료   다이아 +%s   훈련서 +%s" if gm.exp_mats[5] == 0.0 else "원정 완료   다이아 +%s   룬 +%s") % [NumFmt.korean(roundf(gm.exp_news)), NumFmt.korean(roundf(gm.exp_mats[0] + gm.exp_mats[1] + gm.exp_mats[2] + gm.exp_mats[3] if gm.exp_mats[5] == 0.0 else gm.exp_mats[5]))])
+		var xb: float = gm.exp_mats[0] + gm.exp_mats[1] + gm.exp_mats[2] + gm.exp_mats[3]
+		battle_view.toast(Lang.s("원정 완료   다이아 +%s") % NumFmt.korean(roundf(gm.exp_news)) + (Lang.s("   훈련서 +%s") % NumFmt.korean(roundf(xb)) if xb > 0.0 else "") + (Lang.s("   룬 +%s") % NumFmt.korean(roundf(gm.exp_mats[5])) if gm.exp_mats[5] > 0.0 else ""))
 		gm.exp_cards()
 	if gm.idle_news > 0.0 and calm:
 		battle_view.toast("방치 보상   다이아 +%s" % NumFmt.korean(gm.idle_news))

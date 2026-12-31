@@ -1040,6 +1040,20 @@ func _check_contest() -> void:
 	if slg != [0, 1]:
 		fails += 1
 		print("FAIL 절전 보상 창: ", slg)
+	_s._sleep_on()   # 환생한 밤에는 스테이지 대신 환생한 횟수. 잠깐 비운 방치 보상은 창 없이
+	_s.game.loops += 1
+	_s._sleep_text()
+	var slr: String = _s.sleep_label.text
+	_s.game.loops -= 1
+	_s._go_back()
+	_s.game.offline_span = [300.0, 36000.0]
+	var slb: Array = [_s._offline_brief()]
+	_s.game.offline_span = [3600.0, 36000.0]
+	slb.append(_s._offline_brief())
+	_s.game.idle_news = 0.0
+	if not slr.begins_with("환생 +1") or slb != [true, false]:
+		fails += 1
+		print("FAIL 절전 환생 글, 짧은 방치 ", slr, slb)
 	var pkt_g: PlayerGame = _s.game   # 상품 칸에 적힌 다이아·승급석·확정 카드가 실제로 들어오는 것과 같은지, 모든 상품
 	var pkt := []
 	var pkt_n := 0

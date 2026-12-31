@@ -2061,7 +2061,7 @@ func load_from(path_str: String, loaded := Callable()) -> bool:   # loaded: 지�
 		if not FileAccess.file_exists(p):
 			continue
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if parsed is Dictionary and parsed.has("version"):
+		if parsed is Dictionary and parsed.has_all(["version", "day", "holdings"]) and parsed["holdings"] is Array:   # 내용이 빠진 저장도 백업으로
 			if p != path_str:
 				DirAccess.copy_absolute(p, path_str)   # 상한 파일이 다음 저장 때 백업을 덮지 않게
 			from_dict(parsed)

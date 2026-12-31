@@ -701,7 +701,7 @@ func _test_player() -> void:
 	up.raid_runs = rwd[1]
 	_check("raid record per weakness", rw_a["first"] > 0 and rw_a["first"] == rw_a["today"] and rw_b["first"] == 0 and is_equal_approx(rw_got, rw_g), str([rw_run, rw_a, rw_b, rw_got, rw_g]))
 	var nxu := PlayerGame.new(3)   # 5월드부터 다음 개방에 강화 한도도
-	nxu.max_g = 21000
+	nxu.max_g = 21100
 	var nx_cap := Enhance.cap(nxu, 1) + Enhance.cap(nxu, 2)
 	var nx_t := Tutorial.next_unlock(nxu)
 	nxu.max_g = Enhance.cap_stage(nxu)
@@ -2592,6 +2592,19 @@ func _test_player() -> void:
 	Unlocks.dispatch(xr, "t1", 360)
 	Unlocks.advance(xr, 361.0)
 	_check("expedition rune", Unlocks.exp_role(xr, "t1") == Unlocks.EXP_RUNE and xr_r >= 10.0 and is_equal_approx(xr.runes - xr_b[0], xr_r) and str(xr.books) == str(xr_b[1]) and Unlocks.exp_turn(xr, "t1") and Unlocks.exp_role(xr, "t1") == 0, str([xr_r, xr.runes, xr_b]))
+	_check("team unlock notice", Unlocks.TEAMS.values().all(func(t): return Tutorial.UNLOCKS.any(func(u): return u[0] in [t[1], t[1] + 1] and str(u[1]).begins_with(t[0].left(3)))), str(Tutorial.UNLOCKS))   # 팀이 열리는 자리와 알림 자리가 같음
+	xr.exp_roles = {"t1": Unlocks.EXP_RUNE, "t2": 0, "t3": 1}   # 룬 팀이 데려간 영웅은 다른 팀에 또 나가지 않음
+	var xr_all: Array = ["t1", "t2", "t3"].reduce(func(a, t): return a + Unlocks.exp_heroes(xr, t), [])
+	_check("expedition heroes unique", xr_all.size() == 9 and xr_all.all(func(id): return xr_all.count(id) == 1), str(xr_all))
+	var hol_p := "user://hollow_test.json"   # 내용이 빠진 저장: 말없이 새 게임이 되지 않고 백업으로
+	for hol: Array in [["", "{\"version\":1,\"holdings\":null,\"day\":3}"], [".bak", JSON.stringify(xr.to_dict())]]:
+		var hol_f := FileAccess.open(hol_p + hol[0], FileAccess.WRITE)
+		hol_f.store_string(hol[1])
+		hol_f.close()
+	var hol_g := PlayerGame.new()
+	_check("hollow save uses backup", hol_g.load_from(hol_p) and hol_g.best == xr.best, str(hol_g.best))
+	for hol_x in ["", ".bak"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(hol_p + hol_x))
 	var au_r := PlayerGame.new(5)   # 저절로 도는 환생은 룬을 남김
 	au_r.best = 3000
 	for s in PlayerGame.SYS:

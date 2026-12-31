@@ -275,7 +275,7 @@ static func exp_reward(p, id: String, hours: int) -> float:
 
 
 const EXP_RUNE := 4   # 역할 자리에서 룬을 고른 팀
-const EXP_RUNES := 5.0   # SSR 셋이 8분에 가져오는 룬
+const EXP_RUNES := 10.0   # SSR 셋이 8분에 가져오는 룬
 const EXP_BOOK := 0.25   # 8분 원정이 가져오는 훈련서: SSR 셋이면 레이드 한 번의 이만큼
 
 
@@ -294,13 +294,13 @@ static func exp_turn(p, id: String) -> bool:   # 다음 역할로
 	return true
 
 
-static func exp_heroes(p, id: String) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 같은 역할이면 그다음 셋
+static func exp_heroes(p, id: String) -> Array:   # 그 역할에서 등급이 높은 셋. 앞 팀이 데려간 영웅은 뺌
 	Companions._ensure()
 	var r := exp_role(p, id)
-	var ids: Array = Companions.all.filter(func(c): return (r == EXP_RUNE or Companions.role_i(c["id"]) == r) and Companions.owned(p, c["id"]))
+	var used: Array = p.exp_roles.keys().filter(func(t): return t < id and team_open(p, t)).reduce(func(a, t): return a + exp_heroes(p, t), [])
+	var ids: Array = Companions.all.filter(func(c): return not used.has(c["id"]) and (r == EXP_RUNE or Companions.role_i(c["id"]) == r) and Companions.owned(p, c["id"]))
 	ids.sort_custom(func(a, b): return [a["rarity"], a["id"]] > [b["rarity"], b["id"]])
-	var n: int = p.exp_roles.keys().filter(func(t): return t < id and team_open(p, t) and exp_role(p, t) == r).size() * TEAMS[id][2]
-	return ids.slice(n, n + TEAMS[id][2]).map(func(c): return c["id"])
+	return ids.slice(0, TEAMS[id][2]).map(func(c): return c["id"])
 
 
 static func exp_books(p, id: String, hours: int) -> float:   # 고른 역할의 훈련서나 룬
