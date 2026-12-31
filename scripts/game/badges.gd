@@ -46,8 +46,6 @@ static func menus(p) -> Dictionary:   # 메뉴 이름 → true
 	for cs in Codex.SYS:   # 별 강화할 조각이 모인 도감 아이템이 있으면 그 메뉴에 점 (장르 공통 "강화 가능" 알림)
 		if Codex.list(cs).any(func(it): return Codex.can_up(p, it["id"])):
 			t0[PlayerGame.SYSTEM_NAMES[cs]] = true
-	if bond_ready(p):
-		out[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if comp_up(p):
 		t0[PlayerGame.SYSTEM_NAMES[Companions.SYS]] = true
 	if Companions.party(p).size() < mini(Companions.slots(p), Companions.discovered(p)):   # 영웅 — 빈 편성 칸이나 별 강화 가능

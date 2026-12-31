@@ -633,7 +633,6 @@
 "%s가 부족합니다": "Not enough %s",
 "재료가 부족합니다": "Not enough materials",
 "전체": "All",
-"모두 켜기": "Activate All",
 "전투력 +%.1f%%": "Power +%.1f%%",
 "영웅 %d/%d": "Heroes %d/%d",
 "보유 효과 +%.1f%%": "Owned Effect +%.1f%%",
@@ -1623,6 +1622,9 @@
 "%s 등장   %s": "%s grade   %s",
 "마왕   %s": "Demon King   %s",
 "레이드 x%s": "Raid x%s",
+"인연 %s   전투력 +%s%%": "Bond %s   CP +%s%%",
+"승급 %d단   전투력 +%s%%": "Tier %d   CP +%s%%",
+"전투력 x%s 필요": "Need x%s CP",
 "%s 교체  보스전 +%d%%": "Swap in %s  Boss +%d%%",
 "%s 교체  키우면 +%d%%": "Swap in %s  +%d%% once raised"
 }

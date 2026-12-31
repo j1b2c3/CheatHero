@@ -774,10 +774,11 @@ func _mon_n() -> int:   # 지금 서 있는 몬스터 수 (작게 3, 크게 5)
 	return 5 if size.y >= 700.0 else 3
 
 
-func _hit_mon() -> void:   # 세 대면 쓰러짐
+func _hit_mon() -> void:   # 세 대면 쓰러지고, 전투력이 넉넉하면 두 대나 한 대
 	_aim %= _mon_n()   # 화면이 작아지면 뒷줄은 없음
 	_hit_i = _aim
-	_mons[_aim][0] -= 0.34
+	var pr := float(info.get("ratio", 1.0))
+	_mons[_aim][0] -= 1.0 if pr >= 10.0 else 0.5 if pr >= 3.0 else 0.34
 	if _mons[_aim][0] <= 0.0:
 		_kill_mon()
 
@@ -1593,7 +1594,7 @@ func _draw() -> void:
 		var fs := 20 if _narrow() else 24
 		var fup := 14.0 if str(info.get("title", "")) == "" else 36.0
 		if _narrow():
-			fx = maxf(108.0, hx - font.get_string_size(Lang.s(_flash_txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0)
+			fx = maxf(chip_r + 8.0, hx - font.get_string_size(Lang.s(_flash_txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0)
 			fy = top_y - fup
 		if maxf(_banner_t, _fail_t) > 0.0:   # 개방·실패 띠 아래로
 			fy = size.y * 0.36 + 98.0

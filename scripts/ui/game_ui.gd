@@ -1843,7 +1843,7 @@ func _wall_draw(ci: CanvasItem, sz: Vector2) -> void:   # 막힌 보스 앞의 �
 		_mid_text(ci, 33.0, sz.x, "남은 체력 %d%%" % ceili(game.boss_last[1] * 100.0), 20, Color.WHITE)
 	else:
 		ci.draw_rect(Rect2(12, 12, sz.x - 24.0, 28), Color(0.05, 0.05, 0.12, 0.8))
-		_mid_text(ci, 33.0, sz.x, "필요 전투력 %s" % NumFmt.cp(game.req()), 20, Color.WHITE)
+		_mid_text(ci, 33.0, sz.x, "전투력 x%s 필요" % NumFmt.korean(maxf(ceilf(10.0 / game.ratio()) / 10.0, 1.1)), 20, Color.WHITE)
 
 
 func _attend_popup() -> void:
@@ -2728,7 +2728,7 @@ func _build_battle(root: Node) -> void:
 		while game.promote():
 			pn += 1
 		if pn > 0:
-			battle_view.banner("승급 %d단" % game.tier)
+			battle_view.banner("승급 %d단   전투력 +%s%%" % [game.tier, _short_pct((pow(Formulas.TIER_MULT, pn) - 1.0) * 100.0)])
 			battle_view.power_up()
 			_sfx("promote")
 			if grow_dg_btn.is_visible_in_tree():
@@ -2954,7 +2954,7 @@ func _build_system_pages() -> void:
 			_build_codex_grid(v, si)
 		elif si == Companions.SYS:   # 영웅 — 핵심 뽑기 (companions.gd)
 			_build_comp(v)
-			_build_bonds(seg[1][3], seg[0][3])
+			_build_bonds(seg[1][3])
 		enh_titles[si] = seg[0][1]
 		opt_titles[si] = seg[0][2]
 		var card: Control = enh_cards[si]
@@ -3769,7 +3769,7 @@ func _boost(c: Control, txt: String) -> void:   # 강화한 칸: 금빛이 훑�
 			var fs := 26
 			var tx: String = o.get_meta("txt")
 			var w := get_theme_default_font().get_string_size(Lang.s(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, (4.0 if sz.y < 120.0 else sz.y * 0.26 + 9.0) - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
+			_pic_text(o, Vector2(sz.x * 0.65 - w / 2.0, (sz.y * 0.5 + 14.0 if sz.y < 120.0 else sz.y * 0.26 + 9.0) - 22.0 * t), tx, fs, Color(0.55, 1.0, 0.55, minf(5.0 - 5.0 * t, 1.0))))
 		o.create_tween().set_loops().tween_callback(func():
 			if Time.get_ticks_msec() - int(o.get_meta("t0")) > 800:
 				o.queue_free()
@@ -4252,7 +4252,7 @@ func _build_comp(v: VBoxContainer) -> void:
 var bond_ui := {}
 
 
-func _build_bonds(v: VBoxContainer, tab: Button) -> void:
+func _build_bonds(v: VBoxContainer) -> void:
 	Companions._ensure()
 	var top := HBoxContainer.new()
 	_card(v).add_child(top)
@@ -4261,18 +4261,6 @@ func _build_bonds(v: VBoxContainer, tab: Button) -> void:
 	sum.add_theme_color_override("font_color", UiTheme.GOLD)
 	sum.add_theme_font_size_override("font_size", 20)
 	top.add_child(sum)
-	var go := _btn(top, "모두 켜기", func():
-		var ups := Companions.bond_all(game)
-		_sfx("enhance")
-		for i in ups:
-			var c: Control = bond_ui["rows"][i]["card"]
-			var up: Node = c   # 반쯤 가려진 칸에서는 빛이 아래 메뉴까지 덮으므로 다 보이는 칸만
-			while up != null and not up is ScrollContainer:
-				up = up.get_parent()
-			if c.is_visible_in_tree() and up != null and up.get_global_rect().encloses(c.get_global_rect()):
-				_boost(c, "+%.1f%%" % (Companions.bond_pct(i, Companions.bond_lv(game, i)) * 100.0))
-		_refresh())
-	go.custom_minimum_size.x = 170
 	var rows: Array = []
 	for i in range(Companions.BONDS.size()):
 		var c := _card(v)
@@ -4300,17 +4288,13 @@ func _build_bonds(v: VBoxContainer, tab: Button) -> void:
 		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(lv)
 		rows.append({"card": c.get_parent(), "faces": faces, "name": nm, "eff": ef, "lv": lv})
-	bond_ui = {"box": v, "tab": tab, "sum": sum, "go": go, "rows": rows}
+	bond_ui = {"box": v, "sum": sum, "rows": rows}
 
 
 func _refresh_bonds() -> void:
-	var on := Badges.bond_ready(game)
-	_dot_on(bond_ui["tab"], on)
 	if not bond_ui["box"].is_visible_in_tree():
 		return
 	bond_ui["sum"].text = "전투력 +%.1f%%" % ((Companions.bond_mult(game) - 1.0) * 100.0)
-	bond_ui["go"].disabled = not on
-	_hl(bond_ui["go"], on)
 	var order: Array = []
 	for i in range(bond_ui["rows"].size()):
 		var r: Dictionary = bond_ui["rows"][i]
@@ -11880,8 +11864,6 @@ func _open_page(nm: String) -> void:
 			enh_titles[esi].pressed.emit()
 		elif Options.empty(game, esi) or Options.spare(game, esi) >= 0:
 			opt_titles[esi].pressed.emit()
-		elif esi == Companions.SYS and Badges.bond_ready(game):
-			bond_ui["tab"].pressed.emit()
 	if c is ScrollContainer:
 		(c as ScrollContainer).scroll_vertical = 0
 	var psb := UiTheme.tex("panel_in", 12, 12)   # 메뉴마다 판의 색조가 달라 어디에 있는지 색으로 알게
@@ -12441,6 +12423,7 @@ func _menu_lock(nm: String, stage: int) -> void:   # 아직 안 열린 메뉴: �
 var _icons_done := false   # 탭 아이콘은 첫 갱신에서 한 번만 적용 (탭이 모두 만들어진 뒤)
 var _seen_dg := -1   # 새 던전 개방 알림용 (개방된 던전 수)
 var _ready_done := false   # _ready 완료 여부 (자동 저장 보호)
+var _cp_held := false   # 창을 닫으면 보일 상승분이 있음
 var _last_cp := -1.0   # 전투력 상승 알림용 직전 기본 전투력
 var _seen_world := -1   # 마지막으로 확인한 소환 풀 월드 (개방 알림용)
 
@@ -12535,9 +12518,15 @@ func _refresh() -> void:
 	if side_bg.visible:
 		side_bg.texture = UiTheme.backdrop(Formulas.world_of(gm.g))
 	var cpn := gm.cp()   # 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
-	if _last_cp > 0.0 and cpn > _last_cp * 1.005 and not battle_view.in_contest():
+	var held := _modal_open() and cpn > _last_cp   # 창 뒤에서 사라지지 않게, 닫는 순간 한 번에 보임
+	if _last_cp > 0.0 and cpn > _last_cp * 1.005 and not battle_view.in_contest() and not held:
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
-	_last_cp = cpn
+		if _cp_held and cpn >= _last_cp * 1.5:   # 산 것과 뽑은 것으로 크게 세졌을 때
+			battle_view.banner("전투력 x%s" % NumFmt.korean(cpn / _last_cp))
+			battle_view.power_up()
+	if not held or _last_cp < 0.0:
+		_last_cp = cpn
+	_cp_held = held
 	var auto_sys: Array = []   # 이번에 자동 편성한 시스템 (알림 한 줄로)
 	for ns in Items.SYS:   # 새 아이템 발견 알림 (처음 갱신 때는 기준만 잡음)
 		var newl: Array = []
@@ -13166,7 +13155,7 @@ func _refresh() -> void:
 		hint.text = "마왕 처치!"
 	elif _at_wall():
 		hint.text = "보스에 막혔습니다. 소환·강화·승급으로 전투력을 올리거나, 기록을 넘겼다면 환생하세요."
-		hint.text = "필요 전투력 %s" % NumFmt.cp(gm.req())
+		hint.text = "전투력 x%s 필요" % NumFmt.korean(maxf(ceilf(10.0 / gm.ratio()) / 10.0, 1.1))   # 스킬과 보스 피해까지 넣은 값
 		if gm.ratio() >= 1.0:   # 스킬 버프까지 넣은 값
 			hint.text = "보스 도전 중"
 		var todo: Array = []
@@ -13205,6 +13194,11 @@ func _refresh() -> void:
 		_sfx("promote")
 	_climbing = climb
 	var calm := not _modal_open() and Time.get_ticks_msec() - _modal_ms > 600   # 켤 때 줄지어 뜨는 창 사이의 틈에 알림이 나와 다음 창 뒤에 깔리지 않게
+	if calm and Badges.bond_ready(gm):   # 다 모인 인연은 저절로 켜짐
+		var b0: float = Companions.bond_mult(gm)
+		var on_i := Companions.bond_all(gm)
+		battle_view.toast("인연 %s   전투력 +%s%%" % [Companions.BONDS[on_i[-1]][0], _short_pct((Companions.bond_mult(gm) / b0 - 1.0) * 100.0)])
+		_sfx("enhance")
 	if gm.promo_news and calm:
 		battle_view.toast("승급 %d단" % gm.tier + ("   증표 한도 +%d" % Formulas.MARK_CAP_PER_TIER if gm.marks >= Formulas.mark_cap(gm.tier - 1) else ""))   # 한도에 막혀 있었으면 환생이 다시 열림
 		battle_view.power_up()
@@ -13398,6 +13392,8 @@ func _refresh() -> void:
 			wish_btns[s].text = "등급 변경"
 	var sbest := gm.best_stat()   # [일괄 강화]와 같은 기준, 살 수 있는 것만 추천
 	grow_all_btn.visible = not gm.stat_auto   # 자동 강화 중에는 누를 일이 없어 숨기고 승급을 올려 보임
+	for mb in stat_auto_chk.get_parent().get_children().slice(2):   # 배수도 직접 올릴 때만
+		mb.visible = not gm.stat_auto
 	grow_all_btn.disabled = sbest < 0
 	grow_all_btn.text = "일괄 강화" if sbest >= 0 else "승급 필요" if gm.stat_wait_tier(0) and gm.stat_wait_tier(1) else "골드 부족"   # 왜 꺼졌는지 단추에 바로
 	_charge(grow_all_btn, clampf(gm.gold / range(4).map(func(i): return gm.stat_cost(i)).min(), 0.0, 1.0))
@@ -13427,6 +13423,8 @@ func _refresh() -> void:
 		stat_btns[i].text = "최대" if smax else "강화\n%s" % _grow_cost_text(gm, i)
 		stat_btns[i].icon = null if smax else UiTheme.icon("res://assets/icons/cur_gold.png", 26)
 		stat_btns[i].disabled = smax or gm.gold < gm.stat_cost(i)
+		if gm.stat_auto and not smax and stat_btns[i].disabled:   # 모으는 중: 막대가 차면 저절로 오름
+			stat_btns[i].text = "자동"
 		if gm.stat_wait_tier(i):
 			stat_btns[i].text = "승급 필요"
 			stat_btns[i].icon = null
