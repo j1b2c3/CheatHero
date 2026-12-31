@@ -1133,6 +1133,16 @@ func _check_contest() -> void:
 		print("FAIL 절전 뒤 배치 ", slp)
 	_s.page_big = sbg
 	_s._close_page()
+	_s._lost = {}   # 못 이기는 탑: 처음에는 모자란 만큼 남기고 지고, 그대로면 바로 할 일로
+	var tl_n := [0]
+	_s._tower_lose("무한의 탑", 10, 7, 0.25, func(): tl_n[0] += 1)
+	_s.battle_view._ct["t"] = BattleView.CT_T - 0.01
+	var tl_a: Array = [_s.battle_view._ct["win"], snappedf(_s.battle_view._ct_prog(), 0.01), tl_n[0]]
+	_s.battle_view._ct_step(0.02)
+	_s._tower_lose("무한의 탑", 10, 7, 0.25, func(): tl_n[0] += 1)
+	if tl_a != [false, 0.25, 0] or tl_n[0] != 2 or _s.battle_view.in_contest():
+		fails += 1
+		print("FAIL 탑에서 지는 장면 ", tl_a, tl_n)
 	_s.battle_view.contest(1, [1], "검사", 0, 5, "마리", "승리")   # 던전 전투 중 뒤로 가기는 결과로
 	_s.ending_layer = null
 	_s._go_back()

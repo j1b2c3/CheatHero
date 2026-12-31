@@ -52,6 +52,13 @@ func _draw_bg() -> void:
 	if _bg_at.is_empty():
 		return
 	var h: float = _bg_at["h"]
+	if _bg_at["up"] > 0.0:   # 앞 층은 아래로 내려가고 새 층이 위에서 내려옴
+		var uy: float = -_bg_at["up"] * h
+		var ut := _pix(_bg_at["tex"], h)
+		var uw := ut.get_width() * h / ut.get_height()
+		for y in [uy, uy + h]:
+			_bg_ci.draw_texture_rect(ut, Rect2(-_bg_at["off"], y, uw, h), false)
+		return
 	for q in [[_bg_at["tex"], 1.0], [_bg_at["old"], _bg_at["a"]]]:   # 지금 풍경, 옅어지는 앞 풍경
 		if q[0] == null or q[1] <= 0.0:
 			continue
@@ -288,7 +295,7 @@ func _ct_n() -> int:   # 많이 올라도 네 번으로 나눠 적이 하나씩 
 
 func _ct_prog() -> float:   # 지금까지 잡은 수(소수점은 싸우는 적의 닳은 체력)
 	var n := _ct_n()
-	return minf(float(n), n * float(_ct["t"]) / (_ct_len() - CT_END)) * (1.0 if _ct["win"] else 0.7)
+	return minf(float(n), n * float(_ct["t"]) / (_ct_len() - CT_END)) * (1.0 if _ct["win"] else 1.0 - float(_ct.get("foe", 0.3)))   # foe: 지고 남는 적의 체력
 
 
 func _ct_over() -> bool:   # 대전이 끝나고 결과 리본이 떠 있는 동안
@@ -299,6 +306,7 @@ func _ct_step(dt: float) -> void:
 	_ct["t"] += dt
 	_warn_t = 0.0
 	_fail_t = 0.0
+	_ct["up"] = maxf(float(_ct.get("up", 0.0)) - dt / 0.35, 0.0)
 	if int(_ct_prog()) > int(_ct["n"]):
 		_ct["n"] = int(_ct_prog())
 		var at := _b_rect.get_center()
@@ -306,6 +314,8 @@ func _ct_step(dt: float) -> void:
 			_poofs.append([at, 0.0])
 			_bdie = BDIE_T if _b_pic != null and _ct["win"] and int(_ct["n"]) >= _ct_n() else 0.0   # 큰 폭발은 마지막 적만: 다음 적을 덮지 않게
 			_bin = 0.0
+		if _ct["unit"] == "층" and int(_ct["n"]) < _ct_n():   # 탑은 다음 층으로 올라감
+			_ct["up"] = 1.0
 		var last := int(_ct["n"]) >= _ct_n()   # 큰 소리와 흔들림은 마지막 한 번만
 		sfx.call("boss_kill" if last else "hit")
 		_shake_t = 0.2 if last else 0.06
@@ -1166,10 +1176,12 @@ func _draw() -> void:
 		_bg_tex = UiTheme.backdrop(wd, bgk.trim_prefix(str(wd)))
 	var bgt := _bg_tex
 	var bgw := bgt.get_width() * h / bgt.get_height()
-	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t) * (4.0 if in_contest() else 1.0), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h}
+	_bg_at = {"tex": bgt, "old": _bg_old, "a": 1.0 - (_t - _bg_t) * (4.0 if in_contest() else 1.0), "off": maxf((bgw - w) / 2.0, 0.0) if in_contest() else _scroll, "w": w, "h": h, "up": ease(float(_ct.get("up", 0.0)), 2.0)}
 	_bg_ci.position = shk
 	_bg_ci.size = size   # 크기가 0이면 흔들려 밀릴 때 화면 밖으로 여겨 그리지 않음
 	_bg_ci.queue_redraw()
+	if _bg_at["up"] > 0.0:   # 층 사이 바닥
+		draw_rect(Rect2(0, h - _bg_at["up"] * h - 14.0, w, 28), Color(0.07, 0.07, 0.14))
 	draw_polygon(PackedVector2Array([Vector2(0, ground - 30.0 * k), Vector2(w, ground - 30.0 * k), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.3)]))   # 발밑부터 어둡게
 	for wi in range(16 if _run > 0.0 else 0):   # 질주 바람 줄: 영웅 뒤에, 양끝은 흐리게
 		var wl := (60.0 + 26.0 * (wi % 5)) * k

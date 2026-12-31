@@ -9632,7 +9632,7 @@ func _claim(title: String, fn: Callable, show := Callable(), paid := 0.0, res :=
 			await battle_view.contest_done
 	if not got.is_empty():
 		var win: bool = res.get("win", true)
-		_gain_popup(res.get("title", title) if win else "패배", got, win, res.get("acts", []))
+		_gain_popup(res.get("title", title) if win else "패배", got, win, res.get("acts", []), res.get("next", []))
 
 
 func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
@@ -9683,7 +9683,7 @@ func _gain_cards(box: Node, items: Array, h := 52) -> void:   # h 그림 높이
 		cv.add_child(l)
 
 
-func _gain_popup(title: String, items: Array, win := true, acts := []) -> void:   # acts: 띠를 닫고 이어서 할 일 [[글, 할 일]]
+func _gain_popup(title: String, items: Array, win := true, acts := [], next := []) -> void:   # acts: 띠를 닫고 이어서 할 일 [[글, 할 일]] / next: 다음 층이나 단계 [글, 찬 만큼]
 	if not is_inside_tree():
 		return
 	_sfx("reward" if win else "fail")
@@ -9755,6 +9755,26 @@ func _gain_popup(title: String, items: Array, win := true, acts := []) -> void: 
 	crest.set_meta("t0", Time.get_ticks_msec())
 	crest.create_tween().set_loops().tween_callback(crest.queue_redraw).set_delay(0.03)
 	_gain_cards(v, items, 116 if items.size() == 1 else 76 if items.size() < 4 else 52 if items.size() > 12 else 60)
+	if not next.is_empty():
+		var nr := HBoxContainer.new()
+		nr.alignment = BoxContainer.ALIGNMENT_CENTER
+		nr.add_theme_constant_override("separation", 12)
+		v.add_child(nr)
+		var nl := Label.new()
+		nl.text = next[0]
+		nr.add_child(nl)
+		var nb := _pbar()
+		nb.show_percentage = false
+		nb.max_value = 1.0
+		nb.step = 0.001
+		nb.value = next[1]
+		nb.custom_minimum_size = Vector2(280, 14)
+		nb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nr.add_child(nb)
+		var np := Label.new()
+		np.text = "%d%%" % int(next[1] * 100.0)
+		np.add_theme_color_override("font_color", UiTheme.GOLD)
+		nr.add_child(np)
 	var hint := Label.new()
 	hint.text = "화면을 눌러 닫기"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -9846,7 +9866,8 @@ func _build_contents() -> void:
 		_claim("레이드 보상", func():
 			for i in range(rn):
 				r.merge(Unlocks.run_raid(game))
-			r["title"] = "신기록!  %d ▶ %d단계" % [r["today"] - r["first"], r["today"]] if r.get("first", 0) > 0 else "레이드 %d단계" % r.get("level", 0), func():
+			r["title"] = "신기록!  %d ▶ %d단계" % [r["today"] - r["first"], r["today"]] if r.get("first", 0) > 0 else "레이드 %d단계" % r.get("level", 0)
+			r["next"] = ["%d단계" % (Unlocks.raid_today(game) + 1), Unlocks.raid_near(game)], func():
 			if r["first"] <= 0:   # 새 기록이 없으면 탑처럼 보상만
 				return
 			ct_cast = [Unlocks.RAID_NAMES[r["boss"]], HeroParty.team(game, "raid"), HeroParty.RAID_TEAM]
@@ -9857,7 +9878,7 @@ func _build_contents() -> void:
 	var climb := func():
 		var f0 := game.tower_floor
 		var tr := {}
-		_claim("무한의 탑", func(): Unlocks.run_tower(game); tr["title"] = "무한의 탑 %d층" % game.tower_floor, func():
+		_claim("무한의 탑", func(): Unlocks.run_tower(game); tr.merge({"title": "무한의 탑 %d층" % game.tower_floor, "next": ["%d층" % (game.tower_floor + 1), Unlocks.tower_near(game)] if game.tower_floor < Unlocks.tower_max_floor(game) else []}), func():
 			if game.tower_floor == f0:   # 소탕만 한 날은 오르는 장면 없이 보상만
 				return
 			var tw := (f0 / 10) % 10 + 1
@@ -9867,7 +9888,7 @@ func _build_contents() -> void:
 		if Unlocks.tower_can(game):
 			climb.call()
 		else:
-			_grow_guide())
+			_tower_lose("무한의 탑", 10, game.tower_floor, Unlocks.tower_near(game), _grow_guide))
 	var ht := _banner(v, 7, null, "영웅의 탑")
 	ht["pic"].hide()
 	((ht["root"].get_child(1) as TextureRect).texture as GradientTexture2D).gradient.set_color(0, Color(0.05, 0.06, 0.14, 0.8))   # 그림이 없어 글이 왼쪽 끝에서 시작함
@@ -9876,7 +9897,8 @@ func _build_contents() -> void:
 		if HeroParty.tower_can(game):
 			_hero_climb()
 		else:
-			_hero_popup("tower"))
+			ct_cast = ["영웅의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
+			_tower_lose("영웅의 탑", 7, game.hero_floor, HeroParty.near(game), _hero_popup.bind("tower")))
 	ht["row"] = HBoxContainer.new()
 	ht["body"].add_child(ht["row"])
 	for i in range(HeroParty.SIZE["tower"]):   # 편성한 여덟 명
@@ -9932,11 +9954,29 @@ func _build_contents() -> void:
 		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
+var _lost := {}   # 탑마다 마지막으로 진 [층, %]
+
+
+func _tower_lose(nm: String, bg: int, f: int, near: float, then: Callable) -> void:   # 못 이기는 층: 모자란 만큼 남기고 진 뒤 할 일. 그대로면 두 번 보이지 않음
+	if battle_view.in_contest():
+		return
+	var key := [f, int(near * 100.0)]
+	if _lost.get(nm, []) != key:
+		_lost[nm] = key
+		battle_view.contest(bg, ["boss_%d" % ((f / 10) % 10 + 1)], nm, f + 1, f + 2, "층", "%d층 %d%%" % [f + 1, key[1]], false)
+		battle_view._ct["foe"] = clampf(1.0 - near, 0.02, 0.95)
+		if nm == ct_cast[0]:
+			battle_view._ct["waves"] = ceili(ct_cast[1].size() / float(ct_cast[2]))
+		_sfx("fail")
+		await battle_view.contest_done
+	then.call()
+
+
 func _hero_climb() -> void:   # 닿는 층까지 한 번에
 	var f0: int = game.hero_floor
 	ct_cast = ["영웅의 탑", HeroParty.team(game, "tower"), HeroParty.SIZE["tower"] / 2]
 	var tr := {}
-	_claim("영웅의 탑", func(): HeroParty.climb(game); tr["title"] = "영웅의 탑 %d층" % game.hero_floor, func():
+	_claim("영웅의 탑", func(): HeroParty.climb(game); tr.merge({"title": "영웅의 탑 %d층" % game.hero_floor, "next": ["%d층" % (game.hero_floor + 1), HeroParty.near(game)]}), func():
 		var tw := (f0 / 10) % 10 + 1
 		battle_view.contest(7, BattleView.world_mons(tw).map(func(m): return "mon_%s_%d" % [m, tw]) + ["boss_%d" % tw], "영웅의 탑", f0, game.hero_floor, "층", "%d층 돌파!" % game.hero_floor)
 		battle_view._ct.merge({"waves": ceili(ct_cast[1].size() / float(ct_cast[2])), "left": 0.15 + 0.6 * HeroParty.near(game)}), 0.0, tr)
@@ -10094,7 +10134,8 @@ func _hero_popup(kind: String) -> void:   # 여러 영웅 편성: 위는 편성 
 		go.disabled = not can
 		_hl(auto, ab)
 		_hl(go, can and not ab)
-		_hl(up, not raid and not can and not ab and ids.any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함
+		hl.visible = raid or HeroParty.mixed(ids) or ab   # 가장 센 편성에 없는 보너스는 놓친 것처럼 보이지 않게
+		_hl(up, not raid and not can and not ab and ids.any(func(id): return Companions.can_up(game, id)) and not Companions.party(game).any(func(id): return Companions.can_up(game, id))))   # 막혔으면 키우기를 권함. 전투 편성을 키울 재료면 거기에 먼저
 	upd.call()
 	dlg.visibility_changed.connect(func(): if not dlg.visible: dlg.queue_free())
 	_top_win().add_child(dlg)
@@ -10221,7 +10262,8 @@ func _refresh_contents() -> void:
 				rb.disabled = gm.exp_teams.has(id)
 				rb.icon = UiTheme.icon("res://assets/icons/%s.png" % Unlocks.exp_icon(Unlocks.exp_role(gm, id)), 28)
 				rb.tooltip_text = (Companions.ROLES + ["룬"])[Unlocks.exp_role(gm, id)]
-				rb.text = "+%s" % [NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
+				var rr := Unlocks.exp_role(gm, id)   # 가진 수를 함께: 모자란 것을 고름
+				rb.text = "%s  +%s" % [NumFmt.korean(floorf(gm.runes if rr == Unlocks.EXP_RUNE else gm.books[rr])), NumFmt.korean(Unlocks.exp_books(gm, id, int(gm.exp_teams[id]["hours"]) if rb.disabled else 8 if Daily.count(gm, "exp") == 0 else 360))]   # 금색으로 권하는 시간
 	for k in kinds:
 		ct[k]["sub"].visible = ct[k]["sub"].text != ""
 

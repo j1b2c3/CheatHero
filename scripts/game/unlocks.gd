@@ -190,6 +190,10 @@ static func tower_need(p) -> float:   # 다음 층에 필요한 전투력. 화�
 	return tower_floor_req(p.tower_floor + 1) / (p.event_cp_mult() * Codex.eff(p, 13))
 
 
+static func tower_near(p) -> float:   # 다음 층까지 얼마나 찼는지
+	return clampf(p.cp() * p.ad_buff() / tower_need(p), 0.0, 1.0)
+
+
 static func tower_reach(p) -> int:   # 지금 도전하면 닿는 층
 	var power: float = p.cp() * p.ad_buff() * p.event_cp_mult() * Codex.eff(p, 13)
 	var f: int = p.tower_floor
