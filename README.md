@@ -4,7 +4,7 @@
 
 <table>
 <tr>
-<td><img src="docs/images/battle.jpg" width="240" alt="화산 요새에서 영웅들이 자동으로 싸우는 전투 화면"></td>
+<td><img src="docs/images/battle.jpg" width="240" alt="심해 왕국에서 영웅 다섯이 자동으로 싸우는 전투 화면"></td>
 <td><img src="docs/images/summon.jpg" width="240" alt="UR 영웅이 가운데 선 소환 화면"></td>
 <td><img src="docs/images/companions.jpg" width="240" alt="영웅 다섯을 편성하는 화면"></td>
 </tr>
@@ -15,8 +15,8 @@
 </tr>
 <tr>
 <td><img src="docs/images/dungeon.jpg" width="240" alt="골드, 강화, 스탯 던전 목록"></td>
-<td><img src="docs/images/event.jpg" width="240" alt="시즌 이벤트 미션 화면"></td>
-<td><img src="docs/images/shop.jpg" width="240" alt="여우 상인이 있는 일간 패키지 상점"></td>
+<td><img src="docs/images/event.jpg" width="240" alt="주사위와 시즌 교환소가 있는 이벤트 화면"></td>
+<td><img src="docs/images/shop.jpg" width="240" alt="일간 패키지 상점"></td>
 </tr>
 <tr>
 <td align="center">던전</td>

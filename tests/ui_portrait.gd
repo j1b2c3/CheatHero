@@ -100,7 +100,7 @@ func _process(_dt: float) -> bool:
 		_s._layout_page(false)
 		_s._refresh()
 		var sbn: int = _s.side_btns.values().filter(func(q): return q.visible).size()
-		if sbn != 3 or _s._side_cols[1].offset_top < _s._side_cols[0].offset_top + sbn * 85.0:
+		if sbn != 3 or _s._side_cols[1].offset_top < _s._side_cols[0].offset_top + _s._side_cols[0].get_combined_minimum_size().y:
 			fails += 1
 			print("FAIL side column overlap ", sbn, " ", _s._side_cols[1].offset_top)
 		fails += _err.n

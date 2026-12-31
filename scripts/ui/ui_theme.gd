@@ -245,6 +245,7 @@ static func make() -> Theme:
 	t.set_color("font_outline_color", "PayButton", Color("0c3a1c"))
 	for st in ["normal", "hover"]:   # 켜고 끄는 스위치도 보조 단추 색
 		t.set_stylebox(st, "CheckButton", t.get_stylebox(st, "SubButton"))
+		t.set_stylebox({"normal": "pressed", "hover": "hover_pressed"}[st], "CheckButton", t.get_stylebox(st, "SubButton"))   # 켜 두어도 금색이 되지 않게
 	# 탭 (아래쪽 메뉴)
 	t.set_stylebox("tab_selected", "TabContainer", tex("tab_on", 22, 10))
 	t.set_stylebox("tab_unselected", "TabContainer", tex("tab_off", 22, 10))

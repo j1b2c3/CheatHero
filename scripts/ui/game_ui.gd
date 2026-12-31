@@ -751,6 +751,7 @@ func _gold_ok(d: AcceptDialog) -> void:   # [닫기]·[확인]뿐인 창은 그�
 		if more.is_empty() and d.ok_button_text != "확인":
 			return
 		if not more.is_empty():
+			pick.theme_type_variation = "SubButton"   # 닫기만 하는 단추
 			pick = more[-1]
 	_hl(pick, true)
 
@@ -819,6 +820,8 @@ func _hl(b: Button, on: bool) -> void:
 	if b.get_meta("hl", false) == on:
 		return
 	b.set_meta("hl", on)
+	if b.has_node("gain"):   # 금색 위의 초록 글은 안 읽힘
+		(b.get_node("gain") as Label).add_theme_color_override("font_color", Color.WHITE if on else Color("7dff8a"))
 	if b.theme_type_variation == "PayButton":
 		return
 	if on:   # 금색 위의 금색 글자는 안 읽힘
@@ -946,6 +949,7 @@ func _ending_on() -> void:   # 엔딩: 평화를 되찾은 초원에 함께 싸�
 	ending_layer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ending_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ending_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	ending_layer.z_index = 100   # 솟은 메뉴 탭과 손 안내보다 위
 	add_child(ending_layer)
 	var gt := GradientTexture2D.new()   # 위아래를 어둡게 (글이 읽히게)
 	gt.gradient = Gradient.new()
@@ -1344,6 +1348,8 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 	res.custom_minimum_size = Vector2(110, 0)
 	res.add_theme_font_size_override("font_size", 30)
 	res.add_theme_color_override("font_color", UiTheme.GOLD)
+	res.visible = false   # 처음 굴릴 때까지 주사위와 단추가 가운데 오게
+	ric.visible = false
 	low.add_child(res)
 	var paint := func():
 		var left := Daily.dice_left(game)
@@ -1377,6 +1383,8 @@ func _dice() -> void:   # 주간 주사위 말판: 21칸(출발 + 20)을 지그�
 			if box > 0.0:   # 완주 상자만 창으로
 				_box_popup("주사위", got[1] + box, box, got[0])
 			else:
+				res.visible = true
+				ric.visible = true
 				res.text = "+" + _amt(got[1])
 				ric.texture = UiTheme.icon("res://assets/icons/%s.png" % got[0], 40)
 				_sfx("reward")
@@ -3683,7 +3691,7 @@ func _stars(b: Button, n: int, r: Rect2) -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 	l.text = _star_str(n)
-	var sw := r.size.x if r.size.x > 0.0 else b.size.x if b.size.x > 40.0 else 120.0   # 좁은 칸에서 테두리를 넘지 않게
+	var sw := r.size.x if r.size.x > 40.0 else b.size.x if b.size.x > 40.0 else 120.0   # 좁은 칸에서 테두리를 넘지 않게
 	l.add_theme_font_size_override("font_size", clampi(int((sw - 8.0) / maxf(l.text.length(), 1.0)), 11, 18))
 	l.add_theme_color_override("font_color", Codex.STAR_COLS[Codex.star_parts(n)[0]])
 
@@ -4187,7 +4195,7 @@ func _build_comp(v: VBoxContainer) -> void:
 		flow.add_theme_constant_override("v_separation", 4)
 		box.add_child(flow)
 		rows.append([rl, r, box])
-		flow.resized.connect(_fit_flow.bind(flow, 5))
+		flow.resized.connect(_fit_flow.bind(flow, 0))
 		for c in Companions.all:
 			if c["rarity"] != r:
 				continue
@@ -4206,7 +4214,7 @@ func _build_comp(v: VBoxContainer) -> void:
 	noflow.add_theme_constant_override("h_separation", 4)
 	noflow.add_theme_constant_override("v_separation", 4)
 	nobox.add_child(noflow)
-	noflow.resized.connect(_fit_flow.bind(noflow, 5))
+	noflow.resized.connect(_fit_flow.bind(noflow, 0))
 	comp_ui = {"none": noflow, "mine": mine, "auto": cafb, "go": go, "bg": bg, "head": hl, "syn": syn, "slots": slots, "rows": rows, "cells": cells, "up": cupb, "filter": fb, "own": ob, "at": frow.get_index() + 1}
 
 
@@ -4435,9 +4443,8 @@ func _refresh_comp() -> void:
 				cell[0].reparent(to, false)
 			to.move_child(cell[0], -1)
 		none.get_parent().visible = not comp_own and none.get_child_count() > 0
-		_fit_flow(comp_ui["mine"], 0)
-		for q in [none] + comp_ui["rows"].map(func(x): return x[2].get_child(1)):
-			_fit_flow(q, 5)
+		for q in [none, comp_ui["mine"]] + comp_ui["rows"].map(func(x): return x[2].get_child(1)):
+			_fit_flow(q, 0)
 	for cell in comp_ui["cells"]:
 		var b: Button = cell[0]
 		var id: String = cell[1]
@@ -5583,7 +5590,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		tb.pressed.connect(func(): _comp_detail(id) if is_c else _codex_detail(id))
 		var nm := Label.new()
-		nm.text = _comp_short(id) if is_c else _two_line(x["name"])
+		nm.text = _comp_short(id) if is_c else x["name"] if k == 0 else _two_line(x["name"])   # 리본에는 한 줄로
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.add_theme_font_size_override("font_size", 26 if top else 18)
@@ -5620,8 +5627,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 			elif top and q[0] == nm:
 				nm.offset_top -= 26.0
 				nm.offset_bottom -= 14.0
-				nm.offset_left = -60.0
-				nm.offset_right = 60.0
+				nm.offset_left = -60.0 if is_c else -84.0
+				nm.offset_right = -nm.offset_left
 		if at == 0 or at == 4:
 			# ponytail: 액자 폭 640 고정 (화면 폭 720 고정이라), 폭이 바뀌면 resized 때 다시 계산
 			var over := maxf(0.0, h * tb.texture_normal.get_width() / tb.texture_normal.get_height() / 2.0 + 6.0 - 640.0 * 0.124)
@@ -7657,6 +7664,7 @@ func _gem_card(parent: Node, id: String) -> void:   # 그림, 양, 값
 	cv.add_child(pl)
 	var pb := _btn(cv, "", func(): _buy_package(id))
 	pb.custom_minimum_size.y = 48
+	pb.theme_type_variation = "PayButton"
 	pkg_rows[id] = [box, pl, pb]
 	pkg_cat[id] = "다이아"
 
@@ -8325,6 +8333,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # [단�
 			_pass_checkout(false)
 		else:
 			_pass_checkout(true))
+	buy_b.theme_type_variation = "PayButton"
 	for b in [all_b, buy_b]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var keys: Array = ["f", "n", "s"] if season else ["f", "n"]
@@ -8764,7 +8773,7 @@ func _reward_tile(b: Button, h: int) -> void:   # 다이아 그림 + 양 + 조�
 	_tile(b, Vector2(0, h), 64)
 	b.icon = UiTheme.icon("res://assets/icons/cur_gem.png", 40)
 	b.set_meta("h", h)
-	b.set_meta("low", 42.0 if h >= 108 else 36.0)
+	b.set_meta("low", 48.0 if h >= 108 else 38.0)
 	b.draw.connect(func():   # 다음에 받을 칸은 금테와 옅은 금빛
 		if b.get_meta("next", false):
 			b.draw_style_box(UiTheme.box(Color("ffc840", 0.12), UiTheme.GOLD, 10, 2), Rect2(Vector2.ZERO, b.size)))
@@ -9144,8 +9153,7 @@ func _refresh_rift(gm: PlayerGame) -> void:
 	for i in range(rift_bless.size()):
 		var b: Button = rift_bless[i]
 		b.disabled = n <= 0
-		_hl(b, n > 0)
-		(b.get_node("amt") as Label).text = str(r["bless"][i]) if r["bless"][i] > 0 else ""
+		(b.get_node("amt") as Label).text = "Lv%d" % r["bless"][i] if r["bless"][i] > 0 else ""
 		_tile_state(b, "", false, -1.0)
 
 
@@ -9223,6 +9231,7 @@ func _refresh_sx(gm: PlayerGame) -> void:
 		var c: Array = sx_cells[id]
 		var left := Passes.shop_left(gm, id)
 		c[3].disabled = not Passes.shop_can(gm, id)
+		_poor(c[3], c[3].disabled and left > 0)   # 다 산 것과 주화가 모자란 것이 다르게 보이게
 		if id == "cos":
 			c[0].visible = left > 0 and Packages.costume_of(gm) != ""
 			_hl(c[3], not c[3].disabled)
@@ -9405,6 +9414,7 @@ func _tall(b: Dictionary, draw: Callable) -> Dictionary:   # 가로 배너를 �
 	body.move_child(top, 1)
 	for n in [b["sub"], b["chips"], b["side"]]:
 		n.reparent(body)
+	b["chips"].size_flags_vertical = Control.SIZE_EXPAND_FILL   # 나란한 카드의 단추를 같은 높이에
 	b["pic"] = pic
 	row.queue_free()
 	return b
@@ -10231,11 +10241,16 @@ func _build_info() -> void:
 	info_box.add_child(info_label)
 
 
+const NO_PKG := ["설정", "기록", "도감", "리포트"]   # 머리에 [패키지]가 없는 화면
+
+
 func _page_note(txt: String) -> void:   # 메뉴 제목 옆 알림, 2초 뒤 지움
 	page_toast.text = txt
+	pkg_head_btn.visible = false   # 알림이 잘리지 않게 자리를 내줌
 	get_tree().create_timer(2.0).timeout.connect(func():
 		if page_toast.text == txt:
-			page_toast.text = "")
+			page_toast.text = ""
+			pkg_head_btn.visible = not page_title.text in NO_PKG)
 
 
 # 강화 한 단계마다 확실한 체감 — 전투 화면 번쩍임 + 전투력 변화 표시
@@ -11757,7 +11772,7 @@ func _open_page(nm: String) -> void:
 	if ResourceLoader.exists(own_path):
 		page_icon.texture = UiTheme.icon(own_path, 46)
 	page_toast.text = ""
-	pkg_head_btn.visible = not nm in ["설정", "기록", "도감", "리포트"]
+	pkg_head_btn.visible = not nm in NO_PKG
 	set_btn.visible = false   # 설정은 전투 화면에서
 	page_area.visible = true
 	_layout_page(true)
@@ -12138,7 +12153,7 @@ func _layout_page(open: bool) -> void:
 		var rc := _side_cols[1] as BoxContainer
 		var lc := _side_cols[0] as BoxContainer   # 전투가 화면 전체면 오른쪽 한 줄로 이어 붙임
 		for sb: Button in side_btns.values() + [mail_btn, qh_btn, lim_btn]:
-			sb.custom_minimum_size = Vector2(67, 70) if open else Vector2(84, 82)
+			sb.custom_minimum_size = Vector2(67, 70) if open else Vector2(84, 76)
 			sb.add_theme_constant_override("icon_max_width", 40 if open else 58)
 			if sb.get_child_count() > 0:   # 빨간 점
 				sb.get_child(0).position = Vector2(50, 0) if open else Vector2(62, 2)
@@ -12160,7 +12175,7 @@ func _layout_page(open: bool) -> void:
 		rc.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if open else Control.PRESET_TOP_RIGHT)
 		rc.offset_right = -140.0 if open else -4.0
 		rc.offset_left = rc.offset_right - 72.0
-		rc.offset_top = -4.0 if open else 124.0 + side_btns.values().filter(func(q): return q.visible).size() * 85.0
+		rc.offset_top = -4.0 if open else 124.0 + side_btns.values().filter(func(q): return q.visible).size() * 79.0
 		rc.offset_bottom = rc.offset_top
 		rc.add_theme_constant_override("separation", 3)
 		wide_row.visible = not open
@@ -13382,6 +13397,8 @@ func _refresh_pkgs(gm: PlayerGame) -> void:   # _refresh_shop 의 상품 줄
 		var row: Array = pkg_rows[id]
 		row[0].visible = Packages.shown(gm, id) and not _pkg_owned(gm, id) and pkg_cat[id] in SHOP_TABS[shop_tab]
 		row[1].text = _pkg_text(id).replace("\n", "   ") if pkg_cat[id] in ["월드", "일간", "주간", "월간"] or id == "cos_week" else _pkg_text(id)   # 한 줄이라야 둘째 줄의 단추가 보임
+		if Packages.LUCKY.has(id):   # 확률은 둘째 줄에 모음
+			row[1].text = _pkg_text(id).trim_suffix("\n" + _pkg_note(id)).replace("\n", "   ") + "\n" + _pkg_note(id).replace("\n", " · ")
 		if pkg_cat[id] == "다이아":
 			row[1].text = "첫 구매 2배" if not gm.pkg_buys.has(id) else ""
 		row[2].disabled = not Packages.can_buy(gm, id)
