@@ -910,7 +910,7 @@ func _test_player() -> void:
 	_check("move code settles time away", cod_o.day == 2 and cod_o.offline_gold > 0.0, "%d일 %s" % [cod_o.day, cod_o.offline_gold])
 	var cod_bad: Array = ["", "안녕", "CH1.", "CH1.abcd", cod.left(cod.length() / 8 * 4), cod.substr(4)].filter(func(q): return not PlayerGame.from_code(q).is_empty())
 	_check("move code round trip", is_equal_approx(cod_p.cp(), svx.cp()) and cod_p.day == svx.day and cod_bad.is_empty(), "%d자 %s" % [cod.length(), cod_bad])
-	var svx_tmp := ["blocked", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
+	var svx_tmp := ["blocked", "boss_dmg", "boss_fails", "boss_g", "boss_gem", "boss_last", "boss_t", "comp_buffs", "comp_casts", "comp_cd", "comp_gap", "event", "last_ach", "last_boss_line", "last_ticket", "ticker_log"]
 	var svx_bad := []
 	for svx_q in svx.get_property_list():
 		var svx_k: String = svx_q["name"]
@@ -1032,6 +1032,25 @@ func _test_player() -> void:
 	nxd.max_g = nxd.best
 	nxd.tier = 2
 	nxd.dungeon_runs = 1
+	var ngo := PlayerGame.new()
+	ngo.max_g = 2501
+	var ngo_a: Array = Tutorial.next_goal(ngo)
+	_check("next goal bar", ngo_a[0].begins_with("무한의 탑") and is_equal_approx(ngo_a[2], 0.501) and Tutorial.UNLOCKS.all(func(u):
+		ngo.max_g = u[0] - 1
+		var ngo_b := Tutorial.next_goal(ngo)
+		return ngo_b[2] >= 0.0 and ngo_b[2] <= 1.0 and ResourceLoader.exists("res://assets/icons/%s.png" % ngo_b[1])), str(ngo_a))
+	var skg := PlayerGame.new()   # 같은 등급 셋의 스킬이 한꺼번에 터지지 않고 차례로
+	for skg_i in ["c38", "c37", "c32"]:
+		skg.comp[skg_i] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	skg.comp_party = ["c38", "c37", "c32"]
+	skg.skill_auto = true
+	var skg_t: Array = []
+	for skg_n in range(600):
+		Companions.tick(skg, 0.1)
+		for skg_c in skg.comp_casts:
+			skg_t.append(skg_n * 0.1)
+		skg.comp_casts.clear()
+	_check("skills take turns", skg_t.size() >= 6 and range(1, skg_t.size()).all(func(q): return skg_t[q] - skg_t[q - 1] > 4.0), str(skg_t))
 	_check("tomorrow promotion", Tutorial.next_unlock(nxd) == "승급 3단   내일", Tutorial.next_unlock(nxd))
 	bdl.tk[0] = 150
 	_check("max pull keeps gems", bdl.gems > 1000.0 and bdl.pull_max(0) == 150, str(bdl.pull_max(0)))

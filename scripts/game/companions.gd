@@ -762,10 +762,12 @@ static func tick(p, dt: float) -> void:
 	for b in p.comp_buffs:
 		b[2] -= dt
 	p.comp_buffs = p.comp_buffs.filter(func(b): return b[2] > 0.0)
-	for id in party(p):
+	var pt := party(p)
+	p.comp_gap = maxf(p.comp_gap - dt, -dt)
+	for id in pt:
 		p.comp_cd[id] = maxf(0.0, float(p.comp_cd.get(id, 3.0)) - dt)
-		if p.skill_auto:
-			cast(p, id)
+		if p.skill_auto and p.comp_gap <= 0.0 and cast(p, id):   # 한꺼번에 터지고 조용해지지 않게 차례로
+			p.comp_gap += skill_cd(p, id) / pt.size()
 
 
 static func cast(p, id: String) -> bool:   # 영웅 스킬 발동 (손으로·AUTO 공통)

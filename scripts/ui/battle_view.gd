@@ -621,7 +621,20 @@ func cp_up(pct: float) -> void:
 
 
 # 월드 개방 = 신규 등급 업데이트 느낌의 큰 배너 (4초)
+var _veil_ms := -999999
+
+
+func _veiled() -> bool:   # 환생 연출이 방금 있었는지 (10초). 아니면 지금부터 셈
+	if Time.get_ticks_msec() - _veil_ms < 10000:
+		return true
+	_veil_ms = Time.get_ticks_msec()
+	return false
+
+
 func rebirth(got: String, x: String) -> void:   # 얻은 것과 몇 배 강해졌는지
+	if _veiled():   # 빠른 배속에서 잇따르는 환생이 전투를 덮지 않게
+		flash("환생   " + got)
+		return
 	_world_t = 2.2
 	_world_txt = "환생\n%s\n%s" % [got, x]
 	_world_n = 0
@@ -1527,9 +1540,15 @@ func _draw() -> void:
 		var thp := Vector2(0, size.y * 0.42)
 		draw_string_outline(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, 9, Color(0.03, 0.03, 0.08, ha))
 		draw_string(font, thp, Lang.s("화면을 눌러 공격!"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(1, 0.95, 0.5, ha))
-	if (h >= 700.0 or low() and _flash_t <= 0.0 and _cfx.is_empty()) and info.get("next", "") != "" and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
+	if (h >= 700.0 or low() and _flash_t <= 0.0 and _cfx.is_empty()) and not info.get("next", []).is_empty() and not info.get("wall", false) and not in_contest() and not _toast_on() and maxf(maxf(_warn_t, _fail_t), maxf(maxf(_banner_t, _win_t), _world_t)) <= 0.0:   # 다음에 열리는 것
 		var ny := 206.0 if h >= 700.0 else 76.0
-		var nt := Lang.s(info["next"])
+		var nt := Lang.s(info["next"][0])
+		var ntw := font.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		if h >= 700.0:   # 낮은 화면은 바로 아래가 광고 칩이라 글만
+			draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % info["next"][1], 30), Rect2((w - ntw) / 2.0 - 36.0, ny - 22.0, 30, 30), false)
+			var nb := Rect2((w - ntw) / 2.0, ny + 9.0, ntw, 6)   # 얼마나 남았는지
+			draw_rect(nb.grow(2.0), Color(0.03, 0.03, 0.08, 0.75))
+			draw_rect(Rect2(nb.position, Vector2(ntw * info["next"][2], 6)), UiTheme.GOLD)
 		draw_string_outline(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 6, Color(0.03, 0.03, 0.08))
 		draw_string(font, Vector2(0, ny), nt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("ffe2a0"))
 	if _flash_t > 0.0 and not (_toast_on() and low()):

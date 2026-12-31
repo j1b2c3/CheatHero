@@ -179,6 +179,7 @@ var books: Array = [0.0, 0.0, 0.0, 0.0]   # 역할 훈련서 (Companions.ROLES �
 var hero_floor := 0   # 영웅의 탑 층
 var hero_teams := {}   # 직접 고른 편성 {"tower": [id…], "raid": [id…]}, 없으면 자동
 var bonds := {}   # 켠 인연 {이름: 단계}
+var comp_gap := 0.0   # 다음 영웅 스킬까지 (저장 안 함)
 var comp_cd := {}   # 영웅 스킬 남은 쿨타임 (저장 안 함)
 var comp_buffs: Array = []   # 켜진 영웅 스킬 버프 (저장 안 함)
 var comp_casts: Array = []   # 화면 알림용 발동 기록 [영웅, 터진 특성] (UI 가 비움, 저장 안 함)

@@ -3360,7 +3360,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var again := dlg.add_button("", true, "again")
 		_pull_face(again, si, an, "다시 소환  " if an >= int(r["n"]) else "%s회 소환  " % _cnt(an))
 		_mid_icon(again)
-		if game.loops == 0:   # 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
+		if game.loops == 0 or an < 10:   # 자투리 다이아로 한 번씩 끊어 누르지 않게. 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
 			again.set_meta("plain", true)
 		again.add_theme_font_size_override("font_size", 23)
 		dlg.custom_action.connect(func(a):
@@ -7167,6 +7167,8 @@ func _check_offers(gm) -> void:
 		return
 	if Time.get_ticks_msec() - _offer_ms < (45000 if _offers == 0 else 300000) or gm.daily.has("offer_off"):
 		return
+	if Time.get_ticks_msec() - _press_ms > 10000:   # 켜 두고 보는 사람의 전투를 덮지 않게, 무언가 누른 뒤에만
+		return
 	for id: String in Packages.LIMITED.keys() + OFFERS:
 		var key: String = "offer_" + id + Packages.key_of(gm, id)
 		if gm.daily.has(key) or not Packages.can_buy(gm, id):   # 껐다 켜도 같은 날에는 한 번만
@@ -8363,7 +8365,7 @@ func _pass_table(v: VBoxContainer, kind: String, tab: Button) -> void:   # [단�
 	var season := kind == "시즌"
 	var bar := HBoxContainer.new()
 	v.add_child(bar)
-	var all_b := _btn(bar, "모두 받기", func(): _claim("%s 패스" % kind, _claim_all_season if season else _claim_all_growth))
+	var all_b := _btn(bar, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))
 	var buy_b := _btn(bar, "", func():
 		if not season:
 			_buy_all_growth()
@@ -8747,7 +8749,7 @@ func _build_ach() -> void:
 	var ahr := HBoxContainer.new()
 	ahr.add_theme_constant_override("separation", 14)
 	_card_head(_card(av)).add_child(ahr)
-	ach_all_btn = _btn(ahr, "모두 받기", func(): _claim("업적", func(): Achievements.claim(game)))
+	ach_all_btn = _btn(ahr, "모두 받기", func(): _claim("보상", func(): Badges.claim_all(game)))
 	_hl(ach_all_btn, true)
 	ach_all_btn.custom_minimum_size = Vector2(130, 48)
 	ach_all_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -12456,7 +12458,7 @@ func _refresh() -> void:
 		_refresh_stage()
 	back_bg.texture = UiTheme.blur(gm.pool_world())
 	if side_bg.visible:
-		side_bg.texture = UiTheme.backdrop(gm.pool_world())
+		side_bg.texture = UiTheme.backdrop(Formulas.world_of(gm.g))
 	var cpn := gm.cp()   # 기본 전투력이 0.5% 이상 오르면 알림 (버프·환생 하락은 제외)
 	if _last_cp > 0.0 and cpn > _last_cp * 1.005 and not battle_view.in_contest():
 		battle_view.cp_up((cpn / _last_cp - 1.0) * 100.0)
@@ -12748,7 +12750,7 @@ func _refresh() -> void:
 	var bossing: bool = gm.is_boss() and not hunting and (r < CheatModel.DASH_RATIO or fin > 0.0)   # 질주 중에는 스치는 보스를 세우지 않음
 	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": bossing, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
-			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_unlock(gm),
+			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_goal(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff(),

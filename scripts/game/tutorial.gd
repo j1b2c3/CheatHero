@@ -133,14 +133,25 @@ static func skip_stuck(p) -> void:
 		p.quest_got = 0
 
 
-static func next_unlock(p) -> String:   # 첫날 열리는 메뉴부터. 5월드부터는 새 콘텐츠가 드물어 각성·초월 한도도
+static func next_unlock(p) -> String:
+	var ng := next_goal(p)
+	return "" if ng.is_empty() else ng[0]
+
+
+static func next_goal(p) -> Array:   # [글, 그림, 채운 만큼], 없으면 빈 것. 첫날 열리는 메뉴부터. 5월드부터는 새 콘텐츠가 드물어 각성·초월 한도도
 	if p.day <= 3 and not p.dungeon_available() and p.best >= (p.tier + 1) * CheatModel.ZONE and p.stones < p.stone_need() and p.stones + CheatModel.stone_per_day(p.tier) >= p.stone_need():   # 내일 다시 올 까닭
-		return "승급 %d단   내일" % (p.tier + 1)
+		return ["승급 %d단   내일" % (p.tier + 1), "cur_stone", float(p.stones) / p.stone_need()]
 	var late := Enhance.cap_stage(p) if Formulas.world_of(p.max_g) >= Enhance.LATE_W - 1 else 0
-	for u in [[100, "던전"], [Ads.SYS_OPEN[3], "펫"], [Ads.SYS_OPEN[4], "유물"]] + UNLOCKS:
+	var from := 0   # 바로 앞에 열린 곳
+	for u in [[100, "던전", "던전"], [Ads.SYS_OPEN[3], "펫", "펫"], [Ads.SYS_OPEN[4], "유물", "유물"]] + UNLOCKS:
 		if p.max_g < u[0]:
-			return "%s   %s" % ([u[1], Formulas.label(u[0])] if late == 0 or u[0] <= late else ["강화 한도 +1", Formulas.label(late)])
-	return "" if late == 0 else "강화 한도 +1   " + Formulas.label(late)
+			if late > 0 and u[0] > late:
+				break
+			return ["%s   %s" % [u[1], Formulas.label(u[0])], {"던전": "tab_던전", "펫": "sys_3", "유물": "sys_4", "영웅": "sys_2"}.get(u[2], "tab_콘텐츠"), float(p.max_g - from) / (u[0] - from)]
+		from = u[0]
+	if late == 0:
+		return []
+	return ["강화 한도 +1   " + Formulas.label(late), "tab_강화", clampf(1.0 - float(late - p.max_g) / (Enhance.LATE_STEP if late > Enhance.LATE_W * Formulas.STAGES else Enhance.MID_STEP) * 2.0, 0.0, 1.0)]
 
 
 const UNLOCK_GEMS := 300.0   # 새 콘텐츠가 열릴 때마다 한 번

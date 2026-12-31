@@ -205,6 +205,7 @@ func _process(_dt: float) -> bool:
 			_s._ready_done = true
 			_s._modal_ms = -999999
 			_s._offer_ms = -999999
+			_s._press_ms = Time.get_ticks_msec() - 2000
 			var kn: Array = _s.game.daily.keys()
 			_s._check_offers(_s.game)
 			_s._ready_done = false
