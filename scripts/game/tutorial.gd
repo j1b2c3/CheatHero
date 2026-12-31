@@ -133,6 +133,33 @@ static func skip_stuck(p) -> void:
 		p.quest_got = 0
 
 
+static func next_goals(p) -> Array:   # 다음에 열리는 것, 다음 월드(새 등급)나 마왕, 거의 다 모은 칭호
+	var out := []
+	var g := next_goal(p)
+	if not g.is_empty():
+		out.append(g)
+	if p.max_g < 1000 or p.max_g >= Formulas.TOTAL:
+		return out
+	var w := Formulas.world_of(p.max_g)
+	var from: int = (w - 1) * Formulas.STAGES
+	if w == Formulas.WORLDS:
+		out.append(["마왕   " + Formulas.label(Formulas.TOTAL), "boss_%d" % w, float(p.max_g - from) / Formulas.STAGES])
+	else:
+		var rar := Codex.rarity_of_grade(Formulas.max_grade(w + 1))
+		var nm := "%s 등장" % Codex.rarities[rar]["name"] if rar > Codex.rarity_of_grade(Formulas.max_grade(w)) else WorldData.world_name(w + 1)
+		out.append(["%s   %s" % [nm, Formulas.label(from + Formulas.STAGES + 1)], "boss_%d" % (w + 1), float(p.max_g - from) / Formulas.STAGES])
+	var best := 0.9
+	var near := ""
+	for id: String in Achievements.TITLES:   # 스테이지 칭호는 위에 있고, VIP 는 권하지 않음
+		var r := 0.0 if p.ach_done.has(id) or id.get_slice("_", 0) in ["stage", "world", "vip15"] else Achievements.ratio(p, id)
+		if r >= best and r < 1.0:
+			best = r
+			near = id
+	if near != "":
+		out.append(["%s   %d%%" % [Achievements.TITLES[near][0], int(best * 100.0)], "tab_업적", best])
+	return out
+
+
 static func next_unlock(p) -> String:
 	var ng := next_goal(p)
 	return "" if ng.is_empty() else ng[0]

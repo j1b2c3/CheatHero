@@ -3329,6 +3329,25 @@ func _codex_summon_popup(r: Dictionary) -> void:
 				pb[0].value = 1.0 - float(pl) / game.pity_need(si, i)
 				pb[1].text = "%s 확정까지 %d회" % [Codex.rarities[PlayerGame.PITY[i][0]]["name"], pl]
 	_star_btn(srow, [si], cells)
+	var join := []   # 새로 합류한 영웅 가운데 지금 넣으면 가장 세지는 [비율, id, 재료를 옮겨 키워야 하는지]
+	if si == Companions.SYS:
+		var jp := Companions.party(game)
+		for id in fresh:
+			if jp.has(id) or jp.size() < Companions.slots(game) or Companions.info(id)["rarity"] < 2:
+				continue
+			var sw: float = range(jp.size()).map(func(i): return Companions.swap_gain(game, i, id)).max()
+			var mv: float = range(jp.size()).map(func(i): return Companions.moved_gain(game, i, id)).max()
+			var jn := [sw, id, false] if sw > 0.0005 else [mv, id, true]
+			if jn[0] > 0.03 or not jn[2]:
+				join = jn if join.is_empty() or jn[0] > join[0] else join
+	if not join.is_empty():
+		srow.hide()   # 이 순간에는 새 영웅이 먼저
+		var jb := _btn(vb, ("%s 교체  키우면 +%d%%" if join[2] else "%s 교체  보스전 +%d%%") % [_comp_short(join[1]), maxi(roundi(join[0] * 100.0), 1)], func(): _comp_swap(join[1], func(): dlg.hide()))
+		jb.custom_minimum_size = Vector2(420, 64)
+		jb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		jb.add_theme_font_size_override("font_size", 23)
+		_hl(jb, true)
+		dlg.get_ok_button().theme_type_variation = "SubButton"
 	var irow := HFlowContainer.new()
 	irow.alignment = FlowContainer.ALIGNMENT_CENTER
 	irow.custom_minimum_size = Vector2(560, 0)
@@ -3360,7 +3379,7 @@ func _codex_summon_popup(r: Dictionary) -> void:
 		var again := dlg.add_button("", true, "again")
 		_pull_face(again, si, an, "다시 소환  " if an >= int(r["n"]) else "%s회 소환  " % _cnt(an))
 		_mid_icon(again)
-		if game.loops == 0 or an < 10:   # 자투리 다이아로 한 번씩 끊어 누르지 않게. 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
+		if game.loops == 0 or an < 10 or not join.is_empty():   # 자투리 다이아로 한 번씩 끊어 누르지 않게. 첫 환생 전에는 금색이 [확인]. 첫 다이아를 영웅에 다 쓰고 벽에 서지 않게, 다음 소환은 손이 가리킴
 			again.set_meta("plain", true)
 		again.add_theme_font_size_override("font_size", 23)
 		dlg.custom_action.connect(func(a):
@@ -4568,6 +4587,13 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 	for l in [l_sn, l_sk]:
 		l.custom_minimum_size.x = 290
 		l.reparent(skv)
+	var foe_x := Label.new()   # 특성이 지금 레이드 보스에 통하면 그 배수
+	foe_x.add_theme_font_size_override("font_size", 18)
+	foe_x.add_theme_color_override("font_color", UiTheme.GOLD)
+	foe_x.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foe_x.position = Vector2(170, 1)
+	foe_x.size.x = 122
+	l_sn.add_child(foe_x)
 	var bonds := HBoxContainer.new()   # 이 영웅이 들어 있는 인연 (둘이면 나란히)
 	bonds.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	info.add_child(bonds)
@@ -4680,6 +4706,7 @@ func _comp_detail(first: String, after := Callable()) -> void:   # after: 닫을
 		_stat_put(s_p2, Companions.passive_text(game, id, true) if op else "%s  ★%d 개방" % [Companions.PASSIVE_NAMES[c["passive2_type"]], Companions.SECOND_STAR])
 		s_p2[0].add_theme_color_override("font_color", UiTheme.TEXT if op else UiTheme.TEXT_DIM)
 		l_sn.text = c["skill"] + (" · " + Companions.trait_name(game, id) if c["trait"] != "" else "")
+		foe_x.text = "레이드 x%s" % str(HeroParty.TRAIT_X[Companions.trait_lv(game, id)]) if HeroParty.fits(game, id) and not Unlocks.raid_unlocked(game).is_empty() else ""
 		l_sn.add_theme_color_override("font_color", BattleView.ROLE_COLORS[c["role"]].lightened(0.25))
 		var scd := Companions.skill_cd(game, id)
 		var sdu := Companions.skill_dur(game, id)
@@ -5477,7 +5504,7 @@ func _refresh_summon_faces(s: int) -> void:
 		_fit_summon()
 	var is_c := s == Companions.SYS
 	var want: Array = range(top, Companions.WISH_MIN - 1, -1).map(func(r): return Companions.wished(game, r, s)).filter(func(x): return x != "") if Companions.WISH_SYS.has(s) else []
-	var sig := str([top, want])
+	var sig := str([top, want, Companions.shards(game, want[0]) if is_c and not want.is_empty() else 0])
 	if box.get_meta("top", "") == sig and box.get_child_count() > 0 and (box.get_child(0) as Control).custom_minimum_size.y == bh:
 		return
 	box.set_meta("top", sig)
@@ -5512,6 +5539,11 @@ func _fit_summon() -> void:   # 소환 화면에 남는 높이만큼 그림을 �
 		if absf(to - bh) >= 6.0:
 			box.set_meta("bh", to)
 			_refresh_summon_faces(s)
+
+
+func _next_goal(gm) -> Array:   # 여러 목표를 6초씩 돌아가며
+	var gs := Tutorial.next_goals(gm)
+	return [] if gs.is_empty() else gs[Time.get_ticks_msec() / 6000 % gs.size()]
 
 
 func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다섯 → 월드 배경 위의 큰 그림 (누르면 상세)
@@ -5601,7 +5633,8 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		tb.pressed.connect(func(): _comp_detail(id) if is_c else _codex_detail(id))
 		var nm := Label.new()
-		nm.text = _comp_short(id) if is_c else x["name"] if k == 0 else _two_line(x["name"])   # 리본에는 한 줄로
+		var part := is_c and top and k == 0 and not Companions.owned(game, id)   # 기다리는 영웅: 모은 조각
+		nm.text = _comp_short(id) + ("  %d/%d" % [Companions.shards(game, id), Companions.star_need(game, id)] if part else "") if is_c else x["name"] if k == 0 else _two_line(x["name"])   # 리본에는 한 줄로
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.add_theme_font_size_override("font_size", 26 if top else 18)
@@ -5622,7 +5655,7 @@ func _summon_banner(box: Node, s: int, picks: Array) -> void:   # 작은 칸 다
 		if low:
 			bottom = 344.0 - (bh - h) / 2.0
 			nm.visible = false
-		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 150.0 if top and k == 0 else 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
+		for q in [[glow, bottom - h * 0.5 - 130.0, bottom - h * 0.5 + 130.0, 50.0], [tb, bottom - h, bottom, 150.0 if top and k == 0 else 40.0], [nm, 310.0 if is_c else 288.0, 336.0, 55.0 if part else 0.0]]:   # [그림, 위, 아래, 옆으로 넘치는 폭]
 			pn.add_child(q[0])
 			q[0].anchor_left = 0.03 + at * 0.188
 			q[0].anchor_right = 0.03 + (at + 1) * 0.188
@@ -12754,7 +12787,7 @@ func _refresh() -> void:
 		if int(battle_view._ct.get("wave", -1)) != wave and not line_up.is_empty() and not battle_view._ct_over():   # 팀이 나올 때마다 가장 센 영웅이 스킬을 씀
 			battle_view._ct["wave"] = wave
 			var ace: String = line_up.reduce(func(x, y): return y if HeroParty.power(gm, y) > HeroParty.power(gm, x) else x)
-			battle_view.comp_fx(Companions.role_name(ace), _comp_face(gm, ace), tr(Companions.info(ace)["skill"]), str(Companions.info(ace)["fx"]).get_slice(" ", 0))
+			battle_view.comp_fx(Companions.role_name(ace), _comp_face(gm, ace), tr(Companions.info(ace)["skill"]), Companions.info(ace)["fx"], int(Companions.info(ace)["rarity"]))
 	line_up.reverse()   # 첫 칸이 맨 앞
 	var raiding: bool = _hero_fight() and ct_cast[2] == HeroParty.RAID_TEAM
 	var bonded := HeroParty.bonds(ct_cast[1]) if _hero_fight() and not raiding else []
@@ -12766,7 +12799,7 @@ func _refresh() -> void:
 			tag = "인연"
 		team.append([Companions.sprite(gm, cid), Companions.color(cid), false, 2.1, BattleView.ROLE_COLORS[Companions.role_name(cid)] if Companions.active_left(gm, cid) > 0.0 else null, Companions.info(cid)["fx"], tag])
 	for cc in gm.comp_casts if not _hero_fight() else []:   # 영웅 스킬 발동 알림. 다른 팀이 싸우는 동안은 숨김
-		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), str(Companions.info(cc[0])["fx"]).get_slice(" ", 0))
+		battle_view.comp_fx(Companions.role_name(cc[0]), _comp_face(gm, cc[0]), tr(Companions.info(cc[0])["skill"]) + tr(cc[1]), Companions.info(cc[0])["fx"], int(Companions.info(cc[0])["rarity"]))
 	gm.comp_casts.clear()
 	# 펫 — 도감에서 가장 좋은 펫이 용사를 따라다님
 	var pbest := Codex.pet(gm)   # 고른 펫
@@ -12792,7 +12825,7 @@ func _refresh() -> void:
 	var bossing: bool = gm.is_boss() and not hunting and (r < CheatModel.DASH_RATIO or fin > 0.0)   # 질주 중에는 스치는 보스를 세우지 않음
 	battle_view.update_state({"title": Achievements.TITLES[ttl][0] if ttl != "" else "", "title_col": Codex.rarities[Achievements.TITLES[ttl][2]]["color"] if ttl != "" else Color.WHITE, "nick": gm.nick, "allies": allies, "team": team, "gear": gear, "g": gm.g, "boss": bossing, "boss_mult": Codex.boss_mult(gm), "blocked": gm.blocked, "boss_dmg": fin / 35.0 if fin > 0.0 else gm.boss_dmg if gm.boss_g == gm.g else 0.0, "boss_t": fin if fin > 0.0 else gm.boss_t if gm.boss_g == gm.g else 0.0, "boss_lim": gm.boss_limit(), "boss_fails": gm.boss_fails, "boss_left": gm.boss_last[1], "boss_ago": gm.boss_last[1] if gm.boss_last[0] == gm.g else 0.0, "next_kind": str(WorldData.zone_info(next_boss).get("kind", "")), "boss_gem": gm.boss_prize() if gm.is_boss() else gm.boss_gem, "ratio": gm.ratio(), "dash": r >= CheatModel.DASH_RATIO and not battle_view.in_contest(), "quiet": r >= CheatModel.DASH_RATIO or gm.g <= gm.record_start, "world": Formulas.world_of(mini(gm.g, Formulas.TOTAL)),
 			"buff": "▶▶ " + _climb_x() if gm.loops > 0 and gm.g <= gm.record_start else "",   # 지난 기록까지 빨리 달리는 동안
-			"goblin": gm.event.get("id", "") == "goblin", "next": Tutorial.next_goal(gm),
+			"goblin": gm.event.get("id", "") == "goblin", "next": _next_goal(gm),
 			"top_world": Formulas.world_of(maxi(gm.max_g, 1)),
 			"stage": Formulas.label(gm.g), "owned": gm.owned, "wall": _at_wall(), "boss_name": WorldData.boss_name(next_boss).trim_prefix(WorldData.world_name(Formulas.world_of(next_boss)) + " "), "world_name": WorldData.world_name(Formulas.world_of(gm.g)), "gap": gap, "progress": float(gm.g % gap) / gap, "castle": clampf(float(gm.max_g) / Formulas.TOTAL, 0.0, 1.0),   # 마왕성까지의 전체 진행도, 보스 이름(경고·게이지)
 			"cp_val": gm.cp() * gm.ad_buff(),

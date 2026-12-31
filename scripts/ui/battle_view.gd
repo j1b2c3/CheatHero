@@ -439,13 +439,14 @@ const ROLE_COLORS := {"탱커": Color("4da3ff"), "딜러": Color("ff5a4d"), "힐
 # 영웅 스킬 연출: 왼쪽에서 미끄러져 나오는 초상화 띠 + 역할별 이펙트
 const CFX_T := 1.35   # 1.1 (마지막 연출이 보일 만큼)
 const CFX_GAP := 0.45
-var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간]
+var _cfx: Array = []   # [역할, 초상화, 스킬 이름, 지난 시간, 색, 효과, 등급]
 static var _soft: GradientTexture2D   # 가장자리가 흐린 동그라미 (연기·빛)
 
 
-func comp_fx(role: String, face: Texture2D, skill: String, col := "fire") -> void:   # col: 도트 이펙트 색
+func comp_fx(role: String, face: Texture2D, skill: String, fx := "fire", rar := 0) -> void:   # fx: 영웅의 [색 날아가는 모양 맞는 모양], rar: 등급
+	var col := fx.get_slice(" ", 0)
 	if _cfx.size() < 5:   # 함께 쓰면 하나씩 차례로 (기다리는 동안 지난 시간은 음수)
-		_cfx.append([role, face, skill, 0.0 if _cfx.is_empty() else minf(0.0, _cfx[-1][3] - CFX_GAP), col])
+		_cfx.append([role, face, skill, 0.0 if _cfx.is_empty() else minf(0.0, _cfx[-1][3] - CFX_GAP), col, fx.split(" "), rar])
 		_skill_snd({"탱커": "guard", "힐러": "heal", "지원": "buff"}.get(role, col))
 
 
@@ -566,6 +567,25 @@ func _foot_fx(i: int, foot: Vector2) -> void:
 			_fx("heal_heal" if fx[0] == "힐러" else "buff_gold", (fx[3] / CFX_T - i * 0.12) / 0.64, foot)
 
 
+func _volley(fx: Array, p: float, tgt: Vector2, hx: float, ground: float, k: float) -> void:   # 스킬마다 그 영웅의 평타를 크게, 등급이 높을수록 여러 발
+	if fx[5].size() < 3:
+		return
+	var n: int = fx[6] + (-1 if fx[0] == "딜러" else 1)   # 딜러는 큰 한 방이 따로 있음
+	var gz := 1.0 if low() else 1.7
+	for i in range(n):
+		var q := (p - 0.08 - i * 0.09) / 0.32
+		var to := tgt + Vector2((i % 3 - 1) * 46.0, ((i * 2) % 3 - 1) * 26.0) * k * minf(n - 1.0, 1.0)
+		var from := Vector2(hx + 30.0 * k, ground - (60.0 + (i % 3) * 34.0) * k)
+		if fx[0] == "힐러":   # 하늘에서 내려옴
+			from = to + Vector2(-70.0, -330.0) * k
+		var top := (150.0 if fx[0] == "지원" else 0.0) * k   # 지원은 높이 던짐
+		var pos := from.lerp(to, clampf(q, 0.0, 1.0)) - Vector2(0, sin(clampf(q, 0.0, 1.0) * PI) * top)
+		if q < 1.0:
+			_fx("%s_%s" % [fx[5][1], fx[5][0]], fmod(maxf(q, 0.0) * 1.9, 1.0) if q >= 0.0 else -1.0, pos, (to - from).angle() if ["wave", "arrow", "spear"].has(fx[5][1]) and top == 0.0 else 0.0, Vector2.ONE * gz)
+		else:
+			_fx("%s_%s" % [fx[5][2], fx[5][0]], (q - 1.0) / 1.1, Vector2(to.x, ground + 6.0) if ["bolt", "pillar"].has(fx[5][2]) else to, 0.0, Vector2.ONE * gz)
+
+
 func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 	for fi in range(_cfx.size()):
 		var fx: Array = _cfx[fi]
@@ -573,6 +593,7 @@ func _draw_cfx(font: Font, hx: float, ground: float, k: float) -> void:
 			continue
 		var p: float = clampf(fx[3] / CFX_T, 0.0, 1.0)
 		var tgt := Vector2(size.x * 0.66, ground - 45.0 * k)
+		_volley(fx, p, tgt, hx, ground, k)
 		match fx[0]:
 			"딜러":   # 적을 세 번 벰
 				if ResourceLoader.exists("res://assets/fx/px_%s.png" % fx[4]):   # 마지막 한 방은 속성마다 다른 연출 (불 운석, 번개, 얼음 가시…)
@@ -1557,7 +1578,8 @@ func _draw() -> void:
 		var nt := Lang.s(info["next"][0])
 		var ntw := font.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		if h >= 700.0:   # 낮은 화면은 바로 아래가 광고 칩이라 글만
-			draw_texture_rect(UiTheme.icon("res://assets/icons/%s.png" % info["next"][1], 30), Rect2((w - ntw) / 2.0 - 36.0, ny - 22.0, 30, 30), false)
+			var nic: String = info["next"][1]
+			draw_texture_rect(UiTheme.icon(("res://assets/art/%s.png" if nic.begins_with("boss_") else "res://assets/icons/%s.png") % nic, 30), Rect2((w - ntw) / 2.0 - 36.0, ny - 22.0, 30, 30), false)
 			var nb := Rect2((w - ntw) / 2.0, ny + 9.0, ntw, 6)   # 얼마나 남았는지
 			draw_rect(nb.grow(2.0), Color(0.03, 0.03, 0.08, 0.75))
 			draw_rect(Rect2(nb.position, Vector2(ntw * info["next"][2], 6)), UiTheme.GOLD)

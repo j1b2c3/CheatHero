@@ -1039,6 +1039,15 @@ func _test_player() -> void:
 		ngo.max_g = u[0] - 1
 		var ngo_b := Tutorial.next_goal(ngo)
 		return ngo_b[2] >= 0.0 and ngo_b[2] <= 1.0 and ResourceLoader.exists("res://assets/icons/%s.png" % ngo_b[1])), str(ngo_a))
+	var ngs := PlayerGame.new()   # 돌아가며 보이는 목표: 새 등급이 열리는 월드, 마왕, 거의 다 모은 칭호
+	var ngs_f := func(mg: int) -> Array:
+		ngs.max_g = mg
+		ngs.best = mg
+		return Tutorial.next_goals(ngs).map(func(q): return q[0])
+	var ngs_a: Array = [ngs_f.call(500).size(), ngs_f.call(6 * Formulas.STAGES - 10)[1], ngs_f.call(9 * Formulas.STAGES + 5)[1], ngs_f.call(Formulas.TOTAL)]
+	ngs.attend_count = 95
+	var ngs_t: String = ngs_f.call(6 * Formulas.STAGES - 10)[-1]
+	_check("goals in turn", ngs_a[0] == 1 and ngs_a[1] == "EX 등장   7-1" and ngs_a[2] == "마왕   " + Formulas.label(Formulas.TOTAL) and ngs_t.begins_with("노련한 모험가   9"), str(ngs_a, ngs_t))
 	var skg := PlayerGame.new()   # 같은 등급 셋의 스킬이 한꺼번에 터지지 않고 차례로
 	for skg_i in ["c38", "c37", "c32"]:
 		skg.comp[skg_i] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
